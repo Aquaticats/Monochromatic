@@ -3624,7 +3624,8 @@ fn a_deletion_of_a_revision_that_is_no_branch_leaves_no_line() {
 /// Why:
 ///   A forced form writes the tree it names into the worktree,
 ///  and the paths where the worktree holds an entry Git did not put there are exactly the ones
-///  the tracked-only status cannot see: an untracked file at a path `topic` tracks,
+///  the tracked-only status cannot see:
+///  an untracked file at a path `topic` tracks,
 ///  and a nested repository at a path `topic` holds as a file.
 fn repository_with_entries_git_did_not_put_there(
     fixture: &Fixture,
@@ -3669,9 +3670,14 @@ fn repository_with_entries_git_did_not_put_there(
 /// Why:
 ///  The status the guard reads asks for tracked changes only,
 ///  so a file Git did not put there is invisible to it,
-///  and `git restore --source`, a forced checkout, a forced switch, a `read-tree -u`,
+///  and `git restore --source`,
+///  a forced checkout,
+///  a forced switch,
+///  a `read-tree -u`,
 ///  a forced `mv` and a `checkout-index` all write that path from another tree.
-///  Real Git's own answers here are measured, in throwaway repositories, with Git 2.56.1:
+///  Real Git's own answers here are measured,
+///  in throwaway repositories,
+///  with Git 2.56.1:
 ///  `restore --source=topic -- b.txt` and `checkout -f topic` replace the untracked file,
 ///  `mv -f a.txt b.txt` replaces the untracked destination,
 ///  and `checkout-index -f --prefix=out/ --all` replaces `out/a.txt`.
@@ -3766,6 +3772,389 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
         std::fs::read(linked.join("b.txt")).expect("the restored file"),
         b"from-topic\n",
         "the opt-out did not run the form as Git runs it"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A repository whose branch `topic` changes `f.txt`,
+///  and a linked worktree of it on a branch of its own,
+///  where `f.txt` holds a same-length edit whose modification time was put back behind an index mark.
+///  `&str` is the mark's `git update-index` spelling.
+/// Why:
+///   `git status` does not compare the worktree copy of an entry the index marks assume-unchanged or skip-worktree,
+///  so the guard measured a clean worktree while the person's bytes stood at a tracked path,
+///  and the run of 2026-11-15 had a wrapped `git reset --hard` replace exactly that edit.
+///  The same-length edit with its time put back is that run's state,
+///  and it is what makes a reading of times pass and a reading of bytes refuse.
+fn a_linked_worktree_with_an_edit_the_index_mark_hides(
+    fixture: &Fixture,
+    mark: &str,
+) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("f.txt"), b"base\n").expect("tracked file");
+    git(fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    // The topic changes a file of its own, so `f.txt` is the same in both trees and a form over `topic`
+    //  really writes it: measured with Git 2.56.1, `git reset --hard topic` wrote a marked `f.txt` at exit 0
+    //  when `topic` changed only another path, and refused with `Entry 'f.txt' not uptodate` when it changed
+    //  `f.txt` itself.
+    std::fs::write(repo.join("topic.txt"), b"two\n").expect("the topic's file");
+    git(fixture, repo.as_path(), &["add", "--", "topic.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    git(
+        fixture,
+        linked.as_path(),
+        &["update-index", mark, "--", "f.txt"],
+    );
+    let path: PathBuf = linked.join("f.txt");
+    let before: std::fs::Metadata = std::fs::metadata(path.as_path()).expect("the tracked file");
+    let saved: std::time::SystemTime = before.modified().expect("its modification time");
+    std::fs::write(path.as_path(), b"evil\n").expect("the person's edit");
+    let file: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(path.as_path())
+        .expect("the file");
+    file.set_times(std::fs::FileTimes::new().set_modified(saved))
+        .expect("the time put back");
+    return (repo, linked);
+}
+
+/// What:
+///  Every form that writes worktree files over a tracked path is refused while an edit stands behind an index mark,
+///  the edit keeps its bytes,
+///  the spelling that names skip-worktree entries is refused for those entries alone,
+///  and the printed opt-out runs the form as Git runs it.
+/// Why:
+///  The status the guard reads lists nothing in this state,
+///  so without the reading this control holds the form would run and the person's bytes would be gone.
+///  Real Git's own answers here are measured with Git 2.56.1 in throwaway repositories:
+///  `reset --hard`,
+///  `checkout --force`,
+///  `switch --discard-changes`,
+///  `restore -- <path>`,
+///  `checkout -- <path>`,
+///  `read-tree --reset -u`,
+///  `checkout-index --force --all` and `rm --force` all replace or delete an assume-unchanged entry's file,
+///  `checkout-index --force --all` leaves a skip-worktree entry's file alone while the same form with
+///  `--ignore-skip-worktree-bits` replaces it,
+///  and `reset --keep` leaves the edit.
+#[test]
+fn a_form_never_writes_over_an_edit_the_index_mark_hides() {
+    let fixture: Fixture = fixture("discard-edit-behind-a-mark");
+    let (repo, linked): (PathBuf, PathBuf) =
+        a_linked_worktree_with_an_edit_the_index_mark_hides(&fixture, "--assume-unchanged");
+    let person: &[u8] = b"evil\n";
+    assert_eq!(
+        porcelain(&fixture, linked.as_path()),
+        String::new(),
+        "the mark hides the edit from every status"
+    );
+    for arguments in [
+        vec!["reset", "--hard", "topic"],
+        vec!["checkout", "--force", "topic"],
+        vec!["switch", "--discard-changes", "topic"],
+        vec!["restore", "--", "f.txt"],
+        vec!["checkout", "--", "f.txt"],
+        vec!["read-tree", "--reset", "-u", "topic"],
+        vec!["checkout-index", "--force", "--all"],
+        vec!["rm", "--force", "--", "f.txt"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        // The bytes come first: without the guard this is the loss the control exists to show.
+        let kept: Vec<u8> = std::fs::read(linked.join("f.txt")).unwrap_or_default();
+        assert!(
+            kept == person,
+            "{arguments:?} wrote over the edit the mark hides: {kept:?}"
+        );
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            stderr_of(&observed).contains(WORKTREE_ENFORCEMENT_ESCAPE_HATCH),
+            "{arguments:?} names the opt-out: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            stderr_of(&observed).contains("f.txt"),
+            "{arguments:?} names the path: {}",
+            stderr_of(&observed)
+        );
+    }
+    // A mode that leaves the marked file alone is let through, and the edit is still there afterwards.
+    let kept: Observed = run_wrapped(&fixture, linked.as_path(), &["reset", "--keep", "topic"]);
+    assert!(!rejected_by_policy(&kept), "{}", stderr_of(&kept));
+    assert_eq!(
+        std::fs::read(linked.join("f.txt")).expect("the person's file"),
+        person,
+        "a reset --keep leaves the marked file where it is"
+    );
+    // A skip-worktree entry is written only by the spellings that name it.
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--no-assume-unchanged", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--skip-worktree", "--", "f.txt"],
+    );
+    for arguments in [
+        vec![
+            "checkout-index",
+            "--force",
+            "--all",
+            "--ignore-skip-worktree-bits",
+        ],
+        vec!["checkout", "--ignore-skip-worktree-bits", "--", "f.txt"],
+        vec!["restore", "--ignore-skip-worktree-bits", "--", "f.txt"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+        assert_eq!(
+            std::fs::read(linked.join("f.txt")).expect("the person's file"),
+            person,
+            "{arguments:?} wrote over the skip-worktree entry"
+        );
+    }
+    let unnamed: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "--force", "--all"],
+    );
+    assert!(!rejected_by_policy(&unnamed), "{}", stderr_of(&unnamed));
+    assert_eq!(
+        std::fs::read(linked.join("f.txt")).expect("the person's file"),
+        person,
+        "the spelling without the flag leaves a skip-worktree entry alone"
+    );
+    // The opt-out runs the form, and it leaves what real Git leaves: the edit is replaced.
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--no-skip-worktree", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--assume-unchanged", "--", "f.txt"],
+    );
+    // A path checkout writes the entry's own bytes whatever the mark says, so the opt-out's effect is
+    //  the loss the refusal kept back: `git checkout -- f.txt` replaced the marked edit (Git 2.56.1).
+    let opted_out: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout", WORKTREE_ENFORCEMENT_ESCAPE_HATCH, "--", "f.txt"],
+    );
+    assert!(!rejected_by_policy(&opted_out), "{}", stderr_of(&opted_out));
+    assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
+    assert_eq!(
+        std::fs::read(linked.join("f.txt")).expect("the checked-out file"),
+        b"base\n",
+        "the opt-out did not run the form as Git runs it"
+    );
+    assert!(
+        repo.join("f.txt").is_file(),
+        "the main worktree is untouched"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A repository that records one submodule,
+///  a linked worktree of it on a branch of its own,
+///  `submodule.sub.ignore=all` in the repository's settings,
+///  and a tracked edit inside the submodule's own worktree.
+/// Why:
+///   The setting is what a person uses to keep an outer status quiet,
+///  and it is what hid a submodule's edit from the guard:
+///  a run recorded `submodule.sub.ignore=all` hiding an edit that
+///  `git checkout -f --recurse-submodules other` then replaced.
+fn a_linked_worktree_with_a_submodules_own_edit(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let library: PathBuf = repository(fixture, OsStr::new("library"));
+    std::fs::write(library.join("s.txt"), b"one\n").expect("the library's file");
+    git(fixture, library.as_path(), &["add", "--", "s.txt"]);
+    git(
+        fixture,
+        library.as_path(),
+        &["commit", "--quiet", "--message=one"],
+    );
+    std::fs::write(library.join("s.txt"), b"two\n").expect("the library's second file");
+    git(
+        fixture,
+        library.as_path(),
+        &["commit", "--quiet", "--all", "--message=two"],
+    );
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("outer.txt"), b"outer\n").expect("the outer file");
+    git(fixture, repo.as_path(), &["add", "--", "outer.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=outer"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "--quiet",
+            library.to_str().expect("a text path"),
+            "sub",
+        ],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    std::fs::write(repo.join("topic.txt"), b"the topic's file\n").expect("the topic's file");
+    git(fixture, repo.as_path(), &["add", "--", "topic.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    git(
+        fixture,
+        linked.as_path(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "update",
+            "--quiet",
+            "--init",
+            "--recursive",
+        ],
+    );
+    git(
+        fixture,
+        linked.as_path(),
+        &["config", "submodule.sub.ignore", "all"],
+    );
+    std::fs::write(linked.join("sub/s.txt"), b"the person's edit\n").expect("the edit");
+    return (repo, linked);
+}
+
+/// What:
+///  A recursive form is refused while a submodule's own worktree holds a tracked edit,
+///  the edit keeps its bytes,
+///  and the refusal names the submodule and the path inside it.
+/// Why:
+///  The outer status lists nothing while `submodule.sub.ignore=all` stands,
+///  so the guard measured a clean worktree and the form wrote the submodule to the commit the target tree records.
+///  Real Git's own answers here are measured with Git 2.56.1 in throwaway repositories of this shape:
+///  `checkout --force --recurse-submodules`,
+///  `switch --discard-changes --recurse-submodules`,
+///  `reset --hard --recurse-submodules`,
+///  `read-tree --reset -u --recurse-submodules`,
+///  `restore --recurse-submodules -- sub` and every one of those with `submodule.recurse=true` and no option
+///  replace the submodule's tracked edit,
+///  and leave its untracked and ignored files where they are,
+///  which is why only tracked changes are asked about.
+#[test]
+fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
+    let fixture: Fixture = fixture("discard-submodule-work");
+    let (_repo, linked): (PathBuf, PathBuf) =
+        a_linked_worktree_with_a_submodules_own_edit(&fixture);
+    let person: &[u8] = b"the person's edit\n";
+    assert_eq!(
+        porcelain(&fixture, linked.as_path()),
+        String::new(),
+        "the setting hides the submodule's edit from the outer status"
+    );
+    for arguments in [
+        vec!["checkout", "--force", "--recurse-submodules", "topic"],
+        vec![
+            "switch",
+            "--discard-changes",
+            "--recurse-submodules",
+            "topic",
+        ],
+        vec!["reset", "--hard", "--recurse-submodules", "topic"],
+        vec![
+            "read-tree",
+            "--reset",
+            "-u",
+            "--recurse-submodules",
+            "topic",
+        ],
+        vec!["restore", "--recurse-submodules", "--", "sub"],
+        vec!["-c", "submodule.recurse=true", "reset", "--hard", "topic"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        // The bytes come first: without the guard this is the loss the control exists to show.
+        let kept: Vec<u8> = std::fs::read(linked.join("sub/s.txt")).unwrap_or_default();
+        assert!(
+            kept == person,
+            "{arguments:?} replaced the submodule's tracked edit: {kept:?}"
+        );
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            stderr_of(&observed).contains("sub"),
+            "{arguments:?} names the submodule: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            stderr_of(&observed).contains("s.txt"),
+            "{arguments:?} names the path inside it: {}",
+            stderr_of(&observed)
+        );
+    }
+    // A form that does not recurse leaves the submodule's worktree alone, and is let through.
+    let single: Observed = run_wrapped(&fixture, linked.as_path(), &["reset", "--hard", "topic"]);
+    assert!(!rejected_by_policy(&single), "{}", stderr_of(&single));
+    assert_eq!(
+        std::fs::read(linked.join("sub/s.txt")).expect("the submodule's file"),
+        person,
+        "a form that does not recurse writes no submodule's worktree"
     );
     remove(&fixture);
 }

@@ -153,7 +153,9 @@ GitHub marks every `b`-numbered release a prerelease,
   so `@latest` resolves the unrelated `v0.9.0` release (one asset,
   no Linux build) and fails the whole
   `update` (probed 2026-11-07;
-  a failed lookup stops the lock from being written at all).
+  a failed lookup then stopped the lock from being written at all,
+  which a plain `update` no longer does:
+  it holds the tool and moves the rest).
   The comment beside the pin now says so.
   Fix-forward:
   the resolver needs an option that takes prereleases.
@@ -230,7 +232,7 @@ through the repository tasks.
   pagefind 1.5.2 to 1.6.0,
   betterleaks 1.9.0 to 1.10.0.
   The first run failed on the `llama.cpp` lookup and wrote nothing;
-  one failed lookup stops the whole write.
+  a failed lookup then stopped the whole write.
 - Machine-global lock (`mise run toolchain:update:global`,
   28 tools moved),
   among them rust nightly-2026-11-01 to
@@ -1195,6 +1197,171 @@ moved verbatim on 2026-11-23:
   a failure there may print no line that
   starts with `error`,
   and the issue then says so.
+
+### The build a check runs first (recorded 2026-12-04T19:52:39-05:00)
+
+UNAPPROVED AND NON-FINAL;
+the owner declares completion.
+This subsection records a survey of the checks the daily update reported red on 2026-12-04,
+the five ways the check could be made to say what it means,
+what this round built among them,
+and the one proposal that is the owner's to decide.
+
+#### What the survey found
+
+The run of 2026-12-04 printed 45 failed lines,
+which are 23 distinct package-and-task checks:
+22 ran in both passes and `package/git-policy/cli` `lint:clippy` failed in the second pass only.
+The survey,
+recorded by the coordinating session on 2026-12-04,
+ran each check once from its own worktree as the update runs it,
+built the package where the check was red,
+and ran it once more.
+Its classes,
+over the 22 distinct checks:
+
+- 13 pass once their package is built:
+  their unit tests or their `exports` read a file under `dist/`,
+  and the checkout's copy was old or absent.
+  Twelve went green on a second run;
+  `package/intellij-plugin/islands-black` is the thirteenth,
+  whose `build` writes the plugin's jar and whose `build:js` wrote the bundle its check reads.
+- 7 are red on their own source.
+- 1 is red for the toolchain:
+  `package/linter/monochromatic-lint-closure` `lint:clippy`,
+  whose `dylint_linting 6.4.0` imports a compiler item that `nightly-2026-12-04` made private.
+- 1 could not run on this machine:
+  `package/ide/app` `lint:clippy`,
+  whose task builds a container image this machine does not have.
+
+#### The loss behind that class
+
+Three of the seven red on their own were broken by earlier daily updates and never reported,
+because their check was already red:
+
+- `@oxlint/plugins` 1.96.0,
+  in the lock at `37464a610d` (2026-12-02),
+  broke `package/oxlint-plugin/tsdoc` and `package/config/oxlint`:
+  the `Property` visitor's `kind` test compares against `'get'` and `'set'`,
+  which that version no longer puts on the node the check reads.
+- `nano-spawn` 3.0.0,
+  in the lock at `7406a1aa3a` (2026-11-16),
+  broke `package/config/tofu` and `package/git-clone-size/cli`:
+  `Options.stdin` no longer takes `{ string }`,
+  and a string goes in `input`.
+
+That is the one thing the check exists to report,
+and a stale `dist/` file hid it.
+
+#### The five ways, with the survey's measured costs
+
+- **A**:
+  the check builds its package before its type check.
+  Cost:
+  253.5 s of build for the 12 packages that needed one,
+  in each of the two passes,
+  against a measured pass of 125.9 s over the 19 TypeScript checks;
+  repo-wide,
+  148 packages at the median 17.7 s build is 44 to 46 minutes per pass,
+  by the survey's extrapolation from 18 build runs.
+- **B**:
+  the root `lint:types` task itself depends on the build.
+  Cost:
+  the same build for every `lint:types` run anywhere,
+  which turns a 5.7 s check into a 23.4 s one at the survey's medians,
+  and 148 of the 250 packages pay it whether or not their tests read a built file.
+- **C**:
+  the update says how many checks were red before it.
+  Cost:
+  no build and no extra check run;
+  it reports the gap and still hides a break inside an already-red check.
+- **D**:
+  one build of everything before the checks.
+  Cost:
+  about 78 minutes at the mean build by the survey's extrapolation,
+  against a pass deadline of 90 minutes
+  (`package/monorepo-task/core-exec/src/daily-update-check-bounds.ts`,
+  `CHECK_PASS_MINUTES`),
+  and the pass runs twice.
+- **E**:
+  the tests and `exports` read source.
+  Cost:
+  2,736 files and 148 `exports` maps at the survey's count,
+  and the type check would stop seeing a bundle whose exports disagree with its source.
+
+The survey's ranking was B > A > D > E > C.
+
+#### What this round built, and where it stands
+
+This round built **A**,
+inside the daily update alone,
+because between readings that differ only in how far they go the narrower is done and the broader is proposed.
+A check whose package reads a file only a build writes now runs that build first,
+inside the check's own bound,
+and its verdict is what the type check says after it
+(`package/monorepo-task/core-exec/src/daily-update-package-built-file.ts`,
+and the README section `task-daily-update`).
+Which packages those are is read from what a package declares and what its own files import,
+never from a list of names.
+A failed build is a status of its own,
+so it is never read as a type error and never as a pass.
+A Rust check is untouched.
+
+Measured on 2026-12-04 in the round's worktree,
+one check at a time,
+each check once per arm,
+over the survey's 12 packages plus `package/monorepo-task/core-exec`:
+
+- without the build,
+  the code path `main` runs:
+  1 of 13 passed,
+  12 failed,
+  every failure a `TS2307`,
+  `TS2305`,
+  `TS2724`,
+  `TS2353`,
+  `TS2339`,
+  `TS2741` or `TS7053`
+  that names a stale or absent built file,
+  and the arm took 50.4 s.
+  The one pass is `package/monorepo-task/core-exec`,
+  whose built files this round rebuilt while it worked,
+  so it was not stale here.
+- with the build:
+  13 of 13 passed,
+  202.8 s for the arm,
+  of which 150.6 s is the 13 builds,
+  and the decision over all 271 discovered checks,
+  which read the sources of every package that has a build task,
+  took 0.5 s.
+
+So a pass over those 13 costs about 200 s instead of 50 s,
+and by the survey's own times a pass that builds the 12 costs about 380 s against the 90-minute deadline
+(`CHECK_PASS_MINUTES` in `daily-update-check-bounds.ts`;
+the 90 minutes itself was measured 2026-11-07 and is not re-measured here).
+
+One limit,
+stated where a reader meets it:
+the build is the check's own package's,
+so a check that reads another package's stale built file stays red on that file,
+and that other package's own check is where its build runs.
+
+#### The open proposal: B, the owner's to decide
+
+**B is THE OPEN PROPOSAL,
+and it is unapproved.**
+It is not built here.
+`task_templates."lint:types"` in the root `mise.toml` would gain the build,
+as one `run` entry before the type check or as `depends`,
+so that every `lint:types` run builds first:
+the daily update's two passes,
+the root `lint` fanout,
+the workflow steps that run one package's check,
+and a developer's `mise run //package/x/y:lint:types`.
+By the survey's times that makes each such check 23.4 s instead of 5.7 s at the medians,
+and 148 of the 250 packages pay it whether or not their tests read a built file.
+This round changed nothing of the root `mise.toml` and nothing of any other package,
+because that trade is the owner's.
 
 ## Images built
 

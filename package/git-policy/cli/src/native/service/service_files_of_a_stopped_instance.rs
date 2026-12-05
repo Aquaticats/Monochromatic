@@ -1,19 +1,19 @@
 //! What:
 //! The files an instance of the commit service keeps:
 //! the note that names its worktree beside the socket,
-//! the note and the socket file that say it has units,
+//! the note and the socket file that say it has a service,
 //! and the journal that remembers its batches.
 //! Why:
-//! A unit instance is named by a hash of its worktree's own Git directory (`service_instance.rs`),
-//! so the note is the one record of whose units these are once the worktree is gone:
-//! provisioning writes it,
-//! and a stop reads it back.
+//! An instance is named by a hash of its worktree's own Git directory (`service_instance.rs`),
+//! so the note is the one record of whose service this is once the worktree is gone:
+//! the command that starts a service writes it,
+//! and a sweep reads it back.
 //! A stopped instance of a worktree that is gone is never served again,
 //! so its note,
 //! its socket file and the records of its batches are leftovers nothing reads,
 //! and one state directory per removed worktree stayed for ever.
 //! The note and the socket file always go,
-//! because a file that stayed would count the instance again and the next sweep stop it again;
+//! because a file that stayed would count the instance again and the next sweep end it again;
 //! they stay only beside a journal that is kept for the clients that may still read it,
 //! which a later sweep removes together with them.
 //! The journal goes only when every entry in it is the record of a batch that landed
@@ -45,23 +45,23 @@
 //! which went with the directory it was under (`service_claim_watch.rs`).
 //! A batch's copy of the conclusion state (`<batch>.cleanup`) is not one of them:
 //! it is a copy of what the landing compares,
-//! made for a worktree whose units are stopped and whose files are gone,
+//! made for a worktree whose service is gone and whose files are gone,
 //! so it goes with the journal.
 //! A service that may still write keeps the journal and the files that name the instance,
 //! so a later sweep finishes then.
-//! Nothing here starts a unit,
-//! and nothing here asks a manager.
+//! Nothing here starts a service,
+//! and nothing here asks a service manager.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! recordWorktree(runtimeDir, instance, gitDir); // the note
-//! forgetStoppedInstance(runtimeDir, instance); // note and socket file
 //! removeJournalOfAStoppedInstance(stateDir, instance, serviceIsGone); // 'removed', or what kept it
 //! ```
 //!
 //! The note beside the socket is `service_files_of_a_stopped_instance_note_beside_socket.rs`,
-//! and what one journal entry means is `service_files_of_a_stopped_instance_journal_entries.rs`;
-//! this file decides what a stopped instance's journal comes to and removes the files that named it.
+//! what one journal entry means is `service_files_of_a_stopped_instance_journal_entries.rs`,
+//! and the removal of the files that named a gone instance's service is `service_files_a_gone_instance_left.rs`;
+//! this file decides what a stopped instance's journal comes to.
 
 pub use super::service_files_of_a_stopped_instance_journal_entries::{
     JournalAfterStop,
@@ -81,10 +81,6 @@ pub use super::service_files_of_a_stopped_instance_note_beside_socket::{
 };
 use crate::claim_time::ClaimTime;
 use crate::diagnostic_log::warn;
-use crate::service_instance::{
-    service_unit_instance,
-    socket_path,
-};
 use crate::service_journal_folder_of_an_instance::journal_of;
 use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::{
@@ -180,7 +176,7 @@ pub fn remove_journal_of_a_stopped_instance(
     if !service_is_gone {
         return Some(JournalAfterStop::StillRead(KeptJournal {
             journal,
-            entry: service_unit_instance(instance),
+            entry: format!("the service of the instance {instance}"),
             reason: String::from("the service that writes it may still be running"),
         }));
     }
@@ -215,42 +211,6 @@ pub fn remove_journal_of_a_stopped_instance(
             reason,
         }),
     });
-}
-
-/// What:
-///  Removes the files that say an instance has units once its units are stopped:
-/// its note and its socket file.
-/// Why:
-///   The manager leaves the socket file of a stopped socket unit where it was (`RemoveOnStop=` is off),
-/// and a file that stays makes the survey count the instance again and the next sweep stop it again.
-/// The worktree is gone,
-/// so nothing will make that socket listen at that path again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const path of [notePath(runtimeDir, instance), socketPath(runtimeDir, instance)]) await rm(path);
-/// ```
-pub fn forget_stopped_instance(
-    runtime_dir: &Path,
-    instance: &str,
-) {
-    for path in [
-        note_path(runtime_dir, instance),
-        socket_path(runtime_dir, instance),
-    ] {
-        if let Err(error) = std::fs::remove_file(path.as_path())
-            && error.kind() != std::io::ErrorKind::NotFound
-        {
-            warn(
-                TAG,
-                format!(
-                    "{} could not be removed after the units of {instance} were stopped ({error})",
-                    path.display()
-                )
-                .as_str(),
-            );
-        }
-    }
 }
 
 /// Controls stay out of the release executable.

@@ -76,6 +76,18 @@ export type UpdateCommand = {
    Longest the command may run before it is stopped, in milliseconds.
    */
   readonly timeoutMs: number;
+  /**
+   Whether this command can hold a tool whose lookup failed and end with its own held status instead of a failure, so
+   the step lands the lock it wrote and names the tools it held. Only a plain `mpm-shadow update` does this
+   (`THE_UPDATE_HELD_TOOLS_EXIT_CODE` in `daily-update-update-report.ts`).
+   */
+  readonly holdsTools?: boolean;
+  /**
+   Whether a failure of this command is the echo of a hold this step already took: the command that installs refuses a
+   plan the held tools left ahead of the lock, and says so in words of its own (see
+   `installSaysThePlanIsAhead` in `daily-update-run-steps.ts`).
+   */
+  readonly refusesAPlanAheadOfTheLock?: boolean;
 };
 
 /**
@@ -405,14 +417,25 @@ export function dailyUpdateGroups({
         {
           name: 'update and install the repository toolchain',
           commands: [
-            miseTask({
-              task: 'toolchain:update',
-              timeoutMs: RESOLVE_TIMEOUT_MS,
-            },),
-            miseTask({
-              task: 'toolchain:install',
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
+            {
+              ...miseTask({
+                task: 'toolchain:update',
+                timeoutMs: RESOLVE_TIMEOUT_MS,
+              },),
+              // A plain `update` holds the tool whose lookup failed, moves the rest and ends with its held status, so the
+              // step lands the lock it wrote and the owner reads which tool is held instead of losing the whole night.
+              holdsTools: true,
+            },
+            {
+              ...miseTask({
+                task: 'toolchain:install',
+                timeoutMs: INSTALL_TIMEOUT_MS,
+              },),
+              // A held tool the lock has no row for leaves the plan ahead of the lock, and `install` refuses exactly that
+              // (`package/mpm-shadow/cli/README.md`, "Installing a plan that is ahead of the lock"): the refusal is the
+              // hold's echo and never costs the night the lock the update just wrote.
+              refusesAPlanAheadOfTheLock: true,
+            },
             // The Dylint library `rust/avoidable-closure` reads its compiler from a generated toolchain file, so a lock
             // move and the file that follows it are one commit; a run that skipped this would leave the file naming
             // last night's nightly, which the file's own control refuses.
@@ -439,14 +462,20 @@ export function dailyUpdateGroups({
         {
           name: 'update and install the machine-global toolchain',
           commands: [
-            miseTask({
-              task: 'toolchain:update:global',
-              timeoutMs: RESOLVE_TIMEOUT_MS,
-            },),
-            miseTask({
-              task: 'toolchain:install:global',
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
+            {
+              ...miseTask({
+                task: 'toolchain:update:global',
+                timeoutMs: RESOLVE_TIMEOUT_MS,
+              },),
+              holdsTools: true,
+            },
+            {
+              ...miseTask({
+                task: 'toolchain:install:global',
+                timeoutMs: INSTALL_TIMEOUT_MS,
+              },),
+              refusesAPlanAheadOfTheLock: true,
+            },
           ],
           soft: false,
           touches: NO_FILES,

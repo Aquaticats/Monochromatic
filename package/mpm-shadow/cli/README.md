@@ -2983,15 +2983,84 @@ The rule is one function (`the_names_that_stay`) for every tool that is not this
 and this repository's own crates are the arm of `plan_prune` the three records above keep.
 The version directories the `archive`,
 `cargo-git`,
-`go-install` and `android-sdk` routes install into keep their own answer,
-that a copy no known lock names goes and one a lock names stays,
-and this repository's own release archives keep the newest finished version alone.
+`go-install` and `android-sdk` routes install into keep the tool's two newest finished versions and every version
+a known lock pins.
+That is the answer of 2026-11-15,
+"Only keep the newest 2 of any tool" with "Newest two plus pinned",
+at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+lines 25 to 29,
+read for every tool by the section of 2026-12-04:
+"for every other tool the two newest finished versions and every pinned one",
+at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+lines 8214 to 8218,
+which landed as commit `ca42afc97e` on 2026-12-04T10:00:21-05:00.
+So a copy no known lock names and outside the tool's two newest finished versions goes,
+and a copy whose install did not finish takes no place among the two and is judged as it was before.
+A tool directory this repository publishes is not judged by that walk at all:
+it carries the `current` link that names the version that runs,
+so its own release archives keep the newest finished version alone,
+which is the stricter record the bullet above states.
+
+**A version a running process holds stays**,
+and so does a version a process that hides what it runs may be holding.
+Issue 6381 records the loss this ends,
+reproduced by script on a disposable home and store,
+and a sighting of 2026-11-13 beside it:
+38 processes of this account running wrapper programs the store no longer held.
+The pass reads this account's own processes once,
+before it reads any lock and before it deletes anything,
+and asks that one answer at each of its three deletion sites.
+A process holds a version when its executable,
+its working folder,
+one of its open files or one of its mapped files is inside the version's directory.
+The kernel reports those paths resolved,
+so the store's own path is resolved once for that comparison:
+a store the account reaches through a symbolic link is then the same store the kernel names.
+A store this run cannot resolve keeps every version it would judge and says one line naming the folder and the file
+system's own words,
+because a path nobody can place is no evidence that a process is not using it.
+A process whose own record this account may not read is judged by two times and no figure.
+Such a process is one whose `PR_SET_DUMPABLE` is 0,
+which hides its executable,
+its working folder and its descriptors from every other reader.
+The two times are when that process started,
+from `/proc/<pid>/stat`,
+and when the version directory was born,
+from `statx(2)`'s birth time,
+placed on one clock by the boot moment `/proc/stat` records as `btime`.
+A version born after such a process started may go,
+which is the gap the owner accepted;
+a version that process may have opened after its own start stays,
+a version whose birth cannot be read stays,
+and a process whose start cannot be read keeps every version it might hold.
+Both facts are the owner's answer of 2026-11-29:
+"a version a running process holds stays",
+and "a process that hides what it runs keeps a version unless that process started before the version existed,
+a comparison of two times the machine records and no figure"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+lines 8219 to 8225),
+and the gap is the answer the owner gave on 2026-11-15 to a question about keeping every version for the hidden
+processes or something narrower:
+"Age rule,
+gap accepted (Recommended)",
+at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+lines 18 to 20.
+A version kept for a running process is judged again by the next pass:
+nothing marks it as kept,
+so it goes once no process holds it and no other rule keeps it.
 What a pass cannot judge it keeps and says so:
 a copy whose finish does not show,
 a directory whose name two tool ids share,
 a name this build would spell differently,
 a directory a row of a route this build does not know names,
 and a version that arrived after the run listed the versions.
+A row of a known lock that this build cannot read is not such a copy:
+a known lock holding one stops the run before anything is deleted,
+and the refusal names the lock file and the row,
+because the owner answered "Whole file,
+and name it" for "a damaged row in a lock file"
+(`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+lines 30 to 32).
 Neither the space the stores may keep nor an age is here:
 the answer of 2026-11-13 says the cleanup chooses "by size and last-modified time",
 and no record gives either figure,
@@ -3003,6 +3072,11 @@ holds the largest values open).
 `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes what no known lock names.
 It runs only when asked;
 `install` never deletes another tree's version folder.
+A command someone runs starts the pass today,
+and the owner chose on 2026-12-04 that a path unit starts it when an install leaves a marker file in the store,
+which no release has built yet
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass").
 What a manager installed is not a version folder:
 the same pnpm package,
 uv tool,
@@ -3377,6 +3451,12 @@ from one list in the code.
   a write that died,
   a folder where the file belongs,
   and a link loop.
+  A row of a lock that this build cannot read is the state beside those four:
+  a row whose value is not an object,
+  and a row that carries no `route`,
+  stop the run with the file and the row named,
+  before anything is deleted
+  (see "What a pass cannot judge it keeps and says so").
   A lock in the TypeScript tool's format is read for `tools.<id>.version`,
   `route` and `packageId` only.
   A row whose `route` is there and is not text is read as a route this build does not know:

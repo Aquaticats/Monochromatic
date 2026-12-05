@@ -39,6 +39,7 @@ use super::record_checkout_mode;
 use super::root_mode_caller::NotRootRefusal;
 use super::root_mode_names::RootModeMisuse;
 use super::shutdown_unmount_mode;
+use super::write_boot_units_mode;
 use crate::diagnostic_lines_off_the_calling_thread::write;
 use crate::start_probe::{
     FingerprintPaths,
@@ -47,6 +48,7 @@ use crate::start_probe::{
     skip_after_gate_refusal,
 };
 use crate::worktree_clone_mount_protocol::ReadinessFile;
+use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use crate::zfs_compatibility_gate::gate_verdict::Verdict;
 use crate::zfs_compatibility_gate::{
     BeforeRequests,
@@ -299,18 +301,23 @@ fn behind_the_gate_for_the_probe_as(
 ///  and a control hands in fixture places,
 ///  so no control reads this machine's configuration,
 ///  store,
-///  probe record or readiness folder,
+///  probe record,
+///  readiness folder,
+///  shutdown record,
+///  claim folder or mount table,
 ///  and the order the modes run in stays the one the release path takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type DispatchPlaces = { sweep: SweepPlaces; reconcile: ReconcilePlaces; readiness: ReadinessFile; probe: RecordPlace; probeConfiguration: string };
+/// type DispatchPlaces = { sweep: SweepPlaces; reconcile: ReconcilePlaces; shutdown: ShutdownUnmountPlaces; readiness: ReadinessFile; probe: RecordPlace; probeConfiguration: string };
 /// ```
 pub struct DispatchPlaces {
     /// The sweep's places.
     pub sweep: SweepPlaces,
     /// The boot reconciliation's places.
     pub reconcile: ReconcilePlaces,
+    /// The shutdown unmount's places.
+    pub shutdown: ShutdownUnmountPlaces,
     /// The readiness file the boot reconciliation publishes.
     pub readiness: ReadinessFile,
     /// The start probe's record place.
@@ -326,6 +333,7 @@ impl DispatchPlaces {
         return DispatchPlaces {
             sweep: SweepPlaces::installed(),
             reconcile: ReconcilePlaces::installed(),
+            shutdown: ShutdownUnmountPlaces::live(),
             readiness: ReadinessFile::live(),
             probe: RecordPlace::live(),
             probe_configuration: PathBuf::from(CONFIGURATION_PATH),
@@ -451,7 +459,7 @@ pub fn run_behind_at(
             places.probe_configuration.as_path(),
         )),
         HandlerMode::ShutdownUnmount => report(behind_the_gate(gate, || {
-            return shutdown_unmount_mode::run().map_err(|awaiting| return awaiting.message());
+            return shutdown_unmount_mode::run_at(&places.shutdown);
         })),
         HandlerMode::HolderScan(invocation) => report(behind_the_gate(gate, || {
             return holder_scan_mode::run(&invocation);
@@ -464,6 +472,10 @@ pub fn run_behind_at(
         })),
         HandlerMode::MountPathDescendant(request) => report(behind_the_gate(gate, || {
             return mount_path_descendant_mode::run(&request)
+                .map_err(|failure| return failure.message());
+        })),
+        HandlerMode::WriteBootUnits(request) => report(behind_the_gate(gate, || {
+            return write_boot_units_mode::run(&request)
                 .map_err(|failure| return failure.message());
         })),
     };

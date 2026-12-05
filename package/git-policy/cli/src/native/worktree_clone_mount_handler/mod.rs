@@ -3,7 +3,6 @@
 //!  the words `monochromatic-git-policy-cli zfs-root <mode>`,
 //!  the name the ZED history event selects,
 //!  the paths one root-owned build serves,
-//!  the modes whose plan steps have not landed,
 //!  the administrator's parent adoption,
 //!  the checkout record and the nested dataset the route places under it,
 //!  and the refusal both root modes answer a caller that is not root with.
@@ -25,18 +24,18 @@
 //!  and how the modes are reached is
 //!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`).
 //!  Each mode refuses until the plan step that builds it lands,
-//!  except the modes whose steps are in:
+//!  and every mode the build lists has its step in now:
 //!  the default sweep,
 //!  `boot-reconcile`,
 //!  `start-probe`,
 //!  `holder-scan` and the administrator's adoption,
-//!  whose decision table is step 4's and whose end-to-end arm is step 5's.
+//!  whose decision table is step 4's and whose end-to-end arm is step 5's,
+//!  `write-boot-units` and `shutdown-unmount`,
+//!  whose boot and shutdown unit files plan step 19 builds.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `mode_awaiting_its_step.rs`:
-//!   the refusal of a mode whose plan step has not landed.
 //! - `per_slot_root_claim.rs`:
 //!   the root-owned directory of one claim file per slot,
 //!   and the exclusive lock a sweep holds while it acts.
@@ -59,6 +58,9 @@
 //! - `handler_mode_arguments_option_reads.rs`:
 //!   each mode's options read,
 //!   one mode at a time.
+//! - `handler_mode_arguments_write_boot_units_read.rs`:
+//!   the boot-units write's checkout and its two flags,
+//!   read in a file of their own.
 //! - `handler_mode_arguments.rs`:
 //!   the mode word's read,
 //!   and the words each mode takes.
@@ -67,9 +69,6 @@
 //! - `adopt_worktree_parent_mode.rs`:
 //!   the administrator's adoption,
 //!   decided by step 4's table and recorded here.
-//! - `shutdown_unmount_mode.rs`:
-//!   the shutdown unit's verified unmount,
-//!   which step 9 builds.
 //! - `sweep_checkout_mount.rs`:
 //!   the checkout's own mount,
 //!   its dataset and its propagation,
@@ -93,6 +92,11 @@
 //!   the checks one child of the pinned parent passes before it is attached.
 //! - `sweep_dataset_reader.rs`:
 //!   the pool reads one sweep makes and the parent's child listing.
+//! - `shutdown_unmount_live_calls.rs`:
+//!   the store and the device that pass opens when it first needs them.
+//! - `shutdown_unmount_mode.rs`:
+//!   the shutdown unit's verified unmount,
+//!   which runs the pass built beside it in `crate::worktree_clone_shutdown_unmount_pass`.
 //! - `holder_scan_mode.rs`:
 //!   the all-namespace holder scan of one clone,
 //!   which step 9 builds.
@@ -133,15 +137,36 @@
 //! - `mount_path_descendant_mode.rs`:
 //!   the mode's own entry:
 //!   where a run reads and the lines it answers.
+//! - `write_boot_units_mode_refusals.rs`:
+//!   why one boot-units write wrote nothing,
+//!   one cause per variant and the words each answers.
+//! - `write_boot_units_mode_writing.rs`:
+//!   one plan's files written under a root,
+//!   the guard of the folder and the read that decides write,
+//!   stand or differ.
+//! - `write_boot_units_mode.rs`:
+//!   the mode's own entry:
+//!   the record it reads and the files it writes or prints.
 //! - `sweep_first_attach.rs`:
 //!   this boot's first attach,
 //!   claimed after the key check and written before the receipt.
+//! - `sweep_probe_refusals.rs`:
+//!   why a run attaches nothing,
+//!   one cause per finding,
+//!   and the words each cause answers with.
 //! - `sweep_probe_record.rs`:
 //!   this boot's identifier,
 //!   the start probe's record for it and the fingerprint it must agree with.
+//! - `sweep_covered_entry.rs`:
+//!   the checkout's covered entry read at a sweep's head:
+//!   the account it must belong to,
+//!   the verdict,
+//!   and the refusal an entry that is not proved protected answers with.
 //! - `sweep_preconditions.rs`:
 //!   what a run checks before any attach:
-//!   the pool and the checkout.
+//!   the pool,
+//!   the checkout,
+//!   and the covered entry.
 //! - `sweep_standing_mount_source.rs`:
 //!   one mount's source,
 //!   asked of the kernel by the mount's unique number.
@@ -194,6 +219,10 @@
 //!   one clone's whole turn of the sweep.
 //! - `sweep_run.rs`:
 //!   one whole sweep run and the lines it reports.
+//! - `propagation_step_before_a_sweep.rs`:
+//!   the checkout's private-propagation step at the head of the two modes that
+//!   decide about attaches,
+//!   and the seam a control hands its own step in through.
 //! - `attaching_sweep_mode.rs`:
 //!   the default invocation's sweep,
 //!   which step 8 builds.
@@ -234,12 +263,14 @@ pub mod handler_mode_arguments_requests;
 /// one mode at a time.
 pub mod handler_mode_arguments_option_reads;
 
+/// The boot-units write's checkout and its two flags,
+/// read in a file of their
+/// own.
+pub mod handler_mode_arguments_write_boot_units_read;
+
 /// The mode word's read,
 /// and the words each mode takes.
 pub mod handler_mode_arguments;
-
-/// The refusal of a mode whose step has not landed.
-pub mod mode_awaiting_its_step;
 
 /// The refusal a root mode answers a caller that is not root with.
 pub mod root_mode_caller;
@@ -276,6 +307,11 @@ pub mod sweep_slot_first_observation;
 /// The default invocation:
 /// the clone-mount sweep.
 pub mod attaching_sweep_mode;
+
+/// The checkout's private-propagation step,
+/// which both modes that decide about attaches run at their head,
+/// and the seam a control hands its own step in through.
+pub(crate) mod propagation_step_before_a_sweep;
 
 /// The checkout's own mount,
 /// its dataset and its propagation.
@@ -352,8 +388,16 @@ pub mod sweep_one_clone;
 /// One whole sweep run and the lines it reports.
 pub mod sweep_run;
 
-/// The start probe's record for this boot and the words it answers with.
+/// Why a run attaches nothing,
+/// one cause per finding,
+/// and the words each cause answers with.
+pub mod sweep_probe_refusals;
+
+/// The start probe's record for this boot and the standing it carries.
 pub mod sweep_probe_record;
+
+/// The checkout's covered entry read at a sweep's head.
+pub mod sweep_covered_entry;
 
 /// What a run checks before any attach.
 pub mod sweep_preconditions;
@@ -363,6 +407,9 @@ pub mod boot_reconcile_mode;
 
 /// The shutdown unit's verified unmount.
 pub mod shutdown_unmount_mode;
+
+/// The two calls of that pass this build opens late.
+mod shutdown_unmount_live_calls;
 
 /// The all-namespace holder scan of one clone,
 /// and the line that counts what it found.
@@ -415,6 +462,19 @@ pub mod mount_path_descendant_mount_placement;
 /// One nested dataset mounted beneath the recorded checkout.
 pub mod mount_path_descendant_mode;
 
+/// Why one boot-units write wrote nothing,
+/// one cause per variant and the words each answers.
+pub mod write_boot_units_mode_refusals;
+
+/// One plan's files written under a root,
+/// the guard of the folder and the read that decides write,
+/// stand or differ.
+pub mod write_boot_units_mode_writing;
+
+/// The route's boot and shutdown units written at the paths systemd reads,
+/// or printed and nothing written.
+pub mod write_boot_units_mode;
+
 /// The per-slot claim every sweep takes before it acts on a clone.
 pub mod per_slot_root_claim;
 
@@ -427,6 +487,15 @@ pub mod handler_mode_dispatch;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "root_mode_names_tests.rs"]
 mod root_mode_names_tests;
+
+/// The propagation step a control hands to the two modes' controls:
+/// a fixture record place,
+/// a stated boot,
+/// and the step's acts answered from a script;
+/// never part of the release executable.
+#[cfg(test)]
+#[path = "the_propagation_step_a_control_answers_tests.rs"]
+pub(crate) mod the_propagation_step_a_control_answers_tests;
 
 /// The administrator's adoption and why it recorded nothing.
 pub use adopt_worktree_parent_mode::AdoptFailure;
@@ -450,6 +519,7 @@ pub use handler_mode_arguments::{
     HolderScanInvocation,
     MountPathDescendantRequest,
     RecordCheckoutRequest,
+    WriteBootUnitsRequest,
 };
 /// The command line,
 /// the two statuses and the refusal a root-mode misuse answers.
@@ -459,8 +529,6 @@ pub use handler_mode_dispatch::{
     refuse_root_mode_misuse,
     run,
 };
-/// The refusal of a mode whose step has not landed.
-pub use mode_awaiting_its_step::AwaitingItsStep;
 /// The per-slot claim and its refusal.
 pub use per_slot_root_claim::{
     ClaimRefusal,

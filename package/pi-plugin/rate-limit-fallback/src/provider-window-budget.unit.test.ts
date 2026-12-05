@@ -1,9 +1,11 @@
 /**
  What one request may spend waiting out the windows a provider named: a window longer than Pi's longest
  single retry delay is waited out and the request is answered, a window renewed while the request waits
- is waited again, every member held hours or days off ends the request at once with no wait, a budget
- that is spent ends it in words naming each member and the time waited, and the request's own
- cancellation still ends a wait at once.
+ is waited again, a member whose window ended between the two passes of a round is asked instead of
+ ending the request on the members still held, a refusal a member that is free again answered is handed
+ back rather than turned into a pool failure, every member held hours or days off ends the request at
+ once with no wait, a budget that is spent ends it in words naming each member and the time waited, and
+ the request's own cancellation still ends a wait at once.
 
  Every case installs its own clock and moves it (`caseClock`), so no case waits a window out on the wall
  clock and no case compares a span it measured against a bound: what each case holds is the instant on
@@ -12,7 +14,10 @@
  */
 
 import { setImmediate, } from 'node:timers/promises';
-import { normalizeContext, } from '@earendil-works/pi-ai';
+import {
+  normalizeContext,
+  type AssistantMessageEventStream,
+} from '@earendil-works/pi-ai';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { waitDuration, } from '../dist/final/node/index.mjs';
 import { memberLimitsOf, paddingBelowWindow, } from './member-limits-fixture.ts';
@@ -30,16 +35,18 @@ import {
 import {
   collect,
   fixture,
+  immediate,
   poolModel,
+  rateLimitRefusal,
   type MemberCall,
 } from './stand-in-pi-fixture.ts';
 
 //region The members, the windows and the budget these cases use
 
 /**
- The four writer members, in the pool's order.
+ The five writer members, in the pool's order.
  */
-const [HEAD, SECOND, THIRD, LAST,] = WRITER_TARGETS;
+const [HEAD, SECOND, THIRD, FOURTH, LAST,] = WRITER_TARGETS;
 
 /**
  Every writer member registered with the window and output limit it reports.
@@ -128,6 +135,7 @@ const EVERY_MEMBER_ONE_WINDOW_OFF = {
   [labelOf(HEAD,)]: WINDOW_SECONDS,
   [labelOf(SECOND,)]: WINDOW_SECONDS,
   [labelOf(THIRD,)]: WINDOW_SECONDS,
+  [labelOf(FOURTH,)]: WINDOW_SECONDS,
   [labelOf(LAST,)]: WINDOW_SECONDS,
 };
 
@@ -138,8 +146,49 @@ const EVERY_MEMBER_FAR_OFF = {
   [labelOf(HEAD,)]: FAR_WINDOW_SECONDS,
   [labelOf(SECOND,)]: FAR_WINDOW_SECONDS,
   [labelOf(THIRD,)]: FAR_WINDOW_SECONDS,
+  [labelOf(FOURTH,)]: FAR_WINDOW_SECONDS,
   [labelOf(LAST,)]: FAR_WINDOW_SECONDS,
 };
+
+/**
+ The holds the three cuts of 2026-12-04 were cut in, over every member the pool asks: every member days
+ off but the last, which is seconds off.
+
+ Stand-in: a provider's window is the provider's. The long holds stand for the ones the three failures
+ named (the earliest reported as 2.4 hours, 2.0 hours and 29.7 minutes away in the three runs), and the
+ short one stands for the seconds the last member answered with and the pool waited out; no failure
+ named that member at all. Built from the pool's list rather than typed, so a member added to the list is
+ held here too and no case is answered by a member the fixture left free.
+ */
+const EVERY_MEMBER_FAR_OFF_BUT_THE_LAST: Readonly<Record<string, number>> = Object.fromEntries(
+  WRITER_TARGETS.map(function oneHold(target,) {
+    /**
+     Whether this row is the last member of the pool's order, which is the one held seconds off.
+     */
+    const isLast = labelOf(target,) === labelOf(LAST,);
+    return [labelOf(target,), isLast ? WINDOW_SECONDS : FAR_WINDOW_SECONDS];
+  },),
+);
+
+/**
+ Milliseconds this case's clock moves for every member the pool resolves.
+
+ Stand-in for a wall clock that keeps running while the pool works: the pass that asks the members and
+ the pass that reports their state are one millisecond apart in the third cut run's own log
+ (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`,
+ "What the three cuts of 2026-12-04 showed").
+ */
+const CLOCK_MS_PER_MEMBER_RESOLVED = 1;
+
+/**
+ Milliseconds the wait that aimed at a member's window returns before the wall clock reaches it.
+
+ A run cut on 2026-12-04 read the clock one millisecond before the window it had just waited for ended,
+ in the pass that asks, and after it in the pass that reports, which is what took that member out of the
+ failure's list while the request was ending: a timer and a wall clock on a loaded host disagree by that
+ much. The amount is the whole of what this case needs, and no clock reading is kept here.
+ */
+const EARLY_WAIT_MS = 1;
 
 /**
  The wait a window of `WINDOW_SECONDS` costs, as the pool writes an amount of time.
@@ -229,6 +278,26 @@ function waitLines(logged: readonly unknown[],): string[] {
    */
   const text = logged.filter((line,): line is string => (typeof line) === 'string',);
   return text.filter(line => line.includes('inside a provider-reported window',),);
+}
+
+/**
+ The lines the pool logged about asking again for a member whose window ended while it decided.
+
+ @param logged - every console argument the pool wrote during one request
+
+ @returns those lines, in order
+
+ @example
+ ```ts
+ releasedLines(logged); // ['writer-pool: neuralwatt/… left a provider-reported window while this request was deciding; asking again instead of stopping on the members still held']
+ ```
+ */
+function releasedLines(logged: readonly unknown[],): string[] {
+  /**
+   Lines this filter reads: only text can name a member.
+   */
+  const text = logged.filter((line,): line is string => (typeof line) === 'string',);
+  return text.filter(line => line.includes('left a provider-reported window while this request was deciding',),);
 }
 
 //endregion What one request asked
@@ -445,6 +514,165 @@ await describe({
     },),
 
     //endregion A window Pi's own retry would not have waited
+
+    //region A member whose window ended while the round decided
+
+    it({
+      name: 'asks the member whose window ended while the round decided, instead of ending on the members still held',
+      fn: async function freeMemberIsAsked(ctx,) {
+        const clock = caseClock(ctx,);
+        const info = ctx.sinon.stub(console, 'info',);
+        const policy = policyAllowing(NO_TRIES,);
+        /**
+         Member behaviour, and the instant of each ask on the clock this case moves.
+         */
+        const asked = recordingAsks({
+          clock,
+          play: holding(EVERY_MEMBER_FAR_OFF_BUT_THE_LAST,),
+        },);
+        /**
+         The registry lookup, which moves this case's clock once for every member the pool resolves.
+
+         @param providerId - provider the pool asked its registry for
+
+         @param id - physical model id the pool asked its registry for
+
+         @returns the stand-in catalog's model for that exact pair
+         */
+        function movingClock(providerId: string, id: string,) {
+          clock.skip(CLOCK_MS_PER_MEMBER_RESOLVED,);
+          return MEMBER_MODELS.find(function sameMember(model,) {
+            return (model.provider === providerId) && (model.id === id);
+          },);
+        }
+        const { provider, calls, options, } = await fixture({
+          extension,
+          models: MEMBER_MODELS,
+          settings: policy,
+          play: asked.play,
+          findModel: movingClock,
+        },);
+        const model = poolModel({
+          provider,
+          id: 'writer-pool',
+        },);
+        // The request that teaches each member its window: three hold days off and the last one holds
+        // for seconds, which is the state the three runs of 2026-12-04 were cut in.
+        const taught = await collect(provider.streamSimple(model, REQUEST, options,),);
+        expect(taught.result.stopReason,).toBe('error',);
+        /**
+         Instant the last member named its window at, which is when the window it named started running.
+         */
+        const lastNamedAt = askInstantsOf({
+          asks: asked.asks,
+          label: labelOf(LAST,),
+        },).at(0,) ?? 0;
+        /**
+         Instant that window ends at, counted from the instant the stand-in named it.
+         */
+        const windowEndsAt = lastNamedAt + (WINDOW_SECONDS * 1_000);
+        // The two passes of the round this request reaches read the clock either side of that instant: the
+        // pass that asks finds the last member held, and one millisecond for each member later the pass
+        // that reports finds it free. Both are moves of this case's own clock, so no case waits it out.
+        clock.skip((windowEndsAt - EARLY_WAIT_MS - (WRITER_TARGETS.length * CLOCK_MS_PER_MEMBER_RESOLVED)) - clock.now(),);
+        policy.retry.maxRetries = ONE_WINDOW_TRIES;
+        /**
+         Asks this fixture had recorded before the request under test started.
+         */
+        const askedBefore = calls.length;
+        const answered = await collect(provider.streamSimple(model, REQUEST, options,),);
+        await setImmediate();
+        /**
+         Opening words of the failure this request ended with, before any member's state is named.
+         */
+        const opening = (answered.result.errorMessage ?? '').split(':', 1,).at(0,) ?? '';
+        // The request owes no failure of the pool's at all: the member it can ask answers it.
+        expect(opening,).toBe('',);
+        // The member whose window ended answered: the request did not end on the three holds.
+        expect(answered.result.stopReason,).toBe('stop',);
+        expect(answered.result.provider,).toBe(LAST.provider,);
+        expect(askedLabels(calls,)
+          .slice(askedBefore,),).toEqual([labelOf(LAST,),],);
+        // And it was asked by the branch this case exists for, which said why the request goes on.
+        const logged = info.getCalls()
+          .map(firstArgumentOf,);
+        expect(releasedLines(logged,),).toHaveLength(1,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'hands back the refusal a member that is free again answered, instead of naming no member',
+      fn: async function refusalFromAFreeMember(ctx,) {
+        const clock = caseClock(ctx,);
+        const info = ctx.sinon.stub(console, 'info',);
+        const policy = policyAllowing(NO_TRIES,);
+        /**
+         Calls the last member has taken in this case, which decide what it answers next.
+         */
+        const lastCalls: string[] = [];
+        /**
+         Member behaviour: the three far members hold their window once, and the last holds for seconds,
+         refuses the request that waited that window out with a 429 that names no time, and answers the
+         request after it.
+         */
+        const nearThenUntimed = holding(EVERY_MEMBER_FAR_OFF_BUT_THE_LAST,);
+        /**
+         What the last member answers, and what every other member answers.
+
+         @param call - member request the pool made
+
+         @returns stream that member answers with
+         */
+        function scripted(call: MemberCall,): AssistantMessageEventStream {
+          if (labelOf(call.model,) !== labelOf(LAST,))
+            return nearThenUntimed(call,);
+          lastCalls.push(labelOf(call.model,),);
+          if (lastCalls.length === 2)
+            return immediate({
+              model: call.model,
+              errorMessage: rateLimitRefusal({ model: call.model, }),
+            },);
+          return nearThenUntimed(call,);
+        }
+        const { provider, calls, options, } = await fixture({
+          extension,
+          models: MEMBER_MODELS,
+          settings: policy,
+          play: scripted,
+        },);
+        const model = poolModel({
+          provider,
+          id: 'writer-pool',
+        },);
+        await collect(provider.streamSimple(model, REQUEST, options,),);
+        info.resetHistory();
+        policy.retry.maxRetries = ONE_WINDOW_TRIES;
+        const pending = collect(provider.streamSimple(model, REQUEST, options,),);
+        // One whole window is waited out, the last member's, which is the wait this request can afford.
+        await clock.settle();
+        await clock.advance(WINDOW_SECONDS * 1_000,);
+        const answered = await pending;
+        await setImmediate();
+        // The last member refused without naming a time, so it is free again: the request hands that
+        // refusal back as it arrived rather than raising a failure that names the members still held.
+        expect(answered.result.stopReason,).toBe('error',);
+        expect(answered.result.errorMessage,).toBe(rateLimitRefusal({ model: LAST, },),);
+        // That member is free by its own answer rather than by its window ending, so the branch that asks
+        // a member whose window this round watched end took no part here.
+        const logged = info.getCalls()
+          .map(firstArgumentOf,);
+        expect(releasedLines(logged,),).toEqual([],);
+        // The request Pi asks next is answered by the member that was free, so the run goes on.
+        const retried = await collect(provider.streamSimple(model, REQUEST, options,),);
+        expect(retried.result.stopReason,).toBe('stop',);
+        expect(retried.result.provider,).toBe(LAST.provider,);
+        expect(askedLabels(calls,)
+          .at(-1,),).toBe(labelOf(LAST,),);
+      },
+      timeout: 30_000,
+    },),
+
+    //endregion A member whose window ended while the round decided
 
     //region A window no budget can reach
 

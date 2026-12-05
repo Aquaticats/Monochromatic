@@ -165,6 +165,14 @@ fn a_stale_receipt_is_not_an_answer_and_is_reported() {
         "the doctor is named as a person types it: {message}"
     );
     assert!(
+        message.contains("git monochromatic-git-policy-cli doctor: zfs route:"),
+        "the report's own marker is the line the sentence sends a person to: {message}"
+    );
+    assert!(
+        message.contains("zfs: unresolved-requests:"),
+        "the check a receipt's answer is read under is named: {message}"
+    );
+    assert!(
         message.contains("installs no handler unit"),
         "the sentence says this release installs the journal's unit nowhere: {message}"
     );

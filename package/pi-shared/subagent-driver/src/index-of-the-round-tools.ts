@@ -32,18 +32,13 @@ export {
 export {
   type FailedStarts,
   type ReadFailedStarts,
-  batchInASetAsideRecord,
   failedStartsFileOf,
   failedStartsOf,
   failedStartsUnreadableLineOf,
   readsAsFailedStarts,
   removedFailedStarts,
-  setAsideAHeldFile,
-  setAsideFileOf,
-  setAsideLineOf,
-  setAsideMovedBackLineOf,
   wroteFailedStarts,
-} from './a-held-file-set-aside.ts';
+} from './a-held-files-failed-starts.ts';
 export {
   type TextOfAFile,
   parsedJSON,
@@ -70,11 +65,14 @@ export {
   noCandidateLineOf,
   overflowCandidateLineOf,
 } from './held-batches-the-pool-refuses.ts';
+export { batchUnitServiceNameOf, } from './batch-run-as-a-unit.ts';
 export {
   type BatchTurnEnding,
   ROUND_NOT_STARTED,
   type RoundStanding,
+  START_DEADLINE_SECONDS,
   addsInFlightOf,
+  batchStartedOf,
   batchStandingLineOf,
   failedToStartLineOf,
   mayStartNow,
@@ -96,11 +94,14 @@ export {
 } from './a-briefs-file-becomes-prompts-and-batches.ts';
 export {
   type PassPace,
+  LAUNCHER_SECONDS,
   holdingLineOf,
+  launcherEndedByItsOwnBoundLineOf,
   millisecondsBeforeTheNextPass,
   mostBatchesThisPass,
   notStartedLineOf,
   reasonInAFailedLauncher,
+  startOneHeldBatch,
   startedHeldBatchLineOf,
   startingHeldBatchLineOf,
   withdrewEmptyHeldFileLineOf,
@@ -206,6 +207,12 @@ export {
   resumePromptOf,
   roundStandingNow,
 } from './a-resume-of-one-ended-round.ts';
+export {
+  batchListNameOf,
+  batchListPatternOf,
+  batchListsCarrying,
+  batchNameOfAList,
+} from './name-of-a-batch-list.ts';
 export {
   type RoundEntryRequest,
   entryOfARound,

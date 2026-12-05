@@ -79,6 +79,26 @@ const MISE_RUN_REFERENCE = /\bmise\s+run\s+([^\s'"]+)/gu;
 const PACKAGE_TASK_PREFIX = '//package/';
 
 /**
+ The task that builds a package when nothing more specific says what builds what its check reads.
+ */
+export const BUILD_TASK = 'build';
+
+/**
+ What a package's build task name starts with: `build`, `build:js`, `build:js:node`.
+ */
+const BUILD_TASK_PREFIX = 'build';
+
+/**
+ The task whose own commands say what a package's tests need built, which is the package saying what its check reads.
+ */
+const TEST_TASK = 'test';
+
+/**
+ No task of this package builds what its check reads.
+ */
+export const NO_BUILD_TASK = '';
+
+/**
  Segments of a package directory: the folder `package`, a category and a name.
  */
 const PACKAGE_PATH_SEGMENTS = 3;
@@ -273,4 +293,94 @@ export function checksFromTasks({
  */
 export function reproduceCommand(check: PackageCheck,): string {
   return `mise run //${check.package}:${check.task}`;
+}
+
+/**
+ The task whose build writes what a package's own check reads.
+
+ The package's own `test` task says it when it runs a build task first, as `package/intellij-plugin/islands-black` does
+ (`run = ["mise run build:js", "mise run test:unit"]`, whose `build` writes the plugin jar and no bundle): a check that
+ reads the bundle its tests read needs the build its tests run. Otherwise the package's `build` task is the one.
+
+ @param package - repository-relative package directory
+
+ @param commands - what each task runs, by task name
+
+ @returns the task name, or {@link NO_BUILD_TASK} when the package has no build task
+
+ @example
+ ```ts
+ buildTaskOf({ package: 'package/a/b', commands, },); // 'build'
+ ```
+ */
+export function buildTaskOf({
+  package: directory,
+  commands,
+}: {
+  readonly package: string;
+  readonly commands: ReadonlyMap<string, string>;
+},): string {
+  /**
+   Task name prefix of this package.
+   */
+  const prefix = `//${directory}`;
+  /**
+   What the package's test task runs, which names the build its tests need when it names one.
+   */
+  const testCommand = commands.get(`${prefix}:${TEST_TASK}`,) ?? '';
+  for (const match of testCommand.matchAll(MISE_RUN_REFERENCE,)) {
+    /**
+     The task the test command runs.
+     */
+    const reference = match[1];
+    if (reference === undefined)
+      continue;
+    /**
+     Its full name, which is the reference itself when it names a package.
+     */
+    const taskName = reference.startsWith('//',) ? reference : `${prefix}:${reference}`;
+    if (!taskName.startsWith(`${prefix}:`,))
+      continue;
+    /**
+     The task name without its package.
+     */
+    const task = taskName.slice(taskName.indexOf(TASK_SEPARATOR,) + 1,);
+    /**
+     Whether this task is a build task the listing holds.
+     */
+    const isABuildTask = task.startsWith(BUILD_TASK_PREFIX,) && commands.has(taskName,);
+    if (!isABuildTask)
+      continue;
+    return task;
+  }
+  return commands.has(`${prefix}:${BUILD_TASK}`,) ? BUILD_TASK : NO_BUILD_TASK;
+}
+
+/**
+ The command that builds what a check reads, as a person types it at the repository root.
+
+ @param check - the check with a build
+
+ @returns the command line
+
+ @example
+ ```ts
+ reproduceBuildCommand({ package: 'package/a/b', kind: 'typescript', task: 'lint:types', timeoutMs: 1, build: { task: 'build', reason: 'r', }, },);
+ // 'mise run //package/a/b:build'
+ ```
+ */
+export function reproduceBuildCommand(check: PackageCheck,): string {
+  /**
+   The build the check runs, absent when it runs none.
+   */
+  const { build, } = check;
+  /**
+   The task that builds what the check reads.
+   */
+  const task = build === undefined ? BUILD_TASK : build.task;
+  /**
+   The package's directory.
+   */
+  const directory = check.package;
+  return `mise run //${directory}:${task}`;
 }

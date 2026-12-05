@@ -2,7 +2,6 @@
 //!  The notices a commit prints while it waits for the commit service:
 //!  where it stands,
 //!  what the wait is waiting for and on whom,
-//!  that the service is asked to restart,
 //!  and that the commit is built again because its branch moved,
 //!  and the sentence about what the service last said it waited for.
 //! Why:
@@ -115,32 +114,6 @@ pub fn starting_notice(
 }
 
 /// What:
-///  The line that says a running service did not answer and is being restarted,
-/// and why that is the repair.
-/// Why:
-///   The command ends the service,
-/// which is not a thing to do without saying so:
-/// a unit the service manager reports as running that
-///  answers nothing is one whose program stopped inside its own process,
-/// and the manager starts a unit it already
-///  believes runs for no connection.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// restartingNotice('monochromatic-git-policy-cli@abc.service', 3)
-/// ```
-pub fn restarting_notice(
-    unit: &str,
-    waited: Duration,
-) -> String {
-    return format!(
-        "monochromatic-git-policy-cli: the commit service of this worktree has answered nothing for {} seconds, so it is stopped inside its own process; \
-         it is asked to restart ({unit}), and this commit goes on once it answers.",
-        waited.as_secs()
-    );
-}
-
-/// What:
 ///  The notice for a commit whose service has said nothing for one silence bound,
 /// written before the same request is sent to it again.
 /// Why:
@@ -172,37 +145,6 @@ pub fn silent_notice(waited: Duration) -> String {
 
 /// Printed once when the service is being replaced by a newer one.
 pub const UPDATING_NOTICE: &str = "Updating the commit service...";
-
-/// What:
-///  The line that says the service of another release has not left within the stated bound,
-/// that it is ended once,
-/// and that the commit goes on.
-/// Why:
-///   The wait for a service of another release is the commit's,
-/// not a start's:
-/// a service that finishes a batch,
-/// or a push it planned to try again,
-/// can outlast the bound,
-/// and the commit that
-///  ended there left the person's change uncommitted.
-/// A service that is still there at the bound is ended once,
-/// which lets the manager start the program this
-///  release installs,
-/// and the line says so once because ending a service is not a thing to do without saying it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// replacingNotice('monochromatic-git-policy-cli@abc.service', 10)
-/// ```
-pub fn replacing_notice(
-    unit: &str,
-    waited: Duration,
-) -> String {
-    return format!(
-        "monochromatic-git-policy-cli: the commit service of this worktree was started from another release and has not stopped after {} seconds, so it is ended and started again from the program this release installs ({unit}); this commit goes on once it answers.",
-        waited.as_secs()
-    );
-}
 
 /// What:
 ///  The notice for a commit that waits behind others.

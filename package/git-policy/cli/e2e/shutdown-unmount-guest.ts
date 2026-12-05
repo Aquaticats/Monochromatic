@@ -10,8 +10,8 @@
  with OpenZFS 2.4.4, the Rust toolchain and `cargo-nextest`, then pushes this worktree, builds the crate's test targets
  inside it, runs the arm, and destroys the guest.
 
- The mode that will call the pass is still the stub that refuses (`zfs-root shutdown-unmount`), so the arm calls the pass
- itself: that is what this round proves, and the round that wires the mode adds the mode's own arm.
+ The `zfs-root shutdown-unmount` mode calls this pass now; this arm still calls the pass itself, because a real boot whose stop
+ line reaches the mode, and a shutdown with an idle clone and with a busy one, are unshown: the mode's own arm is still owed.
 
  Usage: node e2e/shutdown-unmount-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>]
  `create` refuses a name `mvm list` already reports and a listing that could not be read, and `all` destroys only a

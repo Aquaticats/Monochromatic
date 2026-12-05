@@ -41,20 +41,21 @@ use crate::ui_files::{
 /// Imports the pure models of the overlays.
 use crate::ui_overlays_model::{
     Hold,
-    feedback_rows,
     first_run_view,
     visible_time_ms,
+};
+/// Imports the one model that carries the overlay's rows to the window.
+use crate::ui_overlays_rows::{
+    feedback_items,
+    publish_feedback_rows,
 };
 /// Imports the model builder and the state reader of the screen.
 use crate::ui_screen::{
     model_of,
     read_state,
 };
-/// Imports the window and the generated feedback row type.
-use crate::{
-    AppWindow,
-    FeedbackItem,
-};
+/// Imports the window the overlay is drawn in.
+use crate::AppWindow;
 
 /// What:
 /// `OverlayState` is the feedback queue,
@@ -288,11 +289,30 @@ fn take_undo_target(id: &str) -> Option<PathBuf> {
 }
 
 /// What:
+/// `set_pill_in_use` stops or restarts the visible time of the message `id`.
+/// Why:
+/// the overlay reports the pointer over the pill or keyboard focus inside it,
+/// and D8's 2026-12-04 amendment keeps the pill while the user is on it
+/// and gives it the whole visible time again once both have left.
+fn set_pill_in_use(
+    id: &str,
+    in_use: bool,
+) {
+    let mut state = overlays().borrow_mut();
+    state.queue = if in_use {
+        state.queue.hold(id)
+    } else {
+        state.queue.release(id, now_ms())
+    };
+}
+
+/// What:
 /// `expire` drops messages whose time has run out,
 /// and reprojects when any were removed.
 /// Why:
 /// the timer calls this periodically,
-/// so messages leave without a user action.
+/// so messages leave without a user action;
+/// a message the user is on is kept by the queue itself.
 fn expire(window: &AppWindow) {
     let changed = {
         let mut state = overlays().borrow_mut();
@@ -323,17 +343,8 @@ fn expire(window: &AppWindow) {
 /// both sit above the track area,
 /// so they are projected from the same state read.
 pub(crate) fn project(window: &AppWindow) {
-    let rows = feedback_rows(&overlays().borrow().queue);
-    let mut items: Vec<FeedbackItem> = Vec::with_capacity(rows.len());
-    for row in rows {
-        items.push(FeedbackItem {
-            id: row.id.as_str().into(),
-            text: row.text.as_str().into(),
-            kind: row.kind,
-            action_label: row.action_label.as_str().into(),
-        });
-    }
-    window.set_feedback_items(model_of(items));
+    let items = feedback_items(&overlays().borrow().queue);
+    publish_feedback_rows(window, items);
     let first_run = read_state(first_run_view);
     window.set_first_run_state(if first_run.is_some() { 1 } else { 0 });
     if let Some(view) = first_run {
@@ -348,6 +359,17 @@ pub(crate) fn project(window: &AppWindow) {
         window.set_first_run_secondary_labels(model_of(secondary_labels));
         window.set_first_run_explanation(view.explanation.as_str().into());
     }
+}
+
+/// What:
+/// `wire_pill_hold` registers the overlay's report that the user is on the pill.
+/// Why:
+/// the report stops and restarts the pill's visible time,
+/// and it is wired on its own so a window test can register it without an engine.
+pub(crate) fn wire_pill_hold(app: &AppWindow) {
+    app.on_feedback_pill_in_use(move |id, in_use| {
+        set_pill_in_use(id.as_str(), in_use);
+    });
 }
 
 /// What:
@@ -385,6 +407,7 @@ pub(crate) fn wire(
             crate::ui_settings::open_settings(&window);
         }
     });
+    wire_pill_hold(app);
     start_expiry_timer(app);
 }
 

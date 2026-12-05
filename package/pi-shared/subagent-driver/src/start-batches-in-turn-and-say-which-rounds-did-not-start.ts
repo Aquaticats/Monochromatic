@@ -8,6 +8,11 @@
  `<name>-start-failure.log`, and one written after this start began counts as this start's. The batch's unit is started by this
  package's own `start-a-batch-in-its-own-unit`, from the checkout the command was run in.
 
+ The batch's own unit is what this command's status reports: it ends `0` when that unit stands, whether this start brought it up or
+ it was already there, and `1` when the manager could not bring it up, having printed the unit's state and named the file the unit
+ writes its own reason in. A caller that keeps a batch's file until the batch has started reads that status, so the status never
+ says `0` for a batch that started nothing.
+
  @module
  */
 
@@ -26,11 +31,17 @@ import { setTimeout as wait, } from 'node:timers/promises';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
+  START_DEADLINE_SECONDS,
   addsInFlightOf,
   roundsGoingOf,
   startOneBatchInTurn,
 } from './a-batch-started-in-turn.ts';
+import { batchUnitServiceNameOf, } from './batch-run-as-a-unit.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import {
+  batchListPatternOf,
+  batchListsCarrying,
+} from './name-of-a-batch-list.ts';
 import { optionIn, } from './option-in.ts';
 import { requiredPositiveNumber, } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
@@ -72,13 +83,6 @@ export const WAIT_DEADLINE_SECONDS = 86_400;
  count of worktree adds is read again after forty-one, which is three of these.
  */
 export const PERIOD_SECONDS = 11;
-
-/**
- How long the wait for the batch's rounds to start may take, in seconds. Forty minutes is the session's own bound, kept as it was: a
- batch of one round started within a minute in the log of 2026-12-01 and 2026-12-02, and the longest a launcher's queueing took was
- about five.
- */
-export const START_DEADLINE_SECONDS = 2_400;
 
 /**
  The word `ps` is given, which asks for every process's command name and its arguments.
@@ -342,6 +346,66 @@ async function entriesOf({ folder, }: { readonly folder: string },): Promise<rea
 }
 
 /**
+ Reads the batch list one batch name names, among the runs folder's entries.
+
+ The day a list was written on is no part of what names its batch, so one list is found by the batch name alone. A name that no list
+ carries, or that more than one list carries, refuses the whole call before anything starts: a round started from the wrong list is
+ worse than one not started, and a name two days carry is a question only a person can answer.
+
+ @param batch - the batch's name
+
+ @param entries - the runs folder's entries
+
+ @returns the list's path
+
+ @throws BatchTurnOptionsError when no list carries the name, or more than one does
+ */
+function batchFileOf({
+  batch,
+  entries,
+}: {
+  readonly batch: string;
+  readonly entries: readonly string[];
+},): string {
+  /**
+   The lists that carry this batch name, whatever day each was written on.
+   */
+  const named = batchListsCarrying({
+    entries,
+    batch,
+  },);
+  /**
+   The one list, when exactly one carries the name.
+   */
+  const [only] = named;
+  if ((named.length === 1) && (only !== undefined)) {
+    return join(
+      runsFolder,
+      only,
+    );
+  }
+  if (named.length === 0) {
+    // The sentence is the one this command answered a list that is not there with before it searched by name: what changed is what it
+    // names, which is now the shape of every name that carries the batch rather than one day's path.
+    throw new BatchTurnOptionsError(
+      `${join(
+        runsFolder,
+        batchListPatternOf({ batch, },),
+      )} cannot be read (no file of that name is in ${runsFolder}), so nothing could be started from it.`,
+    );
+  }
+  throw new BatchTurnOptionsError(
+    `${String(named.length,)} batch lists carry the batch name ${batch}: ${named.map(function pathOf(name,) {
+      return join(
+        runsFolder,
+        name,
+      );
+    },)
+      .join(', ',)}. One batch name names one list, so nothing was started.`,
+  );
+}
+
+/**
  Reads the rounds one batch list names.
 
  @param batchFile - the list's path
@@ -425,16 +489,33 @@ async function failedAtOf({ name, }: { readonly name: string },): Promise<number
 
 
 
+/**
+ The runs folder's entries, among which every batch name is looked for before anything starts.
+ */
+const entries = await entriesOf({ folder: runsFolder, },);
+
+/**
+ The batch lists this call starts, each found by the batch name the caller gave, before the first of them starts.
+
+ Every name is resolved first, so a call whose later name no list carries, or that two lists carry, starts nothing at all rather than
+ a part of itself.
+ */
+const lists = batches.map(function listOf(batch,) {
+  return {
+    batch,
+    batchFile: batchFileOf({
+      batch,
+      entries,
+    },),
+  };
+},);
+
 /* oxlint-disable eslint/no-await-in-loop -- one batch after another, which is what starting batches in turn is. See
    doc/lint/sequential-awaits.md. */
-for (const batch of batches) {
-  /**
-   The batch list's path.
-   */
-  const batchFile = join(
-    runsFolder,
-    `batch-of-2026-11-29-${batch}.json`,
-  );
+for (const {
+  batch,
+  batchFile,
+} of lists) {
   /**
    The rounds the list names.
    */
@@ -459,6 +540,7 @@ for (const batch of batches) {
    */
   const ending = await startOneBatchInTurn({
     batch,
+    batchFile,
     rounds,
     mostRoundsAtOnce,
     addsInFlight: async function addsInFlight() {
@@ -495,6 +577,12 @@ for (const batch of batches) {
       },);
       return started.status ?? 1;
     },
+    batchUnitState: async function batchUnitState() {
+      return await unitStateNow({
+        run: runCommandWithChildProcess,
+        unitName: batchUnitServiceNameOf({ batchFile, },),
+      },);
+    },
     roundStanding: async function roundStanding(name,) {
       return {
         name,
@@ -515,6 +603,12 @@ for (const batch of batches) {
   for (const line of ending.lines) {
     process.stdout
       .write(`${line}\n`,);
+  }
+  // A batch whose unit is not up started nothing, and a caller reads that from this status: the pass that starts held batches keeps
+  // such a batch's file where it is and names it as not started, and it moves one whose unit stands. A batch whose rounds have not
+  // appeared yet is no such batch: its unit is up, and its retries live inside it.
+  if (!ending.started) {
+    process.exitCode = 1;
   }
 }
 /* oxlint-enable eslint/no-await-in-loop */

@@ -39,10 +39,13 @@ use std::ffi::OsString;
 const ALL: u16 = 1;
 /// `git checkout-index --prefix=<string>`:
 /// each written path is that string followed by the path in the index.
-const PREFIX: u16 = 2;
+pub(crate) const PREFIX: u16 = 2;
 /// `git checkout-index --stdin`:
 /// the paths it writes are the ones its standard input names.
 const STDIN: u16 = 4;
+/// `git checkout-index --ignore-skip-worktree-bits`:
+/// the one spelling that also writes the entries the index marks skip-worktree.
+pub(crate) const IGNORE_SKIP_WORKTREE_BITS: u16 = 5;
 
 /// What:
 ///  One argument's exact bytes,
@@ -81,7 +84,7 @@ pub(crate) fn argument_from(value: &[u8]) -> OsString {
 pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
     row(ALL, Some(b'a'), Some("all"), Arity::None, true),
     row(
-        UNREAD,
+        IGNORE_SKIP_WORKTREE_BITS,
         None,
         Some("ignore-skip-worktree-bits"),
         Arity::None,

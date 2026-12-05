@@ -27,11 +27,19 @@ use crate::child_environment::{
 };
 /// Where the landing a run serves writes the step it is inside.
 use crate::current_step_record::CurrentStepRecord;
-/// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`.
+/// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`,
+/// and the words of a report that could not be started.
 use crate::doctor::{
     CheckoutViewpoint,
-    doctor_action_with_section,
     doctor_failure,
+};
+/// The two host sections the report ends with,
+/// which this file hands to it.
+use crate::health::doctor::{
+    TheDoctorsSections,
+    doctor_action_with_sections,
+    no_filesystem_section,
+    no_route_section,
 };
 /// The listing of the references the wrapper keeps commits on,
 /// and one pruning of them.
@@ -63,6 +71,7 @@ use crate::management_service_repository_selection::{
     status_git_dir,
 };
 use crate::management_service_settle_earlier_batches::plan_settle_earlier_batches;
+use crate::management_service_stop::plan_service_stop;
 use crate::management_service_stop_units_of_removed_worktrees::plan_stop_units_of_removed_worktrees;
 use crate::policy_registry::PolicyId;
 use crate::real_git::{
@@ -407,12 +416,22 @@ fn run_convert(
     );
 }
 
-/// The doctor's section read from the running system:
-/// its filesystem facts,
-/// its line about the repository's link to the 860 drive below the home the
-/// invocation names,
-/// and its report on the account companion's group drop where the checkout stands
-/// on a ZFS dataset.
+/// What:
+///  The doctor's filesystem section read from the running system:
+///  its filesystem facts,
+///  its line about the repository's link to the 860 drive below the home the
+///  invocation names,
+///  and its report on the account companion's group drop where the checkout stands
+///  on a ZFS dataset.
+/// Why:
+///  This is the section the executable hands the report,
+///  and every fact of it is read here rather than by the report's own body,
+///  so a control passes text of its own and reads the same lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostFilesystemSection(viewpoint: CheckoutViewpoint): string;
+/// ```
 #[cfg(target_os = "linux")]
 pub fn host_filesystem_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     // What: whether this checkout is where the ZFS clone route can serve an add.
@@ -499,11 +518,23 @@ fn run_migrate(
     );
 }
 
+/// What:
+///  The doctor's action with the two host sections the caller supplies.
+/// Why:
+///  The executable passes the sections this machine answers,
+///  and a control passes text of its own,
+///  so one body decides whether the report runs at all and neither caller
+///  reaches the other's reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planDoctor(gitGlobalArgs, environment, inputs, sections, start): Action;
+/// ```
 fn plan_doctor(
     git_global_arguments: &[OsString],
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
-    filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    sections: TheDoctorsSections<'_>,
     start: &crate::start_directory::StartDirectory,
 ) -> Action {
     let resolved: ResolvedGit = match resolve_real_git(inputs) {
@@ -534,11 +565,11 @@ fn plan_doctor(
     // The doctor's report is built on the runtime, so every Git question of it is awaited there instead of
     // entering the runtime per step; this command is still synchronous, so the enter happens once, here.
     let action: Action = action_of_a_finished_command(
-        match run_on_runtime(doctor_action_with_section(
+        match run_on_runtime(doctor_action_with_sections(
             &context,
             cwd,
             home.as_deref(),
-            filesystem_section,
+            sections,
         )) {
             Ok(report) => report,
             Err(refusal) => {
@@ -645,29 +676,21 @@ pub fn plan_management(
     inputs: &ResolutionInputs,
     start: &crate::start_directory::StartDirectory,
 ) -> Action {
-    return plan_management_with_section(
+    // What:     the two host sections a caller that supplies none prints, which are both empty.
+    // Why:      This face stands for a caller that wants the report of hooks and notes and no host facts.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: &no_filesystem_section,
+        route: &no_route_section,
+    };
+    return plan_management_with_sections(
         arguments,
         git_global_arguments,
         controls,
         environment,
         inputs,
-        &no_filesystem_section,
+        sections,
         start,
     );
-}
-
-/// What:
-///  The doctor's filesystem section for a plan that has none to show:
-/// the empty text.
-/// Why:
-///  `plan_management` hands it to `plan_management_with_section` where no caller supplies a section of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const noFilesystemSection = (_viewpoint: CheckoutViewpoint): string => '';
-/// ```
-fn no_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return String::new();
 }
 
 /// What:
@@ -692,6 +715,45 @@ pub fn plan_management_with_section(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    start: &crate::start_directory::StartDirectory,
+) -> Action {
+    // What:     the filesystem section this caller supplied, and no route section, which that caller prints none of.
+    // Why:      One body decides every command, so this face hands the report the section it was given and an empty route.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: filesystem_section,
+        route: &no_route_section,
+    };
+    return plan_management_with_sections(
+        arguments,
+        git_global_arguments,
+        controls,
+        environment,
+        inputs,
+        sections,
+        start,
+    );
+}
+
+/// What:
+///  The same decision with both host sections of the doctor supplied by the
+///  caller.
+/// Why:
+///  The executable reads both from the running system,
+///  and the doctor's own control hands in a fixture's text for each,
+///  so the lines a person reads and the lines a control compares are built by
+///  one body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planManagementWithSections(args, gitGlobalArgs, controls, environment, inputs, sections, start): Action;
+/// ```
+pub(crate) fn plan_management_with_sections(
+    arguments: &[OsString],
+    git_global_arguments: &[OsString],
+    controls: &Controls,
+    environment: &[(OsString, OsString)],
+    inputs: &ResolutionInputs,
+    sections: TheDoctorsSections<'_>,
     start: &crate::start_directory::StartDirectory,
 ) -> Action {
     // What: `match` on the parse `Result`: keep the action or return the refusal.
@@ -733,16 +795,25 @@ pub fn plan_management_with_section(
             };
         }
         ManagementAction::Doctor => {
-            return plan_doctor(
-                git_global_arguments,
-                environment,
-                inputs,
-                filesystem_section,
-                start,
-            );
+            return plan_doctor(git_global_arguments, environment, inputs, sections, start);
         }
         ManagementAction::ServiceStatus => {
             return plan_service(git_global_arguments, environment, inputs);
+        }
+        ManagementAction::ServiceStop => {
+            // What: the real Git is resolved as the status resolves it, and a recorded fallback owes the same notice.
+            // Why:  the worktree whose service is stopped is the one real Git names, and the command runs with no
+            //      configuration and no Git of its own.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [realGit, notice] = optionalRealGit(inputs);
+            // return withLeadingNotice(planServiceStop(globalArguments, environment, realGit), notice);
+            // ```
+            let (real_git, notice): (Option<PathBuf>, Option<String>) = optional_real_git(inputs);
+            let action: Action =
+                plan_service_stop(git_global_arguments, environment, real_git.as_deref());
+            return with_leading_notice(action, notice.as_deref());
         }
         ManagementAction::SettleEarlierBatches => {
             return plan_settle(git_global_arguments, environment, inputs);

@@ -9,15 +9,17 @@
 //! "Newest two plus pinned",
 //! at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
 //! lines 25 to 29.
-//! The answer is read as the rule of the `cargo` route,
-//! because that is the route the evidence it rests on comes from,
-//! a `cargo-binstall` crate,
+//! The answer is the rule of every tool,
+//! which is what the owner's answer of 2026-12-04 reads it as:
+//! "for every other tool the two newest finished versions and every pinned one",
+//! at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//! lines 8214 to 8218.
+//! The `cargo` route keeps it through `plan_prune`,
 //! and the version directories the `archive`,
 //! `cargo-git`,
-//! `go-install` and `android-sdk` routes install into keep their own answer,
-//! that a copy no known lock names goes and one a lock names stays.
-//! It is read more narrowly than "any tool" because no record says what the other routes should keep,
-//! and a reading that goes further is the owner's to give rather than this file's to take.
+//! `go-install` and `android-sdk` routes install into keep it through
+//! `the_version_directories_under_the_toolchain_root`,
+//! which calls this one function over the finished copies of one tool directory.
 //! A tool this repository publishes does not come here at all:
 //! its own records are stricter,
 //! "stale versions are deleted immediately after a new version is provisioned",

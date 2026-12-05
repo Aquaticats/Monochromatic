@@ -41,8 +41,7 @@ pub fn own_worktree_gone_now(
     if settings.own_git_dir.is_none() || until_idle <= settings.own_worktree_check {
         return false;
     }
-    return settings
-        .own_git_dir
-        .as_deref()
-        .is_some_and(crate::service_units_of_removed_worktrees::worktree_is_gone);
+    return settings.own_git_dir.as_deref().is_some_and(
+        crate::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone,
+    );
 }

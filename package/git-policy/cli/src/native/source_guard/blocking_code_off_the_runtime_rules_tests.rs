@@ -404,6 +404,16 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the forwarded command's bounded look at its child; that path builds no runtime and adds nothing to a forwarded Git call",
     },
     Allowed {
+        file: "invocation/management_service_stop.rs",
+        rule: "blocking-sleep",
+        why: "the pause between two looks at whether a commit service's address is free, in the planning of the management \
+              word: it runs on the thread that entered the word, before anything is printed, and no task of this program \
+              awaits it, so a `tokio::time::sleep` here would need a runtime this call never builds. The wait ends at \
+              `STOP_BOUND` (`START_WAIT`, 10 s) and at nothing later, which the control \
+              `a_service_that_greets_and_does_not_leave_is_ended_by_the_note_that_names_it` shows by ending inside it. The \
+              entry goes when the management words are tasks that await their waits",
+    },
+    Allowed {
         file: "landing/service_commit_looking_for_what_landed.rs",
         rule: "blocking-sleep",
         why: "the landing loop's pause between looks; the loop becomes a task with the landing's own step",
@@ -531,6 +541,16 @@ pub(super) const ALLOWED: &[Allowed] = &[
               ends at the caller's bound (`START_WAIT`, 10 s, or the hand-over's 2 s) and at nothing later, which the control \
               `a_start_that_cannot_greet_names_its_log_within_its_bound` shows. The entry goes when the commit's start is a task \
               that awaits the greeting",
+    },
+    Allowed {
+        file: "service/service_commit_starts_the_server.rs",
+        rule: "blocking-sleep",
+        why: "the pause between looks at whether a service this command ended has stopped taking connections, on the \
+              synchronous commit command's own thread beside the client's own pause: the replacement runs where `provision` \
+              ran, before the submit, and no task awaits it, so a `tokio::time::sleep` here would pause a worker of a runtime \
+              this call never builds. The wait ends at the caller's bound (`START_WAIT`, 10 s) and at nothing later, and the \
+              control `a_commit_whose_service_stopped_is_served_by_a_fresh_one` shows the whole replacement ends inside it. \
+              The entry goes when the commit's start is a task that awaits the address's freedom",
     },
     Allowed {
         file: "service/service_server_start_through_the_manager.rs",

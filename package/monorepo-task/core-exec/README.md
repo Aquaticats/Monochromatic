@@ -360,6 +360,65 @@ fails the group as it did before and says why.
 over a scripted pnpm that answers the way pnpm 12 does;
 the record of the conflict itself is `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`.
 
+The toolchain group answers a lookup that failed for one tool while the rest of the plan moves:
+a plain `mpm-shadow update` keeps the row the lock already holds for each tool it cannot look up,
+moves every other tool,
+writes the lock and ends `3`
+(`package/mpm-shadow/cli/README.md`,
+"A tool whose lookup fails is held",
+and "Exit codes").
+The step reads that status and the `held` lines and nothing else,
+so the night's report is read from the command's standard output,
+which is where `mpm-shadow` writes it (`notices::report` in `package/mpm-shadow/cli/src/notices.rs`),
+and never from its two streams together:
+`mise` writes what it says about the task around it on standard error,
+the echo of the command it runs and its sentence that the task failed,
+so those are no lines of the report and a night run through `mise` is read whole.
+A night that held a tool lands the lock it wrote as a whole success does,
+the install and the rest of the step run,
+the checks after the update run,
+and the night is not counted failed.
+The owner reads each held tool's id and the reason the command printed,
+once,
+in the notification and the issue the night opens,
+while the journal carries the night whole every time.
+The first night a tool is held opens one issue,
+titled `toolchain update held <tool id>`,
+labeled `needs-triage`,
+whose body carries the hidden line `<!-- toolchain-daily-update held=<tool id> -->`,
+and a night that meets the same hold comments on that issue instead of opening another:
+the tracker keeps the first night,
+no file of the run does,
+and a tool held in both the repository's lock and the machine-global one has one issue.
+A held tool the lock has no row for leaves the plan ahead of the lock,
+and `mpm-shadow install` refuses exactly that and names `mpm-shadow update <id>` for it;
+the refusal is the hold's echo,
+so the update says so and the lock still lands,
+and every tool that moved is installed on the next night whose lookup of the held tool succeeds.
+A night whose lookups all failed is not a hold of each tool:
+with no network the command keeps every entry whose request names one exact version without a lookup and holds every
+other tool,
+so every tool line says `held` or `pinned`,
+and the update tells that night as the step's failure,
+once,
+with no tool named as held and no issue opened,
+because naming two hundred tools would say less than naming the one event.
+A line of a `held` report that the update cannot read is named to the owner whole,
+and the night is counted as one whose report it read only in part,
+never as a clean night.
+That holds for every line that reached the command's standard output,
+so a task runner that printed its own words there would be named rather than dropped in silence;
+only standard error is left out of the reading.
+A status `1` still lands nothing from the group and tells the owner as before,
+and a status the update does not know is a failure.
+
+The controls are `src/daily-update-toolchain-hold.unit.test.ts`,
+which feeds the group a stand-in command the lines a real `mpm-shadow` built from `main` printed
+(`src/daily-update-toolchain-hold-fixture.ts`),
+and `src/daily-update-update-report.unit.test.ts`,
+whose status control reads `package/mpm-shadow/cli/src/constants.rs` and its README and fails when either disagrees with
+the number the TypeScript side carries.
+
 After the groups commit,
 the update tells the owner what the update broke:
 
@@ -377,6 +436,39 @@ the update tells the owner what the update broke:
   A package with neither task is not checked.
   The journal names the split:
   `checking 266 package checks before the update: 47 rust and 219 typescript`.
+- A TypeScript check whose package reads a file only a build writes,
+  runs that build first,
+  inside the check's own bound,
+  and its verdict is what the type check says after it:
+  a `dist/` file that is old or absent then reads as a build,
+  never as a type error
+  (`src/daily-update-package-built-file.ts`).
+  Which packages those are is read from what a package declares,
+  never from a list of names:
+  a file of the package imports a path under `dist/`,
+  or imports the package by a name its own `exports` answer with a built file.
+  A package publishing only source answers no such name,
+  and its check reads source (`AGENTS.md` rule `ST3`).
+  The build task is the first build task the package's own `test` task runs,
+  and otherwise the package's `build`;
+  a package with neither builds nothing.
+  A Rust check is untouched:
+  it compiles its own crate.
+  A build that fails,
+  or that runs past the bound,
+  is the result:
+  the check's status is `build-failed`,
+  the check does not run behind it,
+  the journal names the build's command and its own first error,
+  and the issue says the build is what broke.
+  One limit:
+  the build is the check's own package's,
+  so a check that reads another package's stale built file stays red on that file,
+  and that other package's own check is where its build runs.
+  What this cost,
+  measured on 2026-12-04,
+  is in `doc/planning/toolchain-always-latest.md`,
+  section "Checking every package after the update".
 - After the groups commit,
   every package is checked again,
   when the update moved anything.
@@ -409,6 +501,8 @@ the update tells the owner what the update broke:
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
+`src/daily-update-check-build.unit.test.ts` stands in for the commands a check runs,
+so a build and the check behind it are shown in order with no build run and no wait,
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
 recording stand-in for `gh` and the real `notify-send` on a private session bus,
 behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.

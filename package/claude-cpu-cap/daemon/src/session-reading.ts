@@ -353,6 +353,9 @@ export function readingOf({
         notClassified,
       },)
       : oldestHookRunOf(oldest,),
+    judgedRuns: hookRuns.map(function entryOf(candidate,): ProcessEntry {
+      return candidate.entry;
+    },),
   };
   return reading;
 }

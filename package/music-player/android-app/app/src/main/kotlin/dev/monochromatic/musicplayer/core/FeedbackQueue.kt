@@ -40,16 +40,6 @@ internal const val FEEDBACK_UNDO_DURATION_MS: Long = 4_000L
 /** Default visible time of one notice message in milliseconds, before any platform accessibility adjustment. */
 internal const val FEEDBACK_NOTICE_DURATION_MS: Long = 4_000L
 
-// What:     `internal const val FEEDBACK_MAX_DURATION_MS: Long = 60_000L` bounds any caller-supplied visible time.
-// Why:      Feedback is transient by D83, and the bound keeps the expiry sum far from Long overflow.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FEEDBACK_MAX_DURATION_MS = 60_000;
-// ```
-/** Upper bound in milliseconds for any visible time a caller supplies. */
-internal const val FEEDBACK_MAX_DURATION_MS: Long = 60_000L
-
 // What:     `internal val FEEDBACK_DISPLAY_ORDER: List<FeedbackKind>` lists kinds from top to bottom.
 // Why:      D29 places the Undo message above the error message, whatever order they were shown in. The notice
 //           kind (File details, re-analysis progress) sits between them: the actionable Undo leads, and a status
@@ -81,6 +71,16 @@ enum class FeedbackKind(
     // ```
     /** Visible time in milliseconds used when a show call does not supply its own duration. */
     val defaultDurationMs: Long,
+    // What:     `val isPill: Boolean` says whether this kind is drawn as the Undo and notice pill.
+    // Why:      D8 as amended on 2026-12-04 pauses and lengthens the pill alone, and D83 keeps the error message on its
+    //           own timing, so one flag says which kinds the pause and the platform timeout reach.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // isPill: boolean;
+    // ```
+    /** Whether this kind is the Undo and notice pill, whose visible time stops while the user is on it. */
+    val isPill: Boolean,
 ) {
     // What:     `ERROR` names a failed operation whose outcome text is the message.
     // Why:      Error messages are replaced by the next error and never offer Undo.
@@ -90,7 +90,7 @@ enum class FeedbackKind(
     // ERROR = "ERROR";
     // ```
     /** A failed operation whose text states the outcome. */
-    ERROR(FEEDBACK_ERROR_DURATION_MS),
+    ERROR(FEEDBACK_ERROR_DURATION_MS, isPill = false),
 
     // What:     `UNDO` names a successful reversible operation with an Undo action.
     // Why:      The Undo message is a separate capability from the error message and can be visible with it.
@@ -100,7 +100,7 @@ enum class FeedbackKind(
     // UNDO = "UNDO";
     // ```
     /** A successful reversible operation that offers an Undo action. */
-    UNDO(FEEDBACK_UNDO_DURATION_MS),
+    UNDO(FEEDBACK_UNDO_DURATION_MS, isPill = true),
 
     // What:     `NOTICE` names an operation in progress or a neutral status, with no action.
     // Why:     A progress line such as re-analysing a track is neither an error nor an Undo, and must not replace
@@ -111,7 +111,7 @@ enum class FeedbackKind(
     // NOTICE = "NOTICE";
     // ```
     /** A neutral status message about an operation in progress, which offers no action. */
-    NOTICE(FEEDBACK_NOTICE_DURATION_MS),
+    NOTICE(FEEDBACK_NOTICE_DURATION_MS, isPill = true),
 }
 
 // What:     `data class FeedbackMessage` holds one message's stable id, text, kind and optional action label.
@@ -212,6 +212,16 @@ private data class FeedbackEntry(
     // ```
     /** Visible time of this entry in milliseconds. */
     val durationMs: Long,
+    // What:     `val held: Boolean` says whether this entry's visible time is stopped because the user is on it.
+    // Why:      D8 as amended on 2026-12-04 stops the pill's time while keyboard focus is inside it or the pointer is
+    //           over it, so the entry itself remembers the stop and no timer can expire it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // held: boolean;
+    // ```
+    /** Whether the user is on this message, which stops its visible time until it is released. */
+    val held: Boolean,
 ) {
     // What:     `fun isExpiredAt(nowMs: Long): Boolean` reports whether the full visible time has elapsed.
     // Why:      Expiry is the single boundary rule the queue applies, so tests can pin it exactly.
@@ -233,6 +243,18 @@ private data class FeedbackEntry(
         val elapsedMs: Long = nowMs - shownAtMs
         return elapsedMs >= durationMs
     }
+
+    // What:     `fun expiryMs(): Long` gives the clock value at which the whole visible time has elapsed.
+    // Why:      The wiring step waits for the earliest of these, and a visible time the platform calls indefinite
+    //           (Long.MAX_VALUE) would overflow into a negative clock value, so the sum saturates at the largest value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expiryMs(): number { return Math.min(Number.MAX_SAFE_INTEGER, this.shownAtMs + this.durationMs); }
+    // ```
+    /** Clock value in milliseconds at which this entry's visible time has fully elapsed, saturating at the largest. */
+    fun expiryMs(): Long =
+        if (durationMs > Long.MAX_VALUE - shownAtMs) Long.MAX_VALUE else shownAtMs + durationMs
 }
 
 // What:     `class FeedbackQueue` is an immutable set of visible messages with pure transition functions.
@@ -266,16 +288,22 @@ class FeedbackQueue private constructor(
     // ```
     /**
      * Returns a queue in which [message] replaces any entry of its kind or with its id and is visible from [nowMs].
-     * Throws [IllegalArgumentException] when [durationMs] is outside 1 through [FEEDBACK_MAX_DURATION_MS].
+     * Throws [IllegalArgumentException] when [durationMs] is not at least one millisecond.
      */
     fun show(
         message: FeedbackMessage,
         nowMs: Long,
         durationMs: Long = message.kind.defaultDurationMs,
     ): FeedbackQueue {
-        require(durationMs in 1L..FEEDBACK_MAX_DURATION_MS) {
-            "Feedback duration must be between 1 and $FEEDBACK_MAX_DURATION_MS ms, was $durationMs."
-        }
+        // What:     `require(durationMs >= 1L)` refuses a visible time that would expire the message at once.
+        // Why:      The longest visible time is not this queue's to type: the platform's accessibility timeout owns it
+        //           (D8 as amended on 2026-12-04), and Android's setting offers two minutes, so only the floor stays.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (durationMs < 1) throw new Error(`Feedback duration must be at least 1 ms, was ${durationMs}.`);
+        // ```
+        require(durationMs >= 1L) { "Feedback duration must be at least 1 ms, was $durationMs." }
         // What:     `val kept: List<FeedbackEntry>` drops every entry the new message supersedes.
         // Why:      Same-kind replacement and id reuse both remove the older entry, so the invariant holds.
         //
@@ -287,7 +315,18 @@ class FeedbackQueue private constructor(
         val kept: List<FeedbackEntry> = entries.filterNot { entry ->
             entry.message.id == message.id || entry.message.kind == message.kind
         }
-        return FeedbackQueue(kept + FeedbackEntry(message = message, shownAtMs = nowMs, durationMs = durationMs))
+        // What:     `FeedbackEntry(..., held = false)` records the new message as not being on screen for the user yet.
+        // Why:      A message that replaces the pill the user is on starts its own untouched visible time, and the
+        //           surface still under the user reports the pointer or the focus again whenever the message it draws
+        //           changes (`feedbackMessageSurface` in `FeedbackOverlay.kt`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new FeedbackQueue([...kept, { message, shownAtMs: nowMs, durationMs, held: false }]);
+        // ```
+        return FeedbackQueue(
+            kept + FeedbackEntry(message = message, shownAtMs = nowMs, durationMs = durationMs, held = false),
+        )
     }
 
     // What:     `fun dismiss(id: String)` removes the entry with that id and leaves every other entry as it is.
@@ -300,17 +339,58 @@ class FeedbackQueue private constructor(
     /** Returns a queue without the message with [id]; an unknown id leaves the visible messages unchanged. */
     fun dismiss(id: String): FeedbackQueue = FeedbackQueue(entries.filterNot { entry -> entry.message.id == id })
 
-    // What:     `fun expire(nowMs: Long)` removes every entry whose visible time has fully elapsed.
-    // Why:      The caller supplies the clock, so the queue never reads time and expiry stays deterministic.
+    // What:     `fun hold(id: String)` stops the visible time of the message with that id.
+    // Why:      D8 as amended on 2026-12-04 stops the Undo and notice pill's time while keyboard focus is inside it or
+    //           the pointer is over it, and a held entry asks for no wake-up and never expires.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hold(id: string): FeedbackQueue {
+    //   return new FeedbackQueue(this.entries.map(e => (e.message.id === id ? { ...e, held: true } : e)));
+    // }
+    // ```
+    /** Returns a queue in which the message with [id] keeps its place however far the clock moves. */
+    fun hold(id: String): FeedbackQueue = FeedbackQueue(
+        entries.map { entry -> if (entry.message.id == id) entry.copy(held = true) else entry },
+    )
+
+    // What:     `fun release(id: String, nowMs: Long)` starts the message's whole visible time over from [nowMs].
+    // Why:      The record reads "starts again" as the whole visible time starting over once focus and the pointer have
+    //           both left, so a user who leaves near the end still has the whole time to read the pill.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // release(id: string, nowMs: number): FeedbackQueue {
+    //   return new FeedbackQueue(
+    //     this.entries.map(e => (e.message.id === id ? { ...e, shownAtMs: nowMs, held: false } : e)),
+    //   );
+    // }
+    // ```
+    /** Returns a queue in which the message with [id] is timed again from [nowMs] and no longer held. */
+    fun release(
+        id: String,
+        nowMs: Long,
+    ): FeedbackQueue = FeedbackQueue(
+        entries.map { entry ->
+            if (entry.message.id == id) entry.copy(shownAtMs = nowMs, held = false) else entry
+        },
+    )
+
+    // What:     `fun expire(nowMs: Long)` removes every entry whose visible time has fully elapsed and that the user is
+    //           not on.
+    // Why:      The caller supplies the clock, so the queue never reads time and expiry stays deterministic, and a held
+    //           entry keeps its place however far the clock moves (D8 as amended on 2026-12-04).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // expire(nowMs: number): FeedbackQueue {
-    //   return new FeedbackQueue(this.entries.filter(e => !e.isExpiredAt(nowMs)));
+    //   return new FeedbackQueue(this.entries.filter(e => e.held || !e.isExpiredAt(nowMs)));
     // }
     // ```
-    /** Returns a queue without the entries whose visible time has elapsed at [nowMs]. */
-    fun expire(nowMs: Long): FeedbackQueue = FeedbackQueue(entries.filterNot { entry -> entry.isExpiredAt(nowMs) })
+    /** Returns a queue without the entries that are neither held nor past their visible time at [nowMs]. */
+    fun expire(nowMs: Long): FeedbackQueue = FeedbackQueue(
+        entries.filterNot { entry -> !entry.held && entry.isExpiredAt(nowMs) },
+    )
 
     // What:     `fun visible(): List<FeedbackMessage>` returns the messages in top-to-bottom display order.
     // Why:      The overlay draws the list as given, so the display order is decided once here.
@@ -323,15 +403,17 @@ class FeedbackQueue private constructor(
     fun visible(): List<FeedbackMessage> =
         entries.sortedBy { entry -> FEEDBACK_DISPLAY_ORDER.indexOf(entry.message.kind) }.map { entry -> entry.message }
 
-    // What:     `fun nextExpiryMs(): Long?` returns the earliest clock value at which an entry expires.
-    // Why:      The wiring step can wait for one delay instead of polling, and null means nothing needs a timer.
+    // What:     `fun nextExpiryMs(): Long?` returns the earliest clock value at which an entry that the user is not on
+    //           expires.
+    // Why:      The wiring step can wait for one delay instead of polling, and null means nothing needs a timer,
+    //           which is the whole answer while the pill is held.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // nextExpiryMs(): number | null { ... }
+    // nextExpiryMs(): number | null { return min(this.entries.filter(e => !e.held).map(e => e.expiryMs())) ?? null; }
     // ```
-    /** Returns the earliest expiry clock value among visible entries, or null when none is visible. */
-    fun nextExpiryMs(): Long? = entries.minOfOrNull { entry -> entry.shownAtMs + entry.durationMs }
+    /** Returns the earliest expiry of the entries that are not held, or null when every message is held or none is. */
+    fun nextExpiryMs(): Long? = entries.filterNot { entry -> entry.held }.minOfOrNull { entry -> entry.expiryMs() }
 
     // What:     `companion object` holds the empty queue value.
     // Why:      Callers start from one shared empty value rather than constructing their own.

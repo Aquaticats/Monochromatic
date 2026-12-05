@@ -90,6 +90,18 @@
 //!   pure decision of the atomic-push transform.
 //! - `rule_branch_worktree.rs`:
 //!   pure decision of the branch-worktree-only policy and its one-query remote guess.
+//! - `rule_name_description_text.rs`:
+//!   a name's bytes as text,
+//!   and the last name in a worktree's path.
+//! - `rule_name_description_branch.rs`:
+//!   the branch names `git branch`,
+//!   `git checkout` and `git switch` create explicitly.
+//! - `rule_name_description_worktree_add_options.rs`:
+//!   one `git worktree add` region read into its new branch and its operands.
+//! - `rule_name_description_worktree_add.rs`:
+//!   the names one `git worktree add` creates.
+//! - `rule_name_description.rs`:
+//!   which branch and worktree names one command creates.
 //! - `rule_clean_interactive_nested_repositories.rs`:
 //!   the transform that keeps a nested Git repository out of an interactive clean's menu.
 //! - `rule_keep_ignored_files.rs`:
@@ -110,10 +122,17 @@
 //! - `the_guarded_commands.rs`:
 //!   the command forms the linked-worktree policy guards,
 //!   and the list of all of them that a control walks.
+//! - `rule_worktree_the_marks_the_index_hides.rs`:
+//!   which index marks a guarded form writes over.
+//! - `rule_submodules_a_form_recurses_into.rs`:
+//!   whether a guarded form moves each submodule's worktree,
+//!   and what the region said about it.
 //! - `rule_linked_worktree_messages.rs`:
 //!   the rejection texts of the linked-worktree-only policy.
 //! - `rule_linked_worktree_entry_messages.rs`:
 //!   the texts for a forced form whose paths hold entries Git did not put there.
+//! - `rule_linked_worktree_marks_messages.rs`:
+//!   the texts for a form that would write over work an index mark or a submodule hides from the status.
 //! - `rule_linked_worktree_dirty_refusal.rs`:
 //!   the state a dirty refusal names,
 //!   and that refusal's text.
@@ -277,6 +296,12 @@ pub mod branch_delete_audit;
 ///  every command form that can throw away uncommitted work.
 pub(crate) mod the_guarded_commands;
 
+/// Which index marks a guarded form writes over.
+pub(crate) mod rule_worktree_the_marks_the_index_hides;
+
+/// Whether a guarded form moves each submodule's worktree.
+pub(crate) mod rule_submodules_a_form_recurses_into;
+
 /// Pure decision of the linked-worktree-only policy.
 pub mod rule_linked_worktree_target_tree;
 
@@ -287,6 +312,9 @@ pub mod rule_linked_worktree_messages;
 
 /// The texts for a forced form whose paths hold entries Git did not put there.
 pub mod rule_linked_worktree_entry_messages;
+
+/// The texts for a form that would write over work an index mark or a submodule hides from the status.
+pub(crate) mod rule_linked_worktree_marks_messages;
 
 /// The state a dirty refusal names,
 /// and that refusal's text.
@@ -318,6 +346,23 @@ pub mod rule_clean_interactive_nested_repositories;
 
 /// The one-query question whether the repository holds a stash entry.
 pub mod rule_repository_stash;
+
+/// A name's bytes as text,
+/// and the last name in a worktree's path.
+pub mod rule_name_description_text;
+
+/// The branch names `git branch`,
+/// `git checkout` and `git switch` create explicitly.
+pub mod rule_name_description_branch;
+
+/// One `git worktree add` region read into its new branch and its operands.
+pub mod rule_name_description_worktree_add_options;
+
+/// The names one `git worktree add` creates.
+pub mod rule_name_description_worktree_add;
+
+/// Which branch and worktree names one command creates.
+pub mod rule_name_description;
 
 /// Pure decision of the branch-worktree-only policy and its one-query remote guess.
 pub mod rule_branch_worktree;

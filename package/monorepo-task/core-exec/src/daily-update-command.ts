@@ -182,44 +182,79 @@ export async function endOf(child: ChildProcess,): Promise<ChildEnd> {
 /**
  Copies a child's output to the journal while keeping the tail of it and the longer part a reader scans.
 
+The two streams arrive as one in `scan`, which is what a reader of a package manager's refusal reads, and standard output
+arrives on its own in `standardOutputScan`, which is what a reader of a command's report reads: a task runner writes its
+lines about the task to standard error, so a report read from both streams together is read beside them.
+
  @param child - the child process, started with piped output
 
  @param tail - where the bounded tail is kept
 
- @param scan - where the longer part kept for reading is kept
+ @param scan - where the longer part of both streams kept for reading is kept
+
+ @param standardOutputScan - where the longer part of standard output alone is kept
 
  @example
  ```ts
- copyOutput({ child, tail: { text: '', }, scan: { text: '', }, },);
+ copyOutput({ child, tail: { text: '', }, scan: { text: '', }, standardOutputScan: { text: '', }, },);
  ```
  */
 export function copyOutput({
   child,
   tail,
   scan,
+  standardOutputScan,
 }: {
   readonly child: ChildProcess;
   readonly tail: { text: string; };
   readonly scan: { text: string; };
+  readonly standardOutputScan: { text: string; };
 },): void {
-  for (const stream of [
-    child.stdout,
-    child.stderr,
-  ]) {
-    stream?.on(
-      'data',
-      function keepChunk(chunk: Buffer,) {
-        process.stderr
-          .write(chunk,);
-        /**
-         Some of the chunk as text.
-         */
-        const text = chunk.toString('utf8',);
-        tail.text = `${tail.text}${text}`.slice(-OUTPUT_TAIL_CHARACTERS,);
-        scan.text = `${scan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
-      },
-    );
+  /**
+   Keeps one chunk of the child's output: the journal always, the two buffers a reader scans.
+
+   @param chunk - the bytes the child wrote
+
+   @param ofStandardOutput - whether they came on standard output
+   */
+  function keep({
+    chunk,
+    ofStandardOutput,
+  }: {
+    readonly chunk: Buffer;
+    readonly ofStandardOutput: boolean;
+  },): void {
+    process.stderr
+      .write(chunk,);
+    /**
+     Some of the chunk as text.
+     */
+    const text = chunk.toString('utf8',);
+    tail.text = `${tail.text}${text}`.slice(-OUTPUT_TAIL_CHARACTERS,);
+    scan.text = `${scan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
+    if (ofStandardOutput)
+      standardOutputScan.text = `${standardOutputScan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
   }
+  child.stdout
+    ?.on(
+    'data',
+    function keepStandardOutput(chunk: Buffer,) {
+      keep({
+        chunk,
+        ofStandardOutput: true,
+      },);
+    },
+    );
+  child.stderr
+    ?.on(
+    'data',
+    function keepStandardError(chunk: Buffer,) {
+      keep({
+        chunk,
+        ofStandardOutput: false,
+      },);
+    },
+    );
 }
 
 /**
@@ -271,10 +306,15 @@ export async function runCommandBounded({
    Output kept for reading a package manager's diagnostic block, bounded wider.
    */
   const scan = { text: '', };
+  /**
+   The part of the command's standard output kept for reading a report it prints, bounded as wide as the scan.
+   */
+  const standardOutputScan = { text: '', };
   copyOutput({
     child,
     tail,
     scan,
+    standardOutputScan,
   },);
   /**
    The pending stop of the command's process group, cancelled when this function ends.
@@ -292,5 +332,6 @@ export async function runCommandBounded({
     timedOut: stopper.fired(),
     outputTail: tail.text,
     outputScan: scan.text,
+    outputScanStandardOutput: standardOutputScan.text,
   };
 }

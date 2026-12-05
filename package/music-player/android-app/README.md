@@ -565,6 +565,80 @@ and ends before the crease band (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
+### How long the pill stays
+
+The Undo and notice pill stays for its own visible time (D8):
+four seconds,
+which the two-line error message shares (D83).
+While the user is on the pill that time stops (D8 as amended on 2026-12-04):
+keyboard focus inside its `Undo` control or its dismiss control,
+and the pointer anywhere over the card,
+both hold the message,
+and the whole visible time starts over once focus and the pointer have both left,
+so a keyboard user who tabs to `Undo` near the end still has the whole time to read the pill.
+Until that record the app hid the pill after its four seconds whatever the user was doing.
+
+When the user has set a longer system accessibility timeout the pill follows it:
+`FeedbackHostState` asks the platform through `AccessibilityManager.getRecommendedTimeoutMillis`
+with `FLAG_CONTENT_ICONS` and `FLAG_CONTENT_TEXT` always,
+and `FLAG_CONTENT_CONTROLS` only when the message carries an action,
+which is the call Material 3's snackbar host makes
+(`SnackbarDuration.toMillis` in `SnackbarHost.kt`),
+so the `Time to take action` setting's ten seconds or two minutes lengthens the pill,
+and the platform's answer for an indefinite timeout keeps it until the user dismisses it.
+The platform is asked on API 29 and later;
+an older device keeps the message's own time.
+`FeedbackHostAccessibilityTimeoutTest` pins that call against the framework's own `AccessibilityManager`
+under Robolectric:
+a context with no accessibility service keeps the message's own time,
+a notice is asked for with `FLAG_CONTENT_ICONS` and `FLAG_CONTENT_TEXT` alone,
+the pill carrying `Undo` adds `FLAG_CONTENT_CONTROLS`,
+a release before API 29 is not asked although the setting is longer,
+and the platform's answer of `Int.MAX_VALUE` becomes `Long.MAX_VALUE`.
+One test run loads one framework jar,
+so the API 29 case writes `Build.VERSION.SDK_INT` through Robolectric's `ReflectionHelpers` and puts it back after,
+rather than adding a seam the app would then carry.
+Robolectric 4.18.1 shadows no timeout call of its own,
+so the cases reach the framework's implementation and set its two answers through `ShadowAccessibilityManager`,
+which is what stands in for each `Time to take action` value there.
+`FeedbackHostStateTest` pins that a longer answer lengthens the pill and leaves the error on its own time,
+through a stand-in for the platform call rather than the call itself.
+On 2026-12-04 the debug build from the timer branch was checked on the Pixel 9 Pro Fold emulator image
+(`android-37.2`,
+a private copy of the AVD,
+the gallery's invented library),
+timing each Undo pill from the moment its dismiss control appeared in the accessibility tree until it left:
+with no accessibility timeout set the pill left after 4.7 s,
+and with both `accessibility_interactive_ui_timeout_ms` and `accessibility_non_interactive_ui_timeout_ms`
+set to 30000,
+which is what `Time to take action` at 30 seconds stores,
+it left after 29.0 s;
+one run of each arm,
+the settings deleted again after.
+
+[`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
+reads both signals in composition,
+`Modifier.hoverable` for the pointer and `Modifier.onFocusChanged` for focus inside the pill,
+and reports each change through `onInUseChange`,
+which `PlayerHost` passes to the host's `hold` and `release`.
+The report watches the message itself as well as the two signals (`LaunchedEffect(message, inUse)`),
+so a message that appears again under the same id keeps the stop:
+File details names every track by the one id `TRACK_DETAILS_ID` in `core/TrackFileMessages.kt`,
+so a second File details notice replaces the first inside the surface the user is still on,
+and with a report that watched the id alone the queue's fresh entry for it would expire under the user.
+`core/FeedbackQueue.kt` keeps the stop on the entry itself,
+so a message that is dismissed,
+expired or replaced takes its stop with it,
+and a held message asks the expiry effect for no wake-up at all.
+`FeedbackQueueTest`,
+`FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause and the restart,
+`FeedbackHostAccessibilityTimeoutTest` pins the platform call the pill's time comes from,
+and three cases drive the real pill,
+each reading the queue it left:
+one focuses its `Undo` control,
+one rests a pointer on its text and then on that control,
+and one rests a pointer on a File details notice and shows that notice again for another track.
+
 ### What colour the Undo and notice pill takes
 
 The Undo and notice messages take the theme's **inverse** roles (D8 as amended on 2026-12-04):

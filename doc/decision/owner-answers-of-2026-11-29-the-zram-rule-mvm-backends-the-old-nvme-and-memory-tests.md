@@ -6189,7 +6189,8 @@ Sonnet as the last member of Pi's virtual writer alone,
 the subagents alone),
 the owner chose `Both, subagents first (Recommended)` and wrote beside it:
 
-> No, I don't plan to sign in..
+> No,
+> I don't plan to sign in..
 
 The option's text said that the Pi member comes "once you sign Pi in".
 So the subagent route stands as described in this section,
@@ -8281,3 +8282,158 @@ Why this and not the count:
 What it gives up:
 an entry whose start can never succeed is tried on every pass until someone mends or removes it,
 and its line is printed each time.
+
+## The owner's answer on what starts `mpm-shadow`'s cleanup pass, read shortly before 2026-12-04T16:06:59-05:00
+
+That time is the first clock reading after the dialog closed.
+The dialog opened after 2026-12-04T14:36:20-05:00.
+
+### Issue 6381: the pass starts when an install finishes
+
+The question:
+what starts the pass that removes old tool versions,
+given the owner's answer of 2026-12-02 that `mpm-shadow` gets a user unit of its own for it
+(the entry "Issue 6381:
+`mpm-shadow` gets a user service of its own for its removal pass"),
+which left open whether that unit is a service or a timer.
+A read-only round drafted the question with those two options.
+A second pass by Claude Sonnet,
+the session's own vendor and so no independent review,
+corrected six of the draft's facts and named a third option that no record ruled out.
+The session ranked that third option first,
+because it types no number and runs only when the store changed.
+The owner chose it,
+"On each install (Recommended)":
+
+"HOW IT WORKS A new command of the tool writes two unit files and enables the first (names are proposals):
+`mpm-shadow-prune.path` with `[Path]` and `PathExists=<store>/an-install-finished`,
+`mpm-shadow-prune.service` with `[Service]`,
+`Type=oneshot` and `ExecStart=<mpm-shadow> prune --toolchain`.
+`install` writes the marker file when it ends,
+and starts nothing.
+The manager sees the file and starts the service.
+The pass removes the file first,
+then cleans.
+An install that ends during a pass leaves the file again,
+and systemd starts the pass again when it ends.
+STORES FOR GOOD Two unit files per account;
+one marker file name in the store;
+one journal entry per pass,
+with a final status.
+GIVES UP A version kept only because a running process held it is looked at again at the next install,
+not sooner.
+`install` gains one small file write.
+A pass that fails with the file still there is started again until systemd's start limit stops the path unit,
+which then shows as failed.
+NOT YET SHOWN No run has shown this.
+One run in a container precedes the build."
+
+The other options were "Timer",
+a timer that starts the same one-shot service a measured pause after each pass ends,
+and "Service that restarts itself",
+the shape `cargo-shadow lean service-install` writes.
+
+The option's sentences on systemd rest on its manual for path units,
+read on 2026-12-04:
+a path that exists [activates the unit][systemd-path-exists],
+a service that ends has its [paths checked again at once][systemd-path-checked-again],
+and a start limit that is hit [fails the path unit][systemd-path-start-limit].
+
+What the answer leaves undecided,
+because the option called them proposals or did not state them:
+the names of the two units,
+of the marker file and of the command;
+and which scope the pass runs in on a machine that has no checkout of this repository,
+since the option's `ExecStart=` line names `prune --toolchain` and no scope,
+while the example in the answer of 2026-12-02 is such a machine.
+
+What follows:
+one run in a container shows the three behaviours the option rests on
+(a marker that exists when the unit is enabled,
+a marker written during a pass,
+and a pass that fails with the marker in place) before anything is built;
+then the build,
+after the briefs of issue 6381 that change the same README;
+the command enables its unit without a reload of the manager,
+and refuses with words where no user manager answers;
+and the marker write in `install` is measured against `main` with an interleaved control,
+since the pass left `install` for what it cost there.
+
+[systemd-path-exists]: https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html#:~:text=If%20the%20file%20specified,is%20activated
+[systemd-path-checked-again]: https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html#:~:text=monitored%20paths%20are%20checked%20immediately%20again
+[systemd-path-start-limit]: https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html#:~:text=causes%20the%20path%20unit%20to%20fail%20as%20well
+
+## The owner's word of 2026-12-04T17:10:10-05:00: the session runs the daily update sooner when it needs its result
+
+The session had said it would read the first night's run after the merge `1fc710612a`
+(the daily update reads `mpm-shadow update`'s status 3 as a hold),
+which the timer would have started at 2026-12-05T00:23:29-05:00.
+The owner wrote:
+
+"If you need the update sooner,
+just run it sooner."
+
+What the session takes from it:
+when it needs the update's result before the timer's next firing,
+it starts the user unit `toolchain-daily-update.service` itself and asks nobody first.
+The run is the one the timer starts,
+with the same unit and the same commits.
+
+### The run started on that word, 2026-12-04T17:10:42-05:00
+
+Written by the coordinating session,
+an agent;
+unapproved and non-final.
+The run was seen ended at 2026-12-04T18:33:33-05:00 with result `success` and exit status 0.
+The figures are the run's own lines in its journal,
+except where a sentence says who looked.
+
+- Repository toolchain:
+  `wrote toolchain.lock.json (26 tools moved, 1 tools held)`,
+  landed as `59ee801932` (2026-12-04T17:31:30-05:00).
+  Before the merge one failed lookup kept every tool where it was,
+  each night from 2026-12-01 on.
+- Held:
+  `node`,
+  which the lock keeps at 26.13.1;
+  the run opened issue 6919 for it.
+  Its reason:
+  "SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz".
+  The session looked at 2026-12-04T18:35:05-05:00:
+  the index of the unofficial Node.js builds lists `linux-x64-musl` alone among the musl files of v26.14.0,
+  and both `linux-arm64-musl` and `linux-x64-musl` for v26.13.1 and v26.13.0.
+  So the hold lasts until that project publishes the archive or a later release has it.
+  Nothing was filed with that project.
+- Dependency locks:
+  landed as `7ebbcd4efe` (2026-12-04T17:46:00-05:00).
+  The pnpm catalog moved `@anthropic-ai/sdk` to `>=1.17.0` and `electron` to `>=45.6.1`;
+  the Rust catalog moved `rustls` to `>=0.23.48`.
+  `@luma.gl/engine` went back to 9.4.2 for a peer conflict with packages of deck.gl 9.4.2.
+- Checks after the update:
+  497 passed and 45 failed.
+  By the run's own comparison with the state before the update one package broke in it:
+  `package/git-policy/cli`,
+  task `lint:clippy`,
+  for which the run opened issue 6920.
+  `rustls` 0.23.48 deprecates `rustls::crypto::ring::default_provider`,
+  which the crate calls in two places.
+
+### What that run showed about the daily update itself
+
+Both were met by this run,
+and each has a round of its own,
+queued at 2026-12-04T18:38:57-05:00.
+
+- The reader of a toolchain step's report counted two of `mise`'s own lines as lines it could not read
+  (its echo of the task's command,
+  and "ERROR task failed"),
+  so both toolchain groups were reported as "not counted clean" for those lines.
+- The other 44 failed checks were red before the update too,
+  so a break in those packages would not have been reported.
+  The session measured one at 2026-12-04T18:36:02-05:00:
+  `mise run //package/monorepo-task/core-exec:lint:types` ends 1 in the main checkout,
+  because the package's unit tests import its built file `dist/final/node/testing.mjs`,
+  last built there on 2026-11-28,
+  and its source changed on 2026-12-04.
+  Whether the other red type checks share that cause is not measured;
+  a survey round runs each once before and once after a build.

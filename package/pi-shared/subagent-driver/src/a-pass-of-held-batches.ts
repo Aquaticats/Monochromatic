@@ -15,7 +15,26 @@
  */
 
 import type { CommandOutput, } from './run-command.ts';
+import { START_DEADLINE_SECONDS, } from './a-batch-started-in-turn.ts';
 import { isDigitsOnly, } from './text-of-an-option.ts';
+
+/**
+ How many seconds a pass gives a launcher beside the launcher's own wait for its rounds to start, which is
+ `START_DEADLINE_SECONDS`: its wait for room and its looks at the machine take a share beside the waiting, and ten minutes is
+ more than a start that has room to make a worktree needs.
+ */
+const LAUNCHER_SECONDS_BESIDE_ITS_WAIT = 600;
+
+/**
+ How long a pass lets the launcher it started run, in seconds, before it ends it.
+
+ The pass hands the launcher no bound of its own, so the launcher's wait for its rounds is the one it ships: forty minutes. A pass
+ that ended its launcher sooner than that reads a start that is still going as a start that failed, which is what it did on
+ 2026-12-04, when the thirty seconds the runner of a question allows ended a launcher that had already started its batch. Its bound
+ is therefore the launcher's own wait and the share beside it, and a launcher still running after it is named in one line and its
+ file kept.
+ */
+export const LAUNCHER_SECONDS: number = START_DEADLINE_SECONDS + LAUNCHER_SECONDS_BESIDE_ITS_WAIT;
 
 
 /**
@@ -162,7 +181,8 @@ export function holdingLineOf({
  count of its failed starts.
 
  The batch's list file name is not the held file's: the held file's content is the batch's name, and the file stays in the waiting
- folder so the next pass takes it again, until that count reaches the pass's bound and the entry is set aside.
+ folder so the next pass takes it again. No count sets an entry aside, so the count says how long the entry has been failing and nothing
+ more.
 
  @param batch - the batch list's name
 
@@ -172,13 +192,11 @@ export function holdingLineOf({
 
  @param failedStarts - how many of this entry's starts have failed, this one included
 
- @param bound - how many failed starts make the pass set it aside
-
  @returns the line
 
  @example
  ```ts
- const line = notStartedLineOf({ batch: 'a', heldFile: '98-a', reason: 'No such file or directory', failedStarts: 2, bound: 7 },);
+ const line = notStartedLineOf({ batch: 'a', heldFile: '98-a', reason: 'No such file or directory', failedStarts: 2 },);
  ```
  */
 export function notStartedLineOf({
@@ -186,15 +204,13 @@ export function notStartedLineOf({
   heldFile,
   reason,
   failedStarts,
-  bound,
 }: {
   readonly batch: string;
   readonly heldFile: string;
   readonly reason: string;
   readonly failedStarts: number;
-  readonly bound: number;
 },): string {
-  return `NOT STARTED: ${batch} (${reason}); its file ${heldFile} stays in the waiting folder (${String(failedStarts,)} of ${String(bound,)} failed starts)`;
+  return `NOT STARTED: ${batch} (${reason}); its file ${heldFile} stays in the waiting folder (${String(failedStarts,)} failed ${(failedStarts === 1) ? 'start' : 'starts'})`;
 }
 
 /**
@@ -236,6 +252,38 @@ export function startedHeldBatchLineOf({
  */
 export function withdrewEmptyHeldFileLineOf({ heldFile, }: { readonly heldFile: string },): string {
   return `the held file ${heldFile} names no batch; it is moved out of the queue and nothing is started for it`;
+}
+
+/**
+ Reads the line a pass prints when its own bound ended a launcher that was still running.
+
+ The passing of the bound is no failed start: the launcher may have started its batch and be waiting for its rounds, or it may be
+ waiting for room, and neither says the batch did not start. So the file stays where it is and no count of failed starts is written
+ beside it, and the line says what happened rather than what a reader should conclude.
+
+ @param batch - the batch list's name
+
+ @param heldFile - the file in the waiting folder that names it
+
+ @param seconds - the bound the pass gave the launcher
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = launcherEndedByItsOwnBoundLineOf({ batch: 'a', heldFile: '98-a', seconds: 3_000 },);
+ ```
+ */
+export function launcherEndedByItsOwnBoundLineOf({
+  batch,
+  heldFile,
+  seconds,
+}: {
+  readonly batch: string;
+  readonly heldFile: string;
+  readonly seconds: number;
+},): string {
+  return `the launcher for ${batch} was still running after ${String(seconds,)} ${(seconds === 1) ? 'second' : 'seconds'}, so this pass ended it; the batch may be starting, and its file ${heldFile} stays in the waiting folder, with no count of a failed start beside it`;
 }
 
 /**
@@ -535,6 +583,10 @@ export async function gateAnswerOf({
 /**
  Runs the launcher for one held batch, and hands back what it printed and the status it ended with.
 
+ The bound is the pass's own and not the runner's: a launcher waits for its batch's rounds to start, which takes minutes, and the
+ bound the runner gives a question of the machine would end it while its batch is starting. A launcher this bound ended is answered
+ by `killedByItsOwnBound`, which a pass reads as no failed start.
+
  @param launcher - the launcher command
 
  @param words - the words the launcher is given, which name the batch and the runs folder
@@ -543,13 +595,15 @@ export async function gateAnswerOf({
 
  @param environment - the environment the launcher is given
 
+ @param timeoutMilliseconds - how long the launcher may run before this pass ends it
+
  @param run - how a command is run, which a test replaces
 
  @returns what the launcher printed, and the status it ended with
 
  @example
  ```ts
- const started = await startOneHeldBatch({ launcher: '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts', words: ['--batch=a'], folder: '/repo', environment: {}, run: runCommandWithChildProcess },);
+ const started = await startOneHeldBatch({ launcher: '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts', words: ['--batch=a'], folder: '/repo', environment: {}, timeoutMilliseconds: 3_000_000, run: runCommandWithChildProcess },);
  ```
  */
 export async function startOneHeldBatch({
@@ -557,17 +611,20 @@ export async function startOneHeldBatch({
   words,
   folder,
   environment,
+  timeoutMilliseconds,
   run,
 }: {
   readonly launcher: string;
   readonly words: readonly string[];
   readonly folder: string;
   readonly environment: Readonly<Record<string, string>>;
+  readonly timeoutMilliseconds: number;
   readonly run: (request: {
     readonly command: string;
     readonly words: readonly string[];
     readonly folder: string;
     readonly environment: Readonly<Record<string, string>>;
+    readonly timeoutMilliseconds: number;
   }) => Promise<CommandOutput>;
 },): Promise<CommandOutput> {
   return await run({
@@ -578,6 +635,7 @@ export async function startOneHeldBatch({
     ],
     folder,
     environment,
+    timeoutMilliseconds,
   },);
 }
 

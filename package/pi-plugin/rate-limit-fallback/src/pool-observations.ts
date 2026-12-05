@@ -68,6 +68,15 @@ export type PoolObservations = {
    */
   admissionStops: string[];
   /**
+   Members the pass that wrote these observations decided it could ask now, each by its exact label.
+
+   A pass that only reports the state records this and asks nobody, so a request that reads it after
+   such a pass learns that a member is free even though the pass before found it held: the window a
+   member named can end between the two passes. A request that names a member here owes no failure,
+   because it has a member to ask (`dispatch-request.ts`).
+   */
+  askableNow: string[];
+  /**
    Provider-reported windows this request could not ask a member inside, one per such member.
 
    Only these can end while a request waits: the pool asks the member whose window ends first once it
@@ -129,7 +138,9 @@ export function refusalOutranksWindows({
  A member the pool holds after a failure that named no time is set aside to be asked last, and a
  member it cannot ask is named in the request's stops: one for a request's size or a local ceiling,
  and, separately, the provider's own window when that is what stopped it, because only a window a
- provider named can end while the request waits.
+ provider named can end while the request waits. A member the admission would ask is named in
+ {@link PoolObservations.askableNow} instead, which a pass that asks nobody leaves to the caller to
+ read.
 
  @param admission - decision the member's admission reached
 
@@ -168,8 +179,11 @@ export function noteAdmission({
       deferred.push(member,);
     return false;
   }
-  if (admission.stop === '')
+  if (admission.stop === '') {
+    observations.askableNow
+      .push(label,);
     return true;
+  }
   observations.admissionStops
     .push(admission.stop,);
   if (!admission.tooLarge)

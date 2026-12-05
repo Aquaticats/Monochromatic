@@ -20,6 +20,7 @@
 use super::{
     SweepPlaces,
     run_at,
+    run_at_with_the_step,
 };
 use crate::start_probe::{
     RECORD_DIRECTORY,
@@ -33,6 +34,7 @@ use crate::worktree_clone_mount_handler::sweep_configuration::{
     CLONE_MOUNTS_KEY,
     PARENT_KEY,
 };
+use crate::worktree_clone_mount_handler::the_propagation_step_a_control_answers_tests::TheStepAControlAnswers;
 use std::path::PathBuf;
 
 /// One fixture folder of this control's own,
@@ -133,9 +135,12 @@ fn an_unreadable_configuration_is_refused_before_anything_is_opened() {
 #[test]
 fn a_boot_with_no_probe_record_is_refused_before_the_device() {
     let fixture: Fixture = Fixture::new("no-record");
+    let mut step: TheStepAControlAnswers = TheStepAControlAnswers::new("attaching-sweep-no-record");
+    step.answers_a_private_mount();
     let document: String = format!(
-        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "zpcachyos/nosnap/checkout" }} }}"#,
-        fixture.path.display()
+        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "{}" }} }}"#,
+        step.checkout.display(),
+        step.dataset
     );
     let configuration: PathBuf = fixture.configuration(document.as_str());
     let places: SweepPlaces = SweepPlaces::at(
@@ -143,7 +148,7 @@ fn a_boot_with_no_probe_record_is_refused_before_the_device() {
         fixture.path.join("store"),
         fixture.path.join("probe-record"),
     );
-    let Err(said): Result<String, String> = run_at(&places) else {
+    let Err(said): Result<String, String> = run_at_with_the_step(&places, &step.the_step()) else {
         panic!("a run with no probe record answered a report");
     };
     assert!(
@@ -154,5 +159,58 @@ fn a_boot_with_no_probe_record_is_refused_before_the_device() {
     assert!(
         !PathBuf::from(&places.store).exists(),
         "a refused run wrote no store"
+    );
+}
+
+/// What:
+///  A checkout whose mount is shared reaches the propagation step before the run
+///  reads any clone's intent,
+///  and the step's own line leads what the run reports.
+/// Why:
+///  The project made the gate's first act set the checkout private
+///  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
+///  "V5:
+///  the gate makes the checkout private first"),
+///  and a clone mounted beneath a shared checkout is delivered to every other
+///  mount namespace,
+///  so the step runs at the head of the run rather than beside the sweep.
+///  The step is handed in,
+///  so the control reads the mode's order without changing a mount.
+#[test]
+fn a_shared_checkout_reaches_the_propagation_step_before_any_clone_is_read() {
+    let mut step: TheStepAControlAnswers =
+        TheStepAControlAnswers::new("attaching-sweep-shared-propagation");
+    step.answers_a_shared_mount();
+    let fixture: Fixture = Fixture::new("shared-propagation");
+    let document: String = format!(
+        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "{}" }} }}"#,
+        step.checkout.display(),
+        step.dataset
+    );
+    let configuration: PathBuf = fixture.configuration(document.as_str());
+    let places: SweepPlaces = SweepPlaces::at(
+        configuration,
+        fixture.path.join("store"),
+        fixture.path.join("probe-record"),
+    );
+    let Err(said): Result<String, String> = run_at_with_the_step(&places, &step.the_step()) else {
+        panic!("a run that reached this boot's probe record answered a report");
+    };
+    assert!(
+        said.starts_with("checkout propagation: applied"),
+        "the step's own line leads the run's answer: {said}"
+    );
+    assert_eq!(
+        step.what_the_step_reached(),
+        vec!["open", "read", "table", "set", "read"],
+        "the step ran its whole order before anything else"
+    );
+    assert!(
+        said.contains("start probe"),
+        "the run then refused on this boot's probe record, so no clone was read: {said}"
+    );
+    assert!(
+        !PathBuf::from(&places.store).exists(),
+        "no clone's record was read or written"
     );
 }

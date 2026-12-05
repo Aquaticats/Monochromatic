@@ -2,13 +2,15 @@
 //!  Controls of what a run checks before any attach:
 //!  the probe's record for this boot,
 //!  the pool's name and state,
-//!  and whether the checkout walks.
+//!  whether the checkout walks,
+//!  and the checkout's covered entry.
 //! Why:
 //!  A failed prerequisite authorizes no attachment,
 //!  and each failure sends a person somewhere else,
-//!  so every answer of the record and every state is proved here without a
-//!  device:
+//!  so every answer of the record and every state is proved here without a device:
 //!  a record is text and a checkout is a fixture folder.
+//!  The covered entry is driven as a value,
+//!  because the flag on a real entry is a root's act on a machine's own dataset.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,6 +24,7 @@ use super::{
     boot_identifier,
     checkout_state,
     complete,
+    complete_with_entry,
     pool_name_of,
     pool_state,
     prepare,
@@ -29,6 +32,12 @@ use super::{
     probe_standing,
     read_probe_standing,
 };
+use crate::checkout_underlay_entry::underlay_entry_read::{
+    CoveredEntryFacts,
+    EntryReadRefusal,
+    EntryReader,
+};
+use crate::checkout_underlay_entry::underlay_entry_verdict::verify;
 use crate::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
@@ -44,6 +53,7 @@ use crate::worktree_clone_mount_handler::sweep_checkout_mount::{
     CheckoutMounts,
 };
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
+use crate::worktree_clone_mount_handler::sweep_covered_entry::the_required_owner;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,
@@ -705,4 +715,169 @@ fn a_shared_checkout_is_not_ready() {
         why.contains("the table did not read"),
         "the refusal keeps the read's words: {why}"
     );
+}
+
+/// The device number a control's facts name.
+const THE_DEVICE: u64 = 1;
+
+/// The inode number a control's facts name.
+const THE_INODE: u64 = 2;
+
+/// The mode of a directory no account but its owner may write.
+const A_DIRECTORYS_MODE: u32 = 0o040755;
+
+/// One scripted read of the covered entry,
+/// which answers the facts it was handed.
+struct OneCoveredEntry {
+    /// What the read answers.
+    answer: Result<CoveredEntryFacts, EntryReadRefusal>,
+}
+
+impl EntryReader for OneCoveredEntry {
+    fn read(
+        &self,
+        _checkout: &Path,
+    ) -> Result<CoveredEntryFacts, EntryReadRefusal> {
+        return self.answer.clone();
+    }
+}
+
+/// What:
+///  The facts a fixture checkout's entry has when the read saw the underlay:
+///  a directory on its holder's device,
+///  owned by the account that holder belongs to,
+///  with the flag as the argument says and the attribute reported.
+/// Why:
+///  The owner the check requires comes from the folder holding the checkout,
+///  so a control that wrote its own account would prove a comparison the release never makes.
+fn the_entry_facts(
+    checkout: &Path,
+    immutable: bool,
+) -> CoveredEntryFacts {
+    let owner: u32 = the_required_owner(checkout)
+        .expect("the folder holding the fixture checkout reads its account");
+    return CoveredEntryFacts {
+        device: THE_DEVICE,
+        inode: THE_INODE,
+        owner,
+        mode: A_DIRECTORYS_MODE,
+        directory: true,
+        immutable,
+        attributes_reported: true,
+        same_device_as_parent: true,
+    };
+}
+
+/// Every path under one folder,
+/// relative to it,
+/// sorted,
+/// so a control can say a refused run wrote nothing.
+fn every_path_under(folder: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    let mut pending: Vec<PathBuf> = vec![folder.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        let listing: std::fs::ReadDir =
+            std::fs::read_dir(next.as_path()).expect("the fixture folder lists");
+        for entry in listing {
+            let path: PathBuf = entry.expect("the entry reads").path();
+            if path.is_dir() {
+                pending.push(path.clone());
+            }
+            found.push(
+                path.strip_prefix(folder)
+                    .expect("every path lies under the folder")
+                    .to_path_buf(),
+            );
+        }
+    }
+    found.sort();
+    return found;
+}
+
+/// One walked fixture checkout whose probe record passed for this boot.
+fn a_prepared_boot(name: &str) -> (Fixture, SweepConfiguration, super::PreparedBoot) {
+    let boot: String = boot_identifier().expect("this host's boot identifier reads");
+    let fixture: Fixture =
+        Fixture::new(name).with_checkout(Some(passed_record(boot.as_str()).as_str()));
+    let configuration: SweepConfiguration = SweepConfiguration {
+        parent_dataset: String::from(PARENT),
+        checkout: fixture.checkout(),
+        checkout_dataset: String::from("zpcachyos/nosnap/checkout"),
+    };
+    let prepared: super::PreparedBoot = prepare(
+        &configuration,
+        fixture.record().as_path(),
+        &a_private_mount(),
+    )
+    .expect("every check before the device passed");
+    return (fixture, configuration, prepared);
+}
+
+/// What:
+///  A sweep whose covered entry is unprotected refuses before it enumerates a clone,
+///  with the verdict's own sentence,
+///  and writes nothing.
+/// Why:
+///  The design makes the flag a prerequisite of the automated attach,
+///  so an attach under a checkout path the account may rename is the hazard the check exists for,
+///  and a refused run that wrote a receipt would tell a later reader it acted.
+#[test]
+fn a_sweep_whose_covered_entry_is_unprotected_refuses_and_writes_nothing() {
+    let (fixture, _configuration, prepared) = a_prepared_boot("covered-entry-clear");
+    let facts: CoveredEntryFacts = the_entry_facts(fixture.checkout().as_path(), false);
+    let owner: u32 = facts.owner;
+    let before: Vec<PathBuf> = every_path_under(fixture.path.as_path());
+    let answering: OneDataset = OneDataset {
+        held: Some(String::from(PARENT)),
+        refusal: String::from("no such pool"),
+        errno: Some(libc::ENOENT),
+    };
+    let entry: OneCoveredEntry = OneCoveredEntry {
+        answer: Ok(facts.clone()),
+    };
+    let refusal: ProbeRefusal = complete_with_entry(prepared, &answering, PARENT, &entry)
+        .expect_err("a checkout path the account may rename admits no attach");
+    assert!(
+        refusal
+            .message()
+            .starts_with(verify(&facts, owner).message(&facts).as_str()),
+        "the refusal begins with the verdict's sentence, word for word: {}",
+        refusal.message()
+    );
+    assert!(
+        refusal
+            .message()
+            .contains("does not carry the immutable attribute"),
+        "the refusal names the clear flag: {}",
+        refusal.message()
+    );
+    assert_eq!(
+        every_path_under(fixture.path.as_path()),
+        before,
+        "a refused run wrote nothing at all"
+    );
+}
+
+/// What:
+///  A sweep whose covered entry is protected goes on with the facts it read,
+///  so the attach that follows is unchanged.
+/// Why:
+///  The check must admit every attach the route served before it existed,
+///  and a check that refused a protected entry would stop the whole route.
+#[test]
+fn a_sweep_whose_covered_entry_is_protected_goes_on_with_the_facts_it_read() {
+    let (fixture, _configuration, prepared) = a_prepared_boot("covered-entry-protected");
+    let answering: OneDataset = OneDataset {
+        held: Some(String::from(PARENT)),
+        refusal: String::from("no such pool"),
+        errno: Some(libc::ENOENT),
+    };
+    let entry: OneCoveredEntry = OneCoveredEntry {
+        answer: Ok(the_entry_facts(fixture.checkout().as_path(), true)),
+    };
+    let facts: BootFacts = complete_with_entry(prepared, &answering, PARENT, &entry)
+        .expect("a protected entry admits the attach");
+    assert_eq!(facts.pool_state, ReadyState::Ready);
+    assert_eq!(facts.checkout_state, ReadyState::Ready);
+    assert_eq!(facts.checkout, fixture.checkout());
 }

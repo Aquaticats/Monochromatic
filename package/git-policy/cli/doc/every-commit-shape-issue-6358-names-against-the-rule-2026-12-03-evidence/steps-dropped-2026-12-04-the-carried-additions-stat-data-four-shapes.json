@@ -1,0 +1,4009 @@
+{
+  "binary": "/home/ubuntu/bins/carried-additions",
+  "shapes": [
+    {
+      "shape": "edits-20000",
+      "wrapped_rounds": [
+        {
+          "round": 0,
+          "totalMs": 13909,
+          "prepareMs": 12306,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 34
+            },
+            {
+              "name": "git add",
+              "durationMs": 5484
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 19
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 2293
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 3508
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 26
+            },
+            {
+              "name": "git commit",
+              "durationMs": 129
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 26
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 55,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 166,
+              "calls": 1,
+              "childrenMs": 5528
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 19
+            },
+            "policies": {
+              "ms": 687,
+              "calls": 1,
+              "childrenMs": 5803
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 26
+            }
+          }
+        },
+        {
+          "round": 1,
+          "totalMs": 14101,
+          "prepareMs": 12489,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 27
+            },
+            {
+              "name": "git add",
+              "durationMs": 5486
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 19
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 2373
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 3609
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 25
+            },
+            {
+              "name": "git commit",
+              "durationMs": 106
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 28
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 56,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 168,
+              "calls": 1,
+              "childrenMs": 5523
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 19
+            },
+            "policies": {
+              "ms": 694,
+              "calls": 1,
+              "childrenMs": 5984
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 25
+            }
+          }
+        },
+        {
+          "round": 2,
+          "totalMs": 13902,
+          "prepareMs": 12314,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 25
+            },
+            {
+              "name": "git add",
+              "durationMs": 5429
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 10
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 19
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 2368
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 3495
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 30
+            },
+            {
+              "name": "git commit",
+              "durationMs": 104
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 27
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 55,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 161,
+              "calls": 1,
+              "childrenMs": 5465
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 19
+            },
+            "policies": {
+              "ms": 697,
+              "calls": 1,
+              "childrenMs": 5865
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 30
+            }
+          }
+        },
+        {
+          "round": 3,
+          "totalMs": 13953,
+          "prepareMs": 12354,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 47
+            },
+            {
+              "name": "git add",
+              "durationMs": 5531
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 10
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 19
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 2374
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 3403
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 24
+            },
+            {
+              "name": "git commit",
+              "durationMs": 107
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 28
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 56,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 168,
+              "calls": 1,
+              "childrenMs": 5589
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 19
+            },
+            "policies": {
+              "ms": 698,
+              "calls": 1,
+              "childrenMs": 5779
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 24
+            }
+          }
+        },
+        {
+          "round": 4,
+          "totalMs": 14371,
+          "prepareMs": 12794,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 39
+            },
+            {
+              "name": "git add",
+              "durationMs": 5546
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 19
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 2570
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 3615
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 27
+            },
+            {
+              "name": "git commit",
+              "durationMs": 106
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 27
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 58,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 170,
+              "calls": 1,
+              "childrenMs": 5595
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 19
+            },
+            "policies": {
+              "ms": 714,
+              "calls": 1,
+              "childrenMs": 6187
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 9,
+              "calls": 1,
+              "childrenMs": 27
+            }
+          }
+        },
+        {
+          "round": 5,
+          "totalMs": 14018,
+          "prepareMs": 12462,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 47
+            },
+            {
+              "name": "git add",
+              "durationMs": 5572
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 19
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 2310
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 3543
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 24
+            },
+            {
+              "name": "git commit",
+              "durationMs": 102
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 25
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 57,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 170,
+              "calls": 1,
+              "childrenMs": 5629
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 19
+            },
+            "policies": {
+              "ms": 687,
+              "calls": 1,
+              "childrenMs": 5855
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "shape": "new-files-20000",
+      "wrapped_rounds": [
+        {
+          "round": 0,
+          "totalMs": 21292,
+          "prepareMs": 19703,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 30
+            },
+            {
+              "name": "git add",
+              "durationMs": 9097
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 18
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 5
+            },
+            {
+              "name": "git diff",
+              "durationMs": 14
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4718
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 4770
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 19
+            },
+            {
+              "name": "git commit",
+              "durationMs": 89
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 62,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 260,
+              "calls": 1,
+              "childrenMs": 9147
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 5
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 14
+            },
+            "policies": {
+              "ms": 688,
+              "calls": 1,
+              "childrenMs": 9490
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 19
+            }
+          }
+        },
+        {
+          "round": 1,
+          "totalMs": 21536,
+          "prepareMs": 19869,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 31
+            },
+            {
+              "name": "git add",
+              "durationMs": 9239
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 16
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 5
+            },
+            {
+              "name": "git diff",
+              "durationMs": 13
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4744
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 4794
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 18
+            },
+            {
+              "name": "git commit",
+              "durationMs": 94
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 62,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 248,
+              "calls": 1,
+              "childrenMs": 9287
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 5
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 13
+            },
+            "policies": {
+              "ms": 678,
+              "calls": 1,
+              "childrenMs": 9540
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 7,
+              "calls": 1,
+              "childrenMs": 18
+            }
+          }
+        },
+        {
+          "round": 2,
+          "totalMs": 21430,
+          "prepareMs": 19809,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 30
+            },
+            {
+              "name": "git add",
+              "durationMs": 9169
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 15
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 6
+            },
+            {
+              "name": "git diff",
+              "durationMs": 14
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4717
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 4807
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 19
+            },
+            {
+              "name": "git commit",
+              "durationMs": 89
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 63,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 261,
+              "calls": 1,
+              "childrenMs": 9215
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 6
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 14
+            },
+            "policies": {
+              "ms": 687,
+              "calls": 1,
+              "childrenMs": 9526
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 19
+            }
+          }
+        },
+        {
+          "round": 3,
+          "totalMs": 21863,
+          "prepareMs": 20292,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 30
+            },
+            {
+              "name": "git add",
+              "durationMs": 9417
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 15
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 5
+            },
+            {
+              "name": "git diff",
+              "durationMs": 14
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4824
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 4935
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 20
+            },
+            {
+              "name": "git commit",
+              "durationMs": 91
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 22
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 62,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 260,
+              "calls": 1,
+              "childrenMs": 9463
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 5
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 14
+            },
+            "policies": {
+              "ms": 689,
+              "calls": 1,
+              "childrenMs": 9761
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 20
+            }
+          }
+        },
+        {
+          "round": 4,
+          "totalMs": 21720,
+          "prepareMs": 20090,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 30
+            },
+            {
+              "name": "git add",
+              "durationMs": 9280
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 15
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 5
+            },
+            {
+              "name": "git diff",
+              "durationMs": 14
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4796
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 4914
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 18
+            },
+            {
+              "name": "git commit",
+              "durationMs": 94
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 62,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 235,
+              "calls": 1,
+              "childrenMs": 9326
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 5
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 14
+            },
+            "policies": {
+              "ms": 699,
+              "calls": 1,
+              "childrenMs": 9712
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 18
+            }
+          }
+        },
+        {
+          "round": 5,
+          "totalMs": 21521,
+          "prepareMs": 19903,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 30
+            },
+            {
+              "name": "git add",
+              "durationMs": 9234
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 16
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 5
+            },
+            {
+              "name": "git diff",
+              "durationMs": 15
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4715
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 4858
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 18
+            },
+            {
+              "name": "git commit",
+              "durationMs": 95
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 66,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 235,
+              "calls": 1,
+              "childrenMs": 9281
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 5
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 15
+            },
+            "policies": {
+              "ms": 689,
+              "calls": 1,
+              "childrenMs": 9575
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 8,
+              "calls": 1,
+              "childrenMs": 18
+            }
+          }
+        }
+      ]
+    },
+    {
+      "shape": "corrections-10000",
+      "wrapped_rounds": [
+        {
+          "round": 0,
+          "totalMs": 12918,
+          "prepareMs": 9898,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 79
+            },
+            {
+              "name": "git add",
+              "durationMs": 2992
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 15
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 1205
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 1521
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git hash-object",
+              "durationMs": 1253
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 12
+            },
+            {
+              "name": "git write-tree",
+              "durationMs": 94
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 17
+            },
+            {
+              "name": "git commit",
+              "durationMs": 70
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 641
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 32,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 97,
+              "calls": 1,
+              "childrenMs": 3081
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 15
+            },
+            "policies": {
+              "ms": 1037,
+              "calls": 1,
+              "childrenMs": 4019
+            },
+            "worktreeRecords": {
+              "ms": 1483,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 96
+            },
+            "changes": {
+              "ms": 7,
+              "calls": 1,
+              "childrenMs": 17
+            }
+          }
+        },
+        {
+          "round": 1,
+          "totalMs": 12790,
+          "prepareMs": 9785,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 39
+            },
+            {
+              "name": "git add",
+              "durationMs": 2983
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 14
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 1191
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 1525
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git hash-object",
+              "durationMs": 1201
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 12
+            },
+            {
+              "name": "git write-tree",
+              "durationMs": 93
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 17
+            },
+            {
+              "name": "git commit",
+              "durationMs": 70
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 636
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 31,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 93,
+              "calls": 1,
+              "childrenMs": 3032
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 14
+            },
+            "policies": {
+              "ms": 1052,
+              "calls": 1,
+              "childrenMs": 3957
+            },
+            "worktreeRecords": {
+              "ms": 1472,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 95
+            },
+            "changes": {
+              "ms": 7,
+              "calls": 1,
+              "childrenMs": 17
+            }
+          }
+        },
+        {
+          "round": 2,
+          "totalMs": 12744,
+          "prepareMs": 9718,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 37
+            },
+            {
+              "name": "git add",
+              "durationMs": 2960
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 8
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 15
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 1195
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 1501
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git hash-object",
+              "durationMs": 1231
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 12
+            },
+            {
+              "name": "git write-tree",
+              "durationMs": 93
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 17
+            },
+            {
+              "name": "git commit",
+              "durationMs": 71
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 623
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 21
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 32,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 93,
+              "calls": 1,
+              "childrenMs": 3007
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 15
+            },
+            "policies": {
+              "ms": 1038,
+              "calls": 1,
+              "childrenMs": 3967
+            },
+            "worktreeRecords": {
+              "ms": 1435,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 95
+            },
+            "changes": {
+              "ms": 7,
+              "calls": 1,
+              "childrenMs": 17
+            }
+          }
+        },
+        {
+          "round": 3,
+          "totalMs": 12760,
+          "prepareMs": 9726,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 31
+            },
+            {
+              "name": "git add",
+              "durationMs": 2999
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 14
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 1179
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 1531
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git hash-object",
+              "durationMs": 1235
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 12
+            },
+            {
+              "name": "git write-tree",
+              "durationMs": 95
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 18
+            },
+            {
+              "name": "git commit",
+              "durationMs": 71
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 632
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 32,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 94,
+              "calls": 1,
+              "childrenMs": 3039
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 14
+            },
+            "policies": {
+              "ms": 1026,
+              "calls": 1,
+              "childrenMs": 3986
+            },
+            "worktreeRecords": {
+              "ms": 1400,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 97
+            },
+            "changes": {
+              "ms": 7,
+              "calls": 1,
+              "childrenMs": 18
+            }
+          }
+        },
+        {
+          "round": 4,
+          "totalMs": 12846,
+          "prepareMs": 9766,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 40
+            },
+            {
+              "name": "git add",
+              "durationMs": 2997
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 14
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 1195
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 1518
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git hash-object",
+              "durationMs": 1215
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 12
+            },
+            {
+              "name": "git write-tree",
+              "durationMs": 93
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 17
+            },
+            {
+              "name": "git commit",
+              "durationMs": 71
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 642
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 21
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 33,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 96,
+              "calls": 1,
+              "childrenMs": 3046
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 14
+            },
+            "policies": {
+              "ms": 1029,
+              "calls": 1,
+              "childrenMs": 3967
+            },
+            "worktreeRecords": {
+              "ms": 1448,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 95
+            },
+            "changes": {
+              "ms": 7,
+              "calls": 1,
+              "childrenMs": 17
+            }
+          }
+        },
+        {
+          "round": 5,
+          "totalMs": 12930,
+          "prepareMs": 9870,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git read-tree",
+              "durationMs": 40
+            },
+            {
+              "name": "git add",
+              "durationMs": 2963
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 15
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 1213
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 1535
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 5
+            },
+            {
+              "name": "git check-attr",
+              "durationMs": 4
+            },
+            {
+              "name": "git hash-object",
+              "durationMs": 1272
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 12
+            },
+            {
+              "name": "git write-tree",
+              "durationMs": 94
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 17
+            },
+            {
+              "name": "git commit",
+              "durationMs": 71
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 1
+            },
+            {
+              "name": "git cat-file",
+              "durationMs": 630
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 20
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 32,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 94,
+              "calls": 1,
+              "childrenMs": 3013
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 15
+            },
+            "policies": {
+              "ms": 1010,
+              "calls": 1,
+              "childrenMs": 4060
+            },
+            "worktreeRecords": {
+              "ms": 1514,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 95
+            },
+            "changes": {
+              "ms": 7,
+              "calls": 1,
+              "childrenMs": 17
+            }
+          }
+        }
+      ]
+    },
+    {
+      "shape": "commit-a-4096",
+      "wrapped_rounds": [
+        {
+          "round": 0,
+          "totalMs": 2333,
+          "prepareMs": 2038,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git add",
+              "durationMs": 782
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 10
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 11
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 491
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 571
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 13
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 15
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 5,
+              "calls": 1,
+              "childrenMs": 792
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 11
+            },
+            "policies": {
+              "ms": 136,
+              "calls": 1,
+              "childrenMs": 1064
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 2,
+              "calls": 1,
+              "childrenMs": 13
+            }
+          }
+        },
+        {
+          "round": 1,
+          "totalMs": 2077,
+          "prepareMs": 1813,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git add",
+              "durationMs": 512
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 41
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4
+            },
+            {
+              "name": "git diff",
+              "durationMs": 12
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 497
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 568
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 14
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 14
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 4,
+              "calls": 1,
+              "childrenMs": 554
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 4
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 12
+            },
+            "policies": {
+              "ms": 144,
+              "calls": 1,
+              "childrenMs": 1067
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 2,
+              "calls": 1,
+              "childrenMs": 14
+            }
+          }
+        },
+        {
+          "round": 2,
+          "totalMs": 2031,
+          "prepareMs": 1782,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git add",
+              "durationMs": 536
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 9
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 12
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 488
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 554
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 15
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 14
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 5,
+              "calls": 1,
+              "childrenMs": 545
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 12
+            },
+            "policies": {
+              "ms": 145,
+              "calls": 1,
+              "childrenMs": 1044
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 2,
+              "calls": 1,
+              "childrenMs": 15
+            }
+          }
+        },
+        {
+          "round": 3,
+          "totalMs": 2037,
+          "prepareMs": 1783,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git add",
+              "durationMs": 514
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 10
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 12
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 485
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 583
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 13
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 14
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 5,
+              "calls": 1,
+              "childrenMs": 524
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 12
+            },
+            "policies": {
+              "ms": 141,
+              "calls": 1,
+              "childrenMs": 1070
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 2,
+              "calls": 1,
+              "childrenMs": 13
+            }
+          }
+        },
+        {
+          "round": 4,
+          "totalMs": 2006,
+          "prepareMs": 1756,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git add",
+              "durationMs": 493
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 38
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git diff",
+              "durationMs": 12
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 486
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 552
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 14
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 14
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 4,
+              "calls": 1,
+              "childrenMs": 531
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 12
+            },
+            "policies": {
+              "ms": 141,
+              "calls": 1,
+              "childrenMs": 1039
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 2,
+              "calls": 1,
+              "childrenMs": 14
+            }
+          }
+        },
+        {
+          "round": 5,
+          "totalMs": 1985,
+          "prepareMs": 1743,
+          "stepsDropped": 0,
+          "steps": [
+            {
+              "name": "git rev-parse",
+              "durationMs": 2
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git config",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 3
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git add",
+              "durationMs": 522
+            },
+            {
+              "name": "git update-index",
+              "durationMs": 10
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 4
+            },
+            {
+              "name": "git diff",
+              "durationMs": 12
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git ls-files",
+              "durationMs": 481
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 544
+            },
+            {
+              "name": "git diff-index",
+              "durationMs": 13
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git var",
+              "durationMs": 1
+            },
+            {
+              "name": "git rev-parse",
+              "durationMs": 1
+            },
+            {
+              "name": "git diff-tree",
+              "durationMs": 14
+            }
+          ],
+          "parts": {
+            "layout": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 2
+            },
+            "unmergedBefore": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 3
+            },
+            "capture": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 1
+            },
+            "scratch": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "stagedDeletions": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "index": {
+              "ms": 4,
+              "calls": 1,
+              "childrenMs": 532
+            },
+            "interactive": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "conclusionState": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "unmergedFiles": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 4
+            },
+            "changedPaths": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 12
+            },
+            "policies": {
+              "ms": 137,
+              "calls": 1,
+              "childrenMs": 1027
+            },
+            "worktreeRecords": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "treeCheck": {
+              "ms": 0,
+              "calls": 1,
+              "childrenMs": 0
+            },
+            "changes": {
+              "ms": 2,
+              "calls": 1,
+              "childrenMs": 13
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -20,10 +20,12 @@
 //!  on OpenZFS 2.4.4 in an `mvm` guest).
 //!  Everywhere else it prints one `SKIPPED` line,
 //!  which the driver reads as a failure when it meant the arm to run.
-//!  The mode that will call the pass is still the stub that refuses,
-//!  so the arm calls the pass itself:
-//!  that is the round's whole claim,
-//!  and the wiring round adds the mode's own arm.
+//!  `zfs-root shutdown-unmount` calls the pass now,
+//!  and this arm still calls the pass itself as root:
+//!  a real boot whose stop line reaches the mode,
+//!  and a shutdown with an idle clone and with a busy one,
+//!  are unshown,
+//!  so the mode's own arm is still owed.
 //!  Every claim is a marker line the driver requires,
 //!  so a section that silently stopped running fails the run instead of
 //!  printing less.

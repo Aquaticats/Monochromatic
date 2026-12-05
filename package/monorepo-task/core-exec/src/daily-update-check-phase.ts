@@ -17,6 +17,7 @@ import {
 } from './daily-update-check-after-update.ts';
 import { checkBeforeUpdate, } from './daily-update-check-before-update.ts';
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
+import { reportHeldTools, } from './daily-update-held-tool-issue.ts';
 import type {
   Attempt,
   CheckEffects,
@@ -157,6 +158,22 @@ export async function runUpdateWithChecks({
   const reports = await runGroups({
     effects,
     groups,
+  },);
+  // A tool a group held is told to the owner and kept in the tracker before the second pass runs: the second pass is
+  // skipped on a night that moved nothing, and a night whose only news is a held tool still opens or comments on its
+  // issue.
+  await attemptStep({
+    effects,
+    problems,
+    name: 'Reporting the tools the update held',
+    run: function held() {
+      return reportHeldTools({
+        effects,
+        checkEffects,
+        reports,
+        problems,
+      },);
+    },
   },);
   /**
    What the second pass found, or that it could not run.

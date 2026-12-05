@@ -256,33 +256,106 @@ by their own reports:
 
 #### The layout findings `main` prints, which no line records
 
-The repository linter on `package/git-policy/cli` prints these eleven `rust/folder-uses-links` findings,
-all from the grammar round's wiring,
-and fourteen `rust/max-lines` findings.
+The repository linter on `package/git-policy/cli` prints the `rust/folder-uses-links` findings listed here,
+read on `main` at `b9761aef43` at 2026-12-04T19:00:24-05:00.
+Each came with the wiring of a built piece into the command that reaches it,
+which the project merges with its findings unrecorded
+(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+"Wiring uses merge with their findings unrecorded").
+Those in `checkout_propagation`,
+`health`,
+`machine_route_facts`,
+`worktree_clone_add_route`,
+`worktree_clone_mount_handler` and `worktree_clone_shutdown_unmount_pass` came on 2026-12-04 with four pieces of the ZFS route
+(the watches comparison after a clone fill,
+`doctor`'s report of the route,
+the shutdown unmount pass,
+and the sweep's private propagation step);
+the others stood before that day.
+One is a loop between two folders and not a use inside a loop the allow list tolerates:
+the handler's mode dispatch uses the shutdown unmount pass,
+whose files use the handler.
 A `rust/folder-uses-links` finding outside this list is a new tangle.
+The linter's `rust/max-lines` findings are not listed here.
 
-- `src/native/invocation/management.rs` line ?:
+- `src/native/checkout_propagation/checkout_mount_checks.rs` line 35:
+  `checkout_propagation` uses `subvolume`;
+- `src/native/checkout_propagation/propagation_calls.rs` line 34:
+  `checkout_propagation` uses `foundation`;
+- `src/native/checkout_propagation/propagation_record_file.rs` line 38:
+  `checkout_propagation` uses `worktree_clone_mount_protocol`;
+- `src/native/health/doctor.rs` line 622:
+  `health` uses `machine_route_facts`;
+- `src/native/invocation/management.rs` line 89:
   `invocation` uses `worktree_clone_cancel_and_settle_commands`;
-- `src/native/invocation/management.rs` line ?:
+- `src/native/invocation/management.rs` line 94:
   `invocation` uses `worktree_clone_removal_cancel`;
-- `src/native/invocation/management_arguments.rs` line ?:
+- `src/native/invocation/management_arguments.rs` line 30:
   `invocation` uses `worktree_clone_record_settling`;
-- `src/native/worktree_clone_cancel_and_settle_commands/a_cancel_command_answered.rs` line ?:
+- `src/native/invocation/wrapped_command.rs` line 537:
+  `invocation` uses `worktree_clone_mount_protocol`;
+- `src/native/machine_route_facts/one_look_at_a_path.rs` line 30:
+  `machine_route_facts` uses `health/doctor_zfs_route`;
+- `src/native/machine_route_facts/the_boot_identity_read.rs` line 103:
+  `machine_route_facts` uses `foundation`;
+- `src/native/machine_route_facts/the_clone_requests_read.rs` line 47:
+  `machine_route_facts` uses `worktree_clone_mount_protocol`;
+- `src/native/machine_route_facts/the_datasets_read.rs` line 45:
+  `machine_route_facts` uses `worktree_clone_mount_handler`;
+- `src/native/machine_route_facts/the_delegation_read.rs` line 46:
+  `machine_route_facts` uses `worktree_clone_add_route`;
+- `src/native/machine_route_facts/the_facts_a_later_step_owns.rs` line 63:
+  `machine_route_facts` uses `worktree_clone_removal_cancel`;
+- `src/native/machine_route_facts/the_machines_route_facts.rs` line 113:
+  `machine_route_facts` uses `worktree_clone_mount`;
+- `src/native/machine_route_facts/the_machines_route_facts.rs` line 293:
+  `machine_route_facts` uses `subvolume`;
+- `src/native/machine_route_facts/the_route_layout.rs` line 39:
+  `machine_route_facts` uses `zfs_mounted_dataset`;
+- `src/native/machine_route_facts/the_route_places.rs` line 53:
+  `machine_route_facts` uses `worktree_clone_unmount`;
+- `src/native/worktree_clone_add_route/add_route_run_end.rs` line 34:
+  `worktree_clone_add_route` uses `worktree_clone_watch_rebinding`;
+- `src/native/worktree_clone_cancel_and_settle_commands/a_cancel_command_answered.rs` line 36:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_removal_cancel`;
-- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line 37:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_record_settling`;
-- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/a_settling_command_answered.rs` line 43:
   `worktree_clone_cancel_and_settle_commands` uses `zfs_mounted_dataset`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line 25:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_mount_protocol`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_mount_request_a_cancellation_files.rs` line 32:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_removal_proof_and_plan`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line 25:
   `worktree_clone_cancel_and_settle_commands` uses `repo_read`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line ?:
+- `src/native/worktree_clone_cancel_and_settle_commands/the_place_the_two_commands_run_in.rs` line 30:
   `worktree_clone_cancel_and_settle_commands` uses `worktree`;
-- `src/native/worktree_clone_cancel_and_settle_commands/the_pool_a_command_reads.rs` line ?:
-  `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_mount_handler`.
+- `src/native/worktree_clone_cancel_and_settle_commands/the_pool_a_command_reads.rs` line 30:
+  `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_mount_handler`;
+- `src/native/worktree_clone_forced_removal/the_acts_the_child_makes.rs` line 34:
+  `worktree_clone_forced_removal` uses `lock`;
+- `src/native/worktree_clone_mount_handler/handler_mode_dispatch.rs` line 51:
+  `worktree_clone_mount_handler` uses `worktree_clone_shutdown_unmount_pass`,
+  which uses it back at `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs` line 57
+  (a loop between the two folders);
+- `src/native/worktree_clone_mount_handler/propagation_step_before_a_sweep.rs` line 28:
+  `worktree_clone_mount_handler` uses `checkout_propagation`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 42:
+  `worktree_clone_shutdown_unmount_pass` uses `subvolume`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 43:
+  `worktree_clone_shutdown_unmount_pass` uses `worktree_clone_mount`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 45:
+  `worktree_clone_shutdown_unmount_pass` uses `worktree_clone_unmount`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs` line 55:
+  `worktree_clone_shutdown_unmount_pass` uses `clone_holder_scan`;
+- `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs` line 58:
+  `worktree_clone_shutdown_unmount_pass` uses `worktree_clone_mount_protocol`;
+- `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_places.rs` line 130:
+  `worktree_clone_shutdown_unmount_pass` uses `foundation`;
+- `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_request.rs` line 33:
+  `worktree_clone_shutdown_unmount_pass` uses `zfs_mounted_dataset`;
+- `src/native/worktree_clone_shutdown_unmount_pass/shutdown_unmount_sources.rs` line 40:
+  `worktree_clone_shutdown_unmount_pass` uses `mount_namespace_scan`.
 
 #### Rounds started at 2026-11-28T02:31:42-05:00
 
@@ -968,6 +1041,10 @@ Unapproved and non-final.
   leaves a busy mount standing and names its holders,
   and changes no durable intent.
   Its picks the brief did not decide are in `doc/handover/questions-for-the-owner.md`.
+  Note added 2026-12-04T19:17:14-05:00:
+  that was 2026-11-28's state and not `main`'s;
+  merge `efe6496e4f` makes the mode run the pass
+  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs:123`).
 
 #### Started and done between 07:29 and 07:45
 
@@ -1060,6 +1137,11 @@ Unapproved and non-final.
   built and reached by no command,
   proved in a guest before the switch;
   its trigger measurement saw ten of ten replacements once each and no loop.
+  Note added 2026-12-04T19:17:14-05:00:
+  the step is reached now:
+  merge `0902097df3` makes `boot-reconcile` and the default sweep call it at their head
+  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`),
+  so only the sentence above is that day's state.
 - Merge `0d03853329`:
   the two-forces design,
   with a gate read by Claude Sonnet running.
@@ -7073,30 +7155,39 @@ and no mount has it as its mount point,
 while `git worktree list --porcelain` counted 59 registrations and
 `ls -A .claude/worktrees` counted 61 folders at 2026-12-04T07:31:32-05:00.
 
-What is left in code is six pieces,
-each briefed by that round:
+That round briefed the pieces left in code.
+Two are on `main` and wait for a release:
+`zfs-root write-boot-units` writes or prints the boot and shutdown unit files (merge `1c060d6a13`),
+and an add's finish compares a clone-filled worktree's watches (merge `2c049fcbce`;
+the skip of the separate ignored-file copy stays unbuilt).
+`package/git-policy/cli/README.md` and `SPEC.md` describe both.
+What is still left in code,
+each with a round running as of 2026-12-04T14:28:40-05:00:
 
-- `zfs-root`'s setup mode prints or writes the boot unit files:
-  `checkout_boot_units::install_plan`
-  (`checkout_boot_units/boot_unit_install_plan.rs:74`) has no caller in release code,
-  so a person following the runbook has six file names and no text to write into them.
 - `zfs-root shutdown-unmount` runs its built pass:
-  the mode refuses (`worktree_clone_mount_handler/shutdown_unmount_mode.rs:40`)
+  the mode builds the pass's request from the installed places,
+  the live store and the pool,
+  and answers `run_the_pass`'s outcome as its lines or its refusal
+  (merge `efe6496e4f`,
+  `worktree_clone_mount_handler/shutdown_unmount_mode.rs:123`),
   and the pass is `worktree_clone_shutdown_unmount_pass/`.
+  A real boot whose stop line reaches the mode,
+  and a real shutdown with an idle clone and with a busy one,
+  are unshown.
 - The sweep checks the checkout's immutable covered entry before it attaches:
   the verdict is built (`checkout_underlay_entry/`) and no attach names it,
   though `SPEC.md:10528` to `:10530` says one does.
 - The sweep sets the checkout's private propagation at the head of `boot-reconcile` and of the default sweep:
-  `checkout_propagation/` is built and called by nothing
-  (`SPEC.md:10608`),
+  both modes build the release step and run it before any clone's intent is read
+  (`worktree_clone_mount_handler/boot_reconcile_mode.rs:150` and `:183`,
+  `attaching_sweep_mode.rs:132` and `:164`,
+  through `worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`;
+  merge `0902097df3`),
   so the gate's `ExecReload=` and the propagation service's request
-  (`checkout_boot_units/propagation_unit_text.rs:74` to `:76`) reach a sweep that leaves it as it found it.
+  (`checkout_boot_units/propagation_unit_text.rs:74` to `:76`) reach a sweep that sets the checkout private first.
 - `doctor` prints the route's report from one gather:
   `health/doctor_zfs_route/route_checks.rs:276` and `machine_route_facts/` are reached by no command,
   and `health/doctor.rs` names neither.
-- A clone-filled worktree has its watches compared before the fill ends:
-  `worktree_clone_watch_rebinding/` is reached by no command,
-  and the skip of the separate ignored-file copy is not built.
 
 Three pieces nobody has met and nothing is lost by are not briefed:
 the wrapper reading the handler's progress file to give up early
@@ -7111,10 +7202,12 @@ and it is the whole of `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 which says of itself that nothing in it has been applied to this machine.
 Its five corrections of 2026-11-27 still match the code,
 and the fourth is the code's own:
-until the propagation wiring lands,
-a hand-typed `mount --make-rprivate` is the only thing that makes the checkout private,
+a hand-typed `mount --make-rprivate` is the only thing that makes the checkout private before the boot units are installed,
+and from then on a root run sets it first
+(`boot-reconcile` or the default sweep,
+merge `0902097df3`),
 which is what the page says.
-The page's units cannot be written from the page alone until the first piece lands.
+The page's units cannot be written from the page alone until a release carries `zfs-root write-boot-units`.
 
 Before anything of the migration runs,
 no process holds the checkout open and every session on this machine is stopped:
@@ -7156,8 +7249,8 @@ The read-only round of 2026-12-04 listed these under the owner's decisions;
 the instruction is newer than the records it read.
 
 The shortest order to a person's add taking the route here:
-the six code pieces,
-merged and carried by a release and installed;
+the code pieces still left,
+merged and carried with the two on `main` by a release and installed;
 step 22's storage half;
 then the migration with every session stopped,
 then the units and the record;

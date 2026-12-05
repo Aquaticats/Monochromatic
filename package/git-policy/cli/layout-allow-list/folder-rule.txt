@@ -105,6 +105,7 @@ group-file src/native/invocation management_direct_commands.rs
 group-file src/native/invocation management_selection.rs
 group-file src/native/invocation management_service_repository_selection.rs
 group-file src/native/invocation management_service_settle_earlier_batches.rs
+group-file src/native/invocation management_service_stop.rs
 group-file src/native/invocation management_service_stop_units_of_removed_worktrees.rs
 group-file src/native/invocation panic_notice.rs
 group-file src/native/invocation real_git.rs
@@ -438,7 +439,6 @@ missing-link src/native/transaction -> src/native/repo_read
 missing-link src/native/transaction -> src/native/service
 missing-link src/native/transaction -> src/native/worktree
 missing-link src/native/worktree -> src/native
-missing-link src/native/worktree -> src/native/candidate
 missing-link src/native/worktree -> src/native/config
 missing-link src/native/worktree -> src/native/conflict
 missing-link src/native/worktree -> src/native/foundation
@@ -563,7 +563,6 @@ summary-missing src/native/invocation src/native/push
 summary-missing src/native/invocation src/native/service
 unused-link src/native/worktree_clone_removal_cancel/uses/lock
 uses src/native -> src/native/candidate
-uses src/native -> src/native/checkout_boot_units
 uses src/native -> src/native/command
 uses src/native -> src/native/commit
 uses src/native -> src/native/config
@@ -623,7 +622,6 @@ uses src/native/candidate -> src/native/repo_read
 uses src/native/candidate -> src/native/service
 uses src/native/candidate -> src/native/transaction
 uses src/native/candidate -> src/native/worktree_copying
-uses src/native/checkout_boot_units -> src/native/worktree_clone_mount_handler
 uses src/native/clone_holder_scan -> src/native/foundation
 uses src/native/clone_holder_scan -> src/native/mount_namespace_scan
 uses src/native/clone_holder_scan -> src/native/subvolume
@@ -954,7 +952,6 @@ uses src/native/transaction -> src/native/repo_read
 uses src/native/transaction -> src/native/service
 uses src/native/transaction -> src/native/worktree
 uses src/native/worktree -> src/native
-uses src/native/worktree -> src/native/candidate
 uses src/native/worktree -> src/native/config
 uses src/native/worktree -> src/native/conflict
 uses src/native/worktree -> src/native/foundation

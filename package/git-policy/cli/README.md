@@ -1919,8 +1919,27 @@ and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
 What outlives the removal is read beside them:
 every reference outside those three namespaces,
-and every object a reflog under the repository's `logs` directory names,
-so the commits an amend or a rebase took off a branch stay named by that branch's reflog.
+and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
+so the commits an amend or a rebase took off a branch stay named by that branch's reflog
+for as long as a collection would keep that entry.
+Git's collection expires reflog entries older than the repository's `gc.reflogExpire`,
+and ones older than its `gc.reflogExpireUnreachable` whose commit nothing reaches,
+before it works out what to keep,
+and keeps nothing for an entry it expires,
+so an entry its expiry takes is no name a removal may count.
+The two settings,
+the defaults Git gives them and a value a pattern of the repository gives one reference are Git's own:
+they are asked of Git entry by entry with `git reflog expire --dry-run --verbose`,
+which prunes nothing,
+so no expiry is typed into this program.
+Git asks for each reference's own lock as it answers,
+as `git gc` does,
+so a commit that runs in that moment can meet that lock.
+An answer that does not line up with the lines read keeps the worktree.
+A log holding a line this program does not read,
+and a log whose reference Git no longer has,
+each keep the worktree too,
+because neither can be paired with Git's own answer.
 A commit nothing else reaches is what `git gc --prune=now` would take,
 which is why it keeps the worktree.
 The same holds for an edit to a tracked file that a mark hides from Git:
@@ -2222,9 +2241,11 @@ no argument at all is the clone-mount sweep ZED's own start runs,
 `boot-reconcile` is the boot unit's own checks and that same sweep and this
 boot's readiness,
 `start-probe` is the root probe's arms and its record,
-`shutdown-unmount` is the shutdown unit's verified unmount,
-whose pass is built and whose mode refuses,
-naming the unit that runs it,
+`shutdown-unmount` is the shutdown unit's verified unmount:
+it withdraws this boot's readiness,
+closes admission to new attaches,
+and unmounts the mounts this boot verified,
+which the gate's `ExecStopPost` runs,
 and `holder-scan` is the all-namespace holder scan of one dataset under a nonce
 of its own,
 which reads and changes nothing.
@@ -2943,9 +2964,12 @@ mode `0700`,
 made only after the `user-cache` pin check,
 and this release's removal leaves it there once its unmount succeeded,
 because removing it needs the staging claim beside it and no release code writes one yet.
-No command of this release prints what stands there:
-`doctor` reaches none of the route's checks yet,
-so the folder is one per removed clone that nothing lists
+`doctor` counts those folders where it prints the route's checks:
+its staging row says how many stand under the account's cache,
+and names any that is not the account's,
+is not mode `0700`,
+or holds an entry.
+Nothing removes them yet
 (issue 6678).
 A second removal of the same clone goes on with the folder it finds rather than making
 another.
@@ -3526,7 +3550,8 @@ and the copy goes when the namespace's last task has ended and no descriptor hol
 A locked namespace that holds no task the act may end still refuses `holder-locked`
 where the preflight is read,
 and its sentence names the act a person can take instead.
-The stop is the manager's `StopUnit`, made once the act's last refusal has passed
+The stop is the manager's `StopUnit`,
+made once the act's last refusal has passed
 (`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
 over `src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
 the act reads the task's own control-group line again where it names the unit to the manager,
@@ -3548,7 +3573,8 @@ ended for it
 (`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
 A unit the manager reports active again ends the stop's wait at once,
 and the wait keeps the answer its last look had time to give.
-These tasks are endings too, so the journal keeps one `units-tasks-ended` entry for them.
+These tasks are endings too,
+so the journal keeps one `units-tasks-ended` entry for them.
 The arm's guest phase `locked-unit-fallback` makes each of the three real and shows
 first that a unit whose own stop ends it takes no fallback,
 and the phase `locked-holder-stopped-through-its-unit` watches the stop itself.
@@ -3587,16 +3613,30 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once plan step 18
-wires its checks.
-The route's checks are built in `src/native/health/doctor_zfs_route/` and no command reaches them in this
-release,
-and the gather of the machine's own route facts is built in `src/native/machine_route_facts/`,
-reached by no command either:
-`doctor` reaches none of them,
-except the add route's own call to the delegation and the dataset checks,
-so a receipt,
-readiness record or clone record is not printed by `doctor` yet,
+`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
+that gathers a clone's removal facts lands.
+The route's checks are built in `src/native/health/doctor_zfs_route/`,
+and `doctor` reaches them in this release:
+it gathers the machine's own route facts once in `src/native/machine_route_facts/`
+and prints one line per check on standard error,
+after the filesystem section and its group-drop report,
+where the checkout Git reports stands on a ZFS dataset.
+A check this machine refuses to prove answers unknown with that read's own words,
+a command a check holds is printed as that check words it and never run,
+and the section's only change to the machine is the two known staging forms a killed writer left in the slot
+identity store,
+which it names.
+No clone's group is gathered yet,
+so one line says so in place of a clone's state,
+registration,
+managed lock,
+binding record,
+removal plan,
+snapshots,
+origin,
+retention,
+blocked removal and holders;
+a receipt and a slot's claim are therefore not printed by `doctor` yet,
 and the sentences that name one say so.
 The library target publishes that gather,
 so another crate can call it and,
@@ -3679,18 +3719,30 @@ and then the same stop says so instead of claiming a route:
 it names the plan's file and the reader's reason,
 and names the pool's answer for the clone's name as the read that failed.
 
-#### The boot and shutdown units, built and reached by no command
+#### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's unit and drop-in texts are built in `src/native/checkout_boot_units/`,
 with the immutable underlay entry's verdict beside them in `src/native/checkout_underlay_entry/`,
-and no command installs one of them:
-`doctor` prints the root-once commands and runs none,
-no release writes a unit file,
-and `zfs-root shutdown-unmount` refuses,
-naming the step whose boot unit runs it.
+and one command writes them where systemd reads them:
+`monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`.
+It reads the checkout the route's record proved,
+builds every text before it writes one so a value a unit line cannot carry
+writes nothing,
+writes only inside `/etc/systemd/system`,
+leaves a file that already stands as this build writes it,
+refuses a file another writer left unless you pass `--replace`,
+and `--print` answers the same texts and writes nothing.
+It loads nothing and enables nothing,
+installs none of the root-owned files,
+and runs no `systemctl`:
+the manager's own re-read of the unit files,
+enabling the gate and installing the root-owned file stay your acts.
 The migration,
-the property changes and the install are your own act,
+the property changes and the install are your own act too,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
+`doctor` prints the root-once commands and runs none,
+and `zfs-root shutdown-unmount` runs the pass the gate's `ExecStopPost` stops
+the machine with.
 The texts themselves are read by a real manager in a throwaway guest only:
 `e2e/zfs-step-19-guest.ts` writes the plan where systemd reads it,
 has the guest's `systemd-analyze verify` parse each unit file,
@@ -3804,13 +3856,16 @@ a start of the checkout provider,
 the boot unit's reconcile,
 or a lever you fire.
 
-#### The shutdown pass, built and reached by no command
+#### The shutdown pass the gate's stop line runs
 
 The pass the gate's `ExecStopPost` runs is built in `src/native/worktree_clone_shutdown_unmount_pass/`,
-and no command reaches it in this build:
-`zfs-root shutdown-unmount` still refuses,
-naming the step whose boot unit runs it,
-and the round that wires the mode calls the pass from there.
+and `zfs-root shutdown-unmount` runs it:
+the mode hands the pass the installed places,
+the live store,
+the pool and this process's mount table,
+and the store and the device are opened when the pass's own turn first needs
+them,
+so a shutdown with nothing to unmount opens neither.
 What it does,
 in the order the design gives
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
@@ -3852,16 +3907,24 @@ a busy one's is kept and named,
 this boot's readiness is withdrawn before either,
 no attach is admitted afterwards,
 and both clones' durable intent is exactly what it was.
+The mode's own answer and its refusal are the pass's:
+its lines go to standard output and it ends zero,
+and a pass that refuses is printed on standard error with the refusal status.
 
-#### The private-propagation step, built and reached by no command
+#### The private-propagation step, reached by both sweeps
 
 Plan step 19's step is built in `src/native/checkout_propagation/`,
-and nothing reaches it:
-its call at the head of `boot-reconcile` and of the default sweep is that step's
-wiring,
-which this release does not have,
-so `zfs-root boot-reconcile` and the ZED event's own run change nothing about
-propagation.
+and the two modes that decide about attaches run it at their head:
+`boot-reconcile`,
+after it reads the configuration and resolves the checkout,
+and the default sweep.
+It runs before any clone's intent is read,
+before the first attach and before this boot's readiness is published,
+so a refusal from it publishes nothing and admits nothing,
+and its sentence is the first line the run reports.
+The propagation service's reload reaches it too,
+because that service asks the boot gate to reload,
+and the gate's `ExecReload=` runs `boot-reconcile`.
 
 A mount that replaces the checkout's mount comes up shared again,
 and a clone mounted under a shared checkout is copied into every other mount
@@ -4487,6 +4550,17 @@ for as long as the service has not run the record,
  so run the command from your own line below if you need that state before the service gets to it.
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
+For a record the commit service took,
+ the success line names that record,
+ and the queue's states it moves through,
+ `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
+ and the commit service's journal beside them,
+ so one look answers whether the relinking has finished:
+ `done` says the service finished the record,
+ `pending` and `claimed` say it has not,
+ and `failed` says the service gave it up.
+The line this section words under "When a relink does not finish" is named by that same id,
+ so a record in `failed` and the line about it are found by one name.
 When no service can be reached at all (a session with no user service manager,
  such as a container,
  or a service program that cannot load under the limit on open files it is given),
@@ -4539,18 +4613,23 @@ the bytes that clean displaces are kept under the repository's Git directory and
 Times measured on this repository are in `doc/planning/cli-git-main-worktree-ignored-copy.md`,
  section "Package-manager state of a new worktree".
 
-#### The clone route's repair and its watches, built and reached by no command
+#### The clone route's repair and its watches, reached by the add's end
 
 A clone-filled worktree is repaired at the add's end through the same repair a copied worktree gets,
 so where the ZFS route serves an add,
 `pnpm install --offline --frozen-lockfile`,
 the Cargo prewarm and member clean,
 and the mise launchers' repair run there too.
-What plan step 21 adds is reached by no command:
+The end of that add then asks whether the slot still names the directory object the record holds:
 `src/native/worktree_clone_watch_rebinding/` decides whether a watch set before the mount is blind,
 because a mount over the slot covers the directory object Git registered there,
 and writes the sentence naming the watches you must reopen;
 it never reopens another program's watch and never stops Git's fsmonitor daemon.
+The add's end prints that sentence once,
+after the repair and before it writes the record's last phase.
+Where the comparison cannot read the record's object or the slot,
+it prints one line saying so instead.
+Neither changes the add's status or its records.
 The skip of the separate ignored-file copy after a successful clone fill is not built yet,
 so every rung still copies the ignored files.
 
@@ -4778,6 +4857,51 @@ The rule is:
   or where one of those paths needs a directory,
   and the rejection names the path.
   The tracked state of the worktree is still what makes the worktree clean or dirty.
+- A form that writes worktree files is also rejected while the worktree holds an edit an index mark hides:
+   `git status` does not compare the worktree copy of an entry the index marks `assume-unchanged` or `skip-worktree`,
+   so the tracked state above reports a clean worktree while the person's bytes stand at a tracked path.
+  The guard compares those entries itself,
+   hashing each worktree file the way Git hashes it when it fills the index,
+   so the repository's own filters and line-ending rules decide,
+   and so a modification time that was put back proves nothing.
+  A link is compared by its own object,
+   because `git hash-object` follows a link instead of reading the text Git stored.
+  A path whose file is not in the worktree holds nothing to lose,
+   which is exactly what a sparse checkout's entries are.
+  Which forms are asked follows Git's own behaviour (measured with Git 2.56.1):
+   `git reset --hard`,
+  `git checkout -f`,
+  `git checkout -- <path>`,
+  `git switch --discard-changes`,
+  `git restore`,
+  `git read-tree -u`,
+  `git checkout-index -f` in the worktree,
+  `git rm -f` and `git mv -f` write an `assume-unchanged` entry,
+   while `git reset --keep`,
+  `git reset --merge`,
+  `git read-tree -m -u` and the forms that only move `HEAD` leave it.
+  A `skip-worktree` entry is written only by the spellings that name it,
+   `--ignore-skip-worktree-bits` on `git checkout`,
+  `git restore` and `git checkout-index`.
+  The rejection names the paths and the mark,
+   and `git ls-files -v` prints the mark of each entry.
+- A recursive form is rejected while a submodule's own worktree holds uncommitted tracked changes:
+   `git checkout -f --recurse-submodules <tree>`,
+  `git switch --discard-changes --recurse-submodules <tree>`,
+  `git reset --hard --recurse-submodules`,
+  `git read-tree --reset -u --recurse-submodules <tree>`,
+  and `git restore --recurse-submodules -- <submodule>`,
+   move each submodule to the commit the target tree records,
+   writing that submodule's own worktree.
+  The outer status names nothing there while the repository sets `submodule.<name>.ignore`,
+   which `git help config` documents,
+   so the guard asks each submodule that is checked out in its own repository.
+  It asks for tracked changes alone,
+   because a recursive form leaves a submodule's untracked and ignored files where they are (measured with Git 2.56.1),
+   and a submodule the guard cannot ask stops the command.
+  A region that spells no `--recurse-submodules` is answered by `submodule.recurse`,
+   which Git honours for all five forms.
+  The rejection names each submodule and the paths its own status lists.
 - A form that only moves `HEAD` also runs where the Git directory has no `index` file,
   the state `git clone --no-checkout` leaves:
    Git sees an initial checkout there (`is_index_unborn` in `read-cache.c`,
@@ -5839,10 +5963,19 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   which is what "A merge saved for a later command" describes.
   The next git command in the worktree lands it once that merge is aborted.
   A merge that is concluded instead moves the branch,
-  so the saved merge cannot land as it was saved:
-  that command keeps its commit on the side ref it was saved on and names it,
+  and the record of a merge saved this way keeps the ref that was typed,
+  so that command also works out,
+  apart from the checkout,
+  whether that ref as it now stands merges cleanly into the branch the conclusion made.
+  When it does,
+  the command lands a merge of that ref on the new head,
+  removes the side reference and leaves the commit saved first unreferenced.
+  When it would conflict,
+  or that ref names nothing any more,
+  the command starts nothing and keeps the saved commit on the side ref it was saved on,
+  named,
   the ending a branch that moved under a command already has.
-  No command installs it before the open merge ends,
+  No command installs the saved merge before the open merge ends,
   because a branch that moved under a merge in progress would make that merge's own commit carry the held one.
 - The merge that is open is never touched:
   its `MERGE_HEAD`,
@@ -5855,6 +5988,14 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   or nothing to merge),
   whose result a side reference cannot keep:
   when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+- A merge beside an open merge that has already staged a path the second merge changes ends on Git's own refusal,
+  status 128,
+  with its `error: Merging is not possible because you have unmerged files.`,
+  its `fatal: Exiting because of an unresolved conflict.`,
+  and no line of the wrapper's naming a side reference;
+  the branch does not move,
+  and although the wait's last line has said the merge is saved beside the checkout,
+  nothing is saved and no side reference names it.
 - A merge typed with an option the wrapper passes to Git unchanged waits too:
   a strategy,
   `--squash`,
@@ -5863,6 +6004,10 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `--edit`,
   an abbreviation Git accepts,
   a merge of several commits,
+  `git merge` or `git merge --ff-only` typed with no commit at all,
+  which merges the branch's upstream,
+  a commit word that is not UTF-8 text,
+  after which Git says the word is not something it can merge,
   and every other option `src/native/merge/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -5870,9 +6015,17 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   the wrapper waits for the open merge first,
   naming what it waits for,
   and then passes the whole command to native Git unchanged.
-  It waits under the same bound and with the same lines as a merge the wrapper completes,
+  It waits under the same bound as a merge the wrapper completes,
   and nothing of it is saved,
-  so the ending differs in one way:
+  so its lines say what becomes of that command rather than of a saved merge:
+  they name the merge that stands and its own `MERGE_HEAD` and unmerged paths,
+  they say the command is passed to Git exactly as it was typed with nothing saved in either ending,
+  they say that Git runs this command on the checkout that merge leaves when it ends within the wait,
+  and that Git refuses it on the checkout the open merge still holds when it does not;
+  neither ending promises the merge itself,
+  because Git can refuse the whole command for a reason of its own,
+  as it does for a commit word it cannot resolve.
+  The ending differs in one way:
   a merge that ends inside the wait lands as Git lands it on a free checkout,
   which is what the person asked for,
   and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
@@ -5882,20 +6035,30 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   `fatal: Exiting because of an unresolved conflict.` and nothing changed.
   No side reference and no record keep such a command,
   because the wrapper never made its merge.
-- A command on the merge that is open does not wait for it:
+- A line whose FIRST word makes no merge of its own does not wait:
   `git merge --abort`,
   `git merge --continue`,
-  and `git merge --quit` name no commit to merge,
-  so they reach native Git at once,
-  as they do without the wait.
+  and `git merge --quit` act on the merge that is open rather than merging anything,
+  and `git merge --help` and `git merge -h` print the manual page or the usage and change nothing,
+  which is what a person in the middle of a merge asks for.
+  A word in another position is a value,
+  as `-h` in `git merge -m -h <branch>` is the message,
+  so that line merges and waits.
+  One of the first three beside any other word waits the minute and then meets Git's own refusal,
+  `fatal: --abort expects no arguments` with status 129,
+  because the wrapper reads the first word alone and Git refuses the shape as a whole.
 
 The wrapper cannot tell whose merge is open.
 A live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute their second merge is saved beside the checkout:
+and after the minute a second merge this wrapper completes is saved beside the checkout:
 it lands once they abort their own,
-and once they conclude it the side ref keeps it and the next command names it.
+and once they conclude it the next command merges the branch they typed again on the head their merge made,
+keeping the saved commit on its side ref and naming it only where what they typed would conflict there.
+A second merge the wrapper passes to Git is saved nowhere:
+it waits for at most the minute,
+and then Git ends the whole command as Git ends it.
 What that costs them is the minute and the lines of the wait.
 
 #### Waiting for the index lock
@@ -6760,13 +6923,15 @@ none is waited out or retried on the moved head yet:
   in this order:
   `git monochromatic-git-policy-cli service status`,
   which says whether this worktree's service answers and names the unit that serves it;
-  a restart of that one unit (`systemctl --user restart` and the name the status printed),
-  because a service that is running and answers nothing has stopped inside itself and no start brings it back;
+  `git monochromatic-git-policy-cli service stop`,
+  which asks this worktree's service to leave and ends one that does not,
+  because a service that is running and answers nothing has stopped inside itself,
+  and this failure is also what a fresh one that answers nothing gives;
   and the same commit again,
   which is safe because the request of the failed one is dropped rather than landed.
-  The steps name this worktree's own unit,
-  never the `@*` pattern of every service of the account,
-  because restarting them all stops the commits of every other worktree.
+  The step names this worktree's own service,
+  never every service of the account,
+  because stopping them all stops the commits of every other worktree.
   A service that wakes after the command ended makes no commit:
   the request it still holds is dropped,
   because the command on that connection is gone.
@@ -6804,10 +6969,13 @@ none is waited out or retried on the moved head yet:
   such as `No space left on device` or `Permission denied`,
   says that nothing in the repository changed,
   and says what to do:
-  free space on the disk that holds that folder, or make that folder writable,
+  free space on the disk that holds that folder,
+  or make that folder writable,
   then run the same command.
   The folder sits under the wrapper's state folder
-  (`$XDG_STATE_HOME`, or `~/.local/state`), which is not the disk the repository may live on,
+  (`$XDG_STATE_HOME`,
+  or `~/.local/state`),
+  which is not the disk the repository may live on,
   so the command no longer sends the person to the service's log for a cause it knows.
   The journal line keeps the file and the system's own error number for a diagnosis.
 - The content a commit captured was pruned from the object store before it landed (`ClientFailure::ContentPruned`).
@@ -6981,6 +7149,7 @@ The keys `plugins` and `trust` are refused.
     "final-newline": "error",
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
+    "name-description": "error",
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
     "mono/catalog-specifiers": "error",
@@ -6996,7 +7165,7 @@ An unknown key,
 
 The wrapper ships these policies and no others.
 The first five run at their default severity without being listed.
-The last five run only where the file lists them.
+The last six run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
  and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
 
@@ -7037,6 +7206,68 @@ Listing one with a severity is the only way to turn it on,
   and an index keeps the bytes it already holds.
   A landed commit and a pushed tree name the edit and the commit after it,
   because a commit already records those bytes.
+- `name-description`:
+   default `error`,
+   no options.
+  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description`
+   (`package/oxlint-plugin/no-restricted-syntax`) refuses,
+   with that rule's test for a repeated word left out.
+  The owner settled it as a wrapper policy and nothing else,
+   and as an error where a repository lists it
+   (issue 574;
+   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "Issue 574:
+   the name check is a wrapper policy and nothing else",
+  "Issue 574:
+   the name policy is an error where a repository lists it",
+  "Issue 574:
+   the owner pointed at the repository's own lint rule where the session asked for a source of words",
+  and "Issue 574:
+   the name policy judges a name by its structure,
+   with the repetition test left out").
+  A name is judged by its structure,
+   never by matching a piece of it against a word,
+   so there is no word list,
+   no allowlist and no rule for stamps.
+  The names it judges are the ones a command creates:
+   the branch `git branch`,
+   `git checkout -b`,
+   `-B` and `--orphan`,
+   and `git switch -c`,
+   `-C` and `--orphan` make,
+   the branch and the path's last part of `git worktree add`,
+   and the new path's last part of `git worktree move`.
+  A command that only reads a name is forwarded unchanged,
+   and a name Git copies from a remote branch (`git switch <name>` where one remote has it) is left alone,
+   because that name already exists.
+  The thresholds are the rule's own,
+   tried in the rule's order:
+   three words,
+   three different words,
+   no name written all in capitals,
+   no bare camel-case identifier,
+   a namespace tail of three words,
+   no opening `no` or `not` without a specificity mark,
+   and no three-word phrase that carries no such mark and does not end in `ed` or `ing`.
+  A specificity mark is a capital letter,
+   a digit,
+   a dot,
+   an underscore,
+   or a word of four or more characters with no vowel.
+  `main` and `changeset-release/main` are exempt by name.
+  What it gives up is the name it cannot read through:
+   an abbreviation nobody can expand passes when the name around it is long enough,
+   which the owner's answer accepts.
+  The finding code is `non-descriptive-name`,
+   and its one sentence names the name,
+   says in plain words which test refused it,
+   and shows a name that passes.
+  `--no-enforce-name-description` skips the check for one invocation.
+  The owner's answer chose `error` for this repository,
+   and `SPEC.md` says why the line lands with a release rather than with the policy:
+   a wrapper refuses a configuration that names a policy it does not ship,
+   so this repository's `monochromatic-git-policy-cli.config.jsonc` lists
+   `"name-description": "error"` in the release that ships the policy.
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,
@@ -7321,7 +7552,7 @@ The commit service's landing thread waits for it,
 and a commit that waits behind it is told what the service is stuck in after a
 minute (`NEVER_ENDED_STEP_SLOW_AFTER`) and is withdrawn at its own `ANSWER_CEILING` with an error that names the write and the way out
 (`journalctl`,
-and a restart of the service when no program uses the repository).
+and the command that stops the service when no program uses the repository).
 A commit whose own batch is inside a write is told sooner,
 because its commit may be on the branch already:
 the service sends one line,
@@ -9426,7 +9657,8 @@ mise run //package/git-policy/cli:test:service-manager:install -- --image <tag> 
   and no older release binary is fetched for it.
   The choice behind the planted reload is the owner's of 2026-12-02,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "Issue 6286: the proof of the reload remedy plants one reload".
+  section "Issue 6286:
+  the proof of the reload remedy plants one reload".
 - `test:service-manager:install` (`bin/service-manager-install-proof.ts`)
   proves that an install of one release over the one before it leaves no wrapper unit failing a start,
   and that two commits of one worktree made at once across the upgrade each land once.
@@ -11407,7 +11639,6 @@ the program link the service unit runs at its top,
 and the removal of files an earlier release put in `~/.config/systemd/user`),
 and asks the manager only to reset a failed unit,
 start,
-restart a unit it already holds,
 stop and report a state.
 Nothing of this wrapper asks the manager to read every unit it holds:
 a reload holds the manager's own event loop for as long as it reads them,
@@ -11423,7 +11654,7 @@ a manager that does not answer leaves the units written and the commit going,
 a unit it holds at an old text or in a failed state is dropped,
 reset or started again,
 and no command tells a person to run anything by hand for it.
-A service that never greets is restarted once at the whole start ceiling,
+A service that never greets ends the wait at the whole start ceiling,
 and a commit that ends there names the journal command.
 
 - The first commit that needs the service sets up its socket activation itself,
@@ -11559,7 +11790,7 @@ and a commit that ends there names the journal command.
   and the next commit
   reaches the current one;
   if it does not exit,
-  the commit says so and names `systemctl --user restart cli-git.service`.
+  the commit says so and names `git monochromatic-git-policy-cli service stop`.
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
   and names the unit that serves it;
   it is a diagnostic only.
@@ -11980,7 +12211,9 @@ journalctl --user --unit="monochromatic-git-policy-cli@<instance>.service" --pri
 
 The service sends each line to the journal's native socket when its standard error is the journal
 (the service manager's `JOURNAL_STREAM` names the very stream the process has as standard error).
-A service this package's tests start is given neither half: a standard error of its own, no `JOURNAL_STREAM`,
+A service this package's tests start is given neither half:
+a standard error of its own,
+no `JOURNAL_STREAM`,
 and a journal socket name nothing listens at,
 so no test's words reach the journal of the machine running it
 (`doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md`).

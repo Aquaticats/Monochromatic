@@ -1,0 +1,166 @@
+/**
+ One step's commands, in order, and what a failed one says: the problem the owner reads, and whether the step goes on.
+
+ Kept beside `daily-update-run-steps.ts`, which runs a group's steps through {@link runStep}, so each file stays inside
+ the line budget; a command that can hold a tool is in `daily-update-run-held.ts`, which this file calls.
+
+ @module
+ */
+
+import type { FileText, } from './daily-update-file-absence.ts';
+import { oneAfterAnother, } from './daily-update-one-after-another.ts';
+import type {
+  UpdateGroup,
+  UpdateStep,
+} from './daily-update-plan.ts';
+import type {
+  CommandRun,
+  DailyUpdateEffects,
+  HeldTools,
+} from './daily-update-run-types.ts';
+import {
+  commandFailureText,
+  runWithHold,
+} from './daily-update-peer-hold.ts';
+import type { holdRecordOf, } from './daily-update-hold-record.ts';
+import {
+  runHoldingTools,
+  runSettlingTheHold,
+} from './daily-update-run-held.ts';
+
+//region One step
+
+/**
+ Runs one step's commands in order, and reads what a command that can hold tools says about the ones it held.
+
+ @param effects - the outside world
+
+ @param step - the step to run
+
+ @param group - the group it belongs to
+
+ @param snapshot - the text each of the group's files had before it began
+
+ @param record - what the record says the machine already held back
+
+ @returns a problem text when a command failed, empty when every command succeeded, the family a hold put back, the
+   sentences the owner reads about a held tool, and the tools this step held
+
+ @example
+ ```ts
+ const run = await runStep({ effects, step, group, snapshot, record, },);
+ ```
+ */
+export async function runStep({
+  effects,
+  step,
+  group,
+  snapshot,
+  record,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly step: UpdateStep;
+  readonly group: UpdateGroup;
+  readonly snapshot: ReadonlyMap<string, FileText>;
+  readonly record: ReturnType<typeof holdRecordOf>;
+},): Promise<CommandRun> {
+  /**
+   The tools this step's commands held, one entry per command that held any.
+   */
+  const held: HeldTools[] = [];
+  /**
+   Sentences the owner reads about a hold, which fail nothing.
+   */
+  const told: string[] = [];
+  // Commands of one step depend on each other, so they run one after another and the first failure stops the rest.
+  for await (const run of oneAfterAnother({
+    items: step.commands,
+    run: async function runOne(command,): Promise<CommandRun> {
+      if (command.holdsTools === true) {
+        return await runHoldingTools({
+          effects,
+          group,
+          command,
+          held,
+          told,
+        },);
+      }
+      // The command that settles the toolchain refuses a plan a hold left ahead of the lock, and that refusal is the
+      // hold's echo rather than a second failure.
+      if ((command.refusesAPlanAheadOfTheLock === true) && (held.length > 0)) {
+        return await runSettlingTheHold({
+          effects,
+          group,
+          command,
+          held,
+          told,
+        },);
+      }
+      // A group that names no hold runs its commands as they are: no reader, no retry, no catalog edit.
+      return (group.peerHold === undefined)
+        ? runPlain({
+          effects,
+          command,
+        },)
+        : runWithHold({
+          effects,
+          group,
+          command,
+          snapshot,
+          record,
+        },);
+    },
+  },)) {
+    if (run.problem !== '') {
+      return {
+        ...run,
+        told: [
+          ...told,
+          ...(run.told ?? []),
+        ],
+        ...(held.length === 0 ? {} : { held, }),
+      };
+    }
+  }
+  return {
+    problem: '',
+    ...(told.length === 0 ? {} : { told, }),
+    ...(held.length === 0 ? {} : { held, }),
+  };
+}
+
+/**
+ Runs one command of a group that names no hold.
+
+ @param effects - the outside world
+
+ @param command - the command
+
+ @returns the problem text, empty when the command succeeded
+
+ @example
+ ```ts
+ await runPlain({ effects, command, },);
+ ```
+ */
+async function runPlain({
+  effects,
+  command,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly command: UpdateStep['commands'][number];
+},): Promise<CommandRun> {
+  effects.log(`running: ${command.label}`,);
+  /**
+   What the command answered.
+   */
+  const outcome = await effects.runCommand(command,);
+  if (outcome.exitCode === 0)
+    return { problem: '', };
+  return { problem: commandFailureText({
+    command,
+    outcome,
+  },), };
+}
+
+//endregion One step

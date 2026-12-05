@@ -254,7 +254,7 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
     let before: Vec<Vec<u8>> = the_open_merges_bytes(repo.as_path());
     let mut said: Vec<u8> = Vec::new();
     let waited: OpenMergeWait = wait_while_a_merge_is_open_within(
-        "feature",
+        WhatTheWaitIsFor::CompletedMerge("feature"),
         &session,
         git_dir.as_path(),
         Duration::from_millis(300),
@@ -295,8 +295,9 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
     );
     assert!(
         text.contains(
-            "If that merge is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command \
-             keeps it on its side reference and names that reference."
+            "If that merge is concluded, the next git command here merges the branch you typed again on the head it made, and \
+             the side reference goes; if what you typed would conflict there, it keeps the saved merge on its side reference \
+             and names it."
         ),
         "the first line says what the next git command does after that merge is concluded: {text}"
     );
@@ -308,6 +309,117 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
         text.contains("is still open after") && text.contains("seconds"),
         "the bound says what it found: {text}"
     );
+    assert_eq!(
+        the_open_merges_bytes(repo.as_path()),
+        before,
+        "the merge that is open stands byte for byte"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  The wait in front of a command the wrapper passes to Git says what becomes of THAT command:
+///  what it waits for,
+///  for how long at most,
+///  and what happens in each ending,
+///  and it promises no saved merge in any of its three lines.
+/// Why:
+///   Nothing of such a command is saved:
+///  Git runs the whole command unchanged once the open merge ends inside the wait,
+///  and refuses it on the checkout the open merge still holds when it does not.
+///  The plain merge's lines say the opposite of both,
+///  so a person who read them here would wait for a side reference that never stands,
+///  and would expect status 0 from a command that ends with Git's own status.
+///  The three lines are read together because a person reads them together:
+///  the notice as it comes,
+///  the clause it repeats,
+///  and the line the bound writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = wait({ what: forwardedCommand('git merge --ff-only ahead'), ceiling: 2s });
+/// expect(said.text).toContain('passed to Git exactly as it was typed, with nothing saved in either ending');
+/// expect(said.text).not.toContain('saved on a side reference');
+/// ```
+#[test]
+fn a_forwarded_commands_wait_says_what_becomes_of_that_command() {
+    let (parent, repo): (PathBuf, PathBuf) =
+        a_checkout_with_two_conflicting_paths("open-merge-forwarded-wait-words");
+    leave_the_merge_of_other_open(repo.as_path());
+    let git_dir: PathBuf = repo.join(".git");
+    let session: Session = session_in(repo.as_path());
+    let before: Vec<Vec<u8>> = the_open_merges_bytes(repo.as_path());
+    let mut said: Vec<u8> = Vec::new();
+    let waited: OpenMergeWait = wait_while_a_merge_is_open_within(
+        WhatTheWaitIsFor::ForwardedCommand("git merge --ff-only ahead"),
+        &session,
+        git_dir.as_path(),
+        Duration::from_secs(2),
+        Cadence::from_interval(Duration::from_millis(100)),
+        &mut said,
+        &no_watch,
+    );
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert!(
+        matches!(waited, OpenMergeWait::StillOpen { .. }),
+        "the merge was still open at the bound: {waited:?}"
+    );
+    assert!(
+        text.contains(
+            "git merge --ff-only ahead waits for the merge that is already open in this checkout ("
+        ),
+        "the first line names the command as it was typed and the merge it waits for: {text}"
+    );
+    assert!(
+        text.contains(
+            "for at most 2 seconds, and then this command is passed to Git exactly as it was typed, with nothing saved in \
+             either ending."
+        ),
+        "the first line says how long at most it waits, that the command then goes to Git as typed, and that nothing is \
+         saved either way: {text}"
+    );
+    assert!(
+        text.contains("Git runs this command on the checkout that merge leaves"),
+        "the first line says what happens when the open merge ends within the wait: {text}"
+    );
+    assert!(
+        text.contains("Git refuses it because a merge there has not concluded"),
+        "the first line says what happens when it does not: {text}"
+    );
+    assert!(
+        text.contains(
+            "still waits for the merge that is already open in this checkout ("
+        ) && text.contains(
+            " seconds so far; it is waited for at most 2 seconds, and after that this command is passed to Git exactly as it \
+             was typed, with nothing saved."
+        ),
+        "the repeat says the same about the bound in one clause, and never that a merge is saved: {text}"
+    );
+    assert!(
+        text.contains(
+            "so git merge --ff-only ahead stops waiting and is passed to Git exactly as it was typed, with nothing saved; \
+             that merge was left exactly as it was."
+        ),
+        "the line the bound writes says the command goes to Git as typed, that nothing is saved and that the open merge was \
+         left alone: {text}"
+    );
+    assert!(
+        text.contains(
+            "Git refuses a merge on a checkout that holds a merge that has not concluded"
+        ) && text.contains("so this command ends as Git ends it"),
+        "the line the bound writes says the ending is Git's own: {text}"
+    );
+    for promise in [
+        "side reference",
+        "saved beside the checkout",
+        "lands the saved merge",
+        "this command exits 0",
+    ] {
+        assert!(
+            !text.contains(promise),
+            "no line of this wait promises a saved merge, and {promise:?} is one: {text}"
+        );
+    }
     assert_eq!(
         the_open_merges_bytes(repo.as_path()),
         before,
@@ -353,7 +465,7 @@ fn the_wait_ends_when_the_open_merge_concludes() {
     });
     let mut said: Vec<u8> = Vec::new();
     let waited: OpenMergeWait = wait_while_a_merge_is_open_within(
-        "feature",
+        WhatTheWaitIsFor::CompletedMerge("feature"),
         &session,
         git_dir.as_path(),
         Duration::from_secs(30),

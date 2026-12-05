@@ -60,6 +60,14 @@ use crate::rule_shared_remote::{
     SHARED_REMOTE_SETTINGS_CODE,
     SharedRemoteWrite,
 };
+/// The two rules that say which forms ask the work no status names:
+///  the marks a form writes over,
+///  and the recursion into submodules.
+use crate::rule_submodules_a_form_recurses_into::{
+    RecursionIntoSubmodules,
+    recursion_into_submodules,
+};
+use crate::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
 
 /// What:
 ///  The dirty refusal of one scripted location,
@@ -872,6 +880,21 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
             continue;
         };
         let mut clean_questions: Vec<&str> = vec!["location", scope_asked.as_str()];
+        // A form that writes a marked entry or can move a submodule asks the work no status names once the
+        //  tracked state is clean, before the tree it writes and the entries in its way are asked for.
+        let region: Vec<std::ffi::OsString> =
+            values[1..].iter().map(std::ffi::OsString::from).collect();
+        let marks = marks_the_form_writes_over(command, region.as_slice());
+        let recursion = recursion_into_submodules(command, region.as_slice());
+        let asks_hidden_work: bool = marks.assume_unchanged
+            || marks.skip_worktree
+            || !matches!(
+                recursion,
+                RecursionIntoSubmodules::NotThisForm | RecursionIntoSubmodules::Offered
+            );
+        if asks_hidden_work {
+            clean_questions.push("no-status-names");
+        }
         if !tree_question.is_empty() {
             clean_questions.push(tree_question.as_str());
         }
@@ -917,13 +940,19 @@ fn overwriting_forms_are_rejected_in_main_always_and_in_linked_when_dirty() {
 ///  and runs when that lists nothing (issue 6790).
 /// What it asks:
 ///  where the worktree is,
-///  and that one question:
-///  a tree that lists nothing is let through on that answer alone,
-///  and no tracked-only status and no tree reading is asked after it.
+///  that one question,
+///  and then the work no status names,
+///  which a checkout that overwrites writes over:
+///  a tree that lists nothing is let through on those answers alone,
+///  and no tracked-only status and no tree reading is asked after them.
 #[test]
 fn a_checkout_that_overwrites_runs_in_a_main_worktree_that_lists_nothing() {
     let command: GuardedCommand = GuardedCommand::CheckoutPaths;
     let whole_status: &str = "dirty:TrackedUntrackedAndIgnored";
+    // A checkout writes the entries the index marks assume-unchanged,
+    //  and its region names no recursion,
+    //  so the one listing of the index is asked for both questions at once.
+    let hidden_work: &str = "no-status-names";
     for values in [
         vec!["checkout", "--", "a.txt"],
         vec!["checkout", "--force", "tracks"],
@@ -937,7 +966,7 @@ fn a_checkout_that_overwrites_runs_in_a_main_worktree_that_lists_nothing() {
                 values.as_slice(),
                 dirty_in(main_worktree("/r", ""), false)
             ),
-            (clean(), asked(&["location", whole_status])),
+            (clean(), asked(&["location", whole_status, hidden_work])),
             "{values:?} in a main worktree that lists nothing"
         );
         assert_eq!(
@@ -1214,6 +1243,7 @@ fn a_tree_that_tracks_an_ignored_path_is_rejected_in_a_clean_linked_worktree() {
             asked(&[
                 "location",
                 "dirty:Tracked",
+                "no-status-names",
                 format!("ignored-and-tracked:{revision}").as_str()
             ]),
             "{values:?}"

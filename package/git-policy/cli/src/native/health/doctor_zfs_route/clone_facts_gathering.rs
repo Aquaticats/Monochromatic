@@ -10,8 +10,7 @@
 //!  step 18,
 //!  "What it builds";
 //!  `package/git-policy/cli/SPEC.md`,
-//!  "The ZFS route's checks,
-//! built and reached by no command").
+//!  "The ZFS route's checks").
 //!  A read that fails is carried into the fact's own unknown-carrying shape,
 //!  never dropped and never replaced by a plausible zero:
 //!  `Reading::Unreadable` for the pool,

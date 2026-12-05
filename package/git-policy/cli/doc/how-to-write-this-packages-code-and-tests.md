@@ -735,6 +735,23 @@ and a control whose subject is that registration runs the housekeeping itself,
 proving it keeps the registration Git made while removing one made by hand
 (`worktree_clone_add_route/add_index_tests.rs`).
 
+## A control names only a process it started
+
+A control that hands a shipped call a process names one the control started,
+whose number came back from its own `spawn`,
+and never this machine's first process,
+a number read from a file,
+or a group or session the test belongs to.
+A control that needs the state "this run may not pin that process" states it itself,
+through `process::member_signalled_through_its_pidfd::refuse_the_next_descriptors`,
+because the privilege a run happens to hold is no part of the state under test:
+the gate's container gives its first process to the suite's own account,
+and that process is the program that started the whole suite
+(`doc/troubleshooting/a-gate-test-that-signalled-the-first-process-of-its-container.md`).
+A control of a call that signals reads the process table either side of it,
+this process's own tree and the runner above it among the rows,
+so a signal that left the fixture is a list of changes rather than a silent pass.
+
 ## The kernel lists a step command before the driver has recorded it
 
 A driver's step command runs in a process group of its own,
@@ -2619,13 +2636,25 @@ so a round reads one word for one thing on both command lines:
 
 `checks <machine>` is a round's first call on a fresh machine as well as a call on a machine a gate has run on:
 the checks' script lays the pushed tree down itself,
-with the three lines the gate's script uses,
+with the four lines the gate's script uses
+(remove the folder,
+make it,
+hand it to the machine's account,
+and unpack as that account),
 so it needs no `gate` call before it.
 It replaces the tree whole,
 as the gate's script does,
 and the crate's compile output lives beside the tree,
-so a `checks` call costs the machine an unpack and a `pnpm install --frozen-lockfile`
+so a `checks` call costs the machine an unpack and a `pnpm install --frozen-lockfile` its account runs
 and never a rebuild.
+The unpack and the install are the account's,
+as they are in the gate's script:
+root unpacking the tree,
+or installing the workspace's dependencies with the account's home in `HOME`,
+leaves files under that home that the account's own tools cannot write,
+and each of the three checks then answers,
+rather than running,
+`failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`.
 The other way the defect could have been answered is a refusal that names the call which prepares the machine,
 which costs a round a whole gate,
 whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,

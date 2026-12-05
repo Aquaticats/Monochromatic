@@ -28,6 +28,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   ROUND_NOT_STARTED,
   addsInFlightOf,
+  batchStartedOf,
   batchStandingLineOf,
   failedToStartLineOf,
   mayStartNow,
@@ -95,7 +96,8 @@ async function writeProgram({
 /**
  Makes one folder for a test, with a batch list of one round and the programs that play each fate.
 
- @param request - the batch's name, the rounds it names and what each round does
+ @param request - the batch's name, the rounds it names and what each round does, whether the stand-in `systemd-run` starts the unit
+ at all, what the stand-in `systemctl` says the batch's unit is doing, and whether the rounds' own units are up
 
  @returns the folder and how to remove it
 
@@ -107,9 +109,15 @@ async function writeProgram({
 async function makeFolder({
   batch,
   rounds,
+  startsTheUnit = true,
+  batchUnitState = 'inactive',
+  roundsAreRunning = false,
 }: {
   readonly batch: string;
   readonly rounds: Readonly<Record<string, RoundFate>>;
+  readonly startsTheUnit?: boolean;
+  readonly batchUnitState?: string;
+  readonly roundsAreRunning?: boolean;
 },): Promise<TestFolder> {
   /**
    The folder.
@@ -143,7 +151,12 @@ async function makeFolder({
   await writeProgram({
     folder: bins,
     name: 'systemd-run',
-    body: leaves,
+    body: startsTheUnit ? leaves : [
+      // A stand-in's own words for a start the manager refused, which is what a unit that is already there or one the account may not
+      // start answers: no claim about what systemd-run prints rests on this line.
+      `printf '%s\\n' 'the stand-in systemd-run started no unit' >&2`,
+      'exit 1',
+    ].join('\n',),
   },);
   await writeProgram({
     folder: bins,
@@ -159,7 +172,14 @@ async function makeFolder({
     folder: bins,
     name: 'systemctl',
     body: [
-      `if [ "$3" = "is-active" ] || [ "$4" = "is-active" ]; then printf '%s\\n' 'inactive'; exit 3; fi`,
+      // The two questions the launcher asks: the state of one unit by name, and the listing of the runs going.
+      `if [ "$2" = "is-active" ]; then`,
+      `  case "$3" in`,
+      `    launch-*) printf '%s\\n' '${batchUnitState}'; exit 0 ;;`,
+      `    pi-*) ${roundsAreRunning ? `printf '%s\\n' 'active'; exit 0` : `printf '%s\\n' 'inactive'; exit 3`} ;;`,
+      `  esac`,
+      `  printf '%s\\n' 'inactive'; exit 3`,
+      'fi',
       `printf '%s\\n' 'pi-a-run-that-was-running.service loaded active running a run'`,
     ].join('\n',),
   },);
@@ -321,9 +341,38 @@ await describe({
           name: 'say what is starting, what the start ended with, which round failed, and how many have not started',
           fn: async () => {
             expect(startingLineOf({ batch: 'a-batch', rounds: 1, roundsGoing: 7, },),).toBe('starting a-batch (1 rounds; 7 running)',);
-            expect(startEndedLineOf({ batch: 'a-batch', status: 0, },),).toBe('the start of a-batch ended with status 0',);
+            expect(startEndedLineOf({
+              batch: 'a-batch',
+              status: 0,
+              unit: 'launch-batch-of-2026-11-29-a-batch.service',
+              outputFile: '/runs/batch-of-2026-11-29-a-batch.out',
+            },),).toBe('the start of a-batch ended with status 0',);
             expect(failedToStartLineOf({ name: 'a-round', },),).toBe('FAILED TO START: a-round (see a-round-start-failure.log)',);
             expect(batchStandingLineOf({ batch: 'a-batch', open: 1, rounds: 2, failed: 0, roundsGoing: 9, },),).toBe('a-batch: 1 of 2 rounds not yet started, 0 failed to start; 9 rounds running',);
+          },
+        },),
+        it({
+          name: 'read a unit that was already up as a batch that started, and a unit that is not up as a batch that started nothing',
+          fn: async () => {
+            expect(batchStartedOf({ unitState: 'active', },),).toBe(true,);
+            expect(batchStartedOf({ unitState: 'activating', },),).toBe(true,);
+            expect(startEndedLineOf({
+              batch: 'a-batch',
+              status: 1,
+              unit: 'launch-batch-of-2026-11-29-a-batch.service',
+              unitState: 'active',
+              outputFile: '/runs/batch-of-2026-11-29-a-batch.out',
+            },),).toBe('the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is active, so the batch is already running and this start started nothing',);
+            for (const state of ['inactive', 'failed', 'deactivating', 'unknown',]) {
+              expect(batchStartedOf({ unitState: state, },),).toBe(false,);
+              expect(startEndedLineOf({
+                batch: 'a-batch',
+                status: 1,
+                unit: 'launch-batch-of-2026-11-29-a-batch.service',
+                unitState: state,
+                outputFile: '/runs/batch-of-2026-11-29-a-batch.out',
+              },),).toBe(`the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is ${state}, so the batch did not start, and the unit's own reason is in /runs/batch-of-2026-11-29-a-batch.out`,);
+            }
           },
         },),
       ],
@@ -347,6 +396,7 @@ await describe({
              */
             const ending = await startOneBatchInTurn({
               batch: 'a-batch',
+              batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
               rounds: ['a-round', 'b-round',],
               mostRoundsAtOnce: 64,
               addsInFlight: async function addsInFlight() {
@@ -358,6 +408,9 @@ await describe({
               startUnit: async function startUnit() {
                 asked.starts += 1;
                 return 0;
+              },
+              batchUnitState: async function batchUnitState() {
+                throw new Error('the unit of a batch whose start answered 0 is not asked about',);
               },
               roundStanding: async function roundStanding(name,) {
                 asked.roundings += 1;
@@ -384,6 +437,107 @@ await describe({
               'a-batch: 1 of 2 rounds not yet started, 0 failed to start; 4 rounds running',
             ],);
             expect(ending.open,).toBe(1,);
+            expect(ending.failed,).toEqual([],);
+            expect(ending.started,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'reads a batch whose unit was already up as started, and starts nothing again for it',
+          fn: async () => {
+            /**
+             What the turn asked of the machine.
+             */
+            const asked = {
+              starts: 0,
+            };
+            /**
+             What a turn ends with when the unit-starting command refused a unit that was up already: the round runs in its own unit,
+             so nothing is started a second time and the batch counts as started.
+             */
+            const ending = await startOneBatchInTurn({
+              batch: 'a-batch',
+              batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
+              rounds: ['a-round',],
+              mostRoundsAtOnce: 64,
+              addsInFlight: async function addsInFlight() {
+                return 0;
+              },
+              roundsGoing: async function roundsGoing() {
+                return 4;
+              },
+              startUnit: async function startUnit() {
+                asked.starts += 1;
+                return 1;
+              },
+              batchUnitState: async function batchUnitState() {
+                return 'active';
+              },
+              roundStanding: async function roundStanding(name,) {
+                return {
+                  name,
+                  unitActive: true,
+                  foldersBefore: 1,
+                  foldersNow: 1,
+                  failedAfterTheStartBegan: false,
+                };
+              },
+              wait: async function wait() {
+                throw new Error('a batch whose round is up is not waited for',);
+              },
+              periodMilliseconds: 10_000,
+              deadlineMilliseconds: 10_000,
+              now: Date.now,
+            },);
+            expect(asked.starts,).toBe(1,);
+            expect(ending.started,).toBe(true,);
+            expect(ending.lines,).toEqual([
+              'starting a-batch (1 rounds; 4 running)',
+              'the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is active, so the batch is already running and this start started nothing',
+              'a-batch: 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running',
+            ],);
+            expect(ending.failed,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'reads a batch whose unit the manager could not bring up as not started, names the unit and its output, and waits for nothing',
+          fn: async () => {
+            /**
+             What a turn ends with when the manager could not bring the batch's unit up: nothing of the batch runs, so no round is
+             looked at, and the ending line carries the unit's state and the file the unit writes its own reason in.
+             */
+            const ending = await startOneBatchInTurn({
+              batch: 'a-batch',
+              batchFile: '/runs/batch-of-2026-11-29-a-batch.json',
+              rounds: ['a-round', 'b-round',],
+              mostRoundsAtOnce: 64,
+              addsInFlight: async function addsInFlight() {
+                return 0;
+              },
+              roundsGoing: async function roundsGoing() {
+                return 4;
+              },
+              startUnit: async function startUnit() {
+                return 1;
+              },
+              batchUnitState: async function batchUnitState() {
+                return 'failed';
+              },
+              roundStanding: async function roundStanding(name,) {
+                throw new Error(`a batch whose unit is not up has no round to look at, and ${name} was looked at`,);
+              },
+              wait: async function wait() {
+                throw new Error('a batch whose unit is not up is not waited for',);
+              },
+              periodMilliseconds: 10_000,
+              deadlineMilliseconds: 10_000,
+              now: Date.now,
+            },);
+            expect(ending.started,).toBe(false,);
+            expect(ending.lines,).toEqual([
+              'starting a-batch (2 rounds; 4 running)',
+              "the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is failed, so the batch did not start, and the unit's own reason is in /runs/batch-of-2026-11-29-a-batch.out",
+            ],);
+            expect(ending.open,).toBe(2,);
             expect(ending.failed,).toEqual([],);
           },
         },),
@@ -455,6 +609,54 @@ await describe({
             expect(missing.status,).not.toBe(0,);
             expect(missing.stderr,).toContain('cannot be read (',);
             expect(missing.stderr,).toContain('so nothing could be started from it.',);
+          },
+        },),
+        it({
+          name: 'ends 0 for a batch whose unit was up already, says this start started nothing, and starts no round again',
+          fn: async () => {
+            await using folder = await makeFolder({
+              batch: 'a-batch',
+              rounds: { 'a-round': 'starts', },
+              startsTheUnit: false,
+              batchUnitState: 'active',
+              roundsAreRunning: true,
+            },);
+            /**
+             What the launcher printed for a batch whose unit the manager refused to start again.
+             */
+            const ran = await runTheLauncher({
+              folder,
+              batch: 'a-batch',
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toContain('the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is active, so the batch is already running and this start started nothing',);
+            // The round whose unit is up was read as started, so no look waited for it, and nothing of the batch was started again:
+            // the stand-in systemd-run left no run folder for the round it was asked about.
+            expect(ran.stdout,).toContain('a-batch: 0 of 1 rounds not yet started, 0 failed to start; 1 rounds running',);
+            expect(await readdir(folder.runs,),).not.toContain('a-round-1',);
+          },
+        },),
+        it({
+          name: 'ends 1 for a batch whose unit the manager could not bring up, and names the unit and the file it writes its reason in',
+          fn: async () => {
+            await using folder = await makeFolder({
+              batch: 'a-batch',
+              rounds: { 'a-round': 'starts', },
+              startsTheUnit: false,
+              batchUnitState: 'failed',
+            },);
+            /**
+             What the launcher printed for a batch that started nothing.
+             */
+            const ran = await runTheLauncher({
+              folder,
+              batch: 'a-batch',
+            },);
+            expect(ran.status,).not.toBe(0,);
+            expect(ran.stdout,).toContain(`the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is failed, so the batch did not start, and the unit's own reason is in ${join(folder.runs, 'batch-of-2026-11-29-a-batch.out',)}`,);
+            // Nothing waited for a round of a batch that is not up, and nothing started one.
+            expect(ran.stdout,).not.toContain('rounds not yet started',);
+            expect(await readdir(folder.runs,),).not.toContain('a-round-1',);
           },
         },),
       ],

@@ -591,8 +591,10 @@ function failModeWordsOf({ words, }: { readonly words: readonly string[]; },): r
  btrfs host task runs. A guest archive that carries a narrower selection leaves the executable's own controls out of the
  guest while `native:test:host:btrfs` runs them, which is the gap the guest page's "What was not verified" recorded
  (`doc/btrfs-controls-in-a-guest-2026-11-30.md`).
+
+ The one question asked of the list is whether a word is in it, so it is held as a set.
  */
-const TARGET_SELECTION_FLAGS: readonly string[] = [
+const TARGET_SELECTION_FLAGS: ReadonlySet<string> = new Set([
   '--all-targets',
   '--bench',
   '--benches',
@@ -603,17 +605,18 @@ const TARGET_SELECTION_FLAGS: readonly string[] = [
   '--lib',
   '--test',
   '--tests',
-];
+]);
 
 /**
- The target-selection flags that take the name of one target as the word after them.
+ The target-selection flags that take the name of one target as the word after them, held as a set for the one question
+ asked of them: whether a word is one.
  */
-const SELECTION_FLAGS_THAT_NAME_A_TARGET: readonly string[] = [
+const SELECTION_FLAGS_THAT_NAME_A_TARGET: ReadonlySet<string> = new Set([
   '--bench',
   '--bin',
   '--example',
   '--test',
-];
+]);
 
 /**
  The words of a `cargo` line that choose the targets it builds and runs, each with the name it gives when it takes one.
@@ -636,10 +639,10 @@ function targetSelectionOf({ words, }: { readonly words: readonly string[]; },):
    */
   const selection: string[] = [];
   for (const [index, word,] of words.entries()) {
-    if (!TARGET_SELECTION_FLAGS.includes(word,))
+    if (!TARGET_SELECTION_FLAGS.has(word,))
       continue;
     selection.push(word,);
-    if (!SELECTION_FLAGS_THAT_NAME_A_TARGET.includes(word,))
+    if (!SELECTION_FLAGS_THAT_NAME_A_TARGET.has(word,))
       continue;
     /**
      The name of the one target the flag selects.

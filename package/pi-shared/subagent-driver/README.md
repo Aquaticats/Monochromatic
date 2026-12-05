@@ -1224,20 +1224,43 @@ and the order a run that names no model of its own takes the pools that accept o
   it stands on the owner's words about this pool's speed,
   and this pool's own timed runs are what would move it.
   `PI_RUNS_POOL_LIMITS=opencode-go=0` closes it when its week is spent again,
-  and default runs then go to `neuralwatt-flex`.
+  and default runs then go to `neuralwatt`.
 - `neuralwatt`:
   standard DeepSeek,
-  closed to new runs (limit 0),
-  because `qwen-plan-deepseek` replaced it on 2026-11-11;
-  nothing was said about it when that pool was taken out,
-  so it stays closed.
-  Its `closed` field carries that replacement as the reason,
-  and a command that is asked to start a run naming this pool refuses it and shows that reason.
-  Its runs are still counted there,
-  and a run naming the launcher's own default provider and model still reads as a default run.
+  20 runs,
+  open again since 2026-12-04.
+  The owner typed:
+  "Re-open the Neuralwatt standard pool,
+  placed just before the flex pool.
+  Retire it whenever flex-10 goes live."
+  (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
+  "Neuralwatt's standard pool is open again,
+  just before the flex pool").
+  It had closed on 2026-11-11,
+  when the owner replaced it with the qwen plan's DeepSeek pool,
+  and it stayed closed when that pool was itself taken out on 2026-11-13.
+  Its 20 is the account's own,
+  read from Neuralwatt's rate-limit answer for this model:
+  `GET https://api.neuralwatt.com/v1/rate_limits?model=deepseek-v4.1-flash`
+  answered an `effective_concurrency` of 20 at 2026-12-04T15:26:12.104Z,
+  with auto-renew on.
+  No start reads this row at run time:
+  only the flex lanes publish a `flex_floor`,
+  so only they are read before a start
+  (see "The two flex lanes' limits are read at a start" below).
+  It stands just before `neuralwatt-flex` in the table,
+  which is the owner's order for the pools a run that names no model of its own takes.
+  When the owner says `flex-10` is live,
+  this pool is retired in one commit:
+  its entry in `src/pool-limits.ts` takes `limit: CLOSED_POOL_LIMIT`,
+  with a `closed` reason saying the owner retired it when `flex-10` went live,
+  and `{ provider: 'neuralwatt', id: 'deepseek-v4.1-flash' }` leaves `BOTH_POOLS_MEMBERS`
+  in `package/pi-plugin/rate-limit-fallback/src/model-pools.ts`,
+  beside the same change to each virtual selection's `memberPools` here.
 - `neuralwatt-flex`:
   DeepSeek flex,
-  which a run that names no model of its own takes when `qwen-plan-deepseek` and `opencode-go` are full or closed.
+  which a run that names no model of its own takes when `qwen-plan-deepseek`,
+  `opencode-go` and `neuralwatt` are full or closed.
   A start counts this lane at the account's own `flex_floor`,
   read from Neuralwatt's endpoint before the run starts,
   less the owner's margin of 2
@@ -1447,13 +1470,21 @@ which belongs to no pool of this table and so is not listed:
 - `rate-limit-fallback/writer`:
   `qwen-plan-deepseek`,
   `opencode-go`,
+  `neuralwatt`,
   `neuralwatt-flex`.
   The writer asks the reviewer's members since 2026-11-27,
   when the owner typed "Change writer's list to match the reviewer's list."
   (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
-  "The writer's members become the reviewer's").
+  "The writer's members become the reviewer's"),
+  and both selections ask Neuralwatt's standard lane just before its flex lane since 2026-12-04,
+  when the owner typed:
+  "Re-open the Neuralwatt standard pool,
+  placed just before the flex pool."
+  (the same record,
+  "Neuralwatt's standard pool is open again,
+  just before the flex pool").
 - `rate-limit-fallback/reviewer`:
-  the same three pools.
+  the same four pools.
 
 No pool's room decides whether a run on a virtual selection may start,
 so it starts whatever any member's own count reads,
@@ -1461,7 +1492,7 @@ and its router moves each request on when a member refuses with a `429` before a
 or passes it over when that member's own window cannot hold the request
 (`src/member-admission.ts` in the plugin).
 Since 2026-11-27 a selection advertises its head member's window,
-1,000,000 tokens over the four members both pools ask,
+1,000,000 tokens over the five members both pools ask,
 where it advertised the smallest member's 524,288 before,
 so a run on a virtual selection may fill a million tokens before Pi compacts,
 and Synthetic's member is asked only for the requests its own 524,288-token window can hold
@@ -1486,7 +1517,7 @@ A refusal names each member pool a run that names no provider may take,
 with its count and the reason it takes no run now,
 and gives the setting that gives a pool room again.
 A run on the reviewer selection is counted the same way,
-from the same three pools.
+from the same four pools.
 
 The member order is the plugin's,
 and this table carries a copy of it because the driver declares no dependency on that package,
@@ -1656,14 +1687,15 @@ A provider and model that belong to no pool are not refused.
 A command line that names no provider takes the first open pool in the owner's order,
 which is the project's decision of 2026-11-23
 (`doc/decision/pi-driver-closed-pools-and-the-worktree-launchers-default.md`):
-`opencode-go`,
-and Neuralwatt's flex pool when `opencode-go` is closed or full.
+`qwen-plan-deepseek`,
+then `opencode-go`,
+then Neuralwatt's standard pool,
+and its flex pool when all three are closed or full.
 The pools of that order are the ones that take a run naming no model of its own,
 so a pool that only a run naming its own model takes is never taken this way,
 and a closed pool is never taken.
 A command line naming no provider and no model reads as Neuralwatt's standard DeepSeek model,
-the pair the owner replaced;
-that pair names a pool that takes such a run,
+which is a pool that takes such a run again since 2026-12-04,
 so it is placed rather than refused.
 
 The pools are counted the way `start-pi-run-when-a-pool-has-room` counts them,
@@ -2288,7 +2320,14 @@ or when the rounds whose files it touches have merged.
 The queue is a folder of files,
 one per held batch,
 named `<order>-<the batch list's name>`,
-whose content is the batch list's name.
+whose content is the batch list's name,
+which is the batch's own name:
+a list is `batch-of-<the day it was written on>-<the batch>.json`,
+and the day says only when the list was written.
+The launcher finds a list by the batch name a held file carries,
+whatever day the list's own name holds,
+and it matches that name whole,
+so the batch `round` never finds the list of `a-round`.
 A file is written under a dotted name and renamed into place,
 so a pass never reads half a name,
 and a started batch's file moves to the folder of started batches.
@@ -2299,14 +2338,11 @@ Beside a held file a pass keeps two dotted files of its own,
 which a reader of the queue skips:
 one says that a pass is starting that entry,
 and one counts the starts of it that have failed.
-The folder of set-aside batches sits beside the waiting and started folders.
 
 ### `start-held-batches-at-the-writers-pace`
 
 `--waiting-folder`,
 `--started-folder`,
-`--set-aside-folder`,
-`--failed-starts-before-set-aside`,
 `--gate`,
 `--launcher`,
 `--runs-folder`,
@@ -2315,6 +2351,7 @@ The folder of set-aside batches sits beside the waiting and started folders.
 `--resume-unit`,
 `--pass-seconds`,
 `--passes`,
+`--launcher-seconds`,
 and `--deadline-seconds`.
 
 One pass:
@@ -2338,12 +2375,12 @@ which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise,
 and the launcher keeps its own machine-wide question.
 
 A start that fails ends its batch with one line naming it as not started and why,
-and the batch's file stays in the waiting folder with the count of that entry's failed starts beside it,
-so the pass that follows takes the same batch again:
+the batch's file stays in the waiting folder with the count of that entry's failed starts beside it,
+and this same pass goes on to the entry behind it:
 
 ```text
 2026-12-02T09:00:00-05:00 starting the held batch a-round (the pool cut 0 run(s) in the last 15 minutes; ...)
-2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder (3 of 7 failed starts)
+2026-12-02T09:00:30-05:00 NOT STARTED: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); its file 98-a-round stays in the waiting folder (3 failed starts)
 ```
 
 The reason is the launcher's own `FAILED TO START:` line when it printed one,
@@ -2355,46 +2392,53 @@ A gate that could not answer is no gate:
 the pass holds the whole queue and says what the gate did,
 because a gate's silence is the one state a pass may never read as `yes`.
 
-An entry whose start fails again and again would then hold every entry behind it for ever,
-and on 2026-11-14 it did:
-the filling unit started nothing from 04:00:14 to 08:40:02 while fifty-seven entries stood behind one entry whose start failed at
-every pass (`doc/handover/agents-at-once-on-this-machine.md`).
-So a pass counts those failed starts,
-and once the count reaches `--failed-starts-before-set-aside` it moves the entry out of the queue into the folder of set-aside batches,
-in a file holding the held file's name,
-the batch's name,
-the reason the launcher gave last and how many failed starts it took:
+The launcher is bounded by `--launcher-seconds`,
+which is 3,000 seconds:
+the launcher's own wait for its batch's rounds to start,
+which is forty minutes (its `--start-deadline-seconds`),
+and ten minutes beside it for its wait for room and its looks at the machine.
+A launcher that bound ends is named in one line,
+its file stays where it is,
+and no count of a failed start is written beside it:
 
 ```text
-SET ASIDE: a-round (Error: Cannot find module '/pkg/src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts'); 7 failed start(s) of its file 98-a-round, which is now <runs-folder>/held/set-aside/98-a-round with that reason and that count, and nothing starts for it until a person moves it back
+2026-12-04T18:00:13-05:00 the launcher for a-round was still running after 3000 seconds, so this pass ended it; the batch may be starting, and its file 98-a-round stays in the waiting folder, with no count of a failed start beside it
 ```
 
-`--failed-starts-before-set-aside` is seven,
-which is seven passes of five minutes,
-thirty-five minutes.
-No record decides the number,
-so it is this round's own choice,
-and it rests on two records of this machine:
-a launcher the day-old cleaner had removed on 2026-12-02 was rebuilt inside the 32 minutes eleven rounds stood unstarted
-(`gh issue view 6893`),
-so a cause a person can mend is mended well inside this bound,
-and the incident of 2026-11-14 spent 04:00:14 to 08:40:02 on one entry,
-108 failed starts over 280 minutes,
-which this bound cuts to 35 minutes while the entries behind it go on.
-Nothing of the count needs a clock:
-what a failed start costs is one launcher run,
-and a pass takes the head of the queue at each of its passes,
-so the bound counts those runs.
+A launcher this pass ended says nothing about its batch:
+it may have started the batch and be waiting for its rounds,
+as the launcher of 2026-12-04 had when the thirty seconds a question of the machine gets ended it.
+A count of a failed start beside that entry would be a count of the pass's own bound.
+The pass that follows starts the same batch again,
+and its launcher finds the batch's unit up,
+says so and ends `0`,
+which is what moves the file then.
 
-That set-aside file is the whole of what a person needs to decide what to do,
-and a person puts the entry back by moving its file into the waiting folder:
-a pass that finds a held file whose content is a set-aside record starts that record's batch and counts its failed starts from
-nothing.
-A set-aside entry costs the pass none of its pace,
-because the queue no longer holds it,
-so the entry behind it is started by that same pass;
-an entry whose start failed again still costs one,
-as it did before.
+A start that failed takes none of the pace a pass is held to,
+so the entry behind the failing one is started by that same pass,
+and a pass ends when it has started as many batches as its pace allows or has tried every entry once.
+The harm a failing entry did before this was the entries waiting behind it:
+the filling unit started nothing from 04:00:14 to 08:40:02 on 2026-11-14,
+108 starts failed at that one first entry,
+and the machine ran no agent for two hours and forty minutes with fifty-seven entries standing
+(`gh issue view 6425`).
+The determination of 2026-12-04 is that no count sets an entry aside
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The session's determination of 2026-12-04T10:10:34-05:00:
+a failed start never makes the entries behind it wait"):
+an entry whose start failed keeps its file,
+its place in the queue and the count of its failed starts,
+and every pass tries it again and names it with the reason its launcher gave.
+What that gives up is an entry whose start can never succeed:
+it is tried on every pass,
+and named each time,
+until someone mends or removes it.
+
+The count beside a held file names the file,
+the batch,
+the reason the launcher gave last and how many starts have failed,
+so it is the whole of what a person needs to decide what to do about that entry,
+and a batch that starts leaves no count behind it.
 
 Two passes given one waiting folder read the same queue,
 and until this claim nothing between the listing and the rename of a started batch's file held a held file against another pass:
@@ -2425,6 +2469,9 @@ the claim on the held file 98-a-round named the process 4194305, which is gone, 
 ```
 
 The holder's start tick is what tells it from a later process the kernel gave the same number.
+Two passes that meet the same dead claim at the same instant can both take it,
+because the take-over removes the claim and then links a new one,
+and the pool gate then refuses the second start as already running.
 The claim never moves the held file,
 so a pass killed between its claim and the launcher's return leaves the entry startable by the next pass,
 which says the holder is gone and starts that batch.
@@ -2463,6 +2510,7 @@ and the variable is `MONOCHROMATIC_ROUND_TOOL_STARTED_BY`.
 
 It prints one line per held batch it starts,
 one for each that did not start,
+one for a launcher its own bound ended,
 and one line per pass that holds the queue:
 
 ```text
@@ -2478,6 +2526,13 @@ and one line per pass that holds the queue:
 `--period-seconds`,
 and `--start-deadline-seconds`.
 
+Each `--batch` names a batch,
+and the list is found by that name among the runs folder's entries,
+whatever day the list's name holds:
+the day is read from the name and never typed into the command.
+A name that no list carries is refused in the line this command already printed for a list that is not there,
+and a name that two lists carry is refused with both lists named,
+because one batch name names one list and a round started from the wrong list is worse than one not started.
 For each batch,
 in order:
 it waits until no `git worktree add` is in flight and until the rounds going plus this batch's rounds stay within the cap,
@@ -2503,6 +2558,25 @@ It prints:
 2026-12-02T09:02:00-05:00 a-batch: 0 of 2 rounds not yet started, 1 failed to start; 5 rounds running
 ```
 
+The command's own status says whether each batch's unit is up,
+which is what its caller reads for "started".
+`start-a-batch-in-its-own-unit` waits for the unit's start-up to be over,
+so a status of `0` is the manager's word that the unit came up.
+A batch whose unit was up already is a batch that started too,
+because the manager names a unit once.
+A start whose command answered anything else asks the manager what that unit is doing,
+prints its state and the file the unit writes its own reason in,
+and does not wait for rounds of a batch that is not up:
+
+```text
+2026-12-04T09:00:31-05:00 the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is active, so the batch is already running and this start started nothing
+2026-12-04T09:00:31-05:00 the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is failed, so the batch did not start, and the unit's own reason is in /runs/batch-of-2026-11-29-a-batch.out
+```
+
+The command ends `1` when a batch's unit is not `active` or `activating` after its start,
+and `0` otherwise,
+so a caller that keeps a batch's file until the batch has started is never told `0` of a batch that started nothing.
+
 `--most-rounds-at-once` is 64,
 which the session's own script carried and cited to `doc/handover/agents-at-once-on-this-machine.md`;
 that page's section "The cap now" sets no machine-wide count any more (each provider pool's measured limit is what bounds the runs,
@@ -2511,7 +2585,12 @@ so 64 is the session's own setting with no measurement on record,
 kept because it is what the queue was started under.
 A caller names its own,
 which is what this round's own task means by a starter that reads no number of its own for the cap.
-`--wait-deadline-seconds` is 86,400 and `--period-seconds` is 11,
+`--wait-deadline-seconds` is 86,400,
+which this command reads and does not apply:
+the wait for room before a start is bounded by whoever bounded the launcher,
+which is the pass's `--launcher-seconds` (3,000 seconds) when the pass starts it,
+and the unit's own `RuntimeMaxSec` when a unit does.
+`--period-seconds` is 11,
 which is the session's own pause;
 the count of worktree adds is read again after forty-one seconds,
 which is three of them.
@@ -2642,7 +2721,8 @@ and each is the one the record of 2026-12-02 states:
   against the 60,000 ms Pi's retry waits,
   so the request was not waited for at all"
   (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`,
-  section "What a day of rounds showed on 2026-12-02, measured at 2026-12-02T21:23:30-05:00").
+  section "What a day of rounds showed on 2026-12-02,
+  measured at 2026-12-02T21:23:30-05:00").
 - `--ceiling-rounds` is 20,
   which this command reads from the gate's own constant (`CEILING_ROUNDS`),
   so one number in this package owns it rather than two.
@@ -2667,7 +2747,9 @@ Commit `afcd6680dc` (2026-12-02T23:21:06-05:00) changed the premise:
 a request now waits out a short window instead of ending its run,
 so a cut inside the window means something other than what it meant on 2026-12-02,
 and the six and the ceiling were read under the older behaviour
-(that record's section "What changed on 2026-12-02T23:21:06-05:00: the waiting is a budget, and it is waited again").
+(that record's section "What changed on 2026-12-02T23:21:06-05:00:
+the waiting is a budget,
+and it is waited again").
 A session measures them again under the plugin's wait;
 this package does not,
 because a measurement of the pool takes many rounds and provider requests.
@@ -2958,6 +3040,8 @@ resumes: a-round | run 2 | note of 10 words | prompt /home/a/temp/agent/pi-runs/
 BATCH one-round-resumed-with-a-note-the-guards-list
 ```
 
+The list is `batch-of-<the day of the resume>-<that name>.json`,
+and the launcher finds it by the batch name whatever day the list's own name holds.
 It starts nothing:
 the session starts that batch through `start-a-batch-in-its-own-unit`,
 and the driver masks the session it resumes into a copy before Pi reads it.
@@ -3020,6 +3104,8 @@ or the scratch folder's two lines refuses to write a prompt at all.
 It writes `<name>-prompt.md` under a dotted name renamed into place,
 and the batch list of one entry that names it,
 whose provider and model are the virtual writer's unless `--provider` names another.
+The list is `batch-of-<the day the command runs on>-<the round's name>.json`,
+and the launcher finds it by the round's name whatever day the list's own name holds.
 It starts nothing:
 
 ```text
@@ -3118,9 +3204,10 @@ and `hold-a-batch-until-every-named-round-has-merged` is the command the session
 `--already-handled` names a round whose brief the session has already written and held:
 nothing is written for it and it takes no order,
 so a session that adds a brief to the file runs the command again without writing the others twice.
-No day is typed into a batch list's name:
-it is `batch-of-<the day the command runs on>-<the round's name>.json`,
-and the held file's content is the round's name.
+No day is typed into either a batch list's name or the search for it:
+the list is `batch-of-<the day the command runs on>-<the round's name>.json`,
+the held file's content is the round's name,
+and the launcher finds the list by that name whatever day the list's own name holds.
 The provider and the model are the virtual writer's unless `--provider` names another.
 
 ```text
@@ -3148,11 +3235,35 @@ in this order.
 Nothing here is switched by a round (`AGENTS.md`,
 rule `PX2`).
 
+At the first real batch of 2026-12-04,
+in the log last written at 2026-12-04T18:00:43-05:00,
+the pass printed `NOT STARTED` for a batch whose launcher had already started it,
+kept the batch's file in the waiting folder and counted a failed start,
+because its bound on the launcher was the thirty seconds a question of the machine gets
+and the launcher was still waiting for the batch's round.
+The session stopped the pass before its next round,
+moved the file to the started folder by hand,
+and went back to its scratch pass,
+which it ran until that fix merged as `3d6774d9fc`.
+
+The session moved again at 2026-12-04T19:30:03-05:00.
+The pass started the first real batch it met,
+moved the batch's file to the started folder with the round's unit running,
+gave a check entry that named no batch list its one `NOT STARTED` line,
+and kept that entry's file.
+
 1.
-   Stop the stopgap unit that keeps the scratch tools alive (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`),
-   which exists only while those files are what runs.
+   Build the package in the main checkout (`mise run //package/pi-shared/subagent-driver:build`):
+   the pass starts its gate and its launcher from built files,
+   and a merge does not rebuild them at once.
+   At the session's second move both were from 2026-12-04T17:55:41-05:00,
+   while the fix they needed had merged at 2026-12-04T19:26:50-05:00.
+   Leave the stopgap unit that keeps the scratch tools alive running
+   (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`):
+   the resume loop and the wait scripts are scratch files until steps 5 and 6 are done,
+   so that unit is stopped last.
 2.
-   Stop the unit that runs the pass (`start-held-batches-at-the-writers-pace-several-a-pass`).
+   Stop the unit that runs the pass (`start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01`).
    Its queue folder,
    its started folder and its log keep their paths:
    the commands read the same files the scripts wrote.
@@ -3178,7 +3289,7 @@ rule `PX2`).
        --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
        --runs-folder=/home/user/temp/agent/pi-runs \
        --checkout-folder=/home/user/Monochromatic \
-       --gate="$(mise exec -- which node)"\ /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
+       --gate=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
        --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
        --resume-log=/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
        --resume-unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service
@@ -3186,9 +3297,19 @@ rule `PX2`).
 
 The two commands the pass starts are named by their built files,
 because a unit inherits a `PATH` and nothing else of the session's shell.
+Each is named by its file alone:
+the pass starts both with its own Node (`src/a-pass-of-held-batches.ts`),
+so a gate written as a Node path and a file is read as one file name that is not there.
+The session's first start of this unit,
+at 2026-12-04T17:21:46-05:00,
+was written that way:
+its pass held the whole queue and said "the gate could not answer (Error:
+Cannot find module",
+and the start at 2026-12-04T17:22:29-05:00 with the file alone answered.
 `--checkout-folder` is the main checkout:
 the launcher is started there,
 so its own commands read the repository the rounds belong to.
+
 4.
    Watch the first pass:
    it prints `holding ...` while the gate says no,
@@ -3212,6 +3333,8 @@ so its own commands read the repository the rounds belong to.
    and the session deletes them once this branch has merged,
    never a round (`AGENTS.md`,
 rules `PX2` and `SGO`).
+   The stopgap unit named in step 1 is stopped then,
+   and not before.
 
 ## Reviewing a change
 

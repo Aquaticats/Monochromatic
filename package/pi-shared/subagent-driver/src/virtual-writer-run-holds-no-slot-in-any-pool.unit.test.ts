@@ -320,18 +320,19 @@ await describe({
       name: 'the member pools of each virtual selection',
       children: [
         it({
-          name: 'names the owner\'s three writer pools in the owner\'s order, and no pool the owner closed and no provider named deepseek',
+          name: 'names the owner\'s four writer pools in the owner\'s order, with Neuralwatt\'s standard pool just before its flex pool, and no provider named deepseek',
           fn: async () => {
             // `doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "The writers' order": "Qwen,
-            // opencode-go, flex (Recommended)".
+            // opencode-go, flex (Recommended)", and "Neuralwatt's standard pool is open again, just before the flex pool":
+            // "Re-open the Neuralwatt standard pool, placed just before the flex pool."
             expect(namesOf(VIRTUAL_WRITER.memberPools,),).toEqual([
               QWEN_PLAN_DEEPSEEK.name,
               OPENCODE_GO.name,
+              NEURALWATT_STANDARD.name,
               NEURALWATT_DEEPSEEK_FLEX.name,
             ],);
             for (const selection of VIRTUAL_POOLS) {
               for (const pool of selection.memberPools) {
-                expect(pool,).not.toEqual(NEURALWATT_STANDARD,);
                 expect(pool.provider,).not.toBe('deepseek',);
                 expect(PROVIDER_POOLS,).toContain(pool,);
               }
@@ -342,11 +343,12 @@ await describe({
           name: 'starts the reviewer at the qwen plan\'s DeepSeek pool as the owner ordered, and lists no pool for Synthetic, which holds no slot here',
           fn: async () => {
             expect(VIRTUAL_REVIEWER.memberPools[0],).toEqual(QWEN_PLAN_DEEPSEEK,);
-            // Synthetic is a reviewer member and belongs to no pool of this table, so it holds no slot: the three pools below are
+            // Synthetic is a reviewer member and belongs to no pool of this table, so it holds no slot: the four pools below are
             // the ones a reviewer run is counted against.
             expect(namesOf(VIRTUAL_REVIEWER.memberPools,),).toEqual([
               QWEN_PLAN_DEEPSEEK.name,
               OPENCODE_GO.name,
+              NEURALWATT_STANDARD.name,
               NEURALWATT_DEEPSEEK_FLEX.name,
             ],);
             expect(VIRTUAL_POOLS.length,).toBe(2,);
@@ -369,6 +371,7 @@ await describe({
               pools: [
                 QWEN_PLAN_DEEPSEEK,
                 OPENCODE_GO,
+                NEURALWATT_STANDARD,
                 NEURALWATT_DEEPSEEK_FLEX,
               ],
             },);
@@ -465,6 +468,7 @@ await describe({
               pools: [
                 QWEN_PLAN_DEEPSEEK,
                 OPENCODE_GO,
+                NEURALWATT_STANDARD,
                 NEURALWATT_DEEPSEEK_FLEX,
               ],
               wallFactor: largestWallFactorOf(VIRTUAL_WRITER.memberPools,),
@@ -540,6 +544,7 @@ await describe({
             const allClosed = poolsAt(new Map([
               [QWEN_PLAN_DEEPSEEK.name, 0,],
               [OPENCODE_GO.name, 0,],
+              [NEURALWATT_STANDARD.name, 0,],
               [NEURALWATT_DEEPSEEK_FLEX.name, 0,],
             ],),);
             expect(poolChoiceFor({

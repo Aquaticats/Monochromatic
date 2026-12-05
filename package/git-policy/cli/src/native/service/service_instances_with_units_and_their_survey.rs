@@ -6,10 +6,10 @@
 //!  and the count of those whose worktree is still there.
 //! Why:
 //!  A sweep that stopped an instance it could not finish kept its journal and removed the two files that named it,
-//! so a later sweep found no unit and never looked at the journal again (issue 6322).
+//! so a later sweep found no service and never looked at the journal again (issue 6322).
 //!  The survey reads files only,
-//! so `doctor` can report it without a manager,
-//!  and the sweep asks the manager about exactly the instances it names.
+//! so `doctor` can report it without touching a service,
+//!  and the sweep acts on exactly the instances it names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,7 +27,6 @@ use crate::service_instance::{
     socket_path,
 };
 use crate::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
-use crate::service_provision_host_and_manager::runtime_unit_dir;
 use crate::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
@@ -103,7 +102,7 @@ pub fn instances_with_units(runtime_dir: &Path) -> Vec<String> {
         &mut found,
     );
     add_instances_of(
-        runtime_unit_dir(runtime_dir).join(NOTES_FOLDER).as_path(),
+        runtime_dir.join(NOTES_FOLDER).as_path(),
         NOTE_ENDING,
         &mut found,
     );
@@ -113,12 +112,12 @@ pub fn instances_with_units(runtime_dir: &Path) -> Vec<String> {
 }
 
 /// What:
-///  Whether any unit of an instance could exist:
+///  Whether any service of an instance could exist:
 ///  its socket file or its note is there.
 /// Why:
-///   A worktree that never provisioned a unit has neither,
-/// so the removal need not connect to the manager at all,
-/// and the sweep asks the manager about no instance that has none.
+///   A worktree whose service never ran has neither,
+/// so the removal need not look at the address at all,
+/// and the sweep ends the service of no instance that has none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -322,16 +322,11 @@ pub(crate) fn normalized(
             code.word()
         )));
     }
-    let completion = match install_added_worktree_files(
-        invocation.context,
-        invocation.cwd,
-        capture.layout.repository_root.as_path(),
-        records,
-        Some(capture.layout.object_directory.as_path()),
-    ) {
-        Ok(done) => done,
-        Err(error) => return Err(TransactionStop::Message(error.0)),
-    };
+    let completion =
+        match install_added_worktree_files(capture.layout.repository_root.as_path(), records) {
+            Ok(done) => done,
+            Err(error) => return Err(TransactionStop::Message(error.0)),
+        };
     let mut summary: Vec<PolicyEvent> =
         events_with_summary(events.clone(), *passes, changed_paths.as_slice());
     summary.push(PolicyEvent::CoreFinding {

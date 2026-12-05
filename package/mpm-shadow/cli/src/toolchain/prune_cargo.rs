@@ -1,12 +1,13 @@
 //! What:
 //! The cleanup step for the installs that keep one version per directory:
-//! `mpm-shadow prune --toolchain` deletes the version directories under `<toolchain root>/cargo` that no known lock
-//! names,
+//! `mpm-shadow prune --toolchain` removes every version of a crate under `<toolchain root>/cargo` that is neither one
+//! of the crate's two newest finished versions nor a version a known lock pins,
 //! and for a crate this repository publishes keeps only the newest installed version;
 //! the same holds for a release archive of this repository that a lock names (`published_archive.rs`),
-//! and for the version directories the `archive`,
+//! and the version directories the `archive`,
 //! `cargo-git`,
-//! `go-install` and `android-sdk` routes install into directly under the toolchain root
+//! `go-install` and `android-sdk` routes install into directly under the toolchain root keep the tool's two newest
+//! finished versions and every version a known lock pins
 //! (`the_version_directories_under_the_toolchain_root.rs`).
 //! Why:
 //! Version-keyed installs let trees with different locks coexist,
@@ -31,6 +32,8 @@
 //! and the copies among them kept for want of a completion marker, with the line about each
 //! (`the_version_directories_under_the_toolchain_root`),
 //! what a failed run says it removed (`what_a_failed_run_says_it_removed`),
+//! the one read of this account's processes that keeps a version a running process holds
+//! (`what_the_running_processes_hold`),
 //! the tool folders no known lock names and the line about each (`the_tool_folders_no_known_lock_names`),
 //! the prune itself (`the_prune_itself`),
 //! and the command a person runs (`the_prune_command`).
@@ -47,11 +50,17 @@
 //! export * from './prune_cargo/the_versions_on_disk.ts';
 //! export * from './prune_cargo/the_version_directories_under_the_toolchain_root.ts';
 //! export * from './prune_cargo/what_a_failed_run_says_it_removed.ts';
+//! export * from './prune_cargo/what_the_running_processes_hold.ts';
 //! export * from './prune_cargo/the_tool_folders_no_known_lock_names.ts';
 //! export * from './prune_cargo/the_prune_itself.ts';
 //! export * from './prune_cargo/the_prune_command.ts';
 //! ```
 
+/// The row of a lock this build cannot read,
+/// which one read refuses,
+/// with the file and the row named,
+/// before any reader of the same text runs.
+mod a_row_of_a_lock_this_build_cannot_read;
 /// Unit tests of the line about a copy this command keeps for want of a completion marker.
 #[cfg(test)]
 mod kept_copies_no_known_lock_names_tests;
@@ -81,6 +90,9 @@ pub(crate) mod the_versions_the_pass_keeps;
 mod what_a_failed_run_says_it_removed;
 /// The cargo versions and release-archive tools the known locks name.
 mod what_the_known_locks_name;
+/// The one read of this account's own processes a pass makes,
+/// and what it keeps a version for.
+mod what_the_running_processes_hold;
 
 /// Re-exports the command `cli.rs` hands the parsed arguments to.
 pub use self::the_prune_command::run_prune_command;
@@ -110,3 +122,15 @@ pub(crate) use self::what_a_failed_run_says_it_removed::{
 pub(crate) use self::what_the_known_locks_name::named_by_all;
 /// Re-exports what one lock's text names.
 pub use self::what_the_known_locks_name::named_versions;
+/// Re-exports the read of this account's processes,
+/// the answer a control names instead of this machine's table,
+/// the machine's own boot moment,
+/// and the guard that arms the answer,
+/// which the controls of a version a running process holds drive a pass through.
+#[cfg(test)]
+pub(in crate::toolchain) use self::what_the_running_processes_hold::{
+    WhatTheRunningProcessesHold,
+    a_scan_a_control_named,
+    read_the_table_as,
+    the_boot_moment,
+};

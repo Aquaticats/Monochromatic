@@ -1,7 +1,7 @@
 //! What:
 //!  The sentences a person reads about the merge another command left open in this checkout:
 //!  what the merge that stands is,
-//!  what the second merge waits for,
+//!  what the second command waits for,
 //!  what stands when that wait ends,
 //!  the refusal for a merge whose own paths the open merge holds,
 //!  and the phrase the line of a saved merge is built from.
@@ -11,6 +11,10 @@
 //!  which merge is open (`MERGE_HEAD` and its object names),
 //!  which paths it left unmerged,
 //!  and what becomes of the command at the bound.
+//!  The last of those has two answers,
+//!  because a merge this wrapper completes is saved beside the checkout and a command it passes to Git is saved
+//!  nowhere,
+//!  so each line is built for its own answer and no line promises the person something that cannot happen.
 //!  Each sentence is built from those facts alone,
 //!  so the file that reads and waits stays inside the code-line limit,
 //!  and the bound comes from the ceiling the wait itself runs on,
@@ -109,27 +113,88 @@ pub(crate) fn the_merge_that_is_open(open: &AnOpenMerge) -> String {
 }
 
 /// What:
-///  The line that says what a merge waits for when another merge is open in this checkout,
+///  What becomes of a command that waited here when the wait ends:
+///  a merge this wrapper completes and saves beside the checkout,
+///  or a whole command it passes to Git unchanged and saves nothing of.
+/// Why:
+///   Both cases wait for the same open merge,
+///  under the same bound,
+///  and name it the same way,
+///  and what the command is and what happens to it differ in every sentence after that,
+///  so the case is named once where the wait starts and read wherever a line of the wait is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheWaitIsFor = { kind: 'completed merge'; reference: string } | { kind: 'forwarded command'; command: string };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum WhatTheWaitIsFor<'a> {
+    /// A merge this wrapper completes,
+    /// named by the reference the person typed;
+    /// at the bound its result is saved on a side reference and the command exits 0.
+    CompletedMerge(&'a str),
+    /// The command as it was typed,
+    /// `git merge` and its own words included,
+    /// which the wrapper passes to Git unchanged at the bound and saves nothing of.
+    ForwardedCommand(&'a str),
+}
+
+/// What:
+///  The line that says what a command waits for when another merge is open in this checkout,
 ///  and the line that repeats while it still waits.
 /// Why:
 ///   A person who typed a merge has to be able to tell a queued command from a hung one,
-///  so the first line names the merge that stands,
-///  its `MERGE_HEAD`,
-///  its unmerged paths,
+///  so the first line names the command,
+///  the merge that stands with its `MERGE_HEAD` and its unmerged paths,
 ///  the end this wait has,
-///  and what the next git command here does in each ending:
-///  lands the saved merge once the open one is aborted,
-///  and keeps it on its side reference,
-///  named,
-///  once the open one is concluded instead;
+///  and what becomes of the command in each ending;
 ///  the repeat says the same in one clause,
 ///  because it comes every notice interval until the bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitsForTheOpenMerge({ reference, open, waited, ceiling, first }): string;
+/// function waitsForTheOpenMerge({ what, open, waited, ceiling, first }): string;
 /// ```
 pub(crate) fn waits_for_the_open_merge(
+    what: WhatTheWaitIsFor<'_>,
+    open: &AnOpenMerge,
+    waited: Duration,
+    ceiling: Duration,
+    first: bool,
+) -> String {
+    return match what {
+        WhatTheWaitIsFor::CompletedMerge(reference) => {
+            waits_for_the_open_merge_of_a_completed_merge(reference, open, waited, ceiling, first)
+        }
+        WhatTheWaitIsFor::ForwardedCommand(command) => {
+            waits_for_the_open_merge_of_a_forwarded_command(command, open, waited, ceiling, first)
+        }
+    };
+}
+
+/// What:
+///  The two lines of the wait in front of a merge this wrapper completes:
+///  the first says that after the bound the merge is saved on a side reference and the command exits 0,
+///  and what the next git command here does in each ending:
+///  lands the saved merge once the open one is aborted,
+///  and merges the branch that was typed again on the head the open one concluded at,
+///  keeping the saved merge on its side reference,
+///  named,
+///  when what was typed would conflict there;
+///  the repeat says the same about the bound in one clause.
+/// Why:
+///   This merge is one the wrapper made,
+///  so it has a result a side reference can keep,
+///  and the person has to know that the next git command lands it once the open merge is aborted,
+///  and keeps it on its side reference,
+///  named,
+///  once the open merge is concluded instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitsForTheOpenMergeOfACompletedMerge(reference, open, waited, ceiling, first): string;
+/// ```
+fn waits_for_the_open_merge_of_a_completed_merge(
     reference: &str,
     open: &AnOpenMerge,
     waited: Duration,
@@ -150,8 +215,58 @@ pub(crate) fn waits_for_the_open_merge(
         "monochromatic-git-policy-cli: git merge {reference} waits for {held}. This waits until that merge is concluded or \
          aborted, for at most {ceiling} seconds; after that, this merge is saved on a side reference and this command exits 0. \
          If that merge is aborted, the next git command here lands the saved merge and the side reference goes. If that merge \
-         is concluded, the branch has moved, so the saved merge cannot land as it was saved: that command keeps it on its side \
-         reference and names that reference.\n",
+         is concluded, the next git command here merges the branch you typed again on the head it made, and the side reference \
+         goes; if what you typed would conflict there, it keeps the saved merge on its side reference and names it.\n",
+        held = the_merge_that_is_open(open),
+        ceiling = ceiling.as_secs()
+    );
+}
+
+/// What:
+///  The two lines of the wait in front of a command the wrapper passes to Git unchanged:
+///  the first says that after the bound the whole command goes to Git exactly as it was typed,
+///  that nothing is saved in either ending,
+///  and what the two endings are;
+///  the repeat says the same about the bound in one clause.
+/// Why:
+///   The wrapper never made this merge,
+///  so there is nothing to save and no side reference to keep,
+///  and a line that promised a saved merge would tell the person something that never happens;
+///  what does happen is Git's own answer,
+///  and both of its endings are stated as what Git does with the whole command rather than as what the merge becomes:
+///  Git runs the command on the checkout the open merge leaves when it ends inside the wait,
+///  and it refuses the command on the checkout that merge still holds when it does not.
+///  So the line stays true where Git refuses the whole command for a reason of its own,
+///  as it does for a commit word it cannot resolve.
+///  Both sentences are built in the words a person who knows only `git merge` reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitsForTheOpenMergeOfAForwardedCommand(command, open, waited, ceiling, first): string;
+/// ```
+fn waits_for_the_open_merge_of_a_forwarded_command(
+    command: &str,
+    open: &AnOpenMerge,
+    waited: Duration,
+    ceiling: Duration,
+    first: bool,
+) -> String {
+    if !first {
+        return format!(
+            "monochromatic-git-policy-cli: {command} still waits for the merge that is already open in this checkout \
+             ({heads}), {seconds} seconds so far; it is waited for at most {ceiling} seconds, and after that this command is \
+             passed to Git exactly as it was typed, with nothing saved.\n",
+            heads = the_heads_named(open),
+            seconds = waited.as_secs(),
+            ceiling = ceiling.as_secs()
+        );
+    }
+    return format!(
+        "monochromatic-git-policy-cli: {command} waits for {held}. This waits until that merge is concluded or aborted, for \
+         at most {ceiling} seconds, and then this command is passed to Git exactly as it was typed, with nothing saved in \
+         either ending. If that merge ends within that time, Git runs this command on the checkout that merge leaves. If it \
+         does not, this command reaches Git on the checkout the open merge still holds, where Git refuses it because a merge \
+         there has not concluded, and nothing here is changed: run this command again once that merge has ended.\n",
         held = the_merge_that_is_open(open),
         ceiling = ceiling.as_secs()
     );
@@ -163,15 +278,45 @@ pub(crate) fn waits_for_the_open_merge(
 ///   Nothing waits for ever,
 ///  so the wait names the merge that is still open,
 ///  how long it was waited for,
-///  and what becomes of this command.
-///  The saved merge's own line follows this one,
+///  and what becomes of this command;
+///  the merge this wrapper completed says its result is saved beside the checkout,
+///  and the command it passed to Git says it goes there as typed and that nothing was saved.
+///  That merge's own line follows either one,
 ///  so this line says only what the bound found and that the open merge was not touched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theOpenMergeOutlastedTheWait({ open, waited }): string;
+/// function theOpenMergeOutlastedTheWait({ what, open, waited }): string;
 /// ```
 pub(crate) fn the_open_merge_outlasted_the_wait(
+    what: WhatTheWaitIsFor<'_>,
+    open: &AnOpenMerge,
+    waited: Duration,
+) -> String {
+    return match what {
+        WhatTheWaitIsFor::CompletedMerge(_) => {
+            the_open_merge_outlasted_a_completed_merges_wait(open, waited)
+        }
+        WhatTheWaitIsFor::ForwardedCommand(command) => {
+            the_open_merge_outlasted_a_forwarded_commands_wait(command, open, waited)
+        }
+    };
+}
+
+/// What:
+///  The line that ends the wait in front of a merge this wrapper completes:
+///  the open merge is still open,
+///  so that merge stops waiting and its result is saved beside the checkout.
+/// Why:
+///   The saved merge's own line follows this one,
+///  which names the side reference,
+///  so this line says only what the bound found and that the open merge was left exactly as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOpenMergeOutlastedACompletedMergesWait(open, waited): string;
+/// ```
+fn the_open_merge_outlasted_a_completed_merges_wait(
     open: &AnOpenMerge,
     waited: Duration,
 ) -> String {
@@ -179,6 +324,41 @@ pub(crate) fn the_open_merge_outlasted_the_wait(
         "monochromatic-git-policy-cli: the merge that is open in this checkout ({heads}; {paths}) is still open after \
          {seconds} seconds, so this merge stops waiting and its result is saved beside the checkout; that merge was left \
          exactly as it was.\n",
+        heads = the_heads_named(open),
+        paths = the_unmerged_paths(open),
+        seconds = waited.as_secs()
+    );
+}
+
+/// What:
+///  The line that ends the wait in front of a command the wrapper passes to Git:
+///  the open merge is still open,
+///  so the command stops waiting and goes to Git exactly as it was typed,
+///  nothing is saved,
+///  and the open merge was left alone.
+/// Why:
+///   The wrapper never made this merge,
+///  so nothing is saved and no side reference stands;
+///  what follows is Git's own ending on a checkout that still holds the open merge,
+///  which is a refusal,
+///  and the person has to know that running the same command again after that merge ends is what lands it.
+///  The line names the command as it was typed,
+///  so it says which of several typed merges this is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOpenMergeOutlastedAForwardedCommandsWait(command, open, waited): string;
+/// ```
+fn the_open_merge_outlasted_a_forwarded_commands_wait(
+    command: &str,
+    open: &AnOpenMerge,
+    waited: Duration,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the merge that is open in this checkout ({heads}; {paths}) is still open after \
+         {seconds} seconds, so {command} stops waiting and is passed to Git exactly as it was typed, with nothing saved; \
+         that merge was left exactly as it was. Git refuses a merge on a checkout that holds a merge that has not concluded, \
+         so this command ends as Git ends it: run this command again once that merge has ended.\n",
         heads = the_heads_named(open),
         paths = the_unmerged_paths(open),
         seconds = waited.as_secs()

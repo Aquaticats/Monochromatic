@@ -435,6 +435,12 @@ mod frontier;
 #[path = "binary_builtin_tests.rs"]
 mod builtin;
 
+/// The optional name-description policy:
+///  a short branch or worktree name is refused and makes nothing,
+///  and the policy runs only where a repository lists it.
+#[path = "binary_name_description_tests.rs"]
+mod name_description;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]
@@ -1001,6 +1007,13 @@ mod moved_branch_commit;
 /// and the words behind a global option.
 #[path = "binary_service_mode_tests.rs"]
 mod service_mode;
+
+/// The `service stop` word as a person runs it:
+/// a worktree whose service answers nothing,
+/// the help's own sentence for the word,
+/// and the usage a fifth word is refused with.
+#[path = "binary_service_stop_tests.rs"]
+mod service_stop;
 
 /// The upgrade from the release with the service as a second program:
 /// the unit is rewritten,

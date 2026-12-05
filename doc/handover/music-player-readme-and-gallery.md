@@ -1,25 +1,37 @@
 # Music player README and gallery
 
 Open work of the music player's README,
-gallery and 0.1.14 release.
+gallery and releases.
 What is decided about the README and the gallery is in `package/music-player/design/decisions.md` (D141 and D142),
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
 ## State
 
-Music player 0.1.14 is published (`music-player-v0.1.14`,
-run 47237815617,
-2026-12-03T20:15-05:00):
+Music player 0.1.15 is published (`music-player-v0.1.15`,
+the second attempt of run 47446746918,
+2026-12-04T18:58:01-05:00,
+from the merge `284b1354a0`):
 a pre-release with all twelve files and `SHA256SUMS`,
-after the dependency update,
-D135 to D139,
-E3,
-playback resumption,
-and the new gallery and README.
-Its release facts,
-and the failures its dry runs met,
-are in `doc/runbook/release-the-music-player.md`.
+with the notice pill floating above the deck,
+its inverse colours and focus ring,
+the centred desktop pill text,
+the pill's pause while in use with the Android accessibility timeout,
+the review fixes,
+and the daily updates of 2026-12-04.
+The owner,
+asked whether to publish 0.1.15 with everything merged since 0.1.14,
+answered "Publish now.
+And this is standing authorization for this session."
+(received 2026-12-04T17:17:02-05:00).
+Its dry runs,
+the check of a download as a user would make it,
+and the failure its first attempt met are in `doc/runbook/release-the-music-player.md`.
+Its Claude Sonnet release gate,
+a same-vendor second pass,
+found nothing that fails the workflow or ships a regression;
+its findings are folded into that runbook (`74a1e328d9`)
+and into `doc/decision/music-player-releases.md` (the APK size).
 
 The README on `main` shows every state `package/music-player/readme-gallery/doc/states.md` lists,
 54 desktop and 46 Android captures,
@@ -48,29 +60,21 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
 
 ## Next actions
 
-1.  The notice placement,
-    the inverse-colour pill with its accent focus ring and the centred desktop pill text are on main
-    (placement `edba39a2fc` on the desktop,
-    `f23d09ed22` and `8b9869f56d` on Android;
-    colours and ring `3f157cb95c`,
-    D8 and D117 as amended on 2026-12-04;
-    centred text `59047b2eb8`)
-    and reach users only with the next music player release.
-    The focused ring on the pill was sampled in the running release build afterwards
-    (`#BAC5EE` on the light mode pill,
-    7.48 to 1,
-    and `#455481` on the dark mode pill,
-    5.91 to 1;
-    `package/music-player/desktop-app/README.md`,
-    "What colour the pill takes").
-2.  The owner answered at 2026-12-04T12:13:14-05:00 with "Pause while in use (Recommended)",
-    recorded in D8:
-    the Undo and notice pill's visible time stops while keyboard focus is inside it or the pointer is over it,
-    starts again once both have left,
-    and on Android follows a longer system accessibility timeout.
-    Both apps still hide it after a fixed 4 s;
-    round `music-player-apps-undo-pill-timer-pauses-while-in-use-2026-12-04` builds the change.
-3.  `markdown/autofix` for HTML images,
+1.  The pill's pause while in use ships in 0.1.15
+    (D8 as amended;
+    each app's README,
+    "How long the pill stays").
+    Open:
+    neither the pause nor the Android accessibility timeout has been tried on a physical device;
+    on API 26 to 28 the pill keeps its own 4 s,
+    where Compose's wrapper that Material 3 calls keeps a message with a control until it is dismissed
+    while touch exploration is on,
+    and following it there too is a proposal,
+    not built;
+    on Android a message shown again with the same id and the same text is equal,
+    so it is not reported again,
+    and a different id replacing a held pill gets a new surface that the round read as held only once the pointer moves.
+2.  `markdown/autofix` for HTML images,
     and for refreshing the oid of an object URL whose file changed,
     needs a `monochromatic-lint` release newer than 0.5.2-alpha.31:
     on 2026-12-04 the installed 0.5.2-alpha.31 reported neither on the music player README,
@@ -81,11 +85,11 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     and sets `markdown/lfs-image-url` to `{ "severity": "warn", "exclude": ["package/ssg/"] }`;
     `--fix` alone applies only whitespace fixes,
     and a path argument instead of standard input writes nothing back.
-4.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
+3.  The owner skipped the two Pixel 6 checks for now (answer of 2026-12-03T21:00:36-05:00,
     "Skip for now"):
-    a media Play key with nothing saved stays untested in the published 0.1.14,
+    a media Play key with nothing saved stays untested in the published 0.1.14 and 0.1.15,
     and `EM1`'s `--one-device` server is not yet shown to leave the phone alone.
-5.  Smaller items found on the way:
+4.  Smaller items found on the way:
     `capture:android` does not build the APK it installs;
     Robolectric's API 37 colour captures differ from API 36 (the unit tests render at 36,
     `doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`);
@@ -93,4 +97,19 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     (`src/session-launch.unit.test.ts:325`,
     `no-template-curly-in-string`,
     and `src/session.ts:400`,
-    `no-await-in-loop`).
+    `no-await-in-loop`);
+    `//package/monorepo-task/core-exec:test:unit` failed on the timer branch (based on main `2d938a4a94`)
+    in files this work left alone:
+    `root-task-shared-shapes.unit.test.ts` flags the root `lint:monochromatic-lint` body
+    (its `runWorkspaceNode` call for `lint-monochromatic-lint` reads `forwardedArgumentWords()`),
+    and `daily-update-peer-hold` with three other `daily-update-*` suites fail too.
+5.  Which Alpine release builds and tests the musl release was put to the owner at 2026-12-04T20:07:43-05:00,
+    after the owner asked "I believe there is Alpine edge?"
+    about the 0.1.15 report's claim that Alpine's rustc had no margin.
+    The facts are in `doc/runbook/release-the-music-player.md`,
+    "When a job fails":
+    `package/music-player/desktop-app/Containerfile.alpine` pins Alpine 3.24.2 with rustc 1.96.1,
+    Alpine 3.25.0 and edge ship 1.100.1,
+    and a release binary built on 3.25.0 started on 3.24.2 (x86_64,
+    `--version` only).
+    The pin stays until the owner answers.

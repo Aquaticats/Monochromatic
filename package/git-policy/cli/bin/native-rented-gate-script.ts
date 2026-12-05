@@ -248,6 +248,12 @@ function wordsLineOf({ words, }: { readonly words: readonly string[]; },): strin
  The checks write their own answers as they end, and this script's line waits for all of them: the gate is what the exit
  status ends with, and a checks run that ends first never stops the gate.
 
+ Each check's own status is caught into a variable and printed from it, never read from `$?` after a line the subshell's
+ `set -e` could have ended it at: a check that fails is the one whose name the record needs most, and the pipeline that
+ carries its status is the last command of the subshell, so an uncaught nonzero status ends the subshell before the
+ `printf` of the mark. A rented machine's call of 2026-12-04 lost two marks of three that way
+ (`package/git-policy/cli/doc/the-end-mark-a-check-that-fails-writes-2026-12-04.md`).
+
  @param checksDeadlineSeconds - the deadline every check is given, which `native:ts-checks` reads
 
  @param checksProcess - the shell variable this script reads the checks' process from
@@ -290,7 +296,7 @@ function checksStartLinesOf({
        The shell's own reference to the process list, which this run appends each check's number to.
        */
       const processList = `\${${checksProcess}}`;
-      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && ${lineAsTheAccount({ line: `timeout ${String(checksDeadlineSeconds,)} ${command}`, })} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
+      return `( set -o pipefail; check_status=0; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && ${lineAsTheAccount({ line: `timeout ${String(checksDeadlineSeconds,)} ${command}`, })} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG} || check_status=$?; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$check_status" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
     },),
   ];
 }
@@ -402,10 +408,12 @@ export function gateScriptOf({
  The script a rented machine runs when only the checks are asked for, which is what a round runs while it mends one.
 
  The three are the same three tasks the gate's own script starts beside the gate, run the same way, and the tree they run
- on is the one this call pushed: the script lays that tree down itself, with the three lines the gate's own script uses,
- so a `checks` call is a round's first call on a fresh machine and never a call that needs a gate to have run before it.
- The tree is replaced whole so a file the round deleted leaves nothing behind that a check would still read, and the
- compile output lives outside the tree (`{@link RENTED_TARGET_DIR}`), so replacing it costs the machine no build.
+ on is the one this call pushed: the script lays that tree down itself, with the four lines the gate's own script uses to
+ replace it, so a `checks` call is a round's first call on a fresh machine and never a call that needs a gate to have run
+ before it. The tree is replaced whole so a file the round deleted leaves nothing behind that a check would still read, and
+ the compile output lives outside the tree (`{@link RENTED_TARGET_DIR}`), so replacing it costs the machine no build. The
+ unpack and the install are the account's own, as they are in the gate's script, because a tree or a dependency folder root
+ made is one the account's checks cannot write to.
 
  @param archivePath - the pushed snapshot inside the machine's shared folder
 
@@ -438,10 +446,17 @@ export function checksScriptOf({
     // variable, as the rule for a deletion asks.
     `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
     `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    // The tree is the account's before anything is unpacked into it, as the gate's own script leaves it: a tree root
+    // unpacked is a tree the account's checks cannot write to.
+    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
+    lineAsTheAccount({ line: `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`, }),
     markLineOf({ mark: 'unpack-end', },),
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
-    'pnpm install --frozen-lockfile',
+    // The install is the account's, as it is in the gate's own script: root installing the workspace's dependencies with
+    // the account's home in `HOME` makes root-owned folders under that home (`~/.local/share/pnpm/store`), and the
+    // account's own `mise` then cannot make its state folder beside them; a fresh machine answered each of the three
+    // checks with `failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`.
+    lineAsTheAccount({ line: 'pnpm install --frozen-lockfile', }),
     markLineOf({ mark: 'checks-start', },),
     ...checksStartLinesOf({
       checksDeadlineSeconds,

@@ -27,6 +27,7 @@ use super::{
     INODE_OPTION,
     MODE_WORDS,
     NONCE_OPTION,
+    PRINT_OPTION,
     REPLACE_OPTION,
     VERSION_WORD,
     parse,
@@ -38,6 +39,7 @@ use crate::worktree_clone_mount_handler::handler_install_paths::{
     ZEDLET_INSTALL_PATH,
     root_modes_name,
 };
+use crate::worktree_clone_mount_handler::handler_mode_arguments::WriteBootUnitsRequest;
 use crate::worktree_clone_mount_handler::root_mode_names::ZEDLET_START_NAME;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH;
@@ -96,7 +98,8 @@ fn every_mode_word_reads_as_its_mode() {
             "holder-scan",
             "adopt-worktree-parent",
             "record-checkout",
-            "mount-path-descendant"
+            "mount-path-descendant",
+            "write-boot-units"
         ]
     );
 }
@@ -486,36 +489,44 @@ fn the_sweep_is_named_by_the_zed_start_and_never_by_a_row_under_the_words() {
     );
 }
 
-/// The shutdown-unmount row says what the mode does and that this build refuses
-/// it,
-/// because the mode is `AWAITING` plan step 19's boot unit
+/// The shutdown-unmount row says what the mode does now,
+/// and never that this build refuses it,
+/// because the mode runs the pass plan step 19's gate unit stops with
 /// (`shutdown_unmount_mode.rs`,
-/// `AWAITING`),
-/// and a row promising the unmount would describe a mode no command reaches.
+/// `run`),
+/// and a row still naming a step would send a person to look for code in their binary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const row = usage().split('\n').find((line) => line.trimStart().startsWith('shutdown-unmount '));
-/// expect(row).toContain('refuses in this build');
+/// expect(row).toContain('the mounts this boot verified');
 /// ```
 #[test]
-fn the_shutdown_unmount_row_says_this_build_refuses_it() {
+fn the_shutdown_unmount_row_says_what_the_mode_does() {
     let text: String = usage();
     let row: &str = text
         .lines()
         .find(|line| return line.trim_start().starts_with("shutdown-unmount "))
         .expect("the usage names the shutdown mode");
     assert!(
-        row.contains("refuses in this build"),
-        "the row says the mode refuses: {row}"
+        row.contains("unmounts the mounts this boot verified"),
+        "the row says what the mode does: {row}"
     );
     assert!(
-        row.contains("plan step 19"),
-        "and names the step whose unit runs it: {row}"
+        row.contains("readiness withdrawn first"),
+        "and names the order the design fixes: {row}"
     );
     assert!(
-        !row.contains("unmount the verified clone mounts at shutdown"),
-        "and promises no unmount this build makes: {row}"
+        row.contains("the gate's ExecStopPost"),
+        "and the unit line that runs it: {row}"
+    );
+    assert!(
+        !row.contains("refuses"),
+        "and never that this build refuses the mode: {row}"
+    );
+    assert!(
+        !row.contains("plan step"),
+        "nor a plan step a person would read as work still owed: {row}"
     );
 }
 
@@ -669,4 +680,121 @@ fn an_argument_that_is_not_text_is_refused_by_its_place() {
             place: 3
         })
     );
+}
+
+/// What:
+///  The boot-units write reads its checkout and its two flags,
+///  each once and in any order,
+///  and refuses a repeated flag,
+///  a missing value and a word it does not take.
+/// Why:
+///  the flag set is the person's choice of what this run does,
+///  so a repeated one would leave which was meant,
+///  and the checkout is the folder the units' lines name,
+///  which the mode compares with the route's record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parse(arguments(['write-boot-units', '--checkout', '/repo', '--print']))).toEqual({ kind: 'write-boot-units', request: { checkout: '/repo', print: true, replace: false } });
+/// ```
+#[test]
+fn the_boot_units_write_reads_its_checkout_and_its_flags() {
+    assert_eq!(
+        parse(&arguments(&[
+            "write-boot-units",
+            CHECKOUT_OPTION,
+            "/home/user/Monochromatic",
+            PRINT_OPTION,
+        ])),
+        Ok(HandlerMode::WriteBootUnits(WriteBootUnitsRequest {
+            checkout: PathBuf::from("/home/user/Monochromatic"),
+            print: true,
+            replace: false,
+        }))
+    );
+    assert_eq!(
+        parse(&arguments(&[
+            "write-boot-units",
+            REPLACE_OPTION,
+            CHECKOUT_OPTION,
+            "/home/user/Monochromatic",
+        ])),
+        Ok(HandlerMode::WriteBootUnits(WriteBootUnitsRequest {
+            checkout: PathBuf::from("/home/user/Monochromatic"),
+            print: false,
+            replace: true,
+        }))
+    );
+    assert_eq!(
+        parse(&arguments(&[
+            "write-boot-units",
+            CHECKOUT_OPTION,
+            "/home/user/Monochromatic",
+            PRINT_OPTION,
+            PRINT_OPTION,
+        ])),
+        Err(ArgumentRefusal::RepeatedOption {
+            option: PRINT_OPTION
+        })
+    );
+    assert_eq!(
+        parse(&arguments(&["write-boot-units", PRINT_OPTION])),
+        Err(ArgumentRefusal::MissingOption {
+            option: CHECKOUT_OPTION
+        })
+    );
+    assert_eq!(
+        parse(&arguments(&["write-boot-units", CHECKOUT_OPTION])),
+        Err(ArgumentRefusal::MissingValue {
+            option: CHECKOUT_OPTION
+        })
+    );
+    assert_eq!(
+        parse(&arguments(&["write-boot-units", "--nowhere"])),
+        Err(ArgumentRefusal::UnexpectedArgument {
+            word: String::from("--nowhere")
+        })
+    );
+}
+
+/// What:
+///  The boot-units row says what the mode writes and that the load,
+///  the enable and the root-owned file's install are the person's acts.
+/// Why:
+///  a row that promised a loaded and enabled unit would describe a mode this
+///  build does not have:
+///  the mode writes the files and runs no `systemctl`,
+///  and a person reading the help has to learn that here rather than from a
+///  unit that never started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const row = rows(usage()).find((line) => line.startsWith('  write-boot-units '));
+/// expect(row).toContain("the manager's own re-read");
+/// ```
+#[test]
+fn the_boot_units_row_names_every_act_the_person_keeps() {
+    let text: String = usage();
+    let rows: Vec<&str> = text
+        .lines()
+        .skip_while(|line| return !line.trim_start().starts_with("write-boot-units "))
+        .take_while(|line| {
+            return line.starts_with("  ") || line.starts_with("                       ");
+        })
+        .collect();
+    let row: String = rows.join(" ");
+    for wanted in [
+        "write the route's boot and shutdown units",
+        "the manager's own re-read",
+        "enabling the gate",
+        "the root-owned file's install",
+        "the person's acts",
+        PRINT_OPTION,
+        REPLACE_OPTION,
+    ] {
+        assert!(
+            row.contains(wanted),
+            "the row names `{wanted}`, and it reads: {row}"
+        );
+    }
 }

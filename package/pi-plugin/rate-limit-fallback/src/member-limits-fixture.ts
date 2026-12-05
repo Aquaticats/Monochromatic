@@ -12,14 +12,18 @@ export type MemberLimits = Readonly<{
 }>;
 
 /**
- Limits the four pool members report, in the pool's order.
+ Limits the five pool members report, in the pool's order.
 
  Measured over the members Pi 1.6.0 registers on this machine on 2026-11-27 and recorded in
  `doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "The writer's members
  become the reviewer's": qwen's member 1,000,000 and 384,000, Synthetic's 524,288 and 65,536,
- opencode-go's 1,000,000 and 384,000, and Neuralwatt's flex lane 1,048,560 and 393,216. Spelled out
- here rather than read from a registry, because these cases must decide a request's size from a
- member's own window without a session.
+ opencode-go's 1,000,000 and 384,000, and Neuralwatt's flex lane 1,048,560 and 393,216. Neuralwatt's
+ standard lane, which the owner re-opened just before the flex lane on 2026-12-04, reports the pair
+ Neuralwatt publishes for that model: `GET https://api.neuralwatt.com/v1/models` answers
+ `metadata.limits.max_context_length` 1,048,560 and `max_output_tokens` 393,216 for
+ `deepseek-v4.1-flash`, read on 2026-12-04T10:08:47-05:00, the same pair the flex lane reports.
+ Spelled out here rather than read from a registry, because these cases must decide a request's size
+ from a member's own window without a session.
  */
 export const MEMBER_LIMITS: readonly (MemberLimits & {
   readonly provider: string;
@@ -42,6 +46,12 @@ export const MEMBER_LIMITS: readonly (MemberLimits & {
     id: 'deepseek-v4.1-flash',
     contextWindow: 1_000_000,
     maxTokens: 384_000,
+  },
+  {
+    provider: 'neuralwatt',
+    id: 'deepseek-v4.1-flash',
+    contextWindow: 1_048_560,
+    maxTokens: 393_216,
   },
   {
     provider: 'neuralwatt',
@@ -127,6 +137,36 @@ const PADDING_CHARS_NEAR_THE_WINDOW = 3.4;
  */
 export function paddingOf(characters: number,): string {
   return 'x'.repeat(characters,);
+}
+
+/**
+ Characters of padding per token of a request a case sizes directly.
+
+ Pi's estimator reads 3.5 characters per token (`@earendil-works/pi-ai` dist/utils/estimate.js,
+ `CHARS_PER_TOKEN`). A case whose request must land inside the narrow band between two member windows
+ sizes it here and then asserts with `estimateRequestTokens` where it really landed, so a changed
+ ratio fails that case instead of leaving it testing nothing.
+ */
+const PADDING_CHARS_PER_TOKEN = 3.5;
+
+/**
+ Padding a case sizes to a token count of its own, for a request that must land between two windows.
+
+ Made up: the text stands for no program's output.
+ Boundary: the estimated size of a request, which decides which member is asked
+ (`doc/captures.md`, "Made-up texts").
+
+ @param tokens - estimated size the padding should come to
+
+ @returns padding of 3.5 characters per token
+
+ @example
+ ```ts
+ paddingAround(1_030_000);
+ ```
+ */
+export function paddingAround(tokens: number,): string {
+  return paddingOf(Math.ceil(tokens * PADDING_CHARS_PER_TOKEN,),);
 }
 
 /**

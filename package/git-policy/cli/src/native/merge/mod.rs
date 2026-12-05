@@ -273,6 +273,9 @@
 //!   what a recovery does when this worktree has another branch checked out:
 //!   a merge nothing installed is discarded,
 //!   and one with something in this checkout is refused.
+//! - `merge_isolation_recovery_saved_merge_made_again.rs`:
+//!   the merge a command saved beside an open merge,
+//!   made again on the head that merge concluded at.
 //! - `merge_isolation_recovery_a_branch_that_moved.rs`:
 //!   what a recovery does when the branch is not at the commit the merge was computed on.
 //! - `merge_isolation_recovery.rs`:
@@ -287,7 +290,8 @@
 //!   because their index entry carries the `assume-unchanged` or `skip-worktree` mark.
 //! - `merge_options.rs`:
 //!   the `git merge` command lines the wrapper completes in isolation,
-//!   and those it leaves to native Git.
+//!   those it leaves to native Git,
+//!   and which of those commands act on the merge that is already open rather than merge anything.
 //! - `merge_isolation_run_types.rs`:
 //!   the values an isolated merge passes between its steps.
 //! - `merge_isolation_git_reads.rs`:
@@ -351,6 +355,8 @@
 //! - `merge_isolation_apply_moved.rs`:
 //!   what a landed merge does when its branch moved while its own carry ran:
 //!   the person's work is merged with the branch as it is now.
+//! - `merge_isolation_save_records_the_ref_that_was_typed.rs`:
+//!   the ref a save keeps for the merge the next command makes again.
 //! - `merge_isolation_apply_save.rs`:
 //!   the merge a command saves for a later one:
 //!   its commit on a side ref,
@@ -642,6 +648,13 @@ pub mod merge_isolation_recovery_a_checkout_for_another_branch;
 
 /// What a recovery does when the branch is not at the commit the merge was computed on.
 pub mod merge_isolation_recovery_a_branch_that_moved;
+
+/// The merge a wrapper saved beside an open merge,
+/// made again on the head that merge concluded at.
+pub mod merge_isolation_recovery_saved_merge_made_again;
+
+/// The ref a save keeps for the merge a later command makes again.
+pub mod merge_isolation_save_records_the_ref_that_was_typed;
 
 /// What the recovery of a merge reads to decide whose checkout this is and whether it began.
 pub mod merge_isolation_recovery_reads;
