@@ -353,6 +353,63 @@ dropping it means editing the Linux unit and the Mac's plist,
 and a sync then ends after one pass.
 No action until the owner answers.
 
+## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
+
+This is a choice the coordinating session made itself,
+under your word that it makes the non-destructive choices you would likely have picked.
+Say so here to change it.
+
+What it is about,
+in plain words.
+Issue 6923:
+every Git command in this repository's main checkout pays about 1.2 seconds in the wrapper before Git starts.
+The wrapper writes one small record for each of its processes into `.git/cli-git-lock-holders`,
+and it removes the records of processes that have ended only on a pass whose walk of the Git directory finished.
+That walk stops after 8,192 entries,
+this checkout's Git directory holds more,
+so no record has been removed here since 2026-11-13,
+and a read-only round counted 1,756,916 of them at 2026-12-05T01:24:57-05:00.
+Every start lists and sorts all of those names.
+
+Three rounds are briefed.
+The first is running:
+a command that takes no lock reads nothing of that folder.
+The second makes the removal run where the walk stopped at its bound,
+and the third makes one pass read a bounded part of the folder and the next pass go on from there.
+
+What was left to choose:
+how the records that already stand are removed.
+The round that wrote the briefs gave four ways.
+
+- A:
+  the pass that already removes records takes a larger batch.
+  It gives up more reading on the path of each command that runs the pass.
+- B:
+  a command of its own that a person runs.
+  It gives up the removal on any machine where nobody remembers to run it.
+- C:
+  the commit service removes a batch between landings.
+  It gives up simplicity,
+  because every worktree's service shares the one folder and each would need a claim of its own.
+- D:
+  nothing new.
+  Once the three rounds have landed,
+  the pass removes the records of ended processes 512 at a time,
+  on commands that take a lock.
+  It gives up speed:
+  the folder shrinks over about 3,400 such passes.
+
+The session chose D.
+It adds no command and no new deletion rule:
+it is the removal the code already decides,
+reached at last.
+After the first round a command that takes no lock no longer pays for the folder at any size,
+and after the third a pass's cost no longer grows with it,
+so the time the folder takes to shrink costs nobody a wait.
+No record is deleted by hand,
+because some of them name processes that are running.
+
+
 ## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
 
 A round on issue 6381 built the owner's words of 2026-11-15,
