@@ -27,6 +27,13 @@ pub(crate) mod run_progress;
 #[cfg(test)]
 pub(crate) mod test_support;
 
+/// A fixture's configuration file,
+/// written with the mode the root modes' reader requires rather than the mode a shell's umask gives it;
+///  never part of the release executable.
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod a_fixture_configuration_only_this_account_may_write;
+
 /// The pending journal a control writes so a folder at a freed name is shown to be a copy's leftovers;
 ///  never part of the release executable.
 #[cfg(test)]
@@ -343,6 +350,16 @@ pub(crate) mod the_destruction_plans_writer {
 /// which cannot reach this one.
 #[cfg(test)]
 pub(crate) mod the_destruction_plan_a_control_plants;
+
+/// The unit files the releases before this one left on a machine:
+/// the folder they were written in
+/// and the two names of the shared service,
+/// as that release spelled them;
+///  never part of the release executable,
+///  and included by path in the binary controls' crate,
+/// which cannot reach this one.
+#[cfg(test)]
+pub(crate) mod the_unit_files_an_earlier_release_left;
 
 /// One line of a planted plan's own snapshot,
 /// for the controls that plant a history of more than a first write;

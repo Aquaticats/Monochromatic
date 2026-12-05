@@ -7163,21 +7163,44 @@ which `SPEC.md` line 6022 records as not built.
 Nobody has met the last three and nothing is lost by them,
 so no round is briefed for them.
 
-Three guest arms of these pieces no run has shown,
+Met by a run since,
+as of 2026-12-05T01:31:50-05:00:
+the guest arm that reads `doctor` on a migrated checkout (merge `4e86bb2917`,
+2026-12-05T01:27:10-05:00) read the boot setup's line as unknown,
+and it answers unknown whatever stands on the machine,
+because the gather hands the check a constant
+(`machine_route_facts/the_facts_a_later_step_owns.rs:75` and `:111` to `:122`)
+where `SPEC.md:1025` to `:1032` and V7 of
+`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md` say the line reads the gate,
+the files beside it and the datasets under the checkout.
+A round is briefed for that read and held until two others merge:
+`git-policy-cli-doctors-boot-setup-line-reads-the-plan-s-files-the-key-unit-and-the-datasets-under-the-checkout`.
+The covered entry's line,
+`boot-protection`,
+answers unknown in the same shape against `SPEC.md:1033`,
+and no round is briefed for it yet.
+No check of the section reads the checkout record that the boot gate's modes read;
+whether one should is a question in `doc/handover/questions-for-the-owner.md`.
+One control of `machine_route_facts` reads the machine's own mount table and fails where a ZFS checkout is mounted,
+which this workstation becomes at its migration;
+a round for it is queued
+(`git-policy-cli-the-route-gather-hands-in-the-mount-table-it-reads-so-no-control-reads-the-machines-mounts`).
+
+Two guest arms of these pieces no run has shown,
 as a survey round read on `main` at `58c2e03939` (2026-12-04T22:20:57-05:00):
 a real shutdown with an idle clone and with a busy one,
 for which no arm exists;
-a real boot with a clone standing,
+and a real boot with a clone standing,
 whose arm a run of 2026-11-30 met red by two faults of its own driver,
 a reboot asked without root that answered "Interactive authentication required" and was reported as done
 (`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/measured-2026-11-29-driver-zfs-step-19/runs/inside-b3-16-flex-run-1/guest-step19-reboot.log.txt`),
-and a guest that loaded the image's own `spl` module;
-and `doctor` on a checkout this migration made,
-which no arm reads (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
-"What is still owed before this page is final").
+and a guest that loaded the image's own `spl` module.
 A round is briefed for each since 2026-12-04T22:23:18-05:00,
 the shutdown's after the boot's.
-Two arms a run has shown:
+Three arms a run has shown:
+`doctor` on a checkout this migration made,
+whose reading is
+`package/git-policy/cli/doc/doctor-s-route-report-on-the-checkout-the-pages-migration-made-2026-12-04.md`;
 the watch arm of a clone fill (`binary/binary_zfs_step_21_watch_arm.rs`) passed in six runs on rented machines
 (`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/measured-2026-11-29-driver-zfs-step-21/summary.tsv`,
 its `arms-passed` column),

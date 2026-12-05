@@ -25,11 +25,9 @@ import type {
 } from '../../bin/mvm-guest-guest-facts.ts';
 import { guest, } from '../../bin/mvm-guest-script.ts';
 import {
-  runStepCommand,
-  statusOf,
-} from '../../bin/mvm-guest-step-command.ts';
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
-
+  answerOfTheBoot,
+  aManagedCloneStands,
+} from './boot-answer.ts';
 import {
   checkoutPath,
   containerDataset,
@@ -42,16 +40,15 @@ import {
   nestedMountpoint,
   nestedSlug,
   openZfsSbin,
-  openZfsSource,
   pool,
   rebootTest,
-  rebootTimeoutMilliseconds,
   slot,
   underlayEntryFolder,
 } from './fixture.ts';
 import {
   runOneGuestTest,
 } from './guest-test-run.ts';
+import { poolCacheFile, } from './layout.ts';
 import {
   requireMarkers,
 } from '../../bin/mvm-guest-arm-log.ts';
@@ -68,17 +65,22 @@ const backend = guestBackend();
 
  @param chosen - the run's guest, whose name the arm's gate reads
 
+ @param namesTheSlot - whether a managed clone is expected to stand mounted, which only the phases that read a boot
+ after the clone's own name
+
  @returns the `export` lines every phase starts with
 
  @example
  ```ts
- bootEnvironment({ chosen }); // ['export CLI_GIT_ZFS_STEP19_CHECKOUT=/home/…', …]
+ bootEnvironment({ chosen, namesTheSlot: false }); // ['export CLI_GIT_ZFS_STEP19_CHECKOUT=/home/…', …]
  ```
  */
 function bootEnvironment({
   chosen,
+  namesTheSlot,
 }: {
   readonly chosen: GuestFacts;
+  readonly namesTheSlot: boolean;
 }): readonly string[] {
   /**
    The `export` lines every phase of the boot arm reads.
@@ -90,7 +92,10 @@ function bootEnvironment({
     `export CLI_GIT_ZFS_STEP19_NESTED_SLUG=${nestedSlug}`,
     `export CLI_GIT_ZFS_STEP19_KEY_UNIT=${keyUnit}`,
     `export CLI_GIT_ZFS_STEP19_UNDERLAY=${underlayEntryFolder}`,
-    `export CLI_GIT_ZFS_STEP19_SLOT=${slot}`,
+    // The arm asserts the clone's mount only where this variable names its slot, and its own doc calls it the slot
+    // "while a clone is expected to stand": a boot read before the clone is made expects none, and a variable named
+    // there would fail the reading on a mount no clone exists to be behind.
+    ...(namesTheSlot ? [`export CLI_GIT_ZFS_STEP19_SLOT=${slot}`,] : []),
     `export CLI_GIT_ZFS_STEP19_SBIN=${openZfsSbin}`,
     `export CLI_GIT_ZFS_STEP19_CHECKOUT_DATASET=${checkoutDataset}`,
     `export CLI_GIT_ZFS_STEP19_CONTAINER=${containerDataset}`,
@@ -123,7 +128,10 @@ export async function installThePlan({
     chosen,
     test: rebootTest,
     environment: [
-      ...bootEnvironment({ chosen, }),
+      ...bootEnvironment({
+        chosen,
+        namesTheSlot: false,
+      },),
       'export CLI_GIT_ZFS_STEP19_PHASE=install',
     ],
     log: 'guest-step19-boot-install.log',
@@ -154,7 +162,10 @@ export async function makeTheClone({
     chosen,
     test: rebootTest,
     environment: [
-      ...bootEnvironment({ chosen, }),
+      ...bootEnvironment({
+        chosen,
+        namesTheSlot: true,
+      },),
       'export CLI_GIT_ZFS_STEP19_PHASE=clone',
     ],
     log: 'guest-step19-boot-clone.log',
@@ -162,15 +173,42 @@ export async function makeTheClone({
 }
 
 /**
- How often the wait asks whether the guest answers again, in milliseconds: a boot of this guest takes about a minute, and
- a closer poll only spends the agent's own answers.
+ The marker the arm prints when the gate attached the idle clone at the slot the driver named.
  */
-const rebootPollMilliseconds = 10_000;
+const cloneAttachedMarker = 'STEP19-BOOT clone-attached=';
 
 /**
- Ask the guest to reboot and wait until it answers again.
+ The lines a healthy boot's log must carry, which name the clone's own mount only where a clone was expected.
+
+ @param cloneStands - whether a managed clone was expected to stand mounted after the boot
+
+ @returns the markers the reading is judged by
+
+ @example
+ ```ts
+ healthyBootMarkers({ cloneStands: false }); // ['STEP19-BOOT healthy-boot read']
+ ```
+ */
+function healthyBootMarkers({
+  cloneStands,
+}: {
+  readonly cloneStands: boolean;
+}): readonly string[] {
+  return cloneStands
+    ? expectedHealthyBootMarkers
+    : expectedHealthyBootMarkers.filter(function withoutTheClonesMount(marker: string,): boolean {
+      return marker !== cloneAttachedMarker;
+    },);
+}
+
+/**
+ Ask the guest to reboot, prove it answered from a different boot, and print the two boot ids and the loaded modules.
+
+ The words, the wait and the proof live in `boot-answer.ts`, which a control reads without a backend being resolved.
 
  @param chosen - the run's guest and log folder
+
+ @throws GuestDriverError when the guest answers again on the boot the request was sent in, naming both boots
 
  @example
  ```ts
@@ -182,77 +220,10 @@ export async function rebootTheGuest({
 }: {
   readonly chosen: GuestFacts;
 },): Promise<void> {
-  await runStepCommand({
+  await answerOfTheBoot({
+    chosen,
+    backend,
     logDirectory: chosen.logDir,
-    program: 'mvm',
-    argumentWords: [
-      ...backend.mvmArgumentWords,
-      'exec',
-      chosen.name,
-      '--',
-      `test "$(hostname)" = ${backend.hostnameOf(chosen.name)} && (systemctl reboot || true)`,
-    ],
-    log: 'guest-step19-reboot.log',
-    timeoutMilliseconds: 180_000,
-  },);
-  /**
-   When the wait stops asking, which is the reboot's whole bound.
-   */
-  const deadline: number = Date.now() + rebootTimeoutMilliseconds;
-  await waitForTheGuest({
-    chosen,
-    deadline,
-  },);
-}
-
-/**
- Ask the guest whether it answers again, and wait once more when it does not.
-
- Why a call of its own:
-  a reboot ends the command that asked for it,
- so the wait is a question asked until it is answered,
- and each answer ends before the next one is asked.
-
- @param chosen - the run's guest and log folder
-
- @param deadline - when the wait stops asking
-
- @throws GuestDriverError when the guest did not answer inside the deadline
-
- @example
- ```ts
- await waitForTheGuest({ chosen, deadline: Date.now() + 600_000 });
- ```
- */
-async function waitForTheGuest({
-  chosen,
-  deadline,
-}: {
-  readonly chosen: GuestFacts;
-  readonly deadline: number;
-},): Promise<void> {
-  /**
-   The status the probe exited with, which only zero says the guest answers again.
-   */
-  const answered = await statusOf({
-    command: 'mvm',
-    args: [
-      ...backend.mvmArgumentWords,
-      'exec',
-      chosen.name,
-      '--',
-      `test "$(hostname)" = ${backend.hostnameOf(chosen.name)} && hostname`,
-    ],
-    timeoutMilliseconds: 60_000,
-  },);
-  if (answered === 0)
-    return;
-  if (Date.now() > deadline)
-    throw new GuestDriverError(`guest '${chosen.name}' did not answer within ${String(rebootTimeoutMilliseconds,)} ms of its reboot`,);
-  await wait(rebootPollMilliseconds,);
-  await waitForTheGuest({
-    chosen,
-    deadline,
   },);
 }
 
@@ -284,13 +255,24 @@ export async function readTheBoot({
    */
   const log = `guest-step19-boot-read-${expect}.log`;
   /**
+   Whether a managed clone is expected to stand mounted, which only a healthy boot can be asked and which the guest
+   itself answers: the driver's own `boot` step reads one boot before any clone is made and one after it.
+   */
+  const cloneStands: boolean = (expect === 'healthy') && await aManagedCloneStands({
+    chosen,
+    backend,
+  },);
+  /**
    The phase's own log, which the markers are read from.
    */
   const pulled = await runOneGuestTest({
     chosen,
     test: rebootTest,
     environment: [
-      ...bootEnvironment({ chosen, }),
+      ...bootEnvironment({
+        chosen,
+        namesTheSlot: cloneStands,
+      },),
       'export CLI_GIT_ZFS_STEP19_PHASE=read',
       `export CLI_GIT_ZFS_STEP19_BOOT_EXPECT=${expect}`,
     ],
@@ -299,7 +281,7 @@ export async function readTheBoot({
   },);
   requireMarkers({
     text: pulled,
-    markers: expect === 'healthy' ? expectedHealthyBootMarkers : expectedFailedBootMarkers,
+    markers: expect === 'healthy' ? healthyBootMarkers({ cloneStands, },) : expectedFailedBootMarkers,
     subject: `the pulled ${expect} boot log`,
     because: 'the reading after the reboot did not reach the state it is named for',
   },);
@@ -329,7 +311,10 @@ export async function removeThePlan({
     chosen,
     test: rebootTest,
     environment: [
-      ...bootEnvironment({ chosen, }),
+      ...bootEnvironment({
+        chosen,
+        namesTheSlot: false,
+      },),
       'export CLI_GIT_ZFS_STEP19_PHASE=remove',
     ],
     log: 'guest-step19-boot-remove.log',
@@ -365,11 +350,15 @@ const failingProviders: readonly FailingProvider[] = [
     breaks: [
       `zfs unmount ${nestedMountpoint} > /dev/null 2>&1 || true`,
       `zpool export -f ${pool}`,
-      `rm --force ${openZfsSource}/etc/zfs/zpool.cache`,
+      `rm --force ${poolCacheFile}`,
     ],
     restores: [
       `zpool import -d ${fixtureRoot} ${pool}`,
-      `zpool set cachefile=${openZfsSource}/etc/zfs/zpool.cache ${pool}`,
+      `zpool set cachefile=${poolCacheFile} ${pool}`,
+      // The checkout is encrypted and this boot imported no pool, so nothing loaded its key: the key provider the plan
+      // installs runs at boot, and a boot that could not import this pool never reached it. `zfs mount -a` without the
+      // key answers `mount failed: Unknown error 5005` for the checkout and mounts nothing.
+      'zfs load-key -a',
       'zfs mount -a',
       `mount --make-rprivate ${checkoutPath}`,
     ],

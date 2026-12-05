@@ -28,6 +28,7 @@ use super::{
     read_configuration,
     source_name,
 };
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::start_probe::probe_configuration_refusal::{
     CheckoutRefusal,
     SourceRefusal,
@@ -352,12 +353,17 @@ fn a_configuration_another_account_could_write_is_refused_with_its_own_word() {
     use std::os::unix::fs::PermissionsExt;
     let folder: PathBuf = crate::test_support::fixture("probe-configuration-writable-by-others");
     let file: PathBuf = folder.join("git-worktree-clone-mounts.jsonc");
-    std::fs::write(file.as_path(), both(PROBE_DATASET, CHECKOUT).as_str())
-        .expect("the fixture configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(
+        file.as_path(),
+        both(PROBE_DATASET, CHECKOUT).as_str(),
+    );
     assert!(
         read_configuration(file.as_path()).is_ok(),
         "a file this account alone may write is the positive control"
     );
+    // `0o666` is widened on purpose:
+    // a write bit for another account is the refusal this control is about,
+    // and the fixture's own mode carries none.
     std::fs::set_permissions(file.as_path(), std::fs::Permissions::from_mode(0o666))
         .expect("the fixture mode is set");
     let refusal: SourceRefusal =
@@ -380,7 +386,7 @@ fn a_configuration_another_account_could_write_is_refused_with_its_own_word() {
 fn an_empty_file_is_refused_and_says_it_is_not_the_same_as_no_file() {
     let folder: PathBuf = crate::test_support::fixture("probe-configuration-empty");
     let file: PathBuf = folder.join("git-worktree-clone-mounts.jsonc");
-    std::fs::write(file.as_path(), "").expect("the empty fixture configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(file.as_path(), "");
     let refusal: SourceRefusal =
         read_configuration(file.as_path()).expect_err("an empty file is refused");
     assert_eq!(refusal.word(), "configuration-empty");
@@ -403,8 +409,10 @@ fn an_empty_file_is_refused_and_says_it_is_not_the_same_as_no_file() {
 fn the_file_is_read_once_and_both_names_come_from_it() {
     let folder: PathBuf = crate::test_support::fixture("probe-configuration-read");
     let file: PathBuf = folder.join("git-worktree-clone-mounts.jsonc");
-    std::fs::write(file.as_path(), both(PROBE_DATASET, CHECKOUT).as_str())
-        .expect("the fixture configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(
+        file.as_path(),
+        both(PROBE_DATASET, CHECKOUT).as_str(),
+    );
     let document: Option<String> =
         read_configuration(file.as_path()).expect("the fixture file is readable");
     let checkout: ProbeCheckout =

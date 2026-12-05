@@ -415,6 +415,9 @@ export function listImages({
  
  @returns the image
  
+ @throws Error when the identifier is empty, which names no image, before any
+ request: the address it builds is the project's whole image list
+ 
  @throws {@link OvhUnreadableAnswerError} when the answer is not the image this
  backend reads, so a wait never follows a status out of a body that holds none
  
@@ -428,6 +431,11 @@ export async function getImage({
 }: {
   readonly imageId: string;
 },): Promise<OvhImage> {
+  if (imageId === '') {
+    throw new Error(
+      'mvm was given an empty image identifier, which names no image: the address such an identifier builds holds every image of the project, so mvm sent no request rather than read that list as one image',
+    );
+  }
   /**
    Path of one image of the project, which every message about it names.
    */

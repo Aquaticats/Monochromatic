@@ -24,6 +24,328 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: a commit that corrects 10,000 of its files is outside your cost rule, and bringing it inside changes what the policies read (recorded 2026-12-05T02:32:53-05:00)
+
+This comes from issue 6358 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+No round waits for it:
+the brief for option A is written and held.
+
+What it is about,
+in plain words.
+Your rule says what a commit through the wrapper may add over the same commit by native Git:
+"at most the larger of `5,000 ms` and twice native Git's own time for it",
+and "The bound holds for each commit,
+not for a percentile of them" (`package/git-policy/cli/SPEC.md:29688` to `:29693`).
+
+Where the measurement stands
+(`package/git-policy/cli/doc/issue-6358s-three-rounds-measured-together-and-their-three-controls-2026-12-04.md`,
+six paired rounds a shape on one rented machine,
+merged 2026-12-05T00:16:54-05:00).
+A commit of 20,000 edited files,
+one of 20,000 new files and a `commit -a` over 4,096 files are inside the rule in six of six rounds.
+A commit of 10,000 named files,
+every one of which the wrapper corrects inside the commit,
+is outside in six of six:
+it adds 7,504.5 to 7,673.8 ms against the bound of 5,000 ms.
+That shape comes from the issue's own list and the measuring harness;
+no record I have read names a real commit that met it.
+
+Why it is outside.
+Each corrected file is staged twice:
+`git add` stages it as it stands (2,993.0 ms at the median),
+and the correction then replaces the same entry.
+
+What a mend takes,
+by a read-only round's reading of the code on 2026-12-05
+(its report is kept with the session,
+and every line it cites was checked by its own script).
+Only one shape reaches the rule:
+the corrections are known before anything is staged,
+so each corrected file is staged once.
+For that,
+a policy reads the worktree's bytes of a named file where it reads the staged bytes today.
+The spec says today:
+"Preparation constructs candidate facts from the private index" (`SPEC.md:24591`),
+and at its line 14:
+"Changing a settled product behavior requires a new decision update rather than an implementation shortcut."
+So the choice is yours.
+The room that mend would leave is 283 to 500 ms by the measured steps,
+an upper bound:
+nobody has run it.
+
+Ranking:
+B > A.
+B over A,
+because A changes what the policies read in every commit that names its files,
+to take about 2.5 seconds off a commit no record shows anyone making,
+where B gives up only that wait.
+
+### A: build it
+
+How it works:
+the policy pass runs over the worktree's copy of each named file before anything is staged;
+`git add` then stages only the named files the pass left alone,
+and one write stages the corrected ones.
+What it changes for good:
+the order in which every commit that names its files is prepared,
+and the sentence of the spec quoted above.
+What it gives up:
+the staged bytes and the worktree's bytes of a file differ under a clean filter or an end-of-line rule,
+so a policy would judge other bytes than Git stores for such a file;
+and the wrapper would work out the list of changed paths itself where Git answers it today.
+The round then measures the three shapes again and reports what it found.
+
+### B: keep the code and state the limit
+
+How it works:
+nothing is built.
+The spec's rule gains a sentence that a commit in which the wrapper corrects files is measured and recorded,
+with its cost as the measurement gives it,
+and is not held to the bound.
+What it changes for good:
+that sentence,
+and issue 6358 closes on the measured page.
+What it gives up:
+a commit that corrects 10,000 files waits about 2.5 seconds longer than the rule allows,
+and more as the count grows.
+
+
+## Open: whether `doctor` reports the checkout record the boot gate reads (recorded 2026-12-05T01:28:01-05:00)
+
+This is on the ZFS route's path,
+and no round waits for it:
+the round that makes `doctor`'s boot setup line read the machine is briefed without it.
+It goes to you in the one dialog on the route,
+which opens when the next alpha's gate has run whole and green;
+it stands here so that it is not lost before then.
+
+What it is about,
+in plain words.
+The boot gate serves one checkout,
+and it learns which from a record that `record-checkout` writes,
+`/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`.
+With that record absent,
+by a read-only round's reading of the code on 2026-12-05,
+`mount-path-descendant` refuses with `no-recorded-checkout:` and names `record-checkout` as the way forward
+(`src/native/worktree_clone_mount_handler/mount_path_descendant_mode_refusals.rs:174`),
+and `zfs-root write-boot-units` refuses the same way
+(`write_boot_units_mode.rs:185`).
+
+What a run showed on 2026-12-05:
+on a checkout migrated as the runbook says,
+inside a rented machine,
+taking the record away left every one of the 31 lines of `doctor`'s route section as it was.
+No check of the section reads the record.
+
+What the records say,
+as that round quoted them.
+The spec's list of the section's checks has none for the record
+(`package/git-policy/cli/SPEC.md:1004` to `:1008`),
+and the spec puts the record among what stays unwired:
+"the checkout record is written by `record-checkout` rather than installed" (`SPEC.md:10721` to `:10724`).
+The README says "`doctor` prints the root-once commands and runs none" (`README.md:3757`),
+and the design says "`doctor` prints the adoption's line for an adoption and the record's line for the record"
+(`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md:3834`).
+No line of the section prints `record-checkout`'s command today,
+and where such a line would sit is not decided.
+
+Ranking:
+A > B > C.
+A over B,
+because a line of its own names the record and the command that mends it,
+where B puts it inside a line that already lists five files.
+B over C,
+because under C the first a person learns of a missing record is a refusal when the gate runs,
+where under B `doctor` says it beforehand.
+
+### A: a line of its own in the section
+
+How it works:
+a check named `checkout-record` reads the record's path,
+owner,
+mode and the dataset it names,
+and prints one line.
+What it changes for good:
+the section has 32 lines where it has 31,
+and every control that pins the section's text changes with it.
+What it gives up:
+nothing a person reads today.
+
+### B: the record becomes part of the boot setup's line
+
+How it works:
+the line that judges the gate's files also says whether the record stands,
+since `write-boot-units` already depends on it.
+What it changes for good:
+that one line's words.
+What it gives up:
+the list you accepted for that line on 2026-11-24 does not name the record,
+so the line would say more than that list.
+The list is V7 in `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`.
+
+### C: `doctor` stays silent on the record
+
+How it works:
+the two modes' refusals stay the only place the record's absence is said,
+and the README's sentence at line 3757 is narrowed to what the section prints.
+What it changes for good:
+one sentence of the README.
+What it gives up:
+`doctor` passes on a machine whose gate has no record to read.
+
+
+## Open: a typed removal of a worktree that holds another worktree is refused, where your answer lets the nested one's loose files go (recorded 2026-12-05T01:14:11-05:00)
+
+This comes from issue 6373 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+No round waits for it,
+and what `main` does today loses nothing.
+
+What it is about,
+in plain words.
+You type `git worktree remove <outer>` with no `--force`,
+and inside `<outer>` stands another worktree this repository registers.
+
+What your answer of 2026-11-12 says
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+lines 87 to 100),
+"for the automatic removal and for a typed unforced removal alike":
+"Git work is never destroyed by a removal",
+and "Everything else a person put into the worktree goes with it and is logged:
+ignored files and whole ignored directories,
+a nested repository even when its commits exist nowhere else,
+the untracked and ignored files of a nested worktree."
+
+What `main` did before 2026-12-05,
+by the control that pinned it
+(`btrfs_a_worktree_holding_a_nested_subvolume_is_removed_around_it`,
+on Btrfs):
+the typed removal went on around the nested worktree,
+so the outer worktree's files and registration were gone and the nested worktree stayed registered.
+What that removal did on a plain folder I have not read.
+
+What `main` does since the merge `4252f3f85d` (2026-12-05T01:07:38-05:00),
+the fourth round of issue 6373:
+the typed unforced removal is refused with status 1,
+its sentence names the worktree inside and real Git's `--force`,
+and both worktrees stay with every file in them.
+By that round's report the two automatic removals already kept the outer worktree in this state,
+and the round gave the typed route the same answer because its brief ruled out two answers for one state.
+The brief was the coordinating session's,
+written from the issue's own list of states,
+and it did not quote the last line of your answer.
+
+Why it is yours:
+under the refusal the nested worktree's untracked and ignored files do not go,
+where the last line of your answer says they go and are logged.
+
+Ranking:
+A > B,
+because A deletes nothing in a worktree the command did not name and gives all three removals one answer,
+where B deletes a person's loose files in a second worktree on the word of a command that named the first.
+
+### A: keep the refusal (what `main` does now)
+
+How it works:
+before an unforced typed removal goes on,
+the wrapper reads the repository's registrations and refuses when one of them stands inside the worktree named.
+A person removes the inner worktree first,
+or types `--force`,
+which is real Git's.
+What it stores or changes for good:
+nothing.
+What it gives up:
+one command no longer clears an outer worktree that holds another,
+and the last line of your answer would be amended to say that a registered worktree inside keeps the outer one.
+
+### B: go on as the letter of your answer says
+
+How it works:
+the removal goes on,
+the nested worktree's commits and its edits to tracked files are kept,
+and its untracked and ignored files are deleted and logged.
+What it changes for good:
+those loose files are gone,
+with a log line each.
+What it gives up:
+the typed route then answers differently from the two automatic removals for the same state,
+or those two change as well;
+and no record I have read says how the nested worktree's tracked edits are kept on a plain folder,
+so that part would be designed and put to you before anything is built.
+
+
+## Open: which store the cleanup's unit cleans on a machine with no checkout (recorded 2026-12-04T23:16:24-05:00)
+
+This comes from issue 6381 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+No round waits for it:
+the round that builds the unit takes option A as a proposal you can veto.
+
+What it is about,
+in plain words.
+On 2026-12-04 you answered that `mpm-shadow`'s cleanup pass runs after each install:
+a path unit watches for a marker file that `install` leaves in the store,
+and starts a one-shot service whose command is `mpm-shadow prune --toolchain`.
+The record of that answer says itself what it leaves undecided:
+"which scope the pass runs in on a machine that has no checkout of this repository,
+since the option's `ExecStart=` line names `prune --toolchain` and no scope"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section that holds "On each install (Recommended)").
+A survey round read the code on 2026-12-04:
+a plain `prune --toolchain` started from `/` finds no plan and refuses
+(`package/mpm-shadow/cli/src/toolchain/scope.rs`),
+so the command as the answer spells it cannot run on such a machine.
+This account has two stores,
+one a checkout's installs fill and one the machine-wide installs fill.
+
+### Option A: the unit cleans the store whose install left the marker (recommended)
+
+How it works:
+each store gets its own marker,
+and the command writes a unit for the scope it is run in:
+for a checkout,
+`prune --toolchain` with `WorkingDirectory=` naming that checkout;
+for the machine-wide scope,
+`prune --global --toolchain`.
+It stores two unit files per scope that has them.
+For it:
+a pass cleans the store that just changed and no other,
+and it works with no checkout.
+Against it:
+a machine that uses both scopes has two pairs of units.
+
+### Option B: one unit, always the machine-wide store
+
+How it works:
+the service's command is always `prune --global --toolchain`,
+whatever install left the marker.
+For it:
+one pair of units per account.
+Against it:
+a checkout's own store is never cleaned by the unit,
+so its old versions stay until someone runs the pass by hand.
+
+### Option C: one unit, always a named checkout
+
+How it works:
+the command records one checkout's path in the unit as `WorkingDirectory=`.
+For it:
+one pair of units.
+Against it:
+it does not work on a machine with no checkout,
+which is the case the question starts from,
+and the unit breaks when that checkout moves.
+
+Ranking:
+A > B > C.
+A over B because A cleans every store an install changes,
+while B leaves a checkout's store to grow.
+B over C because B works on a machine with no checkout and C does not.
+
+Your answer:
+
+
 ## Open: whether the Pi launcher waits for a new worktree's relink before it starts a run (recorded 2026-12-04T21:39:09-05:00)
 
 This comes from issue 6339 and is not on the ZFS route's path,
@@ -117,6 +439,63 @@ a few seconds;
 dropping it means editing the Linux unit and the Mac's plist,
 and a sync then ends after one pass.
 No action until the owner answers.
+
+## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
+
+This is a choice the coordinating session made itself,
+under your word that it makes the non-destructive choices you would likely have picked.
+Say so here to change it.
+
+What it is about,
+in plain words.
+Issue 6923:
+every Git command in this repository's main checkout pays about 1.2 seconds in the wrapper before Git starts.
+The wrapper writes one small record for each of its processes into `.git/cli-git-lock-holders`,
+and it removes the records of processes that have ended only on a pass whose walk of the Git directory finished.
+That walk stops after 8,192 entries,
+this checkout's Git directory holds more,
+so no record has been removed here since 2026-11-13,
+and a read-only round counted 1,756,916 of them at 2026-12-05T01:24:57-05:00.
+Every start lists and sorts all of those names.
+
+Three rounds are briefed.
+The first is running:
+a command that takes no lock reads nothing of that folder.
+The second makes the removal run where the walk stopped at its bound,
+and the third makes one pass read a bounded part of the folder and the next pass go on from there.
+
+What was left to choose:
+how the records that already stand are removed.
+The round that wrote the briefs gave four ways.
+
+- A:
+  the pass that already removes records takes a larger batch.
+  It gives up more reading on the path of each command that runs the pass.
+- B:
+  a command of its own that a person runs.
+  It gives up the removal on any machine where nobody remembers to run it.
+- C:
+  the commit service removes a batch between landings.
+  It gives up simplicity,
+  because every worktree's service shares the one folder and each would need a claim of its own.
+- D:
+  nothing new.
+  Once the three rounds have landed,
+  the pass removes the records of ended processes 512 at a time,
+  on commands that take a lock.
+  It gives up speed:
+  the folder shrinks over about 3,400 such passes.
+
+The session chose D.
+It adds no command and no new deletion rule:
+it is the removal the code already decides,
+reached at last.
+After the first round a command that takes no lock no longer pays for the folder at any size,
+and after the third a pass's cost no longer grows with it,
+so the time the folder takes to shrink costs nobody a wait.
+No record is deleted by hand,
+because some of them name processes that are running.
+
 
 ## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
 

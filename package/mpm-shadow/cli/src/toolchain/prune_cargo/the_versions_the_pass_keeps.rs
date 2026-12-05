@@ -1,6 +1,6 @@
 //! What:
 //! The rule the owner set for how much of one tool the cleanup keeps:
-//! the two newest version names of the tool,
+//! the two newest finished versions of the tool,
 //! and every version a known lock pins,
 //! whatever its age or its number.
 //! Why:

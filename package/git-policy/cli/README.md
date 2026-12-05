@@ -1896,8 +1896,11 @@ Git work is a commit no name that outlives the worktree reaches,
 and an edit to a tracked file,
 however it is hidden.
 So every one of those removals keeps the worktree when it would leave a commit named by nothing,
-and the reason names the object and the one command that keeps it,
-which is `git -C <worktree> branch <a name you choose> <the commit>`.
+and the reason names the object and the command that keeps it.
+For a commit a record holds that command is `git -C <worktree> branch <a name you choose> <the commit>`,
+and for one a stopped `git notes merge` holds it is `git notes merge --commit` in the worktree,
+or `git notes merge --abort`,
+which ends the merge.
 The names a removal deletes with a worktree's own Git directory are the ones it asks about:
 a detached `HEAD`,
 the references Git keeps per worktree (`refs/worktree/`,
@@ -1915,6 +1918,7 @@ and the records an operation leaves
 `BISECT_EXPECTED_REV`,
 `BISECT_START`,
 `FETCH_HEAD`,
+`NOTES_MERGE_PARTIAL` and `NOTES_MERGE_REF` of a `git notes merge` that stopped,
 and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
 A detached `HEAD` is read in both stores:
@@ -1922,6 +1926,11 @@ a repository whose references are files keeps the object name in that record,
 and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
 a reference name no branch can carry,
 so the commit is asked of Git.
+The two records of a stopped `git notes merge` are read the same way:
+a repository whose references are files keeps them as files of the worktree's own Git directory,
+and a reftable repository keeps neither as a file,
+so the partial record is asked of Git there,
+and a status of 1 that printed nothing is a worktree with no such record.
 What outlives the removal is read beside them:
 every reference outside those three namespaces,
 and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
@@ -1967,6 +1976,9 @@ A `git worktree remove` you type without `--force` prints real Git's own
 which runs as real Git runs it.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
 and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
+A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
+as the two automatic routes do,
+so no route takes a nested worktree's tracked edit and its own record with the outer one.
 A name that differs from the registered path only by case is Git's own to resolve:
 this repository does not set `core.ignorecase`,
 and where a checkout's file system sets it,
@@ -9136,6 +9148,13 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   pushes this worktree's snapshot,
   runs the action's own cargo line
   and ends with its exit status;
+  a `check` call also compiles the fuzz sidecar beside this package
+  (`package/git-policy/cli.fuzz`)
+  after that line,
+  so a trait item or a record this crate moves leaves a round's own check red
+  instead of a sidecar nobody can build:
+  the sidecar's README holds the record,
+  and `native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops naming it;
   the machine keeps its build folder,
   so a second call compiles only what changed,
   and `native:rented:destroy` takes the machine away.

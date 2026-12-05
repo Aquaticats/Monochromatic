@@ -1761,8 +1761,8 @@ fn a_late_service_is_waited_for_and_an_absent_one_is_reported_plainly() {
         submit_quietly(&nobody, &sent),
         Err(ClientFailure::DidNotStart {
             unit: None,
-            answer: git_policy_cli::service_messages_of_a_start_that_was_asked_and_did_not_come::ManagerLastWords::Silent,
-            asked: git_policy_cli::service_messages_of_a_start_that_was_asked_and_did_not_come::RequestedStart::Nothing,
+            answer: git_policy_cli::service_messages::ManagerLastWords::Silent,
+            asked: git_policy_cli::service_messages::RequestedStart::Nothing,
         }),
         "nothing listens and no manager can be asked, so nothing was told about the commit"
     );

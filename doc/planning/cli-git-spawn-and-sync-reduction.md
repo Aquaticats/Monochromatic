@@ -1978,6 +1978,59 @@ the kernel cost of the removed flushes,
 and the controls are recorded in `doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 "A commit".
 
+Lowered on 2026-12-04,
+and one sync removed:
+
+- the five scenarios that stage no addition and the amending commit each start one `git cat-file` fewer,
+  before `4530203451`,
+  which is issue 6358's four mends,
+  merged at 2026-12-04T05:54:56-05:00.
+  That is measured on 2026-12-04 by building `a_commit_with_no_hooks_stays_within_its_budget`,
+  and `an_amending_commit_stays_within_its_budget`,
+  at the first-parent merges of `main`:
+  that merge's tree reads `cat-file` 1 where the five budgeted 2,
+  and 2 where the amend budgeted 3,
+  while the merge before it reads 2 of 2 and 3 of 3.
+  That merge is `be9e099352`,
+  of 2026-12-04T05:46:10-05:00.
+  The five constants are lowered to 1,
+  and the amending commit's stays 2,
+  which `20d899a41f` lowered to its count.
+  The attribution an earlier round recorded here is not this saving:
+  it names `e04364d80d`,
+  and that merge changes the worktree completion's copy of corrected bytes,
+  not a commit's `cat-file` start.
+- the three scenarios that stage an addition start no `git update-index` since `d3b90d0a62`,
+  merged at 2026-12-04T19:44:16-05:00:
+  the carry of a commit's staged additions writes them in process,
+  with the stat data the real index recorded,
+  so their constants are lowered to 0 here.
+- that same carry made one sync call of the wrapper in exactly those three scenarios,
+  where `wrapper_syncs` is 0.
+  A trace of one wrapped commit on the rented machine of 2026-12-04 shows the call,
+  with `strace --follow-forks -y` and pulled whole:
+  the wrapper's own `fsync` of the staged copy of `commit.index`.
+  The flush step of `publish_with` makes it,
+  in `src/native/index/index_reset_publish.rs`,
+  and its `SYSTEM` steps give `flush_index`,
+  in `src/native/landing/service_durable.rs`.
+  The carry called it at `publish`,
+  in `src/native/commit/commit_carried_additions.rs`.
+  No record asks for that flush:
+  `SPEC.md` takes native Git's own index write as the baseline,
+  and says a commit's answer waits on no sync of its own;
+  `git-config(1)` of Git 2.56.1 says the default `core.fsync` does not name the index;
+  the file is the command's own scratch copy,
+  which the landing flushes at the install when `core.fsync` names the index,
+  by `release_with` in `service_index_hold.rs`.
+  So the carry publishes through `publish_unsynced`,
+  in `index_reset_publish.rs`:
+  the bytes are written beside the name and renamed over it,
+  and nothing is flushed.
+  The control that the file still lands whole,
+  and that a private index a power cut left torn or absent is not trusted,
+  is `commit::commit_carried_additions::tests::an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted`.
+
 ## Filesystem identity without `findmnt` (slice S2)
 
 Scope:

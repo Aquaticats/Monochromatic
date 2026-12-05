@@ -42,6 +42,7 @@ use crate::policy_events::{
     PolicyEvent,
 };
 use crate::policy_registry::{
+    POLICY_REGISTRY,
     PolicyId,
     Severity,
 };
@@ -137,12 +138,41 @@ fn all_flag_rejected() -> PolicyEvent {
     };
 }
 
-/// The registry splits into the five built-in and the four optional policies,
-///  in order.
+/// What:
+///  The registry splits into two typed stages,
+///  the one a repository need not list and the one only its own configuration turns on,
+///  each written here in the registry's own order,
+///  and together they hold every published policy.
+/// Why:
+///   A typed list is what catches a policy that moves from one stage to the other,
+///  and that is the mistake this control is for:
+///  a split read back from the registry holds only the split's shape,
+///  so `require-root` turning optional,
+///  or `name-description` turning built in,
+///  would leave such a check green.
+///  A row that joins the registry is named here in the commit that compiles it in.
+///  The count of the two stages against `POLICY_REGISTRY` is what says a row may not be left out in silence,
+///  and `name-description` joined the registry in `55d71ab48e` (2026-12-04T14:28:37-05:00),
+///  standing in the optional stage.
+///  That stage is what the owner's answer of 2026-12-02 chose,
+///  an error where a repository lists the policy,
+///  and its section is `Issue 574: the name policy is an error where a repository lists it`,
+///  in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(policiesOfKind(false)).toEqual([PolicyId.RequireRoot, PolicyId.LinkedWorktreeOnly, /* ... */]);
+/// expect(policiesOfKind(true)).toEqual([PolicyId.NameDescription, PolicyId.MarkdownAutofix, /* ... */]);
+/// expect(policiesOfKind(false).length + policiesOfKind(true).length).toBe(POLICY_REGISTRY.length);
+/// ```
 #[test]
 fn the_registry_splits_into_two_stages() {
+    // The stage a repository does not have to list, in the registry's order.
+    let built_in: Vec<PolicyId> = policies_of_kind(false);
+    // The stage only a repository's own configuration turns on, in the registry's order.
+    let optional: Vec<PolicyId> = policies_of_kind(true);
     assert_eq!(
-        policies_of_kind(false),
+        built_in,
         vec![
             PolicyId::RequireRoot,
             PolicyId::LinkedWorktreeOnly,
@@ -152,14 +182,24 @@ fn the_registry_splits_into_two_stages() {
         ]
     );
     assert_eq!(
-        policies_of_kind(true),
+        optional,
         vec![
+            PolicyId::NameDescription,
             PolicyId::MarkdownAutofix,
             PolicyId::ForbiddenRootContext,
             PolicyId::DependentVersionBump,
             PolicyId::CatalogSpecifiers,
             PolicyId::ForbiddenStrings,
         ]
+    );
+    // What: the two stages hold as many policies as the registry publishes.
+    // Why:  a row that joins the registry and stands in neither typed list would otherwise leave this control green.
+    assert_eq!(
+        built_in.len() + optional.len(),
+        POLICY_REGISTRY.len(),
+        "the two stages hold {} policies and the registry publishes {}: built-in {built_in:?}, optional {optional:?}",
+        built_in.len() + optional.len(),
+        POLICY_REGISTRY.len()
     );
 }
 
