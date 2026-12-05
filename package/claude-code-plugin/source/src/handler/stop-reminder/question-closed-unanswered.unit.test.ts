@@ -5,7 +5,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { QUESTION_TOOL_NAME, } from './open-question.ts';
-import { hasQuestionClosedByScriptLimit, } from './timed-out-question.ts';
+import { hasQuestionClosedUnanswered, } from './question-closed-unanswered.ts';
 
 //region Fixtures
 
@@ -35,6 +35,15 @@ const LATER_EVAL_NUMBER = 1_757;
  */
 const LIMIT_ERROR = `<error>Error: REPL execution exceeded its wall-clock limit of 2h while its ${QUESTION_TOOL_NAME} call was waiting to run. It may have been waiting for the user to answer a permission prompt, which is now closed. If so, running it again will ask the user again. Otherwise it may be hung in a hook or in a check of its directories.
 The script was stopped partway through: statements before the stop ran. Tool calls that had completed: Read ×1, TaskUpdate ×2, Bash ×1. Not set by this script: answer (a name that already had a value keeps it, unless this script has it in a \`let\` with no value).</error>`;
+
+/**
+ Error element Claude Code wrote when the user declined the question tool's permission prompt, as in the transcript of
+ session `a6dfb206` at 2026-12-05T07:37:08Z (script 921).
+ */
+const DECLINED_ERROR = `<error>The user doesn't want to proceed with this tool use. STOP what you are doing and wait for the user to tell you how to proceed. The user declined the permission prompt for ${QUESTION_TOOL_NAME}({"questions":"(not shown)"}), so the script stopped.
+Tool calls the script started, in order:
+1. ${QUESTION_TOOL_NAME}({"questions":"(not shown)"}) did not run. The user declined it.
+That is every tool call the script started.</error>`;
 
 /**
  Builds the `REPL` tool result Claude Code writes when a script runs on past the reply.
@@ -192,15 +201,24 @@ const CLOSED = [
   delivered({ evalNumber: EVAL_NUMBER, body: `<log>lint2 null bntybd2qh</log>\n${LIMIT_ERROR}`, },),
 ] as const;
 
+/**
+ Transcript in which the script asked and the user declined the question tool's permission prompt.
+ */
+const DECLINED = [
+  receipt({ toolUseId: HOST, evalNumber: EVAL_NUMBER, },),
+  questionCall(HOST,),
+  delivered({ evalNumber: EVAL_NUMBER, body: DECLINED_ERROR, },),
+] as const;
+
 //endregion Fixtures
 
 await describe({
-  name: 'stop-reminder question closed by the script limit',
+  name: 'stop-reminder question closed unanswered',
   children: [
     it({
       name: 'reports a question the limit closed when nothing followed the close',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({ transcriptLines: CLOSED, },),).toBe(true,);
+        expect(hasQuestionClosedUnanswered({ transcriptLines: CLOSED, },),).toBe(true,);
       },
     },),
     it({
@@ -210,20 +228,20 @@ await describe({
          A later `REPL` receipt that asks nothing, as the agent keeps working.
          */
         const later = receipt({ toolUseId: 'toolu_other', evalNumber: LATER_EVAL_NUMBER, },);
-        expect(hasQuestionClosedByScriptLimit({ transcriptLines: [...CLOSED, later, queuedEnd(LATER_EVAL_NUMBER,),], },),)
+        expect(hasQuestionClosedUnanswered({ transcriptLines: [...CLOSED, later, queuedEnd(LATER_EVAL_NUMBER,),], },),)
           .toBe(true,);
       },
     },),
     it({
       name: 'reports none once the user has typed a turn since the close',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({ transcriptLines: [...CLOSED, HUMAN,], },),).toBe(false,);
+        expect(hasQuestionClosedUnanswered({ transcriptLines: [...CLOSED, HUMAN,], },),).toBe(false,);
       },
     },),
     it({
       name: 'reports none once the user typed a message while a turn ran after the close',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [...CLOSED, queuedCommand({ kind: 'human', prompt: 'Sorry about that.', },),],
         },),).toBe(false,);
       },
@@ -231,7 +249,7 @@ await describe({
     it({
       name: 'reports it when only a task notification was queued after the close',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [...CLOSED, queuedCommand({ kind: 'task-notification', prompt: '<task-notification></task-notification>', },),],
         },),).toBe(true,);
       },
@@ -239,7 +257,7 @@ await describe({
     it({
       name: 'reports none once a later question tool call ended without the limit',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [
             ...CLOSED,
             receipt({ toolUseId: LATER_HOST, evalNumber: LATER_EVAL_NUMBER, },),
@@ -252,7 +270,7 @@ await describe({
     it({
       name: 'reports the newest close after an earlier question was answered',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [
             receipt({ toolUseId: LATER_HOST, evalNumber: LATER_EVAL_NUMBER, },),
             questionCall(LATER_HOST,),
@@ -265,7 +283,7 @@ await describe({
     it({
       name: 'reports none for a question script that ended without the limit',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [
             receipt({ toolUseId: HOST, evalNumber: EVAL_NUMBER, },),
             questionCall(HOST,),
@@ -277,7 +295,7 @@ await describe({
     it({
       name: 'reports none for a script the limit stopped while it waited on something else',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [
             receipt({ toolUseId: HOST, evalNumber: EVAL_NUMBER, },),
             delivered({
@@ -295,7 +313,7 @@ await describe({
          Script output quoting the error, escaped as Claude Code escapes every log line.
          */
         const quoted = LIMIT_ERROR.replaceAll('<', '&lt;',).replaceAll('>', '&gt;',);
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [
             receipt({ toolUseId: HOST, evalNumber: EVAL_NUMBER, },),
             questionCall(HOST,),
@@ -307,7 +325,7 @@ await describe({
     it({
       name: 'reports none when the limit error names the question tool only after its own end',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({
+        expect(hasQuestionClosedUnanswered({
           transcriptLines: [
             receipt({ toolUseId: HOST, evalNumber: EVAL_NUMBER, },),
             delivered({
@@ -329,13 +347,42 @@ await describe({
           message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_search', content: CLOSED[2], },], },
           toolUseResult: { stdout: CLOSED[2], },
         },);
-        expect(hasQuestionClosedByScriptLimit({ transcriptLines: [quotedInResult,], },),).toBe(false,);
+        expect(hasQuestionClosedUnanswered({ transcriptLines: [quotedInResult,], },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'reports a question the user declined when nothing followed the decline',
+      fn: async () => {
+        expect(hasQuestionClosedUnanswered({ transcriptLines: DECLINED, },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'reports none once the user typed a message while a turn ran after the decline',
+      fn: async () => {
+        expect(hasQuestionClosedUnanswered({
+          transcriptLines: [...DECLINED, queuedCommand({ kind: 'human', prompt: 'Not now.', },),],
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'reports none for a declined call of another tool',
+      fn: async () => {
+        expect(hasQuestionClosedUnanswered({
+          transcriptLines: [
+            receipt({ toolUseId: HOST, evalNumber: EVAL_NUMBER, },),
+            questionCall(HOST,),
+            delivered({
+              evalNumber: EVAL_NUMBER,
+              body: DECLINED_ERROR.replaceAll(QUESTION_TOOL_NAME, 'Bash',),
+            },),
+          ],
+        },),).toBe(false,);
       },
     },),
     it({
       name: 'reports none for an empty transcript',
       fn: async () => {
-        expect(hasQuestionClosedByScriptLimit({ transcriptLines: [], },),).toBe(false,);
+        expect(hasQuestionClosedUnanswered({ transcriptLines: [], },),).toBe(false,);
       },
     },),
   ],

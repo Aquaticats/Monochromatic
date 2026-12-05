@@ -200,10 +200,10 @@ function isTypedTurn(record: TranscriptRecord,): boolean {
 
  @example
  ```ts
- hasQuestionClosedByScriptLimit({ transcriptLines: lines });
+ hasQuestionClosedUnanswered({ transcriptLines: lines });
  ```
  */
-function hasQuestionClosedByScriptLimit(
+function hasQuestionClosedUnanswered(
   {
     transcriptLines,
   }: {
@@ -296,6 +296,6 @@ function hasQuestionClosedByScriptLimit(
 //endregion Detection
 
 export {
-  hasQuestionClosedByScriptLimit,
+  hasQuestionClosedUnanswered,
   LIMIT_ERROR_START,
 };

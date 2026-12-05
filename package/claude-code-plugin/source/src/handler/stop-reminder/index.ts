@@ -36,7 +36,7 @@ import { hasQueuedTaskNotification, } from './queued-notification.ts';
 import { alreadyRaised, } from './reminder-history.ts';
 import { questionLead, } from './reminder-lead.ts';
 import { situationAction, } from './situation-action.ts';
-import { hasQuestionClosedByScriptLimit, } from './timed-out-question.ts';
+import { hasQuestionClosedUnanswered, } from './question-closed-unanswered.ts';
 import { earlierStopTexts, } from './turn-history.ts';
 import {
   appendVerdict,
@@ -200,7 +200,7 @@ function createStopRemindersHandler(
     /**
      Whether the limit of a Code Mode script closed a question tool call since the user last typed a turn.
      */
-    const questionTimedOut = hasQuestionClosedByScriptLimit({ transcriptLines: transcript.lines, },);
+    const questionTimedOut = hasQuestionClosedUnanswered({ transcriptLines: transcript.lines, },);
     /**
      Whether the question tool already asked, so the reminders that say to ask through it stand down.
      */
