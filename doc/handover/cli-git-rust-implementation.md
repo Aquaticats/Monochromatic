@@ -7179,7 +7179,7 @@ each with a round running as of 2026-12-04T14:28:40-05:00:
   though `SPEC.md:10528` to `:10530` says one does.
 - The sweep sets the checkout's private propagation at the head of `boot-reconcile` and of the default sweep:
   both modes build the release step and run it before any clone's intent is read
-  (`worktree_clone_mount_handler/boot_reconcile_mode.rs:150` and `:176`,
+  (`worktree_clone_mount_handler/boot_reconcile_mode.rs:150` and `:183`,
   `attaching_sweep_mode.rs:132` and `:164`,
   through `worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`;
   merge `0902097df3`),

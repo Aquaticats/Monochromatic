@@ -15,6 +15,12 @@ planning record and keeps the evidence.
 The two owed VM measurements still gate shipping,
 and they decide only the
 sentences already conditional on them.
+Note added 2026-12-04T19:33:51-05:00:
+that is 2026-11-19's state.
+Both measurements are shown in the dated states of the accepted design,
+and the code that answers them shipped
+(`monochromatic-git-policy-cli-v0.6.1-alpha.53` for the removal's command path
+and alpha.54 to alpha.58 for the forced arm's two forces).
 
 Acceptance fold-in (2026-11-19),
 after the gate review and its fix round:
