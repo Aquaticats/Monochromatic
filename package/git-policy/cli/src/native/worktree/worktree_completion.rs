@@ -14,10 +14,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await installAddedWorktreeFiles({ gitPath, cwd, repositoryRoot, records, objectDirectory });
+//! await installAddedWorktreeFiles({ repositoryRoot, records });
 //! ```
 
-use crate::blob_batch::load_blob_batch;
 /// Diagnostics.
 use crate::diagnostic_log::{
     debug,
@@ -36,11 +35,23 @@ use crate::recovery_error::{
     RecoveryError,
     io_failure,
 };
-/// Running real Git.
-use crate::transaction_git::GitContext;
-/// One added-path record.
+/// One added-path record,
+///  which carries the bytes the worktree copy receives.
 use crate::transaction_journal::AddedPath;
-/// The blob batch.
+/// What:
+///  The check before the rename,
+///  which asks only the copy's identity.
+/// Why:
+///  The install is the only caller,
+///  so the crate reaches it rather than a name outside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { identityUnchanged } from './worktree_completion_file_inspection';
+/// ```
+use crate::worktree_completion_file_inspection::identity_unchanged;
+/// The look at one copy,
+///  and the words it answers with.
 pub use crate::worktree_completion_file_inspection::{
     InstallResult,
     WorktreeFileIdentity,
@@ -48,9 +59,7 @@ pub use crate::worktree_completion_file_inspection::{
     inspect_worktree_file,
     is_conflict_error,
 };
-/// `HashMap` maps object IDs to bytes.
-use std::collections::HashMap;
-/// The trait that gives files `.read_to_end` and `.write_all`.
+/// The trait that gives files `.write_all`.
 use std::io::Write;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
@@ -91,17 +100,16 @@ fn write_prepared(
 ///       whether it was installed without an observed conflict.
 /// Why:
 ///   `replaceWorktreeFile`:
-///  the destination is checked again after the replacement is ready.
+///  the destination is checked again after the replacement is ready,
+///       by the identity its one reading took rather than by a second read of its bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function replaceWorktreeFile({ destination, bytes, mode, gitMode, original, identity }): Promise<boolean>;
+/// async function replaceWorktreeFile({ destination, bytes, identity }): Promise<boolean>;
 /// ```
 pub fn replace_worktree_file(
     destination: &Path,
     bytes: &[u8],
-    git_mode: &str,
-    original: &[u8],
     identity: &WorktreeFileIdentity,
 ) -> Result<bool, RecoveryError> {
     let unique: String = match random_uuid() {
@@ -110,14 +118,8 @@ pub fn replace_worktree_file(
     };
     let directory: &Path = destination.parent().unwrap_or(destination);
     let prepared: PathBuf = directory.join(format!(".cli-git-added-{unique}"));
-    let outcome: Result<bool, RecoveryError> = replace_through(
-        prepared.as_path(),
-        destination,
-        bytes,
-        git_mode,
-        original,
-        identity,
-    );
+    let outcome: Result<bool, RecoveryError> =
+        replace_through(prepared.as_path(), destination, bytes, identity);
     match &outcome {
         Ok(true) => {}
         Ok(false) => {
@@ -151,8 +153,6 @@ fn replace_through(
     prepared: &Path,
     destination: &Path,
     bytes: &[u8],
-    git_mode: &str,
-    original: &[u8],
     identity: &WorktreeFileIdentity,
 ) -> Result<bool, RecoveryError> {
     if let Err(error) = write_prepared(prepared, bytes, identity.mode) {
@@ -162,21 +162,26 @@ fn replace_through(
             &error,
         ));
     }
-    let current: WorktreeFileState =
-        match inspect_worktree_file(destination, git_mode, original, bytes) {
-            Ok(state) => state,
-            Err(error) => {
-                return Err(io_failure(
-                    "checking the worktree file",
-                    destination,
-                    &error,
-                ));
-            }
-        };
-    let WorktreeFileState::Original(again) = current else {
-        return Ok(false);
+    // What: whether the copy is still the one the install's inspection read.
+    // Why:  the replacement is complete beside it, and a copy whose identity moved is somebody's edit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unchanged = await identityUnchanged(destination, identity);
+    // ```
+    let unchanged: bool = match identity_unchanged(destination, identity) {
+        Ok(answer) => answer,
+        // A copy gone, unreadable or swapped for a link between the two looks is a copy this call keeps.
+        Err(error) if is_conflict_error(&error) => false,
+        Err(error) => {
+            return Err(io_failure(
+                "checking the worktree file",
+                destination,
+                &error,
+            ));
+        }
     };
-    if again != *identity {
+    if !unchanged {
         return Ok(false);
     }
     if let Err(error) = std::fs::rename(prepared, destination) {
@@ -193,53 +198,31 @@ fn replace_through(
 ///  Bring every added path's worktree copy to its landed bytes.
 /// Why:
 ///   `installAddedWorktreeFiles`:
+///  the bytes are the record's own,
+///  which the pass that corrected the file holds,
+///       so nothing is read from the object store;
 ///  a copy already holding the landed bytes is left alone,
 ///       which makes recovery idempotent;
 ///  a changed copy is kept and reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function installAddedWorktreeFiles({ gitPath, cwd, repositoryRoot, records, objectDirectory }): Promise<AddedWorktreeInstallResult>;
+/// async function installAddedWorktreeFiles({ repositoryRoot, records }): Promise<AddedWorktreeInstallResult>;
 /// ```
 pub fn install_added_worktree_files(
-    context: &GitContext,
-    cwd: &Path,
     repository_root: &Path,
     records: &[AddedPath],
-    object_directory: Option<&Path>,
 ) -> Result<InstallResult, RecoveryError> {
     // `mut` allows collecting outcomes per path.
     let mut result: InstallResult = InstallResult::default();
-    if records.is_empty() {
-        return Ok(result);
-    }
-    let mut oids: Vec<String> = Vec::with_capacity(records.len() * 2);
-    for record in records {
-        oids.push(record.original_oid.clone());
-        oids.push(record.intended_oid.clone());
-    }
-    let blobs: HashMap<String, Vec<u8>> =
-        match load_blob_batch(context, cwd, oids.as_slice(), object_directory) {
-            Ok(found) => found,
-            Err(message) => return Err(RecoveryError(message)),
-        };
     for record in records {
         let destination: PathBuf = repository_root.join(os_from_path_bytes(record.path.as_slice()));
         let shown: String = path_message_text(record.path.as_slice());
-        let (Some(intended), Some(original)) = (
-            blobs.get(&record.intended_oid),
-            blobs.get(&record.original_oid),
-        ) else {
-            return Err(RecoveryError(format!(
-                "Git blob batch omitted a worktree completion object for {}.",
-                shown
-            )));
-        };
         let state: WorktreeFileState = match inspect_worktree_file(
             destination.as_path(),
             record.git_mode.as_str(),
-            original.as_slice(),
-            intended.as_slice(),
+            record.original.as_ref(),
+            record.intended.as_ref(),
         ) {
             Ok(found) => found,
             Err(error) => {
@@ -268,13 +251,7 @@ pub fn install_added_worktree_files(
             }
             WorktreeFileState::Original(found) => found,
         };
-        if !replace_worktree_file(
-            destination.as_path(),
-            intended.as_slice(),
-            record.git_mode.as_str(),
-            original.as_slice(),
-            &identity,
-        )? {
+        if !replace_worktree_file(destination.as_path(), record.intended.as_ref(), &identity)? {
             warn(
                 "installAddedWorktreeFiles",
                 format!(
