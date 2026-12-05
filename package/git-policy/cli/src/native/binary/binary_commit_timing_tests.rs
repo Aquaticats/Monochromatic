@@ -4397,20 +4397,19 @@ fn a_commit_nothing_answers_states_the_bound_that_ran_out() {
 ///  A commit whose service manager answers nothing lands,
 ///  and that manager's silence costs the commit less than the client's own start wait.
 /// Why:
-///  The decision of 2026-11-12 makes the wrapper's own start the base every other case falls to:
+///  The decision of 2026-11-12 makes the wrapper's own start the base every other case falls to.
+///  Its own words are at lines 140 to 142 of
+///  `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`:
 ///  "the base's behaviour is what happens whenever the manager is absent,
 ///  slow,
-///  refusing or in error"
-///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
-///  lines 140 to 142).
+///  refusing or in error".
 ///  A manager that takes the bus and answers nothing is the slow one,
 ///  and the library holds that answer on its own:
 ///  a manager that has not answered the probe by the probe's bound is no manager to this command
 ///  (`service_server_start_through_the_manager_tests.rs`,
 ///  `a_probe_that_does_not_answer_in_time_is_no_manager`).
 ///  Nothing joined that to a commit:
-///  `start_seamed` (`service_server_start_by_the_wrapper.rs`) asks the manager
-///  only where the probe answered,
+///  `start_seamed` (`service_server_start_by_the_wrapper.rs`) asks the manager only where the probe answered,
 ///  so a commit whose manager says nothing is served by the base's own start.
 ///  This control states that ending,
 ///  and it is what took the subject of
