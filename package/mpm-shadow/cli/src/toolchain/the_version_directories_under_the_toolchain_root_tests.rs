@@ -27,6 +27,7 @@ use super::fakes::{
 use super::fixtures::SAMPLE_SHA256;
 use super::prune_cargo::{
     prune_toolchain,
+    the_line_about_a_version_a_lock_names_now,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
 use super::the_programs_a_finished_install_recorded::write_the_programs_the_install_placed;
@@ -1066,6 +1067,20 @@ fn a_copy_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
     assert!(
         removed.is_empty(),
         "the walk judged one copy and this run removed none: {removed:?}"
+    );
+    // What: the line the run says about the copy it kept, which names the lock that keeps it.
+    // Why: a copy kept with no word is a store that grows with nothing saying which tree still wants it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineAboutAVersionALockNamesNow(judged, join(rig.scope.root, 'toolchain.lock.json'));
+    // expect(line).toContain(lock);
+    // ```
+    let lock: PathBuf = rig.scope.root.join("toolchain.lock.json");
+    let line: String = the_line_about_a_version_a_lock_names_now(&judged, &lock);
+    assert!(
+        line.contains(&lock.display().to_string()) && line.contains(&judged.display().to_string()),
+        "the line names the lock that keeps the copy and the copy it keeps: {line}"
     );
 }
 

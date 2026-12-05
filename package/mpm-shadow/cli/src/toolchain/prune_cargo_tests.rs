@@ -30,6 +30,8 @@ use super::prune_cargo::{
     plan_prune,
     present_versions,
     prune_toolchain,
+    the_line_about_a_lock_this_run_cannot_read,
+    the_line_about_a_version_a_lock_names_now,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
 use super::worktrees::worktree_lock_files;
@@ -1123,6 +1125,109 @@ fn a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
     assert!(
         removed.is_empty(),
         "the plan held nothing else, so this run removed nothing: {removed:?}"
+    );
+    // What: the line the run says about the version it kept, which names the lock that keeps it.
+    // Why: a version kept with no word is a store that grows with nothing saying which tree still wants it, and the
+    //  line is the only place a person learns which lock asked for the version.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineAboutAVersionALockNamesNow(gained, lock);
+    // expect(line).toContain(lock);
+    // ```
+    let line: String = the_line_about_a_version_a_lock_names_now(&gained, &lock);
+    assert!(
+        line.contains(&lock.display().to_string()) && line.contains(&gained.display().to_string()),
+        "the line names the lock that keeps the version and the version it keeps: {line}"
+    );
+}
+
+/// A known lock this run cannot read when the deletion reads it again keeps the version it may name:
+/// the read the plan was made from read the file,
+/// so the plan stands,
+/// and a lock read as naming nothing would let this run delete what that lock now names.
+#[test]
+fn a_version_a_lock_cannot_be_read_for_when_the_deletion_comes_stays() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: one finished copy of a crate no lock names, beside the two names the keep rule keeps by count.
+    // Why: this older copy is the one version the plan deletes, so the state of the lock is the only thing that can
+    //  keep it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = versionDirectory(root, 'fd-find', '1.1.0');
+    // finishInstall(kept, 'fd-find', '1.1.0', ['fd']);
+    // twoNewerVersions(root, 'fd-find');
+    // ```
+    let kept: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&kept, "fd-find", "1.1.0", &["fd"]);
+    two_newer_versions(&root, "fd-find");
+    // What: the lock this scope's own install writes, naming no tool yet.
+    // Why: the plan is made from this text, so the version above is planned for deletion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = join(scope.root, 'toolchain.lock.json');
+    // writeFileSync(lock, '{"tools":{}}');
+    // ```
+    let lock: PathBuf = rig.scope.root.join("toolchain.lock.json");
+    fs::write(&lock, "{\"tools\":{}}").expect("write the lock that names nothing");
+    // What: whether the lock is broken, so a second read of a second deletion writes nothing again.
+    // Why: the hook runs once per version the pass is about to delete, and one rewrite of the file says it all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let broken = false;
+    // ```
+    let broken: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    // What: the hook that leaves the lock a text no lock of this build can be read as.
+    // Why: a lock caught between create and write, or one a merge left markers in, is a file the first read refuses
+    //  and the second read has to answer without deleting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const armed = theLockAControlRewritesWhileThePruneRuns(() => { if (broken) return; broken = true; writeFileSync(lock, '<<<<<<< HEAD\n{"tools":{}}\n=======\n>>>>>>> other\n'); });
+    // ```
+    let the_lock_the_control_rewrites: PathBuf = lock.clone();
+    let _armed = the_lock_a_control_rewrites_while_the_prune_runs(Box::new(move || {
+        if broken.replace(true) {
+            return;
+        }
+        fs::write(
+            &the_lock_the_control_rewrites,
+            "<<<<<<< HEAD\n{\"tools\":{}}\n=======\n{\"tools\":{}}\n>>>>>>> other\n",
+        )
+        .expect("the lock becomes a text no lock of this build can be read as");
+    }));
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        kept.is_dir(),
+        "the version a lock this run cannot read may name was deleted: {removed:?}"
+    );
+    assert!(
+        removed.is_empty(),
+        "the plan held nothing else, so this run removed nothing: {removed:?}"
+    );
+    // What: the line the run says about the version it kept for that lock, which names the lock and where its words
+    //  are.
+    // Why: the refusal's own words say that nothing was deleted, which is not this run's state, so this line names
+    //  the lock and points at the next run for the words about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineAboutALockThisRunCannotRead(kept, lock);
+    // expect(line).toContain(lock);
+    // ```
+    let line: String = the_line_about_a_lock_this_run_cannot_read(&kept, &lock);
+    assert!(
+        line.contains(&lock.display().to_string()) && line.contains(&kept.display().to_string()),
+        "the line names the lock this run cannot read and the version it keeps: {line}"
     );
 }
 

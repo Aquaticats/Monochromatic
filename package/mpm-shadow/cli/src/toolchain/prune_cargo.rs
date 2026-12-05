@@ -29,11 +29,15 @@
 //! what the known locks name (`what_the_known_locks_name`),
 //! the versions on disk (`the_versions_on_disk`),
 //! the version directories the other routes install into,
-//! and the copies among them kept for want of a completion marker, with the line about each
+//! and the copies among them kept for want of a completion marker,
+//! with the line about each
 //! (`the_version_directories_under_the_toolchain_root`),
 //! what a failed run says it removed (`what_a_failed_run_says_it_removed`),
 //! the one read of this account's processes that keeps a version a running process holds
 //! (`what_the_running_processes_hold`),
+//! the known locks read again immediately before each deletion,
+//! and the line about a version that read keeps
+//! (`the_known_locks_read_again`),
 //! the tool folders no known lock names and the line about each (`the_tool_folders_no_known_lock_names`),
 //! the prune itself (`the_prune_itself`),
 //! and the command a person runs (`the_prune_command`).
@@ -51,6 +55,7 @@
 //! export * from './prune_cargo/the_version_directories_under_the_toolchain_root.ts';
 //! export * from './prune_cargo/what_a_failed_run_says_it_removed.ts';
 //! export * from './prune_cargo/what_the_running_processes_hold.ts';
+//! export * from './prune_cargo/the_known_locks_read_again.ts';
 //! export * from './prune_cargo/the_tool_folders_no_known_lock_names.ts';
 //! export * from './prune_cargo/the_prune_itself.ts';
 //! export * from './prune_cargo/the_prune_command.ts';
@@ -64,6 +69,13 @@ mod a_row_of_a_lock_this_build_cannot_read;
 /// Unit tests of the line about a copy this command keeps for want of a completion marker.
 #[cfg(test)]
 mod kept_copies_no_known_lock_names_tests;
+/// The known locks read again immediately before each version directory is deleted,
+/// and the line this command says when that read keeps a version.
+mod the_known_locks_read_again;
+/// Unit tests of the two lines a version kept by that read earns,
+/// held as their exact text.
+#[cfg(test)]
+mod the_known_locks_read_again_tests;
 /// The lock a control rewrites while a prune runs,
 /// in the window between the read the plan was made from and the deletion.
 #[cfg(test)]
@@ -98,6 +110,13 @@ mod what_the_known_locks_name;
 /// and what it keeps a version for.
 mod what_the_running_processes_hold;
 
+/// Re-exports the two lines this command says when the read taken again before a deletion keeps a version,
+/// which the controls hold as their exact text.
+#[cfg(test)]
+pub(in crate::toolchain) use self::the_known_locks_read_again::{
+    the_line_about_a_lock_this_run_cannot_read,
+    the_line_about_a_version_a_lock_names_now,
+};
 /// Re-exports the hook a control poses a lock rewritten during a run with,
 /// which the read taken again before a deletion runs first.
 #[cfg(test)]
