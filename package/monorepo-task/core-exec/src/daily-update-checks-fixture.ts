@@ -389,6 +389,7 @@ export function updateEffects({
         timedOut: false,
         outputTail: '',
         outputScan: '',
+        outputScanStandardOutput: '',
       },);
     },
     dirtyPaths: function dirtyPaths() {

@@ -124,17 +124,17 @@ RUN printf '%s\n' \
       '  echo "$1" | socat - "UNIX-CONNECT:$socket"' \
       '}' \
       '' \
-      '# wait_for PATTERN FILE SECONDS: poll FILE for PATTERN once a second.' \
+      '# wait_for PATTERN FILE SECONDS: poll FILE for PATTERN (an extended regular expression) once a second.' \
       'wait_for() {' \
       '  seconds=0' \
-      '  while ! grep -q -e "$1" "$2" 2>/dev/null; do' \
+      '  while ! grep -q -E -e "$1" "$2" 2>/dev/null; do' \
       '    seconds=$((seconds + 1))' \
       '    [ "$seconds" -le "$3" ] || return 1' \
       '    sleep 1' \
       '  done' \
       '}' \
       '' \
-      '# scenario NAME EXPECTED_LOG_LINE [APP_ARG...]' \
+      '# scenario NAME EXPECTED_LOG_PATTERN [APP_ARG...]' \
       'scenario() {' \
       '  name="$1"' \
       '  expected="$2"' \
@@ -182,7 +182,11 @@ RUN printf '%s\n' \
       'sleep 3' \
       'pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=nullsink media.class=Audio/Sink object.linger=true audio.position=[FL,FR] }" > /dev/null' \
       'sleep 2' \
-      'scenario pipewire "audio output buffer sizes" --start-playing' \
+      '# The engine logs the output buffer sizes once, at its first meter report (src/audio_meter.rs, MeterReporter::record).' \
+      '# When that report holds an underrun, the sizes come in the underrun warning instead,' \
+      '# and the line "audio output buffer sizes" never follows (src/controller_audio_playback.rs, report_audio_meters).' \
+      '# One short callback at the start of playback did that in release run 47446746918, so either line passes.' \
+      'scenario pipewire "audio output (buffer sizes|underran in the last second)" --start-playing' \
       'sleep 2' \
       'pw-link --links > "$out/pw-links.txt"' \
       'grep -q "music-player" "$out/pw-links.txt" || { cat "$out/pw-links.txt"; fail "pipewire: the app has no PipeWire stream"; }' \

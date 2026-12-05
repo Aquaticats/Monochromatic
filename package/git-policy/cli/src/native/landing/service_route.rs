@@ -353,28 +353,8 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
                     host: None,
                 });
             }
-            let Some(program) = namable else {
-                return Err(NoRoute::ProgramIsNoFile);
-            };
-            let host: ServiceHost = ServiceHost {
-                runtime_dir: runtime_dir.to_path_buf(),
-                state_dir: state_dir_of(inputs.state_home, inputs.home).unwrap_or_else(|| {
-                    return runtime_dir.to_path_buf();
-                }),
-                service_binary: program,
-                git: inputs.real_git.to_path_buf(),
-                instance,
-                git_dir: inputs.git_dir.to_path_buf(),
-                // What: the runtime directory the environment named, and only while it is the one the route uses.
-                // Why:  a folder this program fell back to is no session, so no manager is asked for it (issue 6293).
-                named_runtime_dir: inputs
-                    .named_runtime_dir
-                    .filter(|named| {
-                        return *named == runtime_dir;
-                    })
-                    .map(Path::to_path_buf),
-                bus_address: inputs.bus_address.map(str::to_string),
-            };
+            let host: ServiceHost =
+                starting_the_server_of(inputs).ok_or(NoRoute::ProgramIsNoFile)?;
             return Ok(Route {
                 address: socket,
                 provision: None,
@@ -407,6 +387,65 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
         address: socket,
         provision: Some(host),
         host: None,
+    });
+}
+
+/// What:
+///  The host that starts this worktree's own server,
+///  whenever the worktree's program and its place are namable,
+///  whatever the route decided about an address that already exists.
+/// Why:
+///  A command whose address exists may still meet a service that has stopped inside itself,
+///  and the wrapper's own start is what replaces it.
+///  The route hands no start to a command that only uses another program's socket,
+///  so this fact is what a commit carries beside that route (`service_commit_starts_the_server.rs`).
+///  A socket the note names no process beside is left alone by the ending and never bound over by the start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const host = startingTheServerOf(inputs); // ServiceHost | undefined
+/// ```
+pub(crate) fn starting_the_server_of(inputs: &RouteInputs<'_>) -> Option<ServiceHost> {
+    // What: `?` gives up on a session with no runtime directory, and names the folder otherwise.
+    // Why: a service has no place to listen in without one, and the route above refuses that state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runtimeDir = inputs.runtimeDir; if (runtimeDir === undefined) return undefined;
+    // ```
+    // What: `ok()?` reads the instance an unresolvable Git directory cannot name.
+    // Why: a start writes the note of one instance, so a directory that names none has no start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const instance = tryInstanceOf(inputs.gitDir); if (instance === undefined) return undefined;
+    // ```
+    // What: `Some(ServiceHost { ... })` builds the start's own facts, with the state folder the journal needs.
+    // Why: the journal lives where the manager's `StateDirectory=` used to put it, and the instance names every file beside
+    //      the address.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { runtimeDir, stateDir: stateDirOf(inputs.stateHome, inputs.home) ?? runtimeDir, program, git: inputs.realGit, instance, gitDir: inputs.gitDir, namedRuntimeDir, busAddress };
+    // ```
+    let runtime_dir: &Path = inputs.runtime_dir?;
+    return Some(ServiceHost {
+        runtime_dir: runtime_dir.to_path_buf(),
+        state_dir: state_dir_of(inputs.state_home, inputs.home)
+            .unwrap_or_else(|| return runtime_dir.to_path_buf()),
+        // What: `filter` keeps only a program that is a file, and `?` gives up where there is none.
+        // Why: the server is a mode of this program, and a path that is not a file starts nothing.
+        service_binary: PathBuf::from(inputs.own_executable.filter(|path| return path.is_file())?),
+        git: inputs.real_git.to_path_buf(),
+        instance: try_instance_of(inputs.git_dir).ok()?,
+        git_dir: inputs.git_dir.to_path_buf(),
+        // What: the runtime directory the environment named, and only while it is the one the route uses.
+        // Why:  a folder this program fell back to is no session, so no manager is asked for it (issue 6293).
+        named_runtime_dir: inputs
+            .named_runtime_dir
+            .filter(|named| return *named == runtime_dir)
+            .map(Path::to_path_buf),
+        bus_address: inputs.bus_address.map(str::to_string),
     });
 }
 

@@ -543,6 +543,16 @@ pub(super) const ALLOWED: &[Allowed] = &[
               that awaits the greeting",
     },
     Allowed {
+        file: "service/service_commit_starts_the_server.rs",
+        rule: "blocking-sleep",
+        why: "the pause between looks at whether a service this command ended has stopped taking connections, on the \
+              synchronous commit command's own thread beside the client's own pause: the replacement runs where `provision` \
+              ran, before the submit, and no task awaits it, so a `tokio::time::sleep` here would pause a worker of a runtime \
+              this call never builds. The wait ends at the caller's bound (`START_WAIT`, 10 s) and at nothing later, and the \
+              control `a_commit_whose_service_stopped_is_served_by_a_fresh_one` shows the whole replacement ends inside it. \
+              The entry goes when the commit's start is a task that awaits the address's freedom",
+    },
+    Allowed {
         file: "service/service_server_start_through_the_manager.rs",
         rule: "thread-start",
         why: "the ending and reaping of a probe child the bound overtook, on a thread of its own so a child inside an \

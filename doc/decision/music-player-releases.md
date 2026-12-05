@@ -694,9 +694,14 @@ nothing was saved;
 - The repository-level secrets are visible to any workflow with write access to the repository.
   Restricting them to a protected environment limited to `main` would close that,
   and was not requested.
-- The Android APK is about 160 MB,
-  because it carries two ABIs of the native engine and the two Turso libraries.
+- Each Android APK carries one ABI of the native engine and its Turso library:
+  in 0.1.15 the arm64-v8a APK is 17,814,449 bytes and the x86_64 APK 20,257,875 bytes
+  (`gh release view music-player-v0.1.15`).
   Release assets allow far more.
+  Corrected 2026-12-04T19:00:46-05:00:
+  this bullet said the APK was about 160 MB,
+  for one APK that carried two ABIs of the engine and both Turso libraries;
+  the release gate of 0.1.15 found the figure stale.
 - The macOS arm64 job once failed with `hdiutil: create failed - Resource busy`,
   which did not recur in the six later runs that built the image;
   the job now retries `hdiutil create` and `detach` up to five times

@@ -30,10 +30,13 @@ pub const LOG_COMMAND: &str = "journalctl --user --unit 'monochromatic-git-polic
 /// The command that turns on user services for an account that is not logged in (Linux with systemd).
 pub const LINGER_COMMAND: &str = "loginctl enable-linger";
 
-/// The command that restarts the commit service,
-/// so the manager starts the one the installed units name (Linux with systemd).
-pub const RESTART_COMMAND: &str =
-    "systemctl --user restart 'monochromatic-git-policy-cli@*.service'";
+/// The command that stops this worktree's commit service (round A4's own word),
+/// so the next command starts a fresh one of the release that runs it.
+/// Why:
+///  A service that is running and answers nothing has stopped inside itself,
+///  and a machine with no service manager has no `systemctl` to restart it with;
+///  this wrapper stops and starts its own service.
+pub const STOP_THE_SERVICE_COMMAND: &str = "git monochromatic-git-policy-cli service stop";
 
 /// The command that reads the number of open files the user's service manager gives a program it starts
 /// (Linux with systemd).
@@ -67,10 +70,6 @@ pub const CHECK_COMMANDS: &[&str] = &["git log -1", "git status"];
 /// because it stops the
 ///  commits of every other worktree.
 pub const STATUS_COMMAND: &str = "git monochromatic-git-policy-cli service status";
-
-/// The command that restarts one unit of the service manager,
-/// followed by the unit the status named.
-pub const RESTART_ONE_UNIT_COMMAND: &str = "systemctl --user restart";
 
 /// What a failure says about the staged work when nothing in the repository changed,
 /// in the words these failures use.
