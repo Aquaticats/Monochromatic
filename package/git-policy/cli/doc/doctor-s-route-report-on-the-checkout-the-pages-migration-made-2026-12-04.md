@@ -198,45 +198,20 @@ git monochromatic-git-policy-cli doctor: zfs route: this build gathers no manage
 git monochromatic-git-policy-cli doctor: zfs route: the two known staging forms were not removed: the recorded worktree clone slot identities are missing: the store folder /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities is not there. Nothing is mounted onto a clone slot until the setup run has made that folder and recorded the `.claude/worktrees` parent identity in it. Ways forward: run the repository's setup as root, which makes the folder mode 0755 and publishes `.parent`, and run the command again; or, when the folder was moved, restore the administrator's copy of it.
 ```
 
-The driver printed every claim's line,
-which is what its marker list requires:
+The five lines the driver's marker list requires,
+whole:
 
 ```text
 STEP19-MIGRATION-DOCTOR section=stands-under-the-marker
 STEP19-MIGRATION-DOCTOR one-line-per-check=31
-STEP19-MIGRATION-DOCTOR not-a-pass check=parent-identity state=unknown words=`.parent` could not be read (the recorded
-  worktree clone slot identities are missing: the store folder
-  /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities is not there. ...), so the parent's identity
-  is unproved
-STEP19-MIGRATION-DOCTOR not-a-pass check=delegation state=finding words=grant: 9 decided permission(s) are not granted
-  to the account: `snapshot` on `zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout` (zfs allow -l -u 0 snapshot
-  ...); ...
-STEP19-MIGRATION-DOCTOR not-a-pass check=handler-installation state=finding words=installation:
-  /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets is not a regular file (a symbolic link)
-STEP19-MIGRATION-DOCTOR not-a-pass check=handler-folders state=finding words=folder:
-  /run/git-worktree-clone-mount-results is not there, so no record or receipt can be read through it
-STEP19-MIGRATION-DOCTOR not-a-pass check=zed-wiring state=finding words=enablement:
-  /lib/systemd/system/zfs-zed.service is installed and no wants link enables it, so the route's zedlet never runs;
-  enabling it would also run the other zedlets this report lists: none besides the route's own
-STEP19-MIGRATION-DOCTOR not-a-pass check=boot-protection state=unknown words=the checkout's covered entry was not read,
-  so whether its underlay is protected is unproved: ... (this gather reads the machine's own route facts, and the
-  checkout's covered entry is plan step 19's to read), so whether the checkout's underlay is protected is unknown. ...
-STEP19-MIGRATION-DOCTOR not-a-pass check=service-unit state=unknown words=the boot setup's answer is unproved because
-  /etc/systemd/system/reconcile-git-worktree-clone-mounts.service (this gather reads the machine's own route facts,
-  and the boot setup's files are plan step 19's to install and read) could not be read
-STEP19-MIGRATION-DOCTOR not-a-pass check=backup-coverage state=unknown words=step 19's backup coverage arm is not built,
-  so which paths the configured backup job can see, whether it crosses the ZFS boundary at the checkout, and whether
-  the checkout and its configuration restore with origins still pinned are all unread, and no value this build holds
-  answers them
-STEP19-MIGRATION-DOCTOR not-a-pass check=sanoid state=unknown words=this gather reads the machine's own route facts,
-  and Sanoid's coverage is plan step 20's to compare
 STEP19-MIGRATION-DOCTOR boot-setup-line=unknown-with-its-own-words
 STEP19-MIGRATION-DOCTOR checkout-dataset=zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout
 STEP19-MIGRATION-DOCTOR exit-status=0
 ```
 
-The `not-a-pass` lines above are quoted short in this block;
-the whole of each is in the log and in the section above it.
+The four `finding` lines and the five `unknown` lines are the ones in the section above,
+each with its check's name and its own words,
+and the run prints one `not-a-pass` line for each of them beside these five.
 
 ## What the section answers, and what it does not
 
