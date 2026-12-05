@@ -1083,10 +1083,11 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
         "a copy of another archive tool whose install did not finish is left alone"
     );
 
-    // The other half of the same rule: a finished copy of a tool no lock names as a release archive is removed,
-    // by the rule over the version directories at the toolchain root, so emptying it takes what a lock still
-    // naming it would run.
+    // The other half of the same rule: a finished copy of a tool no lock names as a release archive is judged by
+    // the rule over the version directories at the toolchain root, which keeps the tool's two newest finished
+    // versions and removes the one below them.
     let unnamed = Rig::new();
+    finish_archive(&unnamed.scope.toolchain_root, "0.1.9");
     finish_archive(&unnamed.scope.toolchain_root, "0.2.0");
     finish_archive(&unnamed.scope.toolchain_root, "0.2.1");
     fs::write(
@@ -1105,19 +1106,25 @@ fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_othe
         vec![
             tool_directory(&unnamed_root, ID)
                 .expect("a plain name")
-                .join("0.2.1"),
-            tool_directory(&unnamed_root, ID)
-                .expect("a plain name")
-                .join("0.2.0")
+                .join("0.1.9")
         ],
-        "no lock names either copy, so both go"
+        "no lock names any copy, so the one the count leaves out goes"
     );
     assert!(
         !tool_directory(&unnamed_root, ID)
             .expect("a plain name")
-            .join("0.2.0")
+            .join("0.1.9")
             .is_dir()
     );
+    for kept in ["0.2.0", "0.2.1"] {
+        assert!(
+            tool_directory(&unnamed_root, ID)
+                .expect("a plain name")
+                .join(kept)
+                .is_dir(),
+            "the tool's two newest finished copies stay: {kept}"
+        );
+    }
 }
 
 /// The release-archive tool at `version`,
@@ -1178,8 +1185,10 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
     let warnings = older_lock_warnings(&rig.scope, &old_lock.tools, Some(OsFamily::Linux));
     assert!(warnings.is_empty(), "{warnings:?}");
 
-    // The cleanup reads it as a third-party archive: the version a known lock names stays, and the one it does not
-    // is removed, while the newest-only rule of this repository's own releases is not inherited.
+    // A third, older version, which is the one copy the count leaves out of a tool that is not this repository's.
+    finish_archive(&root, "0.1.9");
+    // The cleanup reads it as a third-party archive: the copy the count leaves out goes, while the newest-only rule
+    // of this repository's own releases is not inherited.
     let named = named_lock("0.2.1").replace("Aquaticats/Monochromatic", "other-owner/other-repo");
     fs::write(rig.scope.root.join("toolchain.lock.json"), named).expect("write");
     rig.runner.answer(
@@ -1192,23 +1201,25 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
         vec![
             tool_directory(&root, ID)
                 .expect("a plain name")
-                .join("0.2.0")
+                .join("0.1.9")
         ],
-        "the version the lock does not name goes, and the one it names stays"
+        "the copy the count leaves out goes, and the tool's two newest finished copies stay"
     );
     assert!(
         !tool_directory(&root, ID)
             .expect("a plain name")
-            .join("0.2.0")
+            .join("0.1.9")
             .is_dir()
     );
-    assert!(
-        tool_directory(&root, ID)
-            .expect("a plain name")
-            .join("0.2.1")
-            .is_dir(),
-        "the version the known lock names stays"
-    );
+    for kept in ["0.2.0", "0.2.1"] {
+        assert!(
+            tool_directory(&root, ID)
+                .expect("a plain name")
+                .join(kept)
+                .is_dir(),
+            "a tool of another repository keeps its two newest finished versions: {kept}"
+        );
+    }
 }
 
 #[test]
