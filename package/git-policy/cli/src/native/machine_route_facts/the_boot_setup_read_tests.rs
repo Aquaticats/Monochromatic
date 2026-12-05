@@ -80,6 +80,12 @@ use crate::worktree_clone_mount::{
     SlotIdentityStore,
     StoreRefusal,
 };
+/// One dataset's facts,
+/// which two controls state as the kernel really answers them.
+use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
+    CloneObjectFacts,
+    PropertyValue,
+};
 /// One borrowed path,
 /// which a planned file's own name is compared through.
 use std::path::Path;
@@ -92,6 +98,56 @@ const THE_CHECK_LINE: &str = "zfs: service-unit: ";
 /// which is the shape this machine's own route had.
 const A_DATASET_UNDER_THE_CHECKOUT: &str = "zpcachyos/nosnap/vm-builder-output";
 
+/// What the `keystatus` value means for a key that is loaded.
+/// Why:
+///  a dataset whose key was unavailable would be a different finding,
+///  and this file judges the boot setup's line alone.
+const KEY_LOADED: u64 = 0;
+
+/// What:
+///  The pool of a machine whose checkout dataset is not encrypted,
+///  as OpenZFS answers it:
+///  neither `encryption` nor `encryptionroot` stands in the reply.
+/// Why:
+///  the read names a key-loading unit from an encryption root the reply gives,
+///  and the fixture's own builder writes a root beside `encryption=off`,
+///  which the kernel does not.
+///  A control that took that shape for an encrypted dataset would install a
+///  gate the read plans with key lines and then compare a gate without them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pool = aPoolWhoseCheckoutIsNotEncrypted(); // encryption and encryptionRoot both absent
+/// ```
+fn a_pool_whose_checkout_is_not_encrypted() -> AScriptedPool {
+    // What:     the checkout dataset's facts, with both encryption properties taken away.
+    // Why:      That is the reply this crate's guest got for an unencrypted dataset.
+    let mut facts: CloneObjectFacts = DatasetBuilder::checkout().build();
+    facts.encryption = PropertyValue::Absent;
+    facts.encryption_root = PropertyValue::Absent;
+    return AScriptedPool::a_healthy_machine().answering(CHECKOUT_DATASET, Reading::Read(facts));
+}
+
+/// What:
+///  The pool of a machine whose checkout dataset answers `encryption=off`
+///  and names no encryption root.
+/// Why:
+///  the fixture's own builder states the cipher as text,
+///  and this control states the root's absence beside it,
+///  which is the second shape an unencrypted dataset may answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pool = aPoolWhoseCheckoutSaysEncryptionIsOff(); // encryption 'off', encryptionRoot absent
+/// ```
+fn a_pool_whose_checkout_says_encryption_is_off() -> AScriptedPool {
+    // What:     the checkout dataset's facts with the cipher stated and no root.
+    // Why:      A root that stands beside it would make the read name a unit this control requires it not to name.
+    let mut facts: CloneObjectFacts = DatasetBuilder::checkout().build();
+    facts.encryption_root = PropertyValue::Absent;
+    return AScriptedPool::a_healthy_machine().answering(CHECKOUT_DATASET, Reading::Read(facts));
+}
+
 /// What:
 ///  One fixture with the plan written under its own unit folder,
 ///  the scripted pool the gather reads the kernel through,
@@ -100,15 +156,17 @@ const A_DATASET_UNDER_THE_CHECKOUT: &str = "zpcachyos/nosnap/vm-builder-output";
 ///  Every control but the one about absent files needs the plan installed,
 ///  and the fixture writes the plan's own text.
 ///  A control that wrote a text of its own would prove nothing.
+///  The key unit is the caller's,
+///  so a control states the unit its pool's checkout dataset names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const machine = aMachineWithThePlan('the-boot-setup', null, AScriptedPool.aHealthyMachine());
+/// const machine = aMachineWithThePlan('the-boot-setup', aPoolWhoseCheckoutIsNotEncrypted(), null);
 /// ```
 fn a_machine_with_the_plan(
     name: &str,
-    key_unit: Option<&str>,
     pool: AScriptedPool,
+    key_unit: Option<&str>,
 ) -> (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) {
     // What:     the fixture's places, readers and checkout, at the design's own state.
     // Why:      Every place the gather reads comes from this value, so no read lands on this machine.
@@ -205,8 +263,8 @@ fn a_gate_standing_as_the_plan_writes_it_passes() {
     let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
         a_machine_with_the_plan(
             "boot-setup-gate-stands",
+            a_pool_whose_checkout_is_not_encrypted(),
             None,
-            AScriptedPool::a_healthy_machine(),
         );
     let line: String = the_service_unit_line(&fixture, &pool);
     assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
@@ -237,8 +295,8 @@ fn the_pass_names_every_file_the_plan_writes() {
     let (fixture, pool, installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
         a_machine_with_the_plan(
             "boot-setup-every-file-named",
+            a_pool_whose_checkout_is_not_encrypted(),
             None,
-            AScriptedPool::a_healthy_machine(),
         );
     let line: String = the_service_unit_line(&fixture, &pool);
     assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
@@ -266,8 +324,8 @@ fn a_file_beside_the_gate_that_differs_is_a_finding() {
     let (fixture, pool, installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
         a_machine_with_the_plan(
             "boot-setup-file-differs",
+            a_pool_whose_checkout_is_not_encrypted(),
             None,
-            AScriptedPool::a_healthy_machine(),
         );
     // What:     the one file beside the gate this control rewrites.
     // Why:      The gate's own text is judged by the provider and bound checks, so a drop-in proves the file comparison.
@@ -304,8 +362,8 @@ fn a_file_beside_the_gate_that_is_absent_is_a_finding() {
     let (fixture, pool, installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
         a_machine_with_the_plan(
             "boot-setup-file-absent",
+            a_pool_whose_checkout_is_not_encrypted(),
             None,
-            AScriptedPool::a_healthy_machine(),
         );
     // What:     the one file beside the gate this control removes.
     // Why:      A planned file standing absent is the state a setup run that never ran leaves.
@@ -341,10 +399,10 @@ fn a_machine_with_a_key_loading_unit_names_it() {
     // Why:      The reply this builder makes names the checkout dataset as its own encryption root, so that dataset names the unit.
     let pool: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
         CHECKOUT_DATASET,
-        Reading::Read(DatasetBuilder::checkout().encrypted(0).build()),
+        Reading::Read(DatasetBuilder::checkout().encrypted(KEY_LOADED).build()),
     );
     let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
-        a_machine_with_the_plan("boot-setup-key-unit", Some(key.as_str()), pool);
+        a_machine_with_the_plan("boot-setup-key-unit", pool, Some(key.as_str()));
     let line: String = the_service_unit_line(&fixture, &pool);
     assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
     assert!(line.contains(key.as_str()), "{key} is in {line}");
@@ -369,12 +427,74 @@ fn a_machine_with_no_key_loading_unit_says_so() {
     let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
         a_machine_with_the_plan(
             "boot-setup-no-key-unit",
+            a_pool_whose_checkout_says_encryption_is_off(),
             None,
-            AScriptedPool::a_healthy_machine(),
         );
     let line: String = the_service_unit_line(&fixture, &pool);
     assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
     assert!(line.contains("has no key-loading unit"), "{line}");
+}
+
+/// What:
+///  A reply that names neither `encryption` nor `encryptionroot` reads as a
+///  machine with no key-loading unit.
+/// Why:
+///  that is the reply OpenZFS gives an unencrypted dataset,
+///  which the guest of this round showed:
+///  its `key` line counted the two datasets as encrypted because neither
+///  property was there at all.
+///  A read that treated that shape as unproved would answer unknown on every
+///  machine that encrypts nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = DatasetBuilder.checkout().build();
+/// facts.encryption = { kind: 'absent' }; facts.encryptionRoot = { kind: 'absent' };
+/// expect(line).toContain('has no key-loading unit');
+/// ```
+#[test]
+fn a_reply_that_names_no_encryption_root_reads_as_no_key_unit() {
+    // What:     the checkout dataset's facts as an unencrypted pool answers them, with both properties absent.
+    // Why:      The fixture's own builder states `off` as text, and this control states the reply the kernel really gives.
+    let mut facts: CloneObjectFacts = DatasetBuilder::checkout().build();
+    facts.encryption = PropertyValue::Absent;
+    facts.encryption_root = PropertyValue::Absent;
+    let pool: AScriptedPool =
+        AScriptedPool::a_healthy_machine().answering(CHECKOUT_DATASET, Reading::Read(facts));
+    let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
+        a_machine_with_the_plan("boot-setup-no-encryption-props", pool, None);
+    let line: String = the_service_unit_line(&fixture, &pool);
+    assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
+    assert!(line.contains("has no key-loading unit"), "{line}");
+}
+
+/// What:
+///  A reply that names a cipher and no encryption root leaves the line
+///  unknown rather than a pass.
+/// Why:
+///  a dataset the kernel says is encrypted whose root cannot be named is a
+///  gate nobody can check,
+///  and a pass there would report a boot the machine might not reach.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = DatasetBuilder.checkout().encrypted(0).build();
+/// facts.encryptionRoot = { kind: 'absent' };
+/// expect(line).toContain('zfs: service-unit: unknown: ');
+/// ```
+#[test]
+fn an_encrypted_reply_without_a_root_stays_unknown() {
+    // What:     the checkout dataset's facts with a cipher and no encryption root.
+    // Why:      The builder's `encrypted` writes both the cipher and the root, so the root is taken away here.
+    let mut facts: CloneObjectFacts = DatasetBuilder::checkout().encrypted(0).build();
+    facts.encryption_root = PropertyValue::Absent;
+    let pool: AScriptedPool =
+        AScriptedPool::a_healthy_machine().answering(CHECKOUT_DATASET, Reading::Read(facts));
+    let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
+        a_machine_with_the_plan("boot-setup-cipher-without-root", pool, None);
+    let line: String = the_service_unit_line(&fixture, &pool);
+    assert!(line.starts_with("zfs: service-unit: unknown: "), "{line}");
+    assert!(line.contains("is encrypted with"), "{line}");
 }
 
 /// What:
@@ -398,8 +518,8 @@ fn a_dataset_under_the_checkout_set_noauto_passes() {
         Vec<TheInstalledFile>,
     ) = a_machine_with_the_plan(
         "boot-setup-nested-noauto",
+        a_pool_whose_checkout_is_not_encrypted(),
         None,
-        AScriptedPool::a_healthy_machine(),
     );
     // What:     the mountpoint of the dataset this control hangs directly under the fixture's checkout.
     // Why:      The mountpoint is what the inventory judges, so it must name a path inside the checkout this gather's layout names.
@@ -438,8 +558,8 @@ fn a_dataset_under_the_checkout_left_canmount_on_is_a_finding() {
         Vec<TheInstalledFile>,
     ) = a_machine_with_the_plan(
         "boot-setup-nested-on",
+        a_pool_whose_checkout_is_not_encrypted(),
         None,
-        AScriptedPool::a_healthy_machine(),
     );
     // What:     the mountpoint of the dataset, four components under the checkout, which is the shape the design names.
     // Why:      The inventory must find a dataset at any depth, and this is the depth this machine's own route had.

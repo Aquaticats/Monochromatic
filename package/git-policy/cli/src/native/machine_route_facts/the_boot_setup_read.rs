@@ -245,8 +245,17 @@ fn the_key_loading_unit(
 ///  The key-loading unit one dataset's reply names,
 ///  or the reason its answer is unproved.
 /// Why:
-///  A dataset that is not encrypted needs no unit,
+///  a dataset nothing encrypts needs no unit,
 ///  and an encrypted one names the root whose key a boot must load.
+///  OpenZFS omits both `encryption` and `encryptionroot` from an unencrypted
+///  dataset's reply,
+///  which this crate's guest showed when its `key` line counted two datasets
+///  as encrypted,
+///  so a reply that names neither is the unencrypted shape and no unit is
+///  named.
+///  A reply that names a cipher and no root proves the dataset is encrypted
+///  and leaves the unit unnameable,
+///  which stays unknown rather than passing a gate that might never run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,22 +281,27 @@ fn the_unit_named_by(reading: &Reading<CloneObjectFacts>) -> Result<Option<Strin
             ));
         }
     };
-    if facts.encryption.text() == Some(ENCRYPTION_OFF) {
-        return Ok(None);
-    }
     // What:     the dataset whose key this one's data is encrypted under, which is the one the unit loads.
     // Why:      A dataset below an encrypted root does not load its own key, and the generator names the root.
-    let root: &str = match facts.encryption_root.text() {
-        Some(text) if text != NO_ENCRYPTION_ROOT => text,
-        _ => {
-            return Err(format!(
-                "the checkout dataset at {} answered no encryption root ({}), so the key-loading unit a boot would start is unproved",
-                facts.name,
-                facts.encryption_root.describe(ENCRYPTION_ROOT_PROPERTY)
-            ));
-        }
+    let root: Option<&str> = match facts.encryption_root.text() {
+        Some(text) if text != NO_ENCRYPTION_ROOT => Some(text),
+        _ => None,
     };
-    return Ok(Some(key_load_unit_name(root)));
+    if let Some(named) = root {
+        return Ok(Some(key_load_unit_name(named)));
+    }
+    // What:     the cipher the reply names, where it names one at all.
+    // Why:      A cipher that is not `off` with no root beside it is a dataset this read cannot answer for.
+    if let Some(cipher) = facts.encryption.text()
+        && cipher != ENCRYPTION_OFF
+    {
+        return Err(format!(
+            "the checkout dataset at {} is encrypted with {cipher} and answered no encryption root ({}), so the key-loading unit a boot would start is unproved",
+            facts.name,
+            facts.encryption_root.describe(ENCRYPTION_ROOT_PROPERTY)
+        ));
+    }
+    return Ok(None);
 }
 
 /// What:
