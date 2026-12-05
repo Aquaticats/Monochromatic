@@ -36,6 +36,8 @@
 //! installLayout(); expect(routeChecks(gather()).every(pass)).toBe(true);
 //! ```
 
+// The gate's install path, which the boot setup's finding names on a guest whose setup run never ran.
+use git_policy_cli::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
 use git_policy_cli::doctor_zfs_route::{
     AbiFacts,
     CheckOutcome,
@@ -1140,8 +1142,10 @@ fn staging_facts() -> StagingFolderFacts {
 
 /// The three groups pass on the design's layout,
 /// the removal-side lines pass on a clone no record names,
-/// the cancel command passes and every check whose fact this arm does not
-/// read is unknown,
+/// the cancel command passes,
+/// the boot setup's line is the finding that names the install paths this arm
+/// writes none of,
+/// and every check whose fact this arm does not read is unknown,
 /// and each broken fact answers the finding that names it.
 #[test]
 fn zfs_doctor_route_guest_three_groups_and_each_finding() {
@@ -1187,15 +1191,24 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
     println!("DOCTOR-GUEST group-three-passes");
     // The cancel command's line is not in this list: its only facts are the build's own word and usage, which this arm
     // reads, so the line answers a pass (`cancel_command_checks`, and `SPEC.md`'s "the cancel command's line answers
-    // from the command's own usage"). Only the facts a later step owns, and the backup coverage's own line, are unread.
-    for name in [
-        "boot-protection",
-        "service-unit",
-        "backup-coverage",
-        "sanoid",
-    ] {
+    // from the command's own usage"). Only the covered entry's fact, and the backup coverage's own line, are unread.
+    for name in ["boot-protection", "backup-coverage", "sanoid"] {
         assert_unknown(&reports, name);
     }
+    // The boot setup's line reads this machine now, and this arm installs none of the plan's files: the line is a finding
+    // that names each absent install path, which is what a guest whose setup run never ran meets.
+    let setup: &CheckReport = report_of(&reports, "service-unit");
+    println!("DOCTOR-GUEST service-unit-line={}", setup.line());
+    assert!(
+        matches!(&setup.outcome, CheckOutcome::Finding { field, .. } if field == "installed-file"),
+        "{}",
+        setup.line()
+    );
+    assert!(
+        setup.line().contains(BOOT_GATE_UNIT_PATH),
+        "{}",
+        setup.line()
+    );
     for name in [
         "clone-state",
         "registration",
@@ -1212,12 +1225,7 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
     println!("DOCTOR-GUEST unread-step-facts-are-unknown");
     let cancel: &CheckReport = report_of(&reports, "cancel-command");
     assert!(cancel.passed(), "{}", cancel.line());
-    for name in [
-        "boot-protection",
-        "service-unit",
-        "backup-coverage",
-        "sanoid",
-    ] {
+    for name in ["boot-protection", "backup-coverage", "sanoid"] {
         assert_unknown(&reports, name);
     }
     the_releases_gatherer_answers_the_same_report();
