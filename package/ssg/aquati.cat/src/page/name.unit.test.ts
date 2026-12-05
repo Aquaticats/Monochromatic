@@ -5,8 +5,9 @@
  declared the document Catalan whatever the titles it listed were
  (`SURVEY.visible-defects-of-a-build-of-main-2026-12-02.md`, finding D2; the
  consolidated design's step 7). Its heading and its document language now follow
- the first translation it offers, and each listed title carries its own language,
- because the list mixes languages.
+ the English translation when one exists and otherwise the first translation it
+ offers (the owner's answer of 2026-12-05, "English when there is one"), and each
+ listed title carries its own language, because the list mixes languages.
  
  @module
  */
@@ -20,6 +21,7 @@ import {
 import {
   namePage,
   type Post,
+  ROOT_LANGUAGE_PAGE_ATTRIBUTE,
 } from '../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -63,6 +65,19 @@ const CATALAN_POST: Post = {
     title: 'Sobre Aquaticat',
   },
   filePath: 'src/content/ca/about.mdx',
+};
+
+/**
+ A Chinese translation of the same slug, for a chooser page with no English copy.
+ */
+const CHINESE_POST: Post = {
+  ...ENGLISH_POST,
+  lang: 'zh',
+  data: {
+    ...ENGLISH_POST.data,
+    title: '关于 Aquaticat',
+  },
+  filePath: 'src/content/zh/about.mdx',
 };
 
 //endregion Fixtures
@@ -124,6 +139,50 @@ await describe({
 
         expect(html,).toContain('<a href="/en/about" lang="en">About Aquaticat</a>',);
         expect(html,).toContain('<a href="/ca/about" lang="ca">Sobre Aquaticat</a>',);
+      },
+    },),
+    it({
+      name: 'heads the page with the English copy when the site lists another language first',
+      fn: async function headsWithTheEnglishCopy(): Promise<void> {
+        /**
+         Chooser page in the site's language order, which puts Catalan before English.
+         */
+        const html = namePage({
+          name: 'about',
+          posts: [CATALAN_POST, ENGLISH_POST,],
+          canonicalUrl: 'https://aquati.cat/about',
+        },);
+
+        expect(html,).toContain(`<h1>${ENGLISH_POST.data.title}</h1>`,);
+        expect(html,).toContain(`<html lang="${ENGLISH_POST.lang}">`,);
+      },
+    },),
+    it({
+      name: 'heads the page with the first translation when no English copy exists',
+      fn: async function headsWithTheFirstWithoutEnglish(): Promise<void> {
+        /**
+         Chooser page whose translations are Catalan and Chinese only.
+         */
+        const html = namePage({
+          name: 'about',
+          posts: [CATALAN_POST, CHINESE_POST,],
+          canonicalUrl: 'https://aquati.cat/about',
+        },);
+
+        expect(html,).toContain(`<h1>${CATALAN_POST.data.title}</h1>`,);
+        expect(html,).toContain(`<html lang="${CATALAN_POST.lang}">`,);
+      },
+    },),
+    it({
+      name: 'marks its main element so the browser script can head it by the browser language list',
+      fn: async function marksTheMainElement(): Promise<void> {
+        expect(
+          namePage({
+            name: 'about',
+            posts: [CATALAN_POST, ENGLISH_POST,],
+            canonicalUrl: 'https://aquati.cat/about',
+          },),
+        ).toContain(`<main ${ROOT_LANGUAGE_PAGE_ATTRIBUTE}`,);
       },
     },),
     it({

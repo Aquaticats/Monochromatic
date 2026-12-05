@@ -12,6 +12,7 @@ import {
 } from '../i18n/index.ts';
 
 import type { Post, } from '../lib/content.ts';
+import { ROOT_LANGUAGE_PAGE_ATTRIBUTE, } from '../lib/root-language-page.ts';
 import { pageLayout, } from '../template/layout.ts';
 
 /**
@@ -46,22 +47,27 @@ export function namePage(
   },
 ): string {
   /**
-   Default to the first available translation's language, falling back to 'en'.
+   Translation that heads the page: the English one when it exists, as the owner
+   answered on 2026-12-05 ("English when there is one"), because the site's
+   language order is alphabetical by code and would put Catalan first; otherwise
+   the first translation in that order.
    */
-  const [firstPost,] = posts;
+  const headPost = posts.find(function isEnglish(post,) {
+    return post.lang === 'en';
+  },) ?? posts[0];
   /**
    Resolved page locale used for head meta plus the lang switcher.
    */
-  const lang: Locale = (firstPost !== undefined) && isLocale(firstPost.lang,)
-    ? firstPost.lang
+  const lang: Locale = (headPost !== undefined) && isLocale(headPost.lang,)
+    ? headPost.lang
     : 'en';
 
   /**
-   Heading and tab title: the post's title in that first language, never the raw
-   slug, which a visitor read as a heading with no meaning.
+   Heading and tab title: the post's title in the heading translation, never the
+   raw slug, which a visitor read as a heading with no meaning.
    */
-  const title = firstPost !== undefined
-    ? firstPost.data
+  const title = headPost !== undefined
+    ? headPost.data
       .title
     : name;
 
@@ -70,6 +76,7 @@ export function namePage(
    */
   const content = h({
     tag: 'main',
+    attrs: { [ROOT_LANGUAGE_PAGE_ATTRIBUTE]: '', },
     children: [
       h({
         tag: 'h1',
@@ -98,10 +105,10 @@ export function namePage(
   },);
 
   /**
-   Use the first post's description when available, otherwise the slug name.
+   Use the heading translation's description when available, otherwise the slug name.
    */
-  const description = firstPost !== undefined
-    ? firstPost.data
+  const description = headPost !== undefined
+    ? headPost.data
       .description
     : name;
 
