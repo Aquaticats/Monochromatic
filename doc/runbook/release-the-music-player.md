@@ -98,17 +98,22 @@ and fails loudly on:
     when `main` has moved a lock file or `toolchain.lock.json` since the branch's dry run
     (the daily update moves both),
     merge `main` into the branch and dispatch the dry run again.
-    For 0.1.15 the daily update of 2026-12-04 landed after dry run 47437313512
+    For 0.1.15 the daily update of 2026-12-04 landed on `main` after the commit that dry run 47437313512 built,
     and moved both lock files and the Rust nightly,
     so dry run 47441300008 built the merged tree.
     Right before the merge,
     the first command prints the tree the merge makes,
-    and the second must print nothing:
+    and the other two must print nothing:
+    the paths are the ones the workflow and its composite actions read
+    (`package/nested-wayland-session` is the compositor the Alpine smoke runs under),
+    and a new file name with a character Windows refuses breaks every Windows checkout.
 
     ```bash
     git merge-tree --write-tree origin/main <branch>
-    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github \
-      package/music-player rust-catalog.toml pnpm-workspace.yaml mise.toml
+    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github .config \
+      package/music-player package/nested-wayland-session package/monorepo-task package/container-limit \
+      mise.toml .cargo LICENSE LICENSES rust-catalog.toml pnpm-workspace.yaml
+    git diff --name-only --diff-filter=AR <dry-run commit> <tree> | rg '[<>:"|?*]'
     ```
 
     Merge only while no run of this workflow is in progress,
@@ -352,6 +357,9 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   `gh run rerun 47446746918 --failed` passed and made the release.
   The smoke has accepted either line since the merge `3b0269626d`,
   whose dry run 47451018990 passed all 18 jobs.
+  What that gives up:
+  a PipeWire output whose first report underruns now passes the scenario,
+  which still requires the stream to be linked to the null sink.
 
 ## Caches
 
