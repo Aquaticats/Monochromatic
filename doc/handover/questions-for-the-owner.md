@@ -24,6 +24,86 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: a typed removal of a worktree that holds another worktree is refused, where your answer lets the nested one's loose files go (recorded 2026-12-05T01:14:11-05:00)
+
+This comes from issue 6373 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+No round waits for it,
+and what `main` does today loses nothing.
+
+What it is about,
+in plain words.
+You type `git worktree remove <outer>` with no `--force`,
+and inside `<outer>` stands another worktree this repository registers.
+
+What your answer of 2026-11-12 says
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+lines 87 to 100),
+"for the automatic removal and for a typed unforced removal alike":
+"Git work is never destroyed by a removal",
+and "Everything else a person put into the worktree goes with it and is logged:
+ignored files and whole ignored directories,
+a nested repository even when its commits exist nowhere else,
+the untracked and ignored files of a nested worktree."
+
+What `main` did before 2026-12-05,
+by the control that pinned it
+(`btrfs_a_worktree_holding_a_nested_subvolume_is_removed_around_it`,
+on Btrfs):
+the typed removal went on around the nested worktree,
+so the outer worktree's files and registration were gone and the nested worktree stayed registered.
+What that removal did on a plain folder I have not read.
+
+What `main` does since the merge `4252f3f85d` (2026-12-05T01:07:38-05:00),
+the fourth round of issue 6373:
+the typed unforced removal is refused with status 1,
+its sentence names the worktree inside and real Git's `--force`,
+and both worktrees stay with every file in them.
+By that round's report the two automatic removals already kept the outer worktree in this state,
+and the round gave the typed route the same answer because its brief ruled out two answers for one state.
+The brief was the coordinating session's,
+written from the issue's own list of states,
+and it did not quote the last line of your answer.
+
+Why it is yours:
+under the refusal the nested worktree's untracked and ignored files do not go,
+where the last line of your answer says they go and are logged.
+
+Ranking:
+A > B,
+because A deletes nothing in a worktree the command did not name and gives all three removals one answer,
+where B deletes a person's loose files in a second worktree on the word of a command that named the first.
+
+### A: keep the refusal (what `main` does now)
+
+How it works:
+before an unforced typed removal goes on,
+the wrapper reads the repository's registrations and refuses when one of them stands inside the worktree named.
+A person removes the inner worktree first,
+or types `--force`,
+which is real Git's.
+What it stores or changes for good:
+nothing.
+What it gives up:
+one command no longer clears an outer worktree that holds another,
+and the last line of your answer would be amended to say that a registered worktree inside keeps the outer one.
+
+### B: go on as the letter of your answer says
+
+How it works:
+the removal goes on,
+the nested worktree's commits and its edits to tracked files are kept,
+and its untracked and ignored files are deleted and logged.
+What it changes for good:
+those loose files are gone,
+with a log line each.
+What it gives up:
+the typed route then answers differently from the two automatic removals for the same state,
+or those two change as well;
+and no record I have read says how the nested worktree's tracked edits are kept on a plain folder,
+so that part would be designed and put to you before anything is built.
+
+
 ## Open: which store the cleanup's unit cleans on a machine with no checkout (recorded 2026-12-04T23:16:24-05:00)
 
 This comes from issue 6381 and is not on the ZFS route's path,
