@@ -172,8 +172,8 @@ fn a_command_in_another_worktree_names_no_worktree_whose_copy_ended() {
 ///  The control above must not pass because every line went away:
 ///  a person working in that worktree still learns that it holds less than its source ignores,
 ///  and what settles it.
-///  The record the helper plants is one a kill cut off, so its line promises the next command
-///  in that worktree tries the copy again and names no removal,
+///  The record the helper plants is one a kill cut off,
+///  so its line promises the next command in that worktree tries the copy again and names no removal,
 ///  which is the record's own answer and not the pass's.
 ///
 /// In TS you'd write (pseudocode):

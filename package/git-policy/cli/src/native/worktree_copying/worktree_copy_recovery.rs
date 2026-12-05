@@ -65,6 +65,7 @@ use crate::worktree_copy_transaction::{
     SnapshotSource,
     complete_journal,
 };
+use crate::worktree_copy_unfilled_record::report_unfilled_records;
 use std::io::Write;
 use std::path::{
     Path,
@@ -315,12 +316,13 @@ pub fn recover_worktree_copy_transactions(
             common_dir,
             &mut verdicts,
         )?;
-    let mut report: RecoveryReport = recover_judged_transactions(
-        common_dir,
-        &verdicts,
-        &RecoveryDestinations::EveryDestination,
-        &CopyCeiling::unbounded(),
-    )?;
+    // What: the sweep's own reach, which names and finishes every worktree of the repository, and its copy ceiling,
+    // which nothing bounds. Why: no command holds this entry point, and a forwarded command hands its own worktree in
+    // instead.
+    let every: RecoveryDestinations<'_> = RecoveryDestinations::EveryDestination;
+    let unbounded: CopyCeiling = CopyCeiling::unbounded();
+    let mut report: RecoveryReport =
+        recover_judged_transactions(common_dir, &verdicts, &every, &unbounded)?;
     settled.append(&mut report.notices);
     report.notices = settled;
     return Ok(report);
@@ -386,9 +388,7 @@ fn recover_judged_transactions(
     // A worktree a copy gave up on stays named until it is gone or replaced, so every command run in it says what is
     // missing there and what settles it, and no command of another worktree names it; a copy still running wrote its
     // record first and is left without a word.
-    notices.extend(
-        crate::worktree_copy_unfilled_record::report_unfilled_records(common_dir, destinations)?,
-    );
+    notices.extend(report_unfilled_records(common_dir, destinations)?);
     return Ok(RecoveryReport {
         recovered,
         notices,

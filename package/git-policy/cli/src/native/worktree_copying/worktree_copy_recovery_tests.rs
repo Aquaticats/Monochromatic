@@ -1668,7 +1668,8 @@ fn a_command_in_another_worktree_leaves_a_killed_copys_journal_to_the_worktree_i
 }
 
 /// What:
-///  A record that one worktree's ignored-state copy ended, with a dead owner,
+///  A record that one worktree's ignored-state copy ended,
+///  with a dead owner,
 ///  written where a killed copy writes it.
 /// Why:
 ///  The controls about which command names that worktree start from the record such a copy leaves,
@@ -1761,8 +1762,8 @@ fn a_command_in_another_worktree_names_no_worktree_whose_copy_ended() {
 ///  The control above must not pass because every line went away:
 ///  a person in that worktree reads what holds less than the source ignores,
 ///  and what settles it.
-///  The record this helper plants is one a kill cut off, so its line promises the next command
-///  in that worktree tries the copy again and names no removal,
+///  The record this helper plants is one a kill cut off,
+///  so its line promises the next command in that worktree tries the copy again and names no removal,
 ///  which is the record's own answer and not this pass's.
 ///
 /// In TS you'd write (pseudocode):
