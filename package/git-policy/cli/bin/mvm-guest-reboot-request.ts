@@ -180,7 +180,7 @@ export function bootIdReadLine({
 
  @example
  ```ts
- hasTheBootIdsShape({ line: '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b' }); // true
+ hasTheBootIdsShape({ line: '<a boot id, whole>' }); // true
  ```
  */
 function hasTheBootIdsShape({ line, }: { readonly line: string; },): boolean {
@@ -213,7 +213,7 @@ function hasTheBootIdsShape({ line, }: { readonly line: string; },): boolean {
 
  @example
  ```ts
- bootIdIn({ answer: '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b\n' });
+ bootIdIn({ answer: '<a boot id, whole>\n' });
  ```
  */
 export function bootIdIn({ answer, }: { readonly answer: string; },): string {
@@ -245,7 +245,7 @@ export function bootIdIn({ answer, }: { readonly answer: string; },): string {
 
  @example
  ```ts
- shownBootId({ bootId: '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b' }); // '0f1e2d3c'
+ shownBootId({ bootId: '<a boot id, whole>' }); // '0f1e2d3c'
  ```
  */
 export function shownBootId({ bootId, }: { readonly bootId: string; },): string {
