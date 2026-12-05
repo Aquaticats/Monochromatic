@@ -184,10 +184,11 @@ export async function ovhCreate({
     request,
   },);
   /**
-   Instance OVHcloud created, with the line naming the size it was made with;
-   from here on a failure has to delete it.
+   Instance OVHcloud created, with the line naming the size it was made with and
+   the image it asked OVHcloud to boot; from here on a failure has to delete it.
    */
   const {
+    image: bootImage,
     instance,
     sizeLine,
   } = await provisionInstance({
@@ -203,6 +204,7 @@ export async function ovhCreate({
    Where the finished instance answers, reported to the operator.
    */
   const target = await reachOrDiscard({
+    image: bootImage,
     instance,
     name,
     rl,
