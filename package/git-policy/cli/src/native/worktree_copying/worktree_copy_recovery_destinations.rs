@@ -41,6 +41,10 @@ use std::path::{
 /// The discards and the keeps stay open to every command:
 /// they read a few records and remove the files of a transaction nothing may resume,
 /// and a worktree that is gone has no command left to run in it.
+/// The line about a worktree a copy ended in follows the same reach:
+/// the command run in that worktree says it,
+/// no command of another worktree does,
+/// and settling the record of a worktree that is gone stays open to every command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +92,10 @@ fn same_worktree(
 ///  Whether a recovery pass may finish a copy into `destination`,
 /// asked before the copy's staging or installation.
 /// Why:
-///   One predicate answers for the journals and for the copy an add owed,
-/// so both refuse another worktree's work the same way.
+///   One predicate answers for the journals,
+/// for the copy an add owed,
+/// and for the line about a worktree a copy ended in,
+/// so each refuses another worktree's work the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
