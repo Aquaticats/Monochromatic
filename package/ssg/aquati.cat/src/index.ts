@@ -418,6 +418,17 @@ export {
 } from './lib/theme-storage.ts';
 
 /**
+ The marker of a root language page and the choice of the translation the browser
+ heads it with.
+
+ @internal
+ */
+export {
+  offeredLanguagesInBrowserOrder,
+  ROOT_LANGUAGE_PAGE_ATTRIBUTE,
+} from './lib/root-language-page.ts';
+
+/**
  The whole site stylesheet, as the build writes it.
 
  @internal

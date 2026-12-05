@@ -1,56 +1,95 @@
 ---
 title: "Lloc web de portafolis"
-description: "Un lloc de portafolis responsiu construït amb Bootstrap, SCSS personalitzat, Vite i Bun. Inclou optimització d'imatges AVIF, srcset responsiu i full d'estil per imprimir."
+description: "Un portafolis de tres pàgines construït a partir d'un encàrrec del curs amb Bootstrap, SCSS propi i Vite, on les fotografies es van convertir a AVIF en tres amplades i la pàgina encara es llegeix en paper."
 tags:
   - "portfolio"
   - "development"
 ---
 
-## Visió general
+## El problema
 
-Un lloc web de portafolis responsiu construït com a projecte acadèmic a un col·legi d'Ontàrio el 2025.
-El projecte demostra habilitats de desenvolupament front-end
-amb eines modernes i optimització del rendiment.
+L'encàrrec venia d'un curs en un col·legi d'Ontàrio el 2025:
+un lloc de portafolis propi,
+construït segons una especificació.
+
+Per a què es va construir el lloc:
+carregar ràpid en un mòbil,
+mantenir la maquetació des d'una pantalla estreta fins a un escriptori,
+i imprimir-se net en paper.
+Es va construir amb Bootstrap,
+Sass,
+Vite i Bun.
 
 [Veure el codi font a GitHub](https://github.com/Aquaticat/portfolio)
 
-## El meu paper i les meves contribucions
+## El meu paper
 
-Vaig ser l'**únic desenvolupador**,
- responsable de:
+Vaig ser l'únic desenvolupador.
+El disseny,
+l'SCSS,
+el procés d'imatges,
+la construcció i el desplegament eren meus,
+i l'especificació venia del curs.
 
-- **Desenvolupament**:
-   vaig construir el lloc amb Bootstrap,
-   variables SCSS personalitzades,
-  Vite i Bun
-- **Optimització d'imatges**:
-   vaig convertir totes les imatges al format AVIF
-  amb `srcset` responsiu per a diferents mides de finestra
-- **Suport per a impressió**:
-   vaig afegir un full d'estil per imprimir amb la biblioteca CSS Gutenberg
-- **Desplegament**:
-   desplegat a GitHub Pages
+Eines:
+Bootstrap,
+Sass,
+Vite,
+Bun,
+GitHub Pages i Figma.
 
-## Aspectes tècnics destacats
+## Procés
 
-- **Bootstrap amb SCSS personalitzat**:
-   vaig ampliar el tema per defecte de Bootstrap
-  amb variables personalitzades per a un aspecte propi
-  mantenint la graella responsiva del framework
-- **Vite i Bun**:
-   eines de construcció modernes per a un desenvolupament ràpid
-  i paquets de producció optimitzats
-- **Optimització d'imatges AVIF**:
-   totes les imatges rasteritzades convertides a AVIF,
-  reduint la mida dels fitxers mantenint la qualitat visual
-- **srcset responsiu**:
-   les imatges serveixen variants de mida adequada
-  segons la finestra del visitant
-- **Full d'estil per imprimir**:
-   la biblioteca CSS Gutenberg garanteix que el portafolis
-  s'imprimeix de manera neta per a còpies físiques
+### Un tema construït sobre Bootstrap
+
+El lloc és Bootstrap 5 amb el tema escrit en SCSS en lloc de sobreescrit després en un full d'estil.
+`styles/extended-bootstrap.scss` defineix les variables del mateix framework,
+de manera que la graella,
+l'escala d'espaiat i els components prenen els valors del lloc en lloc de lluitar-hi en contra.
+Quan Bootstrap no tenia cap classe per a alguna cosa que el disseny necessitava,
+vaig afegir la utilitat a través de la seva API.
+
+### Fotografies en tres amplades
+
+La majoria d'imatges ràster es van tornar a codificar en AVIF,
+a mida completa,
+a 512 px i a 256 px,
+i la pàgina ofereix les tres a través de `srcset`.
+La fotografia més gran fa 58 KB a mida completa i 6 KB a 256 px,
+que és tota la raó de fer-ho.
+Dos fitxers mantenen una sola mida a propòsit:
+`wolf.avif` no té cap original de més resolució,
+i `icon.svg` és vectorial,
+així que una segona còpia costaria ample de banda sense guanyar detall.
+
+### Tipografia i impressió
+
+El lloc precarrega dues fonts variables,
+Inter i Monaspace Neon,
+perquè la primera pintada tingui la tipografia amb què es va dissenyar.
+Un full d'estil d'impressió a part ve de la biblioteca CSS Gutenberg,
+i la classe `no-print` deixa la navegació fora del paper.
+
+### Construcció i desplegament
+
+Vite construeix el lloc a través de Bun,
+amb el CSS net de les regles que les pàgines no fan servir mai,
+i GitHub Pages serveix el resultat des de `docs/`.
+El lloc té tres pàgines:
+inici,
+presentació i una pàgina de cerca que fa servir l'element `<search>`.
+
+## Resultat
 
 ![Pàgina d'inici del lloc web de portafolis](../portfolio-website-homepage.avif)
+
+El lloc es va publicar a GitHub Pages amb tres pàgines,
+un tema escrit en SCSS,
+tres amplades de la majoria de fotografies i un full d'estil d'impressió que no demanava cap feina a qui el visités.
+
+El README del seu propi repositori comença amb el límit que diria en veu alta:
+es va escriure per complir les especificacions de l'encàrrec,
+i no és per a producció.
 
 [Veure el fitxer de disseny a Figma](https://www.figma.com/design/kbocALxI9u9E65K8XuFvvM/portfolio-2025APR08?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
@@ -58,72 +97,57 @@ Vaig ser l'**únic desenvolupador**,
 
 <CalloutAlert data-type="warning">
 
-No feu servir mai Bootstrap en producció.
+No facis servir mai Bootstrap en producció.
 
 </CalloutAlert>
 
 Bootstrap té components,
- però molts aspectes d'aquests no es poden personalitzar
-amb variables CSS.
-La recomanació oficial és afegir classes utilitàries a aquests components,
-cosa que disminueix els beneficis de fer servir components en primer lloc.
+però molts dels seus aspectes no es poden personalitzar amb variables CSS.
+La recomanació oficial és afegir classes d'utilitat a aquests components,
+cosa que redueix d'entrada els avantatges de fer servir components.
 
-Bootstrap promou un enfocament basat en classes utilitàries,
-però li falten moltes classes utilitàries bàsiques
-(per exemple,
- `backdrop-filter: blur(...)`)
-forçant els usuaris a afegir-les mitjançant l'API d'utilitats.
-Aquesta API és,
- en si mateixa,
- molt limitada:
-no permet afegir dues propietats CSS dins d'una sola classe utilitària.
+Bootstrap empeny cap a un enfocament basat en classes d'utilitat,
+però li falten moltes classes d'utilitat bàsiques,
+per exemple `backdrop-filter: blur(...)`,
+cosa que obliga a afegir-les a través de l'API d'utilitats.
+Aquesta API és molt limitada:
+no permet posar dues propietats CSS dins d'una mateixa classe d'utilitat.
 
 <CalloutAlert data-type="note">
 
-No tingueu por d'endinsar-vos en el codi font.
+No tinguis por de capbussar-te al codi font.
 
 </CalloutAlert>
 
 És l'única manera d'entendre per què Bootstrap fa el que fa.
-Treballar-hi em va donar apreciació pels enginyers
-que van construir i mantenir el framework,
-fins i tot quan vaig concloure que era l'eina equivocada per al meu projecte.
+Treballar-hi em va fer apreciar els enginyers que han construït i mantenen el framework,
+fins i tot quan vaig concloure que no era l'eina adequada per al meu projecte.
 
-Les Cascade Layers poden ajudar a sobreescriure els estils de Bootstrap,
-però llegir el codi font és inevitable a vegades,
-especialment amb `!important` escampat per tot arreu.
+Les Cascade Layers ajuden a sobreescriure estils de Bootstrap,
+però de vegades és inevitable llegir el codi font,
+sobretot amb `!important` escampat per tot arreu.
 
 <CalloutAlert data-type="tip">
 
-És preferible un generador de llocs estàtics de debò.
+Millor un generador de llocs estàtics de veritat.
 Vite serveix tots els fitxers HTML sense configuració addicional,
-però no els construeix sense una solució alternativa.
-Un SSG de debò gestiona tot això automàticament.
+però no els construeix sense un apanyament.
+Un SSG de veritat ho resol tot sol.
 
 </CalloutAlert>
 
-## Feina per a clients des de llavors
+## Feina per a clients des d'aleshores
 
-Entre l'octubre i el novembre del 2026 vaig construir un segon lloc de portafolis,
-per a [Xinyan Chen](https://chen1054.github.io),
+El lloc següent era el disseny d'una altra persona,
+i començava per l'altre extrem.
+[Xinyan Chen](https://chen1054.github.io),
 dissenyadora de producte,
-a partir dels seus dibuixos en HTML,
+havia dissenyat les seves pàgines a Figma abans que jo comencés,
+així que la feina entre l'octubre i el novembre del 2026 va ser convertir aquells dissenys de Figma en HTML,
 CSS i JavaScript,
-dirigint agents de codi amb IA per fer-ho.
-Vaig comprovar cada pàgina a Chromium i Safari amb amplades de 320 a 1920 px,
-vaig afegir un formulari de contacte amb una comprovació de captcha abans d'enviar,
-i vaig ajustar cada citació de tancament dels casos d'estudi a la seva caixa
-amb petits canvis d'espaiat entre lletres i paraules.
-
-## Habilitats i eines demostrades
-
-- HTML i CSS / SCSS
-- Personalització del framework Bootstrap
-- Eines de construcció Vite
-- Runtime Bun
-- Optimització d'imatges (AVIF,
-   srcset)
-- Disseny web responsiu
-- Disseny de full d'estil per imprimir
-- Desplegament a GitHub Pages
-- Control de versions amb Git
+dirigint agents de codi amb IA que l'escrivien,
+sense cap framework al resultat.
+Cada pàgina es va comprovar a Chromium i Safari de 320 a 1920 px,
+el formulari de contacte comprova el captcha abans d'enviar,
+i cada cas d'estudi acaba amb una citació que ha de cabre dins de la seva caixa,
+cosa que va demanar petits canvis d'espaiat entre lletres i entre paraules i triar on es trenquen les línies.

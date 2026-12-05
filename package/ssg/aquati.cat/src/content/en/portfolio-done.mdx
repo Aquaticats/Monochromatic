@@ -1,145 +1,148 @@
 ---
 title: "DONE: To-Do List App"
-description: "Full UX lifecycle from personas and creative briefs through wireframes and prototypes to front-end development. Academic and personal project."
+description: "A to-do app designed and built so the tool stops adding work of its own: the research, the Figma system behind it, and the task aggregator it became."
 tags:
   - "portfolio"
   - "design"
   - "development"
 ---
 
-## Overview
+## The problem
 
-DONE is a to-do list application designed and developed as both an academic project at an Ontario college
-and a personal project within the Monochromatic monorepo (2025 to present).
+A to-do app can ask for more attention than the tasks in it.
+That is the pain point the personas in this project named:
+complexity that creates more work instead of reducing it.
+DONE starts from the opposite sentence:
+"Works for you,
+not creating more work for you."
+The app exists to remove the setup,
+not to ask for it,
+and to put the next task in front of the person instead of a database of them.
 
-The guiding principle:
- **"Works for you,
- not creating more work for you."**
-DONE aims to eliminate the overhead that plagues most task management tools:
-no limitations,
- just focus on your auto-assigned tasks,
- full speed ahead.
+It began in 2025 as a team project of three at an Ontario college,
+and since April 2026 it is a personal project inside [Monochromatic](https://github.com/Aquaticats/Monochromatic).
 
-## My contributions
+## My role
 
-- **User research**:
-   Personas,
-   target market analysis,
-   creative briefs
-- **Information architecture**:
-   User flows,
-   site maps,
-   flow diagrams
-- **Visual design**:
-   Moodboards,
-   branding,
-   typography,
-   colour system
-- **Wireframing**:
-   Low-fidelity and high-fidelity wireframes for phone,
-   tablet,
-   and desktop
-- **Prototyping**:
-   Interactive Figma prototypes for key user flows
-- **Front-end development**:
-   Building the working application,
-   now a task aggregator that surfaces what to do next from location and focus context:
-   one h3 HTTP server for pages and API,
-   and CSS generated from typed declarations
+I proposed DONE to a team of three and led its design:
+the research and the personas,
+the visual system,
+the wireframes at three device sizes,
+the prototype
+and the usability tests.
+My teammates made the final presentation.
+Since graduating I have been building the application on my own.
 
-## Design process
+Tools:
+Figma,
+FigJam,
+Maze,
+TypeScript,
+h3
+and SQLite.
+
+## Process
 
 ### Research and personas
 
-Started with user research to understand the target audience.
-Created detailed personas identifying pain points with existing to-do apps:
-complexity that creates more work instead of reducing it.
+The project began with the target market rather than with the app.
+Competitors such as Todoist and Google Tasks leave the person to be the micromanager:
+a missed deadline turns a date red,
+and nothing more.
+Three personas and a creative brief named what the design had to change:
+a student working part-time who needs to capture a task in seconds,
+a freelancer who cannot afford to forget a cat's feeding or a client's deadline,
+and an artist who needs a record of the unpaid work an agency keeps asking for.
+As the pitch put it,
+Alice needed speed,
+Bob persistence
+and Carol clarity.
 
 {/* TODO: Add screenshot of personas and creative brief */}
 
 [View personas and creative brief in Figma](https://www.figma.com/design/JhfbxtjVYYdNGlkXGatHmk/personas---creative-brief-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
-### Moodboards
+### Information architecture
 
-Developed visual moodboards establishing the geometric,
- minimal aesthetic:
-angular shapes,
- high contrast,
- and purposeful negative space.
-The visual language reinforces the app's philosophy of clarity over clutter.
-
-[View moodboards in Figma](https://www.figma.com/design/Mn6veIkPsiGYBwdIG87zKX/moodboards-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
-
-### User flows
-
-Mapped out a possible user journey through flow diagrams,
-identifying decision points and optimizing for minimal friction.
+User flows and flow diagrams marked the decisions a person makes between opening the app and finishing something,
+so the design could hand as many of those decisions as possible to the app instead.
 
 [View flow diagrams in Figma](https://www.figma.com/board/HTPpSZLGyqP2KfHwSNpjyz/Flow-Diagram-%7C-todo-app?t=Ade8VgG8lQDR6e4v-1)
 
-### Low-fidelity wireframes
+### Visual system
 
-Sketched initial layouts for phone,
- tablet,
- and desktop breakpoints.
-Focused on task hierarchy and one-handed mobile interaction patterns.
+Moodboards set the direction before any screen existed:
+angular shapes,
+high contrast,
+and negative space used as structure.
+The branding,
+the typography and the colour system were built from it,
+and the icons follow the same crystalline and runic geometry.
+
+[View moodboards in Figma](https://www.figma.com/design/Mn6veIkPsiGYBwdIG87zKX/moodboards-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
+
+### Wireframes
+
+The layouts were drawn for phone,
+tablet and desktop at once rather than adapted afterwards,
+with the task hierarchy and one-handed use on the smallest screen deciding the layout.
 
 [View lo-fi wireframes in Figma](https://www.figma.com/design/t1yIFUPfnBVZFzdR8GDu0r/Lofi-wireframes-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
-### High-fidelity wireframes
-
-Refined wireframes into pixel-perfect layouts with the full colour system,
-typography,
- and component library applied.
-
 [View hi-fi wireframes in Figma](https://www.figma.com/design/0onxelGMr3qYvbz64YOrys/Hifi-wireframes-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
-### Pitch and storyboards
+### Prototype and pitch
 
-Involved in the creation of a pitch presentation communicating
-the product vision and design decisions.
+The key flows became an interactive Figma prototype.
+Before the high-fidelity screens,
+three unmoderated tests on Maze put the low-fidelity version in front of testers:
+a first run,
+organising tasks,
+and settings.
+Most testers picked out the task the app suggested first,
+which kept the suggestions at the top,
+and every tester found log-out in the side drawer,
+which kept settings there.
+Two findings became recommendations for the high-fidelity screens:
+only half the testers remembered any tag besides shopping,
+and every tester struggled to find all the shopping tasks,
+most often by tapping a tag the prototype had not wired up.
+Storyboards and a pitch then gave the product vision and the reasons behind the design.
 
 [View pitch presentation in Figma](https://www.figma.com/deck/UfYeoBkFcfgRqgFBbsTvI2)
 
-## Key design decisions
+## Result
 
-- **Geometric visual language**:
-   Angular icons and shapes inspired by
-  crystalline and runic forms,
-   establishing a distinctive identity
-- **Auto-sync from external sources**:
-   Tasks sync from APIs,
-   RSS,
-   or crawling,
-  reducing manual entry overhead
-- **Minimal chrome**:
-   Every UI element earns its place;
-  nothing exists purely for decoration
-- **Responsive-first**:
-   Designed simultaneously for phone,
-   tablet,
-   and desktop
-  rather than adapting after the fact
+The course project delivered its design work as Figma files:
+personas and creative brief,
+moodboards,
+flow diagrams,
+wireframes for three device sizes,
+a usability report,
+the prototype and the pitch.
+
+Then the design became a program.
+DONE is now a task aggregator:
+you type the title of a task,
+and a model behind an OpenAI-compatible endpoint infers its tags,
+the places where it can be done,
+its priority and its complexity,
+so the list still asks for one thing.
+The inbox has controls for where the person is and what they are focused on;
+ranking the suggested tasks by them is the next piece,
+and until then the suggested list shows every open task.
+
+One h3 server serves both the pages and the API,
+the CSS is generated from typed declarations,
+and the tasks live in SQLite with its own full-text index behind the search.
+
+The design also had tasks arrive from other services instead of being typed in.
+The application does not do that yet:
+every task in it is typed in,
+and syncing from GitHub and from the TODO comments in code is planned but not built.
 
 ## Where it stands since April 2026
 
 The design work above finished with the diploma.
 The application did not:
-since graduating in April 2026 I have been building it as a task aggregator,
-which is the part I can now spend whole days on,
-beside the portfolio site I built for [Xinyan Chen](https://chen1054.github.io),
-a product designer,
-between October and November 2026.
-
-## Skills and tools demonstrated
-
-- Figma and FigJam
-- Full UX lifecycle (research through development)
-- Persona development and creative briefs
-- Moodboard creation and visual direction
-- User flow mapping
-- Wireframing (low-fidelity and high-fidelity)
-- Interactive prototyping
-- Responsive design across device classes
-- Storyboarding and pitch presentations
-- TypeScript and front-end development
+since graduating in April 2026 I have been building it as a task aggregator.

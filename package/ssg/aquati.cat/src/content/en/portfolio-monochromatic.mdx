@@ -1,6 +1,6 @@
 ---
 title: "Monochromatic: Open-Source Design System and Monorepo"
-description: "Lead maintainer of a TypeScript monorepo ecosystem: CSS design system, functional utilities library, configuration presets, and developer tooling."
+description: "An open-source TypeScript and Rust monorepo of 148 workspace packages and 18 Rust crates, which I maintain by directing AI coding agents under rules, guards and tests I design."
 tags:
   - "portfolio"
   - "development"
@@ -8,112 +8,108 @@ tags:
   - "open-source"
 ---
 
-## Overview
+## The problem
 
-Monochromatic is an open-source TypeScript and Rust monorepo
-that I have maintained since 2023.
-It comprises a CSS design system,
- functional utilities library,
-the native applications below,
-and the static site generator powering this very website,
-across 148 workspace packages and 18 Rust crates.
+Monochromatic is one repository of 148 workspace packages and 18 Rust crates,
+and it is the code behind this site and behind most of the projects on it:
+a CSS design system,
+a functional utilities library,
+custom linters,
+a music player,
+a file manager,
+the static site generator that builds these pages,
+and the tooling that runs my AI coding agents.
+
+The repository grows faster than one person can read it,
+because AI coding agents produce the changes under my direction.
+So the rules have to be programs,
+where a change either passes them or does not.
 
 [View on GitHub](https://github.com/Aquaticats/Monochromatic)
 
-## My role and contributions
+## My role
 
-I am the **lead maintainer and sole architect**,
- responsible for:
+I have maintained the repository since 2023,
+and I am its architect as well as its maintainer.
+My work is the part that does not fit in a file:
+the specifications and the review steps,
+the package boundaries,
+and the choice of which dependencies and tools are allowed in.
 
-- **Architecture**:
-   Designing the monorepo structure,
-   package boundaries,
-  and dependency graph across dozens of packages
-- **Agent tooling**:
-   Building the Claude Code,
-   Pi and Codex plugins and the subagent driver
-  that runs an agent unattended,
-   with guardrails,
-   output filtering and session spawning
-- **Policy wrapper**:
-   Writing a Git wrapper in Rust that enforces the repository's own policies,
-  still in progress and marked unfinished in its README
-- **Native applications**:
-   A local-first music player with a Slint desktop app
-  and a Jetpack Compose Android app sharing true-peak metering,
-   and a Rust and GTK4 file manager over columns of panes
-- **Design tooling**:
-   A converter from Figma export files to Penpot files,
-  and the geometric display typeface Aquaticat Regular
-- **CSS design system**:
-   Building a token-based design system with OKLCH colours,
-  logical properties,
-   and light/dark mode support
-- **Utilities library**:
-   Functional TypeScript utilities for common patterns
-- **Configuration presets**:
-   Shareable configs for Dprint,
-   Oxlint,
-   and TypeScript
-- **Documentation**:
-   Writing documentation with Astro
-- **Testing**:
-   Enforcing standards via automated testing
-- **Static site generator**:
-   Building the SSG that powers aquati.cat,
-  featuring incremental builds,
-   MDX processing,
-   i18n,
-   and build-time
-  syntax highlighting with the CSS Custom Highlight API
+Tools:
+TypeScript,
+Rust,
+Kotlin with Jetpack Compose,
+Slint,
+GTK4,
+pnpm
+and mise.
 
-## Technical highlights
+## Process
 
-- **Monorepo tooling**:
-   pnpm workspaces,
-   mise task runner,
-  workspace-protocol dependencies
-- **Build-time syntax highlighting**:
-   Lezer parsers run at build time;
-  only pre-computed character offsets ship to the browser,
-  achieving a 99.4% reduction in client-side JavaScript
-- **Incremental builds**:
-   SHA-256 content hashing with a manifest-based cache
-  skips re-processing unchanged files
-- **Type-safe i18n**:
-   an in-house library,
-   verified at compile time with no code-generation step
-- **OKLCH colour system**:
-   CSS custom properties with perceptually uniform
-  colour spaces for consistent light and dark themes
-- **Self-hosting**:
-   the site is served by Caddy on a Hetzner server running Coolify,
-   beside a private npm registry,
-  with copies of the site published to CloudFront and Fastly
+### A rule becomes a program
 
-## Work since graduating
+`monochromatic-lint` is one Rust executable that lints Rust,
+Markdown and MDX,
+including the Rust in documentation and the Markdown inside rustdoc comments.
+It holds the repository to its own limits,
+such as the maximum number of lines in a source file,
+so a rule I would otherwise repeat in review fails the lint task instead.
 
-Since April 2026 the monorepo has gained the native applications above,
-the typeface and the Figma to Penpot converter,
-and 13 pre-release builds of the music player went out in October 2026.
+### Commits pass guards
 
-Its agent tooling built the portfolio site of [Xinyan Chen](https://chen1054.github.io),
-a product designer,
-between October and November 2026:
-her drawings in HTML,
-CSS and JavaScript,
-with every page checked in Chromium and Safari from 320 to 1920 px.
+`monochromatic-git-policy-cli` stands in front of `git` on the `PATH`.
+It forwards each command to the real Git and refuses the ones that break a policy I declared as data,
+such as staging every file at once or committing without naming a path.
+It is work in progress and its README tells people not to use it yet.
 
-## Skills and tools demonstrated
+### A dependency is read before it is used
 
-- TypeScript and JavaScript
-- Rust,
-   Slint and GTK4
-- Kotlin and Jetpack Compose
-- Monorepo architecture (pnpm workspaces)
-- CSS design systems and custom properties
-- Static site generation
-- Vite and Astro
-- ESLint and code quality tooling
-- Technical documentation
-- Open-source project maintenance
+`doc/audit/` keeps a dated verdict for every non-trivial dependency.
+Elysia was refused as this repository's HTTP framework
+after an audit found a code-generation chain that enabled remote code execution.
+The MCP server in `package/mcp/stdio` has three runtime dependencies,
+where the official SDK pulled 5.8 MB and 17 dependencies.
+
+### Tests decide when a change is done
+
+Rust crates run under nextest and TypeScript packages run their own suites through the repository's tasks.
+The scanner that hunts banned tokens and leaked credentials adds a coverage-guided fuzz harness to that.
+A change lands when those pass,
+not when it reads well.
+
+## Result
+
+- A static site generator that highlights code during the build:
+  the Lezer parsers run on the server,
+  only the character offsets ship,
+  and the client bundle is about 1.8 KB against 313 KB when the parsers went to the browser.
+  Counted with the character offsets the pages add,
+  that is a 99.4% reduction in the transfer size of syntax highlighting.
+- A music player with a Slint desktop app and a Jetpack Compose Android app over one Rust core,
+  both reading the folder tree as the library and both playing to a true-peak ceiling of `-1 dBTP`.
+- Aquaticat Regular,
+  a geometric display typeface drawn as SVG paths and built into an OpenType font and a WOFF2 file.
+- A converter that reads a decoded Figma export and writes a Penpot file that imports without being redrawn.
+- The agent tooling:
+  Claude Code,
+  Pi and Codex plugins,
+  a subagent driver that runs an agent unattended,
+  and the guardrails,
+  output filtering and session spawning around them.
+- This site and a private npm registry,
+  served by Caddy on a Hetzner server running Coolify,
+  with copies of the site published to CloudFront and Fastly.
+
+## Where it stands now
+
+Since April 2026 the repository has added the Figma to Penpot converter,
+carried the music player and the typeface forward,
+and published 13 pre-release builds of the player in October 2026.
+
+Two things on this page are unfinished and say so:
+the typeface has the capitals A to Q and X to Z so far,
+with R to W,
+the lowercase,
+the figures and the punctuation still to draw,
+and the Git wrapper's README still tells other repositories not to use it.
