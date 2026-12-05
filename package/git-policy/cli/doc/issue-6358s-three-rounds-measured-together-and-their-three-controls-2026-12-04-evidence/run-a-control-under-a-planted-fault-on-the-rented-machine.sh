@@ -7,6 +7,12 @@
 # Every deletion takes a path written out, never a variable; the script deletes nothing.
 
 REPOSITORY=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli
+# The account's own toolchain, as the measurement script names it: `mvm exec` hands the guest's shell no login PATH.
+export HOME=/home/ubuntu
+export CARGO_HOME=/home/ubuntu/.cargo
+export RUSTUP_HOME=/home/ubuntu/.rustup
+export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ulimit -n "$(ulimit -Hn)"
 # The target file this fault stands in for, named from the crate's own source root.
 TARGET_FILE="$REPOSITORY/src/native/$1"
 FAULT_FILE="/mnt/shared/faults/$2"
