@@ -210,6 +210,13 @@ three detection cases and the Luna case that expects a release failed;
 restored,
 all pass.
 
+Tradeoffs:
+it matches Claude Code's error wording,
+so a release that rewords the limit's message silently brings the nudge back;
+the stand-down ends once the close leaves the transcript tail the hook reads;
+and while it holds,
+a final message that also asks something unrelated in prose is not nudged either.
+
 ## Verification
 
 Claude Code 2.1.335,

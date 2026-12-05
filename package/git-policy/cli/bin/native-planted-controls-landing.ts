@@ -105,10 +105,13 @@ export const plantedLandingControls: readonly PlantedControl[] = [
     failing: 'policy::event_path::tests::a_name_that_is_not_utf8_keeps_its_bytes',
   },
   {
-    name: 'the candidate pathspec of a name that is not UTF-8 keeps its exact bytes',
+    name: 'the candidate request keeps the bytes of a name that is not UTF-8',
+    // The guard's text moved when a commit came to list its candidates with one listing of the index it staged
+    // (`25d09397fd`): the changed paths ride on the request as the bytes they are, where each one was spelled into a
+    // `:(top,literal)` pathspec on a command line before, so the control plants the lossy spelling of those bytes.
     file: 'src/native/commit/commit_transaction.rs',
-    from: 'pathspecs.push(os_from_path_bytes(pathspec.as_slice()));',
-    to: 'pathspecs.push(OsString::from(String::from_utf8_lossy(pathspec.as_slice()).into_owned()));',
+    from: 'paths: paths.to_vec(),',
+    to: 'paths: paths.iter().map(|path| String::from_utf8_lossy(path.as_slice()).into_owned().into_bytes()).collect(),',
     failing: 'commit::commit_transaction::tests::the_candidate_request_keeps_the_bytes_of_a_name_that_is_not_utf8',
   },
   {

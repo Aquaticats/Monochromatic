@@ -191,6 +191,10 @@ On `main` a dry run signs with the real release key,
 so the signing path is proven without publishing.
 
 Download a dry run's files with `gh run download <run id> --dir <new empty directory>`.
+When `gh` cannot write its temporary file under `/tmp`
+(an agent's shell printed `error initializing temporary file: open /tmp/gh-artifact.3508552663.zip: permission denied`
+on 2026-12-05),
+set `TMPDIR` to another new empty directory for that command.
 Each `asset-*` artifact becomes a subdirectory.
 
 Check the Alpine files of a dry run in a second new empty directory:

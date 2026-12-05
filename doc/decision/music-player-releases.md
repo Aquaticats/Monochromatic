@@ -231,8 +231,12 @@ with `<version>` filled in:
   the icon,
   `LICENSE` and an `INSTALL.txt` that names the Alpine packages
   (the `apk add` list of the "Runtime packages" section of the Alpine decision,
-  which the release notes repeat)
-  and the requirement of Alpine 3.24 or newer.
+  which the release notes repeat) and the requirement of Alpine 3.24 or newer
+  (moved 2026-12-05T03:21:33-05:00:
+  `INSTALL.txt` now names the Alpine release the archive was built on,
+  3.25 for a build on 3.25.0;
+  `doc/decision/music-player-alpine.md`,
+  the amendment of 2026-12-05).
   The glibc archives do not run on Alpine and these do not run on glibc systems,
   so the two are separate files.
   The binary is dynamically linked against musl (a static musl binary cannot open a window or link PipeWire,

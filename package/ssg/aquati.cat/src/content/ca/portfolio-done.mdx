@@ -1,138 +1,144 @@
 ---
 title: "DONE: aplicació de llista de tasques"
-description: "Cicle complet d'UX, des de personas i briefs creatius fins a wireframes i prototips, i desenvolupament front-end. Projecte acadèmic i personal."
+description: "Una aplicació de tasques dissenyada i construïda perquè l'eina deixi d'afegir feina pròpia: la recerca, el sistema de Figma que hi ha al darrere i l'agregador de tasques en què s'ha convertit."
 tags:
   - "portfolio"
   - "design"
   - "development"
 ---
 
-## Visió general
+## El problema
 
-DONE és una aplicació de llista de tasques dissenyada i desenvolupada com a projecte acadèmic a un col·legi d'Ontàrio
-i com a projecte personal dins del monorepo Monochromatic (de 2025 fins ara).
+Una aplicació de tasques pot demanar més atenció que les tasques que conté.
+Aquest és el punt de dolor que van assenyalar les personas d'aquest projecte:
+una complexitat que crea més feina en lloc de reduir-la.
+DONE parteix de la frase contrària:
+"Treballa per a tu,
+no et crea més feina."
+L'aplicació existeix per eliminar la configuració,
+no per demanar-la,
+i per posar la tasca següent davant de la persona en lloc d'una base de dades de tasques.
 
-El principi rector:
- **"Treballa per a tu,
- no et crea més feina."**
-DONE busca eliminar la càrrega que afecta la majoria d'eines de gestió de tasques:
-sense limitacions,
- només cal centrar-se en les tasques assignades automàticament,
- a tota velocitat.
+Va començar el 2025 com un projecte d'equip de tres persones en un col·legi d'Ontàrio,
+i des de l'abril del 2026 és un projecte personal dins de [Monochromatic](https://github.com/Aquaticats/Monochromatic).
 
-## Les meves contribucions
+## El meu paper
 
-- **Recerca d'usuaris**:
-   personas,
-   anàlisi del mercat objectiu,
-   briefs creatius
-- **Arquitectura de la informació**:
-   fluxos d'usuari,
-   mapes del lloc,
-   diagrames de flux
-- **Disseny visual**:
-   moodboards,
-   branding,
-   tipografia,
-   sistema de colors
-- **Wireframing**:
-   wireframes de baixa i alta fidelitat per a telèfon,
-   tauleta i escriptori
-- **Prototipatge**:
-   prototips interactius de Figma per als fluxos d'usuari principals
-- **Desenvolupament front-end**:
-   construcció de l'aplicació funcional,
-   ara un agregador de tasques que mostra què fer després a partir de la ubicació i del context de concentració:
-   un sol servidor HTTP h3 per a pàgines i API,
-   i CSS generat a partir de declaracions tipades
+Vaig proposar DONE a un equip de tres persones i en vaig dirigir el disseny:
+la recerca i les personas,
+el sistema visual,
+els wireframes per a tres mides de dispositiu,
+el prototip i les proves d'usabilitat.
+Els meus companys d'equip van fer la presentació final.
+Des que em vaig graduar construeixo l'aplicació pel meu compte.
 
-## Procés de disseny
+Eines:
+Figma,
+FigJam,
+Maze,
+TypeScript,
+h3 i SQLite.
+
+## Procés
 
 ### Recerca i personas
 
-Vaig començar amb una recerca d'usuaris per entendre el públic objectiu.
-Vaig crear personas detallades que identificaven els punts de dolor amb les aplicacions de tasques existents:
-complexitat que crea més feina en lloc de reduir-la.
+El projecte va començar pel mercat objectiu i no per l'aplicació.
+Competidors com Todoist i Google Tasks deixen que la persona faci de microgestora:
+una data límit passada es torna vermella,
+i res més.
+Tres personas i un brief creatiu van dir què havia de canviar el disseny:
+una estudiant que treballa a temps parcial i necessita apuntar una tasca en segons,
+un autònom que no es pot permetre oblidar el menjar del gat ni l'entrega d'un client,
+i una artista que necessita un registre de la feina no pagada que una agència li continua demanant.
+Com deia el pitch,
+l'Alice necessitava rapidesa,
+en Bob constància i la Carol claredat.
 
 {/* TODO: Add screenshot of personas and creative brief */}
 
 [Veure personas i brief creatiu a Figma](https://www.figma.com/design/JhfbxtjVYYdNGlkXGatHmk/personas---creative-brief-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
-### Moodboards
+### Arquitectura de la informació
 
-Vaig desenvolupar moodboards visuals que establien l'estètica geomètrica i minimalista:
-formes angulars,
- alt contrast i espai negatiu intencionat.
-El llenguatge visual reforça la filosofia de l'aplicació de la claredat per damunt del desordre.
-
-[Veure moodboards a Figma](https://www.figma.com/design/Mn6veIkPsiGYBwdIG87zKX/moodboards-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
-
-### Fluxos d'usuari
-
-Vaig mapejar un possible recorregut d'usuari mitjançant diagrames de flux,
-identificant punts de decisió i optimitzant per a una fricció mínima.
+Els fluxos d'usuari i els diagrames de flux van marcar les decisions que pren una persona entre obrir l'aplicació i acabar alguna cosa,
+perquè el disseny pogués passar a l'aplicació tantes d'aquestes decisions com fos possible.
 
 [Veure diagrames de flux a Figma](https://www.figma.com/board/HTPpSZLGyqP2KfHwSNpjyz/Flow-Diagram-%7C-todo-app?t=Ade8VgG8lQDR6e4v-1)
 
-### Wireframes de baixa fidelitat
+### Sistema visual
 
-Vaig esbossar dissenys inicials per als punts de tall de telèfon,
- tauleta i escriptori.
-Em vaig centrar en la jerarquia de tasques i en patrons d'interacció mòbil amb una sola mà.
+Els moodboards van marcar la direcció abans que existís cap pantalla:
+formes angulars,
+alt contrast i l'espai negatiu fet servir com a estructura.
+La marca,
+la tipografia i el sistema de colors es van construir a partir d'aquí,
+i les icones segueixen la mateixa geometria cristal·lina i rúnica.
+
+[Veure moodboards a Figma](https://www.figma.com/design/Mn6veIkPsiGYBwdIG87zKX/moodboards-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
+
+### Wireframes
+
+Les maquetacions es van dibuixar per a mòbil,
+tauleta i escriptori alhora en lloc d'adaptar-les després,
+i la jerarquia de tasques i l'ús amb una sola mà a la pantalla més petita van decidir la maquetació.
 
 [Veure wireframes de baixa fidelitat a Figma](https://www.figma.com/design/t1yIFUPfnBVZFzdR8GDu0r/Lofi-wireframes-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
-### Wireframes d'alta fidelitat
-
-Vaig refinar els wireframes en dissenys precisos al píxel amb el sistema de colors,
-la tipografia i la biblioteca de components aplicats.
-
 [Veure wireframes d'alta fidelitat a Figma](https://www.figma.com/design/0onxelGMr3qYvbz64YOrys/Hifi-wireframes-%7C-todo-app?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
-### Pitch i storyboards
+### Prototip i pitch
 
-Vaig participar en la creació d'una presentació de pitch que comunicava
-la visió del producte i les decisions de disseny.
+Els fluxos clau es van convertir en un prototip interactiu a Figma.
+Abans de les pantalles d'alta fidelitat,
+tres proves no moderades a Maze van posar la versió de baixa fidelitat davant de persones usuàries:
+una primera execució,
+l'organització de tasques i la configuració.
+La majoria van identificar la tasca que l'aplicació suggeria primer,
+cosa que va mantenir els suggeriments a dalt de tot,
+i tothom va trobar on tancar la sessió al calaix lateral,
+cosa que hi va mantenir la configuració.
+Dues troballes es van convertir en recomanacions per a les pantalles d'alta fidelitat:
+només la meitat recordava alguna etiqueta a part de compres,
+i a tothom li va costar trobar totes les tasques de compres,
+sovint perquè tocava una etiqueta que el prototip no tenia connectada.
+Després,
+els storyboards i un pitch van presentar la visió del producte i els motius del disseny.
 
 [Veure presentació del pitch a Figma](https://www.figma.com/deck/UfYeoBkFcfgRqgFBbsTvI2)
 
-## Decisions de disseny clau
+## Resultat
 
-- **Llenguatge visual geomètric**:
-   icones i formes angulars inspirades en
-  formes cristal·lines i rúniques,
-   que estableixen una identitat distintiva
-- **Sincronització automàtica des de fonts externes**:
-   les tasques se sincronitzen des d'API,
-   RSS o crawling,
-  reduint la càrrega d'entrada manual
-- **Chrome mínim**:
-   cada element d'interfície es guanya el seu lloc;
-  res existeix purament per decoració
-- **Responsiu primer**:
-   dissenyat simultàniament per a telèfon,
-   tauleta i escriptori
-  en lloc d'adaptar-ho a posteriori
+El projecte del curs va lliurar el treball de disseny com a fitxers de Figma:
+personas i brief creatiu,
+moodboards,
+diagrames de flux,
+wireframes per a tres mides de dispositiu,
+un informe d'usabilitat,
+el prototip i el pitch.
 
-## Com està des de l'abril del 2026
+Després el disseny es va convertir en un programa.
+Ara DONE és un agregador de tasques:
+escrius el títol d'una tasca,
+i un model darrere d'un endpoint compatible amb OpenAI n'infereix les etiquetes,
+els llocs on es pot fer,
+la prioritat i la complexitat,
+de manera que la llista només demana una cosa.
+La safata d'entrada té controls per indicar on és la persona i en què se centra;
+ordenar les tasques suggerides segons aquests controls és la peça següent,
+i mentrestant la llista de suggerides mostra totes les tasques obertes.
 
-La feina de disseny d'aquí dalt va acabar amb el diploma.
+Un sol servidor h3 serveix tant les pàgines com l'API,
+el CSS es genera a partir de declaracions tipades,
+i les tasques viuen a SQLite amb el seu propi índex de text complet darrere de la cerca.
+
+El disseny també preveia que les tasques arribessin d'altres serveis en lloc d'escriure-les.
+L'aplicació encara no ho fa:
+totes les tasques s'hi escriuen a mà,
+i la sincronització amb GitHub i amb els comentaris TODO del codi està planificada però no construïda.
+
+## On és des de l'abril del 2026
+
+El treball de disseny anterior va acabar amb el diploma.
 L'aplicació no:
-des que em vaig graduar l'abril del 2026 la vaig construint com a agregador de tasques,
-que és la part a què ara puc dedicar dies sencers,
-al costat del lloc de portafolis que vaig construir per a [Xinyan Chen](https://chen1054.github.io),
-dissenyadora de producte,
-entre l'octubre i el novembre del 2026.
-
-## Habilitats i eines demostrades
-
-- Figma i FigJam
-- Cicle complet d'UX (de la recerca al desenvolupament)
-- Desenvolupament de personas i briefs creatius
-- Creació de moodboards i direcció visual
-- Mapatge de fluxos d'usuari
-- Wireframing (baixa i alta fidelitat)
-- Prototipatge interactiu
-- Disseny responsiu per a diverses classes de dispositius
-- Storyboarding i presentacions de pitch
-- TypeScript i desenvolupament front-end
+des que em vaig graduar l'abril del 2026 la construeixo com a agregador de tasques.

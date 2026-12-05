@@ -1,58 +1,96 @@
 ---
 title: "Portfolio Website"
-description: "A responsive portfolio site built with Bootstrap, custom SCSS, Vite, and Bun. Features AVIF image optimization, responsive srcset, and print stylesheet."
+description: "A three-page portfolio built to a course brief with Bootstrap, custom SCSS and Vite, where the photographs became AVIF at three widths and the page still reads on paper."
 tags:
   - "portfolio"
   - "development"
 ---
 
-## Overview
+## The problem
 
-A responsive portfolio website built as an academic project
-at an Ontario college in 2025.
-The project demonstrates front-end development skills
-with modern tooling and performance optimization.
+The brief came from a course at an Ontario college in 2025:
+a portfolio site of my own,
+built to a specification.
+
+What the site was built to do:
+load quickly on a phone,
+hold its layout from a narrow screen to a desktop,
+and print cleanly on paper.
+It was built with Bootstrap,
+Sass,
+Vite and Bun.
 
 [View source on GitHub](https://github.com/Aquaticat/portfolio)
 
-## My role and contributions
+## My role
 
-I was the **sole developer**,
- responsible for:
+I was the sole developer.
+The design,
+the SCSS,
+the image pipeline,
+the build and the deployment were mine,
+and the specification came from the course.
 
-- **Development**:
-   Built the site with Bootstrap,
-   custom SCSS variables,
-  Vite,
-   and Bun
-- **Image optimization**:
-   Converted all images to AVIF format
-  with responsive `srcset` for different viewport sizes
-- **Print support**:
-   Added a print stylesheet using the Gutenberg CSS library
-- **Deployment**:
-   Deployed to GitHub Pages
+Tools:
+Bootstrap,
+Sass,
+Vite,
+Bun,
+GitHub Pages
+and Figma.
 
-## Technical highlights
+## Process
 
-- **Bootstrap with custom SCSS**:
-   Extended Bootstrap's default theme
-  with custom variables for a personalized look
-  while maintaining the framework's responsive grid
-- **Vite and Bun**:
-   Modern build tooling for fast development
-  and optimized production bundles
-- **AVIF image optimization**:
-   All raster images converted to AVIF,
-  reducing file sizes while maintaining visual quality
-- **Responsive srcset**:
-   Images serve appropriately sized variants
-  based on the visitor's viewport
-- **Print stylesheet**:
-   Gutenberg CSS library ensures the portfolio
-  prints cleanly for physical copies
+### A theme built on Bootstrap
+
+The site is Bootstrap 5 with its theme written in SCSS rather than overridden in a stylesheet afterwards.
+`styles/extended-bootstrap.scss` sets the framework's own variables,
+so the grid,
+the spacing scale and the components all take the site's values instead of fighting them.
+Where Bootstrap had no class for something the design needed,
+I added the utility through its API.
+
+### Photographs at three widths
+
+Most raster images were re-encoded to AVIF,
+at the full size,
+at 512 px and at 256 px,
+and the page offers all three through `srcset`.
+The largest photograph is 58 KB at its full size and 6 KB at 256 px,
+which is the whole reason to do it.
+Two files keep one size on purpose:
+`wolf.avif` has no higher-resolution original,
+and `icon.svg` is vector,
+so a second copy would cost bandwidth without buying detail.
+
+### Type and print
+
+The site preloads two variable fonts,
+Inter and Monaspace Neon,
+so the first paint has the type it was designed with.
+A separate print stylesheet comes from the Gutenberg CSS library,
+and the `no-print` class keeps the navigation off the paper.
+
+### Build and deploy
+
+Vite builds the site through Bun,
+with the CSS cleaned of the rules the pages never use,
+and GitHub Pages serves the result from `docs/`.
+The site has three pages:
+home,
+about and a search page that uses the `<search>` element.
+
+## Result
 
 ![Portfolio website homepage](../portfolio-website-homepage.avif)
+
+The site shipped on GitHub Pages with three pages,
+one theme written in SCSS,
+three widths of most photographs and a print stylesheet that needed no work from a visitor to use.
+
+Its own repository README opens with the limit I would say out loud:
+it was written to meet assignment specifications,
+and it is not for production.
 
 [View the design file in Figma](https://www.figma.com/design/kbocALxI9u9E65K8XuFvvM/portfolio-2025APR08?m=auto&t=Ade8VgG8lQDR6e4v-1)
 
@@ -65,16 +103,14 @@ Never use Bootstrap in production.
 </CalloutAlert>
 
 Bootstrap has components,
- but many aspects of them cannot be customized
-with CSS variables.
+but many aspects of them cannot be customized with CSS variables.
 The official recommendation is to add utility classes to those components,
 which diminishes the benefits of using components in the first place.
 
 Bootstrap prompts a utility-class-based approach,
-yet it lacks many basic utility classes
-(for example,
- `backdrop-filter: blur(...)`)
-forcing users to add them through the utility API.
+yet it lacks many basic utility classes,
+for example `backdrop-filter: blur(...)`,
+which forces you to add them through the utility API.
 That API is itself very limited:
 it does not allow adding two CSS properties inside one utility class.
 
@@ -85,11 +121,10 @@ Don't be afraid of diving into the source code.
 </CalloutAlert>
 
 It is the only way to understand why Bootstrap does what it does.
-Working through it gave me an appreciation for the engineers
-who built and maintain the framework,
+Working through it gave me an appreciation for the engineers who built and maintain the framework,
 even as I concluded it was the wrong tool for my project.
 
-Cascade Layers can help with overriding Bootstrap styles,
+Cascade Layers help with overriding Bootstrap styles,
 but reading the source is unavoidable sometimes,
 especially with `!important` scattered throughout.
 
@@ -98,31 +133,22 @@ especially with `!important` scattered throughout.
 Prefer a real static site generator.
 Vite serves all HTML files without extra configuration,
 but does not build them without a workaround.
-A real SSG handles all of this automatically.
+A real SSG handles all of this by itself.
 
 </CalloutAlert>
 
 ## Client work since then
 
-Between October and November 2026 I built a second portfolio site,
-for [Xinyan Chen](https://chen1054.github.io),
+The next site was someone else's design,
+and it started from the other end.
+[Xinyan Chen](https://chen1054.github.io),
 a product designer,
-from her drawings in HTML,
+had designed her pages in Figma before I started,
+so the work between October and November 2026 was to turn those Figma designs into HTML,
 CSS and JavaScript,
-directing AI coding agents to do it.
-I checked every page in Chromium and Safari at widths from 320 to 1920 px,
-added a contact form with a captcha check before sending,
-and fitted each case-study closing quote to its box with small letter- and word-spacing changes.
-
-## Skills and tools demonstrated
-
-- HTML and CSS / SCSS
-- Bootstrap framework customization
-- Vite build tooling
-- Bun runtime
-- Image optimization (AVIF,
-   srcset)
-- Responsive web design
-- Print stylesheet design
-- GitHub Pages deployment
-- Git version control
+directing AI coding agents to write it,
+with no framework in the result.
+Every page was checked in Chromium and Safari from 320 to 1920 px,
+the contact form checks the captcha before it sends,
+and each case study closes with a quote that has to sit inside its box,
+which took small changes to letter spacing and word spacing and a choice of where the lines break.
