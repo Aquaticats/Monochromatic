@@ -354,7 +354,7 @@ function theSectionClaims(): readonly string[] {
 function theCheckLineClaims(): readonly string[] {
   return [
     String.raw`check_lines=$(grep --count '^zfs: ' "$report" || true)`,
-    String.raw`names=$(sed --quiet --regexp-extended 's/^zfs: [a-z0-9-]+: (pass|finding|unknown): .*$/\1/p' "$report")`,
+    String.raw`names=$(sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (pass|finding|unknown): .*$/\1/p' "$report")`,
     String.raw`shaped=$(printf '%s' "$names" | grep --count '' || true)`,
     String.raw`printed=$(printf '%s\n' "$names" | paste --serial --delimiters=' ')`,
     String.raw`if test "$check_lines" != "${theCheckLineCount}"; then`,
