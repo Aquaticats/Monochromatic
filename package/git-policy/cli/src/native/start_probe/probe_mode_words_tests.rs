@@ -20,6 +20,9 @@ use super::{
     source_refusal_word,
     verdict_line,
 };
+/// The writer every fixture of this crate hands its configuration to,
+/// so the mode comes from the fixture rather than from the shell's mask.
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 
 /// An empty report,
 /// which every verdict line reads without a step.
@@ -119,7 +122,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
 
     // The empty file's sentence is the one the project's fourth answer asks for, and it is the probe's own words.
     let empty_file: std::path::PathBuf = fixture.join("empty.jsonc");
-    std::fs::write(empty_file.as_path(), "").expect("the empty fixture file is written");
+    write_a_fixture_configuration_only_this_account_may_write(empty_file.as_path(), "");
     let empty_sentence: String =
         refusal_sentence("configuration-empty", empty_file.as_path(), &table)
             .expect("the empty file has a sentence");
@@ -177,7 +180,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
     ];
     for (word, document, mounts) in shapes {
         let file: std::path::PathBuf = fixture.join(format!("{word}.jsonc"));
-        std::fs::write(file.as_path(), document).expect("the fixture file is written");
+        write_a_fixture_configuration_only_this_account_may_write(file.as_path(), document);
         let sentence: String = refusal_sentence(word, file.as_path(), mounts)
             .unwrap_or_else(|| panic!("{word} has a sentence of its own"));
         assert!(
