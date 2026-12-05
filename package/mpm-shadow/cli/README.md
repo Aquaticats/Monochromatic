@@ -2051,6 +2051,21 @@ whichever route installed them.
   and its program is still found below `current`.
 - Downloaded archives are kept in `<toolchain root>/downloads/<tool>/<version>/`
   and removed with their version.
+- A file directly inside `<toolchain root>/downloads` is a flat download:
+  the layout an earlier release wrote,
+  `<tool id>-<version>-<file>`,
+  and the wheel `install` hands `uv` and the Android command-line tools archive,
+  which this build still downloads there.
+  `prune --toolchain` deletes every flat file that no process holds open
+  and whose name does not end `<file>.download`,
+  the name an install writes before it renames the file into place,
+  and names each one it deletes in its own report (`deleted <path>`,
+  or `would delete <path>` under `--dry-run`,
+  which touches nothing).
+  A folder directly inside `downloads` is a version's own downloads and stays with its version.
+  The owner answered "Delete flat downloads (Recommended)"
+  at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+  lines 49 and 50.
 - `<toolchain root>/cargo/<crate>/current` (for a release archive,
   `<toolchain root>/<tool id>/current`) is a link to the newest finished version.
   Every tree's exposed link goes through it,
