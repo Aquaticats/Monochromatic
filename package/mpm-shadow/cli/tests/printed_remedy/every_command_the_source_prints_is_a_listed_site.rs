@@ -175,6 +175,41 @@ const LISTED: &[ListedSite] = &[
         how_many: 2,
         why: "both sentences are about the machine-wide lock's own absence, reachable only from a repository scope\n              (`Scope::other_scope_lock` is `None` for the machine), so the machine's install with `--global` is that scope's own",
     },
+    // What: the four commands the round that built the cleanup pass's units prints, and the reason each spelling is
+    //  the right one for the run that prints it.
+    // Why: each is a repair or a note about this tool's own command, and each is printed where that spelling works:
+    //  the two in the unit files are what systemd runs, in the scope the command was asked for, and the two in the
+    //  command's sentences name the command without a scope word because they are the command a person runs where
+    //  the sentence is printed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listed.push({ file: 'toolchain/commands/the_service_install_verb.rs', command: 'mpm-shadow install', howMany: 1, why: '...' })
+    // ```
+    ListedSite {
+        file: "toolchain/commands/the_service_install_verb.rs",
+        command: "mpm-shadow install",
+        how_many: 1,
+        why: "the refusal of a farm link that is not a file tells a person to run the install of the scope this command\n              was asked for, which is the scope whose exposure folder the missing link is in",
+    },
+    ListedSite {
+        file: "toolchain/commands/the_service_install_verb.rs",
+        command: "mpm-shadow prune --toolchain",
+        how_many: 1,
+        why: "the machine-wide refusal says a person can run a checkout's pass by hand, and that command is the one that\n              works where they stand; the machine's own pass is the unit's, which the same sentence names",
+    },
+    ListedSite {
+        file: "toolchain/the_units_that_start_the_pass.rs",
+        command: "mpm-shadow service-install",
+        how_many: 2,
+        why: "the two unit files' own header comments name the command that wrote them; a unit file is no line this tool\n              prints, and the command it names is the one a person runs in the scope the unit was written for",
+    },
+    ListedSite {
+        file: "toolchain/the_units_that_start_the_pass.rs",
+        command: "mpm-shadow prune --toolchain",
+        how_many: 1,
+        why: "the path unit's header names the pass it starts, and the checked-in unit itself carries the scope word its\n              own service does (`prune --global --toolchain` for the machine's pair)",
+    },
 ];
 
 /// What:
