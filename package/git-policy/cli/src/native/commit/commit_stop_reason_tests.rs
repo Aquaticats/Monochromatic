@@ -290,8 +290,17 @@ fn the_events_name_the_route_that_explains_the_exit() {
 #[test]
 fn every_failure_a_command_decides_names_itself() {
     let failures: Vec<ClientFailure> = vec![
-        ClientFailure::DidNotStart { unit: Some(String::from("monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service")), answer: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::ManagerLastWords::State(String::from("failed")), asked: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::RequestedStart::ResetAndStart },
-        ClientFailure::NothingAnswered { address: String::from("an address"), waited: Duration::from_secs(10) },
+        ClientFailure::DidNotStart {
+            unit: Some(String::from(
+                "monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service",
+            )),
+            answer: crate::service_messages::ManagerLastWords::State(String::from("failed")),
+            asked: crate::service_messages::RequestedStart::ResetAndStart,
+        },
+        ClientFailure::NothingAnswered {
+            address: String::from("an address"),
+            waited: Duration::from_secs(10),
+        },
         ClientFailure::NoActivation(Platform::LinuxWithoutUserServices),
         ClientFailure::OtherAccount,
         ClientFailure::MayNotHaveLanded,
@@ -301,30 +310,78 @@ fn every_failure_a_command_decides_names_itself() {
         ClientFailure::RepositoryReadOnly(String::from("a repository")),
         ClientFailure::PermissionDenied(String::from("a repository")),
         ClientFailure::RepositoryFrozen(String::from("a repository")),
-        ClientFailure::BranchKeepsChanging { branch: String::from("main"), times: 2 },
-        ClientFailure::BranchMoved { branch: String::from("main") },
-        ClientFailure::ConclusionStateChanged { branch: String::from("main") },
-        ClientFailure::BranchMovedMessageSaved { branch: String::from("main"), file: String::from("a file"), amend: false },
-        ClientFailure::BranchSwitched { branch: String::from("main"), now: String::from("other"), file: None },
+        ClientFailure::BranchKeepsChanging {
+            branch: String::from("main"),
+            times: 2,
+        },
+        ClientFailure::BranchMoved {
+            branch: String::from("main"),
+        },
+        ClientFailure::ConclusionStateChanged {
+            branch: String::from("main"),
+        },
+        ClientFailure::BranchMovedMessageSaved {
+            branch: String::from("main"),
+            file: String::from("a file"),
+            amend: false,
+        },
+        ClientFailure::BranchSwitched {
+            branch: String::from("main"),
+            now: String::from("other"),
+            file: None,
+        },
         ClientFailure::ServiceSilent,
-        ClientFailure::ServiceSilentAfterPreparing { shows: WhatTheBranchShows::Unread },
-        ClientFailure::StillWithService { minutes: 20, blocker: None },
-        ClientFailure::WithdrawalUnconfirmed { blocker: None },
-        ClientFailure::Interrupted { signal: libc::SIGINT, sender: None, blocker: None },
-        ClientFailure::InterruptedNotKnown { signal: libc::SIGTERM, sender: None, blocker: None },
+        ClientFailure::ServiceSilentAfterPreparing {
+            shows: WhatTheBranchShows::Unread,
+        },
+        ClientFailure::StillWithService {
+            minutes: 20,
+            blocker: None,
+        },
+        ClientFailure::WithdrawalUnconfirmed {
+            blocker: None,
+        },
+        ClientFailure::Interrupted {
+            signal: libc::SIGINT,
+            sender: None,
+            blocker: None,
+        },
+        ClientFailure::InterruptedNotKnown {
+            signal: libc::SIGTERM,
+            sender: None,
+            blocker: None,
+        },
         ClientFailure::StepTooSlow,
         ClientFailure::Refused,
         ClientFailure::IndexInUse(String::from("another program")),
-        ClientFailure::ReferenceLocked { branch: String::from("main"), words: String::new() },
-        ClientFailure::Unavailable { built: None, cause: None },
+        ClientFailure::ReferenceLocked {
+            branch: String::from("main"),
+            words: String::new(),
+        },
+        ClientFailure::Unavailable {
+            built: None,
+            cause: None,
+        },
         ClientFailure::ProgramMissing(String::from("a program")),
         ClientFailure::CouldNotStart(String::from("a reason")),
-        ClientFailure::SocketPathTooLong { path: String::from("a path"), length: 108, longest: 107, longest_runtime: 60 },
-        ClientFailure::ServiceElsewhere { made: String::from("here"), looked_for: String::from("there"), manager_runtime: String::from("a"), client_runtime: String::from("b") },
+        ClientFailure::SocketPathTooLong {
+            path: String::from("a path"),
+            length: 108,
+            longest: 107,
+            longest_runtime: 60,
+        },
+        ClientFailure::ServiceElsewhere {
+            made: String::from("here"),
+            looked_for: String::from("there"),
+            manager_runtime: String::from("a"),
+            client_runtime: String::from("b"),
+        },
         ClientFailure::UnitInTheWay(String::from("a unit")),
         ClientFailure::WorkNotHandedOver(String::from("a reason")),
         ClientFailure::ContentPruned,
-        ClientFailure::ManagerDidNotAnswer { waited: Duration::from_secs(20) },
+        ClientFailure::ManagerDidNotAnswer {
+            waited: Duration::from_secs(20),
+        },
     ];
     let mut seen: Vec<&'static str> = Vec::new();
     for failure in &failures {
