@@ -84,7 +84,8 @@ const MARKED: &str = "# Written by the git wrapper for its commit service (cli-g
 ///  Every control here writes the files an earlier release left under the runtime directory's own unit folder,
 ///  and that folder's name is the earlier release's own fact
 ///  (`testing/the_unit_files_an_earlier_release_left.rs`):
-///  this build writes no unit file, so it has no folder of its own to name.
+///  this build writes no unit file,
+///  so it has no folder of its own to name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

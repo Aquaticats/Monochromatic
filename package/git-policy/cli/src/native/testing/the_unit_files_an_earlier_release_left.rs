@@ -3,13 +3,10 @@
 //!  the folder they wrote them in
 //!  and the two names of the single service every worktree shared.
 //! Why:
-//!  A control that judges the retirement of an earlier release's files
-//!  (`service_server_earlier_release_units.rs`)
-//!  hands it the files an earlier release left,
-//!  and the folder and the names of those files are that release's data,
+//!  A control that judges the retirement of an earlier release's files hands it those files,
+//!  and the folder and the names of them are that release's data,
 //!  not this build's computation.
-//!  A control that asked this build to spell them instead
-//!  would change what "an earlier release left" means
+//!  A control that asked this build to spell them instead would change what they mean,
 //!  the day this build changed its own vocabulary,
 //!  and this build writes no unit file at all.
 //!  The retirement still stops the socket units those names belong to,
@@ -24,7 +21,8 @@
 
 /// What:
 ///     `THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN` is the folder below a runtime
-///     directory where the earlier releases wrote their units, as one relative path.
+///     directory where the earlier releases wrote their units,
+///     as one relative path.
 ///     Its siblings a reader might expect are an absolute path and a `PathBuf`;
 ///     this is a `&str` because a control joins it to a runtime directory that is its own.
 /// Why:
@@ -41,8 +39,9 @@ pub(crate) const THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN: &str = "systemd/user";
 /// What:
 ///     `THE_SHARED_SOCKET_UNIT_NAME` is the socket unit's file name for the one
 ///     service every worktree shared until one service per worktree.
-///     The sibling a reader might expect is `<instance>.socket`, the per-worktree
-///     name this release uses; this one carries no instance at all.
+///     The sibling a reader might expect is `<instance>.socket`,
+///     the per-worktree name this release uses;
+///     this one carries no instance at all.
 /// Why:
 ///      the retirement is asked to stop this unit by its name,
 ///      and a name this build spells differently would stop nothing.

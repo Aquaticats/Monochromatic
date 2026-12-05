@@ -71,7 +71,8 @@ use std::time::{
 ///  so the state this control is about is a file this program wrote.
 /// Gotcha:
 ///  this is a stand-in for the whole text of a 0.5.4 unit file and not a copy of one:
-///  the retirement reads the marker and the file's name alone, and no other line of this text is read.
+///  the retirement reads the marker and the file's name alone,
+///  and no other line of this text is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -58,15 +58,17 @@ use std::time::{
 };
 
 /// What:
-///     `RETIREMENT_WAIT` is how long this control waits for a service it asked to retire to
-///     leave, as a `Duration` of whole seconds. Its siblings a reader might expect are
-///     `Instant`, a moment, and a system clock's `SystemTime`, a moment of the wall clock.
+///     `RETIREMENT_WAIT` is how long this control waits for a service it asked to retire,
+///     as a `Duration` of whole seconds.
+///     The siblings a reader might expect are `Instant` (a moment),
+///     and the system clock's `SystemTime` (a moment of the wall clock).
 /// Why:
 ///      the client that asked a service to retire gave it ten seconds and then went on without it,
 ///      and this control holds a service to that same wait,
 ///      so a service that leaves only after its whole queue of syncs has landed fails here.
 /// Gotcha:
-///      no release code keeps this wait any more: it was the provisioning layer's constant,
+///      no release code keeps this wait any more:
+///     it was the provisioning layer's constant,
 ///      which the unit writer's own deletion takes,
 ///      so the number is this control's fixture and not a promise of the code under test.
 ///

@@ -109,12 +109,15 @@ fn starts(counter: &Path) -> usize {
 ///  one line and one absolute path.
 /// Why:
 ///  The record is the file the resolver falls back to when `PATH` offers no real Git
-///  (`real_git_record.rs`, `written_beside` and `write_recorded_git`),
+///  (`real_git_record.rs`,
+///  `written_beside` and `write_recorded_git`),
 ///  and the instance is the one this worktree's Git directory gives
-///  (`service_instance::instance_of`), which is what the service names it by.
+///  (`service_instance::instance_of`),
+///  which is what the service names it by.
 ///  The bytes are written here and not through the product's writer
 ///  because that writer is the library's own and this crate is a different one:
-///  the form is one absolute path and a newline, and nothing else is in the file.
+///  the form is one absolute path and a newline,
+///  and nothing else is in the file.
 ///  The runtime directory is the fixture's own:
 /// no control touches a real runtime directory or a real service's folder.
 ///

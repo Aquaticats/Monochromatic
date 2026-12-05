@@ -49,7 +49,8 @@ use std::path::{
 ///  The fixture file `root/wrapper/git` stands in for the running wrapper,
 /// so every control can name it as a record.
 ///  The folder is the one the service writes its record in
-///  (`real_git_record.rs`, `record_folder_below`),
+///  (`real_git_record.rs`,
+///  `record_folder_below`),
 ///  and a control that writes no record there leaves the resolver with none.
 ///
 /// In TS you'd write (pseudocode):
@@ -82,10 +83,12 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
 /// What:
 ///  Write the record of the real Git a worktree's commit service runs,
 ///  where the service writes it:
-///  `root/<the instance's folder>/<instance>.git`, one line and one absolute path,
+///  `root/<the instance's folder>/<instance>.git`,
+///  one line and one absolute path,
 ///  with `root/.git` as the worktree the command runs in.
 /// Why:
-///  The record is the file the resolver falls back to (`real_git_record.rs`, `written_beside`),
+///  The record is the file the resolver falls back to (`real_git_record.rs`,
+///  `written_beside`),
 ///  named after the instance this worktree's Git directory gives,
 ///  so the fixture writes that file and not a text of this build's own.
 ///
@@ -117,9 +120,11 @@ fn write_the_record(
 
 /// What:
 ///  The file the record of this worktree's real Git is written at:
-///  the folder this runtime directory carries, and the instance this worktree's Git directory gives.
+///  the folder this runtime directory carries,
+///  and the instance this worktree's Git directory gives.
 /// Why:
-///  a control that judges the failure names the record's file, so it needs the name the service writes it under.
+///  a control that judges the failure names the record's file,
+///  so it needs the name the service writes it under.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

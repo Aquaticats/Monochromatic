@@ -1,4 +1,5 @@
-//! A machine a control of the earlier release's units is made on, and the parts of it it finishes with.
+//! A machine a control of the earlier release's units is made on,
+//! and the parts of it it finishes with.
 //!
 //! What:
 //!  A fixture with one repository whose single file is committed and then edited,
@@ -6,12 +7,12 @@
 //!  the subject of the newest commit read back,
 //!  and the removal of the two however the control ends.
 //! Why:
-//!  The control of the retirement of an earlier release's files
-//!  (`binary_service_earlier_release_units_tests.rs`)
-//!  commits through a service and reads the commit it landed,
-//!  so it needs a repository with something to commit and a runtime directory
-//!  short enough for a socket address.
-//!  That state is this file's, and not a provisioning control's:
+//!  The control of the retirement of an earlier release's files commits through a service,
+//!  and it reads the commit that service landed:
+//!  so it needs a repository with something to commit,
+//!  and a runtime directory short enough for a socket address.
+//!  That state is this file's,
+//!  and not a provisioning control's:
 //!  the provisioning controls are gone with the unit writer,
 //!  and a control that stays must not be built on their file.
 
@@ -36,11 +37,15 @@ use std::time::Duration;
 /// How long a control of this file waits for anything it did not command itself to do,
 /// in whole seconds.
 /// `Duration` holds a length of time as seconds and nanoseconds;
-/// its siblings are `Instant`, a moment, and `SystemTime`, a moment of the wall clock.
+/// its siblings are `Instant`,
+/// a moment,
+/// and `SystemTime`,
+/// a moment of the wall clock.
 /// Why:
 ///  a service a control starts answers on a thread of its own,
 ///  and a control that waited a fraction of a second would fail on a loaded machine.
-/// Gotcha: this is the control's own patience and never a promise of the code under test.
+/// Gotcha:
+/// this is the control's own patience and never a promise of the code under test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,7 +53,9 @@ use std::time::Duration;
 /// ```
 pub(super) const PATIENCE: Duration = Duration::from_secs(60);
 
-/// A repository with one committed file, edited, and a short runtime directory.
+/// A repository with one committed file,
+/// edited,
+/// and a short runtime directory.
 ///
 /// What:
 ///  `prepared(name)` builds a fixture named `name`,

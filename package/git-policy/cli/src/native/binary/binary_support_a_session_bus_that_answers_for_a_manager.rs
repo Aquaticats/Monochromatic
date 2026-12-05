@@ -3,12 +3,11 @@
 //!
 //! What:
 //!  The D-Bus member answers a manager gives a client that asks it to start,
-//!  stop, reset or describe a unit,
+//!  stop,
+//!  reset or describe a unit,
 //!  and the one call that runs a starter when a unit is started.
 //! Why:
-//!  A control whose subject is not the manager
-//!  (`binary_long_runtime_directory_tests.rs`)
-//!  still needs a service started for it,
+//!  A control whose subject is not the manager still needs a service started for it,
 //!  and no control of this crate reaches a real manager:
 //!  a real one would be this machine's session bus,
 //!  which belongs to the person at the desk.
@@ -42,7 +41,8 @@ use std::thread::JoinHandle;
 /// as a manager's bus serves the commit a control makes.
 /// The starter runs at the first start of a unit,
 /// as a manager's socket activation would,
-/// and the answer is the members the connection asked for, in order.
+/// and the answer is the members the connection asked for,
+/// in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,7 +94,8 @@ fn unit_named_in(arguments: &[u8]) -> Option<String> {
 /// One connection to the stand-in bus:
 /// it authenticates and answers every call,
 /// and when it is asked to start a unit it runs the starter.
-/// It returns the names of the members it was asked for, in the order they came.
+/// It returns the names of the members it was asked for,
+/// in the order they came.
 fn serve_connection(
     mut stream: UnixStream,
     starter: &(dyn Fn() + Send),

@@ -53,7 +53,8 @@ const NOTICE_LEAD: &str = "monochromatic-git-policy-cli: no real Git follows thi
 /// as in the reported case,
 /// and only the record leads to it.
 ///  The record is the file the service writes when it starts
-///  (`real_git_record.rs`, `written_beside`),
+///  (`real_git_record.rs`,
+///  `written_beside`),
 ///  named after the instance this worktree's Git directory gives,
 ///  so the fixture writes that file and not a text of this build's own.
 ///

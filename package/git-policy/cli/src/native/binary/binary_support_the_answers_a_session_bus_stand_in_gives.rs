@@ -2,23 +2,22 @@
 //! one member at a time.
 //!
 //! What:
-//!  The bytes of a method return, of an error named
-//!  `org.freedesktop.systemd1.NoSuchUnit`,
+//!  The bytes of a method return,
+//!  of an error named `org.freedesktop.systemd1.NoSuchUnit`,
 //!  of the unique name `Hello` answers with,
 //!  of a unit's object path,
 //!  of the `inactive` state,
 //!  and of an empty list of where a unit listens.
 //! Why:
-//!  They are the answers the stand-in bus beside this file gives
-//!  (`binary_support_a_session_bus_that_answers_for_a_manager.rs`),
-//!  and they sit in a file of their own because the bus's own file is at the
-//!  repository linter's line bound.
+//!  They are the answers the stand-in bus beside this file gives,
+//!  and they sit in a file of their own:
+//!  the bus's own file is at the repository linter's line bound.
 //!  The wire format is the subset `zbus` sends and reads for these members,
 //!  written by hand:
 //!  no claim about a real manager's behaviour rests on it.
 //! Gotcha:
-//!  every builder takes the call's own serial number, because a D-Bus client
-//!  matches an answer to its call by that number and by nothing else.
+//!  every builder takes the call's own serial number,
+//!  because a D-Bus client matches an answer to its call by that number alone.
 
 /// The reply a bus gives a call:
 /// a method return that names the call's number.
