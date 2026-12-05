@@ -49,6 +49,11 @@ A fresh `mvm exec` shell on the machine gets umask 002 where the action's own st
 and the runner sets 022,
 because a fixture's configuration is 0664 rather than 0644 otherwise and two of these controls would
 then be red with nothing planted.
+Appended 2026-12-04T22:52:21-05:00:
+the fixtures of this class write the mode the reader requires themselves,
+so the runner's 022 is no longer what keeps those two controls green,
+and `worktree_clone_mount_handler::shutdown_unmount_mode::tests::a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass`
+is the control that runs one of them under both masks.
 
 The logs are kept with the round's report and expire with the round's private folder,
 so the panic each holds is quoted here.
