@@ -85,7 +85,9 @@ fn the_character_no_unit_file_carries(text: &str) -> Option<String> {
                 '\n' => String::from("a line break, which ends the setting's value"),
                 '\r' => String::from("a carriage return, which ends the setting's value"),
                 '\t' => String::from("a tab, which the line reader strips"),
-                _ => format!("the control character 0x{code_point:02x}, which the line reader cannot carry"),
+                _ => format!(
+                    "the control character 0x{code_point:02x}, which the line reader cannot carry"
+                ),
             };
             return Some(format!("{named} (at byte {index} of the path)"));
         }

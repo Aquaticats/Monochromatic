@@ -34,24 +34,24 @@
 /// whose owning sibling is `PathBuf`.
 use std::path::Path;
 
-/// Imports the name the exposure farm links the program under,
-/// which is the one program name every sentence this tool prints tells a person to type.
-use super::exposure::THE_PROGRAMS_OWN_NAME;
-/// Imports how each setting of these two files reads a path,
-/// and the refusal of a path no unit file can carry.
-use super::the_unit_grammar_a_path_goes_into::{
-    as_a_command_word,
-    as_a_single_value,
-};
 /// Imports `ToolchainError` from `super::error`,
 /// the failure a path no unit file can carry comes back as.
 use super::error::ToolchainError;
+/// Imports the name the exposure farm links the program under,
+/// which is the one program name every sentence this tool prints tells a person to type.
+use super::exposure::THE_PROGRAMS_OWN_NAME;
 /// Imports the scope a unit is written for:
 /// its kind decides the command,
 /// and its store decides the marker.
 use super::scope::{
     Scope,
     ScopeKind,
+};
+/// Imports how each setting of these two files reads a path,
+/// and the refusal of a path no unit file can carry.
+use super::the_unit_grammar_a_path_goes_into::{
+    as_a_command_word,
+    as_a_single_value,
 };
 
 /// What:
