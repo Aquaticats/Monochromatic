@@ -1199,3 +1199,17 @@ the first round's 7.5 microseconds was measured in a different build and is not 
 The reftable cost was timed on one fixture of thirty files;
 a larger tree adds blobs to the standard input of `objects_missing`,
 which is no longer on a command line.
+
+The line a reftable repository writes in a linked worktree was measured again on 2026-12-04T20:02:13-05:00,
+with Git 2.56.1,
+in a linked worktree of such a repository:
+`ref: refs/heads/.invalid` stands in the worktree's own `HEAD` file whether that worktree is detached,
+or on a branch,
+because the backend keeps the worktree's `HEAD` in the worktree's own reftable tables.
+`git symbolic-ref --quiet HEAD` answers the branch in the second state,
+and exits 1 in the first.
+`git rev-parse HEAD` names the commit in both,
+and a files repository keeps the branch's reference or the commit's object name in that file instead.
+So the line is not a spelling of a detached `HEAD`:
+it says the record alone cannot answer,
+and the removal's reader (`worktree_removal_detached_head.rs`) puts the commit to `git rev-parse HEAD` for it.

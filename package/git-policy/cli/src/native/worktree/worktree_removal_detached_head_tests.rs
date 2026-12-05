@@ -9,7 +9,7 @@
 //!  a `HEAD` on a branch is no stranded commit,
 //!  a `HEAD` naming a commit is read in the case Git prints,
 //!  a `HEAD` naming neither stops the removal,
-//!  a reftable repository's placeholder is the commit Git names,
+//!  the line a reftable repository writes in a linked worktree is the commit Git names,
 //!  and a placeholder Git cannot name a commit for stops the removal too.
 //!
 //! In TS you'd write (pseudocode):
@@ -130,24 +130,35 @@ fn a_head_that_names_neither_is_the_reason_nothing_is_removed() {
 ///  A commit only a detached `HEAD` of a reftable repository names keeps the worktree,
 ///  and the reason names the commit and the one command that gives it a name outliving the worktree.
 /// Why:
-///  That backend writes Git's placeholder in the worktree's own `HEAD` file,
+///  That backend writes a line no branch answers to in the worktree's own `HEAD` file,
 ///  so a reader taking every `ref: ` line for a branch never asks about the commit,
 ///  the removal deletes the only name it has,
 ///  and one collection then takes the commit.
-///  The record the reader would have read is asserted here too,
-///  so a Git that spelled the placeholder another way would fail this control rather than pass it silently.
+///  The state the control is about is asserted here too:
+///  the record holds that line,
+///  and `git symbolic-ref --quiet HEAD` there exits nonzero,
+///  which is Git saying the worktree is detached.
 #[test]
 fn a_commit_only_a_reftable_detached_head_names_keeps_the_worktree() {
     let fixture: WorktreeFixture =
         a_reftable_repository_with_a_detached_worktree("reftable-detached-head-stranded-commit");
     let recorded: String = std::fs::read_to_string(fixture.admin().join("HEAD"))
         .expect("the worktree's own HEAD record");
-    // Git 2.56.1's own spelling for a detached `HEAD` in a reftable repository, recorded in
+    // Git 2.56.1's own spelling of that line in a linked worktree of a reftable repository, recorded in
     // `package/git-policy/cli/doc/object-database-and-a-reftable-ref-store.md`.
     assert_eq!(
         recorded.trim_end(),
         "ref: refs/heads/.invalid",
-        "a reftable repository's detached worktree keeps Git's placeholder in its own HEAD file"
+        "a reftable repository keeps this line in a linked worktree's own HEAD file"
+    );
+    let symbolic: std::process::Output = crate::test_support::git_output(
+        fixture.worktree.as_path(),
+        &["symbolic-ref", "--quiet", "HEAD"],
+    );
+    assert!(
+        !symbolic.status.success(),
+        "Git says the worktree is detached: {}",
+        String::from_utf8_lossy(symbolic.stdout.as_slice())
     );
     let said: Option<String> = git_work_it_would_destroy(
         &git_context(),
@@ -174,9 +185,11 @@ fn a_commit_only_a_reftable_detached_head_names_keeps_the_worktree() {
 ///  A worktree of a reftable repository that is on a branch still lets the removal go.
 /// Why:
 ///  The arm that must not change:
-///  that backend writes a plain reference in the record for a worktree on a branch,
-///  so a reader that asked Git about every `ref: ` line would start a Git for every ordinary worktree,
-///  and one that read the placeholder as a commit it cannot see would keep every worktree of such a repository.
+///  that backend writes the same line in the record for a worktree on a branch,
+///  which Git answers as the branch rather than as a detached `HEAD`,
+///  so a reader that refused that line would keep every ordinary worktree of such a repository,
+///  and the commit the record stands for is the branch's own,
+///  which outlives the removal.
 #[test]
 fn a_worktree_of_a_reftable_repository_on_a_branch_lets_the_removal_go() {
     let fixture: WorktreeFixture =
@@ -185,8 +198,22 @@ fn a_worktree_of_a_reftable_repository_on_a_branch_lets_the_removal_go() {
         .expect("the worktree's own HEAD record");
     assert_eq!(
         recorded.trim_end(),
-        "ref: refs/heads/feature",
-        "a reftable repository's worktree on a branch keeps that branch's reference in its own HEAD file"
+        "ref: refs/heads/.invalid",
+        "a reftable repository keeps the same line in the record of a worktree on a branch"
+    );
+    let symbolic: std::process::Output = crate::test_support::git_output(
+        fixture.worktree.as_path(),
+        &["symbolic-ref", "--quiet", "HEAD"],
+    );
+    assert!(
+        symbolic.status.success(),
+        "Git names the branch this worktree is on: {}",
+        String::from_utf8_lossy(symbolic.stderr.as_slice())
+    );
+    assert_eq!(
+        String::from_utf8_lossy(symbolic.stdout.as_slice()).trim(),
+        "refs/heads/feature",
+        "the worktree is on the branch the fixture added"
     );
     let said: Option<String> = git_work_it_would_destroy(
         &git_context(),
@@ -198,13 +225,16 @@ fn a_worktree_of_a_reftable_repository_on_a_branch_lets_the_removal_go() {
 }
 
 /// What:
-///  A reftable repository's placeholder that Git cannot name a commit for keeps the worktree.
+///  That line,
+///  in a repository whose references are files,
+///  where Git cannot name a commit for it,
+///  keeps the worktree.
 /// Why:
 ///  A record a person or a killed writer wrote may hold that line and no commit,
 ///  and the reading must then refuse rather than answer "not detached":
 ///  a commit it could not see would otherwise go with the worktree.
 #[test]
-fn a_placeholder_git_cannot_name_a_commit_for_keeps_the_worktree() {
+fn a_line_a_reftable_repository_writes_that_git_names_no_commit_for_keeps_the_worktree() {
     let fixture: WorktreeFixture =
         a_files_repository_with_a_worktree_on_a_branch("files-repository-written-placeholder");
     // The line a reftable repository writes, put into a files repository's record by hand, where Git resolves it to no
