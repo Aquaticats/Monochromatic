@@ -442,7 +442,7 @@ and the two rented-machine test files together are `keep/logs/20-the-two-rented-
 
 ## Step 5: the green runs
 
-Every run below was taken after the eighth and last merge of `origin/main`,
+Every run below was taken after the ninth and last merge of `origin/main`,
 on the merged tree,
 and each is whole in the sense the brief asks for:
 the tests took `--no-fail-fast`,
@@ -453,18 +453,20 @@ and those logs are named where they differ by nothing but their counts.
 
 - **The crate's check and the sidecar's compile,
   by the one rented check call a round runs every time**
-  (`keep/logs/84-the-rented-check-on-the-second-runs-merge.log`,
+  (`keep/logs/91-the-rented-check-on-the-ninth-merge.log`,
   and the same call's logs on the trees of the merges before it):
   exit 0.
-  Its crate line ended `Finished` in 1m 52s and its sidecar line `Finished` in 49.65 seconds:
+  Its crate line ended `Finished` in 2m 25s and its sidecar line `Finished` in 1m 01s:
   the machine was cold,
   because it was made by that call.
 - **The whole `source_guard` module**,
   filter `source_guard::`
-  (`keep/logs/85-the-source-guard-on-the-second-runs-merge.log`):
+  (`keep/logs/92-the-source-guard-on-the-ninth-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  20.978s] 271 tests run: 271 passed, 12325 skipped`.
-  The same module read 271 of 271 on the tree of the seventh merge too,
+  and its own summary line read `Summary [  26.698s] 271 tests run: 271 passed, 12327 skipped`.
+  The same module read 271 of 271 on the tree of the eighth merge too,
+  in `keep/logs/85-the-source-guard-on-the-second-runs-merge.log`,
+  and on the tree of the seventh merge,
   in `keep/logs/79-the-source-guard-after-the-seventh-merge.log`.
   The same module read 271 of 271 on the tree of the sixth merge too,
   in `keep/logs/68-the-source-guard-after-the-sixth-merge.log`.
@@ -492,10 +494,10 @@ and those logs are named where they differ by nothing but their counts.
   the test file beside the file this round changed there.
 - **The sidecar's own Clippy**,
   `cargo clippy --all-targets --locked --offline -- -D warnings`,
-  as its `lint:types` task runs it (`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`):
+  as its `lint:types` task runs it (`keep/logs/94-the-sidecars-own-checks-on-the-ninth-merge.log`):
   exit 0,
   and no `error` line stands in the log.
-  In that log the sidecar's own check ended `Finished` in 1m 21s and its Clippy `Finished` in 0.79 seconds,
+  In that log the sidecar's own check ended `Finished` in 1m 43s and its Clippy `Finished` in 1.01 seconds,
   which is what a Clippy step costs when the check has just built the same tree:
   the dependency units are shared,
   and only this package's own targets are linted again.
@@ -510,9 +512,9 @@ and those logs are named where they differ by nothing but their counts.
 - **The sidecar's own generator controls**,
   `cargo nextest run --lib --no-fail-fast`,
   as its `test` task runs them
-  (`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`):
+  (`keep/logs/94-the-sidecars-own-checks-on-the-ninth-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  36.580s] 47 tests run: 47 passed, 0 skipped`.
+  and its own summary line read `Summary [  48.592s] 47 tests run: 47 passed, 0 skipped`.
   The same task read 47 of 47 on the tree of the eighth merge's predecessor too,
   in `keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`.
   By a search of that log,
@@ -642,13 +644,31 @@ and those logs are named where they differ by nothing but their counts.
   and that round's own work under `package/mpm-shadow/`.
   No other conflict stood.
 
+- The ninth,
+  at the close of the second run:
+  `origin/main` was nine commits on and the merge `ae8aa35f06` brought them in.
+  Into this round's places it brought nothing;
+  into the crate it brought another round's work in `start_probe/`,
+  `testing/`,
+  `worktree_clone_mount_handler/` and `worktree_clone_shutdown_unmount_pass/`,
+  and its pages,
+  and into `package/mpm-shadow/` its own.
+  No conflict stood.
+
+
 The crate moved under this round after the first check,
 and every check this round reports was taken again on the tree of the last merge,
-on machines rented for those runs alone
+on machines rented for those runs alone:
+on the ninth merge
+(`keep/logs/91-the-rented-check-on-the-ninth-merge.log`,
+`keep/logs/92-the-source-guard-on-the-ninth-merge.log`,
+`keep/logs/93-the-crates-clippy-on-the-ninth-merge.log` and
+`keep/logs/94-the-sidecars-own-checks-on-the-ninth-merge.log`),
+on the eighth
 (`keep/logs/84-the-rented-check-on-the-second-runs-merge.log`,
 `keep/logs/85-the-source-guard-on-the-second-runs-merge.log`,
 `keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log` and
-`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`,
+`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`),
 and,
 on the seventh merge before them,
 `keep/logs/78-the-rented-check-after-the-seventh-merge.log`,
@@ -659,13 +679,14 @@ on the seventh merge before them,
 `keep/logs/72-the-rented-check-on-the-last-tree-for-the-sidecars-clippy-and-controls.log`,
 `keep/logs/73-the-sidecars-clippy-on-the-last-tree.log` and
 `keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`),
-and the six machines rented after the first are destroyed
+and the seven machines rented after the first are destroyed
 (`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`,
 `keep/logs/64-the-destroy-of-the-rounds-third-machine.log`,
 `keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log`,
 `keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`,
 `keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log` and
-`keep/logs/89-the-destroy-of-the-second-runs-machine.log`).
+`keep/logs/89-the-destroy-of-the-second-runs-machine.log` and
+`keep/logs/95-the-destroy-of-the-ninth-merges-machine.log`).
 
 The runs after the fifth merge were late.
 Three calls to rent the machine for them failed at the provider's image listing,
@@ -707,9 +728,15 @@ rented for the sidecar's Clippy and its generator controls on that same tree,
 is destroyed as well (`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`).
 A sixth,
 rented for the crate's check and the whole `source_guard` module after the seventh merge,
-is destroyed too,
-and the prefix answered `no VM begins this round's prefix` at the very end
-(`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log` and `keep/logs/81-the-rounds-own-machines-at-the-close.log`).
+is destroyed too (`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log`).
+A seventh,
+rented by this round's second run for the checks after the eighth merge,
+is destroyed (`keep/logs/89-the-destroy-of-the-second-runs-machine.log`),
+and so is the eighth,
+rented for the same checks after the ninth
+(`keep/logs/95-the-destroy-of-the-ninth-merges-machine.log`),
+whose prefix answered `no VM begins this round's prefix` at the very end
+(`keep/logs/96-the-machines-at-the-close-of-the-second-run.log`).
 
 ## Files this round touched, and why
 
@@ -769,10 +796,11 @@ and the prefix answered `no VM begins this round's prefix` at the very end
 
 - The crate's Clippy was red on this branch by exactly the two `rustls` deprecation errors the first brief named,
   until another round's mend arrived in the seventh merge.
-  This round's second run took it once on the tree of the
-  eighth merge and it ended 0 (`keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log`,
-  its last line `Finished` in 1m 32s),
-  with no error line,
+  This round's second run took it on the trees of the eighth and ninth merges
+  (`keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log` and
+  `keep/logs/93-the-crates-clippy-on-the-ninth-merge.log`,
+  whose last lines read `Finished` in 1m 32s and 1m 56s);
+  each ended 0 with no error line,
   so those two are over.
   `src/native/standards_review/standards_review_client.rs:366` and
   `src/native/standards_review/standards_review_client_tests.rs:555`,
