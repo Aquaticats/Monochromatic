@@ -14,7 +14,9 @@ use super::{
     item_of,
     object_name_of,
 };
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_route::Route;
+use crate::service_server::Bind;
 use crate::service_work::work_directory;
 use crate::test_support::{
     fixture,
@@ -31,6 +33,7 @@ use crate::work_item::{
     WorkKind,
     state_directory,
 };
+use std::cell::RefCell;
 use std::path::{
     Path,
     PathBuf,
@@ -201,6 +204,74 @@ fn the_record_names_the_worktree_the_common_directory_and_the_payload() {
         "the object name is the worktree's path and the moment the record was written"
     );
     assert_eq!(decode(item.parent.as_str()).expect("the entries"), entries);
+    remove(root.as_path());
+}
+
+/// What:
+///  A prewarm hand-over starts this worktree's service itself before it wakes it,
+///  with no service manager and with no unit file written.
+/// Why:
+///   The record is written before the service is told and the start is the command's own
+///  (`service_server_start_by_the_wrapper.rs`),
+///  so a machine with no service manager fills the new worktree's state instead of leaving the record for a
+///  service that nothing ever starts.
+///  What this control reads is that the hand-over asked for that start once and asked no manager.
+#[test]
+fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
+    let root: PathBuf = fixture("prewarm-starts");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    let runtime: PathBuf = root.join("runtime");
+    std::fs::create_dir_all(runtime.as_path()).expect("a runtime directory of this control's own");
+    let program: PathBuf = root.join("programs/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(program.parent().expect("the program's folder"))
+        .expect("the program's folder");
+    std::fs::write(program.as_path(), b"program").expect("the wrapper's own executable");
+    let host: ServiceHost = ServiceHost {
+        runtime_dir: runtime.clone(),
+        state_dir: root.join("state"),
+        service_binary: program.clone(),
+        git: PathBuf::from("/usr/bin/git"),
+        instance: String::from("9876543210fedcba9876543210fedcba"),
+        git_dir: common.clone(),
+        named_runtime_dir: Some(runtime.clone()),
+        bus_address: None,
+    };
+    let route: Route = Route {
+        address: Bind::Abstract(format!("prewarm-starts-{}", std::process::id())),
+        host: Some(host),
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
+    let recording = |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+        asked.borrow_mut().push(asked_host.service_binary.clone());
+        return Ok(());
+    };
+    let entries: Vec<PrewarmEntry> = vec![entry("/w/package/linter/rust", "/cache/old", "/cache/new")];
+    let reach: Reach<'_> = Reach {
+        router: &router,
+        starter: &recording,
+        start_wait: std::time::Duration::from_millis(200),
+    };
+    let _reason: String = hand_over_with(
+        &git_context(),
+        common.as_path(),
+        destination.as_path(),
+        entries.as_slice(),
+        &reach,
+    )
+    .expect_err("nothing listens at this address, so the wake says the record stays");
+    assert_eq!(
+        asked.borrow().clone(),
+        vec![program],
+        "the hand-over asks for this worktree's own start, once"
+    );
+    assert!(
+        !runtime.join("systemd").exists(),
+        "no unit file is written under the runtime directory"
+    );
     remove(root.as_path());
 }
 

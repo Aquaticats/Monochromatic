@@ -25,6 +25,7 @@ use crate::service_protocol::{
     encode_client,
     encode_service,
 };
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_route::Route;
 use crate::service_server::Bind;
 use crate::service_work::{
@@ -52,6 +53,7 @@ use crate::worktree_trash::{
     empty_trash,
     entry_name,
 };
+use std::cell::RefCell;
 use std::path::{
     Path,
     PathBuf,
@@ -138,6 +140,70 @@ fn nothing_to_set_up(
     _host: &crate::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::service_messages::ClientFailure> {
     return Ok(());
+}
+
+/// What:
+///  A trash hand-over starts this worktree's service itself before it wakes it,
+///  with no service manager and with no unit file written.
+/// Why:
+///   A wake of a service nothing started waits out its whole greeting bound and then says the trash stays,
+///   which is what a machine with no service manager met before the rebuild of the commit service.
+///  The record is written first,
+///  and the start is the command's own.
+///  So what this control reads is that the hand-over asked for that start and asked nothing else:
+///  no manager,
+///  no unit file,
+///  and no second start.
+#[test]
+fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
+    let name: String = "9".repeat(40);
+    let (root, worktree, common, manifest) =
+        worktree_with_planted_trash("hand-over-starts", name.as_str(), 1);
+    let runtime: PathBuf = root.join("runtime");
+    std::fs::create_dir_all(runtime.as_path()).expect("a runtime directory of this control's own");
+    let program: PathBuf = root.join("programs/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(program.parent().expect("the program's folder"))
+        .expect("the program's folder");
+    std::fs::write(program.as_path(), b"program").expect("the wrapper's own executable");
+    let host: ServiceHost = ServiceHost {
+        runtime_dir: runtime.clone(),
+        state_dir: root.join("state"),
+        service_binary: program.clone(),
+        git: PathBuf::from("/usr/bin/git"),
+        instance: String::from("9876543210fedcba9876543210fedcba"),
+        git_dir: common.clone(),
+        named_runtime_dir: Some(runtime.clone()),
+        bus_address: None,
+    };
+    let route: Route = Route {
+        address: Bind::Abstract(format!("hand-over-starts-{}", std::process::id())),
+        host: Some(host),
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
+    let recording = |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+        asked.borrow_mut().push(asked_host.service_binary.clone());
+        return Ok(());
+    };
+    let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
+    let mut notices: Vec<u8> = Vec::new();
+    let _reason: String = hand_over_with(
+        &git_context(),
+        &pending,
+        &mut notices,
+        &reach(&router, &recording),
+    )
+    .expect_err("nothing listens at this address, so the wake says the trash stays");
+    assert_eq!(
+        asked.borrow().clone(),
+        vec![program],
+        "the hand-over asks for this worktree's own start, once"
+    );
+    assert!(
+        !runtime.join("systemd").exists(),
+        "no unit file is written under the runtime directory"
+    );
+    remove(root.as_path());
 }
 
 /// The record a hand-over writes for the trash a manifest names,
