@@ -564,20 +564,31 @@ fn a_session_with_nothing_listening_starts_the_server_itself() {
         PathBuf::from(GIT),
         "with the real Git this command resolved"
     );
-    // What:     the same inputs with a session bus beside them answer the same route.
-    // Why:      it is what makes the arm above a measurement of the state with no manager, and not of every state: a bus
-    //           adds nothing to what a command does, because the manager is asked inside the start and never instead of it.
+    // What:     the same inputs with a session bus beside them answer the same address and the same program.
+    // Why:      it is what makes the arm above a measurement of the state with no manager, and not of every state:
+    //           a bus changes no address and no program,
+    //           and the one thing it adds is which session's manager the start may ask.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(chooseRoute(inputsWithABus)).toEqual(route);
+    // expect(chooseRoute(inputsWithABus).address).toEqual(route.address);
+    // expect(chooseRoute(inputsWithABus).host.busAddress).toEqual(theBusTheSessionNames);
     // ```
     let address: String = add_bus(&machine);
     let with_a_manager: Route = choose_route(&inputs(&machine, Some(address.as_str())))
         .expect("with a bus this session has a route");
     assert_eq!(
-        with_a_manager, route,
-        "a session bus adds nothing to the route, because the manager is asked inside the start"
+        with_a_manager.address, route.address,
+        "a session bus names no other address"
+    );
+    let with_bus: ServiceHost = with_a_manager
+        .host
+        .expect("a bus does not take the start away");
+    assert_eq!(with_bus.service_binary, program, "nor another program");
+    assert_eq!(
+        with_bus.bus_address.as_deref(),
+        Some(address.as_str()),
+        "and it is the one fact the start may read: which session's manager it can ask"
     );
     remove(machine.root.as_path());
 }
