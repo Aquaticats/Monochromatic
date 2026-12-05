@@ -2634,6 +2634,9 @@ and mvm names none.
    so an Ubuntu image logs in as `ubuntu` and a Debian image as `debian`.
    A pushed path such as `/root/setup.sh` is not writable;
    push to `/tmp` or to that account's home directory.
+   A create takes the account from the image it asked OVHcloud to boot,
+   read from the region's catalogue before the instance exists,
+   so a running instance whose own body names no image still logs in as the account of the image the create named.
 - **`clone` snapshots the running source**,
    boots a new instance from the snapshot in the source's region on the smallest
   size that meets the default floors of 4 vCPUs and 8 GiB,
