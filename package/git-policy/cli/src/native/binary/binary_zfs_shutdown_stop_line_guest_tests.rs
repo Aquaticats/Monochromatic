@@ -1082,6 +1082,48 @@ fn make_the_journal_keep_a_boot() -> String {
 }
 
 /// What:
+///  `fn the_units_stop_bound()` answers the installed gate unit's stop bound.
+///  That bound is the value of the unit's own `TimeoutStopSec=` line.
+/// Why:
+///  the arm sizes no bound of its own.
+///  So the value it states comes from the file the boot reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theUnitsStopBound(): string  // reads TimeoutStopSec= from the gate unit's file
+/// ```
+fn the_units_stop_bound() -> String {
+    // What: the gate unit's whole file, read from the path the guest's manager
+    // reads it at.
+    // Why: a bound taken from a number in this file would be the arm's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readFileSync(`/etc/systemd/system/${GATE_UNIT}`, 'utf8');
+    // ```
+    let text: String = std::fs::read_to_string(format!("/etc/systemd/system/{GATE_UNIT}"))
+        .expect("the gate unit's file reads");
+    // What: the line whose left side names the stop bound.
+    // Why: an absent line is a unit that bounds no stop, which this arm reports
+    // rather than assumes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = text.split('\n').find((one) => one.startsWith('TimeoutStopSec='));
+    // ```
+    let line: Option<&str> = text
+        .lines()
+        .find(|one| return one.starts_with("TimeoutStopSec="));
+    let Some(found) = line else {
+        panic!("the gate unit's file carries no `TimeoutStopSec=` line: {text}");
+    };
+    return found
+        .trim_start_matches("TimeoutStopSec=")
+        .trim()
+        .to_string();
+}
+
+/// What:
 ///  `fn publish_this_boots_readiness(pool, checkout)` writes the record that says
 ///  this boot verified the pool and the checkout.
 /// Why:
@@ -1255,6 +1297,17 @@ fn the_scene() {
     let busy_intent: String = intent_of(sbin.as_str(), busy_clone.as_str());
     println!("STEP19-STOP intent-before slot={IDLE_SLOT} value={idle_intent}");
     println!("STEP19-STOP intent-before slot={BUSY_SLOT} value={busy_intent}");
+    // What: the bound the installed gate unit gives its stop, printed before the
+    // reboot that runs that stop.
+    // Why: the arm asserts the pass answered within the unit's own bound and
+    // states no number of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log(`STEP19-STOP stop-bound=${theUnitsStopBound()} unit=${GATE_UNIT}`);
+    // ```
+    let stop_bound: String = the_units_stop_bound();
+    println!("STEP19-STOP stop-bound={stop_bound} unit={GATE_UNIT}");
     let boot: String = publish_this_boots_readiness(pool.as_str(), checkout.as_path());
     println!(
         "STEP19-STOP readiness=published boot={}",
