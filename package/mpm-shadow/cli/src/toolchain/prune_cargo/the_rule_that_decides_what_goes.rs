@@ -5,9 +5,10 @@
 //! Why:
 //! The rule is pure over plain maps,
 //! so its tests feed it allowed and rejected cases without a file system:
-//! a crate this repository publishes keeps its newest finished version when any lock names the crate,
+//! a crate this repository publishes keeps what is not older than its newest finished version when any lock names
+//! the crate,
 //! and picks nothing otherwise;
-//! any other crate keeps exactly the versions some lock names.
+//! any other crate keeps its two newest finished versions and exactly the versions some lock names.
 //! A caller imports from `prune_cargo` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,16 +47,30 @@ pub struct PresentVersion {
 /// What:
 /// The rule:
 /// which `(crate, version)` pairs to delete,
-/// which is every version of a crate that is neither one of the crate's two newest version names nor a version
-/// some known lock pins.
+/// for a crate this repository does not publish,
+/// every version outside the crate's two newest finished versions and outside the versions some known lock pins;
+/// for a crate this repository publishes while any lock names it,
+/// every version older than its newest finished one;
+/// and every version of a crate this repository publishes that no lock names.
 /// Why:
 /// Pure over plain maps,
 /// so tests feed allowed and rejected cases without a file system,
 /// and the keep rule itself is the one function the three kinds of version share
 /// ([`the_names_that_stay`]).
-/// A crate this repository publishes keeps the same two names plus its pins as any other:
-/// the owner's answer is "Only keep the newest 2 of any tool",
-/// with a pinned version kept beside them
+/// A crate this repository publishes keeps what is not older than its newest finished copy,
+/// pinned or not,
+/// while any lock names the crate,
+/// and keeps nothing when no lock names it,
+/// which three records decide:
+/// "stale versions are deleted immediately after a new version is provisioned"
+/// (`doc/decision/mpm-toolchain-adoption.md`,
+/// lines 366 to 370),
+/// and "No older repo-maintained tools should ever exist when newer is present",
+/// with a tree whose lock pins an older version running the newer one
+/// (`doc/decision/file-enforcer-rust-rewrite.md`,
+/// lines 261 to 267),
+/// both stricter than the limit the owner's answer of 2026-11-15 sets,
+/// "Only keep the newest 2 of any tool" with "Newest two plus pinned" beside it
 /// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 25 to 29).
 ///

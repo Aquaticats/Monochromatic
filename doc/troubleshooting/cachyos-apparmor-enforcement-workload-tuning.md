@@ -4346,3 +4346,73 @@ and the audit log held no new `gpg` denial.
 ### What it leaves
 
 `/etc/apparmor.d/local/gpg` and `local/gpg-agent` are as the 2026-12-03 section leaves them.
+
+## Git inside a rootless podman container may make a repository only under `/work` (2026-12-04T22:03:35-05:00)
+
+Unapproved and non-final:
+written by the coordinating agent session,
+from one measurement and the rules that stand in `/etc/apparmor.d/local/git`.
+
+### What was denied
+
+On 2026-12-04 a round of the Git wrapper ran its proof that the wrapper works with no service manager
+in a rootless podman container on this workstation,
+five times.
+Each run ended at the first `git init`,
+with `/proof/work/proof/repo/.git: Permission denied`,
+on a bind mount and on a tmpfs alike,
+for the image's own Git and for the wrapper,
+while the same shell made a folder of the same name in the same place a moment before.
+The round's account cannot read `/var/log/audit/audit.log`,
+so it showed no denial and ruled none out,
+and the proof was not obtained
+(the merge `b959010279` says so).
+
+The cause is the one this page already records under "Root cause":
+a rootless podman container's processes are unconfined,
+so the container's own `/usr/bin/git` attaches to this host's `git` profile,
+and that profile grants the paths it was measured for.
+The proof kept its work under `/proof/work`,
+which no rule grants.
+
+### What was applied
+
+Nothing new.
+`/etc/apparmor.d/local/git` holds the rules of 2026-11-23 for the container gate's working tree,
+`owner /work{,/**} rwlk -> /work{,/**},` and `owner /work/** mix,`,
+so a container's Git may work under `/work`.
+The next round that needs the proof keeps the proof's repositories,
+its home and its service state under `/work` inside the container.
+This moves the work to the path the owner's rule already names for a container's Git;
+it widens nothing,
+because this session asks nothing of root.
+
+### Proof
+
+One throwaway container of the gate's base image
+(`localhost/git-policy-native-test-base`,
+Git 2.56.1),
+with no network,
+a tmpfs at `/proof` and one at `/work`,
+at 2026-12-04T22:03:35-05:00:
+
+- the shell's own label read `unconfined`;
+- the shell's `mkdir` under `/proof` ended 0;
+- `git init` under `/proof` ended 128 with `fatal: cannot mkdir /proof/x/repo: Permission denied`;
+- `git init` under `/work` ended 0;
+- a copy of `/usr/bin/git` placed at another path,
+  asked for the same `git init` under `/proof`,
+  ended 0.
+
+The last line is the control:
+the same program under a name the profile does not attach to is not refused,
+so the refusal follows the program's path and not the folder's permissions.
+No audit record was read:
+the audit log is not readable by the session's account.
+
+### What it leaves
+
+A container test or proof that keeps Git work outside `/work` fails on this workstation with a permission error
+that the folder's own permissions do not explain.
+Scripts keep that work under `/work`.
+A rule for another container path is root's act and none is asked for here.

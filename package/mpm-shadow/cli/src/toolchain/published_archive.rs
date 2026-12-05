@@ -293,8 +293,11 @@ pub fn point_current_at_newest_archive(
 /// One directory per tool and version:
 /// the earlier flat names (`<id>-<version>-<file>`) were matched by prefix,
 /// and the ids `a` and `a-1` can make the same prefix.
-/// Archives an earlier release downloaded under the flat names stay where they are;
-/// nothing reads them and they can be deleted by hand.
+/// Archives an earlier release downloaded under the flat names sit directly inside `<toolchain root>/downloads`,
+/// and they are neither this function's to remove nor a person's to remove by hand:
+/// nothing reads one a second time,
+/// and `prune --toolchain` deletes each one that no process holds and that carries no install's temporary name
+/// (`prune_cargo/the_flat_downloads_a_finished_install_left.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

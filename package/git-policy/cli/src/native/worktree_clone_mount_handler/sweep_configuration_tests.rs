@@ -31,6 +31,9 @@ use super::{
     parse_configuration,
     read_configuration,
 };
+/// The writer every fixture of this crate hands its configuration to,
+/// so the mode comes from the fixture rather than from the shell's mask.
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
@@ -81,13 +84,15 @@ impl Fixture {
     }
 
     /// The configuration file inside the fixture folder,
-    /// holding `document`.
+    /// holding `document`,
+    /// with the mode the reader requires,
+    /// and not with the one the shell's mask gives.
     fn write(
         &self,
         document: &str,
     ) -> PathBuf {
         let file: PathBuf = self.path.join("git-worktree-clone-mounts.jsonc");
-        std::fs::write(file.as_path(), document).expect("the fixture configuration is written");
+        write_a_fixture_configuration_only_this_account_may_write(file.as_path(), document);
         return file;
     }
 
@@ -829,6 +834,8 @@ fn a_configuration_another_account_could_write_is_refused() {
         read_configuration(file.as_path(), &table).is_ok(),
         "a file this account alone may write is the positive control"
     );
+    // `0o664` is widened on purpose:
+    // the group write bit is the refusal this control is about, and the fixture's own mode carries none.
     std::fs::set_permissions(file.as_path(), std::fs::Permissions::from_mode(0o664))
         .expect("the fixture mode is set");
     let refusal: ConfigurationRefusal =

@@ -42,7 +42,7 @@
 //!  so a record is gone after the account's last logout,
 //!  and no record then means no fallback.
 //!  The unit-text reader below stays until round D2a deletes the unit templates:
-//!  provisioning still writes unit files until round D1,
+//!  no command of this release writes a unit file any more,
 //!  and a service a service manager started from an earlier release's unit has no `<instance>.git` to read.
 //!
 //! In TS you'd write (pseudocode):

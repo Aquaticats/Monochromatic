@@ -112,38 +112,31 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
 }
 
 /// What:
-///  A command that gives up the values of a settled record writes nothing about the worktree when the manager says this
-///  worktree's service does not run,
-///  and provisioning the same route does write the program link.
+///  A command that gives up the values of a settled record starts no service and writes nothing under the runtime
+///  directory when nothing listens at this worktree's address.
 /// Why:
-///   The seam asked the manager before it provisioned anything,
-///  and the order it replaced provisioned first:
-/// that wrote the unit links of a worktree a command only wanted to tell nothing
+///   The message is told only to a service that already runs,
+///   so a command that only settles a record must not start one,
+///   and must not write any file of a worktree's service:
+///  that wrote the unit links of a worktree a command only wanted to tell nothing
 ///  (the low a Claude Sonnet review of this branch left).
 ///  No control constructed `AskTheService` before
 ///  `a_settled_records_values_reach_the_service_of_their_worktree` beside this one,
-///  so putting the old order back left every control green
-///  (`closure3-mutation-the-seam-with-provision-before-the-ask.log` in the review's folder).
+///  so putting a start back into the seam leaves every other control green.
 ///  The two controls settle different lines:
-///  this one reads the order of the manager's question and the provisioning,
+///  this one reads that the seam starts nothing and writes nothing,
 ///  and the other reads that a record the seam is given reaches the service and that nothing to forget reaches none.
 ///  This control's route is handed in for that reason:
 ///  the seam reads the process environment otherwise,
 ///  and this control proves the order with no session bus and no manager.
-///  The positive half is the route's own provisioning,
-///  which writes the program link before it reaches for the bus,
-///  so the assertion above can fail.
+///  The assertion can fail:
+///  the start's own log file and its address sit in the folder this control compares,
+///  so a seam that started a server writes one of them there.
 #[test]
-fn a_forget_for_a_service_that_is_not_running_provisions_nothing() {
+fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
     use crate::service_address_of_a_worktree::socket_address_of;
-    use crate::service_instance::{
-        longest_runtime_directory,
-        program_link,
-    };
-    use crate::service_provision::{
-        ProvisionHost,
-        provision,
-    };
+    use crate::service_host_of_a_worktree::ServiceHost;
+    use crate::service_instance::longest_runtime_directory;
     use crate::service_route::Route;
     use crate::test_support::{
         fixture,
@@ -154,7 +147,7 @@ fn a_forget_for_a_service_that_is_not_running_provisions_nothing() {
     let root: PathBuf = fixture("forget-no-service");
     let instance: String = String::from("0123456789abcdef0123456789abcdef");
     let longest: usize = longest_runtime_directory(instance.as_str());
-    // The runtime directory stays inside the longest one a socket path carries, so provisioning refuses nothing about it.
+    // The runtime directory stays inside the longest one a socket path carries, so a start would refuse nothing about it.
     let tag: &str = "fg";
     let parent: PathBuf = runtime_directory_parent("gf", longest.saturating_sub(1 + tag.len()));
     let runtime: PathBuf = runtime_directory_under(
@@ -168,37 +161,30 @@ fn a_forget_for_a_service_that_is_not_running_provisions_nothing() {
     std::fs::create_dir_all(program.parent().expect("the program's folder"))
         .expect("the program's folder");
     std::fs::write(program.as_path(), b"program").expect("the wrapper's own executable");
-    let host: ProvisionHost = ProvisionHost {
-        // No bus listens here, so the manager answers nothing and this worktree's service is not running.
-        bus: runtime.join("bus"),
-        runtime_dir: runtime,
-        user_unit_dir: Some(root.join("config/systemd/user")),
+    let host: ServiceHost = ServiceHost {
+        runtime_dir: runtime.clone(),
+        state_dir: root.join("state"),
         service_binary: program,
         git: PathBuf::from("/usr/bin/git"),
-        instance,
+        instance: instance.clone(),
         git_dir: git_dir.clone(),
-        retirement_wait: std::time::Duration::from_millis(1),
+        named_runtime_dir: Some(runtime.clone()),
+        bus_address: None,
     };
     let route: Route = Route {
-        address: socket_address_of(host.runtime_dir.as_path(), host.instance.as_str()),
-        provision: Some(host.clone()),
-        host: None,
+        address: socket_address_of(runtime.as_path(), instance.as_str()),
+        host: Some(host),
     };
     let records: Vec<String> = vec![String::from(
         "push-0123456789abcdef0123456789abcdef01234567-0123456789abcdef",
     )];
     super::forget_programs_through(&route, git_dir.as_path(), records.as_slice());
-    assert!(
-        !program_link(host.runtime_dir.as_path()).exists(),
-        "the manager said this worktree's service does not run, so nothing of its units was written: {}",
-        program_link(host.runtime_dir.as_path()).display()
-    );
-    // The positive half: the same route provisioned writes the program link before it asks the manager, so the assertion
-    //  above is one that can fail. A bus that is not there is what the provisioning refuses at, after that write.
-    let _refused: Result<(), crate::service_messages::ClientFailure> = provision(&host);
-    assert!(
-        program_link(host.runtime_dir.as_path()).exists(),
-        "provisioned, this route writes the program link, so the order control's assertion can fail"
+    assert_eq!(
+        std::fs::read_dir(runtime.as_path())
+            .expect("the runtime directory")
+            .count(),
+        0,
+        "nothing listens at this worktree's address, so no server was started and no file of a service was written"
     );
     remove(root.as_path());
 }
@@ -347,7 +333,7 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
                 crate::session_runtime_directory_and_bus_address::runtime_directory()
                     .expect("the runtime directory this body was handed");
             // What:     the address this worktree's own service listens at, and the folder that address's file stands in.
-            // Why:      a service's socket lives in a folder provisioning makes, and this stand-in is the first thing to
+            // Why:      a service's socket lives in a folder a start makes, and this stand-in is the first thing to
             //           write there, so the folder is made before the bind rather than by the seam.
             //
             // In TS you'd write (pseudocode):

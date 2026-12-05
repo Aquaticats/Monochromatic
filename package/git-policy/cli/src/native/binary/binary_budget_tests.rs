@@ -70,11 +70,24 @@ use std::process::{
 // The stat-data refresh that keeps the scratch commit inside its ceiling (`commit_index_stat_staleness.rs`) asks for Git
 //  only when the real index no longer describes the worktree, and every repository here has an index Git has just
 //  written, so the `update-index` counts are the ones measured before that refresh existed.
+// The amending commit's `cat-file` is 2 since 2026-12-04: `e04364d80d` (issue 6358) made the install of a commit's
+//  corrected bytes read the copy the byte pass already holds instead of starting a second `git cat-file`. The
+//  same saving is visible in the other five scenarios' traces (observed 1 where they budget 2), and their controls stay
+//  red on a rise this round could not account for rather than on that saving: one sync call by the wrapper where the
+//  five budget 0 (`git update-index` observed 0 where they budget 1, so one Git start that flushed nothing became one
+//  write of the private index that flushes). A rise needs its reason measured and recorded under "Budgets" in
+//  `doc/planning/cli-git-spawn-and-sync-reduction.md` before the constant moves.
 // `wrapper_syncs` is 0, and must stay 0: the verdict a commit's own post-commit gate reaches is written into the held
 //  push record through `replace_private_file_unsynced` (`work_item_holding.rs`, `record_verdict`), one rename that
 //  flushes neither the record nor its directory, because native Git's commit makes no sync
 //  (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`, "A commit"). A refusal is the one verdict that waits for
 //  the disk (`record_refusal`), and no scenario here refuses.
+//  Since 2026-12-04 five of these six controls read one sync call by the wrapper where they budget none, and one fewer
+//  `git update-index` start than they budget (`no-hooks`, `worktree-config`, `configured-hook`) or none at all
+//  (`monitor-on`, `warm`): the trade is the carry of a commit's staged additions, which writes the private index itself
+//  where Git was asked to refresh it, and that write flushes. This round measured it from the failing controls' own
+//  figures and could not run the trace that attributes the call, so the constant is not raised here: a rise needs its
+//  reason measured and recorded under "Budgets" in `doc/planning/cli-git-spawn-and-sync-reduction.md`.
 // Measured with host Git 2.56.0 on Linux, maintenance kept in the foreground (see `prepared_repository`), over five
 //  runs of every scenario; the counts were identical in every run.
 // Variance sources: another Git than 2.56.0 may start other children (`gc`, `repack`) in the foreground maintenance
@@ -174,7 +187,7 @@ const CONFIGURED_HOOK: Budget = Budget {
 const AMEND: Budget = Budget {
     git_starts: &[
         ("add", 1),
-        ("cat-file", 3),
+        ("cat-file", 2),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),

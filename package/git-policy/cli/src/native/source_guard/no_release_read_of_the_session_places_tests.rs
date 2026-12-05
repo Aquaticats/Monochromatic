@@ -54,6 +54,10 @@ const NAMES_A_PLACE_IN_WORDS_ONLY: &[(&str, &str)] = &[
         "prints the setting's name in the refusals a person reads, and reads the directory through the one place",
     ),
     (
+        "landing/service_commit_stop_without_a_route.rs",
+        "prints the setting's name in the words a person reads when a session names no runtime directory",
+    ),
+    (
         "landing/service_messages.rs",
         "prints the setting's name in the words a person reads when a service cannot come",
     ),

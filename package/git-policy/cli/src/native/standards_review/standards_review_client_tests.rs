@@ -552,6 +552,10 @@ fn serve_tls(
             .expect("the certificate");
     let private: rustls::pki_types::PrivateKeyDer<'static> =
         rustls::pki_types::PrivateKeyDer::from_pem_slice(key.as_slice()).expect("the key");
+    #[expect(
+        deprecated,
+        reason = "rustls::crypto::ring::default_provider is deprecated since rustls 0.23.48 (no support for post-quantum algorithms) and this crate keeps the ring provider until the owner decides the provider; see package/git-policy/cli/doc/a-deprecated-ring-provider-call-carries-an-expectation-until-the-provider-is-decided.md"
+    )]
     let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
     let config = std::sync::Arc::new(
         rustls::ServerConfig::builder_with_provider(provider)
