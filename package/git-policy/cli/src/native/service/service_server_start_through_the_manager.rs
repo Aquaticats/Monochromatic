@@ -522,8 +522,8 @@ fn probe_with(
     // const deadline = Date.now() + PROBE_WAIT;
     // ```
     let deadline: Instant = Instant::now() + PROBE_WAIT;
-    // What: the loop asks the child's state again and again until it ends or the moment passes.
-    // Why: a probe that ends at once answers at once, and one that does not is looked at until its bound.
+    // What: the loop waits for the child to end, or for the moment to pass.
+    // Why: a probe that ends at once answers at once, and one that does not is waited for until its bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -559,8 +559,12 @@ fn probe_with(
                 });
                 return false;
             }
-            // What: `Ok(None)` before the deadline sleeps a little and asks again.
-            // Why: a loop that asked without pausing would spend the whole bound on processor time.
+            // What: `Ok(None)` before the deadline pauses a moment and asks again.
+            // Why:  the event is the child's own exit, which the kernel would name through a pidfd, and this file holds no
+            //       such descriptor: the crate's folder rule refuses this folder's use of the one that opens it, because the
+            //       two sit in a loop the allow list tolerates and a tolerated loop may only lose uses. So the pause stands,
+            //       it covers no work of its own, and the whole wait ends at `PROBE_WAIT` (2 s), which the control
+            //       `a_probe_that_does_not_answer_in_time_is_no_manager` shows.
             //
             // In TS you'd write (pseudocode):
             // ```ts

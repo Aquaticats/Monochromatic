@@ -38,7 +38,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await handOverTrash({ context, trash, reach }); // enqueue the trash item in the common work dir; provision(); wake(commonDir)
+//! await handOverTrash({ context, trash, reach }); // enqueue the trash item in the common work dir; start(); wake(commonDir)
 //! ```
 
 use crate::diagnostic_log::debug;
@@ -46,18 +46,14 @@ use crate::iso_time::now_iso;
 use crate::service_client::{
     Activation,
     ClientConfig,
-    manager_watch_for,
     wake,
 };
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_messages::{
     ClientFailure,
     render,
 };
 use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_provision::{
-    ProvisionHost,
-    provision,
-};
 use crate::service_route::{
     Route,
     route_from_environment,
@@ -100,56 +96,55 @@ const TAG: &str = "worktreeTrashHandOver";
 /// injected so a control never reaches the real service.
 pub type Router<'a> = &'a dyn Fn(&Path, &Path) -> Option<Route>;
 
-/// Sets up what the service needs before it can be reached,
-/// as a commit does for its first message;
+/// Starts the worktree's service so the hand-over has something to wake,
+/// as a commit does before its first message;
 /// injected so a control
-///  never reaches the session bus.
-pub type Provisioner<'a> = &'a dyn Fn(&ProvisionHost) -> Result<(), ClientFailure>;
+///  never starts a program.
+pub type Starter<'a> = &'a dyn Fn(&ServiceHost) -> Result<(), ClientFailure>;
 
 /// What:
 ///  How the service is reached:
 /// where its address is found,
-/// how it is set up,
-/// and how long its start is waited for.
+/// how it is started,
+/// and how long its greeting is waited for.
 /// Why:
 ///   A control must be able to hand a trash over with no session bus and no service,
-/// which is the state of a machine
-///  whose units are not installed,
-/// and the wait for a start is the one bound this step keeps.
+/// which is the state of a machine with no service manager and no service yet,
+/// and the wait for a greeting is the one bound this step keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Reach = { router: (git: string, gitDir: string) => Route | undefined; provisioner: (host: ProvisionHost) => void; startWait: number };
+/// type Reach = { router: (git: string, gitDir: string) => Route | undefined; starter: (host: ServiceHost) => void; startWait: number };
 /// ```
 pub struct Reach<'a> {
     /// Finds the service's address for a Git directory.
     pub router: Router<'a>,
-    /// Sets up the repository's socket activation,
-    /// which a repository whose units were never installed does not have.
-    pub provisioner: Provisioner<'a>,
-    /// The longest wait for the service to start.
+    /// Starts the repository's service,
+    /// which a repository whose service is not running yet does not have.
+    pub starter: Starter<'a>,
+    /// The longest wait for the service's greeting.
     pub start_wait: Duration,
 }
 
 /// What:
-///  Set the host a route names up for the wake,
+///  Start the service of the host a route names,
 /// when the route names one,
-/// and answer the failure the setup gave.
+/// and answer the failure the start gave.
 /// Why:
-///   A repository whose service units were never installed needs them before its service can be reached,
+///   A repository whose service is not running needs it started before it can be woken,
 /// and the failure is what the person reads when that cannot be done;
-/// naming the step as its own function keeps the state it needs (the provisioner) a parameter.
+/// naming the step as its own function keeps the state it needs (the starter) a parameter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const provisionedHost = (provisioner, host) => (host === undefined ? undefined : provisioner(host));
+/// const startedHost = (starter, host) => (host === undefined ? undefined : starter(host));
 /// ```
-fn provisioned_host(
-    provisioner: Provisioner<'_>,
-    host: Option<&ProvisionHost>,
+fn started_host(
+    starter: Starter<'_>,
+    host: Option<&ServiceHost>,
 ) -> Option<ClientFailure> {
-    let setup: &ProvisionHost = host?;
-    return (provisioner)(setup).err();
+    let setup: &ServiceHost = host?;
+    return (starter)(setup).err();
 }
 
 /// What:
@@ -180,7 +175,7 @@ pub fn hand_over_to_the_service(
         notices,
         &Reach {
             router: &route_from_environment,
-            provisioner: &provision,
+            starter: &crate::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
     );
@@ -291,7 +286,7 @@ pub fn record_the_trash(trash: &PendingTrash) -> Result<Recorded, String> {
 }
 
 /// What:
-///  `hand_over_to_the_service` with the route finder and the provisioner injected,
+///  `hand_over_to_the_service` with the route finder and the starter injected,
 /// so a control reaches no
 ///  service and no session bus.
 /// Why:
@@ -353,9 +348,8 @@ pub fn hand_over_with(
             )),
             Some(Route {
                 address,
-                provision: host,
-                ..
-            }) => match provisioned_host(reach.provisioner, host.as_ref()) {
+                host,
+            }) => match started_host(reach.starter, host.as_ref()) {
                 Some(failure) => Err(render(&failure)),
                 None => {
                     let config: ClientConfig = ClientConfig {
@@ -363,14 +357,18 @@ pub fn hand_over_with(
                         activation: Activation::Managed,
                         start_wait: reach.start_wait,
                         heartbeat_silence: HEARTBEAT_SILENCE,
-                        start_watch: host.as_ref().map(manager_watch_for),
+                        // What: No process of this program is a unit any more, so nothing watches a manager's answer
+                        //       about one.
+                        // Why:  The start above waited for the service's greeting itself
+                        //       (`service_server_start_by_the_wrapper.rs`).
+                        start_watch: None,
                         keep_fresh: None,
                         answer_ceiling: ANSWER_CEILING,
                         withdraw_ceiling: WITHDRAW_CEILING,
                         waiting_notice_after: waiting_notice_after(),
                         extra_wait: SHORT_EXTRA_WAIT,
-                        // A wake reads the record once and returns: with a manager to ask, the commit's start ceiling would hold the add
-                        //  for a start this command does not need, so the wait ends at the hand-over's own bound.
+                        // A wake reads the record once and returns: the commit's own start ceiling would hold the add for a
+                        //  start this command does not need, so the wait ends at the hand-over's own bound.
                         start_ceiling: reach.start_wait,
                     };
                     // The wait says what it is for, and the line is the add's own: the trash is handed over once, so there is no

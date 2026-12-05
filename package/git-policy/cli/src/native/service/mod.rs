@@ -407,6 +407,13 @@
 //! - `service_server_start_greeting.rs`:
 //!   what a service answers on one connection,
 //!   and the two bounds of a look at it.
+//! - `service_host_of_a_worktree.rs`:
+//!   what one command knows about a worktree's service:
+//!   its folders,
+//!   its instance,
+//!   its address,
+//!   its journal and the program that serves it,
+//!   and the folder of the home that stands in for a session's runtime directory.
 //! - `service_server_earlier_release_units_the_stop.rs`:
 //!   the one stop an earlier release's retirement makes:
 //!   the manager's own client,
@@ -420,17 +427,10 @@
 //!   the one command that starts a worktree's service,
 //!   the marker the others wait behind,
 //!   and the greeting that says the service is there.
-//! - `service_host_of_a_worktree.rs`:
-//!   what one command knows about a worktree's service:
-//!   its folders,
-//!   its instance,
-//!   its address,
-//!   its journal and the program that serves it,
-//!   and the folder of the home that stands in for a session's runtime directory.
 //! - `service_commit_starts_the_server.rs`:
 //!   the first thing a commit does about the service:
-//!   provision where a manager may be asked,
-//!   and start the server itself where none may.
+//!   start the server itself when nothing answers,
+//!   and say why when it does not come up.
 //! - `service_client_settings_and_watches.rs`:
 //!   the settings of one client run and the watch on the service manager's answer.
 //! - `service_client_reach_service_the_waits_own_steps.rs`:
@@ -768,6 +768,14 @@ pub mod service_server_start_through_the_manager;
 /// and the two bounds of a look at it.
 pub mod service_server_start_greeting;
 
+/// What one command knows about a worktree's service:
+/// its folders,
+/// its instance,
+/// its address,
+/// its journal and the program that serves it,
+/// and the folder of the home that stands in for a session's runtime directory.
+pub mod service_host_of_a_worktree;
+
 /// The one stop an earlier release's retirement makes:
 /// the manager's own client,
 /// one call of it per socket unit of this worktree,
@@ -784,17 +792,9 @@ pub mod service_server_earlier_release_units;
 /// and the greeting that says the service is there.
 pub mod service_server_start_by_the_wrapper;
 
-/// What one command knows about a worktree's service:
-/// its folders,
-/// its instance,
-/// its address,
-/// its journal and the program that serves it,
-/// and the folder of the home that stands in for a session's runtime directory.
-pub mod service_host_of_a_worktree;
-
 /// The first thing a commit does about the service:
-/// provision where a manager may be asked,
-/// and start the server itself where none may.
+/// start the server itself when nothing answers,
+/// and say why when it does not come up.
 pub mod service_commit_starts_the_server;
 
 /// Handles one client connection of the commit service.

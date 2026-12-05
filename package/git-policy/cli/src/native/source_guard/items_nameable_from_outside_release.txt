@@ -4586,7 +4586,6 @@ landing::service_round struct Assignment
 landing::service_round struct RoundAnswer
 landing::service_round struct RoundDrain
 landing::service_route field Route::address
-landing::service_route field Route::provision
 landing::service_route field RouteInputs::bus_address
 landing::service_route field RouteInputs::config_home
 landing::service_route field RouteInputs::git_dir
@@ -7152,7 +7151,6 @@ service::service_client_listen_and_ask_to_retire fn ask_to_retire
 service::service_client_listen_and_ask_to_retire fn reach
 service::service_client_send_and_wait fn submit
 service::service_client_send_and_wait fn submit_traced
-service::service_client_settings_and_watches const MANAGER_ASK_EVERY
 service::service_client_settings_and_watches const RECONNECTS
 service::service_client_settings_and_watches const START_NOTICE_GRACE
 service::service_client_settings_and_watches enum Activation
@@ -7178,7 +7176,6 @@ service::service_client_settings_and_watches field ManagerWatch::start
 service::service_client_settings_and_watches field ManagerWatch::state
 service::service_client_settings_and_watches field ManagerWatch::unit
 service::service_client_settings_and_watches fn ManagerAnswer::state
-service::service_client_settings_and_watches fn manager_watch_for
 service::service_client_settings_and_watches struct ClientConfig
 service::service_client_settings_and_watches struct FreshScratch
 service::service_client_settings_and_watches struct ManagerWatch
@@ -9632,15 +9629,15 @@ worktree::worktree_trash_entries type RemoveOne
 worktree::worktree_trash_exclude_line const TRASH_EXCLUDE_LINE
 worktree::worktree_trash_exclude_line fn ensure_trash_is_excluded
 worktree::worktree_trash_hand_over enum Recorded
-worktree::worktree_trash_hand_over field Reach::provisioner
 worktree::worktree_trash_hand_over field Reach::router
 worktree::worktree_trash_hand_over field Reach::start_wait
+worktree::worktree_trash_hand_over field Reach::starter
 worktree::worktree_trash_hand_over fn hand_over_to_the_service
 worktree::worktree_trash_hand_over fn hand_over_with
 worktree::worktree_trash_hand_over fn record_the_trash
 worktree::worktree_trash_hand_over struct Reach
-worktree::worktree_trash_hand_over type Provisioner
 worktree::worktree_trash_hand_over type Router
+worktree::worktree_trash_hand_over type Starter
 worktree::worktree_trash_ignore_rule fn trash_location_is_ignored
 worktree::worktree_trash_ignore_rule fn trash_location_is_ignored_awaiting
 worktree::worktree_trash_manifest field TrashManifest::entries

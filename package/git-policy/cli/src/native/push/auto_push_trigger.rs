@@ -68,21 +68,19 @@ use crate::repo_read_odb::ObjectDatabase;
 use crate::service_client::{
     Activation,
     ClientConfig,
-    manager_watch_for,
 };
 use crate::service_handoff::ServiceHandoff;
-/// Import the words a person reads when the service cannot be reached.
-use crate::service_messages::platform_remedy;
+/// Import the rendering of a client's failure.
 use crate::service_messages::render;
 /// Import the silence a heartbeat may leave,
-/// the words a platform without a manager is given,
 /// and the route to the service.
 use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_provision::platform_without_manager;
 use crate::service_route::{
     Route,
     route_from_environment,
 };
+/// Import the one step that starts this worktree's service and reports a start that sent no greeting.
+use crate::service_server_start_by_the_wrapper::start_the_server_of;
 /// Import the bound the hand-over's greeting is waited under.
 use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// Import the environment and path types the controls write their own calls in.
@@ -176,13 +174,13 @@ pub fn hand_over_if_ahead(
         crate::transaction_phase::Phase::PushRecordWritten,
         None,
     );
-    // What: The push's hand-over asks a manager where one may be asked and starts no server of its own.
-    // Why:  A hand-over is not a commit: it wakes a service that is there for work the command already recorded, and the
-    //       round that makes a hand-over start a server on a machine with no manager is another round's.
+    // What: The push's hand-over starts this worktree's service where no address answers, and then wakes it.
+    // Why:  A hand-over wakes a service for work the command already recorded, and a machine with no service manager is a
+    //       machine where a merge's push must still be handed over: the wrapper starts the server itself
+    //       (`service_server_start_by_the_wrapper.rs`).
     let Some(Route {
         address,
-        provision,
-        ..
+        host,
     }) = route_from_environment(watch.real_git(), watch.layout().git_dir.as_path())
     else {
         record_ending(
@@ -194,13 +192,31 @@ pub fn hand_over_if_ahead(
         );
         // Terminal output error: the message is the only report of a push that waits for a service.
         // This is a merge or a pull that already happened, so the words say what became of its push, never that a commit was not made.
+        // The two causes are named and neither is a service manager, because a manager is no condition of a service this
+        // wrapper starts itself.
         let _written = writeln!(
             stderr,
-            "monochromatic-git-policy-cli: {branch} was queued to be pushed, and no way to reach the commit service was found now. {} The push stays queued: the next command that reaches the service pushes it.",
-            platform_remedy(platform_without_manager())
+            "monochromatic-git-policy-cli: {branch} was queued to be pushed, and no way to reach the commit service was found now: this session has no runtime directory or home directory of its own to keep a socket in, or this wrapper's program is not a file that can be started. The push stays queued: the next command that reaches the service pushes it."
         );
         return;
     };
+    // What: The address is made to answer before the hand-over connects to it, once per command.
+    // Why:  A wake of a service nothing started waits out its whole greeting bound and then says the push stays queued, which
+    //       is the one thing a merge on such a machine must not do; a start that fails says the same in its own words.
+    if let Some(starting) = host.as_ref()
+        && let Err(failure) = start_the_server_of(starting)
+    {
+        record_ending(
+            watch,
+            command,
+            Outcome::Declined,
+            "handover-failed",
+            render(&failure).as_str(),
+        );
+        // Terminal output error: the message is the only report of a push that was not handed over.
+        let _written = writeln!(stderr, "{}", render(&failure));
+        return;
+    }
     let handoff: ServiceHandoff = ServiceHandoff {
         config: ClientConfig {
             address,
@@ -208,7 +224,9 @@ pub fn hand_over_if_ahead(
             // The push record is durable, so the wake waits the hand-over's own greeting bound.
             start_wait: HAND_OVER_GREETING_WAIT,
             heartbeat_silence: HEARTBEAT_SILENCE,
-            start_watch: provision.as_ref().map(manager_watch_for),
+            // What: No process of this program is a unit any more, so nothing watches a manager's answer about one.
+            // Why:  The start above waited for the service's greeting itself.
+            start_watch: None,
             keep_fresh: None,
             answer_ceiling: crate::wait_ceilings::ANSWER_CEILING,
             withdraw_ceiling: crate::wait_ceilings::WITHDRAW_CEILING,
