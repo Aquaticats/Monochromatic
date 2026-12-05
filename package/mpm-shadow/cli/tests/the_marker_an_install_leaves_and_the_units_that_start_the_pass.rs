@@ -131,6 +131,29 @@ struct Fixture {
     /// The one directory the whole tree lives under,
     /// kept alive by the value so nothing deletes itself while a control runs.
     directory: tempfile::TempDir,
+    /// What:
+    /// The name of the data home inside that directory.
+    /// Why:
+    /// A store's own path reaches the two unit files, and a control about how a path is written into a unit file
+    /// has to choose that path's characters,
+    /// which is the data home's name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// private dataHomeName: string
+    /// ```
+    data_home_name: String,
+    /// What:
+    /// The name of the worktree root inside that directory.
+    /// Why:
+    /// The checkout's own path reaches `WorkingDirectory=`, and the program's path under it reaches `ExecStart=`,
+    /// so a control about either setting chooses the characters of this name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// private workRootName: string
+    /// ```
+    work_root_name: String,
 }
 
 /// The methods of the fixture.
@@ -163,6 +186,8 @@ impl Fixture {
         }
         let fixture = Fixture {
             directory,
+            data_home_name: String::from("data"),
+            work_root_name: String::from("work"),
         };
         fs::write(fixture.work().join(PLAN_FILE_NAME), PLAN).expect("write the plan");
         fs::write(fixture.work().join(LOCK_FILE_NAME), OLD_LOCK).expect("write the lock");
@@ -181,13 +206,44 @@ impl Fixture {
     /// The plan and the lock live at this root,
     /// and the root search starts from the `sub` directory inside it.
     fn work(&self) -> PathBuf {
-        return self.directory.path().join("work");
+        return self.directory.path().join(&self.work_root_name);
     }
 
+    /// What:
     /// The data home,
     /// which holds the store the pass cleans.
+    /// Why:
+    /// The store is `<data home>/monochromatic-dev/toolchain`,
+    /// so this one folder's name is what decides every character the two unit files carry of a store's path.
     fn data(&self) -> PathBuf {
-        return self.directory.path().join("data");
+        return self.directory.path().join(&self.data_home_name);
+    }
+
+    /// What:
+    /// Makes a fixture whose data home carries `suffix` in its name.
+    /// Why:
+    /// A control about a unit file's grammar puts a space, a percent sign, a quote, a backslash, a dollar sign or a
+    /// line break into the store's path through this,
+    /// and every other folder of the tree stays where it was.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static withNames(dataHome: string, workRoot: string): Fixture { const fixture = Fixture.new(); fixture.dataHomeName = dataHome; fixture.workRootName = workRoot; mkdirSync(fixture.data()); mkdirSync(join(fixture.work(), 'sub')); return fixture }
+    /// ```
+    fn with_names(
+        data_home_name: &str,
+        work_root_name: &str,
+    ) -> Fixture {
+        let mut fixture = Fixture::new();
+        fixture.data_home_name = String::from(data_home_name);
+        fixture.work_root_name = String::from(work_root_name);
+        fs::create_dir_all(fixture.data()).expect("make the data home the control named");
+        fs::create_dir_all(fixture.work().join("sub"))
+            .expect("make the worktree the control named");
+        // The plan and the lock stand at the worktree's root, which this constructor has just renamed.
+        fs::write(fixture.work().join(PLAN_FILE_NAME), PLAN).expect("write the plan");
+        fs::write(fixture.work().join(LOCK_FILE_NAME), OLD_LOCK).expect("write the lock");
+        return fixture;
     }
 
     /// The config home,
@@ -572,6 +628,172 @@ fn the_pairs_a_unit_text_interpolates(
             "<the unit folder>".to_string(),
         ),
     ];
+}
+
+/// What:
+/// The five characters a unit file's own grammar gives a meaning to, and the sentence a person reads for each.
+/// Why:
+/// A path is written into three settings,
+/// and each setting parses its value by its own rules:
+/// `PathExists=` and `WorkingDirectory=` take the rest of the line as one path and resolve `%` specifiers,
+/// while `ExecStart=` splits its line into words, unquotes each, and expands `%` specifiers and `$` variables.
+/// A store or checkout whose name holds one of these characters is therefore written differently in each setting,
+/// which is what the arms below hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIVE: [string, string][] = [['a space', ' '], ['a percent sign', '%'], ['a double quote', '"'], ['a backslash', '\\'], ['a dollar sign', '$']]
+/// ```
+const THE_FIVE_CHARACTERS_A_UNIT_GRAMMAR_READS: [(&str, &str); 5] = [
+    ("a space", " "),
+    ("a percent sign", "%"),
+    ("a double quote", "\""),
+    ("a backslash", "\\"),
+    ("a dollar sign", "$"),
+];
+
+/// What:
+/// `text` as one single-value setting carries it:
+/// every `%` doubled, because the setting resolves `%` specifiers and `%%` is its literal percent sign.
+/// Why:
+/// `PathExists=` and `WorkingDirectory=` take the whole rest of the line,
+/// so a space, a quote, a backslash and a dollar sign stand as they are,
+/// and only the percent sign has a meaning of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asASingleValue = (text: string): string => text.split('%').join('%%')
+/// ```
+fn as_a_single_value_carries_it(text: &str) -> String {
+    return text.replace('%', "%%");
+}
+
+/// What:
+/// `text` as one word of `ExecStart=` carries it:
+/// wrapped in double quotes, with the backslash doubled, the double quote escaped, the percent sign doubled and the
+/// dollar sign doubled.
+/// Why:
+/// `ExecStart=` unquotes its line by the quoting rules and then expands specifiers and variables,
+/// so a path with those characters is written this way and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asACommandWord = (text: string): string => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%').replace(/\$/g, '$$$$')}"`
+/// ```
+fn as_a_command_word_carries_it(text: &str) -> String {
+    let escaped: String = text
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('%', "%%")
+        .replace('$', "$$");
+    return format!("\"{escaped}\"");
+}
+
+/// What:
+/// The control that each of the three settings carries a store's and a checkout's path through the characters the
+/// unit grammar reads.
+/// Why:
+/// A path with a space, a percent sign, a double quote, a backslash or a dollar sign is a path an account may have,
+/// and a unit file that carried it raw would split a command into two words or expand a specifier that is not one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [name, character] of THE_FIVE) { fixture = withNames(`data${character}`, `work${character}`); ... expect(pathUnit).toContain(`PathExists=${asASingleValue(marker)}`) ... }
+/// ```
+#[test]
+fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
+    for (name, character) in THE_FIVE_CHARACTERS_A_UNIT_GRAMMAR_READS {
+        let fixture = Fixture::with_names(
+            &format!("data{character}here"),
+            &format!("work{character}here"),
+        );
+        fixture.plant_the_exposure_link();
+        let units = fixture.directory.path().join(format!("units{character}"));
+        let output = fixture.run(&[
+            "service-install",
+            "--no-enable",
+            "--unit-directory",
+            &units.display().to_string(),
+        ]);
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "a {name} in the store's and the checkout's path is written and not refused: {}",
+            text(&output.stderr)
+        );
+        let path_unit = fs::read_to_string(units.join("mpm-shadow-prune.path"))
+            .expect("read the path unit");
+        let service_unit = fs::read_to_string(units.join("mpm-shadow-prune.service"))
+            .expect("read the service unit");
+        let marker = as_a_single_value_carries_it(&fixture.marker().display().to_string());
+        let checkout = as_a_single_value_carries_it(&fixture.work().display().to_string());
+        let program = as_a_command_word_carries_it(
+            &fixture
+                .work()
+                .join(".cache")
+                .join("toolchain-bin")
+                .join("mpm-shadow")
+                .display()
+                .to_string(),
+        );
+        assert!(
+            path_unit.contains(&format!("PathExists={marker}\n")),
+            "{name}: `PathExists=` carries the store's path as its own grammar reads it: {path_unit}"
+        );
+        assert!(
+            service_unit.contains(&format!("WorkingDirectory={checkout}\n")),
+            "{name}: `WorkingDirectory=` carries the checkout's path as its own grammar reads it: {service_unit}"
+        );
+        assert!(
+            service_unit.contains(&format!("ExecStart={program} prune --toolchain\n")),
+            "{name}: `ExecStart=` carries the program's path as one quoted word: {service_unit}"
+        );
+    }
+}
+
+/// What:
+/// The control that a path a unit file cannot carry is refused before any file is written,
+/// in one sentence naming the path and the character.
+/// Why:
+/// A line break ends a setting's value and no quoting carries it into a single-value setting,
+/// so a store or checkout whose name holds one has no unit file this tool can write,
+/// and a file written without the whole path would start the pass somewhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output.status.code).not.toBe(0); expect(stderr).toContain('a line break'); expect(existsSync(pathUnit)).toBe(false)
+/// ```
+#[test]
+fn a_path_a_unit_file_cannot_carry_is_refused_before_a_file_is_written() {
+    let fixture = Fixture::with_names("data\nhere", "work\nhere");
+    fixture.plant_the_exposure_link();
+    let units = fixture.directory.path().join("units-line-break");
+    let output = fixture.run(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_ne!(
+        output.status.code(),
+        Some(0),
+        "a line break in the path refuses the command: {}",
+        text(&output.stdout)
+    );
+    let said = text(&output.stderr);
+    assert!(
+        said.contains("line break"),
+        "the sentence names the character it cannot carry: {said}"
+    );
+    assert!(
+        said.contains("work\nhere") || said.contains("data\nhere"),
+        "the sentence names the path it cannot carry: {said}"
+    );
+    assert!(
+        !units.join("mpm-shadow-prune.path").exists()
+            && !units.join("mpm-shadow-prune.service").exists(),
+        "no unit file is written for a path the grammar cannot carry: {said}"
+    );
 }
 
 /// What:
