@@ -257,18 +257,20 @@ by their own reports:
 #### The layout findings `main` prints, which no line records
 
 The repository linter on `package/git-policy/cli` prints the `rust/folder-uses-links` findings listed here,
-read on `main` at `efe6496e4f` at 2026-12-04T17:41:16-05:00.
+read on `main` at `b9761aef43` at 2026-12-04T19:00:24-05:00.
 Each came with the wiring of a built piece into the command that reaches it,
 which the project merges with its findings unrecorded
 (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
 "Wiring uses merge with their findings unrecorded").
-Those in `health`,
+Those in `checkout_propagation`,
+`health`,
 `machine_route_facts`,
 `worktree_clone_add_route`,
-`worktree_clone_mount_handler` and `worktree_clone_shutdown_unmount_pass` came on 2026-12-04 with three pieces of the ZFS route
+`worktree_clone_mount_handler` and `worktree_clone_shutdown_unmount_pass` came on 2026-12-04 with four pieces of the ZFS route
 (the watches comparison after a clone fill,
 `doctor`'s report of the route,
-and the shutdown unmount pass);
+the shutdown unmount pass,
+and the sweep's private propagation step);
 the others stood before that day.
 One is a loop between two folders and not a use inside a loop the allow list tolerates:
 the handler's mode dispatch uses the shutdown unmount pass,
@@ -276,6 +278,12 @@ whose files use the handler.
 A `rust/folder-uses-links` finding outside this list is a new tangle.
 The linter's `rust/max-lines` findings are not listed here.
 
+- `src/native/checkout_propagation/checkout_mount_checks.rs` line 35:
+  `checkout_propagation` uses `subvolume`;
+- `src/native/checkout_propagation/propagation_calls.rs` line 34:
+  `checkout_propagation` uses `foundation`;
+- `src/native/checkout_propagation/propagation_record_file.rs` line 38:
+  `checkout_propagation` uses `worktree_clone_mount_protocol`;
 - `src/native/health/doctor.rs` line 622:
   `health` uses `machine_route_facts`;
 - `src/native/invocation/management.rs` line 89:
@@ -328,7 +336,10 @@ The linter's `rust/max-lines` findings are not listed here.
   `worktree_clone_forced_removal` uses `lock`;
 - `src/native/worktree_clone_mount_handler/handler_mode_dispatch.rs` line 51:
   `worktree_clone_mount_handler` uses `worktree_clone_shutdown_unmount_pass`,
-  and the two use each other in a loop;
+  which uses it back at `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs` line 57
+  (a loop between the two folders);
+- `src/native/worktree_clone_mount_handler/propagation_step_before_a_sweep.rs` line 28:
+  `worktree_clone_mount_handler` uses `checkout_propagation`;
 - `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 42:
   `worktree_clone_shutdown_unmount_pass` uses `subvolume`;
 - `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 43:
