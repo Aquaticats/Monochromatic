@@ -4302,7 +4302,7 @@ fix what cargo reports and run `install` again.
   and an old copy is not drift,
   so the exit code does not change.
 - `prune --toolchain` does not remove old copies:
-  it deletes version directories under the toolchain root that no known lock names,
+  it deletes version directories under the toolchain root that the keep rules of "Cleanup" leave,
   an old copy lies outside that root,
   and judging one needs the managed copy that only `install` makes sure of.
 - A tree still on the TypeScript toolchain keeps using `$CARGO_HOME/bin`,
