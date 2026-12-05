@@ -9,6 +9,7 @@ import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import { CHECK_KINDS, runChecks, } from './daily-update-check-run.ts';
 import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { checksFromTasks, } from './daily-update-package-check-discovery.ts';
+import { checksWithBuilds, } from './daily-update-package-built-file.ts';
 import type {
   BeforeUpdate,
   CheckEffects,
@@ -157,9 +158,17 @@ export async function checkBeforeUpdate({
     },),
   },);
   /**
-   Checks of every package.
+   Every task of every package, as the task listing answers it.
    */
-  const checks = checksFromTasks({ tasks: await checkEffects.listTasks(), },);
+  const tasks = await checkEffects.listTasks();
+  /**
+   Checks of every package, each with the build that runs before it when its package's check reads a built file.
+   */
+  const checks = await checksWithBuilds({
+    checks: checksFromTasks({ tasks, },),
+    tasks,
+    checkEffects,
+  },);
   effects.log(`checking ${checks.length} package checks before the update: ${kindCounts(checks,)}`,);
   return {
     headBefore,
