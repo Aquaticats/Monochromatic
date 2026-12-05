@@ -159,7 +159,7 @@ description = "Type-check and lint the native wrapper library for x86_64-pc-wind
 run = "cargo clippy --locked --offline --lib --target x86_64-pc-windows-gnu -- -D warnings"
 
 [tasks."native:test:host"]
-description = "Run native unit tests matching `-- <filter>...` on the host while iterating; tests that start Git need the gate's Git (pacman's current `git`); the build carries the controls' test-only switches (`test-only-switches`), without which every control that arms one reads nothing and fails"
+description = "Run native unit tests matching `-- <filter>...` on the host while iterating, every failure reported (`--no-fail-fast` stands in the line); tests that start Git need the gate's Git (pacman's current `git`); the build carries the controls' test-only switches (`test-only-switches`), without which every control that arms one reads nothing and fails"
 # The controls that trace a command under `strace` fail, naming the variable and the program, when this host has no
 # tracer and the run says nothing; none of the tasks in this file sets CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED, because every
 # one of them runs where `strace` is installed (this host, and the gate image built from native-test-base.Containerfile).
@@ -181,7 +181,7 @@ description = "Archive the native tests for a guest that has cargo-nextest but n
 run = "cargo nextest archive --locked --offline --all-targets --features test-only-switches --archive-file target/verification/native-tests.tar.zst"
 
 [tasks."native:test:binary:host"]
-description = "Run the native binary-level tests matching `-- <filter>...` on the host against the host's Git; the gate's Git stays the authority; both the executable and the controls carry the test-only switches every one of them arms"
+description = "Run the native binary-level tests matching `-- <filter>...` on the host against the host's Git, every failure reported (`--no-fail-fast` stands in the line); the gate's Git stays the authority; both the executable and the controls carry the test-only switches every one of them arms"
 run = "cargo nextest run --locked --offline --test native_binary --features test-only-switches --no-fail-fast"
 
 [tasks."native:test:host:btrfs"]
@@ -214,11 +214,11 @@ description = "Run `native:clippy`'s own cargo line on a rented machine and end 
 run = "node bin/native-rented-machine.ts clippy"
 
 [tasks."native:rented:test"]
-description = "Run `native:test:host`'s own cargo line on a rented machine with `-- [--backend <libvirt|ovh>] <machine> [<test name filter>...]` and end with its exit status; a filter reaches nextest as one word whatever it holds (a quote, a space, a semicolon or a newline), and a test this machine cannot run fails there naming what it lacked rather than being weakened; makes, prepares and pushes as `native:rented:check` does"
+description = "Run `native:test:host`'s own cargo line on a rented machine with `-- [--backend <libvirt|ovh>] <machine> [<test name filter>...]` and end with its exit status; every failure is reported unless the caller gives `--fail-fast` among those words, a filter reaches nextest as one word whatever it holds (a quote, a space, a semicolon or a newline), and a test this machine cannot run fails there naming what it lacked rather than being weakened; makes, prepares and pushes as `native:rented:check` does"
 run = "node bin/native-rented-machine.ts test"
 
 [tasks."native:rented:test:binary"]
-description = "Run `native:test:binary:host`'s own cargo line on a rented machine with `-- [--backend <libvirt|ovh>] <machine> [<test name filter>...]` and end with its exit status; this is the target that starts the built executable against real Git, a filter reaches nextest as one word whatever it holds, and a test this machine cannot run fails there naming what it lacked rather than being weakened; makes, prepares and pushes as `native:rented:check` does"
+description = "Run `native:test:binary:host`'s own cargo line on a rented machine with `-- [--backend <libvirt|ovh>] <machine> [<test name filter>...]` and end with its exit status; every failure is reported unless the caller gives `--fail-fast` among those words, this is the target that starts the built executable against real Git, a filter reaches nextest as one word whatever it holds, and a test this machine cannot run fails there naming what it lacked rather than being weakened; makes, prepares and pushes as `native:rented:check` does"
 run = "node bin/native-rented-machine.ts test-binary"
 
 [tasks."native:rented:destroy"]

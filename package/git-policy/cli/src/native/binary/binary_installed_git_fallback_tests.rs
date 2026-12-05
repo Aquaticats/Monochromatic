@@ -444,6 +444,9 @@ fn no_record_keeps_the_stop() {
         &["--version"],
     );
     assert_stopped(&observed, counter.as_path(), wrapper_directory.as_path());
+    // The variable is taken away entirely, which is the state the rule names for a service's own child or a cron job:
+    //  the wrapper then looks below `$HOME/.run`, which this fixture's home leaves empty. It must not keep the fixture's
+    //  own runtime directory, whose service has written a record naming the Git it runs (`952bded38b`, 2026-12-04).
     let unset: Observed = observe(
         bounded(
             &fixture,
@@ -451,6 +454,7 @@ fn no_record_keeps_the_stop() {
             wrapper_directory.as_os_str(),
         )
         .current_dir(&repo)
+        .env_remove("XDG_RUNTIME_DIR")
         .args(["--version"]),
         b"",
     );

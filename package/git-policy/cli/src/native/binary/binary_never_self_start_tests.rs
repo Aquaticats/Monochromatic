@@ -251,16 +251,24 @@ fn directory(
 /// What:
 ///  Run the wrapper as a program named `git` under a `PATH` of exactly `path_directories`,
 /// in `repo`,
-/// with a time bound.
+/// with a time bound,
+/// and with no commit service record to fall back on.
 /// Why:
 ///  The reported failure had no directory of real Git on `PATH` at all,
 /// so the controls run with only the directories
 ///  they name,
 /// and the wrapper's own `bin/git` link is the program that starts first.
+///  A wrapper that finds no real Git on `PATH` now uses the Git its commit service recorded beside its socket
+///  (`invocation/real_git_resolution.rs`, the coordinator's answer recorded in `doc/planning/cli-git-no-self-invocation.md`,
+///  merged at `952bded38b`, 2026-12-04).
+///  Every fixture's own service writes that record when it starts,
+///  so the runtime directory of a run is a folder of the fixture's own that no service has written in:
+///  the state these controls describe is a `PATH` with no real Git anywhere the wrapper can reach,
+///  and the record is the one other place it looks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// spawnSync(join(fixture, 'bin/git'), args, { cwd: repo, env: { PATH: directories.join(':') } });
+/// spawnSync(join(fixture, 'bin/git'), args, { cwd: repo, env: { PATH: directories.join(':'), XDG_RUNTIME_DIR: emptyRuntimeDirectory(fixture) } });
 /// ```
 fn run_with_only(
     fixture: &Fixture,
@@ -282,9 +290,24 @@ fn run_with_only(
             path.as_os_str(),
         )
         .current_dir(repo)
+        .env("XDG_RUNTIME_DIR", no_record_runtime_directory(fixture))
         .args(arguments),
         b"",
     );
+}
+
+/// The runtime directory a run of one of these controls keeps its socket and record in:
+///  a folder of the fixture's own, named once per fixture and empty when it is made,
+///  which no commit service of the fixture writes in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noRecordRuntimeDirectory(fixture) { const path = join(fixture.root, 'no-record-runtime'); mkdirSync(path, { recursive: true }); return path; }
+/// ```
+fn no_record_runtime_directory(fixture: &Fixture) -> PathBuf {
+    let path: PathBuf = fixture.root.join("no-record-runtime");
+    std::fs::create_dir_all(path.as_path()).expect("the runtime directory with no record");
+    return path;
 }
 
 /// The stderr of a run as text,
