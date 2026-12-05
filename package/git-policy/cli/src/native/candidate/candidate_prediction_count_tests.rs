@@ -19,8 +19,23 @@ use super::{
     PreparedCandidates,
     prepare_candidates,
 };
+/// Import the object name a recorded base is handed to the store as,
+///  and its parser.
+use crate::candidate_object::{
+    ObjectId,
+    parse_object_id,
+};
 use crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
-use crate::candidate_version::CandidateVersion;
+/// Import the candidate a version holds,
+///  whose bytes the reader answers.
+use crate::candidate_version::{
+    Candidate,
+    CandidateVersion,
+};
+/// Import the request the commit transaction asks its candidates with.
+use crate::commit_transaction::staged_at_base;
+/// Import the conversion of a repository path to the operating system's own text.
+use crate::path_bytes::os_from_path_bytes;
 use crate::test_support::{
     REAL_GIT,
     executable,
@@ -73,6 +88,69 @@ const ADD_PROCESS_BOUND: usize = 6;
 /// ```
 const DIRECT_PROCESS_BOUND: usize = 5;
 
+/// What:
+///  The Git processes one changed-path listing costs.
+///  The store runs one command for each listing.
+///  Its sibling is the one staging start a `git add` replay costs.
+/// Why:
+///   The count of a `StagedAtBase` prediction is built from it.
+///  A listing that named each changed path on its command line,
+///  and a reader that started Git for each path,
+///  would both show against that count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ONE_LISTING = 1;
+/// ```
+const ONE_LISTING: usize = 1;
+
+/// What:
+///  The Git processes the long-lived object reader costs:
+///  one,
+///  started on the first read of a candidate's bytes.
+/// Why:
+///   Reading many candidates through one reader is what keeps the count flat.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ONE_OBJECT_READER = 1;
+/// ```
+const ONE_OBJECT_READER: usize = 1;
+
+/// What:
+///  The Git processes asking for the real index path costs in a fixture:
+///  one,
+///  the answer `git rev-parse --git-path index` gives.
+/// Why:
+///   `real_index_path` asks Git whenever the in-process layout names no index,
+///  as it does not below a `-C` directory here,
+///  and the commit path pays that question before any listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ONE_INDEX_PATH_QUERY = 1;
+/// ```
+const ONE_INDEX_PATH_QUERY: usize = 1;
+
+/// What:
+///  The Git processes one `StagedAtBase` prediction may start,
+///  however many paths the commit changes:
+///  the index path query,
+///  one changed-path listing,
+///  and the object reader.
+/// Why:
+///   The commit path's prediction used to pay two listings,
+///  each naming every changed path.
+///  One listing of the whole index,
+///  filtered here,
+///  costs this and nothing per path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STAGED_AT_BASE_PROCESS_BOUND = 2;
+/// ```
+const STAGED_AT_BASE_PROCESS_BOUND: usize = ONE_INDEX_PATH_QUERY + ONE_LISTING + ONE_OBJECT_READER;
+
 /// A counting `git` that appends one line per start,
 ///  then becomes real Git.
 fn counting_git(root: &Path) -> (PathBuf, PathBuf) {
@@ -100,6 +178,23 @@ fn starts(count: &Path) -> usize {
             return 0;
         }
     }
+}
+
+/// What:
+///  The pathspec naming one repository path literally,
+///  from any directory.
+/// Why:
+///   The staged request over the same paths is this control's two-listing reference.
+///  It takes the names the commit used to hand Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const literalPathspec = (path: Buffer) => Buffer.concat([Buffer.from(':(top,literal)'), path]);
+/// ```
+fn literal_pathspec(path: &[u8]) -> OsString {
+    let mut pathspec: OsString = OsString::from(":(top,literal)");
+    pathspec.push(os_from_path_bytes(path));
+    return pathspec;
 }
 
 /// A committed repository with `files` new worktree files of distinct content.
@@ -146,6 +241,121 @@ fn prepare_and_read(
             assert!(bytes.ends_with(b"\n"));
         }
     }
+}
+
+/// What:
+///  A committed repository with `files` tracked files,
+///  each edited and staged after that commit.
+/// Why:
+///   The commit path's prediction lists changed paths,
+///  so the fixture holds exactly `files` of them.
+///  It answers with the base and the paths in index order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const edition = (root, name, files) => ({ repo, base, paths });
+/// ```
+fn repository_with_edited_files(
+    root: &Path,
+    name: &str,
+    files: usize,
+) -> (PathBuf, ObjectId, Vec<Vec<u8>>) {
+    let repo: PathBuf = repository(root, name);
+    // Six digits keep the name order the index's own, so the listing order is the fixture's order.
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for index in 0..files {
+        let file: String = format!("file-{index:06}.txt");
+        std::fs::write(repo.join(file.as_str()), format!("content {index}\n")).expect("file");
+        paths.push(file.into_bytes());
+    }
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let recorded: String = String::from_utf8(git(repo.as_path(), &["rev-parse", "HEAD"]).stdout)
+        .expect("object name text");
+    let base: ObjectId = parse_object_id(recorded.trim().as_bytes()).expect("object name");
+    for index in 0..files {
+        let file: String = format!("file-{index:06}.txt");
+        std::fs::write(repo.join(file.as_str()), format!("edited {index}\n")).expect("edit");
+    }
+    // The edits are staged, so the listings read the index and never the worktree.
+    git(repo.as_path(), &["add", "--all"]);
+    return (repo, base, paths);
+}
+
+/// Prepare through `program`,
+///  require exactly `files` candidates,
+///  and read every one's bytes.
+fn read_every_candidate(
+    program: &Path,
+    repo: &Path,
+    request: &CandidateRequest,
+    files: usize,
+) {
+    let mut prepared: PreparedCandidates = prepare_candidates(
+        program,
+        &[OsString::from("-C"), repo.as_os_str().to_os_string()],
+        &crate::repo_read_hook::switch_off(),
+        request,
+    )
+    .expect("candidates");
+    let candidates: Vec<Candidate> = prepared.version.candidates().to_vec();
+    assert_eq!(
+        candidates.len(),
+        files,
+        "one candidate for each changed path"
+    );
+    for candidate in &candidates {
+        let bytes: Rc<[u8]> = prepared.store.bytes(candidate).expect("bytes");
+        assert!(bytes.ends_with(b"\n"), "every candidate holds its bytes");
+    }
+}
+
+/// One `StagedAtBase` prediction starts one changed-path listing and one object reader,
+///  not the two listings the staged request over the same paths starts.
+#[test]
+fn a_staged_at_base_prediction_starts_one_listing_and_one_object_reader() {
+    let root: PathBuf = fixture("prediction-count-staged-at-base");
+    let (program, count) = counting_git(root.as_path());
+    let mut at_base_counts: Vec<usize> = Vec::new();
+    let mut staged_counts: Vec<usize> = Vec::new();
+    // One path, twenty, and more than one pathspec chunk: the bound holds whatever the count, which is the point.
+    for files in [1_usize, 20, PATHSPEC_CHUNK_SIZE + 1] {
+        let (repo, base, paths) =
+            repository_with_edited_files(root.as_path(), format!("repo-{files}").as_str(), files);
+        let before_at_base: usize = starts(count.as_path());
+        read_every_candidate(
+            program.as_path(),
+            repo.as_path(),
+            &staged_at_base(Some(base.clone()), paths.as_slice()),
+            files,
+        );
+        at_base_counts.push(starts(count.as_path()) - before_at_base);
+        let mut pathspecs: Vec<OsString> = Vec::with_capacity(paths.len());
+        for path in &paths {
+            pathspecs.push(literal_pathspec(path.as_slice()));
+        }
+        let before_staged: usize = starts(count.as_path());
+        read_every_candidate(
+            program.as_path(),
+            repo.as_path(),
+            &CandidateRequest::Staged(pathspecs),
+            files,
+        );
+        staged_counts.push(starts(count.as_path()) - before_staged);
+    }
+    assert_eq!(
+        at_base_counts, [STAGED_AT_BASE_PROCESS_BOUND; 3],
+        "one listing and one object reader, whatever the changed-path count"
+    );
+    for pair in at_base_counts.iter().zip(staged_counts.iter()) {
+        let (at_base, staged) = pair;
+        assert_eq!(
+            *at_base + ONE_LISTING,
+            *staged,
+            "the staged request over the same paths starts exactly one listing more"
+        );
+    }
+    remove(root.as_path());
 }
 
 /// One,

@@ -24,6 +24,86 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: whether the Pi launcher waits for a new worktree's relink before it starts a run (recorded 2026-12-04T21:39:09-05:00)
+
+This comes from issue 6339 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+
+What it is about,
+in plain words.
+`git worktree add` copies the checkout's Git-ignored files into the new worktree
+and hands the `node_modules` relink to the commit service,
+which runs it after the add returns.
+A round's launcher makes a worktree and starts the run,
+and the run's first step is its own `pnpm install`.
+Issue 6339 met a copy that failed when an install ran in that window.
+
+What `main` does since 2026-12-04.
+The copy finishes and keeps the bytes a writer put there.
+The add's success line names the relink's record,
+the states its queue moves through and the service's journal (merge `c7a1b17792`).
+A worktree whose copy ended is named only by commands run inside it (merge `36342e8590`).
+So the signal a launcher could wait on exists now.
+`package/pi-shared/subagent-driver/README.md` still says:
+"Whether a launcher should wait for the relink is open,
+and the signal it would wait on is part of what issue 6339 records as owed:
+this package waits for no signal it does not have."
+
+### Option A: do not wait, and print the relink's state (recommended)
+
+How it works:
+at launch the launcher reads the queue's record for that worktree's relink once
+(`pending`,
+`claimed`,
+`done` or `failed`) and prints the state among the run's first lines.
+It waits for nothing and stores nothing.
+For it:
+no round starts later than today,
+and a run knows whether its `node_modules` is still being rewritten.
+Against it:
+a run can still install while the relink writes the same folder,
+so both do work the other repeats.
+
+### Option B: wait for the relink under a bound
+
+How it works:
+the launcher reads the same record until it says `done` or `failed`,
+under a bound of its own,
+and only then starts the run.
+It needs a reader of the queue and a bound in the driver.
+For it:
+no run meets a `node_modules` that is being rewritten,
+and its install finds the relinked folder.
+Against it:
+every round starts later by the relink's length,
+and nobody has measured that length or what the install then saves,
+so the bound would be a number without a measurement behind it.
+
+### Option C: leave it
+
+How it works:
+nothing is built.
+A run can meet a `node_modules` that is being rewritten,
+which the driver's README already states as the cost.
+For it:
+no work.
+Against it:
+a run stays blind to a state the wrapper can now name.
+
+Ranking:
+A > B > C.
+A over B because A costs a round no wait and tells it the state it starts in,
+while B's worth rests on a measurement nobody has made
+(the relink's length against what the install then saves) and its bound would have to come from that measurement.
+B over C because B closes the window and C leaves a run blind to it.
+If you pick B,
+the measurement comes first:
+rounds' first install timed with and without the wait,
+interleaved.
+
+Your answer:
+
+
 ## Open: whether the Garage sync keeps its settle pass now that it compares checksums (recorded 2026-12-04T09:28:17-05:00)
 
 Each sync on this PC and the Mac runs bisync twice.

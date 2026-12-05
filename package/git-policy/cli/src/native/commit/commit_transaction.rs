@@ -34,7 +34,6 @@ use crate::config_schema::CliGitConfig;
 use crate::diagnostics::EngineFailureCode;
 use crate::effective_target::ToolCacheDirectory;
 use crate::markdown_linter::embedded_linter;
-use crate::path_bytes::os_from_path_bytes;
 use crate::policy_checks::{
     ShippedChecks,
     shipped_checks,
@@ -361,10 +360,12 @@ pub fn settled_passes(convergence: &Convergence) -> u64 {
 /// What:
 ///  The candidate request for the paths a private index changes against the recorded base.
 /// Why:
-///   The policies check exactly the paths the commit changes;
-/// each path is literal and rooted at the top level,
-/// so a
-///   name with glob characters or a directory below the current one still names one file.
+///   The policies check exactly the paths the commit changes,
+///  and each path is matched byte for byte,
+///  so a name with glob characters,
+///  a colon or a newline still names one file.
+///  One listing of the whole index answers them all,
+///  so no name reaches a command line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,15 +375,9 @@ pub fn staged_at_base(
     base: Option<ObjectId>,
     paths: &[Vec<u8>],
 ) -> CandidateRequest {
-    let mut pathspecs: Vec<OsString> = Vec::new();
-    for path in paths {
-        let mut pathspec: Vec<u8> = b":(top,literal)".to_vec();
-        pathspec.extend_from_slice(path.as_slice());
-        pathspecs.push(os_from_path_bytes(pathspec.as_slice()));
-    }
     return CandidateRequest::StagedAtBase {
         base,
-        pathspecs,
+        paths: paths.to_vec(),
     };
 }
 
