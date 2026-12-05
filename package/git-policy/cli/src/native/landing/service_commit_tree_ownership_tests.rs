@@ -68,20 +68,48 @@ fn an_unanswered_submission_keeps_the_tree_and_a_definite_refusal_does_not() {
         );
     }
     for refused in [
-        ClientFailure::StillWithService { minutes: 20, blocker: None },
+        ClientFailure::StillWithService {
+            minutes: 20,
+            blocker: None,
+        },
         ClientFailure::Refused,
-        ClientFailure::DidNotStart { unit: None, answer: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::ManagerLastWords::Silent, asked: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::RequestedStart::Nothing },
-        ClientFailure::NoActivation(crate::service_provision::platform_without_manager()),
+        ClientFailure::DidNotStart {
+            unit: None,
+            answer: crate::service_messages::ManagerLastWords::Silent,
+            asked: crate::service_messages::RequestedStart::Nothing,
+        },
+        // What: the platform whose remedy applies on a machine with no user service manager, named here as one of the
+        //       enums the `service_messages` module itself publishes.
+        // Why:  the control's subject is which failures keep a scratch tree, and a `NoActivation` is one whatever the
+        //       platform is; the platform is a fixture and not the subject.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ClientFailure.noActivation('linux-without-user-services')
+        // ```
+        ClientFailure::NoActivation(crate::service_messages::Platform::LinuxWithoutUserServices),
         // The manager was never answered, so the request was never sent and no landing can read this tree.
-        ClientFailure::ManagerDidNotAnswer { waited: std::time::Duration::from_secs(20) },
+        ClientFailure::ManagerDidNotAnswer {
+            waited: std::time::Duration::from_secs(20),
+        },
         // The request never reached the service as one line, and a line the service may have is never answered whole:
         //  measured in a fixture whose service stopped with `SIGSTOP` in the write of a 652,332-byte request.
-        ClientFailure::ServiceNotReading { took_nothing: true },
-        ClientFailure::ServiceNotReading { took_nothing: false },
+        ClientFailure::ServiceNotReading {
+            took_nothing: true,
+        },
+        ClientFailure::ServiceNotReading {
+            took_nothing: false,
+        },
         // Nothing answered at the service's address, so the request was never sent at all.
-        ClientFailure::NothingAnswered { address: String::from("/run/user/1000/x.sock"), waited: std::time::Duration::from_secs(10) },
+        ClientFailure::NothingAnswered {
+            address: String::from("/run/user/1000/x.sock"),
+            waited: std::time::Duration::from_secs(10),
+        },
     ] {
-        assert!(the_service_never_took(&Err(refused.clone())), "the service never took the request: {refused:?}");
+        assert!(
+            the_service_never_took(&Err(refused.clone())),
+            "the service never took the request: {refused:?}"
+        );
     }
 }
 

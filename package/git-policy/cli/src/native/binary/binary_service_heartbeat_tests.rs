@@ -1047,7 +1047,11 @@ fn a_manager_that_cannot_be_asked_leaves_the_wait_to_the_start_wait() {
     assert!(
         matches!(
             answered,
-            Err(ClientFailure::DidNotStart { answer: git_policy_cli::service_messages_of_a_start_that_was_asked_and_did_not_come::ManagerLastWords::Silent, asked: git_policy_cli::service_messages_of_a_start_that_was_asked_and_did_not_come::RequestedStart::Nothing, .. })
+            Err(ClientFailure::DidNotStart {
+                answer: git_policy_cli::service_messages::ManagerLastWords::Silent,
+                asked: git_policy_cli::service_messages::RequestedStart::Nothing,
+                ..
+            })
         ),
         "a manager that could not be asked is not a start that was refused: {answered:?}"
     );
