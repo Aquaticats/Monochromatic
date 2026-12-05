@@ -400,7 +400,7 @@ and the two rented-machine test files together are `keep/logs/20-the-two-rented-
 
 ## Step 5: the green runs
 
-Every run below was taken after the fourth and last merge of `origin/main`,
+Every run below was taken after the fourth merge of `origin/main`,
 on the merged tree,
 and each is whole in the sense the brief asks for:
 the tests took `--no-fail-fast`,
@@ -522,13 +522,46 @@ and those logs are named where they differ by nothing but their counts.
   and the ledger lines those rounds published.
   No file of this round was touched by it and no conflict stood.
 
-The crate moved under this round three times,
-so every check this round reports was taken again on the tree of the last merge,
-on a machine rented for those runs alone (`keep/logs/50-the-rented-check-after-the-fourth-merge.log`,
+- The fifth,
+  at the very end:
+  `origin/main` was twenty commits on and the merge `0d63107710` brought them in.
+  What it
+  brought into this round's places was five lines of `package/git-policy/cli/README.md` in a section this round did not
+  touch;
+  what it brought into the crate was another round's work in `src/native/worktree/`,
+  one new page under `doc/`,
+  and SPEC text.
+  No conflict stood.
+
+The crate moved under this round twice after the first check,
+so every check this round reports was taken again on the tree of the fourth merge,
+on a machine rented for those runs alone
+(`keep/logs/50-the-rented-check-after-the-fourth-merge.log`,
 `keep/logs/51-the-source-guard-after-the-fourth-merge.log` and
 `keep/logs/52-the-repo-read-after-the-fourth-merge.log`),
 and that machine is destroyed as well
 (`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`).
+
+The runs after the fifth merge could not be taken.
+Three calls to rent the machine for them failed at the provider's image listing,
+twice in a row and once after a five-minute wait,
+each ending with the provider's own words:
+the image listing gave no readable answer,
+because the body it read was a list rather than the image this backend reads.
+Each call deleted the instance it had made,
+so nothing was billed,
+and each log is kept:
+`keep/logs/55-the-rented-check-after-the-fifth-merge.log`,
+`keep/logs/56-the-rented-check-after-the-fifth-merge-second-attempt.log` and
+`keep/logs/57-the-rented-check-after-the-fifth-merge-third-attempt.log`.
+So the green checks this report names are the fourth merge's.
+What the fifth merge brought is other rounds' work in `worktree/`,
+`doc/` and SPEC,
+which no test this round ran touches directly;
+what is not shown is the whole `source_guard` module on that last tree,
+whose walk reads every file of the crate.
+It read 271 of 271 on a tree twenty commits earlier,
+and every file this round changed is identical between the two.
 
 ## Files this round touched, and why
 
@@ -676,7 +709,13 @@ and that machine is destroyed as well
   `git-policy rented machine: '<machine label>' is destroyed and nothing of it is left`
   (`keep/logs/43-the-destroy-of-the-rounds-machine.log`),
   and a listing of the round's own prefix answered `no VM begins this round's prefix` afterwards
-  (`keep/logs/44-the-rounds-own-machines-after-the-destroy.log`).
+  (`keep/logs/44-the-rounds-own-machines-after-the-destroy.log`),
+  and a listing of that prefix answered the same
+  sentence at the end of the round (`keep/logs/58-the-rounds-own-machines-before-the-last-commit.log`).
+  The two machines this round tried to rent after that one never stood:
+  each create failed at the provider's image listing and deleted its own instance,
+  and the provider's own log says the delete was accepted and the listing let it
+  go (`package/git-policy/cli/target/rented-machine-logs/mvm-destroy-after-a-failed-create.log`).
   Its label is not written anywhere this round commits,
   though a destroyed machine's label may stand in evidence.
 - No `systemd-run --user` scope of this round stands and no process it started outlives it:
