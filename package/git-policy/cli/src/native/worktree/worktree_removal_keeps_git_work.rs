@@ -42,6 +42,35 @@
 //! const reasons = gitWorkARemovalWouldStrand(context, commonDir, taken); // string[], or the reason nothing was proven
 //! ```
 
+// What:     `use crate::worktree_removal_detached_head::detached_head;` imports the reading of the commit a worktree's
+//           `HEAD` names, which is one of the names this question asks about.
+// Why:      That reading is a file of its own, because it is the one shape a record cannot answer without Git and the
+//           sentence it refuses with is read on its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { detachedHead } from './worktree_removal_detached_head';
+// ```
+use crate::worktree_removal_detached_head::detached_head;
+// What:     `use crate::worktree_removal_what_a_record_holds::{NAME_RECORD_LIMIT, SHA1_DIGITS, SHA256_DIGITS,
+//           as_git_prints_an_object_name, is_an_object_name, refusal_words};` imports the bound one record is read under,
+//           the two lengths an object name has, the case Git prints one in, the shape it has, and the words a refused
+//           read is said in.
+// Why:      The two readings of a record are files of this folder, and these six questions are the same in both, so they
+//           stand in one file rather than in either reader.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { NAME_RECORD_LIMIT, SHA1_DIGITS, SHA256_DIGITS, asGitPrintsAnObjectName, isAnObjectName, refusalWords } from './worktree_removal_what_a_record_holds';
+// ```
+use crate::worktree_removal_what_a_record_holds::{
+    NAME_RECORD_LIMIT,
+    SHA1_DIGITS,
+    SHA256_DIGITS,
+    as_git_prints_an_object_name,
+    is_an_object_name,
+    refusal_words,
+};
 // What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};`
 //           imports how a Git is started and what it answers.
 // Why:      The question is Git's own reachability reading, so it asks Git rather than walking objects itself.
@@ -117,34 +146,6 @@ const SHOWN_DIGITS: usize = 12;
 /// const SHOWN_OBJECTS = 3;
 /// ```
 const SHOWN_OBJECTS: usize = 3;
-
-/// How many digits a SHA-1 object name has,
-/// which is one length a name in a record can hold.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SHA1_DIGITS = 40;
-/// ```
-const SHA1_DIGITS: usize = 40;
-
-/// How many digits a SHA-256 object name has.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SHA256_DIGITS = 64;
-/// ```
-const SHA256_DIGITS: usize = 64;
-
-/// How many bytes of one log or record this program reads before it treats the file as one it cannot read.
-/// Why:
-///  A reflog of a busy worktree is hundreds of kilobytes and a `git-rebase-todo` a few,
-///  so this bound holds every record Git writes while keeping a runaway file out of memory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NAME_RECORD_LIMIT = 8 * 1024 * 1024;
-/// ```
-const NAME_RECORD_LIMIT: u64 = 8 << 20;
 
 /// The records a worktree's own Git directory keeps directly that can name an object.
 /// Why:
@@ -386,7 +387,7 @@ fn stranded_objects_in_one(
     admin: &Path,
 ) -> Result<Vec<Held>, String> {
     let mut held: Vec<Held> = Vec::new();
-    let detached: Option<String> = detached_head(admin)?;
+    let detached: Option<String> = detached_head(context, root, admin)?;
     if let Some(object) = detached {
         held.push(Held {
             object,
@@ -482,62 +483,6 @@ fn one_holder_per_object(held: Vec<Held>) -> Vec<Held> {
         }
     }
     return named;
-}
-
-/// What:
-///  The commit a worktree's `HEAD` names when it names a commit,
-///  nothing when it names a branch,
-///  and the reason nothing may be removed when it names neither.
-/// Why:
-///  A detached `HEAD` is the one record that says which commit the worktree is on,
-///  and Git's own removal deletes that record with the directory.
-///  A `HEAD` that names neither a branch nor an object name is a record a killed writer can leave torn,
-///  and it may name a commit this program cannot see,
-///  so it is the reason the removal keeps the worktree rather than an answer of "not detached".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function detachedHead(admin): string | undefined; // throws the reason
-/// ```
-fn detached_head(admin: &Path) -> Result<Option<String>, String> {
-    let bytes: Vec<u8> = crate::private_storage::read_regular_file(
-        admin.join("HEAD").as_path(),
-        NAME_RECORD_LIMIT,
-    )
-    .map_err(|refusal| {
-        return format!(
-            "the record that names the worktree's branch cannot be read ({}), so nothing proves which commit it holds",
-            refusal_words(&refusal)
-        );
-    })?;
-    let text: String = String::from_utf8(bytes).map_err(|_| {
-        return String::from("a HEAD this program cannot read may name a commit of its own");
-    })?;
-    let line: &str = text.trim_end();
-    if line.starts_with("ref: ") {
-        // What:     a `HEAD` that names a branch, which outlives the worktree.
-        // Why:      the commits of that branch are kept by the branch, whatever this worktree holds.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
-        return Ok(None);
-    }
-    if is_an_object_name(line) {
-        // What:     a `HEAD` that names an object directly, which is what "detached" means.
-        // Why:      no branch holds that commit, so this record is the only name of it here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return line.toLowerCase();
-        // ```
-        return Ok(Some(as_git_prints_an_object_name(line)));
-    }
-    return Err(format!(
-        "the record HEAD at {} names neither a branch nor a commit, so nothing proves which commit it holds and a removal could delete the only name of one",
-        admin.display()
-    ));
 }
 
 /// What:
@@ -689,34 +634,6 @@ fn read_a_record_or_nothing(
             "{holder} cannot be read ({}), so nothing proves which commit it holds",
             refusal_words(&refusal)
         )),
-    };
-}
-
-/// What:
-///  What a read that refused means to a person,
-///  for a log or a record of a worktree being removed.
-/// Why:
-///  The sentences of this question say why nothing was proven,
-///  and a refusal that names its cause is what lets the person fix it:
-///  a name that is no plain file is a planted pipe or link,
-///  while an input-output error is the file system's own answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refusalWords(refusal): string;
-/// ```
-fn refusal_words(refusal: &crate::private_storage::ReadRefusal) -> String {
-    return match refusal {
-        crate::private_storage::ReadRefusal::Missing => String::from("nothing exists at that name"),
-        crate::private_storage::ReadRefusal::NotRegular => {
-            String::from("it is not a plain file (a named pipe, a device or a directory)")
-        }
-        crate::private_storage::ReadRefusal::TooLarge => {
-            format!("it holds more than {NAME_RECORD_LIMIT} bytes")
-        }
-        crate::private_storage::ReadRefusal::Io(error) => {
-            format!("the file system refused the read ({error})")
-        }
     };
 }
 
@@ -1605,25 +1522,6 @@ fn take_a_reflog_name(bytes: &[u8]) -> Option<(String, &[u8])> {
 }
 
 /// What:
-///  An object name written the way Git writes every name it prints,
-///  for every comparison this question makes.
-/// Why:
-///  Git prints object names in small hexadecimal letters,
-///  while a record Git wrote may hold the same name in capitals,
-///  and Git itself reads both as the same object:
-///  a text comparison dropped such a commit,
-///  the removal went ahead,
-///  and a collection took it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const asGitPrintsAnObjectName = (name) => name.toLowerCase();
-/// ```
-fn as_git_prints_an_object_name(name: &str) -> String {
-    return name.to_ascii_lowercase();
-}
-
-/// What:
 ///  Whether two object names are the same object,
 ///  whatever case each was written in.
 /// Why:
@@ -1639,22 +1537,6 @@ fn the_same_object_name(
     other: &str,
 ) -> bool {
     return one.eq_ignore_ascii_case(other);
-}
-
-/// What:
-///  Whether `word` has the shape of an object name in this kind of repository.
-/// Why:
-///  Git writes SHA-1 names of forty digits and SHA-256 names of sixty-four,
-///  and any other word in a record is text a person wrote.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isAnObjectName = (word) => (word.length === 40 || word.length === 64) && /^[0-9a-f]+$/.test(word);
-/// ```
-fn is_an_object_name(word: &str) -> bool {
-    let digits: usize = word.len();
-    return (digits == SHA1_DIGITS || digits == SHA256_DIGITS)
-        && word.bytes().all(|byte| return byte.is_ascii_hexdigit());
 }
 
 /// What:
