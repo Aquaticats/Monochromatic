@@ -240,7 +240,7 @@ const THE_COMPONENT_THIS_ISSUE_DECLARES: &str = "rustfmt";
 // What:
 // `const A_TOOLCHAIN_OLDER_THAN_THE_PIN: &str = "nightly-2026-11-01"` is the channel of a second
 // toolchain installed beside the repository's pin,
-// fifteen days older than the pin's `nightly-2026-11-16`,
+// older than the nightly the pin names,
 // so rustup's own directory name for it sorts before the pin's.
 // Its string sibling `String` is an owned buffer,
 // which a constant never needs.
@@ -257,27 +257,6 @@ const THE_COMPONENT_THIS_ISSUE_DECLARES: &str = "rustfmt";
 // const aToolchainOlderThanThePin = 'nightly-2026-11-01';
 // ```
 const A_TOOLCHAIN_OLDER_THAN_THE_PIN: &str = "nightly-2026-11-01";
-
-// What:
-// `const A_TOOLCHAIN_NEWER_THAN_THE_PIN: &str = "nightly-2026-12-01"` is the channel of a second
-// toolchain installed beside the repository's pin,
-// later than the pin's `nightly-2026-11-16`,
-// so rustup's own directory name for it sorts after the pin's.
-// Its string sibling `String` is an owned buffer,
-// which a constant never needs.
-// Why:
-// A search that took the last directory by name would pass the older-toolchain control for the
-// wrong reason,
-// so this second control holds a toolchain that sorts on the other side of the pin.
-// Gotcha:
-// A stand-in for rustup's own directory, as the older one is;
-// each control asserts the sort order it relies on.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const aToolchainNewerThanThePin = 'nightly-2026-12-01';
-// ```
-const A_TOOLCHAIN_NEWER_THAN_THE_PIN: &str = "nightly-2026-12-01";
 
 // What:
 // `struct Component` is one rustup component as the fixtures record it:
@@ -1010,6 +989,59 @@ fn a_toolchain_named(
     // return directory;
     // ```
     return directory;
+}
+
+// What:
+// `fn a_toolchain_after_the_pins_own_directory(rig: &Rig, pin_name: &str, programs: &[String]) -> PathBuf`
+// writes a second toolchain whose directory name is the pin's own name with `-later` after it.
+// `pin_name` is a borrowed `&str` and the answer is an owned `PathBuf`; the siblings a reader might
+// expect are `String` (which would copy the name) and `Path` (which cannot be returned from a
+// function that makes the folder).
+// Why:
+// A search that took the last directory by name would pass the older-toolchain control for the
+// wrong reason,
+// so this second control holds a toolchain that sorts after the pin.
+// The name is derived from the pin the row names, so a nightly the daily update moves cannot leave
+// this stand-in on the wrong side of it, which is how the control broke on 2026-12-04.
+// Gotcha:
+// A stand-in for rustup's own directory, as the older one is: it is no name rustup makes, and the
+// control asserts the order it relies on instead of trusting the spelling.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function aToolchainAfterThePinsOwnDirectory(rig: Rig, pinName: string, programs: string[]): string {
+//   return aToolchainNamed(rig, `${pinName}-later`, programs);
+// }
+// ```
+fn a_toolchain_after_the_pins_own_directory(
+    rig: &Rig,
+    pin_name: &str,
+    programs: &[String],
+) -> PathBuf {
+    // What:
+    // `format!("{pin_name}-later")` builds one owned string: the pin's directory name and the
+    // suffix.
+    // Why:
+    // Appending to the very name the control compares with makes the answer greater than it by
+    // construction, whatever nightly the row pins.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const later = `${pinName}-later`;
+    // ```
+    let later: String = format!("{pin_name}-later");
+    // What:
+    // the folder `a_toolchain_named` writes under that exact name, handed back for the control's own
+    // questions about it.
+    // Why:
+    // The name is the whole subject, and a name built as `<channel>-<triple>` would be a different
+    // directory from the one this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return aToolchainNamed(rig, later, programs);
+    // ```
+    return a_toolchain_named(rig, &later, programs);
 }
 
 // What:
@@ -1924,12 +1956,23 @@ fn an_install_links_the_rows_programs_from_the_toolchain_the_row_names_though_a_
     let rig: Rig = rig_holding_the_programs_of(&held);
     let pin_bin: PathBuf = the_toolchain_bin(&rig, &row);
     answer_the_listings_of_the_installed_toolchain(&rig, &held);
-    let newer: PathBuf = a_second_toolchain(
+    let pin_name: String = format!("{}-{}", row.rustup_channel(), THE_FIXTURE_HOST_TRIPLE);
+    // What:
+    // the pin's own directory name, and the second toolchain written under a name derived from it.
+    // Why:
+    // The relation this control needs is one toolchain sorting after the row's, so the stand-in is
+    // built from the row's own name rather than from a date a later nightly can pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pinName = `${row.rustupChannel()}-${theFixtureHostTriple}`;
+    // const newer = aToolchainAfterThePinsOwnDirectory(rig, pinName, theProgramsOf(held));
+    // ```
+    let newer: PathBuf = a_toolchain_after_the_pins_own_directory(
         &rig,
-        A_TOOLCHAIN_NEWER_THAN_THE_PIN,
+        &pin_name,
         &the_programs_of(&held),
     );
-    let pin_name: String = format!("{}-{}", row.rustup_channel(), THE_FIXTURE_HOST_TRIPLE);
     assert!(
         the_directory_name_of(&newer) > pin_name,
         "the second toolchain's directory sorts after the pin's, which is the state this control needs"
