@@ -32,6 +32,7 @@ import {
   rebootTheGuest,
 } from './boot.ts';
 import { buildInGuest, } from './build.ts';
+import { installTheProgram, } from './layout.ts';
 import {
   armTimeoutMilliseconds,
   checkoutDataset,
@@ -40,6 +41,7 @@ import {
   openZfsSbin,
   pool,
   rebootTimeoutMilliseconds,
+  releaseBinary,
 } from './fixture.ts';
 import { armEnvironment, } from './guest-test-run.ts';
 
@@ -244,6 +246,12 @@ export async function theStopsPassInARealShutdown({
     await buildInGuest({
       chosen,
       fresh: false,
+    },);
+    // The unit lines run the installed program, so the bytes the gate's stop line starts are this tree's and not the ones
+    // an earlier step installed.
+    await installTheProgram({
+      chosen,
+      releaseBinary,
     },);
     await installThePlan({ chosen, },);
     // The gate's `ExecStopPost` runs only for a unit a boot started. A plan written in this boot is enabled here and
