@@ -26,7 +26,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { runBrowserCommand, } from './browse-with-agent-browser.ts';
+import { runBrowserCommand, } from '../dist/final/node/index.mjs';
 
 /**
  The exit status the stand-in ends with, so the answer is told from a crash or a default.
@@ -74,23 +74,24 @@ await describe({
          */
         const searchPath = process.env.PATH ?? '';
         process.env.PATH = `${folder.path}${delimiter}${searchPath}`;
-        try {
-          /**
-           The command's answer.
-           */
-          const answer = await runBrowserCommand({
-            sessionName: 'stand-in-session',
-            words: ['eval', '--stdin',],
-            standardInput: 'x'.repeat(INPUT_LENGTH,),
-            timeoutMilliseconds: 30_000,
-          },);
+        using _searchPathRestored = {
+          [Symbol.dispose](): void {
+            process.env.PATH = searchPath;
+          },
+        };
+        /**
+         The command's answer.
+         */
+        const answer = await runBrowserCommand({
+          sessionName: 'stand-in-session',
+          words: ['eval', '--stdin',],
+          standardInput: 'x'.repeat(INPUT_LENGTH,),
+          timeoutMilliseconds: 30_000,
+        },);
 
-          expect(answer.exitCode,).toBe(STAND_IN_EXIT_STATUS,);
-          expect(answer.stdout,).toBe(STAND_IN_ANSWER,);
-          expect(answer.endedAtDeadline,).toBe(false,);
-        } finally {
-          process.env.PATH = searchPath;
-        }
+        expect(answer.exitCode,).toBe(STAND_IN_EXIT_STATUS,);
+        expect(answer.stdout,).toBe(STAND_IN_ANSWER,);
+        expect(answer.endedAtDeadline,).toBe(false,);
       },
     },),
   ],

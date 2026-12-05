@@ -31,17 +31,20 @@ const FAILURE_TEXT_LIMIT = 300;
  A broken pipe means the process ended before it read its input, which its own exit status and output already report,
  so it is no failure of the write; publish run 47505051987 lost a whole sweep to one that nothing listened for.
 
- @param error - What writing the standard input raised.
+ @param writeFailure - What writing the standard input raised.
 
  @returns Whether the error is EPIPE.
 
  @example
  ```ts
- isBrokenPipe(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })); // true
+ isBrokenPipe({ code: 'EPIPE' }); // true
  ```
  */
-function isBrokenPipe(error: Error,): boolean {
-  return ('code' in error) && (error.code === 'EPIPE');
+function isBrokenPipe(writeFailure: unknown,): boolean {
+  if ((typeof writeFailure) !== 'object') return false;
+  if (writeFailure === null) return false;
+  if (!('code' in writeFailure)) return false;
+  return writeFailure.code === 'EPIPE';
 }
 
 /**
@@ -181,11 +184,11 @@ export async function runBrowserCommand(command: BrowserCommand,): Promise<Brows
    Errors writing the standard input raised, kept until the process ends: a broken pipe is the process's own early end,
    and anything else is thrown then.
    */
-  const inputErrors: Error[] = [];
+  const inputErrors: unknown[] = [];
   childInput.on(
     'error',
-    function keepInputError(error: Error,): void {
-      inputErrors.push(error,);
+    function keepInputError(writeFailure: unknown,): void {
+      inputErrors.push(writeFailure,);
     },
   );
   /**
@@ -208,10 +211,15 @@ export async function runBrowserCommand(command: BrowserCommand,): Promise<Brows
   /**
    An error writing the standard input that is not the process's own early end.
    */
-  const inputFailure = inputErrors.find(function isNotBrokenPipe(error,) {
-    return !isBrokenPipe(error,);
+  const failureIndex = inputErrors.findIndex(function isNotBrokenPipe(writeFailure,) {
+    return !isBrokenPipe(writeFailure,);
   },);
-  if (inputFailure !== undefined) throw inputFailure;
+  if (failureIndex !== (-1)) {
+    throw new Error(
+      'writing the standard input of agent-browser failed',
+      { cause: inputErrors[failureIndex], },
+    );
+  }
   return {
     exitCode,
     stdout: collectedOutput.join('',),

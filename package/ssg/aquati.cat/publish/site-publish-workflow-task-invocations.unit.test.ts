@@ -1138,6 +1138,11 @@ const REPO_TOOLS_ACTION = './.github/actions/repo-tools-setup';
 const TASK_CLI_ACTION = './.github/actions/task-cli-setup';
 
 /**
+ The dots a pnpm filter selector carries before or after a package name to take in its dependents or dependencies.
+ */
+const DEPENDENCY_DOTS = '...';
+
+/**
  The programs each task's own code starts, keyed by the task whose body runs it.
 
  `task-run` runs a task with the package as its working directory and puts no other program on `PATH`, so a job that
@@ -1626,7 +1631,15 @@ await describe({
                The package names its filtered install selects, each selector's dependency dots taken off.
                */
               const selected = wordsOf({ text: fields.get('install-filter',) ?? '', },).map(function packageOf(selector,) {
-                return selector.replace(/^\.\.\.|\.\.\.$/gv, '',);
+                /**
+                 The selector without the dots that ask for its dependents.
+                 */
+                const withoutLeading = selector.startsWith(DEPENDENCY_DOTS,)
+                  ? selector.slice(DEPENDENCY_DOTS.length,)
+                  : selector;
+                return withoutLeading.endsWith(DEPENDENCY_DOTS,)
+                  ? withoutLeading.slice(0, -DEPENDENCY_DOTS.length,)
+                  : withoutLeading;
               },);
               requireTrue({
                 condition: installsEverything || selected.includes(fastlyApp,),
