@@ -690,6 +690,204 @@ fn as_a_command_word_carries_it(text: &str) -> String {
 }
 
 /// What:
+/// The names of the entries in a folder,
+/// sorted,
+/// which is how a control says how many files a run left there.
+/// Why:
+/// A pair of units is two files and nothing else,
+/// so a second run that added a third or removed one would be seen by this list and by nothing else in the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entriesOf = (folder: string): string[] => readdirSync(folder).sort()
+/// ```
+fn entries_of(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(folder)
+        .expect("read the unit folder")
+        .flatten()
+        .map(|entry| return entry.file_name().to_string_lossy().to_string())
+        .collect();
+    names.sort();
+    return names;
+}
+
+/// What:
+/// The control that a run which asks for no enabling asks no manager at all.
+/// Why:
+/// The two calls are the only thing this tool does that a manager sees,
+/// and `--no-enable` promises the files without them:
+/// a run that asked anyway would enable a unit on an account whose person asked it not to.
+/// The stand-in stands first on `PATH`,
+/// so a call would be recorded even if the real client would have refused it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output.status.code).toBe(0); expect(existsSync(log)).toBe(false)
+/// ```
+#[test]
+fn a_run_that_asks_for_no_enable_asks_no_manager() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
+    let units = fixture.directory.path().join("units-no-enable");
+    let output = fixture.run_with_programs(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the run wrote the two files and asked for nothing: {}",
+        text(&output.stderr)
+    );
+    assert_eq!(
+        entries_of(&units),
+        vec![
+            String::from("mpm-shadow-prune.path"),
+            String::from("mpm-shadow-prune.service")
+        ],
+        "both files are there"
+    );
+    assert!(
+        !log.exists(),
+        "`--no-enable` asked the manager nothing, and the stand-in recorded every call it was given"
+    );
+}
+
+/// What:
+/// The control that an `install` asks no manager anything.
+/// Why:
+/// The owner's answer is that `install` "starts nothing";
+/// the marker it leaves is the whole of what it owes the unit,
+/// and the path unit is what starts the pass.
+/// A manager call from an install would start a pass on a machine whose unit the person never enabled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output.status.code).toBe(0); expect(existsSync(marker)).toBe(true); expect(existsSync(log)).toBe(false)
+/// ```
+#[test]
+fn an_install_asks_no_manager() {
+    let fixture = Fixture::new();
+    fixture.use_the_empty_plan();
+    let log = fixture.write_stand_in_systemctl(0, "the stand-in agreed");
+    let output = fixture.run_with_programs(&["install"]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the install ends 0: {}",
+        text(&output.stderr)
+    );
+    assert!(
+        fixture.marker().is_file(),
+        "the install left the marker, so this is the run the answer is about"
+    );
+    assert!(
+        !log.exists(),
+        "`install` starts nothing and asks no manager, and the stand-in recorded every call it was given"
+    );
+}
+
+/// What:
+/// The control that a second run over the pair of one scope leaves that scope's pair again,
+/// and a run of the other scope leaves that other scope's pair and nothing else.
+/// Why:
+/// The command writes the two files a user manager reads,
+/// and their names carry no scope,
+/// so a person who installed the pair for a checkout and later for the machine-wide scope has the second pair and
+/// not both:
+/// only one store is cleaned by the unit then,
+/// which the README says beside the command.
+/// A run that appended a third file, or left the first scope's service text behind, would be the state this holds
+/// against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runOnce('units'); const first = read(...); runOnce('units'); expect(read(...)).toEqual(first); runGlobal('units'); expect(service).toContain('prune --global --toolchain'); expect(entriesOf('units')).toEqual(['mpm-shadow-prune.path', 'mpm-shadow-prune.service'])
+/// ```
+#[test]
+fn a_second_run_leaves_the_pair_of_the_scope_it_named() {
+    let fixture = Fixture::new();
+    fixture.plant_the_exposure_link();
+    fixture.plant_the_machine_wide_farm();
+    let units = fixture.directory.path().join("units-again");
+    let two = vec![
+        String::from("mpm-shadow-prune.path"),
+        String::from("mpm-shadow-prune.service"),
+    ];
+    for run in ["the first", "the second"] {
+        let output = fixture.run_with_programs(&[
+            "service-install",
+            "--no-enable",
+            "--unit-directory",
+            &units.display().to_string(),
+        ]);
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "{run} run of the same scope ends 0: {}",
+            text(&output.stderr)
+        );
+        assert_eq!(
+            entries_of(&units),
+            two,
+            "{run} run of the same scope leaves the two files and no third"
+        );
+    }
+    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune.path")).expect("read the path unit");
+    let service_unit =
+        fs::read_to_string(units.join("mpm-shadow-prune.service")).expect("read the service unit");
+    assert!(
+        path_unit.contains(&format!("PathExists={}", fixture.marker().display())),
+        "the pair still names the checkout's store: {path_unit}"
+    );
+    assert!(
+        service_unit.contains("prune --toolchain\n") && !service_unit.contains("--global"),
+        "the pair still runs the checkout's pass: {service_unit}"
+    );
+    let global = fixture.run_with_programs(&[
+        "service-install",
+        "--global",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_eq!(
+        global.status.code(),
+        Some(0),
+        "the machine-wide run over the same folder ends 0: {}",
+        text(&global.stderr)
+    );
+    let path_unit = fs::read_to_string(units.join("mpm-shadow-prune.path")).expect("read the path unit");
+    let service_unit =
+        fs::read_to_string(units.join("mpm-shadow-prune.service")).expect("read the service unit");
+    assert_eq!(
+        entries_of(&units),
+        vec![
+            String::from("mpm-shadow-prune.path"),
+            String::from("mpm-shadow-prune.service")
+        ],
+        "the machine-wide run replaced the pair rather than adding to it"
+    );
+    assert!(
+        path_unit.contains(&format!(
+            "PathExists={}",
+            fixture
+                .global_store()
+                .join("an-install-finished")
+                .display()
+        )),
+        "the pair now names the machine-wide store, so only that store is cleaned by the unit: {path_unit}"
+    );
+    assert!(
+        service_unit.contains("prune --global --toolchain\n") && !service_unit.contains("WorkingDirectory="),
+        "the pair now runs the machine-wide pass: {service_unit}"
+    );
+}
+
+/// What:
 /// The control that each of the three settings carries a store's and a checkout's path through the characters the
 /// unit grammar reads.
 /// Why:
