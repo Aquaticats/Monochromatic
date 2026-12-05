@@ -79,7 +79,8 @@ pub struct EnvMap {
     /// `PATH` as operating-system text,
     /// or `None` when the variable is not set or is empty.
     /// It is held apart from `values` because a list of directories keeps its meaning whatever bytes its entries are
-    /// made of, and the text map cannot hold those bytes.
+    /// made of,
+    /// and the text map cannot hold those bytes.
     path_variable: Option<OsString>,
 }
 
@@ -102,9 +103,11 @@ impl EnvMap {
     /// A name or a value that is not valid UTF-8 is skipped:
     /// the map holds text,
     /// and `std::env::vars_os` is the reader that answers the bytes without refusing them.
-    /// (`std::env::vars` panics on such a variable, which is what a `PATH` whose bytes are not text used to
+    /// (`std::env::vars` panics on such a variable,
+    /// which is what a `PATH` whose bytes are not text used to
     /// do to every toolchain command before issue 6803.)
-    /// `PATH` is read as operating-system text as well, and a value that is not text is kept there,
+    /// `PATH` is read as operating-system text as well,
+    /// and a value that is not text is kept there,
     /// because a list of directories is useful whatever its bytes are.
     pub fn from_process() -> EnvMap {
         // What: this line is compiled for tests only, and it refuses a test that never stated that the process
@@ -158,7 +161,8 @@ impl EnvMap {
     }
 
     /// An environment built from literal pairs (for tests).
-    /// A `PATH` pair is held in the operating-system shape, so a fixture's list and the real one are read the same way.
+    /// A `PATH` pair is held in the operating-system shape,
+    /// so a fixture's list and the real one are read the same way.
     pub fn from_pairs(pairs: &[(&str, &str)]) -> EnvMap {
         let mut os_pairs: Vec<(&OsStr, &OsStr)> = Vec::new();
         for (name, value) in pairs {
@@ -175,7 +179,8 @@ impl EnvMap {
     }
 
     /// What:
-    /// An environment built from operating-system pairs, for a test whose `PATH` holds bytes that are not text.
+    /// An environment built from operating-system pairs,
+    /// for a test whose `PATH` holds bytes that are not text.
     /// Why:
     /// The case issue 6803 is about cannot be written with `&str`,
     /// and a fixture has to hand the builders such a list without touching the process environment of the test run.
@@ -220,7 +225,8 @@ impl EnvMap {
 
     /// The value of `name`,
     /// or `None` when it is unset or empty.
-    /// `PATH` is the exception: its bytes need not be text,
+    /// `PATH` is the exception:
+    /// its bytes need not be text,
     /// so this asks the process for it again rather than answering text it does not have (issue 6803).
     pub fn get(
         &self,
@@ -242,9 +248,11 @@ impl EnvMap {
     /// Why:
     /// A list of directories is the platform's own text,
     /// and one entry whose bytes are not valid UTF-8 is an entry like any other;
-    /// a `&str` cannot carry those bytes, and reading the variable only through the text map would skip such a
+    /// a `&str` cannot carry those bytes,
+    /// and reading the variable only through the text map would skip such a
     /// list or end the command (issue 6803).
-    /// It answers a copy rather than a loan, because the field is private and the borrowed type cannot leave this
+    /// It answers a copy rather than a loan,
+    /// because the field is private and the borrowed type cannot leave this
     /// module by reference into an owned value the caller keeps.
     ///
     /// In TS you'd write (pseudocode):
@@ -285,7 +293,8 @@ impl EnvMap {
     }
 
     /// What:
-    /// Every variable, for building a child process environment.
+    /// Every variable,
+    /// for building a child process environment.
     /// Why:
     /// A program this tool starts has to see the same variables as the command that started it.
     /// Gotcha:
@@ -548,6 +557,35 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         other_toolchain_root,
         home,
     });
+}
+
+/// What:
+/// Where the account's own user units live,
+/// which is `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user`.
+/// Why:
+/// `service-install` writes the two files that start the cleanup pass there,
+/// and the folder is computed from the environment map a command already holds rather than from a read of the
+/// process,
+/// so a test hands in a disposable home and no test writes this account's `~/.config`.
+/// The manager reads that folder by itself,
+/// so nothing has to name it to `systemctl`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const userUnitDirectory = (env: EnvMap, home: string): string => join(configHome(env, home), 'systemd', 'user')
+/// ```
+pub fn user_unit_directory(
+    env: &EnvMap,
+    home: &Path,
+) -> PathBuf {
+    // What: `.join("systemd").join("user")` appends the two folder names systemd reads a user's units from.
+    // Why: the nested spelling is what `systemctl --user` searches, and one join per segment keeps each name whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(configHome(env, home), 'systemd', 'user')
+    // ```
+    return config_home(env, home).join("systemd").join("user");
 }
 
 /// What:

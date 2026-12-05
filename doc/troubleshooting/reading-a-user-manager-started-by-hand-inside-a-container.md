@@ -171,6 +171,105 @@ and it answered differently.
   `list-units` says what is loaded and nothing about what is on disk,
   which is the right question here and the wrong one for "what would the manager load".
 
+## Ending such a container: `podman stop` on it, never a `timeout` around `podman run`
+
+Measured 2026-12-05 by a round that had started one and could not end it.
+
+What went wrong.
+One command of that round was a probe with a twenty-second bound:
+
+```sh
+timeout 20 podman run --rm --user=0 --systemd=always <the test base image> \
+  /usr/lib/systemd/systemd --system --log-target=console --log-level=info 2>&1 | tail -25
+```
+
+It printed nothing and had not ended **thirteen minutes** later.
+A container of that round was the only one running on the workstation,
+and the coordinating session ended it with `podman stop --time 10 <its id>`;
+the call then returned whatever its `tail` held,
+which was nothing.
+
+Why.
+`timeout` sends `SIGTERM` when its time is up and then waits for its child,
+and `podman run` hands that signal to the container's first process.
+When that process is a system manager,
+`SIGTERM` does not stop it,
+and this workstation's own manual says what it does instead
+(`man 1 systemd`,
+section "Signals",
+quoted word for word):
+
+```text
+SIGTERM
+     Upon receiving this signal the systemd system manager serializes its state, reexecutes itself and
+     deserializes the saved state again. This is mostly equivalent to systemctl daemon-reexec.
+```
+
+```text
+SIGRTMIN+3
+     Halts the machine, starts the halt.target unit. This is mostly equivalent to systemctl start
+     halt.target --job-mode=replace-irreversibly.
+```
+
+So the `podman run` client waited for a container whose first process had re-executed itself,
+and nothing the bound could send ended it.
+A `timeout --kill-after` is no better on its own:
+it kills the `podman run` **client**,
+and whether the container goes with it is a question this round did not measure,
+because the answer to the standing container was `podman stop`.
+
+What the working end looks like,
+on a container started detached under a name of its own
+(`--cpus`,
+`--memory`,
+`--pids-limit`,
+`--blkio-weight 10`,
+`--systemd=always`,
+`--network=none`):
+
+```text
+# ending the container: `podman stop --time 10` on a container whose first process is a system manager
+2026-12-05T00:55:52-05:00
+time="2026-12-05T00:56:02-05:00" level=warning msg="StopSignal (37) failed to stop container <the container> in 10 seconds, resorting to SIGKILL"
+<the container>
+the stop answered in 10 s
+2026-12-05T00:56:02-05:00
+
+## podman ps --all, after the stop
+<the container> Exited (137) Less than a second ago
+```
+
+Two lines there are worth reading twice.
+`StopSignal (37)` is `SIGRTMIN+3`,
+the signal podman sends a container it believes runs systemd,
+and it did not stop this one inside ten seconds:
+the manager acted on it and the container still stood.
+`resorting to SIGKILL` is what ended it,
+which is why the state is `Exited (137)`.
+The container is then removed with `podman rm <name>`,
+and `podman ps --all` lists none of the round's own.
+
+How to end one,
+then:
+
+```sh
+podman run --detach --name <the round's own name> --user=0 --cpus=<n> --memory=<n> \
+  --pids-limit=<n> --blkio-weight 10 --systemd=always --network=none \
+  <image> /usr/lib/systemd/systemd --system
+podman exec <name> sh -c 'systemctl is-system-running'          # running, once it is up
+# ... the work ...
+podman stop --time 10 <name>                                     # answers in about 10 s, then SIGKILL
+podman rm <name>
+podman ps --all --format '{{.Names}}' | grep <the round's name>   # and it names nothing
+```
+
+A bound around the work goes on the `podman exec` steps,
+whose first process is not a manager:
+`timeout 60 podman exec <name> <command>` ends such a command.
+The container's own life is bounded by the round's `systemd-run --user --scope` `RuntimeMaxSec`,
+which must outlast every step
+(`a-detached-container-ends-when-the-scope-that-started-it-hits-runtimemaxsec.md`).
+
 ## What does not work
 
 - **`--user-unit=` for such a manager.**
@@ -182,6 +281,15 @@ and it answered differently.
 - **Asking a manager what it knows before measuring what it does.**
   Every question about a named unit is a load request,
   and a list of unit files reads the directory.
+- **A `timeout` around `podman run` as the way to end a container whose first process is a system manager.**
+  The bound sends `SIGTERM`,
+  the manager re-executes itself,
+  and the client waits for ever:
+  measured at thirteen
+  minutes.
+  The container's own stop signal is no better:
+  `podman stop` reported
+  `StopSignal (37) failed to stop container ... in 10 seconds` and killed it instead.
 
 ## Upstream filing decision
 

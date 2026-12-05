@@ -225,6 +225,12 @@ pub mod worktrees;
 
 /// The cleanup of version directories no lock names.
 pub mod prune_cargo;
+/// The marker file an install leaves in the store,
+/// its name and its path,
+/// and the two writes this tool makes to it.
+pub mod the_marker_an_install_leaves;
+/// The two user unit files that make a manager start the cleanup pass when that marker appears.
+pub mod the_units_that_start_the_pass;
 
 /// The newest-only install layout of the archive-route tools this repository publishes.
 pub mod published_archive;

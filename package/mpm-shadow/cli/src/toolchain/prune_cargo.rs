@@ -88,6 +88,9 @@ mod the_known_locks_read_again_tests;
 mod the_lock_a_control_rewrites_while_the_prune_runs;
 /// The `prune --toolchain` command itself.
 mod the_prune_command;
+/// The marker an install left in the store,
+/// taken away before the pass deletes anything.
+mod the_marker_the_pass_removes;
 /// The deletion of the versions no lock names.
 mod the_prune_itself;
 /// The rule that decides which versions go,

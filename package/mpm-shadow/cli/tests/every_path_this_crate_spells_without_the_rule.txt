@@ -98,3 +98,6 @@ src/toolchain/worktrees.rs	1	root.to_string_lossy()	not-printed	an argument of t
 src/toolchain/worktrees.rs	5	worktree.directory.display()	shown-at-the-line	the sentences of an unreadable worktree lock, which reach `notices::say` through the refusal and through the prune's own lines
 src/toolchain/update/the_update_entry_points.rs	1	&scope.plan_file.display()	not-printed	a label handed to `parse_plan`, whose refusals name it in lines `notices::say` shows
 src/toolchain/update/the_update_entry_points.rs	1	let label: String = scope.plan_file.display()	shown-at-the-line	the refusal that names the plan which holds no such tool, which reaches `notices::say`
+src/toolchain/the_units_that_start_the_pass.rs	1	marker = marker.display()	not-printed	the text of the path unit's `PathExists=` line, which is a file systemd reads and no line this tool prints
+src/toolchain/the_units_that_start_the_pass.rs	1	scope.root.display()	not-printed	the text of the service unit's `WorkingDirectory=` line, a file systemd reads
+src/toolchain/the_units_that_start_the_pass.rs	1	program = program.display()	not-printed	the text of the service unit's `ExecStart=` line, a file systemd reads

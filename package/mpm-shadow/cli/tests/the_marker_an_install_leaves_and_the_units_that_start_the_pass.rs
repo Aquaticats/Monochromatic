@@ -155,8 +155,8 @@ impl Fixture {
         // ```ts
         // const directory = mkdtempSync(join(process.env.CARGO_TARGET_TMPDIR!, 'fixture-'));
         // ```
-        let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))
-            .expect("make a fixture root");
+        let directory =
+            tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
         for under in ["home", "data", "config", "work/sub", "programs"] {
             fs::create_dir_all(directory.path().join(under))
                 .expect("make one folder of the fixture");
@@ -184,12 +184,14 @@ impl Fixture {
         return self.directory.path().join("work");
     }
 
-    /// The data home, which holds the store the pass cleans.
+    /// The data home,
+    /// which holds the store the pass cleans.
     fn data(&self) -> PathBuf {
         return self.directory.path().join("data");
     }
 
-    /// The config home, from which the command's default unit directory is computed.
+    /// The config home,
+    /// from which the command's default unit directory is computed.
     fn config(&self) -> PathBuf {
         return self.directory.path().join("config");
     }
@@ -201,13 +203,11 @@ impl Fixture {
     /// The store is where an install writes the marker and where the pass looks for it,
     /// so a control that plants a marker plants it here.
     fn store(&self) -> PathBuf {
-        return self
-            .data()
-            .join("monochromatic-dev")
-            .join("toolchain");
+        return self.data().join("monochromatic-dev").join("toolchain");
     }
 
-    /// The machine-wide store, `.../toolchain-global`.
+    /// The machine-wide store,
+    /// `.../toolchain-global`.
     fn global_store(&self) -> PathBuf {
         return self
             .data()
@@ -253,7 +253,8 @@ impl Fixture {
         let link = self.global_store().join("exposure").join("mpm-shadow");
         fs::create_dir_all(link.parent().expect("the link's folder"))
             .expect("make the machine-wide farm's folder");
-        fs::write(&link, b"a stand-in for the installed program\n").expect("write the machine-wide farm");
+        fs::write(&link, b"a stand-in for the installed program\n")
+            .expect("write the machine-wide farm");
     }
 
     /// Writes the farm link the service unit's `ExecStart=` names.
@@ -430,10 +431,7 @@ impl Fixture {
         &self,
         arguments: &[&str],
     ) -> Output {
-        return self
-            .command(arguments)
-            .output()
-            .expect("run mpm-shadow");
+        return self.command(arguments).output().expect("run mpm-shadow");
     }
 
     /// What:
@@ -480,7 +478,8 @@ const OLD_LOCK_PREFIX: &str = r#"{
   "generatedFrom": "package/file-enforcer/core/src/toolchain/plan.ts",
   "tools": "#;
 
-/// The closing of that lock, holding no tool at all.
+/// The closing of that lock,
+/// holding no tool at all.
 const EMPTY_TOOLS: &str = "{}\n}\n";
 
 /// One stream of a finished command as text.
@@ -549,7 +548,11 @@ fn the_pairs_a_unit_text_interpolates(
             "<the farm's mpm-shadow>".to_string(),
         ),
         (
-            fixture.global_store().join("exposure").display().to_string(),
+            fixture
+                .global_store()
+                .join("exposure")
+                .display()
+                .to_string(),
             "<the machine-wide farm>".to_string(),
         ),
         (
@@ -576,7 +579,8 @@ fn the_pairs_a_unit_text_interpolates(
 /// Why:
 /// The path unit names the marker it watches,
 /// the service holds `Type=oneshot` and the command the scope needs,
-/// and a duration, a burst or a limit typed into either file would be a number this build chose for a manager
+/// and a duration,
+/// a burst or a limit typed into either file would be a number this build chose for a manager
 /// that already holds a default for it
 /// (the container record of 2026-12-04 shows the manager's own 5 starts in 10 s and 200 triggers in 2 s).
 ///
@@ -608,10 +612,7 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
     let service_unit = fs::read_to_string(units.join("mpm-shadow-prune.service"))
         .expect("read the service unit the command wrote");
     assert!(
-        path_unit.contains(&format!(
-            "PathExists={}",
-            fixture.marker().display()
-        )),
+        path_unit.contains(&format!("PathExists={}", fixture.marker().display())),
         "the path unit watches the marker the install leaves: {path_unit}"
     );
     assert!(path_unit.contains("[Path]"), "{path_unit}");
@@ -632,10 +633,7 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
         "the service runs the store's own prune from the farm link: {service_unit}"
     );
     assert!(
-        service_unit.contains(&format!(
-            "WorkingDirectory={}",
-            fixture.work().display()
-        )),
+        service_unit.contains(&format!("WorkingDirectory={}", fixture.work().display())),
         "a checkout's pass starts where the plan is: {service_unit}"
     );
     let pairs = the_pairs_a_unit_text_interpolates(&fixture, &units);
@@ -692,17 +690,18 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
     assert!(
         path_unit.contains(&format!(
             "PathExists={}",
-            fixture
-                .global_store()
-                .join("an-install-finished")
-                .display()
+            fixture.global_store().join("an-install-finished").display()
         )),
         "the machine-wide path unit watches the machine-wide store's marker: {path_unit}"
     );
     assert!(
         service_unit.contains(&format!(
             "ExecStart={} prune --global --toolchain",
-            fixture.global_store().join("exposure").join("mpm-shadow").display()
+            fixture
+                .global_store()
+                .join("exposure")
+                .join("mpm-shadow")
+                .display()
         )),
         "the machine-wide pass names its own scope: {service_unit}"
     );
@@ -936,7 +935,8 @@ fn neither_lockfile_only_arm_leaves_a_marker() {
 /// Why:
 /// A miss in silence would hide that no pass will run on that account,
 /// and the run that cannot record its lock's line already ends this way
-/// (`package/mpm-shadow/cli/README.md`, the paragraph on the lock record).
+/// (`package/mpm-shadow/cli/README.md`,
+/// the paragraph on the lock record).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1040,7 +1040,10 @@ fn a_pass_that_refuses_leaves_no_marker() {
     let fixture = Fixture::new();
     fixture.git_init();
     fixture.plant_the_marker();
-    let absent = fixture.directory.path().join("a-lock-that-is-not-there.json");
+    let absent = fixture
+        .directory
+        .path()
+        .join("a-lock-that-is-not-there.json");
     let output = fixture.run(&[
         "prune",
         "--toolchain",
@@ -1064,7 +1067,8 @@ fn a_pass_that_refuses_leaves_no_marker() {
 /// The control that a `--dry-run` pass names the marker it would remove and removes nothing.
 /// Why:
 /// A read-only verb writes nothing
-/// (`package/mpm-shadow/cli/README.md`, the paragraph on the lock record),
+/// (`package/mpm-shadow/cli/README.md`,
+/// the paragraph on the lock record),
 /// and a person asking what a pass would delete has to be told about the marker too.
 ///
 /// In TS you'd write (pseudocode):
@@ -1173,7 +1177,8 @@ fn the_pass_does_not_read_the_marker_as_a_tool_folder() {
     );
 }
 
-/// The binary's own help, so a verb this file names but the grammar lost fails here first.
+/// The binary's own help,
+/// so a verb this file names but the grammar lost fails here first.
 #[test]
 fn the_grammar_offers_the_command_that_installs_the_units() {
     let fixture = Fixture::new();

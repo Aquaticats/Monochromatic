@@ -147,7 +147,11 @@ because pnpm has none.
   `prune`,
   which keeps its name,
   and `verify-archive`,
-  which has no pnpm counterpart.
+  which has no pnpm counterpart,
+  and `service-install`,
+  which has none either:
+  it writes the two user units that start the cleanup pass and enables the one that watches the marker
+  (see "Commands").
 
 ## Toolchain plan and lock
 
@@ -979,6 +983,59 @@ naming the program and every argument it was started with:
   `pathDirs`
   and `bins` as JSON for the IDE launcher.
   It reads only the plan and the file system.
+- `mpm-shadow service-install [--global] [--no-enable] [--unit-directory <folder>]`:
+  writes the two systemd user units that start the cleanup pass when an install leaves the marker in the store,
+  and enables the path unit that watches that file
+  (see "Cleanup" for what the marker is and what the pass does with it).
+  The record that decided this behaviour,
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  calls the names proposals and leaves the command's own name open (lines 8308 and 8344 to 8345),
+  so the verb name `service-install`,
+  the option names and the two unit names are proposals the owner may veto.
+  It writes `mpm-shadow-prune.path`,
+  which holds `[Path]` with `PathExists=<store>/an-install-finished` and `[Install]` with `WantedBy=default.target`,
+  and `mpm-shadow-prune.service`,
+  which holds `[Service]` with `Type=oneshot` and the pass the record names,
+  `ExecStart=<mpm-shadow> prune --toolchain` (line 8311).
+  A checkout's service also carries `WorkingDirectory=<that checkout>`,
+  and `--global` writes a pair whose command is `prune --global --toolchain` and which carries no
+  `WorkingDirectory=`,
+  since a command started from `/` finds no plan and says so
+  (`src/toolchain/scope.rs`,
+  `find_repo_root`).
+  Neither file types a duration,
+  a burst or a limit:
+  the manager's own defaults decide those,
+  and the container run of 2026-12-04 measured which limit stops a failing pass
+  (`doc/what-a-container-showed-the-path-unit-does-with-an-installs-marker-and-the-start-limit-2026-12-04.md`).
+  `ExecStart=` names the account's exposure farm link `mpm-shadow` and never a build folder
+  (see "The farm also carries the running `mpm-shadow`"),
+  and the command refuses in words when that path is not a file.
+  Each unit goes into the folder a user manager reads,
+  `$XDG_CONFIG_HOME/systemd/user` (`~/.config/systemd/user` when that variable is unset),
+  or into the folder `--unit-directory` names;
+  a manager reads only its own folder,
+  so a copy written elsewhere is for a person to move or to paste.
+  It then enables the path unit with `systemctl --user enable --no-reload` and starts it with
+  `systemctl --user start`,
+  which is the call the record settles as "enables its unit without a reload of the manager" (line 8357):
+  `enable --now` reloads the manager,
+  as the container run of 2026-12-04 showed,
+  and the two calls do not.
+  Each call is given 60 seconds and no measurement or owner decision stands beside that figure.
+  A manager that refuses,
+  or one that does not answer inside that bound,
+  makes the command say one sentence naming `systemctl` and the manager's own words and end 1,
+  which is the record's "refuses with words where no user manager answers" (line 8358).
+  `--no-enable` writes both files and asks no manager.
+  Where no user manager runs nothing cleans up,
+  which is the owner's answer of 2026-12-02:
+  "where no user manager runs,
+  nothing cleans up (no hard dependency on
+  systemd)"
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  lines 7186 and 7187),
+  and a person runs `mpm-shadow prune --toolchain` by hand there.
 
 `list` refuses when the plan and lock disagree,
 and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update <ids>`;
@@ -3157,11 +3214,84 @@ held open.
 `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes every copy the keep rules do not keep.
 It runs only when asked;
 `install` never deletes another tree's version folder.
-A command someone runs starts the pass today,
-and the owner chose on 2026-12-04 that a path unit starts it when an install leaves a marker file in the store,
-which no release has built yet
+The owner chose on 2026-12-04 what starts it when nobody types the command
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass").
+the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass"),
+in the answer's own words:
+"`install` writes the marker file when it ends,"
+(line 8312);
+"The manager sees the file and starts the service."
+(line 8314);
+"The pass removes the file first,"
+(line 8315);
+"then cleans."
+(line 8316).
+
+What that is,
+as this release builds it.
+An install that reaches the end of its install step leaves one empty file,
+`<store>/an-install-finished`,
+where `<store>` is the toolchain root of the scope that install converged:
+`<data home>/monochromatic-dev/toolchain` for a checkout,
+and `.../toolchain-global` for `--global`
+(`src/toolchain/the_marker_an_install_leaves.rs` holds the name and the path).
+Both `--lockfile-only` arms install nothing and leave no marker,
+which is this build's reading of a sentence that says only that `install` writes the file when it ends,
+and a proposal the owner may veto:
+a run that installed nothing would leave a pass with nothing to judge.
+An install whose marker cannot be written says one line naming the file and the store with the kernel's own words,
+and ends 1,
+as a run that cannot record its lock's line does,
+because a miss in silence would hide that no pass will run on that account.
+`mpm-shadow service-install` writes the two user units that watch that file and run this pass,
+and enables the path unit (see "Commands").
+Where a user manager runs,
+one pass then runs in the journal as `mpm-shadow-prune.service`,
+with its final status.
+Where no user manager runs nothing cleans up,
+which is the owner's answer of 2026-12-02 (lines 7186 and 7187 of the same record),
+and a person runs `mpm-shadow prune --toolchain` by hand there.
+
+The pass removes the marker first and reads nothing it judges before that,
+so no second pass starts while one runs.
+An install that ends during a pass writes the file again,
+and the manager starts one more pass when the first ends,
+which the container run of 2026-12-04 measured at 8.227 ms between the two passes' own journal lines
+(`doc/what-a-container-showed-the-path-unit-does-with-an-installs-marker-and-the-start-limit-2026-12-04.md`).
+`prune --managers` removes no marker:
+it answers a different question,
+and the marker belongs to the store a toolchain pass cleans.
+A `--dry-run` removes nothing and names the marker it would remove.
+No line calls that file a tool folder:
+it is a file at the store's root and no tool directory,
+and a run that read it as one would tell a person about a tool they do not have.
+A pass that cannot even start,
+because `ExecStart=` names a path that is not there,
+leaves the marker where it is and is started again until the service's own start limit stops it:
+the manager's defaults are five starts in ten seconds,
+and nothing in either unit file types them.
+The service then answers `Result=start-limit-hit` and the path unit `Result=unit-start-limit-hit` in the state
+`failed`,
+which `systemctl --user status mpm-shadow-prune.service mpm-shadow-prune.path` shows in one command.
+A container run of 2026-12-05 measured that with this release's own `mpm-shadow`,
+and it also measured what this pass does to a wheel another install has finished downloading and not yet opened:
+the pass removes the wheel at its last step,
+that install ends with `uv`'s own error and is run again,
+and nothing of the wheel is left
+(`doc/what-a-container-showed-the-marker-the-units-and-the-wheel-a-pass-can-take-2026-12-05.md`).
+That is the state the flat-download paragraph in "Repository-published tools keep only the newest version" states,
+met rather than reasoned about.
+
+What the removal's order costs:
+a pass that removes the marker and then refuses leaves none,
+so nothing starts that pass again until the next install leaves a marker,
+and the option's own sentence about the start limit is about the other state,
+"A pass that fails with the file still there is started again until systemd's start limit stops the path unit,"
+(line 8326),
+which "then shows as failed" (line 8327).
+A pass that cannot read a lock it knows,
+or cannot remove the marker,
+refuses before it deletes anything.
 What a manager installed is not a version folder:
 the same pnpm package,
 uv tool,
