@@ -399,8 +399,7 @@ fn read_within_the_bound(path: &Path) -> Option<Vec<u8>> {
     return Some(bytes);
 }
 
-/// What:
-///  Whether one word of a line is the Git option.
-///  `&&str` is a borrow of a borrowed word,
-/// which is the shape `.position(...)` hands its predicate.
-/// Why:
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "real_git_record_tests.rs"]
+mod tests;

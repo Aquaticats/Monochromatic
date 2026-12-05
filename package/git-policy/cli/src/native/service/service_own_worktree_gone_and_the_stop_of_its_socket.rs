@@ -34,7 +34,7 @@ use crate::service_journal_folder_of_an_instance::{
     journal_of,
     state_dir_of_journal,
 };
-use crate::the_manager_a_stop_asks::{
+use crate::systemd_dbus_the_calls_a_stop_asks::{
     Manager,
     stop_one_unit_alone,
 };
@@ -48,7 +48,6 @@ use crate::systemd_dbus::{
     Bus,
     CallError,
     EXCHANGE_WAIT,
-    NO_SUCH_UNIT,
     session_bus_path,
 };
 use crate::wrapper_names_old_and_new::SERVICE_UNIT;

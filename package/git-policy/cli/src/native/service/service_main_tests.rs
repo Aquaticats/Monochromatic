@@ -1,10 +1,6 @@
 //! Controls for the words that select the service mode and for the places that may use them.
 
 use super::*;
-use crate::service_provision::{
-    SERVICE_UNIT,
-    SERVICE_UNIT_NAME,
-};
 // What:
 //  `release_sources_in` lists the files of this crate the module tree reaches as release code,
 //  and the other three name a source file, read one of them, and give the crate's own source root.
@@ -131,9 +127,6 @@ fn an_option_that_is_not_text_is_refused() {
     );
 }
 
-/// The unit's `ExecStart` starts the program with the very words that select the mode,
-/// so the unit and the dispatch cannot drift.
-#[test]
 /// What:
 ///  Each word the service mode owns,
 ///  with the `/`-separated files of this crate that may say it in code.

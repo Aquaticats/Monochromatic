@@ -138,39 +138,6 @@ impl Running {
         });
     }
 
-    /// What:
-    ///  Ends the service's processes and waits for them,
-    /// leaving the runtime directory to its owner.
-    /// Why:
-    ///   The stand-in manager's stop ends the unit's processes before the next start of the same instance,
-    /// and a start must not
-    ///  race a process that still holds the socket.
-    pub(super) fn stop(&mut self) {
-        for child in &mut self.children {
-            let _killed = child.kill();
-            let _waited = child.wait();
-        }
-        self.children.clear();
-    }
-
-    /// Waits for the first service to exit by itself for at most `limit`;
-    /// nothing when it is still running then.
-    pub(super) fn exited_within(
-        &mut self,
-        limit: Duration,
-    ) -> Option<std::process::ExitStatus> {
-        let began: Instant = Instant::now();
-        let child: &mut Child = self.children.first_mut()?;
-        loop {
-            if let Ok(Some(status)) = child.try_wait() {
-                return Some(status);
-            }
-            if began.elapsed() >= limit {
-                return None;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
-    }
 }
 
 impl Drop for Running {

@@ -23,6 +23,10 @@
 /// The two facts these words read are declared beside the failures that hold them
 /// (`service_messages_the_failures_a_person_can_meet.rs`),
 /// because a failure's own record holds them and would otherwise use this file.
+pub use crate::service_messages_what_a_failure_gives_a_person::{
+    NOTHING_CHANGED,
+    STATUS_COMMAND,
+};
 pub use crate::service_messages_the_failures_a_person_can_meet::{
     ManagerLastWords,
     RequestedStart,
@@ -142,16 +146,6 @@ pub(crate) fn work_not_handed_over(
         ),
     );
 }
-
-/// Controls stay out of the release executable.
-#[cfg(test)]
-#[path = "service_messages_of_a_start_that_was_asked_and_did_not_come_tests.rs"]
-mod tests;
-
-use crate::service_messages_what_a_failure_gives_a_person::{
-    NOTHING_CHANGED,
-    STATUS_COMMAND,
-};
 
 /// What:
 ///  The words for a commit the user service manager never answered about.

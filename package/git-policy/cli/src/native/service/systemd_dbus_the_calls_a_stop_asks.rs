@@ -36,7 +36,7 @@ use std::time::Duration;
 ///  A stop asks the manager for its time and then one unit,
 ///  so a control can stand in for a manager by recording those two calls
 ///  and can prove what a refused stop answers without a manager.
-pub trait Manager {
+pub(crate) trait Manager {
     /// Gives the calls that follow `wait` from now in all,
     /// so a phase of calls has one time of its own.
     fn within(

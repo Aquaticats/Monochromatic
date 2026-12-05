@@ -38,15 +38,12 @@
 //! ```
 
 use crate::service_instance::socket_unit_instance;
-use crate::the_manager_a_stop_asks::{
-    Manager,
+use crate::systemd_dbus_the_calls_a_stop_asks::{
     stop_one_unit_alone,
 };
 use crate::systemd_dbus::{
     Bus,
-    CallError,
     EXCHANGE_WAIT,
-    NO_SUCH_UNIT,
     session_bus_path,
 };
 

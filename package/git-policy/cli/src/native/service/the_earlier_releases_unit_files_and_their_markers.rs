@@ -39,7 +39,7 @@ pub const LEGACY_SERVICE_UNIT_NAME: &str = "cli-git.service";
 /// The words that mark a unit file as written by this wrapper:
 /// the marker its units carry now,
 /// and the descriptions the units of earlier releases carried.
-pub const OWN_MARKERS: &[&str] = &[
+pub(crate) const OWN_MARKERS: &[&str] = &[
     "(monochromatic-git-policy-cli-unit)",
     "(cli-git-unit)",
     "Description=Commit service socket for the git wrapper",
@@ -60,7 +60,7 @@ pub const OWN_MARKERS: &[&str] = &[
 /// ```ts
 /// const runtimeUnitDir = (runtimeDir: string) => join(runtimeDir, 'systemd', 'user');
 /// ```
-pub fn runtime_unit_dir(runtime_dir: &Path) -> PathBuf {
+pub(crate) fn runtime_unit_dir(runtime_dir: &Path) -> PathBuf {
     // What: the two folder names a runtime unit stands under, joined onto the runtime directory.
     // Why:  the manager's own search path names them, and no caller composes a different path.
     return runtime_dir.join("systemd").join("user");
@@ -83,20 +83,6 @@ pub(crate) fn carries_own_marker(text: &str) -> bool {
         }
     }
     return false;
-}
-
-/// What:
-///  Whether the file at `path` is a unit file this wrapper wrote, read from its text.
-/// Why:
-///  a sweep removes a file of one of this program's unit names only when the file is its own,
-///  and a file that cannot be read is not this program's to remove.
-pub(crate) fn is_own_unit_file(path: &Path) -> bool {
-    // What: the file's text, or the answer "not ours" for a file that is not readable.
-    // Why:  a name that cannot be read proves no marker, so a sweep leaves it and says so elsewhere.
-    return match std::fs::read_to_string(path) {
-        Ok(text) => carries_own_marker(text.as_str()),
-        Err(_unreadable) => false,
-    };
 }
 
 /// What:
@@ -132,7 +118,7 @@ pub(crate) fn remove_settled(path: &Path) -> Result<(), ClientFailure> {
 ///  the record is a file of that release's,
 ///  and the sweep of a removed worktree removes it with the note and the socket file it stands beside,
 ///  so the name has to be known without the writer that made it.
-pub const LOADED_TEXTS_ENDING: &str = ".units-the-manager-read";
+pub(crate) const LOADED_TEXTS_ENDING: &str = ".units-the-manager-read";
 
 /// What:
 ///  `fn forget_loaded_unit_texts(runtime_dir, instance)` removes the record an earlier release left

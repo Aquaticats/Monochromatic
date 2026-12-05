@@ -20,7 +20,7 @@
 //! and what still reads an earlier release's unit files is `service_server_earlier_release_units.rs`
 //! over `the_earlier_releases_unit_files_and_their_markers.rs`.
 //! What asks a manager at all is a stop of a unit that exists:
-//! the two sockets a service stops, over `the_manager_a_stop_asks.rs`.
+//! the two sockets a service stops, over `systemd_dbus_the_calls_a_stop_asks.rs`.
 //!
 //! - `earlier_unix_sockets_that_listen.rs`:
 //!   whether a socket of an earlier release's unit listens,
@@ -890,53 +890,12 @@ pub mod service_client_reach_service_the_waits_own_steps;
 /// starting it when nothing answers.
 pub mod service_client_reach_service;
 
-/// What provisioning knows about the machine and the manager it asks,
-/// the earlier release's unit names and what a refused call is to the person.
-
 /// The note an instance's units leave beside their socket,
 /// and the two functions that write it.
 pub mod service_files_of_a_stopped_instance_note_beside_socket;
 
-/// The retirement of the single service of the earlier releases.
-
-/// The two unit files for one host,
-/// with every placeholder filled in.
-
-/// The links the unit files run,
-/// and the one write both come to.
-
-/// Whether there is anything left to do,
-/// read without touching the session bus.
-
-/// The reset,
-/// the start,
-/// and the stop of the earlier release's socket.
-
-/// The wrapper's own provisioning of the commit service's socket activation.
-
 /// The socket a service stops when it was retired before it served anything.
 pub mod service_own_socket_of_a_retire_that_served_nothing;
-
-/// Dropping the service manager's copy of one worktree's units,
-/// so the next start reads the unit files as they are.
-
-/// The states in which provisioning already knows no service can answer this command,
-/// so the command says why instead of waiting out the start ceiling.
-
-/// The file the toolchain's launcher record of this checkout names,
-/// which is the installed wrapper,
-/// or nothing where no install is known.
-
-/// The one line a program that is not the installed wrapper says when it moves the link the commit service is started
-/// from,
-/// and the reading that decides whether the line is due.
-
-/// The record of the unit texts the service manager last read for one instance,
-/// which tells an installation it runs from files a kill left behind.
-
-/// The line a commit prints when the service manager has not answered its provisioning within a moment.
-
-/// Checks and writes on the unit files of the commit service.
 
 /// The names the user manager is reached by on the session bus,
 /// and the error names a bus or the manager answers with.
@@ -1038,4 +997,4 @@ pub mod service_review;
 /// sent in the work message.
 pub mod service_review_key;
 pub mod the_earlier_releases_unit_files_and_their_markers;
-pub mod the_manager_a_stop_asks;
+pub mod systemd_dbus_the_calls_a_stop_asks;

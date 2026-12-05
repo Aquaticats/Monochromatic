@@ -75,7 +75,6 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
         // ```ts
         // serviceUnit: undefined
         // ```
-        service_unit: None,
         record_folder: Some(root.join(crate::service_instance::SOCKET_DIRECTORY)),
     };
 }
@@ -250,11 +249,6 @@ fn a_real_git_on_path_wins_and_gives_no_notice() {
     remove(root.as_path());
 }
 
-/// No unit file named by the inputs,
-///  and a unit file that is not there,
-///  and a unit that names no Git,
-///  each leave the stop with nothing recorded.
-#[test]
 /// A record that names this wrapper,
 ///  a link to it,
 ///  or a launcher with a launch record beside it is refused as a `PATH` candidate is,
@@ -356,8 +350,6 @@ fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_a_relative_on
     remove(root.as_path());
 }
 
-/// The inputs of a process look for the unit below an absolute runtime directory only.
-#[test]
 /// What:
 ///  The inputs of a process name the folder a worktree's service keeps its own files in:
 ///  the runtime directory's folder when one is named,

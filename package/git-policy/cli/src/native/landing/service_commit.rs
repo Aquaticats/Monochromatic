@@ -402,5 +402,3 @@ pub fn service_commit<F: RepositoryFacts>(
         },
     ));
 }
-
-/// Service commit controls stay out of the release executable.

@@ -41,7 +41,7 @@ use crate::service_messages::{
     ClientFailure,
     starting_notice,
 };
-use crate::service_messages_of_a_start_that_was_asked_and_did_not_come::{
+use crate::service_messages_of_a_start_the_manager_did_not_finish::{
     ManagerLastWords,
     RequestedStart,
 };

@@ -3598,7 +3598,6 @@ invocation::real_git field ResolutionInputs::path
 invocation::real_git field ResolutionInputs::path_extensions
 invocation::real_git field ResolutionInputs::platform
 invocation::real_git field ResolutionInputs::record_folder
-invocation::real_git field ResolutionInputs::service_unit
 invocation::real_git field SearchedCandidate::kind
 invocation::real_git field SearchedCandidate::path
 invocation::real_git fn candidate_sequence
@@ -3622,8 +3621,6 @@ invocation::real_git_candidate fn is_wrapper_launcher
 invocation::real_git_candidate fn record_names_this_wrapper
 invocation::real_git_candidate fn same_file
 invocation::real_git_record fn read_recorded_git
-invocation::real_git_record fn recorded_git_path
-invocation::real_git_record fn service_unit_file
 invocation::real_git_resolution field RecordedGit::candidate
 invocation::real_git_resolution field RecordedGit::record_file
 invocation::real_git_resolution field ResolvedGit::notice
@@ -7572,6 +7569,8 @@ service::service_units_of_removed_worktrees struct SweepOutcome
 service::service_warm_request fn ask_running_service_to_warm
 service::service_warm_request fn service_process_runs
 service::service_warm_request::the_controls_window const PARK_VARIABLE
+service::the_earlier_releases_unit_files_and_their_markers const LEGACY_SERVICE_UNIT_NAME
+service::the_earlier_releases_unit_files_and_their_markers const LEGACY_SOCKET_UNIT_NAME
 service::systemd_dbus fn Bus::active_state
 service::systemd_dbus fn Bus::connect
 service::systemd_dbus fn Bus::listen_addresses

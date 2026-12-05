@@ -15,25 +15,14 @@
 //! ```
 #![cfg(unix)]
 
-/// The reading under test,
-///  the product's own unit renderer so the unit controls follow the text the wrapper writes,
-///  and the fixture helpers.
 use super::{
     read_recorded_git,
-    read_recorded_git_from_the_unit,
     record_file,
     recorded_git_bytes,
-    recorded_git_path,
-    service_unit_file,
     worktree_git_dir_above,
     write_recorded_git,
 };
 use crate::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
-use crate::service_provision::{
-    ProvisionHost,
-    SERVICE_UNIT_NAME,
-    unit_texts,
-};
 use crate::test_support::{
     fixture,
     remove,
@@ -43,27 +32,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The unit text the wrapper writes for `git`,
-///  rendered by the product.
-fn rendered_service_unit(git: &Path) -> String {
-    let host: ProvisionHost = ProvisionHost {
-        runtime_dir: PathBuf::from("/run/user/1"),
-        user_unit_dir: None,
-        bus: PathBuf::from("/nonexistent/bus"),
-        service_binary: PathBuf::from("/opt/tool/monochromatic-git-policy-cli"),
-        git: git.to_path_buf(),
-        instance: String::from("x"),
-        git_dir: std::path::PathBuf::new(),
-        retirement_wait: std::time::Duration::ZERO,
-    };
-    for (name, text) in unit_texts(&host) {
-        if name == SERVICE_UNIT_NAME {
-            return text;
-        }
-    }
-    panic!("the service unit is one of the two units the wrapper writes");
-}
 
 /// What:
 ///  The record sits beside the socket of the instance it is named for.
@@ -196,44 +164,3 @@ fn the_worktree_git_dir_is_the_first_dot_git_at_or_above_the_directory() {
     );
     remove(root.as_path());
 }
-
-/// The text the product writes holds the path after `--git`,
-///  and the comment lines above it do not confuse the reading.
-#[test]
-/// A line that is not `ExecStart`,
-///  a missing option,
-///  an option with no value after it and a relative value each name nothing.
-#[test]
-fn text_without_an_absolute_git_option_on_an_exec_start_line_names_nothing() {
-    assert_eq!(recorded_git_path(""), None);
-    assert_eq!(recorded_git_path("Description=--git /usr/bin/git\n"), None);
-    assert_eq!(
-        recorded_git_path("ExecStart=/bin/service --journal /j --instance x\n"),
-        None
-    );
-    assert_eq!(recorded_git_path("ExecStart=/bin/service --git"), None);
-    assert_eq!(
-        recorded_git_path("ExecStart=/bin/service --git git --instance x\n"),
-        None
-    );
-    assert_eq!(
-        recorded_git_path("ExecStart=/bin/service --git ./git --instance x\n"),
-        None
-    );
-}
-
-/// The first `ExecStart` line that names an absolute Git wins,
-///  after an earlier line that names none.
-#[test]
-fn the_first_exec_start_line_that_names_a_git_is_the_record() {
-    let text: &str = "ExecStart=/bin/a --instance x\n  ExecStart=/bin/b --git /one/git\nExecStart=/bin/c --git /two/git\n";
-    assert_eq!(recorded_git_path(text), Some(PathBuf::from("/one/git")));
-}
-
-/// The unit file is looked for below the runtime directory in the place the wrapper writes it.
-#[test]
-/// A readable unit gives its path;
-///  a missing file,
-/// a directory,
-/// a file that is not text and a file past the bound give nothing.
-#[test]
