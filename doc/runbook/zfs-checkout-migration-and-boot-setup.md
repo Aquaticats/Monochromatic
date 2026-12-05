@@ -446,8 +446,16 @@ sudo zfs set canmount=noauto <the nested dataset the inventory found>
 ```
 
 One command writes the plan where systemd reads it,
-`monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`,
 since the merge `1c060d6a13` (2026-12-04T14:09:16-05:00).
+It is typed as the step that writes the checkout record is typed,
+through the installed file and as root,
+because it writes inside `/etc/systemd/system`:
+
+```bash
+sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
+  monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic
+```
+
 Its `--print` answers the same texts and writes nothing,
 and it refuses a file another writer left unless `--replace` is passed.
 It loads nothing and enables nothing,
