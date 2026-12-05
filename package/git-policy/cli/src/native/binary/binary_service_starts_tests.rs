@@ -301,7 +301,18 @@ fn a_merges_push_is_handed_over_by_a_service_the_command_started_itself() {
         wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     command.env("XDG_RUNTIME_DIR", runtime.as_path());
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
-    let merged: Output = command.output().expect("the wrapped merge runs");
+    // What: the merge is waited for under the bound every command of this target carries.
+    // Why:  a wrapper that never ends fails here and not at the run's own end.
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the command bound is a number of seconds"),
+    );
+    let merged: Output = git_policy_cli::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        ceiling,
+    )
+    .expect("the wrapped merge runs");
     assert!(
         merged.status.success(),
         "the merge lands without a manager: {}",

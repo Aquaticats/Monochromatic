@@ -9626,15 +9626,15 @@ worktree::worktree_trash_entries type RemoveOne
 worktree::worktree_trash_exclude_line const TRASH_EXCLUDE_LINE
 worktree::worktree_trash_exclude_line fn ensure_trash_is_excluded
 worktree::worktree_trash_hand_over enum Recorded
-worktree::worktree_trash_hand_over field Reach::provisioner
 worktree::worktree_trash_hand_over field Reach::router
 worktree::worktree_trash_hand_over field Reach::start_wait
+worktree::worktree_trash_hand_over field Reach::starter
 worktree::worktree_trash_hand_over fn hand_over_to_the_service
 worktree::worktree_trash_hand_over fn hand_over_with
 worktree::worktree_trash_hand_over fn record_the_trash
 worktree::worktree_trash_hand_over struct Reach
-worktree::worktree_trash_hand_over type Provisioner
 worktree::worktree_trash_hand_over type Router
+worktree::worktree_trash_hand_over type Starter
 worktree::worktree_trash_ignore_rule fn trash_location_is_ignored
 worktree::worktree_trash_ignore_rule fn trash_location_is_ignored_awaiting
 worktree::worktree_trash_manifest field TrashManifest::entries
