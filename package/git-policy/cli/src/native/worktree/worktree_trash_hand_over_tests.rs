@@ -17,6 +17,7 @@ use crate::fs_beneath::{
     plain_components,
 };
 use crate::fs_beneath_walk_chain::open_directory_beneath;
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_protocol::{
     ClientMessage,
     PROTOCOL_VERSION,
@@ -25,7 +26,6 @@ use crate::service_protocol::{
     encode_client,
     encode_service,
 };
-use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_route::Route;
 use crate::service_server::Bind;
 use crate::service_work::{
@@ -181,10 +181,11 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
-    let recording = |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
-        asked.borrow_mut().push(asked_host.service_binary.clone());
-        return Ok(());
-    };
+    let recording =
+        |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+            asked.borrow_mut().push(asked_host.service_binary.clone());
+            return Ok(());
+        };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
     let mut notices: Vec<u8> = Vec::new();
     let _reason: String = hand_over_with(

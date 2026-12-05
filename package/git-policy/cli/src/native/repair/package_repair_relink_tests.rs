@@ -47,8 +47,8 @@ use crate::work_item::{
     settle,
     state_directory,
 };
-use std::os::unix::fs::PermissionsExt as _;
 use std::cell::RefCell;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -357,10 +357,11 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
-    let recording = |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
-        asked.borrow_mut().push(asked_host.service_binary.clone());
-        return Ok(());
-    };
+    let recording =
+        |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+            asked.borrow_mut().push(asked_host.service_binary.clone());
+            return Ok(());
+        };
     let written: RelinkEntry = entry(destination.as_path());
     let _not_taken: NotTaken = hand_over_with(
         &git_context(),
