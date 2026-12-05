@@ -2,7 +2,8 @@
 //! Why:
 //!  the private index that write lands is a scratch file of the commit that writes it,
 //!  so it is published whole without a flush of its own by `publish_unsynced` in `index_reset_publish.rs`,
-//!  and a private index a power cut left torn or absent is not trusted:
+//!  and a private index a power cut left empty,
+//!  torn or absent is not trusted:
 //!  the carry declines,
 //!  and the command goes on through Git's own `update-index`,
 //!  which `carry_selected_staged_additions` in `commit_index_checks.rs` reaches.
@@ -112,7 +113,8 @@ fn names(root: &Path) -> Vec<String> {
 }
 
 /// The private index the carry writes lands whole without a flush,
-/// and a private index a power cut left torn or absent is not trusted.
+/// and a private index a power cut left empty,
+/// torn or absent is not trusted.
 /// Why:
 ///  the whole-or-nothing property is what a flush of that file was thought to guard,
 ///  and the publication keeps it by writing the bytes beside the name and renaming them over it:
@@ -170,6 +172,17 @@ fn an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted() {
         names(root.as_path()),
         vec!["index".to_string(), "index.cli-git-3".to_string()],
         "the publication left no file beside its target"
+    );
+    // What: a power cut's empty copy, which is a file with nothing in it at all.
+    std::fs::write(&private_index, b"").expect("an empty private index");
+    assert!(
+        !write_carried_additions(private_index.as_path(), &one_addition(THE_CARRIED_PATH)),
+        "an empty private index is not trusted"
+    );
+    assert_eq!(
+        std::fs::read(&private_index).expect("the private index"),
+        Vec::<u8>::new(),
+        "an empty private index is left as the power cut left it"
     );
     // What: a power cut's torn copy, which is a file whose tail is gone.
     let torn: Vec<u8> = started

@@ -333,7 +333,10 @@ pub fn publish(
 ///   The commit's private index is a command's own scratch copy,
 ///  not a record anything outlives the command on:
 ///  the selection is staged in it,
-///  and the landing installs it over the live index.
+///  and no index is installed from it.
+///  The landing copies the live index into a file of its own and installs that copy,
+///  and the private index is read only for the stat data it recorded
+///  (`index_reset_worktree_stat_carried.rs`).
 ///  That install is flushed by `flush_index` in `service_durable.rs` when `core.fsync` names the index,
 ///  which `release_with` in `service_index_hold.rs` asks for.
 ///  Native Git's commit flushes no index at all:
@@ -348,6 +351,11 @@ pub fn publish(
 ///  `commit_carried_additions_tests.rs` holds that control.
 ///  What a power cut can do to either copy is what it does to any write the page cache held,
 ///  and the command it belonged to is lost with it.
+///  A copy an intent names and a restart replays is one the restart reads for stat data alone:
+///  an empty,
+///  torn or absent one leaves every path to the proof,
+///  and the replay lands the same commit and installs the same index
+///  (`service_land_finish_replay_of_a_damaged_staging_index_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
