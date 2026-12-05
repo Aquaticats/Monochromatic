@@ -29,8 +29,10 @@ import type {
   GhRequest,
   GhResult,
   ListedTask,
+  PackageSources,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
+import { readPackageSources, } from './daily-update-package-sources.ts';
 
 /**
  Repository-relative path of the file that keeps the issues an earlier run could not publish.
@@ -386,6 +388,12 @@ export function realCheckEffects(repository: string,): CheckEffects {
   return {
     listTasks: function listTasksEffect() {
       return listTasks(repository,);
+    },
+    readPackage: function readPackageEffect(directory,): Promise<PackageSources> {
+      return readPackageSources({
+        repository,
+        directory,
+      },);
     },
     runCheck: function runCheck(check,) {
       return runCheckBounded({
