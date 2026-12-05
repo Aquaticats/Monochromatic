@@ -1979,27 +1979,42 @@ and the controls are recorded in `doc/planning/git-policy-cli-btrfs-transaction-
 "A commit".
 
 Lowered on 2026-12-04,
-and one rise left standing:
+and one sync removed:
 
-- the amending commit's `cat-file` fell from 3 to 2,
-  which is the constant lowered here;
-  `e04364d80d` (issue 6358) made the install of a commit's corrected bytes read the copy the byte pass already holds
-  instead of starting a second `git cat-file`,
-  and `an_amending_commit_stays_within_its_budget` reads the saving alone;
-- the other five scenarios show the same saving (`cat-file` observed 1 where they budget 2)
-  and a `git update-index` start they no longer make (observed 0 where `no-hooks`,
-  `worktree-config` and `configured-hook` budget 1),
-  and they also make one sync call the wrapper never made (`wrapper_syncs` observed 1,
-  budget 0),
-  in exactly the three scenarios whose `update-index` went.
-  The trade reads as the carry of a commit's staged additions (`d3b90d0a62`):
-  the wrapper writes the private index itself where it used to ask Git to refresh it,
-  and that write flushes.
-  That attribution is read off the failing controls' own figures and is not a trace,
-  so the five constants are not moved:
-  the rise waits for the run that names the call (a `strace --follow-forks` of one wrapped commit with
-  `-e trace=fsync,fdatasync,syncfs,sync_file_range` and the process each line belongs to),
-  and for its reason here.
+- the five scenarios that stage no addition and the amending commit each start one `git cat-file` fewer than they did
+  before `4530203451` (2026-12-04T05:54:56-05:00, issue 6358's four mends),
+  measured on 2026-12-04 by building `a_commit_with_no_hooks_stays_within_its_budget` and
+  `an_amending_commit_stays_within_its_budget` at the first-parent merges of `main`:
+  that merge's tree reads `cat-file` 1 where the five budgeted 2 and 2 where the amend budgeted 3,
+  and the merge before it, `be9e099352` (2026-12-04T05:46:10-05:00), reads 2 of 2 and 3 of 3.
+  The five constants are lowered to 1,
+  and the amending commit's stays 2, which `20d899a41f` lowered to its count.
+  The attribution an earlier round recorded here, `e04364d80d`, is not this saving:
+  that merge changes the worktree completion's copy of corrected bytes and no commit's `cat-file` start.
+- the three scenarios that stage an addition start no `git update-index` since `d3b90d0a62`
+  (2026-12-04T19:44:16-05:00):
+  the carry of a commit's staged additions writes them in process with the stat data the real index recorded,
+  so their constants are lowered to 0 here.
+- that same carry made one sync call of the wrapper in exactly those three scenarios,
+  where `wrapper_syncs` is 0.
+  A trace of one wrapped commit on the rented machine of 2026-12-04
+  (`strace --follow-forks -y`, pulled whole) shows the call:
+  the wrapper's own `fsync` of the staged copy of `commit.index`,
+  made by the flush step of `src/native/index/index_reset_publish.rs`, `publish_with`,
+  whose `SYSTEM` steps give `src/native/landing/service_durable.rs`, `flush_index`,
+  and which the carry called at `src/native/commit/commit_carried_additions.rs`, `publish`.
+  No record asks for that flush:
+  `SPEC.md` takes native Git's own index write as the baseline and says a commit's answer waits on no sync of its own,
+  `git-config(1)` of Git 2.56.1 says the default `core.fsync` does not name the index,
+  and the file is the command's own scratch copy,
+  which the landing flushes at the install when `core.fsync` names the index
+  (`service_index_hold.rs`, `release_with`).
+  So the carry publishes through `publish_unsynced` (`index_reset_publish.rs`):
+  the bytes are written beside the name and renamed over it,
+  and nothing is flushed.
+  The control that the file still lands whole,
+  and that a private index a power cut left torn or absent is not trusted,
+  is `commit::commit_carried_additions::tests::an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted`.
 
 ## Filesystem identity without `findmnt` (slice S2)
 
