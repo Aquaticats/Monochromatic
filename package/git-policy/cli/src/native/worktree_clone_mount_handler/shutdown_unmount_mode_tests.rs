@@ -4,6 +4,9 @@
 //!  a pass that refuses is the mode's whole refusal,
 //!  and a boot whose readiness record is not there unmounts nothing and says
 //!  so.
+//!  One control runs the same body under a mask of 022 and of 002,
+//!  because a fixture that left the configuration's mode to the shell is a file
+//!  the pass refuses under the second.
 //! Why:
 //!  The mode's whole work is the pass built beside it in `crate::worktree_clone_shutdown_unmount_pass`,
 //!  so what a control of this file proves is that the mode reaches that pass,
@@ -33,6 +36,9 @@ use super::{
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
 use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
+/// The permission bits of a file's own record,
+/// which `mode` reads and `Permissions::permissions` hands back.
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 /// The boot every control runs in.
@@ -110,6 +116,79 @@ fn fixture_places(name: &str) -> ShutdownUnmountPlaces {
     )
     .expect("the fixture configuration is written");
     return places;
+}
+
+/// What:
+///  One fixture's configuration carried the mode the reader requires,
+///  and the live pass read it and answered its summary line.
+/// Why:
+///  A fixture that leaves the mode to the shell writes 0664 under a mask of 002,
+///  and the reader refuses that,
+///  so the pass answers a refusal where the control meant to read a summary:
+///  the control fails in the reader's own words,
+///  naming the mode,
+///  rather than in a claim of its own.
+/// Gotcha:
+///  This body runs in a child of this test binary under the mask its caller chose,
+///  so everything it needs is made inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const places = fixturePlaces(name);
+/// const answer = runOver(places, TheLivePass);          // throws the reader's refusal at 002
+/// expect(modeOf(places.configuration) & 0o022).toBe(0); // no write bit for another account
+/// expect(answer).toStartWith(`shutdown-unmount in boot ${BOOT}: `);
+/// ```
+fn the_fixture_configuration_a_pass_reads(name: &str) {
+    let places: ShutdownUnmountPlaces = fixture_places(name);
+    // What: `run_over` hands these places to the live pass, which reads the configuration through
+    //  `read_file_only_root_may_write` before it looks at the readiness record.
+    // Why: the refusal a fixture's own mode causes is this control's subject, so it is asserted before the mode
+    //  itself and the reader's `${mode:04o}` reaches the log.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let answer: string;
+    // try { answer = runOver(places, TheLivePass); }
+    // catch (refusal) { throw new Error(`the live pass refused it: ${refusal}`); }
+    // ```
+    let answer: String = match run_over(&places, &TheLivePass) {
+        Ok(answer) => answer,
+        Err(refusal) => panic!(
+            "the live pass reads the configuration this fixture wrote, and it refused it: {refusal}"
+        ),
+    };
+    // What: `metadata` is the file's own record, `permissions` the `Permissions` value it holds, and `mode` the
+    //  permission bits inside it, which `& 0o7777` keeps to the twelve bits a person sets.
+    // Why: the reader refuses a group or other write bit, so the control states the fixture's own mode rather than
+    //  the mask its shell happened to carry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bits = statSync(places.configuration).mode & 0o7777;
+    // ```
+    let bits: u32 = std::fs::metadata(places.configuration.as_path())
+        .expect("the fixture configuration is there")
+        .permissions()
+        .mode()
+        & 0o7777;
+    assert_eq!(
+        bits & 0o022,
+        0,
+        "the fixture configuration carries no write bit for another account, and its mode is {bits:04o}"
+    );
+    // What: `starts_with` answers whether the pass's first line is its summary, which opens with the boot's own
+    //  name, and the mask a control ran under changes nothing about it.
+    // Why: a pass that answered a refusal of any other kind would be a control that proved nothing about the mode.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(answer.startsWith(`shutdown-unmount in boot ${BOOT}: `)).toBe(true);
+    // ```
+    assert!(
+        answer.starts_with(format!("shutdown-unmount in boot {BOOT}: ").as_str()),
+        "the pass answers its summary line for this boot, and this one is {answer}"
+    );
 }
 
 /// A pass a control states:
@@ -222,5 +301,42 @@ fn a_configuration_that_cannot_be_used_is_the_modes_refusal() {
     assert!(
         !refusal.contains("is not built yet"),
         "the mode has the pass, so nothing says a step is missing: {refusal}"
+    );
+}
+
+/// What:
+///  A fixture's configuration written under the usual mask of 022 is read by the pass.
+/// Why:
+///  This is the arm a runner's own shell gives,
+///  and it is the mask every other control of this file has run under.
+#[test]
+fn a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass() {
+    crate::umask_child_test_support::run_the_body_under_umask(
+        module_path!(),
+        "a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass",
+        0o022,
+        || {
+            the_fixture_configuration_a_pass_reads("usual-mask");
+        },
+    );
+}
+
+/// What:
+///  The same fixture under a mask of 002 is read by the pass as well,
+///  because the fixture writes the configuration's mode itself.
+/// Why:
+///  A fresh shell on a rented machine carries 002,
+///  so a fixture whose mode came from the mask would make this control red with nothing planted,
+///  and it fails the mode's own term rather than the fault it was written for
+///  (`package/git-policy/cli/doc/the-zfs-routes-fourteen-controls-each-shown-red-once-and-doctors-two-arms-pinned.md`).
+#[test]
+fn a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass() {
+    crate::umask_child_test_support::run_the_body_under_umask(
+        module_path!(),
+        "a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass",
+        0o002,
+        || {
+            the_fixture_configuration_a_pass_reads("group-write-mask");
+        },
     );
 }
