@@ -1138,8 +1138,8 @@ Unapproved and non-final.
   proved in a guest before the switch;
   its trigger measurement saw ten of ten replacements once each and no loop.
   Note added 2026-12-04T19:17:14-05:00:
-  the step is reached now: merge `0902097df3` makes `boot-reconcile` and the
-  default sweep call it at their head
+  the step is reached now:
+  merge `0902097df3` makes `boot-reconcile` and the default sweep call it at their head
   (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`),
   so only the sentence above is that day's state.
 - Merge `0d03853329`:

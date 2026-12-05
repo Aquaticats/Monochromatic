@@ -280,8 +280,8 @@ Note added 2026-12-04T19:18:20-05:00:
 `doctor` reaches the checks and the gather now
 (merge `2a0a2933ec`;
 `health/doctor.rs`,
-`host_route_section`, which
-`invocation/entry.rs` hands to the report,
+`host_route_section`,
+which `invocation/entry.rs` hands to the report,
 and `machine_route_facts/the_route_section.rs`,
 which calls `gather_the_machine_route_facts` and `route_checks` once a run),
 so the sentences below are the survey's state and not `main`'s.

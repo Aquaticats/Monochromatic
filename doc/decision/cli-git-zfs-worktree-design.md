@@ -131,7 +131,8 @@ the decision half is reached at two forces
 (`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`,
 `before_the_removal_acts`;
 `SPEC.md`,
-"The forced arm, reached by two forces and ending the holders it names"),
+"The forced arm,
+reached by two forces and ending the holders it names"),
 and each of the three waits holds a value
 (`forced_arm_numbers.rs`,
 `TERMINATION_WAIT`,
@@ -163,7 +164,8 @@ The three waits hold values now
 each `Option` a `Some(Duration)`),
 and a person's command reaches the arm at two forces
 (`SPEC.md`,
-"The forced arm, reached by two forces and ending the holders it names").
+"The forced arm,
+reached by two forces and ending the holders it names").
 
 [owed]: ../planning/cli-git-zfs-worktree-design-proposal.md#forced-removal-and-deferred-origins
 

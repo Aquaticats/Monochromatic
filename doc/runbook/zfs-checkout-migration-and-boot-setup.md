@@ -565,15 +565,13 @@ Still owed:
 - `zfs-root shutdown-unmount` runs its built pass in this release
   (`package/git-policy/cli/src/native/worktree_clone_mount_handler/shutdown_unmount_mode.rs`
   calls `run_the_pass`),
-  and the plan's "reboot and shutdown with idle and busy legacy clones" arm is
-  half run:
+  and the plan's "reboot and shutdown with idle and busy legacy clones" arm is half run:
   the boot half passed,
   and the shutdown half is unrun:
   no guest has booted a unit whose stop line reaches that mode,
   so a real shutdown with an idle clone and with a busy one is unshown.
 - The propagation step (`checkout_propagation`) is built,
-  and it is called at the head of
-  `boot-reconcile` and of the default sweep
+  and it is called at the head of `boot-reconcile` and of the default sweep
   (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`,
   `SPEC.md`,
   "The private-propagation step,
@@ -598,8 +596,7 @@ Still owed:
   (`package/git-policy/cli/src/native/machine_route_facts/`,
   `SPEC.md`,
   "The ZFS route's checks").
-  What no run has shown is that report on a checkout this page's own acts
-  migrated,
+  What no run has shown is that report on a checkout this page's own acts migrated,
   because they have not run here.
 - The ZED half of this page:
   the zedlet's install,

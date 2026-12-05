@@ -49,15 +49,14 @@ that is 2026-11-27's state.
 The removal command path is not cut
 (`0bb79636df`,
 2026-11-27T22:25:06-05:00,
-first carried by alpha.53),
-and the code of steps 18, 19 and 21 is reached by a person's command now:
+first carried by alpha.53).
+The code of steps 18 to 21 is reached by a person's command now:
 `doctor` prints the route's checks (merge `2a0a2933ec`),
-`zfs-root write-boot-units` and `zfs-root shutdown-unmount` run (merges
-`1c060d6a13` and `efe6496e4f`),
-the sweep checks the checkout's covered entry before its first attach (merge
-`6b957824ed`) and sets the checkout private first (merge `0902097df3`),
+`zfs-root write-boot-units` and `zfs-root shutdown-unmount` run (merges `1c060d6a13` and `efe6496e4f`),
+the sweep checks the checkout's covered entry before its first attach (merge `6b957824ed`)
+and sets the checkout private first (merge `0902097df3`),
 and an add's finish compares the watches after the fill (merge `2c049fcbce`).
-Step 20's Sanoid coverage is still reached by no command.
+Step 20's Sanoid coverage is the exception and is still reached by no command.
 
 - The decision:
   `doc/decision/cli-git-zfs-worktree-design.md`,
