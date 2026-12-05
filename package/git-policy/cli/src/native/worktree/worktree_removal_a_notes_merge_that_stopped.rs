@@ -228,20 +228,31 @@ pub(super) fn notes_merge_names(
         // const namedHere: boolean = held.length > before;
         // ```
         let named_here: bool = held.len() > before;
+        // What:     whether this record is the partial one, its own file named nothing, and the worktree's HEAD is the
+        //           line a reftable repository keeps, with the object Git names there bound to `object`.
+        // Why:      a store that keeps its state in reftable tables keeps no file for this record, and Git alone can name
+        //           the commit it holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (name === A_PARTIAL_RECORD && !namedHere && isReftable(admin)) {
+        //   const object = thePartialRecordGitNames(context, root, admin);
+        //   if (object !== undefined) held.push([object, holder]);
+        // }
+        // ```
         if *name == A_PARTIAL_RECORD
             && !named_here
             && a_linked_worktree_of_a_reftable_repository(admin)?
+            && let Some(object) = the_partial_record_git_names(context, root, admin)?
         {
-            if let Some(object) = the_partial_record_git_names(context, root, admin)? {
-                // What:     the commit Git names for the partial record, with that record as what names it.
-                // Why:      this repository keeps the record in its own tables, and the record is the only name of the commit.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // held.push([object, holder]);
-                // ```
-                held.push((object, holder));
-            }
+            // What:     the commit Git names for the partial record, with that record as what names it.
+            // Why:      this repository keeps the record in its own tables, and the record is the only name of the commit.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // held.push([object, holder]);
+            // ```
+            held.push((object, holder));
         }
     }
     // What:     the names these two records hold, which is empty for a worktree with no notes merge record.
