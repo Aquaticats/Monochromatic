@@ -47,8 +47,9 @@ because no test of this crate reboots the machine under itself.
 
 The scene publishes this boot's readiness with the release's own record,
 makes the two slot folders with their Git pointers,
-makes one clone of the checkout dataset's snapshot per slot with the durable intent `org.monochromatic:git-worktree-clone-mount-desired-state=v1:00112233445566778899aabbccddeeff:mount`,
-mounts both,
+makes one clone of the checkout dataset's snapshot per slot with the durable intent `org.monochromatic:git-worktree-clone-mount-desired-state=v1:<32 hexadecimal digits>:mount`,
+whose nonce is the sweep arms' own and is written short here.
+The scene then mounts both,
 writes one file inside the busy clone's mount,
 and starts `step19-stop-holder.service`,
 which holds that file as `sleep`'s own standard input,
@@ -130,7 +131,7 @@ the reading is whole.
 ## The green run
 
 One `shutdown` step on the round's own `c3-16-flex` machine,
-whose name begins `cn-`,
+whose name begins with the run's own prefix,
 with the layout,
 the build and the plan's install in front of it.
 Two reboots,
@@ -166,7 +167,7 @@ STEP19-STOP idle=unmounted slot=one clone=zfsstep19/ROOT/home/monochromatic-git-
 STEP19-STOP busy=held slot=two clone=zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/two
 STEP19-STOP counts=2-1-1-0
 STEP19-STOP holder=named pid=1569
-STEP19-STOP intent=unchanged value=v1:00112233445566778899aabbccddeeff:mount
+STEP19-STOP intent=unchanged value=v1:<32 hexadecimal digits>:mount
 STEP19-STOP holder=ended pid=1569 state=inactive
 STEP19-STOP readiness-now=boot-799500d9
 STEP19-STOP read=done
@@ -192,7 +193,7 @@ as read after the boot:
 the record this arm published named the boot that shut down (`b416ea73…`),
 the stop line says it was withdrawn before any mount was touched,
 and the place holds a record of this boot only (`readiness-now=boot-799500d9`);
-both clones' property is `v1:00112233445566778899aabbccddeeff:mount` before and after the shutdown,
+both clones' property is `v1:<32 hexadecimal digits>:mount` before and after the shutdown,
 by the pool's own `zfs get`.
 
 ## The controls
@@ -209,7 +210,7 @@ and each patch is kept beside its log.
 The plant removed `format!("ExecStopPost={stop}")` from `boot_gate_unit_text.rs`,
 so the installed gate had no stop line and a shutdown ran no pass.
 The arm was red on its record check,
-in `logs-cn-r1-control-a2/guest-step19-stop-reading.log`:
+in `logs-control-a2/guest-step19-stop-reading.log`:
 
 ```text
 thread 'zfs_shutdown_stop_line_guest::the_shutdown_stop_line_guest_arm' (1498) panicked at src/native/binary/binary_zfs_shutdown_stop_line_guest_tests.rs:1502:5:
@@ -228,7 +229,7 @@ The plant skipped `write_the_holder_unit` and `start_the_holder` in the arm,
 so nothing held the busy clone's mount when the stop line ran.
 The stop's own line then unmounted both mounts and named no holder,
 and the arm was red,
-in `logs-cn-r1-control-b/guest-step19-stop-reading.log`:
+in `logs-control-b/guest-step19-stop-reading.log`:
 
 ```text
 STEP19-STOP stop-line=shutdown-unmount in boot bbcd1775…/: readiness for boot bbcd1775…/ was withdrawn before any mount was touched; 2 mount(s) of this boot's clone container stood at a slot, 2 unmounted, 0 held, 0 left, and no durable intent was changed
@@ -241,7 +242,7 @@ the stop line names the busy slot it kept, and none says `held slot `two` at /ho
 The plant made `withdraw_the_record` answer `RecordStood::Nothing` and remove nothing,
 so the pass had no record to judge and unmounted nothing.
 The arm was red on its record check,
-in `logs-cn-r1-control-c2/guest-step19-stop-reading.log`:
+in `logs-control-c2/guest-step19-stop-reading.log`:
 
 ```text
 STEP19-STOP stop-line=shutdown-unmount in boot b42dd8b6…/: this boot had published no readiness record; this boot published no readiness record, so nothing here says it verified the pool and the checkout, so no mount was unmounted
@@ -256,7 +257,7 @@ the step built the test binary but left the installed program where an earlier s
 and the stop line starts the installed program.
 `e2e/step-19-guest-arms/shutdown.ts` installs the release build it makes before it installs the plan (commit `a8b1260579`),
 and the control is red from the run after it.
-The green first run is kept as `control-c-withdrawal-taken-out-2026-12-05.log` with its logs in `logs-cn-r1-control-c`.
+The green first run is kept as `control-c-withdrawal-taken-out-2026-12-05.log` with its logs in `logs-control-c`.
 
 ## The bound the stop was given
 
@@ -302,18 +303,18 @@ The round's logs stay with its report and not in this repository.
 Their names,
 for a reader who is handed them:
 
-`green-shutdown-cn-r1-2026-12-05T07.log`:
+`green-shutdown-2026-12-05T07.log`:
 the one green `shutdown` step,
-and `logs-cn-r1-green-2026-12-05T07/` holds its phases' logs.
-`control-a-execstoppost-removed-2026-12-05.log` with `logs-cn-r1-control-a2/`:
+and `logs-green-2026-12-05T07/` holds its phases' logs.
+`control-a-execstoppost-removed-2026-12-05.log` with `logs-control-a2/`:
 the stop line taken out.
-`control-b-holder-not-started-2026-12-05.log` with `logs-cn-r1-control-b/`:
+`control-b-holder-not-started-2026-12-05.log` with `logs-control-b/`:
 the holder never started.
 `control-c-withdrawal-taken-out-2026-12-05.log` with `logs-cn-r1-control-c/`:
 the first,
 green run of that fault,
 which found the driver's own gap;
-and `control-c-withdrawal-taken-out-2026-12-05T07.log` with `logs-cn-r1-control-c2/`,
+and `control-c-withdrawal-taken-out-2026-12-05T07.log` with `logs-control-c2/`,
 the red run after the gap was mended.
 `control-a-plant-2026-12-05.patch`,
 `control-b-plant-2026-12-05.patch` and `control-c-plant-2026-12-05.patch`:

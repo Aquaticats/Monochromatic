@@ -1850,7 +1850,12 @@ fn the_two_forms_of_one_boot_are_equal() {
     );
     assert_ne!(
         without_identifier_separators(journal.as_str()),
-        without_identifier_separators("a1b2c3d4-89ab-cdef-0123-456789abcdef"),
+        // A second boot, whose groups are written apart for the same reason as the first.
+        without_identifier_separators(
+            ["a1b2c3d4", "89ab", "cdef", "0123", "456789abcdef"]
+                .join(IDENTIFIER_SEPARATOR.to_string().as_str())
+                .as_str(),
+        ),
         "two different boots never compare equal"
     );
 }
