@@ -26,8 +26,8 @@ use crate::service_messages_what_a_failure_gives_a_person::{
     CHECK_COMMANDS,
     NOTHING_CHANGED,
     NOTHING_CHANGED_AND_THE_STAGED_WORK,
-    RESTART_ONE_UNIT_COMMAND,
     STATUS_COMMAND,
+    STOP_THE_SERVICE_COMMAND,
 };
 use crate::service_protocol::HEARTBEAT_SILENCE;
 use crate::wait_ceilings::{
@@ -144,9 +144,11 @@ fn steps_for_a_commit_that_was_not_made() -> String {
         "What to do: the commit service is the background program that lands the commits of this worktree. \
          1. `{STATUS_COMMAND}` says whether that service answers, and names the unit that serves it. \
          2. A service that is running and answers nothing has stopped inside itself: it was frozen, a debugger holds it, or it \
-         waits for a disk that never answers. Starting it again does not help, because the service manager believes it runs; \
-         restart that one unit with `{RESTART_ONE_UNIT_COMMAND}` and the unit name the status printed. What it was doing is in \
-         its log: `journalctl --user --unit` and the same unit name, from the start of this commit. \
+         waits for a disk that never answers. This command ends such a service once and starts a fresh one of its own release, \
+         and this failure is what a fresh one that answers nothing gives too. A service on an address that is a name writes no \
+         record of its process, so neither this command nor `{STOP_THE_SERVICE_COMMAND}` can name that one to end it: find its \
+         process with `ps` and end it, and the next command starts a fresh one. What it was doing is in its log: \
+         `journalctl --user --unit` and the unit name the status printed. \
          3. Run the same commit again, which is safe: this command's request never reached the service as one whole line, \
          because a service reads a request only when its framing newline arrived, so the commit is made once and never \
          twice."
@@ -171,9 +173,11 @@ fn steps_for_a_result_that_is_not_known() -> String {
         "What to do: the commit service is the background program that lands the commits of this worktree. \
          1. `{STATUS_COMMAND}` says whether that service answers, and names the unit that serves it. \
          2. A service that is running and answers nothing has stopped inside itself: it was frozen, a debugger holds it, or it \
-         waits for a disk that never answers. Starting it again does not help, because the service manager believes it runs; \
-         restart that one unit with `{RESTART_ONE_UNIT_COMMAND}` and the unit name the status printed. What it was doing is in \
-         its log: `journalctl --user --unit` and the same unit name, from the start of this commit. \
+         waits for a disk that never answers. This command ends such a service once and starts a fresh one of its own release, \
+         and this failure is what a fresh one that answers nothing gives too. A service on an address that is a name writes no \
+         record of its process, so neither this command nor `{STOP_THE_SERVICE_COMMAND}` can name that one to end it: find its \
+         process with `ps` and end it, and the next command starts a fresh one. What it was doing is in its log: \
+         `journalctl --user --unit` and the unit name the status printed. \
          3. Run the commit again once `{CHECK}` has shown that it was not made. A commit is never made twice, so running it \
          again makes the one commit.",
         CHECK = CHECK_COMMANDS[0]

@@ -15,10 +15,10 @@
 //! (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
 //! So a person who must end a service by hand has a word of the wrapper's own,
 //!  and this is it.
-//! Without it the only sentence such a failure gives them sends them to the service manager
+//! The sentence of a commit whose service stopped names this command
 //! (`landing/service_messages_what_a_failure_gives_a_person.rs`,
-//!  `RESTART_ONE_UNIT_COMMAND`),
-//!  which a machine with no manager does not have.
+//!  `STOP_THE_SERVICE_COMMAND`),
+//!  because a machine with no service manager has no `systemctl` to restart it with.
 //!  The ask is the retire message a commit already sends when it replaces a service of another release
 //! (`service_client_listen_and_ask_to_retire.rs`),
 //!  over this worktree's own address.

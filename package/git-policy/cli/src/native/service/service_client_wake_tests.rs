@@ -100,7 +100,6 @@ fn watching(answer: fn(&Path, &str) -> ManagerAnswer) -> ManagerWatch {
         state: answer,
         start: a_start_is_asked_for,
         reset: a_repair_is_asked_for,
-        restart: a_repair_is_asked_for,
     };
 }
 

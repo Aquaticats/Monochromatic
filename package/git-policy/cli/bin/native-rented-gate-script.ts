@@ -402,10 +402,12 @@ export function gateScriptOf({
  The script a rented machine runs when only the checks are asked for, which is what a round runs while it mends one.
 
  The three are the same three tasks the gate's own script starts beside the gate, run the same way, and the tree they run
- on is the one this call pushed: the script lays that tree down itself, with the three lines the gate's own script uses,
- so a `checks` call is a round's first call on a fresh machine and never a call that needs a gate to have run before it.
- The tree is replaced whole so a file the round deleted leaves nothing behind that a check would still read, and the
- compile output lives outside the tree (`{@link RENTED_TARGET_DIR}`), so replacing it costs the machine no build.
+ on is the one this call pushed: the script lays that tree down itself, with the four lines the gate's own script uses to
+ replace it, so a `checks` call is a round's first call on a fresh machine and never a call that needs a gate to have run
+ before it. The tree is replaced whole so a file the round deleted leaves nothing behind that a check would still read, and
+ the compile output lives outside the tree (`{@link RENTED_TARGET_DIR}`), so replacing it costs the machine no build. The
+ unpack and the install are the account's own, as they are in the gate's script, because a tree or a dependency folder root
+ made is one the account's checks cannot write to.
 
  @param archivePath - the pushed snapshot inside the machine's shared folder
 
@@ -438,10 +440,17 @@ export function checksScriptOf({
     // variable, as the rule for a deletion asks.
     `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
     `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-    `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`,
+    // The tree is the account's before anything is unpacked into it, as the gate's own script leaves it: a tree root
+    // unpacked is a tree the account's checks cannot write to.
+    `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
+    lineAsTheAccount({ line: `tar --extract --gzip --file ${shellQuote(archivePath,)} --directory ${RENTED_REPOSITORY_DIR}`, }),
     markLineOf({ mark: 'unpack-end', },),
     `cd ${shellQuote(RENTED_REPOSITORY_DIR,)}`,
-    'pnpm install --frozen-lockfile',
+    // The install is the account's, as it is in the gate's own script: root installing the workspace's dependencies with
+    // the account's home in `HOME` makes root-owned folders under that home (`~/.local/share/pnpm/store`), and the
+    // account's own `mise` then cannot make its state folder beside them; a fresh machine answered each of the three
+    // checks with `failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`.
+    lineAsTheAccount({ line: 'pnpm install --frozen-lockfile', }),
     markLineOf({ mark: 'checks-start', },),
     ...checksStartLinesOf({
       checksDeadlineSeconds,

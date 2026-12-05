@@ -848,7 +848,7 @@ fn a_deadline_notice_names_a_remedy_that_reaches_the_service() {
         "{text}"
     );
     assert!(
-        text.contains(git_policy_cli::service_messages::RESTART_COMMAND),
+        text.contains(git_policy_cli::service_messages::STOP_THE_SERVICE_COMMAND),
         "{text}"
     );
     assert!(

@@ -98,17 +98,22 @@ and fails loudly on:
     when `main` has moved a lock file or `toolchain.lock.json` since the branch's dry run
     (the daily update moves both),
     merge `main` into the branch and dispatch the dry run again.
-    For 0.1.15 the daily update of 2026-12-04 landed after dry run 47437313512
+    For 0.1.15 the daily update of 2026-12-04 landed on `main` after the commit that dry run 47437313512 built,
     and moved both lock files and the Rust nightly,
     so dry run 47441300008 built the merged tree.
     Right before the merge,
     the first command prints the tree the merge makes,
-    and the second must print nothing:
+    and the other two must print nothing:
+    the paths are the ones the workflow and its composite actions read
+    (`package/nested-wayland-session` is the compositor the Alpine smoke runs under),
+    and a new file name with a character Windows refuses breaks every Windows checkout.
 
     ```bash
     git merge-tree --write-tree origin/main <branch>
-    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github \
-      package/music-player rust-catalog.toml pnpm-workspace.yaml mise.toml
+    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github .config \
+      package/music-player package/nested-wayland-session package/monorepo-task package/container-limit \
+      mise.toml .cargo LICENSE LICENSES rust-catalog.toml pnpm-workspace.yaml
+    git diff --name-only --diff-filter=AR <dry-run commit> <tree> | rg '[<>:"|?*]'
     ```
 
     Merge only while no run of this workflow is in progress,
@@ -339,6 +344,23 @@ The 0.1.14 runs met these failures that no job name explains:
 - A desktop deck test that fixes its window width assumes Linux font metrics and fails on Windows.
   The deck tests now measure each arrangement's width (`817bddc8d6`).
 
+The 0.1.15 release run 47446746918 met one more on its first attempt:
+
+- `test-alpine-x86_64` stopped at the smoke's PipeWire scenario,
+  which waited 30 seconds for the log line "audio output buffer sizes".
+  The engine logs the output's buffer sizes once,
+  at its first meter report (`MeterReporter::record` in `package/music-player/desktop-app/src/audio_meter.rs`),
+  and that report held one short callback,
+  so it logged "audio output underran in the last second" with the same sizes instead,
+  and the sizes line never followed.
+  Nothing was published;
+  `gh run rerun 47446746918 --failed` passed and made the release.
+  The smoke has accepted either line since the merge `3b0269626d`,
+  whose dry run 47451018990 passed all 18 jobs.
+  What that gives up:
+  a PipeWire output whose first report underruns now passes the scenario,
+  which still requires the stream to be linked to the null sink.
+
 ## Caches
 
 The build jobs restore cargo,
@@ -504,6 +526,12 @@ published on 2026-12-03T20:15-05:00 by run 47237815617,
 holds all twelve files and `SHA256SUMS`.
 Its Linux x64 archive passed `sha256sum --check` against that file
 and `gh attestation verify --owner Aquaticats`.
+
+The 0.1.15 release,
+published on 2026-12-04T18:58:01-05:00 by the second attempt of run 47446746918,
+holds all twelve files and `SHA256SUMS`.
+Its Linux x64 archive passed `sha256sum --check` against that file,
+and the archive and `SHA256SUMS` each passed `gh attestation verify --repo Aquaticats/Monochromatic`.
 
 ## Platforms that are not tested
 
