@@ -435,11 +435,16 @@ export async function checkAfterUpdate({
    */
   const issues = await Promise.all(withVerdict('newly-red',)
     .map(async function issueFor(comparison,) {
+      /**
+       The check's result after the update.
+       */
+      const { after, } = comparison;
       return renderIssue({
         check: comparison.check,
-        firstError: errorOf(comparison.after,),
+        firstError: errorOf(after,),
         updateCommits,
         baselineCommit: before.headBefore,
+        buildFailed: after.status === 'build-failed',
         moves: await movesFor({
           checkEffects,
           check: comparison.check,
