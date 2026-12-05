@@ -105,6 +105,9 @@ because that pin reads the release sources only:
 and `standards_review_client_tests.rs` is one
 (`standards_review_client.rs`,
 `#[cfg(test)] #[path = "standards_review_client_tests.rs"] mod tests;`).
+The client is a service-only module,
+and `src/native/source_guard/standards_review_boundary_tests.rs` refuses a file that names one,
+so that pin file stands in the boundary guard's own list of files that name those modules and reach none of them.
 
 ## When both expectations come out
 
