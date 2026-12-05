@@ -112,7 +112,7 @@ fn quiet(program: &str) -> Command {
 /// ```ts
 /// const gone = deadHolderIdentity(); // 'linux:1234#<boot>#<scope>#<machine>'
 /// ```
-fn a_dead_holder() -> (i64, String) {
+pub(super) fn a_dead_holder() -> (i64, String) {
     // A program that waits for its own end, so its identity is readable until this control ends it: a helper that is
     //  already gone (`git --version`) made two of the unit controls fail for the machine's speed in a review of
     //  `d189162e3e`, and nothing here should depend on that.
@@ -231,7 +231,7 @@ fn write_after_the_lock(
 /// ```ts
 /// plantLock(repo, 'index.lock', { pid, identity });
 /// ```
-fn plant_lock(
+pub(super) fn plant_lock(
     repo: &Path,
     name: &str,
     pid: i64,

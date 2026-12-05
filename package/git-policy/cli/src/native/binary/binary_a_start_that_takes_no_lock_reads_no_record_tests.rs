@@ -1,0 +1,668 @@
+//! What:
+//!  What one start of the wrapper reads of a repository before the command reaches Git,
+//!  counted in the calls that read it rather than in seconds:
+//!  the directory listings of the record folder,
+//!  the directory listings under Git's own rerere cache,
+//!  the record files opened,
+//!  and the lock files any process of the command created.
+//! Why:
+//!  Issue 6923 measured 8,306 directory listings and 3,019 opens in the wrapper's own process of one
+//!  `git --version` in this repository's main checkout:
+//!  3,432 listings of a record folder holding 1,756,015 records,
+//!  4,094 under `.git/rr-cache`,
+//!  and 514 opens of record files,
+//!  which cost about 1.2 s of every Git command.
+//!  None of it is the command's business when the command takes no lock:
+//!  a lock a killed command left protects nothing from a command that writes no index, reference, `HEAD`,
+//!  `packed-refs`, shallow file or reftable list.
+//!  So each control here runs the real wrapped binary under `strace` on one disposable repository,
+//!  reads every `getdents64` and `openat` of the whole process tree,
+//!  attributes each listing to the directory whose descriptor it read,
+//!  and compares exact counts with zero.
+//!  The last arm is the other way round:
+//!  a command that does take a lock still runs the pass,
+//!  so a killed command's lock is cleared and its own line names it.
+//!  The measurement at the end reports the four commands of the issue against real Git in the same fixture,
+//!  as a ratio with its range from arms taken in turn,
+//!  because this host's load moves a single time by more than the cost measured
+//!  (`AGENTS.md` rules `NQB` and `TVC`).
+//!  The controls need `strace`;
+//!  a run without it fails them,
+//!  or names each one and passes only when the run states that the absence is known
+//!  (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`, `src/native/testing/strace_the_controls_run_under.rs`).
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const counts = countListings(trace, { recordFolder, gitDir }); expect(counts.recordFolderListings).toBe(0);
+//! ```
+
+/// The settled removal a fixture whose folder another process may still add to is taken away with.
+use super::commit::remove_settled;
+/// The planted lock, the record a killed command leaves, and a holder that is proven gone.
+use super::killed_holder_lock::{
+    a_dead_holder,
+    plant_lock,
+};
+/// `strace`,
+///  which these controls run a wrapped command under,
+///  and the rule each of them follows when this run has none.
+use super::strace::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
+/// The fixture, the wrapper's own bounded command, a repository, real Git and the readers of what a command left.
+use super::support::{
+    Fixture,
+    Observed,
+    fixture,
+    native_git,
+    observe,
+    repository,
+    stderr_of,
+    wrapped,
+};
+/// The record folder of a repository and the text one record holds,
+///  so a planted record is written the writer's own way.
+use git_policy_cli::lock_holder_records::{
+    folder_of,
+    record_text,
+};
+/// `OsStr` is borrowed operating-system text, which names the fixture's repository directory.
+use std::ffi::OsStr;
+/// `Path` and `PathBuf` are borrowed and owned filesystem paths.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// `Command` starts a program and `Output` is what it left.
+use std::process::{
+    Command,
+    Output,
+};
+/// `Duration` is a length of time and `Instant` a reading of the clock, which one arm is measured against another with.
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// The calls the trace is asked for,
+///  as the value of `strace --trace=`.
+///  `getdents64` is the one call that reads a directory's entries,
+///  and `openat` and `openat2` are how a file is opened,
+///  so these three are every way the wrapper can read a folder or a record.
+const TRACED_CALLS: &str = "getdents64,openat,openat2";
+
+/// How many records the fixture's record folder holds,
+///  which is more than the 512 a pass reads (`lock_holder_record_reads.rs`, `MOST_RECORDS`)
+///  and many more than one `getdents64` returns at once,
+///  so the red arm opens every record the pass is willing to read and lists the folder in many calls.
+///  The main checkout held 1,756,015 records when issue 6923 was measured,
+///  and this is the smallest count that moves both figures off zero and past one call's rounding.
+const RECORDS: usize = 20_000;
+
+/// How many entries the fixture's rerere cache holds,
+///  each a directory with the preimage and postimage Git writes in it.
+///  One entry would already make the walk descend,
+///  and this many keeps the listings of `.git/rr-cache` from being one call's rounding.
+const RERERE_ENTRIES: usize = 256;
+
+/// How many times each arm of the measurement runs, taken in turn,
+///  so both arms meet the same host load and a median is a median of seven.
+const PAIRS: usize = 7;
+
+/// What:
+///  The figures one trace shows of what a start read of its repository,
+///  and what it wrote there.
+/// Why:
+///  Each figure is a call a person can point at in the trace,
+///  so a failure names what grew and not a total time nobody can take apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Counts = { recordFolderListings: number; rerereListings: number; recordOpens: number; gitOpens: number; locksCreated: number };
+/// ```
+#[derive(Debug, Default, Eq, PartialEq)]
+struct Counts {
+    /// How many `getdents64` calls read the record folder itself.
+    record_folder_listings: usize,
+    /// How many `getdents64` calls read any directory of the rerere cache or the cache itself.
+    rerere_listings: usize,
+    /// How many opens named a path inside the record folder.
+    record_opens: usize,
+    /// How many opens named a path inside the Git directory,
+    ///  which includes the record folder's own and is printed with a failure to show the whole of it.
+    git_opens: usize,
+    /// How many opens created a path ending in `.lock`,
+    ///  which is how a command takes a lock of the repository.
+    locks_created: usize,
+}
+
+/// What:
+///  The first path a call names, between the first pair of double quotes of the line.
+/// Why:
+///  `strace` prints every path argument as a quoted string,
+///  so the first quoted text of a call is the file it opened,
+///  and the `<...>` a descriptor is decoded with cannot be mistaken for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// firstQuoted('openat(AT_FDCWD</r>, "/r/.git/config", O_RDONLY) = 3') // '/r/.git/config'
+/// ```
+fn first_quoted(call: &str) -> Option<&str> {
+    // `.split('"')` cuts the line at every double quote, so the text between the first two is the second piece.
+    let mut pieces: std::str::Split<'_, char> = call.split('"');
+    // The text before the first quote, which is the call's own words and an empty piece here.
+    let _before: Option<&str> = pieces.next();
+    return pieces.next();
+}
+
+/// What:
+///  The path a descriptor was decoded as,
+///  which `strace -y` writes as `<path>` after the descriptor's number.
+/// Why:
+///  A `getdents64` call names only a descriptor,
+///  so the directory it read is known from that decoding alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// descriptorPath('getdents64(4</r/.git/rr-cache>, 0x7f, 32768) = 48') // '/r/.git/rr-cache'
+/// ```
+fn descriptor_path(call: &str) -> Option<&str> {
+    // `.find('<')` is the position of the opening angle bracket, or nothing when the descriptor was not decoded.
+    let opened: usize = call.find('<')?;
+    // The rest of the line from that bracket on, which is what the closing one is looked for in.
+    let rest: &str = &call[opened + 1..];
+    // `.find('>')` is the position of the closing bracket, or nothing when the line holds none.
+    let closed: usize = rest.find('>')?;
+    return Some(&rest[..closed]);
+}
+
+/// What:
+///  Count the listings and the opens of one trace that belong to the fixture's Git directory.
+/// Why:
+///  The wrapper's cost is what it reads,
+///  so the trace is read into the calls that read directories and files,
+///  and every figure is attributed to the path the call itself names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function counted(trace: string, recordFolder: string, gitDir: string): Counts;
+/// ```
+fn counted(
+    trace: &str,
+    record_folder: &Path,
+    git_dir: &Path,
+) -> Counts {
+    // The record folder and the Git directory as text, which is how the trace spells them.
+    let record_folder_text: &str = record_folder.to_str().expect("a UTF-8 fixture path");
+    // The Git directory as text, so an open below it can be told from one of the worktree.
+    let git_text: &str = git_dir.to_str().expect("a UTF-8 fixture path");
+    // The rerere cache's own path, below the Git directory.
+    let rerere_text: String = git_dir
+        .join("rr-cache")
+        .to_str()
+        .expect("a UTF-8 path")
+        .to_owned();
+    // The figures this trace shows.
+    let mut counts: Counts = Counts::default();
+    // `for line in trace.lines()` walks every traced call; a line that is not a call is skipped by the prefixes below.
+    for line in trace.lines() {
+        // The process ID the line starts with and the call after it, or nothing when the line is a signal or a message.
+        let Some((_id, remainder)) = line.split_once(char::is_whitespace) else {
+            continue;
+        };
+        // The call with the process ID removed, which is what the two prefixes below are asked about.
+        let call: &str = remainder.trim_start();
+        if call.starts_with("getdents64(") {
+            // The directory whose descriptor the call read, which is what a listing is attributed to.
+            let Some(read) = descriptor_path(call) else {
+                continue;
+            };
+            if read == record_folder_text {
+                counts.record_folder_listings += 1;
+            }
+            if read == rerere_text || read.starts_with(format!("{rerere_text}/").as_str()) {
+                counts.rerere_listings += 1;
+            }
+            continue;
+        }
+        if !(call.starts_with("openat(") || call.starts_with("openat2(")) {
+            continue;
+        }
+        // The path the call opened, which is the first quoted text of the line.
+        let Some(path) = first_quoted(call) else {
+            continue;
+        };
+        if path.starts_with(record_folder_text) {
+            counts.record_opens += 1;
+        }
+        if path.starts_with(git_text) {
+            counts.git_opens += 1;
+            // A lock file is the one path a command takes a lock with: Git creates its target's name with `.lock` on the
+            //  end and renames it over the target when the work is done.
+            if path.ends_with(".lock") && call.contains("O_CREAT") {
+                counts.locks_created += 1;
+            }
+        }
+    }
+    return counts;
+}
+
+/// What:
+///  One line for each figure a start must show none of,
+///  each naming the figure and what it counted,
+///  so a failure says which read came back.
+/// Why:
+///  A control that failed with one number would leave a reader guessing which listing returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = ['record folder listings: 3 should be 0', ...];
+/// ```
+fn figures_that_must_be_zero(counts: &Counts) -> Vec<String> {
+    // The four figures a command that takes no lock must show nothing of.
+    let figures: [(&str, usize); 4] = [
+        (
+            "listings of the record folder",
+            counts.record_folder_listings,
+        ),
+        ("listings under the rerere cache", counts.rerere_listings),
+        ("opens of a record", counts.record_opens),
+        ("lock files created", counts.locks_created),
+    ];
+    // The lines for the figures that are not zero, in the order above.
+    let mut lines: Vec<String> = Vec::new();
+    for (name, seen) in figures {
+        if seen != 0 {
+            lines.push(format!("  {name}: {seen}, must be 0"));
+        }
+    }
+    return lines;
+}
+
+/// What:
+///  A fixture with one repository of one commit,
+///  a record folder holding `RECORDS` records,
+///  and a rerere cache holding `RERERE_ENTRIES` entries,
+///  which is the repository every control of this file reads.
+/// Why:
+///  The two folders are what a start pays for in this repository's main checkout,
+///  so a fixture that holds neither could not show whether a start reads them.
+///  Every record names a holder of a boot that has ended and no machine of this one,
+///  which the proof reads as unknown rather than gone,
+///  so no pass of any arm removes the fixture's own records and the counts of a second command are the first one's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { fixture, repo } = fixtureHoldingRecordsAndARerereCache('start-takes-no-lock');
+/// ```
+fn fixture_holding_records_and_a_rerere_cache(name: &str) -> (Fixture, PathBuf) {
+    // The disposable directory, its `bin/git` link to the built wrapper and its own home.
+    let fixture: Fixture = fixture(name);
+    // The repository of one empty commit, made by real Git.
+    let made: PathBuf = repository(&fixture, OsStr::new("repo"));
+    // The same directory with every symbolic link resolved, because a trace names the path the kernel reports and the
+    //  fixture's own root may be reached through a link.
+    let repo: PathBuf =
+        std::fs::canonicalize(made.as_path()).expect("the repository's resolved path");
+    // The folder the wrapper records the processes it starts in.
+    let records: PathBuf = folder_of(repo.join(".git").as_path());
+    std::fs::create_dir_all(records.as_path()).expect("the record folder");
+    // The identity every planted record names: a boot that has ended, and no machine, so a reader answers unknown.
+    let identity: String = format!("linux:1#{}", "0".repeat(32));
+    for number in 0..RECORDS {
+        // The process number the record is named after, which is no process of this table.
+        let pid: i64 = 900_000 + i64::try_from(number).expect("a count this small fits");
+        // The file the writer would have made: its number and a digest of its identity.
+        let file: PathBuf = records.join(format!("{pid}.{}", "a".repeat(32)));
+        std::fs::write(
+            file.as_path(),
+            record_text(&[("self", pid, identity.clone())]),
+        )
+        .expect("a planted record");
+    }
+    // The rerere cache, which is Git's own folder of the conflicts it remembers how it resolved.
+    let rerere: PathBuf = repo.join(".git/rr-cache");
+    std::fs::create_dir_all(rerere.as_path()).expect("the rerere cache");
+    for entry in 0..RERERE_ENTRIES {
+        // One conflict's own directory, named the way Git names it: the hash of the conflict as hexadecimal text.
+        let directory: PathBuf = rerere.join(format!("{entry:040x}"));
+        std::fs::create_dir_all(directory.as_path()).expect("a rerere entry");
+        std::fs::write(directory.join("preimage"), b"one\n").expect("the conflict's preimage");
+        std::fs::write(directory.join("postimage"), b"two\n").expect("the conflict's resolution");
+    }
+    return (fixture, repo);
+}
+
+/// What:
+///  The command `inner` run under `strace` with every call of `TRACED_CALLS` written to `trace`,
+///  in the directory and the environment `inner` was given.
+/// Why:
+///  The counts are only exact when the trace holds every call of the whole process tree,
+///  so the trace follows forks,
+///  keeps the exits that make a short trace visible,
+///  and decodes each descriptor to the path it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outer = strace(['--follow-forks', '-y', `--output=${trace}`], inner);
+/// ```
+fn traced(
+    inner: &Command,
+    trace: &Path,
+) -> Command {
+    // The tracing program, which every control of this file needs and none may assume.
+    let mut outer: Command = Command::new(strace_program().expect("strace is installed"));
+    outer
+        .arg("--follow-forks")
+        .arg("--quiet")
+        // A fixture's paths are longer than the 32 characters a trace keeps by default.
+        .arg("--string-limit=4096")
+        .arg("--no-abbrev")
+        // The descriptor's path is what attributes a listing to the directory it read.
+        .arg("--decode-fds=path")
+        .arg(format!("--output={}", trace.display()))
+        .arg(format!("--trace={TRACED_CALLS}"))
+        .arg(inner.get_program())
+        .args(inner.get_args());
+    outer.env_clear();
+    for (name, setting) in inner.get_envs() {
+        if let Some(text) = setting {
+            outer.env(name, text);
+        }
+    }
+    if let Some(directory) = inner.get_current_dir() {
+        outer.current_dir(directory);
+    }
+    return outer;
+}
+
+/// What:
+///  The commands of `TRACED_CALLS` one wrapped invocation made in the fixture's Git directory,
+///  traced the way `traced` traces them.
+/// Why:
+///  Every arm of this file asks the same question of one command,
+///  so the run, the trace file and the reading sit in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counts = tracedCounts(fixture, repo, ['rev-parse', 'HEAD']); // Counts
+/// ```
+fn traced_counts(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+) -> Counts {
+    // One trace file in the fixture's own root, named after nothing that a second arm would write over.
+    let trace: PathBuf = fixture.root.join("trace.txt");
+    // The wrapper's own bounded command in the repository, which is the start every arm measures.
+    let mut inner: Command = wrapped(fixture);
+    inner.current_dir(repo).args(arguments);
+    // The run itself, whose status the caller reads from the trace's own figures rather than from here.
+    let run: Output = traced(&inner, trace.as_path())
+        .output()
+        .expect("strace starts the command");
+    assert!(
+        run.status.success(),
+        "'git {}' failed under the trace: {}",
+        arguments.join(" "),
+        String::from_utf8_lossy(run.stderr.as_slice())
+    );
+    // The trace as text, which is what the counts are read from.
+    let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
+    return counted(
+        text.as_str(),
+        folder_of(repo.join(".git").as_path()).as_path(),
+        repo.join(".git").as_path(),
+    );
+}
+
+/// What:
+///  `#[test] fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry` requires that every command
+///  whose answer takes no lock lists the record folder no time and lists nothing under Git's own rerere cache.
+/// Why:
+///  Issue 6923 measured 3,432 listings of a record folder holding 1,756,015 records and 4,094 listings under
+///  `.git/rr-cache` in the wrapper's own process of one `git --version`.
+///  A command that writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list meets no lock of
+///  the pass and leaves none,
+///  so every one of those listings is work whose answer changes nothing it could say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('lists none of them', () => { for (const args of commands) expect(tracedCounts(fixture, repo, args)).toEqual(zeros); });
+/// ```
+#[test]
+fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str = "a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // One fixture for the whole control, holding the record folder and the rerere cache every arm reads.
+    let (fixture, repo): (Fixture, PathBuf) = fixture_holding_records_and_a_rerere_cache(label);
+    // The command whose own lock-taking the pass exists for, and the read-only ones the answer skips.
+    let commands: &[&[&str]] = &[
+        &["--version"],
+        &["rev-parse", "HEAD"],
+        &["rev-list", "--count", "HEAD..HEAD"],
+        &["cat-file", "-t", "HEAD"],
+        &["log", "--oneline", "-1"],
+        &["show", "--stat", "HEAD"],
+        &["ls-tree", "HEAD"],
+        &["for-each-ref"],
+        &["merge-base", "HEAD", "HEAD"],
+        &["version"],
+    ];
+    for arguments in commands {
+        // What the one start read, counted in calls, which is the whole claim of this control.
+        let counts: Counts = traced_counts(&fixture, repo.as_path(), *arguments);
+        // The figures that came back off zero, each naming what it counted.
+        let differing: Vec<String> = figures_that_must_be_zero(&counts);
+        assert!(
+            differing.is_empty(),
+            "'git {}': the start read and wrote what a command that takes no lock must not, \
+             and `opens inside the Git directory` is every open of the whole tree:\n{}\n\
+             opens inside the Git directory: {}\nrecord folder: {}",
+            arguments.join(" "),
+            differing.join("\n"),
+            counts.git_opens,
+            folder_of(repo.join(".git").as_path()).display()
+        );
+    }
+    // The fixture goes, and its records with it.
+    remove_settled(&fixture);
+}
+
+/// What:
+///  `#[test] fn a_start_that_takes_a_lock_still_runs_the_pass` plants the lock a killed command leaves,
+///  forwards a command that takes a lock,
+///  and requires the lock to be cleared and the command's own line to name it.
+/// Why:
+///  The skip is for commands that take no lock and for no others:
+///  a command that writes the index meets a dead holder's `index.lock` on every start until one of these passes clears
+///  it,
+///  so a skip that reached this command would leave every `git add` in the repository waiting a minute for a process
+///  that will never let go.
+///  This arm is also the positive control of the trace above:
+///  the same reader must see the record folder listed and the record opened for this command,
+///  or the zeroes of the other arm would be a trace that shows nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('clears a dead holder lock', () => { plantLock(repo, 'index.lock', dead); expect(runWrapped(['add', 'a.txt']).stderr).toContain('index.lock'); });
+/// ```
+#[test]
+fn a_start_that_takes_a_lock_still_runs_the_pass() {
+    // The label a run without `strace` is known by.
+    let label: &str = "a_start_that_takes_a_lock_still_runs_the_pass";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The fixture every arm reads, with its record folder and its rerere cache.
+    let (fixture, repo): (Fixture, PathBuf) = fixture_holding_records_and_a_rerere_cache(label);
+    // A command that was killed while it held the index, read while it still ran so its birth was readable.
+    let (pid, identity): (i64, String) = a_dead_holder();
+    // The index lock, the PID file beside it and the record the killed command left, planted the way a kill leaves them.
+    plant_lock(
+        repo.as_path(),
+        "index.lock",
+        pid,
+        Some(&identity),
+        "the-killed-command",
+    );
+    std::fs::write(repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
+    // One trace file of this arm's own, so the other arm's trace is not read here.
+    let trace: PathBuf = fixture.root.join("add-trace.txt");
+    // The wrapper's own bounded command, which is the `git add` a person would type.
+    let mut inner: Command = wrapped(&fixture);
+    inner.current_dir(repo.as_path()).args(["add", "a.txt"]);
+    // The traced add, whose figures show whether the pass ran.
+    let run: Output = traced(&inner, trace.as_path())
+        .output()
+        .expect("strace starts the command");
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "the add must go on rather than wait for a holder that is gone: {}",
+        String::from_utf8_lossy(run.stderr.as_slice())
+    );
+    assert!(
+        !repo.join(".git/index.lock").exists(),
+        "the lock the killed command left must be cleared by the add"
+    );
+    // What the add said, which must name the file it removed and the number the PID file held.
+    let said: String = String::from_utf8_lossy(run.stderr.as_slice()).into_owned();
+    assert!(
+        said.contains("index.lock"),
+        "the add's own line must name the lock it cleared, and it said {said:?}"
+    );
+    // The trace as text, which the positive control reads.
+    let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
+    // What the add's start read of the repository, which a command that takes a lock must have read.
+    let counts: Counts = counted(
+        text.as_str(),
+        folder_of(repo.join(".git").as_path()).as_path(),
+        repo.join(".git").as_path(),
+    );
+    assert!(
+        counts.record_folder_listings > 0,
+        "the pass must still list the record folder for a command that takes a lock, and this trace shows none"
+    );
+    assert!(
+        counts.record_opens > 0,
+        "the pass must still read the repository's records for a command that takes a lock, and this trace shows none"
+    );
+    assert!(
+        counts.locks_created > 0,
+        "the add itself must take the index lock, or the trace cannot show a lock being taken at all"
+    );
+    // The fixture goes, and its records with it.
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The median and the two ends of a list of measured times.
+/// Why:
+///  One timing on this host is noise:
+///  another session's build moves it by more than the cost measured,
+///  so an arm is reported as the median of its pairs with the range it moved in
+///  (`AGENTS.md` rules `NQB` and `TVC`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function medianAndRange(times: Duration[]): { median: Duration; low: Duration; high: Duration };
+/// ```
+fn median_and_range(times: &[Duration]) -> (Duration, Duration, Duration) {
+    // A copy of the list in the order of the clock, which the median is read from.
+    let mut sorted: Vec<Duration> = times.to_vec();
+    sorted.sort();
+    // The middle measurement: the median of an odd count, and the later of the two middles of an even one.
+    let median: Duration = sorted[sorted.len() / 2];
+    return (median, sorted[0], sorted[sorted.len() - 1]);
+}
+
+/// What:
+///  `#[test] fn issue_6923s_four_commands_measured_against_real_git` runs the four commands of issue 6923
+///  through the wrapper and through real Git in the same fixture,
+///  one pair at a time,
+///  and requires each arm to have run and prints the ratio of the two medians with the range of the pairs.
+/// Why:
+///  The counts above say what the started process read;
+///  this says what that reading cost against the program the wrapper stands in front of,
+///  which is the figure the issue states and the only one a person feels.
+///  The arms are taken in turn so both meet the same host load,
+///  and nothing is asserted about the ratio itself:
+///  this fixture holds 20,000 records where the main checkout held 1,756,015,
+///  so a ratio here is a fraction of the issue's and a bound on it would be a bound on the fixture, not on the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('measures the four commands', () => { for (const args of four) { for (const pair of pairs) { wrappedTimed(); gitTimed(); } print(ratio); } });
+/// ```
+#[test]
+fn issue_6923s_four_commands_measured_against_real_git() {
+    // The four commands the issue took, in the shape it took them.
+    let commands: &[&[&str]] = &[
+        &["--version"],
+        &["rev-parse", "HEAD"],
+        &["rev-list", "--count", "HEAD..HEAD"],
+        &["status", "--short", "--untracked-files=no"],
+    ];
+    // The fixture every arm of this run reads, holding the records and the rerere cache of the issue's state.
+    let (fixture, repo): (Fixture, PathBuf) = fixture_holding_records_and_a_rerere_cache(
+        "issue_6923s_four_commands_measured_against_real_git",
+    );
+    for arguments in commands {
+        // What the wrapper's own starts took, one per pair.
+        let mut wrapped_times: Vec<Duration> = Vec::new();
+        // What real Git's starts took, one per pair, taken after the wrapper's of the same pair.
+        let mut git_times: Vec<Duration> = Vec::new();
+        for _pair in 0..PAIRS {
+            // The wrapper's own bounded command, which is the start a person types.
+            let mut inner: Command = wrapped(&fixture);
+            inner.current_dir(repo.as_path()).args(*arguments);
+            // The clock's reading before the wrapper starts.
+            let began: Instant = Instant::now();
+            // The wrapper's start, whose output is read for the failure the assertion below would show.
+            let observed: Observed = observe(&mut inner, b"");
+            wrapped_times.push(began.elapsed());
+            assert_eq!(
+                observed.code,
+                Some(0),
+                "'git {}' through the wrapper failed: {}",
+                arguments.join(" "),
+                stderr_of(&observed)
+            );
+            // The clock's reading before real Git starts, which is the second arm of this pair.
+            let began_real: Instant = Instant::now();
+            // Real Git's own start, under the same bound and in the same directory.
+            let output: Output = native_git(&fixture, repo.as_path(), *arguments);
+            git_times.push(began_real.elapsed());
+            assert!(
+                output.status.success(),
+                "real Git '{}' failed: {}",
+                arguments.join(" "),
+                String::from_utf8_lossy(output.stderr.as_slice())
+            );
+        }
+        // The wrapper's median and the range it moved in.
+        let (wrapped_median, wrapped_low, wrapped_high) =
+            median_and_range(wrapped_times.as_slice());
+        // Real Git's median and the range it moved in.
+        let (git_median, git_low, git_high) = median_and_range(git_times.as_slice());
+        // The ratio of the two medians, which is the figure the issue states.
+        let ratio: f64 = wrapped_median.as_secs_f64() / git_median.as_secs_f64();
+        // The ratio of the slowest pair to the fastest, which is how far a pair's own ratio moved.
+        let pair_low: f64 = wrapped_low.as_secs_f64() / git_high.as_secs_f64();
+        // The other end of that range: the wrapper's slowest against real Git's fastest.
+        let pair_high: f64 = wrapped_high.as_secs_f64() / git_low.as_secs_f64();
+        eprintln!(
+            "git {}: wrapper {wrapped_median:?} ({wrapped_low:?} to {wrapped_high:?}), \
+             real Git {git_median:?} ({git_low:?} to {git_high:?}), \
+             ratio {ratio:.2} ({pair_low:.2} to {pair_high:.2}) over {PAIRS} pairs taken in turn",
+            arguments.join(" "),
+        );
+    }
+    // The fixture goes, and its records with it.
+    remove_settled(&fixture);
+}

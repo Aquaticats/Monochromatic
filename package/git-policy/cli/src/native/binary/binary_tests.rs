@@ -676,6 +676,11 @@ mod budget_trace;
 #[path = "binary_budget_tests.rs"]
 mod budget;
 
+/// A start whose answer takes no lock reads no record of the repository and lists no folder of Git's own,
+/// and a start that takes one still clears a killed command's lock.
+#[path = "binary_a_start_that_takes_no_lock_reads_no_record_tests.rs"]
+mod a_start_that_takes_no_lock;
+
 /// A forwarded command makes no thread or child of its own before Git replaces the wrapper,
 /// so a runtime is never built for it.
 #[path = "binary_forwarded_command_makes_no_thread_tests.rs"]
