@@ -678,6 +678,13 @@ export {
 } from '../publish/git-commit.ts';
 
 /**
+ The sweep's runner of one `agent-browser` command, for the test that holds its answer to a process that ends early.
+
+ @internal
+ */
+export { runBrowserCommand, } from '../sweep/browse-with-agent-browser.ts';
+
+/**
  Date rendering: the bare `<time>` element and the unbreakable run around it.
 
  @internal
