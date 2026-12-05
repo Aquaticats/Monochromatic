@@ -40,7 +40,6 @@ import {
   nestedMountpoint,
   nestedSlug,
   openZfsSbin,
-  openZfsSource,
   pool,
   rebootTest,
   slot,
@@ -49,6 +48,7 @@ import {
 import {
   runOneGuestTest,
 } from './guest-test-run.ts';
+import { poolCacheFile, } from './layout.ts';
 import {
   requireMarkers,
 } from '../../bin/mvm-guest-arm-log.ts';
@@ -350,11 +350,11 @@ const failingProviders: readonly FailingProvider[] = [
     breaks: [
       `zfs unmount ${nestedMountpoint} > /dev/null 2>&1 || true`,
       `zpool export -f ${pool}`,
-      `rm --force ${openZfsSource}/etc/zfs/zpool.cache`,
+      `rm --force ${poolCacheFile}`,
     ],
     restores: [
       `zpool import -d ${fixtureRoot} ${pool}`,
-      `zpool set cachefile=${openZfsSource}/etc/zfs/zpool.cache ${pool}`,
+      `zpool set cachefile=${poolCacheFile} ${pool}`,
       'zfs mount -a',
       `mount --make-rprivate ${checkoutPath}`,
     ],

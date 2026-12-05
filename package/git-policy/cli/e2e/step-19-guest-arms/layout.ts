@@ -30,11 +30,34 @@ import {
   nestedMountpoint,
   openZfsLibrary,
   openZfsPath,
+  openZfsSbin,
   openZfsSource,
   pool,
   slot
 } from './fixture.ts';
 
+
+/**
+ The prefix OpenZFS 2.4.4 is installed under, which the provider units' own `ExecStart`, `ExecStartPre` and
+ `ConditionFileNotEmpty` lines name.
+ */
+export const installedOpenZfsPrefix: string = openZfsSbin.endsWith('/sbin',)
+  ? openZfsSbin.slice(
+    0,
+    -'/sbin'.length,
+  )
+  : openZfsSbin;
+
+/**
+ The pool's cache file, at the path the release's own `zfs-import-cache.service` reads.
+
+ Why here and not the build tree: the unit this file installs is the one `configure` generated, whose
+ `ConditionFileNotEmpty=` and `ExecStart=` both name the installed prefix. A cache file written anywhere else leaves
+ that service skipped, so the boot imports no pool, mounts no checkout, and the gate's probe refuses the whole
+ reconciliation (`the probe's checkout could not be told: no mount in this process's own mount table is an instance of
+ the checkout dataset`).
+ */
+export const poolCacheFile: string = `${installedOpenZfsPrefix}/etc/zfs/zpool.cache`;
 
 /**
  The folder the store's slots recorded inside the guest, which the add route writes.
@@ -84,7 +107,7 @@ export async function guestLayout({
     `sync ${fixtureRoot}/pool.img ${fixtureRoot}/checkout-key`,
     // The cachefile is the one the release's own `zfs-import-cache.service` reads, so a boot imports this pool without a
     // person naming it.
-    `zpool create -o cachefile=${openZfsSource}/etc/zfs/zpool.cache -O mountpoint=none ${pool} ${fixtureRoot}/pool.img`,
+    `zpool create -o cachefile=${poolCacheFile} -O mountpoint=none ${pool} ${fixtureRoot}/pool.img`,
     `zfs create -o mountpoint=none ${pool}/ROOT`,
     `zfs create -o mountpoint=none ${pool}/ROOT/home`,
     // The checkout dataset carries the project's own `snapdir` value (2026-11-23) and the key of the encrypted pool's
@@ -164,13 +187,17 @@ export async function guestLayout({
     String.raw`printf '%s\n' '# The key provider this guest has, standing in for the packaged zfs-load-key.service.' '[Unit]' 'Description=Load the ZFS keys this boot can load (stand-in for the packaged unit)' 'DefaultDependencies=no' 'After=zfs-import.target' 'Before=zfs-mount.service' 'ConditionPathIsDirectory=/sys/module/zfs' '' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=/opt/openzfs-2.4.4/sbin/zfs load-key -a' '' '[Install]' 'WantedBy=zfs.target' > /etc/systemd/system/${keyUnit}`,
     `chmod 0644 /etc/systemd/system/${keyUnit}`,
     'systemctl daemon-reload',
-    `systemctl enable zfs.target zfs-import-cache.service ${keyUnit} zfs-mount.service`,
-    `test -s ${openZfsSource}/etc/zfs/zpool.cache`,
+    // `zfs-import-cache.service` is `WantedBy=zfs-import.target` and the target is `WantedBy=zfs.target`, so both
+    // symlinks are needed: enabling the service alone leaves the target, and with it the import, unpulled at boot
+    // (`zfs-import.target` reads `UnitFileState=disabled` and `zfs.target` lists neither).
+    `systemctl enable zfs.target zfs-import.target zfs-import-cache.service ${keyUnit} zfs-mount.service`,
+    `test -s ${poolCacheFile}`,
     `zfs list -H -o name,mountpoint,mounted,canmount -r ${pool}`,
     `zfs get -H -o property,value,source snapdir ${containerDataset} ${checkoutDataset}`,
     `findmnt --list --noheadings --output TARGET,SOURCE --type zfs | grep --fixed-strings "${checkoutPath}"`,
     // The two modules a boot will load, as the kernel's own index resolves them: a reading after a reboot compares what
     // the boot loaded with the version named here.
+    `echo "STEP19-LAYOUT pool-cache-file=${poolCacheFile}"`,
     `echo "STEP19-LAYOUT modules zfs-version=$(cat /sys/module/zfs/version) zfs-file=$(modinfo --field filename zfs) spl-file=$(modinfo --field filename spl)"`,
     `echo "STEP19-LAYOUT checkout=${checkoutPath} container=${containerDataset} nested=${nestedMountpoint} slot=${slot}"`,
   ].join('\n',);
