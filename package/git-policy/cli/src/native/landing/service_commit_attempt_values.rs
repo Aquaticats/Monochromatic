@@ -44,6 +44,7 @@ use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_provision::ProvisionHost;
 use crate::service_replay::Captured;
 use crate::service_server::Bind;
+use crate::service_server_start_what_a_start_needs::ServerToStart;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -70,6 +71,23 @@ pub(crate) struct TheAttempt {
     pub(crate) standard_input: Option<Vec<u8>>,
     /// Whether this command has asked for the service's socket activation yet.
     pub(crate) provisioned: bool,
+    /// What:
+    ///  This worktree's own server.
+    ///  A command that finds the address taken and nothing greeting ends the old service beside it,
+    ///  and starts a fresh one of this release once.
+    /// Why:
+    ///  The route hands a start only where it also starts one,
+    ///  and a command that meets a frozen service needs the same facts;
+    ///  the value is the one the route read,
+    ///  so no second reading of the environment can name another folder.
+    pub(crate) server: Option<ServerToStart>,
+    /// Whether this command has already ended a service that answered nothing,
+    /// and started a fresh one of this release.
+    /// Why:
+    ///  The replacement is one per command:
+    ///  a fresh service that answers nothing too is the state the first failure describes,
+    ///  and a second replacement is not what changes it.
+    pub(crate) replaced_a_frozen_service: bool,
     /// Whether an editor may have run,
     /// which decides what a moved branch costs the person:
     /// a message to keep or a signature to redo.
@@ -145,8 +163,12 @@ pub(crate) fn the_attempt(
     invocation: &CommitInvocation<'_>,
     timing: &mut CommitTiming,
 ) -> Result<TheAttempt, TransactionStop> {
-    let (address, provisioning, host): (Bind, Option<ProvisionHost>, Option<ServiceHost>) =
-        route_for_this_worktree(invocation, timing)?;
+    let (address, provisioning, host, server): (
+        Bind,
+        Option<ProvisionHost>,
+        Option<ServiceHost>,
+        Option<ServerToStart>,
+    ) = route_for_this_worktree(invocation, timing)?;
     // The line's own arguments are copied once here, so every later step reads them from the record this command carries
     //  instead of borrowing them from the invocation.
     let after: Vec<OsString> =
@@ -177,6 +199,8 @@ pub(crate) fn the_attempt(
         id,
         standard_input,
         provisioned: false,
+        server,
+        replaced_a_frozen_service: false,
         editor_possible,
         rewords,
         config,

@@ -4437,8 +4437,6 @@ landing::service_messages_of_a_wait_for_the_service const STARTING_NOTICE
 landing::service_messages_of_a_wait_for_the_service const UPDATING_NOTICE
 landing::service_messages_of_a_wait_for_the_service fn position_notice
 landing::service_messages_of_a_wait_for_the_service fn rebuild_notice
-landing::service_messages_of_a_wait_for_the_service fn replacing_notice
-landing::service_messages_of_a_wait_for_the_service fn restarting_notice
 landing::service_messages_of_a_wait_for_the_service fn silent_notice
 landing::service_messages_of_a_wait_for_the_service fn starting_notice
 landing::service_messages_of_a_wait_for_the_service fn unplaced_notice
@@ -4453,10 +4451,9 @@ landing::service_messages_what_a_failure_gives_a_person const LINGER_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const LOG_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const NOTHING_CHANGED
 landing::service_messages_what_a_failure_gives_a_person const NOTHING_CHANGED_AND_THE_STAGED_WORK
-landing::service_messages_what_a_failure_gives_a_person const RESTART_COMMAND
-landing::service_messages_what_a_failure_gives_a_person const RESTART_ONE_UNIT_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const STATUS_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const STOP_COMMAND
+landing::service_messages_what_a_failure_gives_a_person const STOP_THE_SERVICE_COMMAND
 landing::service_messages_what_a_failure_gives_a_person fn path_text
 landing::service_native field BuildInput::arguments
 landing::service_native field BuildInput::capture
@@ -7174,7 +7171,6 @@ service::service_client_settings_and_watches field FreshScratch::path
 service::service_client_settings_and_watches field ManagerWatch::bus
 service::service_client_settings_and_watches field ManagerWatch::every
 service::service_client_settings_and_watches field ManagerWatch::reset
-service::service_client_settings_and_watches field ManagerWatch::restart
 service::service_client_settings_and_watches field ManagerWatch::socket_unit
 service::service_client_settings_and_watches field ManagerWatch::start
 service::service_client_settings_and_watches field ManagerWatch::state

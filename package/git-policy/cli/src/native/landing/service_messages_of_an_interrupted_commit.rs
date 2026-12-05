@@ -25,7 +25,7 @@ use crate::service_messages_what_a_failure_gives_a_person::{
     CHECK_COMMANDS,
     LOG_COMMAND,
     NOTHING_CHANGED,
-    RESTART_COMMAND,
+    STOP_THE_SERVICE_COMMAND,
 };
 
 /// What:
@@ -72,8 +72,8 @@ pub(crate) fn not_known(
     return format!(
         "This commit was interrupted with signal {signal}, and the commit service did not confirm that it gave the commit up, so \
          it is not known whether the commit was made.{} Run `{}` to see whether it was made, and `{}` to see what is still staged. \
-         If it was not made, run the commit again; if the service is stuck, look at why with `{LOG_COMMAND}` and restart it with \
-         `{RESTART_COMMAND}`.",
+         If it was not made, run the commit again; if the service is stuck, look at why with `{LOG_COMMAND}` and stop it with \
+         `{STOP_THE_SERVICE_COMMAND}`.",
         it_had_said(blocker),
         CHECK_COMMANDS[0],
         CHECK_COMMANDS[1]
