@@ -47,7 +47,8 @@ which is the state the earlier record also found.
 The account's user manager was started with its own private session bus:
 
 ```sh
-printf '%s\n' 0123456789abcdef0123456789abcdef > /etc/machine-id
+# <a made-up machine id: thirty-two hexadecimal digits this round invented, no machine's own>
+printf '%s\n' "<a made-up machine id>" > /etc/machine-id
 systemctl restart systemd-journald
 /usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork
 HOME=/work/home XDG_RUNTIME_DIR=/run/user/0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus \
@@ -62,7 +63,10 @@ and every `journalctl` in the container answers
 while the manager's own `status` command happily shows the last lines it holds.
 That cost this round one restart of a fresh container,
 and it is why the machine id is written and journald restarted **before** anything is started.
-The value is made up for the container and is not this workstation's.
+The value is made up for the container and is no machine's own:
+this round invented it so journald would have an identifier to file under,
+and it is written here in words rather than as digits,
+because a string of thirty-two hexadecimal digits is what a branch scan reads as a machine's identifier.
 
 Everything else lived under `/work`:
 the home `work/home`,
