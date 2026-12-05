@@ -837,7 +837,7 @@ section 5 names its test and the two commits that brought the lines.
 - The page itself passed the repository's linter,
   `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this page>`,
   exit 0 with no finding and nothing printed
-  (`step-37-lint-markdown-after-the-wording-2026-12-05.log`),
+  (`step-61-lint-markdown-on-the-text-this-commit-holds-2026-12-05.log`),
   and `pandoc --from=gfm --to=html5 <this page>` rendered it with no error,
   and every backtick it holds is inside a code block.
   The mended control table passed the same linter,
