@@ -2551,7 +2551,8 @@ mise run //package/git-policy/cli:native:rented:test -- zh-r1 --fail-fast
 
 `cargoWordsOf` (`bin/native-rented-machine-command.ts`) swaps the one word for the other,
 because the runner reads an option among the line's own words and never after a positional filter.
-Every other word after the machine's name stays a test-name filter, in the order given,
+Every other word after the machine's name stays a test-name filter,
+in the order given,
 and a caller's own `--no-fail-fast` stands once.
 
 The five of those seventeen that were faults each take a route an add reaches only on some roots,

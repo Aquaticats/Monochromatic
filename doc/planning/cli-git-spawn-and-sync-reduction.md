@@ -1978,7 +1978,8 @@ the kernel cost of the removed flushes,
 and the controls are recorded in `doc/planning/git-policy-cli-btrfs-transaction-waits.md`,
 "A commit".
 
-Lowered on 2026-12-04, and one rise left standing:
+Lowered on 2026-12-04,
+and one rise left standing:
 
 - the amending commit's `cat-file` fell from 3 to 2,
   which is the constant lowered here;
@@ -1986,16 +1987,19 @@ Lowered on 2026-12-04, and one rise left standing:
   instead of starting a second `git cat-file`,
   and `an_amending_commit_stays_within_its_budget` reads the saving alone;
 - the other five scenarios show the same saving (`cat-file` observed 1 where they budget 2)
-  and a `git update-index` start they no longer make (observed 0 where `no-hooks`, `worktree-config` and
-  `configured-hook` budget 1),
-  and they also make one sync call the wrapper never made (`wrapper_syncs` observed 1, budget 0),
+  and a `git update-index` start they no longer make (observed 0 where `no-hooks`,
+  `worktree-config` and `configured-hook` budget 1),
+  and they also make one sync call the wrapper never made (`wrapper_syncs` observed 1,
+  budget 0),
   in exactly the three scenarios whose `update-index` went.
-  The trade reads as the carry of a commit's staged additions (`d3b90d0a62`): the wrapper writes the private index
-  itself where it used to ask Git to refresh it, and that write flushes.
+  The trade reads as the carry of a commit's staged additions (`d3b90d0a62`):
+  the wrapper writes the private index itself where it used to ask Git to refresh it,
+  and that write flushes.
   That attribution is read off the failing controls' own figures and is not a trace,
   so the five constants are not moved:
   the rise waits for the run that names the call (a `strace --follow-forks` of one wrapped commit with
-  `-e trace=fsync,fdatasync,syncfs,sync_file_range` and the process each line belongs to), and for its reason here.
+  `-e trace=fsync,fdatasync,syncfs,sync_file_range` and the process each line belongs to),
+  and for its reason here.
 
 ## Filesystem identity without `findmnt` (slice S2)
 
