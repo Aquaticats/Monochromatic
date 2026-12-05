@@ -49,6 +49,14 @@ export const installedOpenZfsPrefix: string = openZfsSbin.endsWith('/sbin',)
   : openZfsSbin;
 
 /**
+ The tree above the nested dataset's mountpoint, which the mode that mounts it never makes.
+ */
+const nestedMountpointTree: string = nestedMountpoint.slice(
+  0,
+  nestedMountpoint.lastIndexOf('/'),
+);
+
+/**
  The pool's cache file, at the path the release's own `zfs-import-cache.service` reads.
 
  Why here and not the build tree: the unit this file installs is the one `configure` generated, whose
@@ -132,6 +140,9 @@ export async function guestLayout({
     `zfs create -o mountpoint=legacy -o canmount=off ${pool}/nosnap`,
     `zfs create -o mountpoint=legacy -o canmount=off ${pool}/nosnap/git-worktree-probe`,
     `zfs snapshot ${pool}/nosnap/git-worktree-probe@ready`,
+    // The tree above the nested dataset's mountpoint, which `mount-path-descendant` never makes: it creates the last
+    // component and no tree above it (`mount_path_descendant_mode_refusals.rs`, `mountpoint-unusable`).
+    `mkdir --parents ${nestedMountpointTree}`,
     `git -C ${checkoutPath} init --quiet --initial-branch=main`,
     `git -C ${checkoutPath} -c user.name=step19 -c user.email=step19@example.invalid commit --quiet --allow-empty -m 'the step 19 guest layout'`,
     `mkdir --parents ${checkoutPath}/.claude/worktrees`,
