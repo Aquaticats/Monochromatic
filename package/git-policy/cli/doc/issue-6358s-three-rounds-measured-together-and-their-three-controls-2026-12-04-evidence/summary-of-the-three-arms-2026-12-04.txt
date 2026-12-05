@@ -1,0 +1,529 @@
+binary (main's tip): /home/ubuntu/bins/main-tip
+binary (tree before the three merges): /home/ubuntu/bins/tree-before-the-three-merges
+spread rounds: 4 paired rounds: 6 planted: 0.0 ms
+
+=== edits-20000 (the issue's 20,000 changed files, named in the commit (the issue's own shape))
+  spread arm control-a: ms [8002.9, 8007.2, 8094.3, 8251.0] median 8050.8 range {'min_ms': 8002.9, 'max_ms': 8251.0, 'range_ms': 248.1, 'range_of_median': 0.0308}
+  spread arm control-b: ms [8144.0, 8070.6, 8080.0, 8167.2] median 8112.0 range {'min_ms': 8070.6, 'max_ms': 8167.2, 'range_ms': 96.6, 'range_of_median': 0.0119}
+  spread pair ratios: [0.9827, 0.9921, 1.0018, 1.0103]
+  spread ratio median 0.9970 range [0.9827, 1.0103]
+  round 0: native 3442.9 main 8183.6 before 13992.7 delta 4740.7 limit 6885.8 ratio 2.3769 inside True | before delta 10549.8 inside False | main/before 0.5848 | same_tree True corrected False
+  round 1: native 3460.2 main 8106.1 before 14051.5 delta 4645.9 limit 6920.4 ratio 2.3427 inside True | before delta 10591.3 inside False | main/before 0.5769 | same_tree True corrected False
+  round 2: native 3427.4 main 8124.4 before 14014.8 delta 4697.0 limit 6854.8 ratio 2.3704 inside True | before delta 10587.4 inside False | main/before 0.5797 | same_tree True corrected False
+  round 3: native 3443.7 main 8122.4 before 14151.7 delta 4678.7 limit 6887.4 ratio 2.3586 inside True | before delta 10708.0 inside False | main/before 0.5740 | same_tree True corrected False
+  round 4: native 3510.8 main 8065.7 before 14235.3 delta 4554.9 limit 7021.6 ratio 2.2974 inside True | before delta 10724.5 inside False | main/before 0.5666 | same_tree True corrected False
+  round 5: native 3631.2 main 8185.3 before 14426.6 delta 4554.1 limit 7262.4 ratio 2.2542 inside True | before delta 10795.4 inside False | main/before 0.5674 | same_tree True corrected False
+  delta (main over native) median 4662.3 range [4554.1, 4740.7]
+  main over native: median 2.3506 range 2.2542 to 2.3769
+  main over before: median 0.5755 range 0.5666 to 0.5848
+  before over native: median 4.0625 range 3.9730 to 4.1094
+  spread of one arm against itself: median 0.9970 range 0.9827 to 1.0103
+  rounds inside the rule (main's tip) 6 of 6
+  rounds inside the rule (the tree before the three) 0 of 6
+  rounds all three arms landed one tree 6 of 6
+  --- main's tip, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median   6570.0 range [6540, 6665]
+  phase buildMs        median   1098.5 range [1079, 1136]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    361.0 range [354, 407]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     46.0 range [45, 47]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      1.0 range [1, 1]
+  phase totalMs        median   8098.0 range [8038, 8160]
+  step git add                                      median per round   5520.5 ms  in 6 of 6 rounds  total   33201.0 ms
+  step git commit                                   median per round    106.0 ms  in 6 of 6 rounds  total     635.0 ms
+  step git diff-index                               median per round     49.5 ms  in 6 of 6 rounds  total     301.0 ms
+  step git read-tree                                median per round     41.5 ms  in 6 of 6 rounds  total     235.0 ms
+  step git diff-tree                                median per round     26.5 ms  in 6 of 6 rounds  total     159.0 ms
+  step git diff                                     median per round     19.0 ms  in 6 of 6 rounds  total     115.0 ms
+  step git update-index                             median per round      9.0 ms  in 6 of 6 rounds  total      54.0 ms
+  step git rev-parse                                median per round      8.0 ms  in 6 of 6 rounds  total      49.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 6 of 6 rounds  total      18.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       5.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 6 of 6 rounds  total       7.0 ms
+  seam policy final-newline at pre-forward          median per round    705.0 ms  in 6 of 6 rounds  total    4216.0 ms
+  seam candidates prepared                          median per round     85.0 ms  in 6 of 6 rounds  total     512.0 ms
+  seam policy final-newline at post-commit          median per round     44.0 ms  in 6 of 6 rounds  total     263.0 ms
+  seam index copy                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      1.0 ms  in 6 of 6 rounds  total       7.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part policies                                 median per round    686.0 ms  in 6 of 6 rounds  total    4100.0 ms
+  prepare part index                                    median per round    166.0 ms  in 6 of 6 rounds  total     994.0 ms
+  prepare part stagedDeletions                          median per round     56.0 ms  in 6 of 6 rounds  total     336.0 ms
+  prepare part changes                                  median per round      8.0 ms  in 6 of 6 rounds  total      48.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part worktreeRecords                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      3.0 range [3, 4]
+  phase prepareMs      median  12562.0 range [12439, 12890]
+  phase buildMs        median   1099.5 range [1088, 1130]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    355.5 range [344, 386]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     46.0 range [45, 47]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      1.0 range [1, 2]
+  phase totalMs        median  14075.5 range [13967, 14401]
+  step git add                                      median per round   5543.5 ms  in 6 of 6 rounds  total   33483.0 ms
+  step git diff-index                               median per round   3550.5 ms  in 6 of 6 rounds  total   21280.0 ms
+  step git ls-files                                 median per round   2462.0 ms  in 6 of 6 rounds  total   14860.0 ms
+  step git commit                                   median per round    103.0 ms  in 6 of 6 rounds  total     624.0 ms
+  step git read-tree                                median per round     45.0 ms  in 6 of 6 rounds  total     262.0 ms
+  step git diff-tree                                median per round     27.0 ms  in 6 of 6 rounds  total     163.0 ms
+  step git diff                                     median per round     19.0 ms  in 6 of 6 rounds  total     117.0 ms
+  step git update-index                             median per round      9.5 ms  in 6 of 6 rounds  total      59.0 ms
+  step git rev-parse                                median per round      9.0 ms  in 6 of 6 rounds  total      52.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy final-newline at pre-forward          median per round   6684.5 ms  in 6 of 6 rounds  total   40076.0 ms
+  seam candidates prepared                          median per round   6059.5 ms  in 6 of 6 rounds  total   36394.0 ms
+  seam policy final-newline at post-commit          median per round     44.0 ms  in 6 of 6 rounds  total     262.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      2.0 ms  in 6 of 6 rounds  total      12.0 ms
+  seam index copy                                   median per round      1.0 ms  in 6 of 6 rounds  total       7.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+
+=== new-files-20000 (the issue's 20,000 new files, staged before the timer and named in the commit)
+  spread arm control-a: ms [11852.0, 11780.0, 11904.1, 11832.5] median 11842.2 range {'min_ms': 11780.0, 'max_ms': 11904.1, 'range_ms': 124.1, 'range_of_median': 0.0105}
+  spread arm control-b: ms [11851.1, 11875.4, 11879.0, 11902.3] median 11877.2 range {'min_ms': 11851.1, 'max_ms': 11902.3, 'range_ms': 51.2, 'range_of_median': 0.0043}
+  spread pair ratios: [1.0001, 0.992, 1.0021, 0.9941]
+  spread ratio median 0.9971 range [0.992, 1.0021]
+  round 0: native 4948.6 main 11863.8 before 22840.0 delta 6915.2 limit 9897.2 ratio 2.3974 inside True | before delta 17891.4 inside False | main/before 0.5194 | same_tree True corrected False
+  round 1: native 4970.0 main 11734.8 before 22939.9 delta 6764.8 limit 9940.0 ratio 2.3611 inside True | before delta 17969.9 inside False | main/before 0.5115 | same_tree True corrected False
+  round 2: native 4923.8 main 11908.6 before 23217.7 delta 6984.8 limit 9847.6 ratio 2.4186 inside True | before delta 18293.9 inside False | main/before 0.5129 | same_tree True corrected False
+  round 3: native 4946.7 main 11796.0 before 23032.6 delta 6849.3 limit 9893.4 ratio 2.3846 inside True | before delta 18085.9 inside False | main/before 0.5121 | same_tree True corrected False
+  round 4: native 4928.2 main 11838.9 before 23124.3 delta 6910.7 limit 9856.4 ratio 2.4023 inside True | before delta 18196.1 inside False | main/before 0.5120 | same_tree True corrected False
+  round 5: native 4936.2 main 12247.7 before 23078.6 delta 7311.5 limit 9872.4 ratio 2.4812 inside True | before delta 18142.4 inside False | main/before 0.5307 | same_tree True corrected False
+  delta (main over native) median 6912.9 range [6764.8, 7311.5]
+  main over native: median 2.3998 range 2.3611 to 2.4812
+  main over before: median 0.5125 range 0.5115 to 0.5307
+  before over native: median 4.6658 range 4.6154 to 4.7154
+  spread of one arm against itself: median 0.9971 range 0.9920 to 1.0021
+  rounds inside the rule (main's tip) 6 of 6
+  rounds inside the rule (the tree before the three) 0 of 6
+  rounds all three arms landed one tree 6 of 6
+  --- main's tip, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median  10308.5 range [10150, 10695]
+  phase buildMs        median   1097.5 range [1062, 1135]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    390.5 range [377, 417]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     39.0 range [38, 41]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      1.0 range [1, 2]
+  phase totalMs        median  11826.0 range [11709, 12219]
+  step git add                                      median per round   9206.5 ms  in 6 of 6 rounds  total   55391.0 ms
+  step git commit                                   median per round     92.5 ms  in 6 of 6 rounds  total     562.0 ms
+  step git diff-index                               median per round     37.0 ms  in 6 of 6 rounds  total     221.0 ms
+  step git read-tree                                median per round     30.0 ms  in 6 of 6 rounds  total     181.0 ms
+  step git diff-tree                                median per round     20.0 ms  in 6 of 6 rounds  total     121.0 ms
+  step git update-index                             median per round     18.0 ms  in 6 of 6 rounds  total     104.0 ms
+  step git diff                                     median per round     14.0 ms  in 6 of 6 rounds  total      85.0 ms
+  step git rev-parse                                median per round      8.5 ms  in 6 of 6 rounds  total      51.0 ms
+  step git ls-files                                 median per round      5.0 ms  in 6 of 6 rounds  total      31.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy final-newline at pre-forward          median per round    685.0 ms  in 6 of 6 rounds  total    4092.0 ms
+  seam candidates prepared                          median per round     68.5 ms  in 6 of 6 rounds  total     412.0 ms
+  seam index carried write                          median per round     64.5 ms  in 6 of 6 rounds  total     413.0 ms
+  seam policy final-newline at post-commit          median per round     36.5 ms  in 6 of 6 rounds  total     220.0 ms
+  seam index copy                                   median per round      3.0 ms  in 6 of 6 rounds  total      18.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      1.0 ms  in 6 of 6 rounds  total       8.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part policies                                 median per round    673.5 ms  in 6 of 6 rounds  total    4020.0 ms
+  prepare part index                                    median per round    239.5 ms  in 6 of 6 rounds  total    1473.0 ms
+  prepare part stagedDeletions                          median per round     63.5 ms  in 6 of 6 rounds  total     386.0 ms
+  prepare part changes                                  median per round      8.0 ms  in 6 of 6 rounds  total      47.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part worktreeRecords                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median  21458.0 range [21274, 21630]
+  phase buildMs        median   1113.5 range [1065, 1125]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    409.5 range [379, 429]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     39.0 range [38, 42]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      1.0 range [1, 3]
+  phase totalMs        median  23029.5 range [22814, 23191]
+  step git update-index                             median per round    612.0 ms  in 6 of 6 rounds  total    3682.0 ms
+  step git read-tree                                median per round     30.0 ms  in 6 of 6 rounds  total     181.0 ms
+  step git rev-parse                                median per round      5.0 ms  in 6 of 6 rounds  total      30.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy final-newline at pre-forward          median per round  10357.5 ms  in 6 of 6 rounds  total   62151.0 ms
+  seam candidates prepared                          median per round   9738.5 ms  in 6 of 6 rounds  total   58460.0 ms
+  seam policy final-newline at post-commit          median per round     37.0 ms  in 6 of 6 rounds  total     223.0 ms
+  seam index copy                                   median per round      3.0 ms  in 6 of 6 rounds  total      18.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      2.0 ms  in 6 of 6 rounds  total      10.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+
+=== corrections-10000 (the issue's 10,000 final-newline corrections, named in the commit)
+  spread arm control-a: ms [9279.1, 9467.4, 9284.8, 9318.9] median 9301.8 range {'min_ms': 9279.1, 'max_ms': 9467.4, 'range_ms': 188.3, 'range_of_median': 0.0202}
+  spread arm control-b: ms [9377.4, 9350.9, 9294.0, 9276.2] median 9322.5 range {'min_ms': 9276.2, 'max_ms': 9377.4, 'range_ms': 101.2, 'range_of_median': 0.0109}
+  spread pair ratios: [0.9895, 1.0125, 0.999, 1.0046]
+  spread ratio median 1.0018 range [0.9895, 1.0125]
+  round 0: native 1862.9 main 9367.4 before 12793.1 delta 7504.5 limit 5000.0 ratio 5.0284 inside False | before delta 10930.2 inside False | main/before 0.7322 | same_tree True corrected True
+  round 1: native 1839.7 main 9350.1 before 12845.2 delta 7510.4 limit 5000.0 ratio 5.0824 inside False | before delta 11005.5 inside False | main/before 0.7279 | same_tree True corrected True
+  round 2: native 1810.9 main 9368.1 before 12765.6 delta 7557.2 limit 5000.0 ratio 5.1732 inside False | before delta 10954.7 inside False | main/before 0.7339 | same_tree True corrected True
+  round 3: native 1785.8 main 9459.6 before 12784.3 delta 7673.8 limit 5000.0 ratio 5.2971 inside False | before delta 10998.5 inside False | main/before 0.7399 | same_tree True corrected True
+  round 4: native 1814.9 main 9343.7 before 12914.0 delta 7528.8 limit 5000.0 ratio 5.1483 inside False | before delta 11099.1 inside False | main/before 0.7235 | same_tree True corrected True
+  round 5: native 1860.1 main 9464.9 before 12868.2 delta 7604.8 limit 5000.0 ratio 5.0884 inside False | before delta 11008.1 inside False | main/before 0.7355 | same_tree True corrected True
+  delta (main over native) median 7543.0 range [7504.5, 7673.8]
+  main over native: median 5.1183 range 5.0284 to 5.2971
+  main over before: median 0.7330 range 0.7235 to 0.7399
+  before over native: median 7.0157 range 6.8673 to 7.1589
+  spread of one arm against itself: median 1.0018 range 0.9895 to 1.0125
+  rounds inside the rule (main's tip) 0 of 6
+  rounds inside the rule (the tree before the three) 0 of 6
+  rounds all three arms landed one tree 6 of 6
+  --- main's tip, split by its own record
+  phase routeMs        median      2.0 range [2, 2]
+  phase prepareMs      median   7094.5 range [7065, 7201]
+  phase buildMs        median    331.5 range [321, 345]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    395.5 range [374, 427]
+  phase afterLandingMs median   1175.5 range [1163, 1212]
+  phase gateMs         median    347.5 range [341, 359]
+  phase handoffMs      median      0.0 range [0, 1]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      3.0 range [3, 6]
+  phase totalMs        median   9350.5 range [9326, 9446]
+  step git add                                      median per round   2993.0 ms  in 6 of 6 rounds  total   17957.0 ms
+  step git hash-object                              median per round   1235.0 ms  in 6 of 6 rounds  total    7440.0 ms
+  step git write-tree                               median per round     94.5 ms  in 6 of 6 rounds  total     569.0 ms
+  step git commit                                   median per round     71.5 ms  in 6 of 6 rounds  total     428.0 ms
+  step git read-tree                                median per round     38.0 ms  in 6 of 6 rounds  total     219.0 ms
+  step git diff-index                               median per round     34.5 ms  in 6 of 6 rounds  total     208.0 ms
+  step git update-index                             median per round     23.0 ms  in 6 of 6 rounds  total     186.0 ms
+  step git diff-tree                                median per round     21.0 ms  in 6 of 6 rounds  total     126.0 ms
+  step git check-attr                               median per round     20.5 ms  in 6 of 6 rounds  total     123.0 ms
+  step git diff                                     median per round     15.0 ms  in 6 of 6 rounds  total      90.0 ms
+  step git rev-parse                                median per round     10.0 ms  in 6 of 6 rounds  total      60.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 6 of 6 rounds  total      18.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy blob write                            median per round   1237.5 ms  in 6 of 6 rounds  total    7455.0 ms
+  seam policy final-newline at pre-forward          median per round    389.5 ms  in 6 of 6 rounds  total    2336.0 ms
+  seam policy final-newline at post-commit          median per round    343.5 ms  in 6 of 6 rounds  total    2075.0 ms
+  seam candidates prepared                          median per round     56.0 ms  in 6 of 6 rounds  total     337.0 ms
+  seam policy entry write                           median per round     13.0 ms  in 6 of 6 rounds  total     130.0 ms
+  seam index copy                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      1.0 ms  in 6 of 6 rounds  total       7.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part worktreeRecords                          median per round   1427.0 ms  in 6 of 6 rounds  total    8520.0 ms
+  prepare part policies                                 median per round   1068.5 ms  in 6 of 6 rounds  total    6379.0 ms
+  prepare part index                                    median per round     95.0 ms  in 6 of 6 rounds  total     571.0 ms
+  prepare part stagedDeletions                          median per round     32.0 ms  in 6 of 6 rounds  total     194.0 ms
+  prepare part changes                                  median per round      6.0 ms  in 6 of 6 rounds  total      38.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      2.0 range [2, 2]
+  phase prepareMs      median   9735.0 range [9722, 9836]
+  phase buildMs        median    315.5 range [309, 328]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    394.0 range [390, 414]
+  phase afterLandingMs median   1991.5 range [1971, 2013]
+  phase gateMs         median    335.0 range [327, 339]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      2.5 range [2, 3]
+  phase totalMs        median  12800.5 range [12747, 12895]
+  step git add                                      median per round   3001.5 ms  in 6 of 6 rounds  total   18026.0 ms
+  step git diff-index                               median per round   1507.5 ms  in 6 of 6 rounds  total    9053.0 ms
+  step git hash-object                              median per round   1220.5 ms  in 6 of 6 rounds  total    7356.0 ms
+  step git ls-files                                 median per round   1196.0 ms  in 6 of 6 rounds  total    7167.0 ms
+  step git cat-file                                 median per round    634.0 ms  in 6 of 6 rounds  total    3824.0 ms
+  step git write-tree                               median per round     94.0 ms  in 6 of 6 rounds  total     565.0 ms
+  step git commit                                   median per round     74.0 ms  in 6 of 6 rounds  total     443.0 ms
+  step git read-tree                                median per round     39.5 ms  in 6 of 6 rounds  total     242.0 ms
+  step git update-index                             median per round     22.0 ms  in 6 of 6 rounds  total     134.0 ms
+  step git check-attr                               median per round     22.0 ms  in 6 of 6 rounds  total     129.0 ms
+  step git diff-tree                                median per round     21.0 ms  in 6 of 6 rounds  total     124.0 ms
+  step git diff                                     median per round     15.0 ms  in 6 of 6 rounds  total      95.0 ms
+  step git rev-parse                                median per round     10.0 ms  in 6 of 6 rounds  total      62.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy final-newline at pre-forward          median per round   3054.5 ms  in 6 of 6 rounds  total   18337.0 ms
+  seam candidates prepared                          median per round   2728.5 ms  in 6 of 6 rounds  total   16361.0 ms
+  seam policy blob write                            median per round   1222.5 ms  in 6 of 6 rounds  total    7368.0 ms
+  seam policy final-newline at post-commit          median per round    332.0 ms  in 6 of 6 rounds  total    1989.0 ms
+  seam policy entry write                           median per round     13.0 ms  in 6 of 6 rounds  total      81.0 ms
+  seam index copy                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+
+=== commit-a-4096 (the `git commit -a` over 4,096 changed files that `d9d3599ea8` measured inside the rule)
+  spread arm control-a: ms [1277.8, 981.6, 987.0, 987.7] median 987.4 range {'min_ms': 981.6, 'max_ms': 1277.8, 'range_ms': 296.2, 'range_of_median': 0.3}
+  spread arm control-b: ms [1091.7, 973.5, 949.6, 989.8] median 981.6 range {'min_ms': 949.6, 'max_ms': 1091.7, 'range_ms': 142.1, 'range_of_median': 0.1448}
+  spread pair ratios: [1.1705, 1.0083, 1.0394, 0.9979]
+  spread ratio median 1.0238 range [0.9979, 1.1705]
+  round 0: native 789.2 main 1015.7 before 2113.0 delta 226.5 limit 5000.0 ratio 1.2870 inside True | before delta 1323.8 inside True | main/before 0.4807 | same_tree True corrected False
+  round 1: native 553.5 main 1000.1 before 1989.5 delta 446.6 limit 5000.0 ratio 1.8069 inside True | before delta 1436.0 inside True | main/before 0.5027 | same_tree True corrected False
+  round 2: native 597.9 main 961.7 before 2015.4 delta 363.8 limit 5000.0 ratio 1.6085 inside True | before delta 1417.5 inside True | main/before 0.4772 | same_tree True corrected False
+  round 3: native 562.5 main 1016.1 before 2010.9 delta 453.6 limit 5000.0 ratio 1.8064 inside True | before delta 1448.4 inside True | main/before 0.5053 | same_tree True corrected False
+  round 4: native 596.6 main 1027.9 before 1981.7 delta 431.3 limit 5000.0 ratio 1.7229 inside True | before delta 1385.1 inside True | main/before 0.5187 | same_tree True corrected False
+  round 5: native 564.8 main 955.7 before 1992.4 delta 390.9 limit 5000.0 ratio 1.6921 inside True | before delta 1427.6 inside True | main/before 0.4797 | same_tree True corrected False
+  delta (main over native) median 411.1 range [226.5, 453.6]
+  main over native: median 1.7075 range 1.2870 to 1.8069
+  main over before: median 0.4917 range 0.4772 to 0.5187
+  before over native: median 3.4492 range 2.6774 to 3.5944
+  spread of one arm against itself: median 1.0238 range 0.9979 to 1.1705
+  rounds inside the rule (main's tip) 6 of 6
+  rounds inside the rule (the tree before the three) 6 of 6
+  rounds all three arms landed one tree 6 of 6
+  --- main's tip, split by its own record
+  phase routeMs        median      1.0 range [1, 1]
+  phase prepareMs      median    738.0 range [703, 773]
+  phase buildMs        median      6.0 range [6, 7]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    220.5 range [209, 241]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     19.0 range [19, 20]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      0.0 range [0, 0]
+  phase totalMs        median   1000.0 range [948, 1020]
+  step git add                                      median per round    506.5 ms  in 6 of 6 rounds  total    3052.0 ms
+  step git update-index                             median per round     35.5 ms  in 6 of 6 rounds  total     172.0 ms
+  step git diff-index                               median per round     26.0 ms  in 6 of 6 rounds  total     156.0 ms
+  step git diff-tree                                median per round     14.0 ms  in 6 of 6 rounds  total      84.0 ms
+  step git diff                                     median per round     12.0 ms  in 6 of 6 rounds  total      72.0 ms
+  step git rev-parse                                median per round      7.0 ms  in 6 of 6 rounds  total      42.0 ms
+  step git ls-files                                 median per round      6.0 ms  in 6 of 6 rounds  total      36.0 ms
+  step git var                                      median per round      2.0 ms  in 6 of 6 rounds  total      12.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy final-newline at pre-forward          median per round    153.5 ms  in 6 of 6 rounds  total     918.0 ms
+  seam candidates prepared                          median per round     37.5 ms  in 6 of 6 rounds  total     225.0 ms
+  seam policy final-newline at post-commit          median per round     19.0 ms  in 6 of 6 rounds  total     114.0 ms
+  seam index copy                                   median per round      1.5 ms  in 6 of 6 rounds  total       9.0 ms
+  seam index stat check                             median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part policies                                 median per round    138.5 ms  in 6 of 6 rounds  total     828.0 ms
+  prepare part index                                    median per round      4.0 ms  in 6 of 6 rounds  total      25.0 ms
+  prepare part changes                                  median per round      2.0 ms  in 6 of 6 rounds  total      12.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part stagedDeletions                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part worktreeRecords                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      1.0 range [1, 1]
+  phase prepareMs      median   1743.5 range [1731, 1808]
+  phase buildMs        median      6.0 range [6, 6]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    219.0 range [212, 268]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     19.5 range [19, 21]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      0.0 range [0, 0]
+  phase totalMs        median   1994.0 range [1974, 2105]
+  step git diff-index                               median per round    559.5 ms  in 6 of 6 rounds  total    3346.0 ms
+  step git add                                      median per round    513.5 ms  in 6 of 6 rounds  total    3143.0 ms
+  step git ls-files                                 median per round    480.0 ms  in 6 of 6 rounds  total    2898.0 ms
+  step git diff-tree                                median per round     14.0 ms  in 6 of 6 rounds  total      85.0 ms
+  step git diff                                     median per round     12.0 ms  in 6 of 6 rounds  total      71.0 ms
+  step git update-index                             median per round     10.5 ms  in 6 of 6 rounds  total     116.0 ms
+  step git rev-parse                                median per round      7.0 ms  in 6 of 6 rounds  total      42.0 ms
+  step git var                                      median per round      2.0 ms  in 6 of 6 rounds  total      12.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy final-newline at pre-forward          median per round   1163.0 ms  in 6 of 6 rounds  total    6975.0 ms
+  seam candidates prepared                          median per round   1049.0 ms  in 6 of 6 rounds  total    6295.0 ms
+  seam policy final-newline at post-commit          median per round     19.0 ms  in 6 of 6 rounds  total     115.0 ms
+  seam index copy                                   median per round      2.0 ms  in 6 of 6 rounds  total      11.0 ms
+  seam index stat check                             median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+
+=== corrections-20000 (the corrections shape at twice the issue's size, a shape the issue measured outside the rule)
+  spread arm control-a: ms [18653.1, 18572.8, 18558.0, 18793.2] median 18612.9 range {'min_ms': 18558.0, 'max_ms': 18793.2, 'range_ms': 235.2, 'range_of_median': 0.0126}
+  spread arm control-b: ms [18836.3, 18646.9, 18552.1, 18730.3] median 18688.6 range {'min_ms': 18552.1, 'max_ms': 18836.3, 'range_ms': 284.2, 'range_of_median': 0.0152}
+  spread pair ratios: [0.9903, 0.996, 1.0003, 1.0034]
+  spread ratio median 0.9981 range [0.9903, 1.0034]
+  round 0: native 3458.8 main 19061.5 before 25903.2 delta 15602.7 limit 6917.6 ratio 5.5110 inside False | before delta 22444.4 inside False | main/before 0.7359 | same_tree True corrected True
+  round 1: native 3429.5 main 18765.1 before 25919.8 delta 15335.6 limit 6859.0 ratio 5.4717 inside False | before delta 22490.3 inside False | main/before 0.7240 | same_tree True corrected True
+  round 2: native 3428.7 main 19451.5 before 26132.2 delta 16022.8 limit 6857.4 ratio 5.6731 inside False | before delta 22703.5 inside False | main/before 0.7443 | same_tree True corrected True
+  round 3: native 3505.3 main 19394.3 before 26708.1 delta 15889.0 limit 7010.6 ratio 5.5329 inside False | before delta 23202.8 inside False | main/before 0.7262 | same_tree True corrected True
+  round 4: native 3442.4 main 19648.6 before 26416.2 delta 16206.2 limit 6884.8 ratio 5.7078 inside False | before delta 22973.8 inside False | main/before 0.7438 | same_tree True corrected True
+  round 5: native 3515.5 main 19071.3 before 26860.9 delta 15555.8 limit 7031.0 ratio 5.4249 inside False | before delta 23345.4 inside False | main/before 0.7100 | same_tree True corrected True
+  delta (main over native) median 15745.9 range [15335.6, 16206.2]
+  main over native: median 5.5220 range 5.4249 to 5.7078
+  main over before: median 0.7310 range 0.7100 to 0.7443
+  before over native: median 7.6204 range 7.4891 to 7.6738
+  spread of one arm against itself: median 0.9981 range 0.9903 to 1.0034
+  rounds inside the rule (main's tip) 0 of 6
+  rounds inside the rule (the tree before the three) 0 of 6
+  rounds all three arms landed one tree 6 of 6
+  --- main's tip, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median  14259.5 range [13780, 14652]
+  phase buildMs        median   1162.0 range [1143, 1204]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    672.5 range [659, 686]
+  phase afterLandingMs median   2403.5 range [2377, 2435]
+  phase gateMs         median    684.0 range [674, 697]
+  phase handoffMs      median      1.0 range [0, 1]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      6.0 range [6, 8]
+  phase totalMs        median  19205.5 range [18737, 19621]
+  step git add                                      median per round   5627.5 ms  in 6 of 6 rounds  total   33774.0 ms
+  step git hash-object                              median per round   2667.5 ms  in 6 of 6 rounds  total   16179.0 ms
+  step git commit                                   median per round    131.5 ms  in 6 of 6 rounds  total     792.0 ms
+  step git write-tree                               median per round     93.0 ms  in 6 of 6 rounds  total     565.0 ms
+  step git diff-index                               median per round     50.0 ms  in 6 of 6 rounds  total     314.0 ms
+  step git check-attr                               median per round     41.0 ms  in 6 of 6 rounds  total     247.0 ms
+  step git read-tree                                median per round     31.0 ms  in 6 of 6 rounds  total     197.0 ms
+  step git diff-tree                                median per round     27.0 ms  in 6 of 6 rounds  total     164.0 ms
+  step git update-index                             median per round     26.0 ms  in 6 of 6 rounds  total     209.0 ms
+  step git diff                                     median per round     20.5 ms  in 6 of 6 rounds  total     134.0 ms
+  step git rev-parse                                median per round     10.0 ms  in 6 of 6 rounds  total      63.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 6 of 6 rounds  total      19.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy blob write                            median per round   2671.0 ms  in 6 of 6 rounds  total   16242.0 ms
+  seam policy final-newline at pre-forward          median per round    768.0 ms  in 6 of 6 rounds  total    4626.0 ms
+  seam policy final-newline at post-commit          median per round    679.0 ms  in 6 of 6 rounds  total    4085.0 ms
+  seam candidates prepared                          median per round     87.0 ms  in 6 of 6 rounds  total     534.0 ms
+  seam policy entry write                           median per round     17.5 ms  in 6 of 6 rounds  total     160.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      3.0 ms  in 6 of 6 rounds  total      18.0 ms
+  seam index copy                                   median per round      1.0 ms  in 6 of 6 rounds  total       7.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part worktreeRecords                          median per round   2853.0 ms  in 6 of 6 rounds  total   17078.0 ms
+  prepare part policies                                 median per round   2428.0 ms  in 6 of 6 rounds  total   15286.0 ms
+  prepare part index                                    median per round    165.0 ms  in 6 of 6 rounds  total     991.0 ms
+  prepare part stagedDeletions                          median per round     56.0 ms  in 6 of 6 rounds  total     336.0 ms
+  prepare part changes                                  median per round     12.5 ms  in 6 of 6 rounds  total      75.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median  19824.5 range [19435, 20466]
+  phase buildMs        median   1104.5 range [1043, 1133]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    664.5 range [660, 672]
+  phase afterLandingMs median   4001.5 range [3952, 4077]
+  phase gateMs         median    647.5 range [627, 666]
+  phase handoffMs      median      0.0 range [0, 1]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      5.0 range [5, 5]
+  phase totalMs        median  26245.0 range [25874, 26833]
+  step git add                                      median per round   5613.5 ms  in 6 of 6 rounds  total   33930.0 ms
+  step git diff-index                               median per round   3532.0 ms  in 6 of 6 rounds  total   21211.0 ms
+  step git hash-object                              median per round   2620.0 ms  in 6 of 6 rounds  total   15778.0 ms
+  step git ls-files                                 median per round   2341.5 ms  in 6 of 6 rounds  total   14051.0 ms
+  step git cat-file                                 median per round   1284.0 ms  in 6 of 6 rounds  total    7710.0 ms
+  step git commit                                   median per round    132.0 ms  in 6 of 6 rounds  total     789.0 ms
+  step git write-tree                               median per round     95.0 ms  in 6 of 6 rounds  total     572.0 ms
+  step git check-attr                               median per round     41.0 ms  in 6 of 6 rounds  total     245.0 ms
+  step git read-tree                                median per round     29.5 ms  in 6 of 6 rounds  total     196.0 ms
+  step git update-index                             median per round     27.5 ms  in 6 of 6 rounds  total     180.0 ms
+  step git diff-tree                                median per round     26.5 ms  in 6 of 6 rounds  total     160.0 ms
+  step git diff                                     median per round     19.0 ms  in 6 of 6 rounds  total     116.0 ms
+  step git rev-parse                                median per round     10.0 ms  in 6 of 6 rounds  total      61.0 ms
+  step git config                                   median per round      1.0 ms  in 6 of 6 rounds  total       6.0 ms
+  seam policy final-newline at pre-forward          median per round   6608.0 ms  in 6 of 6 rounds  total   39581.0 ms
+  seam candidates prepared                          median per round   5924.5 ms  in 6 of 6 rounds  total   35502.0 ms
+  seam policy blob write                            median per round   2624.5 ms  in 6 of 6 rounds  total   15807.0 ms
+  seam policy final-newline at post-commit          median per round    642.0 ms  in 6 of 6 rounds  total    3856.0 ms
+  seam policy entry write                           median per round     17.5 ms  in 6 of 6 rounds  total     127.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      3.0 ms  in 6 of 6 rounds  total      18.0 ms
+  seam index copy                                   median per round      1.0 ms  in 6 of 6 rounds  total       8.0 ms
+  seam index read                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 6 of 6 rounds  total       0.0 ms
