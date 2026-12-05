@@ -98,17 +98,22 @@ and fails loudly on:
     when `main` has moved a lock file or `toolchain.lock.json` since the branch's dry run
     (the daily update moves both),
     merge `main` into the branch and dispatch the dry run again.
-    For 0.1.15 the daily update of 2026-12-04 landed after dry run 47437313512
+    For 0.1.15 the daily update of 2026-12-04 landed on `main` after the commit that dry run 47437313512 built,
     and moved both lock files and the Rust nightly,
     so dry run 47441300008 built the merged tree.
     Right before the merge,
     the first command prints the tree the merge makes,
-    and the second must print nothing:
+    and the other two must print nothing:
+    the paths are the ones the workflow and its composite actions read
+    (`package/nested-wayland-session` is the compositor the Alpine smoke runs under),
+    and a new file name with a character Windows refuses breaks every Windows checkout.
 
     ```bash
     git merge-tree --write-tree origin/main <branch>
-    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github \
-      package/music-player rust-catalog.toml pnpm-workspace.yaml mise.toml
+    git diff --stat <dry-run commit> <tree> -- toolchain.lock.json toolchain.plan.jsonc .github .config \
+      package/music-player package/nested-wayland-session package/monorepo-task package/container-limit \
+      mise.toml .cargo LICENSE LICENSES rust-catalog.toml pnpm-workspace.yaml
+    git diff --name-only --diff-filter=AR <dry-run commit> <tree> | rg '[<>:"|?*]'
     ```
 
     Merge only while no run of this workflow is in progress,
@@ -298,12 +303,21 @@ unless the failed job had already uploaded its file:
 the upload then conflicts with the earlier one and a fresh dispatch is needed.
 
 An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
-can be a crate whose `rust-version` is above the rustc Alpine ships.
-There is no margin today:
-`parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`),
-and the Alpine 3.24.2 image of `package/music-player/desktop-app/Containerfile.alpine` ships rustc 1.96.1
-(the `test-alpine-x86_64` log of dry run 47441300008),
-so a crate that asks for 1.97 fails those four jobs until Alpine's rustc moves.
+can be a crate whose `rust-version` is above the rustc of the Alpine image.
+`package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.24.2,
+which ships rustc 1.96.1 (the `test-alpine-x86_64` log of dry run 47441300008),
+and `parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`),
+so a crate that asks for 1.97 fails those four jobs while the pin stays.
+No workflow or task moves the pin:
+the `ALPINE=` line changes only by hand.
+Newer Alpine already ships a newer rustc.
+On 2026-12-04T19:48:09-05:00 `apk search --exact rust` printed `rust-1.100.1-r0` in `alpine:3.25.0`,
+the stable branch Alpine cut on 2026-12-03 ([Alpine release branches](https://alpinelinux.org/releases/)),
+`rust-1.100.1-r1` in `alpine:edge`,
+and `rust-1.96.1-r0` in `alpine:3.24.4`, the newest 3.24.
+Moving the pin also moves the image that builds the shipped musl tarballs,
+whose `INSTALL.txt` says Alpine 3.24 or newer;
+whether a binary built on 3.25 still starts on 3.24 was not yet measured when this was written.
 
 The release job can fail after it started.
 Look at `gh release list --repo Aquaticats/Monochromatic`:
@@ -350,10 +364,11 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   and the sizes line never followed.
   Nothing was published;
   `gh run rerun 47446746918 --failed` passed and made the release.
-  The smoke's fix,
-  which accepts either line,
-  is on branch `fix/music-player-desktop-app-alpine-smoke-reads-an-underrun-report-as-the-buffer-sizes`
-  until its dry run passes.
+  The smoke has accepted either line since the merge `3b0269626d`,
+  whose dry run 47451018990 passed all 18 jobs.
+  What that gives up:
+  a PipeWire output whose first report underruns now passes the scenario,
+  which still requires the stream to be linked to the null sink.
 
 ## Caches
 

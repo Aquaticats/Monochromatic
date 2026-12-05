@@ -2351,6 +2351,7 @@ and one counts the starts of it that have failed.
 `--resume-unit`,
 `--pass-seconds`,
 `--passes`,
+`--launcher-seconds`,
 and `--deadline-seconds`.
 
 One pass:
@@ -2390,6 +2391,28 @@ so neither the last line of a stack nor a lone closing brace is ever given as th
 A gate that could not answer is no gate:
 the pass holds the whole queue and says what the gate did,
 because a gate's silence is the one state a pass may never read as `yes`.
+
+The launcher is bounded by `--launcher-seconds`,
+which is 3,000 seconds:
+the launcher's own wait for its batch's rounds to start,
+which is forty minutes (its `--start-deadline-seconds`),
+and ten minutes beside it for its wait for room and its looks at the machine.
+A launcher that bound ends is named in one line,
+its file stays where it is,
+and no count of a failed start is written beside it:
+
+```text
+2026-12-04T18:00:13-05:00 the launcher for a-round was still running after 3000 seconds, so this pass ended it; the batch may be starting, and its file 98-a-round stays in the waiting folder, with no count of a failed start beside it
+```
+
+A launcher this pass ended says nothing about its batch:
+it may have started the batch and be waiting for its rounds,
+as the launcher of 2026-12-04 had when the thirty seconds a question of the machine gets ended it.
+A count of a failed start beside that entry would be a count of the pass's own bound.
+The pass that follows starts the same batch again,
+and its launcher finds the batch's unit up,
+says so and ends `0`,
+which is what moves the file then.
 
 A start that failed takes none of the pace a pass is held to,
 so the entry behind the failing one is started by that same pass,
@@ -2487,6 +2510,7 @@ and the variable is `MONOCHROMATIC_ROUND_TOOL_STARTED_BY`.
 
 It prints one line per held batch it starts,
 one for each that did not start,
+one for a launcher its own bound ended,
 and one line per pass that holds the queue:
 
 ```text
@@ -2534,6 +2558,25 @@ It prints:
 2026-12-02T09:02:00-05:00 a-batch: 0 of 2 rounds not yet started, 1 failed to start; 5 rounds running
 ```
 
+The command's own status says whether each batch's unit is up,
+which is what its caller reads for "started".
+`start-a-batch-in-its-own-unit` waits for the unit's start-up to be over,
+so a status of `0` is the manager's word that the unit came up.
+A batch whose unit was up already is a batch that started too,
+because the manager names a unit once.
+A start whose command answered anything else asks the manager what that unit is doing,
+prints its state and the file the unit writes its own reason in,
+and does not wait for rounds of a batch that is not up:
+
+```text
+2026-12-04T09:00:31-05:00 the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is active, so the batch is already running and this start started nothing
+2026-12-04T09:00:31-05:00 the start of a-batch ended with status 1; its unit launch-batch-of-2026-11-29-a-batch.service is failed, so the batch did not start, and the unit's own reason is in /runs/batch-of-2026-11-29-a-batch.out
+```
+
+The command ends `1` when a batch's unit is not `active` or `activating` after its start,
+and `0` otherwise,
+so a caller that keeps a batch's file until the batch has started is never told `0` of a batch that started nothing.
+
 `--most-rounds-at-once` is 64,
 which the session's own script carried and cited to `doc/handover/agents-at-once-on-this-machine.md`;
 that page's section "The cap now" sets no machine-wide count any more (each provider pool's measured limit is what bounds the runs,
@@ -2542,7 +2585,12 @@ so 64 is the session's own setting with no measurement on record,
 kept because it is what the queue was started under.
 A caller names its own,
 which is what this round's own task means by a starter that reads no number of its own for the cap.
-`--wait-deadline-seconds` is 86,400 and `--period-seconds` is 11,
+`--wait-deadline-seconds` is 86,400,
+which this command reads and does not apply:
+the wait for room before a start is bounded by whoever bounded the launcher,
+which is the pass's `--launcher-seconds` (3,000 seconds) when the pass starts it,
+and the unit's own `RuntimeMaxSec` when a unit does.
+`--period-seconds` is 11,
 which is the session's own pause;
 the count of worktree adds is read again after forty-one seconds,
 which is three of them.
@@ -3187,11 +3235,35 @@ in this order.
 Nothing here is switched by a round (`AGENTS.md`,
 rule `PX2`).
 
+At the first real batch of 2026-12-04,
+in the log last written at 2026-12-04T18:00:43-05:00,
+the pass printed `NOT STARTED` for a batch whose launcher had already started it,
+kept the batch's file in the waiting folder and counted a failed start,
+because its bound on the launcher was the thirty seconds a question of the machine gets
+and the launcher was still waiting for the batch's round.
+The session stopped the pass before its next round,
+moved the file to the started folder by hand,
+and went back to its scratch pass,
+which it ran until that fix merged as `3d6774d9fc`.
+
+The session moved again at 2026-12-04T19:30:03-05:00.
+The pass started the first real batch it met,
+moved the batch's file to the started folder with the round's unit running,
+gave a check entry that named no batch list its one `NOT STARTED` line,
+and kept that entry's file.
+
 1.
-   Stop the stopgap unit that keeps the scratch tools alive (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`),
-   which exists only while those files are what runs.
+   Build the package in the main checkout (`mise run //package/pi-shared/subagent-driver:build`):
+   the pass starts its gate and its launcher from built files,
+   and a merge does not rebuild them at once.
+   At the session's second move both were from 2026-12-04T17:55:41-05:00,
+   while the fix they needed had merged at 2026-12-04T19:26:50-05:00.
+   Leave the stopgap unit that keeps the scratch tools alive running
+   (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`):
+   the resume loop and the wait scripts are scratch files until steps 5 and 6 are done,
+   so that unit is stopped last.
 2.
-   Stop the unit that runs the pass (`start-held-batches-at-the-writers-pace-several-a-pass`).
+   Stop the unit that runs the pass (`start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01`).
    Its queue folder,
    its started folder and its log keep their paths:
    the commands read the same files the scripts wrote.
@@ -3237,6 +3309,7 @@ and the start at 2026-12-04T17:22:29-05:00 with the file alone answered.
 `--checkout-folder` is the main checkout:
 the launcher is started there,
 so its own commands read the repository the rounds belong to.
+
 4.
    Watch the first pass:
    it prints `holding ...` while the gate says no,
@@ -3260,6 +3333,8 @@ so its own commands read the repository the rounds belong to.
    and the session deletes them once this branch has merged,
    never a round (`AGENTS.md`,
 rules `PX2` and `SGO`).
+   The stopgap unit named in step 1 is stopped then,
+   and not before.
 
 ## Reviewing a change
 

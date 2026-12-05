@@ -33,18 +33,6 @@ found nothing that fails the workflow or ships a regression;
 its findings are folded into that runbook (`74a1e328d9`)
 and into `doc/decision/music-player-releases.md` (the APK size).
 
-The first attempt of that run stopped in `test-alpine-x86_64` and published nothing:
-the smoke's PipeWire scenario waited for "audio output buffer sizes",
-and the engine's only meter report held one short callback,
-which logs the underrun warning with the same buffer sizes and never the sizes line.
-The fix,
-which accepts either line,
-is commit `fae6d627a7` on branch `fix/music-player-desktop-app-alpine-smoke-reads-an-underrun-report-as-the-buffer-sizes`
-(worktree `.claude/worktrees/music-player-alpine-smoke-underrun-report-2026-12-04`),
-shown by a busybox `grep` control in Alpine 3.24.2;
-its dry run 47451018990 is watched by the user unit `music-player-alpine-smoke-fix-dry-run-watch`,
-and the branch merges to `main` when that run is green.
-
 The README on `main` shows every state `package/music-player/readme-gallery/doc/states.md` lists,
 54 desktop and 46 Android captures,
 each encoded at the owner's AVIF bar of 85

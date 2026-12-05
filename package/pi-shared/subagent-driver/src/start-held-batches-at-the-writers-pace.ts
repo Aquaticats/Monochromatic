@@ -14,7 +14,12 @@
  that says so.
 
  Nothing here stops or merges a run, and nothing here reads a line pattern out of the launcher's output to decide what happened: the
- launcher's own status says it.
+ launcher's own status says it, and a launcher this pass ended by its own bound says nothing about the batch at all.
+
+ The bound this pass gives the launcher it started is the launcher's own wait for its rounds and a share beside it
+ (`LAUNCHER_SECONDS` and `startOneHeldBatch` in `a-pass-of-held-batches.ts`), never the thirty seconds the runner of a question of the
+ machine allows: on 2026-12-04 that bound ended a launcher that had already started its batch, and the pass read a batch that had
+ started as one that had not.
 
  A run the caller counted with `--passes` ends when its last pass has ended and waits for nothing after it.
  The unit's own run names no count: it makes a pass every `--pass-seconds` until its deadline, as it always has.
@@ -32,6 +37,7 @@ import { setTimeout as wait, } from 'node:timers/promises';
 import { holderOfThisProcess, } from './a-claim-on-a-held-file.ts';
 import {
   type GateAnswer,
+  LAUNCHER_SECONDS,
   gateAnswerOf,
   holdingLineOf,
   millisecondsBeforeTheNextPass,
@@ -67,7 +73,7 @@ const COMMAND = 'start-held-batches-at-the-writers-pace';
  The command's command line, for the error message.
  */
 const USAGE =
-  `${COMMAND} --waiting-folder=<folder> --started-folder=<folder> --gate=<command> --launcher=<command> --runs-folder=<folder> [--checkout-folder=<folder>] [--resume-log=<file>] [--resume-unit=<unit>] [--pass-seconds=<n>] [--passes=<n>] [--deadline-seconds=<n>]`;
+  `${COMMAND} --waiting-folder=<folder> --started-folder=<folder> --gate=<command> --launcher=<command> --runs-folder=<folder> [--checkout-folder=<folder>] [--resume-log=<file>] [--resume-unit=<unit>] [--pass-seconds=<n>] [--passes=<n>] [--launcher-seconds=<n>] [--deadline-seconds=<n>]`;
 
 /**
  Seconds between two passes. Three hundred is the session's own sleep, kept as it was: a held batch waited up to 32 minutes
@@ -154,6 +160,11 @@ const PASS_SECONDS_OPTION = '--pass-seconds=';
  The option that names how many passes this run makes.
  */
 const PASSES_OPTION = '--passes=';
+
+/**
+ The option that names how long this pass lets a launcher run.
+ */
+const LAUNCHER_SECONDS_OPTION = '--launcher-seconds=';
 
 /**
  The option that names how long this run may last.
@@ -367,6 +378,15 @@ const passes = numberOptionOf({
 },);
 
 /**
+ How long this pass lets the launcher it started run, in seconds.
+ */
+const launcherSeconds = numberOptionOf({
+  option: LAUNCHER_SECONDS_OPTION,
+  shipped: LAUNCHER_SECONDS,
+  name: 'launcher-seconds',
+},);
+
+/**
  The checkout the launcher is started in, which is the one the command was run in unless the caller names another: a launcher
  started outside a checkout cannot read where a run's worktree belongs.
  */
@@ -431,6 +451,7 @@ async function startOneBatch({ batch, }: { readonly batch: string },): Promise<C
       command: COMMAND,
       environment: env,
     },),
+    timeoutMilliseconds: launcherSeconds * MILLISECONDS_PER_SECOND,
     run: runCommandWithChildProcess,
   },);
 }
@@ -508,6 +529,7 @@ for (let made = 0; made < mostPasses; made += 1) {
       startedFolder,
       holder,
       why: answer.why,
+      launcherSeconds,
       startOneBatch: startOneBatchNamed,
       say,
     },);
