@@ -3048,6 +3048,48 @@ lines 18 to 20.
 A version kept for a running process is judged again by the next pass:
 nothing marks it as kept,
 so it goes once no process holds it and no other rule keeps it.
+
+**The known locks are read again immediately before each deletion,
+and a version a lock names by then stays.**
+That is the owner's answer of 2026-11-15,
+"Read again before each deletion (Recommended)",
+at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+lines 44 and 45.
+The read the plan is made from happens once,
+before anything is deleted,
+so a lock written after it,
+or one whose row comes to name a version,
+is not seen by it,
+and the version it names is deleted;
+that version is a working tool,
+and the worktree that pinned it reinstalls at its next install.
+So all four deletion sites,
+the `cargo` versions,
+this repository's release archives,
+the copies the walk over the toolchain root judges,
+and the hidden names an install left,
+ask one question of the same lock files again,
+through one function:
+does a known lock name this version now.
+A version a lock names now stays,
+and the run says one line on standard error naming the lock that keeps it.
+A lock this read cannot read keeps the version it may name,
+which is the first read's own rule:
+a lock read as naming nothing is a lock that protects nothing,
+and here the run has already deleted what it deleted,
+so it keeps rather than stopping.
+A version a known lock already named when the plan was made is not kept by this read:
+the rule that read the name decided that deletion,
+and for a tool this repository publishes that rule is the newest finished copy alone,
+pinned or not
+("No older repo-maintained tools should ever exist when newer is present",
+at `doc/decision/file-enforcer-rust-rewrite.md`,
+lines 261 to 267,
+and `plan_prune`).
+Every known lock is read once per version a run deletes,
+which is what the answer asks for:
+a store with many versions to delete pays that read once for each of them.
+
 What a pass cannot judge it keeps and says so:
 a copy whose finish does not show,
 a directory whose name two tool ids share,

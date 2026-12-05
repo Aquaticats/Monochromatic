@@ -115,7 +115,7 @@ pub(crate) fn finished_notice(
 /// what failed,
 /// and the two commands that settle it.
 /// Why:
-///   The same words come again from the record of the unfilled worktree on every later command,
+///   The same words come again from the record of the unfilled worktree on every later command run in that worktree,
 /// so they must say everything the person needs.
 ///
 /// In TS you'd write (pseudocode):
@@ -130,6 +130,6 @@ pub(crate) fn not_finished_notice(
     let commands: String =
         crate::shell_quote::operand_after_the_end_of_options(destination.as_os_str().as_bytes());
     return format!(
-        "monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {shown} could not be made ({reason}), and nothing in that worktree was changed. `git worktree remove --force {commands}` removes that worktree, and running the same `git worktree add` line again copies the ignored state; this line comes again from every command in this repository until that worktree is removed or replaced."
+        "monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {shown} could not be made ({reason}), and nothing in that worktree was changed. `git worktree remove --force {commands}` removes that worktree, and running the same `git worktree add` line again copies the ignored state; this line comes again from every command run in that worktree until it is removed or replaced."
     );
 }
