@@ -1,14 +1,13 @@
 //! Controls for the in-process write of a commit's carried additions.
 //! Why:
 //!  the private index that write lands is a scratch file of the commit that writes it,
-//!  so it is published whole without a flush of its own
-//!  (`index_reset_publish.rs`, `publish_unsynced`),
+//!  so it is published whole without a flush of its own by `publish_unsynced` in `index_reset_publish.rs`,
 //!  and a private index a power cut left torn or absent is not trusted:
-//!  the carry declines and the command goes on through Git's own `update-index`
-//!  (`commit_index_checks.rs`, `carry_selected_staged_additions`),
-//!  while the real index the person staged into keeps its bytes
-//!  (`package/git-policy/cli/SPEC.md`,
-//!  "Local durability follows what the remote already holds").
+//!  the carry declines,
+//!  and the command goes on through Git's own `update-index`,
+//!  which `carry_selected_staged_additions` in `commit_index_checks.rs` reaches.
+//!  The real index the person staged into keeps its bytes,
+//!  which `package/git-policy/cli/SPEC.md` states as the baseline.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

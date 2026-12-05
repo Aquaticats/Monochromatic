@@ -326,26 +326,26 @@ pub fn publish(
 }
 
 /// What:
-///  Write `bytes` to a new file beside `target` and rename it over `target`,
-///  flushing nothing,
-///  for a file that is a command's own scratch copy rather than a record anything outlives the command on.
+///  Write `bytes` to a new file beside `target`,
+///  rename it over `target`,
+///  and flush nothing.
 /// Why:
-///   The commit's private index is that kind of file:
+///   The commit's private index is a command's own scratch copy,
+///  not a record anything outlives the command on:
 ///  the selection is staged in it,
-///  the landing installs it over the live index and flushes that install itself when `core.fsync` names the index
-///  (`service_index_hold.rs`, `release_with`;
-///  `service_durable.rs`, `flush_index`),
-///  and native Git's commit flushes no index at all
-///  (`SPEC.md`,
-///  "A plain `git commit` here therefore makes no sync,
-///  and the wrapper's answer to a commit waits on no sync of its own").
+///  and the landing installs it over the live index.
+///  That install is flushed by `flush_index` in `service_durable.rs` when `core.fsync` names the index,
+///  which `release_with` in `service_index_hold.rs` asks for.
+///  Native Git's commit flushes no index at all:
+///  `SPEC.md` says a plain `git commit` makes no sync,
+///  and that the wrapper's answer to a commit waits on no sync of its own.
 ///  A flush here was one sync of the person's own path per commit that carried a selection's additions,
 ///  which the budgets of `binary_budget_tests.rs` name `wrapper_syncs` and allow none of.
-///  Whole-or-nothing holds on the disk without it:
-///  the bytes are written to a file no other run can share and renamed over the target,
-///  so a kill leaves either the copy that was there or the whole new one
-///  (`commit_carried_additions_tests.rs`,
-///  `an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted`).
+///  Whole-or-nothing holds on the disk without it,
+///  because the bytes are written to a file no other run can share,
+///  and renamed over the target in one step.
+///  A kill therefore leaves either the copy that was there or the whole new one:
+///  `commit_carried_additions_tests.rs` holds that control.
 ///  What a power cut can do to either copy is what it does to any write the page cache held,
 ///  and the command it belonged to is lost with it.
 ///

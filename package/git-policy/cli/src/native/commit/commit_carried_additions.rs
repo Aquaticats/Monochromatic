@@ -10,8 +10,9 @@
 //!  A carried entry that holds the record the real index took makes that staging find each unchanged file current,
 //!  and hashes only the files whose bytes moved after they were staged,
 //!  which is the work native Git's own index does.
-//!  The write is the commit's own scratch index, so it is published whole and flushed by nobody
-//!  (`index_reset_publish.rs`, `publish_unsynced`).
+//!  The write is the commit's own scratch index,
+//!  so it is published whole and flushed by nobody:
+//!  `publish_unsynced` in `index_reset_publish.rs` is that publication.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
