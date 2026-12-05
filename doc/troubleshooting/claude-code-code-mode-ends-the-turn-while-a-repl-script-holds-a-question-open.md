@@ -194,8 +194,14 @@ when the ask user question tool just timed out."
 its own error element must start with the limit's message and name the `AskUserQuestion` call,
 and script output in the body is escaped,
 so quoted text never counts.
-The close counts until the user types a turn,
+The close counts until the user types a turn or a message while a turn runs,
 or until a later question tool call ends without the limit.
+A message typed while a turn runs is written as a `queued_command` attachment whose `origin.kind` is `human`,
+not as a user record:
+the owner's reply of 2026-12-05T07:36:24Z arrived that way (transcript line 69042),
+where task notifications carry `task-notification` and other sessions' messages `peer`.
+On copies of the session's transcript cut after each of the four closes the detector read `true`,
+and cut after the answered fifth ask or after the owner's queued reply it read `false`.
 The handler joins it with the open-question detector,
 so the reminders that say to ask stand down as for an open question,
 and the verdict log records `questionToolTimedOut`.

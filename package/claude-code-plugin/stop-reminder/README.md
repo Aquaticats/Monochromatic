@@ -231,7 +231,8 @@ when the ask user question tool just timed out.",
 The hook reads the close from the delivered end of the script:
 a `poll_events` envelope whose own `<error>` element starts with `Error: REPL execution exceeded its wall-clock limit`
 and names the `AskUserQuestion` call.
-The close counts until the user types a turn,
+The close counts until the user types a turn or a message while a turn runs
+(a `queued_command` attachment whose origin is `human`),
 or until a later question tool call ends without the limit.
 Until then the hook acts as for an open question:
 a `waits_on_user` verdict releases and leaves the split-verdict mass,

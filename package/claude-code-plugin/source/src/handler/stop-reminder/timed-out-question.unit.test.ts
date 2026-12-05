@@ -153,6 +153,36 @@ function queuedEnd(evalNumber: number,): string {
 const HUMAN = JSON.stringify({ type: 'user', origin: { kind: 'human', }, message: { content: 'Sorry about that.', }, },);
 
 /**
+ Builds the `queued_command` attachment line Claude Code writes for a command queued while a turn runs.
+
+ @param kind - producer of the command: `human` for a message the user typed, `task-notification` for a finished task
+
+ @param prompt - queued text
+
+ @returns one JSONL line
+
+ @example
+ ```ts
+ queuedCommand({ kind: 'human', prompt: 'Sorry about that.' });
+ ```
+ */
+function queuedCommand(
+  {
+    kind,
+    prompt,
+  }: {
+    readonly kind: string;
+    readonly prompt: string;
+  },
+): string {
+  return JSON.stringify({
+    isSidechain: false,
+    attachment: { type: 'queued_command', prompt, commandMode: kind === 'human' ? 'prompt' : kind, origin: { kind, }, },
+    type: 'attachment',
+  },);
+}
+
+/**
  Transcript in which the script asked and the limit then stopped it, with script logs before the error as in the
  real record.
  */
@@ -188,6 +218,22 @@ await describe({
       name: 'reports none once the user has typed a turn since the close',
       fn: async () => {
         expect(hasQuestionClosedByScriptLimit({ transcriptLines: [...CLOSED, HUMAN,], },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'reports none once the user typed a message while a turn ran after the close',
+      fn: async () => {
+        expect(hasQuestionClosedByScriptLimit({
+          transcriptLines: [...CLOSED, queuedCommand({ kind: 'human', prompt: 'Sorry about that.', },),],
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'reports it when only a task notification was queued after the close',
+      fn: async () => {
+        expect(hasQuestionClosedByScriptLimit({
+          transcriptLines: [...CLOSED, queuedCommand({ kind: 'task-notification', prompt: '<task-notification></task-notification>', },),],
+        },),).toBe(true,);
       },
     },),
     it({
