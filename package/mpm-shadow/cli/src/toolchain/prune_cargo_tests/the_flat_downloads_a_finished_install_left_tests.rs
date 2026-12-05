@@ -54,6 +54,18 @@
 /// import { createDirSync, existsSync, openSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
+/// Imports what this file uses from `std::path`:
+/// the borrowed toolchain root it builds paths under,
+/// and the owned paths it keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the child process type and the calls that start it,
 /// give it a file to hold and end it.
 /// Why:
@@ -69,18 +81,6 @@ use std::process::{
     Child,
     Command,
     Stdio,
-};
-/// Imports what this file uses from `std::path`:
-/// the borrowed toolchain root it builds paths under,
-/// and the owned paths it keeps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
 };
 
 /// Imports the rig a control builds:
