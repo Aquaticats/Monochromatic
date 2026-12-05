@@ -3567,9 +3567,14 @@ from one list in the code.
   the line is about the folder,
   so a folder holding both a finished copy no lock names and a copy whose finish does not show is named once.
 - What it reads is a snapshot:
-  a lock another command replaces between this run's read and its deletions is not read again,
-  so the plan can delete a version the newer lock names.
-  That takes a second command writing the lock inside that window,
+  the plan is made from the known locks as this run reads them once,
+  so a lock another command writes after that read changes no part of the plan.
+  Every deletion asks those locks again first,
+  which keeps a version no lock named when the plan was made and one names now,
+  with one line on standard error naming the lock,
+  and leaves a version a lock already named then to the rule that read the name.
+  What is left is the instant between that read and the unlink:
+  a lock written inside it can name a version this run deletes,
   and the next `install` puts the version back.
   The `cargo` version directories and every tool directory's version directories are listed before the first lock is
   read,
