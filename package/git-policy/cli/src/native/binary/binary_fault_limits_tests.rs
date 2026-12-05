@@ -1502,10 +1502,12 @@ fn a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_reposi
 ///  and this control proves what the far side of the boundary does to a repository.
 ///  Nor does it any longer prove that no commit lands through the limited service,
 ///  because the limited service is no longer the only one a commit can be served by:
-///  since `d2457a556a` (2026-12-04T19:43:49-05:00, merged as `b959010279`)
+///  since `d2457a556a` (2026-12-04T19:43:49-05:00),
 ///  every path that needs the service starts it itself,
-///  so a command that finds nothing at its worktree's address starts a service with no limit on it,
-///  that service greets, and the commit lands through that one.
+///  and its merge `b959010279` brought that to `main`.
+///  So a command that finds nothing at its worktree's address starts a service with no limit on it,
+///  that service greets,
+///  and the commit lands through that one.
 ///  What the control therefore asserts about the command's own start is that it served the commit:
 ///  the commit landed,
 ///  and the fixture's own service never answered a client,

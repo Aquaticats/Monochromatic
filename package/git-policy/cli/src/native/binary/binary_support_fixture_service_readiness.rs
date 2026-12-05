@@ -156,13 +156,15 @@ pub const SOCKET_RELEASE_PATIENCE: std::time::Duration = std::time::Duration::fr
 
 /// How long a fixture waits between two looks at an address while it waits for that address to fall silent.
 /// Why so short:
-///  A look is one connect, which answers at once whether a service is there or not,
+///  A look is one connect,
+///  which answers at once whether a service is there or not,
 ///  and the wait ends on the look that finds nothing.
 const ADDRESS_LOOK_PAUSE: std::time::Duration = std::time::Duration::from_millis(5);
 
 /// How long the fixture waits between two asks that a service answering at an address end.
 /// Why not on every look:
-///  A service that accepts the ask ends itself, so the first ask is the one that does the work;
+///  A service that accepts the ask ends itself,
+///  so the first ask is the one that does the work;
 ///  the space between asks only keeps a service that does not accept one from being asked a thousand times inside the
 ///  patience.
 const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
@@ -213,7 +215,8 @@ pub fn wait_until_nothing_listens(address: &Bind) {
 ///  and that service answers here for its idle exit's hours.
 ///  A fixture whose stop waited for silence alone would spend its patience on a service it did not start and then say
 ///  its own end failed.
-///  The program is asked to retire the service, which is the way this program ends a service
+///  The program is asked to retire the service,
+///  which is the way this program ends a service
 ///  (`service_client_listen_and_ask_to_retire.rs`),
 ///  so no signal is sent to a process this fixture did not start.
 ///  What the fixture started and what a command started are one kind of thing here:
