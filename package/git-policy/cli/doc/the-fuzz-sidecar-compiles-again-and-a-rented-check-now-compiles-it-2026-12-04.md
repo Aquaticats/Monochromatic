@@ -411,17 +411,19 @@ and those logs are named where they differ by nothing but their counts.
 
 - **The crate's check and the sidecar's compile,
   by the one rented check call a round runs every time**
-  (`keep/logs/67-the-rented-check-after-the-sixth-merge.log`,
+  (`keep/logs/78-the-rented-check-after-the-seventh-merge.log`,
   and the same call's logs on the trees of the merges before it):
   exit 0.
-  Its crate line ended `Finished` in 1m 56s and its sidecar line `Finished` in 51.30 seconds:
+  Its crate line ended `Finished` in 1m 56s and its sidecar line `Finished` in 51.02 seconds:
   the machine was cold,
   because it was made by that call.
 - **The whole `source_guard` module**,
   filter `source_guard::`
-  (`keep/logs/68-the-source-guard-after-the-sixth-merge.log`):
+  (`keep/logs/79-the-source-guard-after-the-seventh-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  20.481s] 271 tests run: 271 passed, 12317 skipped`.
+  and its own summary line read `Summary [  21.549s] 271 tests run: 271 passed, 12317 skipped`.
+  The same module read 271 of 271 on the tree of the sixth merge too,
+  in `keep/logs/68-the-source-guard-after-the-sixth-merge.log`.
   The same run on the trees of the fifth,
   fourth and third merges read 271 of 271 each time,
   and their logs are `keep/logs/62-the-source-guard-after-the-fifth-merge.log`,
@@ -549,20 +551,32 @@ and those logs are named where they differ by nothing but their counts.
   and its own pages.
   No conflict stood.
 
+- The seventh,
+  at the close:
+  `origin/main` was twenty-seven commits on and the merge `2feee1a457` brought them in.
+  Into this round's places it brought nothing;
+  into the crate it brought another round's mend of the two `rustls` deprecation errors,
+  in `standards_review/standards_review_client.rs` and its tests file,
+  and that round's own work in `source_guard/` and `repair/`.
+  No conflict stood.
+
 The crate moved under this round after the first check,
 and every check this round reports was taken again on the tree of the last merge,
 on machines rented for those runs alone
-(`keep/logs/67-the-rented-check-after-the-sixth-merge.log`,
+(`keep/logs/78-the-rented-check-after-the-seventh-merge.log`,
+`keep/logs/79-the-source-guard-after-the-seventh-merge.log`,
+`keep/logs/67-the-rented-check-after-the-sixth-merge.log`,
 `keep/logs/68-the-source-guard-after-the-sixth-merge.log`,
 `keep/logs/69-the-repo-read-after-the-sixth-merge.log`,
 `keep/logs/72-the-rented-check-on-the-last-tree-for-the-sidecars-clippy-and-controls.log`,
 `keep/logs/73-the-sidecars-clippy-on-the-last-tree.log` and
 `keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`),
-and the four machines rented after the first are destroyed
+and the five machines rented after the first are destroyed
 (`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`,
 `keep/logs/64-the-destroy-of-the-rounds-third-machine.log`,
-`keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log` and
-`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`).
+`keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log`,
+`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log` and
+`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log`).
 
 The runs after the fifth merge were late.
 Three calls to rent the machine for them failed at the provider's image listing,
@@ -601,9 +615,12 @@ after it either (`keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log` and
 `keep/logs/71-the-rounds-own-machines-after-the-fourth-destroy.log`).
 A fifth,
 rented for the sidecar's Clippy and its generator controls on that same tree,
-is destroyed as well,
+is destroyed as well (`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`).
+A sixth,
+rented for the crate's check and the whole `source_guard` module after the seventh merge,
+is destroyed too,
 and the prefix answered `no VM begins this round's prefix` at the very end
-(`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log` and `keep/logs/76-the-rounds-own-machines-at-the-end.log`).
+(`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log` and `keep/logs/81-the-rounds-own-machines-at-the-close.log`).
 
 ## Files this round touched, and why
 
@@ -661,12 +678,15 @@ and the prefix answered `no VM begins this round's prefix` at the very end
 
 ## Anything seen and not changed
 
-- The crate's Clippy is red on this branch by exactly the two `rustls` deprecation errors the brief named,
+- The crate's Clippy was red on this branch by exactly the two `rustls` deprecation errors the brief named,
+  until another round's mend arrived in the seventh merge;
+  this round did not re-run the crate's Clippy on that tree,
+  so it neither claims nor refuses that green.
   `src/native/standards_review/standards_review_client.rs:366` and
   `src/native/standards_review/standards_review_client_tests.rs:555`,
   on the tree before the last merge
   (`keep/logs/28-the-subjects-clippy-on-the-rented-machine.log`).
-  Another round mends them.
+  Another round has mended them since.
   The sidecar's own Clippy meets the same deprecation,
   because the crate is its dependency:
   the warning stands in that log,
