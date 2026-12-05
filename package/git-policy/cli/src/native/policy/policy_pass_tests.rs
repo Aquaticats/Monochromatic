@@ -139,71 +139,68 @@ fn all_flag_rejected() -> PolicyEvent {
 }
 
 /// What:
-///  The registry splits into the stage a repository need not list and the stage it must list:
-///  every published policy stands in exactly one of them,
-///  in the registry's own order,
-///  and the split names no policy the registry does not hold.
+///  The registry splits into two typed stages,
+///  the one a repository need not list and the one only its own configuration turns on,
+///  each written here in the registry's own order,
+///  and together they hold every published policy.
 /// Why:
-///  A typed list of the two stages left a policy out in silence when one joined the registry:
-///  `name-description` came with the name policy (`55d71ab48e`,
-///  2026-12-04),
-///  and this control was red on `main`'s tip until the split was read from the registry itself.
-///  The expectation is therefore read from the registry,
-///  which is the one list of the published policies,
-///  and what is held is the split's own shape:
-///  one stage per policy,
-///  no policy in both,
-///  and the registry's order kept inside each stage.
+///   A typed list is what catches a policy that moves from one stage to the other,
+///  and that is the mistake this control is for:
+///  a split read back from the registry holds only the split's shape,
+///  so `require-root` turning optional,
+///  or `name-description` turning built in,
+///  would leave such a check green.
+///  A row that joins the registry is named here in the commit that compiles it in.
+///  The count of the two stages against `POLICY_REGISTRY` is what says a row may not be left out in silence,
+///  and `name-description` joined the registry in `55d71ab48e` (2026-12-04T14:28:37-05:00),
+///  standing in the optional stage.
+///  That stage is what the owner's answer of 2026-12-02 chose,
+///  an error where a repository lists the policy,
+///  and its section is `Issue 574: the name policy is an error where a repository lists it`,
+///  in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stages = [policiesOfKind(false), policiesOfKind(true)];
-/// assert.equal(stages.flat().length, POLICY_REGISTRY.length);
-/// for (const stage of stages) assert.deepEqual(stage, POLICY_REGISTRY.filter((d) => ...).map((d) => d.id));
+/// expect(policiesOfKind(false)).toEqual([PolicyId.RequireRoot, PolicyId.LinkedWorktreeOnly, /* ... */]);
+/// expect(policiesOfKind(true)).toEqual([PolicyId.NameDescription, PolicyId.MarkdownAutofix, /* ... */]);
+/// expect(policiesOfKind(false).length + policiesOfKind(true).length).toBe(POLICY_REGISTRY.length);
 /// ```
 #[test]
 fn the_registry_splits_into_two_stages() {
-    // The stage a repository does not have to list, and the one only its own configuration turns on.
+    // The stage a repository does not have to list, in the registry's order.
     let built_in: Vec<PolicyId> = policies_of_kind(false);
+    // The stage only a repository's own configuration turns on, in the registry's order.
     let optional: Vec<PolicyId> = policies_of_kind(true);
-    // Read from the registry rather than typed, so a policy that joins it is in this control's answer the moment it is
-    //  compiled in, and no run can pass while a new row is left out of the split.
-    let published: Vec<&'static str> = POLICY_REGISTRY
-        .iter()
-        .map(|descriptor| return descriptor.name)
-        .collect();
+    assert_eq!(
+        built_in,
+        vec![
+            PolicyId::RequireRoot,
+            PolicyId::LinkedWorktreeOnly,
+            PolicyId::BranchWorktreeOnly,
+            PolicyId::AddExplicit,
+            PolicyId::FinalNewline,
+        ]
+    );
+    assert_eq!(
+        optional,
+        vec![
+            PolicyId::NameDescription,
+            PolicyId::MarkdownAutofix,
+            PolicyId::ForbiddenRootContext,
+            PolicyId::DependentVersionBump,
+            PolicyId::CatalogSpecifiers,
+            PolicyId::ForbiddenStrings,
+        ]
+    );
+    // What: the two stages hold as many policies as the registry publishes.
+    // Why:  a row that joins the registry and stands in neither typed list would otherwise leave this control green.
     assert_eq!(
         built_in.len() + optional.len(),
-        published.len(),
+        POLICY_REGISTRY.len(),
         "the two stages hold {} policies and the registry publishes {}: built-in {built_in:?}, optional {optional:?}",
         built_in.len() + optional.len(),
-        published.len()
+        POLICY_REGISTRY.len()
     );
-    for id in &built_in {
-        assert!(
-            !optional.contains(id),
-            "{id:?} stands in both stages, so it would run twice in one pass"
-        );
-    }
-    // Each stage keeps the registry's order, and names nothing the registry does not publish.
-    for stage in [&built_in, &optional] {
-        let positions: Vec<usize> = stage
-            .iter()
-            .map(|id| {
-                let descriptor = crate::policy_registry::policy_descriptor(*id);
-                return published
-                    .iter()
-                    .position(|name| return *name == descriptor.name)
-                    .expect("every staged policy is published by the registry");
-            })
-            .collect();
-        for pair in positions.windows(2) {
-            assert!(
-                pair[0] < pair[1],
-                "a stage is out of the registry's order: {stage:?}"
-            );
-        }
-    }
 }
 
 /// A clean forwarded command gets its transform and may proceed.

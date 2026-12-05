@@ -319,11 +319,15 @@ pub fn check_final_newline<F: RepositoryFacts>(
         if !is_checked(candidate) {
             continue;
         }
-        // What: a file whose object a pass already judged canonical is not read again.
+        // What: a file whose object a pass already judged canonical is not read again,
+        //       unless this pass corrected it.
         // Why:  the object name always denotes the same bytes, and whether they end with one LF is a function of the
         //  bytes alone, so the gate over the landed commit answers from the pre-forward pass's verdict instead of
-        //  reading the same 20,000 files a second time (`policy_final_newline_canonical_objects.rs`).
+        //  reading the same 20,000 files a second time (`policy_final_newline_canonical_objects.rs`);
+        //  a corrected file's bytes are the correction's and not its object's, so its object's verdict says nothing
+        //  about them.
         if let Some(object) = candidate.object.as_ref()
+            && !content.is_corrected(candidate.path.as_slice())
             && crate::policy_final_newline_canonical_objects::is_judged_canonical(object)
         {
             continue;
@@ -340,7 +344,13 @@ pub fn check_final_newline<F: RepositoryFacts>(
             Err(outcome) => return outcome,
         };
         let Some(normalized) = normalized_final_newline(&bytes) else {
-            if let Some(object) = candidate.object.as_ref() {
+            // What: an object is remembered as canonical only when the bytes judged are that object's own.
+            // Why:  `bytes` answers a file this pass corrected from its correction, so the object of such a file was
+            //       never read here; remembering it would say bytes nobody read are canonical, and the next pass would
+            //       skip a file it must correct (`a_settled_fix_that_cannot_install_reports_one_failure`).
+            if let Some(object) = candidate.object.as_ref()
+                && !content.is_corrected(candidate.path.as_slice())
+            {
                 crate::policy_final_newline_canonical_objects::note_a_canonical_object(object);
             }
             continue;
