@@ -462,6 +462,27 @@ Both runs of the test task carry `--no-fail-fast` in their own cargo line
 `NO_FAIL_FAST_WORD`),
 so a failure cancels nothing and the summary counts every test the filter reaches.
 
+Two more runs of this package's own TypeScript tests are red on `main`'s tree as this branch holds it,
+and neither is this branch's:
+
+- `bin/native-planted-controls.unit.test.ts` fails its `plantedControls` group,
+  `every control replaces text that occurs exactly once and names a test that exists`,
+  with `only in actual: "the candidate pathspec of a name that is not UTF-8 keeps its exact bytes: its text occurs 0 times
+  in src/native/commit/commit_transaction.rs"`
+  (`logs/planted-controls-list-stale-on-main-red.log`).
+  The control still names the line `25d09397fd` (2026-12-04T16:39:52-05:00) took out of that file,
+  `refactor(candidate): a commit lists its candidates with one listing of the index it staged`,
+  and that line stands in the file's parent commit and nowhere after it.
+  This branch changes no file under `package/git-policy/cli/src`,
+  so it is `main`'s list that is stale;
+- the whole `native:test:unit` task stops at that one file,
+  ending 1 with its last line naming it,
+  `test files failed: .../package/git-policy/cli/bin/native-planted-controls.unit.test.ts`
+  (`logs/whole-unit-suite-planted-controls-list-stale-on-main-red.log`).
+  Its log holds 271 `[PASS]` lines and no other failure.
+  It is not fixed here,
+  because the fix belongs to the round that owns that control's list.
+
 Not run:
 
 - the driver's `all`,
