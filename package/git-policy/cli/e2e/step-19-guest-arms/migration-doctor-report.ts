@@ -293,7 +293,7 @@ const theFaults: readonly PlantedFault[] = [
       // The section keeps every line but the ZFS wiring's, and the count is what the reading judges first, so a dropped
       // line fails the run on the number of checks rather than on a name further down.
       String.raw`sed --in-place 's/^    let mut lines: Vec<CheckReport> = route_checks(&facts.route);$/&\n    lines.retain(|report| return report.check.name() != "zed-wiring");/' ${theSectionSource}`,
-      `test "$(grep --count 'retain(' ${theSectionSource} || true)" = 1`,
+      `test "$(grep --count 'lines.retain(|report| return report.check.name()' ${theSectionSource} || true)" = 1`,
       ...theReleaseRebuild,
       `cd ${migrationCheckout}`,
     ],
