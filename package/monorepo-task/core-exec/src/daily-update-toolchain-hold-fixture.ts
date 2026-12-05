@@ -1,12 +1,13 @@
 /**
- What `mpm-shadow update` and `mpm-shadow install` printed on the nights the daily update has to read, kept apart from the
- tests that use them so the tests stay inside the file's line budget.
+ What `mpm-shadow update` and `mpm-shadow install` printed on the nights the daily update has to read, and the lines
+ `mise` printed around them, kept apart from the tests that use them so the tests stay inside the file's line budget.
 
  Every text here was taken from a real run of the `mpm-shadow` binary built from `main` in this worktree
  (`cargo build --release`), against a disposable folder holding a copy of this repository's `toolchain.plan.jsonc` and
  `toolchain.lock.json` (or a two-entry copy of them), with `HOME` and every `XDG` folder pointing inside that folder. The
  line beside each text says which run it was. Where a capture holds the plan's other lines, the text below keeps the ones
- that carry what a test needs and says so.
+ that carry what a test needs and says so. The two `MISE_` texts are the exception to the `mpm-shadow` rule: they are the
+ lines `mise` itself printed around a task, and the doc of each names the `mise run` it was copied from.
 
  @module
  */
@@ -98,6 +99,27 @@ export const INSTALL_REFUSED_PLAN_AHEAD: string = `mpm-shadow: mpm-shadow instal
    String.raw`the lock lacks, so it wrote nothing and installed nothing:\n  node: SHASUMS256.txt of Node.js 26.14.0 has no row `
    }for node-v26.14.0-linux-arm64-musl.tar.gz\\nfix the lookup and run \`mpm-shadow install\` again, or run `
   + `\`mpm-shadow update <id>\` to see it on its own`;
+
+/**
+ The line `mise` prints before a task's own output: the prefix it gives a task of the repository's root config, `//`, the
+ task's name, and the command it runs, cut where the terminal it measured ran out of room.
+
+ Copied from a real `mise run toolchain:update` under mise 2026.11.14, the version installed on the machine the daily
+ update runs on: a stand-in task of the same name, in a config holding `monorepo_root = true` as this repository's root
+ config does, printed it uncut as `[//:toolchain:update] $ const { existsSync, readdirSync, statSync } = await
+ import('node:fs');` on standard error, and the journal of the 2026-12-04 run holds the cut form below. The cut is mise's
+ own: it shortens the echoed command to the width it measures, so both a cut line and an uncut one carry this prefix.
+ */
+export const MISE_ECHO_OF_THE_UPDATE_COMMAND: string
+  = '[//:toolchain:update] $ const { existsSync, readdirSync, statSync } = await imp…';
+
+/**
+ The sentence `mise` prints after that task, on standard error, when the task ended with a status other than 0: the
+ update's own status `3` for a held tool reaches the step as this line and nothing else.
+
+ Copied from the same two captures as `MISE_ECHO_OF_THE_UPDATE_COMMAND`; both hold it word for word.
+ */
+export const MISE_SAYS_THE_UPDATE_TASK_FAILED: string = '[//:toolchain:update] ERROR task failed';
 
 /**
  A refusal of the install step that is not the hold's echo: rows that could not be installed, verbatim from the same

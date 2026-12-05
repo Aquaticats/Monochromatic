@@ -13,11 +13,17 @@
 //!  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
 //!  which accepts the design whole with its eight choices).
 //!  The step is plan step 19's piece,
-//!  built ahead of the plan's order and unwired:
-//!  its call at the head of `boot-reconcile` and of the default sweep is that
-//!  step's wiring,
-//!  so no command and no root mode reaches it in this release,
-//!  and the guest arm beside these files calls it itself
+//!  and the two modes that decide about attaches call it at their head:
+//!  `boot-reconcile`,
+//!  after it reads the configuration and resolves the checkout,
+//!  and the default sweep.
+//!  A refusal from it publishes no readiness and admits no attach,
+//!  and its answer is the first line the run reports
+//!  (`package/git-policy/cli/SPEC.md`,
+//!  "The private-propagation step,
+//!  reached by both sweeps").
+//!  The guest arm beside these files calls it itself,
+//!  and no other command or root mode reaches it
 //!  (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`).
 //!  It is Linux only,
 //!  like `statmount(2)`,

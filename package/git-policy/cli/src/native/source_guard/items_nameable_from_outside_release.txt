@@ -4437,8 +4437,6 @@ landing::service_messages_of_a_wait_for_the_service const STARTING_NOTICE
 landing::service_messages_of_a_wait_for_the_service const UPDATING_NOTICE
 landing::service_messages_of_a_wait_for_the_service fn position_notice
 landing::service_messages_of_a_wait_for_the_service fn rebuild_notice
-landing::service_messages_of_a_wait_for_the_service fn replacing_notice
-landing::service_messages_of_a_wait_for_the_service fn restarting_notice
 landing::service_messages_of_a_wait_for_the_service fn silent_notice
 landing::service_messages_of_a_wait_for_the_service fn starting_notice
 landing::service_messages_of_a_wait_for_the_service fn unplaced_notice
@@ -4453,10 +4451,9 @@ landing::service_messages_what_a_failure_gives_a_person const LINGER_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const LOG_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const NOTHING_CHANGED
 landing::service_messages_what_a_failure_gives_a_person const NOTHING_CHANGED_AND_THE_STAGED_WORK
-landing::service_messages_what_a_failure_gives_a_person const RESTART_COMMAND
-landing::service_messages_what_a_failure_gives_a_person const RESTART_ONE_UNIT_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const STATUS_COMMAND
 landing::service_messages_what_a_failure_gives_a_person const STOP_COMMAND
+landing::service_messages_what_a_failure_gives_a_person const STOP_THE_SERVICE_COMMAND
 landing::service_messages_what_a_failure_gives_a_person fn path_text
 landing::service_native field BuildInput::arguments
 landing::service_native field BuildInput::capture
@@ -6706,11 +6703,13 @@ repair::package_repair_prewarm struct PrewarmEntry
 repair::package_repair_prewarm_job fn prewarm_awaiting
 repair::package_repair_relink field NotTaken::queued
 repair::package_repair_relink field NotTaken::reason
-repair::package_repair_relink fn QueuedRelink::take_back
+repair::package_repair_relink field WrittenRecord::id
+repair::package_repair_relink field WrittenRecord::work_dir
+repair::package_repair_relink fn WrittenRecord::take_back
 repair::package_repair_relink fn hand_over_to_the_service
 repair::package_repair_relink fn hand_over_with
 repair::package_repair_relink struct NotTaken
-repair::package_repair_relink struct QueuedRelink
+repair::package_repair_relink struct WrittenRecord
 repair::package_repair_relink_failure const FAILURE_DIRECTORY
 repair::package_repair_relink_failure fn forget
 repair::package_repair_relink_failure fn recall
@@ -7172,7 +7171,6 @@ service::service_client_settings_and_watches field FreshScratch::path
 service::service_client_settings_and_watches field ManagerWatch::bus
 service::service_client_settings_and_watches field ManagerWatch::every
 service::service_client_settings_and_watches field ManagerWatch::reset
-service::service_client_settings_and_watches field ManagerWatch::restart
 service::service_client_settings_and_watches field ManagerWatch::socket_unit
 service::service_client_settings_and_watches field ManagerWatch::start
 service::service_client_settings_and_watches field ManagerWatch::state
@@ -10807,7 +10805,6 @@ worktree_clone_mount_handler::attaching_sweep_mode field SweepPlaces::probe_reco
 worktree_clone_mount_handler::attaching_sweep_mode field SweepPlaces::store
 worktree_clone_mount_handler::attaching_sweep_mode fn SweepPlaces::at
 worktree_clone_mount_handler::attaching_sweep_mode fn SweepPlaces::installed
-worktree_clone_mount_handler::attaching_sweep_mode fn run
 worktree_clone_mount_handler::attaching_sweep_mode fn run_at
 worktree_clone_mount_handler::attaching_sweep_mode struct SweepPlaces
 worktree_clone_mount_handler::boot_reconcile_mode field ReconcilePlaces::configuration
@@ -10815,7 +10812,6 @@ worktree_clone_mount_handler::boot_reconcile_mode field ReconcilePlaces::probe_r
 worktree_clone_mount_handler::boot_reconcile_mode field ReconcilePlaces::store
 worktree_clone_mount_handler::boot_reconcile_mode fn ReconcilePlaces::at
 worktree_clone_mount_handler::boot_reconcile_mode fn ReconcilePlaces::installed
-worktree_clone_mount_handler::boot_reconcile_mode fn run
 worktree_clone_mount_handler::boot_reconcile_mode fn run_at
 worktree_clone_mount_handler::boot_reconcile_mode struct ReconcilePlaces
 worktree_clone_mount_handler::handler_install_paths const CHECKOUT_RECORD_PATH
@@ -13646,3 +13642,14 @@ worktree_clone_mount_handler::handler_mode_arguments_requests field WriteBootUni
 worktree_clone_mount_handler::handler_mode_arguments_requests struct WriteBootUnitsRequest
 checkout_boot_units::boot_unit_names const PROGRAM_WORD
 checkout_boot_units::boot_unit_names const ROOT_GROUP_WORD
+
+# What changed on 2026-12-04, in the round that made the discarding guard read the work a status cannot name: three
+#       names joined the list and none left it. The facts interface is published, and its one question about the work
+#       no status names answers with these three shapes, so no narrower visibility fits: an entry a mark hides, the
+#       two things one listing of the index answers, and a submodule whose own worktree holds tracked changes (all
+#       three added by the round's own branch). Every field of the three is read inside this crate alone and takes
+#       `pub(crate)`, as does every option identifier the round gave a row (`RECURSE_SUBMODULES` and
+#       `IGNORE_SKIP_WORKTREE_BITS` in two tables each) and the one question over a tokenized region.
+repo_read::the_facts_a_repository_reads struct HiddenChanges
+repo_read::the_facts_a_repository_reads struct WorkNoStatusNames
+repo_read::the_facts_a_repository_reads struct SubmoduleWork

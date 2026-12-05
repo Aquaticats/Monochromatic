@@ -98,6 +98,65 @@ and this page's own round measured neither.
   `discard::a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_its_tree_tracks`,
   with `discard::a_checkout_of_a_path_still_runs_where_the_guard_reads_head_s_tree_for_it`.
 
+## What a third later round mended, R2 and R6
+
+Written 2026-12-04 by the round on states R2 and R6 of this page.
+UNAPPROVED AND NON-FINAL:
+the owner declares completion.
+Both states are mended on the branch that writes this section,
+and this page's own round measured neither.
+
+- R2,
+  an edit an index mark hides.
+  The guard now compares,
+  itself,
+  every tracked entry whose index mark hides it from `git status`,
+  hashing the worktree file the way Git hashes it when it fills the index,
+  so the bytes decide and a modification time put back proves nothing.
+  It asks only the forms Git writes such an entry over,
+  measured with Git 2.56.1:
+  `git reset --hard`,
+  `git checkout -f`,
+  `git checkout -- <path>`,
+  `git switch --discard-changes`,
+  `git restore`,
+  `git read-tree -u`,
+  `git checkout-index -f` in the worktree,
+  `git rm -f` and `git mv -f` write an `assume-unchanged` entry,
+  and only `--ignore-skip-worktree-bits` spells write a `skip-worktree` one.
+  The reading is `repo_read/repository_facts_the_marks_the_index_hides.rs`,
+  the forms are decided in `command/rule_worktree_the_marks_the_index_hides.rs`,
+  and the refusal is `policy/policy_linked_worktree_work_the_status_cannot_name.rs`,
+  which records one audit line and names the paths,
+  the mark and the opt-out.
+  Control:
+  `discard::a_form_never_writes_over_an_edit_the_index_mark_hides`.
+- R6,
+  a submodule's own tracked work a recursive form replaces.
+  The guard now asks each submodule it would move,
+  in that submodule's own repository,
+  for the tracked changes alone,
+  and refuses naming each submodule and the paths its own status lists.
+  Untracked and ignored files inside a submodule are left where they are by such a form,
+  so they are not asked about,
+  and a region that spells no `--recurse-submodules` is answered by `submodule.recurse`,
+  which Git honours for all five forms.
+  The reading is `repo_read/repository_facts_submodules_with_changes.rs`,
+  the forms are decided in `command/rule_submodules_a_form_recurses_into.rs`,
+  and the refusal is the same one R2 uses.
+  Control:
+  `discard::a_recursive_form_never_replaces_a_submodules_own_tracked_edit`.
+
+The three states no round on this page mends stay open,
+each named by the survey's own words:
+R8,
+"Every `!` shell alias is forwarded as it is and judged by nothing";
+R9,
+"A forced clean deletes the nested repository and logs it,
+keeping no copy";
+and R12,
+"A mistyped word is never corrected into a discarding form".
+
 What the policy does with a repository a clean finds is unchanged:
 `main` moves it aside,
 which is state R9 above and not either of these two.

@@ -73,6 +73,12 @@ pub const DISCARD_CHANGES: u16 = 11;
 /// the paths come from a file,
 /// so the command is the path form.
 pub const PATHSPEC_FROM_FILE: u16 = 12;
+/// `--recurse-submodules[=<yes|no>]`:
+/// whether the form also moves each submodule's worktree.
+pub(crate) const RECURSE_SUBMODULES: u16 = 13;
+/// `--ignore-skip-worktree-bits`:
+/// whether the path form also writes the entries the index marks skip-worktree.
+pub(crate) const IGNORE_SKIP_WORKTREE_BITS: u16 = 14;
 
 /// What:
 ///  `git checkout`:
@@ -99,7 +105,7 @@ pub const CHECKOUT_TABLE: &[OptionSpec] = &[
     row(UNREAD, None, Some("auto-advance"), Arity::None, true),
     row(UNREAD, Some(b'q'), Some("quiet"), Arity::None, true),
     row(
-        UNREAD,
+        RECURSE_SUBMODULES,
         None,
         Some("recurse-submodules"),
         Arity::Optional,
@@ -132,7 +138,7 @@ pub const CHECKOUT_TABLE: &[OptionSpec] = &[
         false,
     ),
     row(
-        UNREAD,
+        IGNORE_SKIP_WORKTREE_BITS,
         None,
         Some("ignore-skip-worktree-bits"),
         Arity::None,
@@ -185,7 +191,7 @@ pub const SWITCH_TABLE: &[OptionSpec] = &[
     ),
     row(UNREAD, Some(b'q'), Some("quiet"), Arity::None, true),
     row(
-        UNREAD,
+        RECURSE_SUBMODULES,
         None,
         Some("recurse-submodules"),
         Arity::Optional,

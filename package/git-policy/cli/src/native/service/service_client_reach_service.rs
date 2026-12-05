@@ -59,8 +59,8 @@
 //!   once,
 //!   and a second `failed` answer ends the wait with that cell's words.
 //! - `active` with nothing greeting:
-//!   one restart is asked at the ceiling,
-//!   and the sentence says the unit is active and that this command asked for the restart.
+//!   nothing is asked,
+//!   and the wait ends at the start ceiling with the words for a start that did not come.
 //! - `deactivating`,
 //!   or any other state:
 //!   nothing is asked,
@@ -86,7 +86,6 @@ use crate::service_client_settings_and_watches::{
 use crate::service_messages::{
     ClientFailure,
     UPDATING_NOTICE,
-    replacing_notice,
 };
 use crate::service_protocol::{
     PROTOCOL_VERSION,
@@ -123,9 +122,8 @@ use std::time::Instant;
 /// A service of a newer protocol cannot be asked (it refuses a
 ///  message it cannot read as its own),
 /// so that ends the command.
-/// A service that is still there at the bound it was given is ended once there,
-/// so the manager starts the program this release installs,
-/// and the wait goes on under the start ceiling.
+/// A service that is still there at the bound it was given ends the command with the words for another release,
+/// and the next command asks it to retire again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,8 +151,6 @@ pub(crate) fn reach_current_untimed(
     service_seen: bool,
 ) -> Result<BufReader<UnixStream>, ClientFailure> {
     let mut give_up_at: Option<Instant> = None;
-    // Whether the service of another release that outlasted the bound was already ended, which happens once.
-    let mut restarted: bool = false;
     loop {
         let (mut reader, version, release) =
             reach(config, notices, announced, trace, service_seen)?;
@@ -223,30 +219,6 @@ pub(crate) fn reach_current_untimed(
             }
         };
         if Instant::now() >= deadline {
-            // What: A service of another release that is still there at the bound is ended once,
-            //       said once,
-            //       and waited for again.
-            // Why:  The bound is the commit's, and a service that finishes a batch or a push it planned to try again outlasts
-            //       it; the commit that ended here left the person's change uncommitted (five of six changes of release in the
-            //       two-build reproduction of 2026-11-12, 10,032 to 10,052 ms of a wait that then failed, and 1 of 16 on
-            //       another agent's fixture). Ending it lets the manager start the program this release installs, because the
-            //       unit names the program link rather than an executable (`service_instance.rs`, `program_link`). One ending
-            //       only: a unit the manager starts from a text an upgrade left behind comes back as the other release again,
-            //       and the next commit's provisioning is what repairs that (`service_provision_instance_unloaded.rs`).
-            //       Ending a unit is this worktree's own stop and start; nothing here makes the manager read every unit it
-            //       holds, which no Git command may ask for
-            //       (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
-            if !restarted && let Some(watch) = config.start_watch.as_ref() {
-                restarted = true;
-                let _written = writeln!(
-                    notices,
-                    "{}",
-                    replacing_notice(watch.unit.as_str(), config.start_wait)
-                );
-                let _ended = (watch.restart)(watch.bus.as_path(), watch.unit.as_str());
-                give_up_at = Some(Instant::now() + config.start_ceiling);
-                continue;
-            }
             return Err(ClientFailure::OtherRelease);
         }
         // Written in the version the service announced: a service of an earlier release reads a retire in no other.

@@ -16,7 +16,7 @@
 
 use super::{
     ReconcilePlaces,
-    run_at,
+    run_at_with_the_step,
 };
 use crate::start_probe::{
     RECORD_DIRECTORY,
@@ -30,6 +30,7 @@ use crate::worktree_clone_mount_handler::sweep_configuration::{
     CLONE_MOUNTS_KEY,
     PARENT_KEY,
 };
+use crate::worktree_clone_mount_handler::the_propagation_step_a_control_answers_tests::TheStepAControlAnswers;
 use crate::worktree_clone_mount_protocol::{
     READINESS_NAME,
     ReadinessFile,
@@ -86,9 +87,12 @@ fn the_installed_places_are_the_designs() {
 #[test]
 fn a_boot_with_no_probe_record_publishes_no_readiness() {
     let fixture: Fixture = Fixture::new("no-record");
+    let mut step: TheStepAControlAnswers = TheStepAControlAnswers::new("boot-reconcile-no-record");
+    step.answers_a_private_mount();
     let document: String = format!(
-        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "zpcachyos/nosnap/checkout" }} }}"#,
-        fixture.path.display()
+        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "{}" }} }}"#,
+        step.checkout.display(),
+        step.dataset
     );
     let configuration: PathBuf = fixture.configuration(document.as_str());
     let places: ReconcilePlaces = ReconcilePlaces::at(
@@ -97,7 +101,9 @@ fn a_boot_with_no_probe_record_publishes_no_readiness() {
         fixture.path.join("probe-record"),
     );
     let readiness: ReadinessFile = ReadinessFile::at(fixture.path.join("readiness"), 0);
-    let Err(said): Result<String, String> = run_at(&places, &readiness) else {
+    let Err(said): Result<String, String> =
+        run_at_with_the_step(&places, &readiness, &step.the_step())
+    else {
         panic!("a boot with no probe record answered a report");
     };
     assert!(
@@ -111,6 +117,66 @@ fn a_boot_with_no_probe_record_publishes_no_readiness() {
     assert!(
         !readiness.directory().join(READINESS_NAME).exists(),
         "no readiness record was published for a boot that failed its checks"
+    );
+    assert!(
+        !PathBuf::from(&places.store).exists(),
+        "a refused boot wrote no store"
+    );
+}
+
+/// What:
+///  A propagation step that refuses stops the boot reconciliation at once:
+///  the run answers the step's own sentence,
+///  asks the step for its first act and nothing else,
+///  publishes no readiness for this boot,
+///  and writes no store.
+/// Why:
+///  A step that refused is a failed prerequisite,
+///  and a readiness record published instead of it would promise a route the
+///  boot does not have
+///  (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
+///  "Who may set the propagation when no person is present").
+///  The step is handed in,
+///  so the control reads the mode's order without changing a mount.
+#[test]
+fn a_refused_propagation_step_publishes_no_readiness() {
+    let mut step: TheStepAControlAnswers =
+        TheStepAControlAnswers::new("boot-reconcile-refused-propagation");
+    step.refuses_the_open(libc::EACCES);
+    let fixture: Fixture = Fixture::new("refused-propagation");
+    let document: String = format!(
+        r#"{{ "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "zpcachyos/nosnap/clones", "{CHECKOUT_KEY}": "{}", "{CHECKOUT_DATASET_KEY}": "{}" }} }}"#,
+        step.checkout.display(),
+        step.dataset
+    );
+    let configuration: PathBuf = fixture.configuration(document.as_str());
+    let places: ReconcilePlaces = ReconcilePlaces::at(
+        configuration,
+        fixture.path.join("store"),
+        fixture.path.join("probe-record"),
+    );
+    let readiness: ReadinessFile = ReadinessFile::at(fixture.path.join("readiness"), 0);
+    let Err(said): Result<String, String> =
+        run_at_with_the_step(&places, &readiness, &step.the_step())
+    else {
+        panic!("a boot whose propagation step refused answered a report");
+    };
+    assert!(
+        said.contains("checkout propagation"),
+        "the answer is the step's own: {said}"
+    );
+    assert!(
+        said.contains("open"),
+        "the answer names the act that refused: {said}"
+    );
+    assert_eq!(
+        step.what_the_step_reached(),
+        vec!["open"],
+        "the run asked the step for its first act and nothing else"
+    );
+    assert!(
+        !readiness.directory().join(READINESS_NAME).exists(),
+        "no readiness record was published for a boot whose step refused"
     );
     assert!(
         !PathBuf::from(&places.store).exists(),

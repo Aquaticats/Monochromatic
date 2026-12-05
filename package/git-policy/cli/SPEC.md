@@ -4185,8 +4185,24 @@ Both routes above delete the worktree's own Git directory,
  `rebase-apply/` and `sequencer/`).
  What outlives the removal is read beside them:
  every reference outside those namespaces,
- and every object a reflog under the common `logs` directory names,
+ and every object a reflog under the common `logs` directory names in an entry Git's own expiry keeps,
  so an object any surviving name reaches is not stranded.
+ Git's collection expires a reflog entry older than the repository's `gc.reflogExpire`,
+ and one older than its `gc.reflogExpireUnreachable` whose commit nothing reaches,
+ before it decides what to keep,
+ so an entry its expiry takes keeps nothing.
+ The expiry is Git's to state and is asked of it with `git reflog expire --dry-run --verbose` over every log's
+ reference,
+ entry by entry:
+ neither setting,
+ neither default and no per-pattern value is typed here,
+ the run prunes nothing,
+ and an answer that does not line up with the lines read keeps the worktree.
+ A log that holds a line this program does not read,
+ and a log whose reference Git does not name,
+ each keep it too:
+ neither can be paired with an answer of Git's,
+ and no reflog entry then counts as a name that outlives the removal.
  One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers for all of them at
  once,
  its walk is bounded by the dying names,
@@ -9362,6 +9378,9 @@ the queue's own states,
 `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
 and the commit service's journal,
 so a person who reads that a filling happens after the add returns is told where to look for what became of it.
+The detail of a relink's hand-over a service took also names the record that hand-over wrote,
+which is the name the queue files under those states,
+so one look there answers whether the relinking has finished.
 A repair that did not finish,
 including a missing tool,
 prints one line per failure,
@@ -10357,7 +10376,8 @@ and the handler runs it in two modes:
 - no argument,
   which is what ZED's own start hands it,
   reads the handler configuration,
-  this boot's start probe record,
+  runs the checkout's propagation step,
+  reads this boot's start probe record,
   the pool,
   the checkout,
   and the checkout's covered entry,
@@ -10370,8 +10390,12 @@ and the handler runs it in two modes:
   and publishes it again as `finished`,
   or `failed` when the listing stopped or a clone failed.
 
-Both read the start probe's record first,
-because every process that makes a raw request does,
+Both read the checkout's propagation step first,
+because the project made it the gate's first act,
+and it is the one raw request a run makes before this boot's start probe record is
+read.
+Both read that record before every other raw request,
+because every process that makes one does,
 and a record that is absent,
 is no `v1` `probe-result`,
 names another boot,
@@ -10761,15 +10785,24 @@ merged as `0a58781554`,
 written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`;
 the owner chooses the moment of the migration and of any reboot.
 
-#### The private-propagation step, built and reached by no command
+#### The private-propagation step, reached by both sweeps
 
 Plan step 19's step lives in `src/native/checkout_propagation/`,
-and no command and no root mode reaches it:
-its call at the head of `boot-reconcile` and of the default sweep is that step's
-wiring,
-which is not built,
-so `zfs-root boot-reconcile` and the ZED event's own run do exactly what they did
-before.
+and the two modes that decide about attaches run it at their head:
+`boot-reconcile`,
+after it reads the configuration and resolves the checkout,
+and the default sweep,
+after its own configuration read and before its own checks.
+It runs before any clone's intent is read,
+before the first attach and before this boot's readiness is published,
+so a refusal from it publishes nothing and admits nothing,
+and the sentence it refused with is the first line the run reports.
+The other root modes are unchanged:
+`shutdown-unmount`,
+`start-probe` and `adopt-worktree-parent` never call it.
+The propagation service's reload reaches the step as well,
+because that service asks the boot gate to reload,
+and the gate's `ExecReload=` runs `boot-reconcile`.
 
 - One mount's propagation is read as the kernel's three flags,
   by the descriptor's own unique mount number (`statx(2)`) and `statmount(2)`,
@@ -14498,9 +14531,9 @@ in `src/native/service/wait_ceilings.rs` with the measurement beside each:
   1.04 s),
   and the whole of a commit's wait for a greeting,
   which nothing shorter may end:
-  a unit the manager reports `active` that has greeted nothing for the whole ceiling is asked to restart,
-  once,
-  and the wait goes on with the whole ceiling again.
+  a unit the manager reports `active` that has greeted nothing for the whole ceiling ends the wait,
+  and the commit fails with the words for a start that did not come.
+  This release asks the manager for no restart of it.
   A service greets a connection before it restores anything
   (`service_server_greets_before_the_journal_is_restored_tests.rs`),
   so a running unit that greets nothing is one whose program stopped inside its own process,
@@ -15054,7 +15087,7 @@ on the commit path:
   So a commit queued behind
   the write ends at its own `ANSWER_CEILING` and not after `WITHDRAW_CEILING`,
   with the write named in the error and the log and
-  restart commands as the way out.
+  the stop command as the way out.
   A request that is the landing thread's is not withdrawn that way,
   because its commit may be made
   by the write:
@@ -15246,9 +15279,9 @@ on the commit path:
   once;
   a second `failed` answer still ends the wait,
   so a unit that cannot start fails the commit in seconds.
-  A unit the manager reports `active` whose service has greeted nothing for the whole start ceiling is asked to restart,
-  once,
-  and the wait goes on with the whole ceiling again:
+  A unit the manager reports `active` whose service has greeted nothing for the whole start ceiling ends the wait there,
+  with the words for a start that did not come,
+  and this release asks the manager for no restart of it:
   a service greets a connection before it restores anything,
   so a service that has run that long with nothing to say is one whose program stopped inside its own process
   (a frozen control group,
@@ -15260,12 +15293,9 @@ on the commit path:
   a greeting three seconds late was read as that state on 2026-11-12,
   and the restart and the manager-wide reload that followed ended the desktop session
   (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
-  The service survives being ended by design
-  (its journal,
-  its held commits and its work records are durable),
-  so the commit gets its answer instead of failing
-  (`src/native/service/systemd_dbus.rs`,
-  `RestartUnit`).
+  The client ends no such service:
+  this release asks the manager for no `RestartUnit`,
+  and the commit ends with the words for a start that did not come.
 - A wait for the service that lasts longer than `START_NOTICE_GRACE` says once on standard error what it waits for,
   on whom,
   and what ends it:
@@ -15588,7 +15618,7 @@ now inside these bounds:
   a service of another protocol):
   a request that was sent may have landed,
   so that failure is the "stopped answering" one,
-  which says the result is not known and names the branch reads and the restart
+  which says the result is not known and names the branch reads and the command that stops the service
   (the audit of service restarts and version skew,
   2026-11-09,
   printed "this commit was not made ... Nothing in the repository changed" while the commit was on the branch).
@@ -15604,7 +15634,7 @@ now inside these bounds:
   and the three steps that end it.
   The steps name the unit of this worktree's service and no other,
   which is why the failure text names no `@*` pattern:
-  restarting every service of the account stops the commits of every other worktree.
+  stopping every service of the account stops the commits of every other worktree.
   The first step is `git monochromatic-git-policy-cli service status`,
   which connects to the service of this worktree,
   waits for its greeting for `HAND_OVER_GREETING_WAIT`,
@@ -15796,19 +15826,15 @@ and
   so the change rewrites no unit,
   asks no reload,
   and pays no round trip to the manager (see "What a release change costs a commit" below).
-  A service that has not left when `start_wait` runs out is ended once,
-  and said once,
-  and the wait goes on under `START_CEILING`:
+  A service that has not left when `start_wait` runs out is not ended by this release:
+  the commit ends with the words for another release,
+  and the next command asks that service to retire again:
   a service that finishes a batch,
   or a push it planned to try again,
   outlasts the bound,
-  and a commit that ended there left the person's change uncommitted
-  (5 of 6 changes of release in the two-build reproduction of 2026-11-12 and 1 of 16 on another agent's fixture).
-  One ending only:
-  a unit the manager starts from a text an upgrade left behind comes back as the other release,
-  and the next commit's provisioning repairs that.
+  and ending it here would ask the manager for a restart this release does not make.
   Test:
-  `a_service_of_another_release_that_outlasts_the_bound_is_ended_once_and_said_once`.
+  `a_service_of_another_release_that_outlasts_the_bound_ends_the_command`.
   The single service of the releases before one service per
   worktree is asked to retire and given `retirement_wait` to leave before the manager is asked to stop it,
   because the manager's
@@ -15923,7 +15949,7 @@ and
   `a_program_link_that_cannot_be_pointed_leaves_the_commit_to_go_on`).
   That program is this release when a build of this release left the link at another path,
   and the commit lands through it;
-  when it is another release's and it will not step aside on the retire or on the restart,
+  when it is another release's and it will not step aside on the retire,
   the commit ends with "The commit service that is running was started from another release ...",
   whose words name the link and the runtime directory that could not hold it;
   and when it cannot be executed at all (a directory,
@@ -16006,24 +16032,21 @@ and
   which the unloaded unit no longer contradicts.
   Test:
   `a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_global`.
-  A service of another release that is still there at the end of the wait it was given is ended once there,
-  said once,
-  and waited for again under `START_CEILING`,
+  A service of another release that is still there at the end of the wait it was given is not ended by this release:
+  the commit ends with the words for another release,
+  and the next command asks that service to retire again,
   because the wait's bound is the commit's and a service finishing a batch outlasts it;
-  the ending is this worktree's own unit's `RestartUnit`,
-  and one ending only,
-  since a unit the manager starts from a text an upgrade left behind comes back as the other release and the next
-  commit's provisioning repairs that.
+  ending it there would ask the manager for a restart this release does not make.
   Test:
-  `a_service_of_another_release_that_outlasts_the_bound_is_ended_once_and_said_once`.
+  `a_service_of_another_release_that_outlasts_the_bound_ends_the_command`.
 - A greeting that has not come is never,
   by itself,
   read as a service stopped inside its own process.
   A start is given the whole start ceiling (`wait_ceilings.rs`,
   `START_CEILING`,
   one minute),
-  and only then is a unit the manager reports running restarted once,
-  after which the ceiling is waited out again.
+  and a unit the manager reports running that has greeted nothing for that whole ceiling ends the wait there,
+  with the words for a start that did not come.
   Why:
   on 2026-11-12T01:21:13-05:00 a commit waited three seconds for the greeting of a service that was starting on a
   machine with dozens of agents on it,
@@ -16037,14 +16060,12 @@ and
   Tests:
   `a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted`,
   and
-  `a_unit_that_never_greets_is_restarted_once_at_the_start_ceiling_and_nothing_global_is_asked`.
+  `a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked`.
   What that costs the person:
   with the three-second rule gone,
-  a service that is truly stopped inside its own process is given two whole start ceilings
-  (one before the restart and one after it)
+  a service that is truly stopped inside its own process is given one whole start ceiling
   before the commit fails,
   and the commit prints the starting notice after `START_NOTICE_GRACE`,
-  the line that says the unit was restarted,
   and the failure that names the journal command.
 - A defect of the service manager is worked around by the wrapper,
   and it is never a reason for a command to fail,

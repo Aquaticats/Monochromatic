@@ -2986,6 +2986,48 @@ The version directories the `archive`,
 `go-install` and `android-sdk` routes install into keep their own answer,
 that a copy no known lock names goes and one a lock names stays,
 and this repository's own release archives keep the newest finished version alone.
+
+**A version a running process holds stays**,
+and so does a version a process that hides what it runs may be holding.
+Issue 6381 records the loss this ends,
+reproduced by script on a disposable home and store,
+and a sighting of 2026-11-13 beside it:
+38 processes of this account running wrapper programs the store no longer held.
+The pass reads this account's own processes once,
+before it reads any lock and before it deletes anything,
+and asks that one answer at each of its three deletion sites.
+A process holds a version when its executable,
+its working folder,
+one of its open files or one of its mapped files is inside the version's directory.
+A process whose own record this account may not read is judged by two times and no figure.
+Such a process is one whose `PR_SET_DUMPABLE` is 0,
+which hides its executable,
+its working folder and its descriptors from every other reader.
+The two times are when that process started,
+from `/proc/<pid>/stat`,
+and when the version directory was born,
+from `statx(2)`'s birth time,
+placed on one clock by the boot moment `/proc/stat` records as `btime`.
+A version born after such a process started may go,
+which is the gap the owner accepted;
+a version that process may have opened after its own start stays,
+a version whose birth cannot be read stays,
+and a process whose start cannot be read keeps every version it might hold.
+Both facts are the owner's answer of 2026-11-29:
+"a version a running process holds stays",
+and "a process that hides what it runs keeps a version unless that process started before the version existed,
+a comparison of two times the machine records and no figure"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+lines 8219 to 8225),
+and the gap is the answer the owner gave on 2026-11-15 to a question about keeping every version for the hidden
+processes or something narrower:
+"Age rule,
+gap accepted (Recommended)",
+at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+lines 18 to 20.
+A version kept for a running process is judged again by the next pass:
+nothing marks it as kept,
+so it goes once no process holds it and no other rule keeps it.
 What a pass cannot judge it keeps and says so:
 a copy whose finish does not show,
 a directory whose name two tool ids share,
@@ -3010,6 +3052,11 @@ holds the largest values open).
 `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes what no known lock names.
 It runs only when asked;
 `install` never deletes another tree's version folder.
+A command someone runs starts the pass today,
+and the owner chose on 2026-12-04 that a path unit starts it when an install leaves a marker file in the store,
+which no release has built yet
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section "The owner's answer on what starts `mpm-shadow`'s cleanup pass").
 What a manager installed is not a version folder:
 the same pnpm package,
 uv tool,

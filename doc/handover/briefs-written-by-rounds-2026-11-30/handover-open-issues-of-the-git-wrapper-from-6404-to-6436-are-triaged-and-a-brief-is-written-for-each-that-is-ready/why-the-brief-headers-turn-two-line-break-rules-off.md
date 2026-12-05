@@ -9,20 +9,44 @@ which may be wrong about the format and has said in its report where it chose.
 
 Each `*.brief.md` here is read by a script,
 one field to a line,
-in the form the coordinating session gave:
+in the form the coordinating session gave.
+Each field is its label,
+a colon and its value,
+in this order:
 
-```text
-NAME: <kebab case, a clause true when the work is done>
-KIND: <fix, feat, docs, test or refactor>
-ISSUES: <issue numbers>
-TITLE: <one sentence>
-CPU: <percentage>
-MEMORY: <size>
-QUOTE: <a path> :: <a sentence copied from that file>
-REPORT: <one line>
-BODY:
-<the brief, from "## What this is" on>
-```
+- `NAME`:
+  kebab case,
+  a clause true when the work is done;
+- `KIND`:
+  one of `fix`,
+  `feat`,
+  `docs`,
+  `test` and `refactor`;
+- `ISSUES`:
+  issue numbers;
+- `TITLE`:
+  one sentence;
+- `CPU`:
+  a percentage;
+- `MEMORY`:
+  a size;
+- `QUOTE`:
+  a path,
+  then ` :: `,
+  then a sentence copied from that file;
+- `REPORT`:
+  one line;
+- `BODY`:
+  nothing more on its line,
+  and from the next line the brief,
+  from "## What this is" on.
+
+This list replaced a fenced block on 2026-12-04T19:16:24-05:00,
+written by the coordinating session:
+the block began a line with the fifth field's label and its colon,
+which the rule `ncd-reserved-shortcodes` of `forbidden-strings.append.txt` reserves,
+and the `forbidden-strings` workflow had failed on `main` for that line since this page's commit `fe1526d92b`.
+The briefs themselves carry no such line.
 
 A field's value is prose,
 so the line holds a break point character,

@@ -43,10 +43,10 @@ use crate::package_repair_prewarm::common_directory_awaiting;
 /// and how the record is written and woken.
 use crate::package_repair_relink::{
     NotTaken,
-    QueuedRelink,
     RelinkEntry,
     RelinkTool,
     SearchPathOfTheAdd,
+    WrittenRecord,
     hand_over_in_a_job,
 };
 /// Import what a repair reports.
@@ -94,21 +94,25 @@ pub(super) struct LinksHandedOver {
 
 /// What:
 ///  What the add tells the person about one tool it handed over:
-/// the tool's line when the record reached the service.
+/// the tool's line when the record reached the service,
+/// naming the record and the queue whose states say what became of it.
 /// Why:
 ///   The record is the service's work,
-/// so the line says the relinking happens after this command returns;
+/// so the line says the relinking happens after this command returns,
+/// and it names the record and where that record's progress shows,
+/// so one look answers whether the relink has finished;
 /// a hand-over no service took is the add's own run,
 /// and each tool reports it as it always did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const handedOver = (tool, millis, destination) => Finding
+/// const handedOver = (tool, millis, destination, record) => Finding
 /// ```
-fn handed_over(
+pub(super) fn handed_over(
     tool: RelinkTool,
     millis: u128,
     destination: &Path,
+    record: &WrittenRecord,
 ) -> Finding {
     let (as_report, detail): (Tool, &str) = match tool {
         RelinkTool::Pnpm => (Tool::Pnpm, "pnpm will relink the copied node_modules here"),
@@ -126,11 +130,31 @@ fn handed_over(
         )
         .as_str(),
     );
+    // What: the id the hand-over wrote, borrowed from the record so the line names that record and no other.
+    // Why: a line naming an id the queue never held sends a person looking for a record that is not there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const id = record.id;
+    // ```
+    let id: &str = record.id.as_str();
+    // What: where the record's progress shows: the queue's own states under the common directory, and the service's
+    //  journal. The braces are doubled so the text carries the four state names as written rather than a value.
+    // Why: the add does not wait for the relinking, so this place is what a person reads to tell whether it finished.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const progress = `the queue's states, \`${join(record.workDir, '{pending,claimed,done,failed}')}\`, and the service's journal`;
+    // ```
+    let progress: String = format!(
+        "the queue's states, `{}/{{pending,claimed,done,failed}}`, and the service's journal",
+        record.work_dir.display()
+    );
     return Finding {
         tool: as_report,
         outcome: Outcome::Repaired {
             detail: format!(
-                "{detail}, because the commit service runs it after this command returns"
+                "{detail}, because the commit service runs it after this command returns; its record {id} shows its progress in {progress}"
             ),
             millis,
         },
@@ -147,20 +171,22 @@ fn handed_over(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Told = { kind: 'taken'; millis: number } | { kind: 'stays'; reason: string; queued?: QueuedRelink };
+/// type Told = { kind: 'taken'; millis: number; record: WrittenRecord } | { kind: 'stays'; reason: string; queued?: WrittenRecord };
 /// ```
 enum Told {
     /// The record reached the service,
     /// so the tools are its work;
-    /// the time is what the record and the wake cost.
-    Taken(u128),
+    /// the time is what the record and the wake cost,
+    /// and the record is the one the queue holds,
+    /// which the line names.
+    Taken { millis: u128, record: WrittenRecord },
     /// No service took the record,
     /// so the add relinks the worktree here;
     /// the text says why the hand-over failed,
     /// and the record still queued is taken back after this run has finished.
     Stays {
         reason: String,
-        queued: Option<QueuedRelink>,
+        queued: Option<WrittenRecord>,
     },
 }
 
@@ -186,7 +212,7 @@ async fn hand_over_the_record(
     let began: Instant = begin_work();
     let common_dir: Result<PathBuf, String> =
         common_directory_awaiting(request.git, request.destination).await;
-    let told: Result<Result<(), NotTaken>, BlockingJobError> = match common_dir {
+    let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
         Ok(common) => {
             let state: crate::package_repair_relink::TheHandOver = (
                 request.git.clone(),
@@ -205,7 +231,10 @@ async fn hand_over_the_record(
     end_work("relinkHandOver", began);
     let millis: u128 = began.elapsed().as_millis();
     return match told {
-        Ok(Ok(())) => Told::Taken(millis),
+        Ok(Ok(record)) => Told::Taken {
+            millis,
+            record,
+        },
         Ok(Err(not_taken)) => Told::Stays {
             reason: not_taken.reason,
             queued: not_taken.queued,
@@ -321,9 +350,12 @@ pub(super) async fn hand_the_links_over(request: &RepairRequest<'_>) -> LinksHan
     };
     let told: Told = hand_over_the_record(request, &entry).await;
     match told {
-        Told::Taken(millis) => {
+        Told::Taken {
+            millis,
+            record,
+        } => {
             for tool in tools {
-                let finding: Finding = handed_over(tool, millis, request.destination);
+                let finding: Finding = handed_over(tool, millis, request.destination, &record);
                 match tool {
                     RelinkTool::Pnpm => findings.pnpm.push(finding),
                     RelinkTool::Toolchain => findings.toolchain.push(finding),

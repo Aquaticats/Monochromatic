@@ -122,10 +122,17 @@
 //! - `the_guarded_commands.rs`:
 //!   the command forms the linked-worktree policy guards,
 //!   and the list of all of them that a control walks.
+//! - `rule_worktree_the_marks_the_index_hides.rs`:
+//!   which index marks a guarded form writes over.
+//! - `rule_submodules_a_form_recurses_into.rs`:
+//!   whether a guarded form moves each submodule's worktree,
+//!   and what the region said about it.
 //! - `rule_linked_worktree_messages.rs`:
 //!   the rejection texts of the linked-worktree-only policy.
 //! - `rule_linked_worktree_entry_messages.rs`:
 //!   the texts for a forced form whose paths hold entries Git did not put there.
+//! - `rule_linked_worktree_marks_messages.rs`:
+//!   the texts for a form that would write over work an index mark or a submodule hides from the status.
 //! - `rule_linked_worktree_dirty_refusal.rs`:
 //!   the state a dirty refusal names,
 //!   and that refusal's text.
@@ -289,6 +296,12 @@ pub mod branch_delete_audit;
 ///  every command form that can throw away uncommitted work.
 pub(crate) mod the_guarded_commands;
 
+/// Which index marks a guarded form writes over.
+pub(crate) mod rule_worktree_the_marks_the_index_hides;
+
+/// Whether a guarded form moves each submodule's worktree.
+pub(crate) mod rule_submodules_a_form_recurses_into;
+
 /// Pure decision of the linked-worktree-only policy.
 pub mod rule_linked_worktree_target_tree;
 
@@ -299,6 +312,9 @@ pub mod rule_linked_worktree_messages;
 
 /// The texts for a forced form whose paths hold entries Git did not put there.
 pub mod rule_linked_worktree_entry_messages;
+
+/// The texts for a form that would write over work an index mark or a submodule hides from the status.
+pub(crate) mod rule_linked_worktree_marks_messages;
 
 /// The state a dirty refusal names,
 /// and that refusal's text.
