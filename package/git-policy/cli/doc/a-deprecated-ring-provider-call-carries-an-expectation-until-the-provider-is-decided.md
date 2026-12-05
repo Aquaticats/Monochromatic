@@ -9,9 +9,9 @@ The crate's clippy line turns every warning into an error
 (`mise.toml`,
 the task `native:clippy`:
 `cargo clippy --locked --offline --all-targets -- -D warnings`),
-so since the daily update's lock move to 0.23.48 (`7ebbcd4efe`,
-2026-12-04) both calls stop clippy on `main`.
-Each call carries its own `#[expect(deprecated, reason = "...")]`,
+so from the daily update's lock move to 0.23.48 (`7ebbcd4efe`,
+2026-12-04) until the merge `0568321ed2` (2026-12-04T22:28:12-05:00) both calls stopped clippy on `main`.
+Since that merge each call carries its own `#[expect(deprecated, reason = "...")]`,
 on the one statement,
 until the project decides which provider this crate uses.
 
