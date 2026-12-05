@@ -714,7 +714,36 @@ in the order the package's guide types:
 Every one of those ran with `--no-fail-fast`,
 which the task's own `cargo nextest` line carries.
 
-## 10. What this visit did not run
+## 10. The raw samples, and what the evidence folder holds
+
+- `kept-samples-2026-12-04-the-three-arms.json`,
+  28,721 bytes:
+  every shape's spread rounds,
+  every paired round's three times,
+  delta,
+  bound,
+  verdict and the three ratios,
+  and the median of every step,
+  seam and preparation part both arms name.
+  `summarize-the-three-arms.py --compact` writes it.
+- `summary-of-the-three-arms-2026-12-04.txt`,
+  the summariser's whole output over the full samples,
+  which is the page's figures printed one line each.
+- `the-machines-log-of-the-measurement-2026-12-04.txt`,
+  the machine's own transcript of the visit,
+  both builds and the measured rounds in.
+- `measure-three-arms-against-real-git.py` and `summarize-the-three-arms.py`,
+  the harness and the arithmetic,
+  and `run-the-three-arms-measurement-on-the-rented-machine.sh` and
+  `run-a-control-under-a-planted-fault-on-the-rented-machine.sh`,
+  the calls the machine ran.
+
+The full samples are 14,538,171 bytes and are not committed,
+because a file that size is not read beside a page;
+every figure this page reports is in the files above,
+and a reader who needs one round's whole ledger can rebuild it by running the harness again.
+
+## 11. What this visit did not run
 
 - No whole-library run of the crate:
   a round runs the modules it touched and the controls its brief names.
