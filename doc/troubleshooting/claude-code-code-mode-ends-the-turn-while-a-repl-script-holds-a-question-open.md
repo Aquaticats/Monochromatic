@@ -158,7 +158,8 @@ Session `85326c97` lost four questions to the limit:
 on 2026-12-04 at 09:13:09Z (script #926),
 and on 2026-12-05 at 03:08:28Z,
 05:09:05Z and 07:09:45Z (scripts #1745,
-#1754 and #1756, each asking the owner about the music player's Alpine base).
+#1754 and #1756,
+each asking the owner about the music player's Alpine base).
 A fifth ask,
 #1757,
 was answered after 24 min 32 s.

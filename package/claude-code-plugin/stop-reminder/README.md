@@ -229,8 +229,7 @@ when the ask user question tool just timed out.",
 [issue 6924](https://github.com/Aquaticats/Monochromatic/issues/6924)).
 
 The hook reads the close from the delivered end of the script:
-a `poll_events` envelope whose own `<error>` element starts with
-`Error: REPL execution exceeded its wall-clock limit`
+a `poll_events` envelope whose own `<error>` element starts with `Error: REPL execution exceeded its wall-clock limit`
 and names the `AskUserQuestion` call.
 The close counts until the user types a turn,
 or until a later question tool call ends without the limit.
