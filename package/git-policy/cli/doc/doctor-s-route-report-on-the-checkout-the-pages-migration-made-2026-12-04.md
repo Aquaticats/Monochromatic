@@ -391,21 +391,76 @@ Nothing is registered in `steps.ts` or `run-every-arm.ts`:
 the reading runs inside the `migration` step,
 which one `all` run already performs.
 
+## The crate's own checks on the round's machine
+
+The round's first machine,
+whose name began with `co-`,
+held two things at once:
+the driver's step 19 layout,
+whose pool `zfsstep19` is imported and whose checkout dataset
+`zfsstep19/ROOT/home/monochromatic-git-checkout` stands mounted for the boot arms,
+and the crate's own tests,
+run on that same machine.
+
+That is one machine too few for one crate control.
+`machine_route_facts::the_machines_route_facts::tests::a_layout_the_gather_cannot_name_answers_the_refusal`
+removes the configuration file and expects the gather to refuse,
+because the release falls back to the process's own mount table when no file names a layout.
+On that machine the fallback found the driver's layout dataset,
+mounted at `/home/zfs-step19-fixture/home/monochromatic-git-checkout`,
+so the gather answered a layout and the control's `expect` failed at
+`package/git-policy/cli/src/native/machine_route_facts/the_machines_route_facts_tests.rs:182`:
+`a layout nobody named is a refusal`
+(`logs-machine/machine-1-co-r1-test-machine_route_facts-1-failed-22-not-run.log`).
+The measurement that names the cause,
+on that machine:
+
+```text
+zfsstep19/ROOT/home/monochromatic-git-checkout	/home/zfs-step19-fixture/home/monochromatic-git-checkout	yes
+/home/zfs-step19-fixture/home/monochromatic-git-checkout zfsstep19/ROOT/home/monochromatic-git-checkout zfs
+```
+
+It is not a fault of this branch's Rust:
+this branch changes no file under `package/git-policy/cli/src`
+(`git diff --stat origin/main -- package/git-policy/cli/src` is empty after the merge of `origin/main`),
+and the control and the gather are byte-identical to `main`'s.
+It is what running the crate's tests on the machine that also holds the driver's layout does.
+
+That first run stopped at the failure and left 22 of its 57 tests unrun,
+which is why the round then destroyed that machine and ran the crate's checks on a second,
+rented for the round and destroyed by it,
+whose name began with the same `co-` prefix and whose mount table held no such dataset.
+The second machine's runs,
+and their summary lines,
+are below.
+
 ## What was run, and what was not
 
-Run on the rented machine,
+On the second machine,
 from this worktree:
 
 - `native:rented:check`,
-  which ended 0 (`Finished \`dev\` profile ... in 2m 03s`);
-- the driver's `create`,
-  `prepare`,
-  `layout`,
-  `build` and five `migration` runs;
-- `native:rented:clippy`;
-- `native:rented:test` over `machine_route_facts::`;
-- `native:rented:test:binary` over `doctor`;
-- `native:rented:destroy`.
+  which ended 0 with `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 1m 57s`;
+- `native:rented:clippy`,
+  which ended 0 with `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 1m 38s`
+  (`logs-machine/machine-2-co-r2-clippy-green.log`);
+- `native:rented:test` over `machine_route_facts::`,
+  which ended 0 with `Summary [   0.180s] 57 tests run: 57 passed, 12543 skipped`
+  (`logs-machine/machine-2-co-r2-test-machine_route_facts-green.log`),
+  and the control this section's predecessor failed stands green in it:
+  `PASS [   0.048s] (28/57) monochromatic-git-policy-cli machine_route_facts::the_machines_route_facts::tests::a_layout_the_gather_cannot_name_answers_the_refusal`;
+- `native:rented:test:binary` over `doctor`,
+  which ended 0 with `Summary [   1.345s] 8 tests run: 8 passed, 1535 skipped`
+  (`logs-machine/machine-2-co-r2-test-binary-doctor-green.log`),
+  eight `PASS` lines including `zfs_doctor_route_guest::zfs_doctor_route_guest_three_groups_and_each_finding`
+  and `subvolume::the_doctor_ends_with_the_filesystem_section_and_keeps_its_status`;
+- `native:rented:destroy`,
+  which printed `'co-r2' is destroyed and nothing of it is left`.
+
+Both runs of the test task carry `--no-fail-fast` in their own cargo line
+(`bin/native-rented-machine-command.ts`,
+`NO_FAIL_FAST_WORD`),
+so a failure cancels nothing and the summary counts every test the filter reaches.
 
 Not run:
 
