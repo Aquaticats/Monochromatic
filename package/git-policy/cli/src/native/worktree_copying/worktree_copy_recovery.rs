@@ -273,7 +273,7 @@ fn recover_transaction(
         Outcome::Ended(failure) => {
             crate::worktree_copy_stage_claim::settled_by_the_copy(named_claim, false)?;
             let mut notices: Vec<String> = vec![format!(
-                "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. {} That worktree stays named as one whose ignored files are missing, by every command in this repository, until it is removed or replaced.",
+                "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. {} That worktree stays named, by every command run in it, as one whose ignored files are missing, until it is removed or replaced.",
                 failure.0
             )];
             notices.extend(crate::worktree_copy_notices::left_out_notices(
@@ -383,9 +383,12 @@ fn recover_judged_transactions(
         notices.extend(lines);
     }
     notices.extend(reap_judged_stages(common_dir, verdicts, destinations)?);
-    // A worktree a copy gave up on stays named until it is gone or replaced, so every command says what is missing
-    // there and what settles it; a copy still running wrote its record first and is left without a word.
-    notices.extend(crate::worktree_copy_unfilled_record::report_unfilled_records(common_dir)?);
+    // A worktree a copy gave up on stays named until it is gone or replaced, so every command run in it says what is
+    // missing there and what settles it, and no command of another worktree names it; a copy still running wrote its
+    // record first and is left without a word.
+    notices.extend(
+        crate::worktree_copy_unfilled_record::report_unfilled_records(common_dir, destinations)?,
+    );
     return Ok(RecoveryReport {
         recovered,
         notices,

@@ -783,7 +783,7 @@ fn a_resumed_installation_that_fails_ends_with_a_notice_and_leaves_its_record() 
     assert_eq!(
         report.notices,
         vec![format!(
-            "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. monochromatic-git-policy-cli: ignored-state installation failed for {destination}. Cause: monochromatic-git-policy-cli: ignored-state copy would overwrite differing destination entry \"cache/data\" in {destination}. That worktree stays named as one whose ignored files are missing, by every command in this repository, until it is removed or replaced."
+            "monochromatic-git-policy-cli: ended an interrupted ignored-state copy into {destination} without finishing it. monochromatic-git-policy-cli: ignored-state installation failed for {destination}. Cause: monochromatic-git-policy-cli: ignored-state copy would overwrite differing destination entry \"cache/data\" in {destination}. That worktree stays named, by every command run in it, as one whose ignored files are missing, until it is removed or replaced."
         )]
     );
     assert_eq!(
@@ -796,7 +796,8 @@ fn a_resumed_installation_that_fails_ends_with_a_notice_and_leaves_its_record() 
             .is_empty()
     );
     // The record the copy wrote before its first entry stays, and names this worktree and the source that still holds
-    // what is missing; the line comes again from every later command until the worktree is removed or replaced.
+    // what is missing; the line comes again from every later command run in that worktree until it is removed or
+    // replaced.
     let record: UnfilledCopy =
         left_unfilled_record(common.as_path()).expect("a record that names the unfilled worktree");
     assert_eq!(

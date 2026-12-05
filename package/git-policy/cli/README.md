@@ -8771,8 +8771,8 @@ so a credential is never readable at a wider mode than its source,
 not even while the copy runs,
 and a copy killed at any moment leaves nothing at a file's real name for the next command to refuse.
 
-A worktree whose ignored-state copy ended before it finished is named by every command of the repository,
-and only a command run in that worktree can fill it again.
+A worktree whose ignored-state copy ended before it finished is named by every command run in that worktree,
+and only those commands can fill it again.
 A copy a kill cut off is finished by the next command run in that worktree,
 from the source its add recorded,
 unless its snapshot was swapped into place already,

@@ -190,8 +190,16 @@ fn a_standing_worktree_is_named_on_every_pass() {
         Some(dead_copy_owner().token().as_str()),
     )
     .expect("remembered");
-    let first: Vec<String> = report_unfilled_records(common.as_path()).expect("reported");
-    let again: Vec<String> = report_unfilled_records(common.as_path()).expect("reported again");
+    let first: Vec<String> = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported");
+    let again: Vec<String> = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported again");
     assert_eq!(first.len(), 1, "{first:?}");
     assert_eq!(
         first, again,
@@ -267,7 +275,11 @@ fn a_moved_worktree_is_named_where_it_stands_and_keeps_its_record() {
         ],
     );
     let moved_root: PathBuf = std::fs::canonicalize(moved).expect("canonical moved");
-    let named: Vec<String> = report_unfilled_records(common.as_path()).expect("reported");
+    let named: Vec<String> = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported");
     assert_eq!(
         named.len(),
         1,
@@ -344,7 +356,11 @@ fn a_record_of_an_unreadable_registration_is_kept() {
     };
     std::fs::remove_file(admin.join("gitdir").as_path())
         .expect("the registration's gitdir is gone while it is written again");
-    let named: Vec<String> = report_unfilled_records(common.as_path()).expect("reported");
+    let named: Vec<String> = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported");
     assert_eq!(
         named,
         Vec::<String>::new(),
@@ -375,7 +391,11 @@ fn a_gone_or_replaced_worktree_settles_its_record() {
     .expect("remembered");
     std::fs::remove_dir_all(gone.as_path()).expect("removed");
     assert_eq!(
-        report_unfilled_records(common.as_path()).expect("reported"),
+        report_unfilled_records(
+            common.as_path(),
+            &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+        )
+        .expect("reported"),
         Vec::<String>::new()
     );
     assert!(
@@ -394,7 +414,11 @@ fn a_gone_or_replaced_worktree_settles_its_record() {
     std::fs::remove_dir_all(replaced.as_path()).expect("removed");
     std::fs::create_dir_all(replaced.as_path()).expect("made again");
     assert_eq!(
-        report_unfilled_records(common.as_path()).expect("reported"),
+        report_unfilled_records(
+            common.as_path(),
+            &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+        )
+        .expect("reported"),
         Vec::<String>::new()
     );
     assert!(
@@ -422,7 +446,11 @@ fn a_record_of_a_running_copy_is_left_alone() {
     )
     .expect("remembered");
     assert_eq!(
-        report_unfilled_records(common.as_path()).expect("reported"),
+        report_unfilled_records(
+            common.as_path(),
+            &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+        )
+        .expect("reported"),
         Vec::<String>::new(),
         "a copy that runs owns its record"
     );
@@ -436,9 +464,12 @@ fn a_record_of_a_running_copy_is_left_alone() {
     )
     .expect("remembered");
     assert_eq!(
-        report_unfilled_records(common.as_path())
-            .expect("reported")
-            .len(),
+        report_unfilled_records(
+            common.as_path(),
+            &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+        )
+        .expect("reported")
+        .len(),
         1
     );
     remove(root.as_path());
@@ -469,7 +500,11 @@ fn a_record_this_release_does_not_write_is_named_and_left_to_the_command_that_se
         "the reading names why the record is not one this release writes"
     );
     assert_eq!(
-        report_unfilled_records(common.as_path()).expect("reported"),
+        report_unfilled_records(
+            common.as_path(),
+            &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination
+        )
+        .expect("reported"),
         Vec::<String>::new(),
         "no worktree is named from it"
     );
@@ -649,7 +684,11 @@ fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
         2,
         "the fixture left two records for the one worktree"
     );
-    let notices: Vec<String> = report_unfilled_records(common.as_path()).expect("reported");
+    let notices: Vec<String> = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported");
     let naming: Vec<&String> = notices
         .iter()
         .filter(|line| {
@@ -681,13 +720,16 @@ fn one_worktree_is_named_by_one_line_whatever_count_of_records_names_it() {
         )
         .expect("remembered");
     }
-    let line: String = report_unfilled_records(common.as_path())
-        .expect("reported")
-        .into_iter()
-        .find(|notice| {
-            return notice.contains("holds less than");
-        })
-        .expect("a line");
+    let line: String = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported")
+    .into_iter()
+    .find(|notice| {
+        return notice.contains("holds less than");
+    })
+    .expect("a line");
     assert!(
         !line.contains("git worktree remove --force"),
         "a copy the next command tries again names no removal: {line}"
@@ -742,13 +784,16 @@ fn an_earlier_releases_record_says_no_command_finishes_the_copy_it_names() {
     std::fs::write(record.as_path(), without.as_bytes()).expect("an earlier release's record");
     std::fs::set_permissions(record.as_path(), std::fs::Permissions::from_mode(0o600))
         .expect("private record");
-    let line: String = report_unfilled_records(common.as_path())
-        .expect("reported")
-        .into_iter()
-        .find(|notice| {
-            return notice.contains("holds less than");
-        })
-        .expect("a line");
+    let line: String = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported")
+    .into_iter()
+    .find(|notice| {
+        return notice.contains("holds less than");
+    })
+    .expect("a line");
     assert!(
         line.contains("written by an earlier release"),
         "the line says why nothing here finishes it: {line}"
@@ -879,7 +924,11 @@ fn the_line_says_whether_a_second_attempt_comes_whatever_order_the_record_names_
         AnotherAttempt::Never,
     )
     .expect("remembered");
-    let notices: Vec<String> = report_unfilled_records(common.as_path()).expect("reported");
+    let notices: Vec<String> = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported");
     let naming: Vec<&String> = notices
         .iter()
         .filter(|line| {
@@ -962,13 +1011,16 @@ fn an_earlier_releases_record_does_not_hide_the_attempt_this_release_makes() {
         AnotherAttempt::ByTheNextCommand,
     )
     .expect("remembered");
-    let line: String = report_unfilled_records(common.as_path())
-        .expect("reported")
-        .into_iter()
-        .find(|notice| {
-            return notice.contains("holds less than");
-        })
-        .expect("a line");
+    let line: String = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported")
+    .into_iter()
+    .find(|notice| {
+        return notice.contains("holds less than");
+    })
+    .expect("a line");
     assert!(
         line.contains("tries that copy again"),
         "the line says who tries the copy, which is what the pass does: {line}"
@@ -1041,13 +1093,16 @@ fn the_reason_a_line_shows_is_the_one_the_record_written_first_holds() {
         record.reason, "the ignored-state copy could not read one entry",
         "the record written first is the one a line is made from"
     );
-    let line: String = report_unfilled_records(common.as_path())
-        .expect("reported")
-        .into_iter()
-        .find(|notice| {
-            return notice.contains("holds less than");
-        })
-        .expect("a line");
+    let line: String = report_unfilled_records(
+        common.as_path(),
+        &crate::worktree_copy_recovery::RecoveryDestinations::EveryDestination,
+    )
+    .expect("reported")
+    .into_iter()
+    .find(|notice| {
+        return notice.contains("holds less than");
+    })
+    .expect("a line");
     assert!(
         line.contains("could not read one entry"),
         "the line shows the reason of the record written first: {line}"
