@@ -436,6 +436,39 @@ the update tells the owner what the update broke:
   A package with neither task is not checked.
   The journal names the split:
   `checking 266 package checks before the update: 47 rust and 219 typescript`.
+- A TypeScript check whose package reads a file only a build writes,
+  runs that build first,
+  inside the check's own bound,
+  and its verdict is what the type check says after it:
+  a `dist/` file that is old or absent then reads as a build,
+  never as a type error
+  (`src/daily-update-package-built-file.ts`).
+  Which packages those are is read from what a package declares,
+  never from a list of names:
+  a file of the package imports a path under `dist/`,
+  or imports the package by a name its own `exports` answer with a built file.
+  A package publishing only source answers no such name,
+  and its check reads source (`AGENTS.md` rule `ST3`).
+  The build task is the first build task the package's own `test` task runs,
+  and otherwise the package's `build`;
+  a package with neither builds nothing.
+  A Rust check is untouched:
+  it compiles its own crate.
+  A build that fails,
+  or that runs past the bound,
+  is the result:
+  the check's status is `build-failed`,
+  the check does not run behind it,
+  the journal names the build's command and its own first error,
+  and the issue says the build is what broke.
+  One limit:
+  the build is the check's own package's,
+  so a check that reads another package's stale built file stays red on that file,
+  and that other package's own check is where its build runs.
+  What this cost,
+  measured on 2026-12-04,
+  is in `doc/planning/toolchain-always-latest.md`,
+  section "Checking every package after the update".
 - After the groups commit,
   every package is checked again,
   when the update moved anything.
@@ -468,6 +501,8 @@ the update tells the owner what the update broke:
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
+`src/daily-update-check-build.unit.test.ts` stands in for the commands a check runs,
+so a build and the check behind it are shown in order with no build run and no wait,
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
 recording stand-in for `gh` and the real `notify-send` on a private session bus,
 behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.

@@ -12,6 +12,7 @@ import {
   TYPESCRIPT_CHECK_PARALLEL,
 } from './daily-update-check-bounds.ts';
 import {
+  causeOf,
   NO_ERROR_IN_OUTPUT,
 } from './daily-update-first-error.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
@@ -81,9 +82,16 @@ export async function runOneCheck({
      */
     const outcome = await effects.runCheck(check,);
     /**
-     Status the outcome stands for.
+     The build this check ran first, absent when its package's check reads no built file.
      */
-    const status = outcome.timedOut ? 'timed-out' : outcome.exitCode === 0 ? 'passed' : 'failed';
+    const built = outcome.build;
+    /**
+     Status the outcome stands for: a build that did not finish stops the check from meaning anything about the
+     package, and a build that ran past the bound says nothing about it either.
+     */
+    const status = (built !== undefined) && (built.outcome === 'failed')
+      ? 'build-failed'
+      : outcome.timedOut ? 'timed-out' : outcome.exitCode === 0 ? 'passed' : 'failed';
     /**
      First error the check printed, or the sentinel when it printed none. A check stopped at its time bound keeps the
      error it saw before the stop: that line is often the only thing that says what it was waiting on.
@@ -92,11 +100,22 @@ export async function runOneCheck({
     log(`check ${status} in ${outcome.seconds} s: ${check.package} ${check.task}${
       found === NO_ERROR_IN_OUTPUT ? '' : ` (${found.code === '' ? found.message : found.code})`
     }`,);
+    // A build is named on a line of its own, so a red that is the build's is never read as the package's type error.
+    if (built !== undefined) {
+      /**
+       The build's own first error as text, empty when it printed none.
+       */
+      const buildError = built.firstError === undefined
+        ? ''
+        : ` (${causeOf(built.firstError,)})`;
+      log(`the build ${built.outcome} in ${built.seconds} s: ${built.command}${buildError}`,);
+    }
     return {
       check,
       status,
       seconds: outcome.seconds,
       ...found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, },
+      ...built === undefined ? {} : { build: built, },
     };
   }
   catch (error) {

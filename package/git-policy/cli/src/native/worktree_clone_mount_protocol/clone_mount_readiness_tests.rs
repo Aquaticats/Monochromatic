@@ -125,6 +125,14 @@ fn the_no_waiter_readiness_refusal_names_the_checkout() {
         "the doctor is named as a person types it: {message}"
     );
     assert!(
+        message.contains("git monochromatic-git-policy-cli doctor: zfs route:"),
+        "the report's own marker is the line the sentence sends a person to: {message}"
+    );
+    assert!(
+        message.contains("zfs: readiness:"),
+        "the check a readiness record answers under is named: {message}"
+    );
+    assert!(
         message.contains("installs no handler unit"),
         "and the sentence says this release installs the unit nowhere: {message}"
     );
@@ -283,7 +291,9 @@ fn each_value_has_its_rule() {
 
 /// Every refusal says nothing was attached on the record,
 /// and the one for a file in the readiness directory names the typed `doctor`
-/// command and the unit this release installs nowhere.
+/// command,
+/// the check a readiness record answers under,
+/// and the unit this release installs nowhere.
 #[test]
 fn every_parse_refusal_says_nothing_was_attached() {
     let time: String = ready().text().replace(TIME, "yesterday");
@@ -298,6 +308,11 @@ fn every_parse_refusal_says_nothing_was_attached() {
         refusal
             .message()
             .contains("`git monochromatic-git-policy-cli doctor`"),
+        "{}",
+        refusal.message()
+    );
+    assert!(
+        refusal.message().contains("zfs: readiness:"),
         "{}",
         refusal.message()
     );
