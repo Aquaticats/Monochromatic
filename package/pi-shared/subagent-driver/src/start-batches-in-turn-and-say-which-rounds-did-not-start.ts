@@ -8,6 +8,11 @@
  `<name>-start-failure.log`, and one written after this start began counts as this start's. The batch's unit is started by this
  package's own `start-a-batch-in-its-own-unit`, from the checkout the command was run in.
 
+ The batch's own unit is what this command's status reports: it ends `0` when that unit stands, whether this start brought it up or
+ it was already there, and `1` when the manager could not bring it up, having printed the unit's state and named the file the unit
+ writes its own reason in. A caller that keeps a batch's file until the batch has started reads that status, so the status never
+ says `0` for a batch that started nothing.
+
  @module
  */
 
@@ -26,10 +31,12 @@ import { setTimeout as wait, } from 'node:timers/promises';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
+  START_DEADLINE_SECONDS,
   addsInFlightOf,
   roundsGoingOf,
   startOneBatchInTurn,
 } from './a-batch-started-in-turn.ts';
+import { batchUnitServiceNameOf, } from './batch-run-as-a-unit.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import {
   batchListPatternOf,
@@ -76,13 +83,6 @@ export const WAIT_DEADLINE_SECONDS = 86_400;
  count of worktree adds is read again after forty-one, which is three of these.
  */
 export const PERIOD_SECONDS = 11;
-
-/**
- How long the wait for the batch's rounds to start may take, in seconds. Forty minutes is the session's own bound, kept as it was: a
- batch of one round started within a minute in the log of 2026-12-01 and 2026-12-02, and the longest a launcher's queueing took was
- about five.
- */
-export const START_DEADLINE_SECONDS = 2_400;
 
 /**
  The word `ps` is given, which asks for every process's command name and its arguments.
@@ -540,6 +540,7 @@ for (const {
    */
   const ending = await startOneBatchInTurn({
     batch,
+    batchFile,
     rounds,
     mostRoundsAtOnce,
     addsInFlight: async function addsInFlight() {
@@ -576,6 +577,12 @@ for (const {
       },);
       return started.status ?? 1;
     },
+    batchUnitState: async function batchUnitState() {
+      return await unitStateNow({
+        run: runCommandWithChildProcess,
+        unitName: batchUnitServiceNameOf({ batchFile, },),
+      },);
+    },
     roundStanding: async function roundStanding(name,) {
       return {
         name,
@@ -596,6 +603,12 @@ for (const {
   for (const line of ending.lines) {
     process.stdout
       .write(`${line}\n`,);
+  }
+  // A batch whose unit is not up started nothing, and a caller reads that from this status: the pass that starts held batches keeps
+  // such a batch's file where it is and names it as not started, and it moves one whose unit stands. A batch whose rounds have not
+  // appeared yet is no such batch: its unit is up, and its retries live inside it.
+  if (!ending.started) {
+    process.exitCode = 1;
   }
 }
 /* oxlint-enable eslint/no-await-in-loop */

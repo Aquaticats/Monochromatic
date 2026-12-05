@@ -350,10 +350,8 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   and the sizes line never followed.
   Nothing was published;
   `gh run rerun 47446746918 --failed` passed and made the release.
-  The smoke's fix,
-  which accepts either line,
-  is on branch `fix/music-player-desktop-app-alpine-smoke-reads-an-underrun-report-as-the-buffer-sizes`
-  until its dry run passes.
+  The smoke has accepted either line since the merge `3b0269626d`,
+  whose dry run 47451018990 passed all 18 jobs.
 
 ## Caches
 
