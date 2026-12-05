@@ -134,11 +134,32 @@ fn rename_file(
     return std::fs::rename(from, to);
 }
 
+/// The flush that is not made.
+/// Why:
+///  a publication that hands its caller a scratch file of one command flushes nothing,
+///  as native Git's own write of the same file does not (`SPEC.md`,
+///  "A plain `git commit` here therefore makes no sync").
+fn no_flush(_file: &std::fs::File) -> std::io::Result<()> {
+    return Ok(());
+}
+
 /// The operating system's own calls.
 pub const SYSTEM: Steps<'static> = Steps {
     write: &write_some,
     chmod: &set_mode,
     sync: &sync_all,
+    rename: &rename_file,
+    mode: &mode_of_file,
+};
+
+/// The operating system's own calls of a publication that flushes nothing:
+/// the same write beside the target,
+/// the same mode,
+/// and the same one rename over it.
+const UNSYNCED: Steps<'static> = Steps {
+    write: &write_some,
+    chmod: &set_mode,
+    sync: &no_flush,
     rename: &rename_file,
     mode: &mode_of_file,
 };
@@ -302,6 +323,54 @@ pub fn publish(
     times: Option<(std::time::SystemTime, std::time::SystemTime)>,
 ) -> std::io::Result<()> {
     return publish_with(&SYSTEM, target, bytes, shared, times);
+}
+
+/// What:
+///  Write `bytes` to a new file beside `target`,
+///  rename it over `target`,
+///  and flush nothing.
+/// Why:
+///   The commit's private index is a command's own scratch copy,
+///  not a record anything outlives the command on:
+///  the selection is staged in it,
+///  and no index is installed from it.
+///  The landing copies the live index into a file of its own and installs that copy,
+///  and the private index is read only for the stat data it recorded
+///  (`index_reset_worktree_stat_carried.rs`).
+///  That install is flushed by `flush_index` in `service_durable.rs` when `core.fsync` names the index,
+///  which `release_with` in `service_index_hold.rs` asks for.
+///  Native Git's commit flushes no index at all:
+///  `SPEC.md` says a plain `git commit` makes no sync,
+///  and that the wrapper's answer to a commit waits on no sync of its own.
+///  A flush here was one sync of the person's own path per commit that carried a selection's additions,
+///  which the budgets of `binary_budget_tests.rs` name `wrapper_syncs` and allow none of.
+///  Whole-or-nothing holds on the disk without it,
+///  because the bytes are written to a file no other run can share,
+///  and renamed over the target in one step.
+///  A kill therefore leaves either the copy that was there or the whole new one:
+///  `commit_carried_additions_tests.rs` holds that control.
+///  What a power cut can do to either copy is what it does to any write the page cache held,
+///  and the command it belonged to is lost with it.
+///  A copy an intent names and a restart replays is one the restart reads for stat data alone:
+///  an empty,
+///  torn or absent one leaves every path to the proof,
+///  and the replay lands the same commit and installs the same index
+///  (`service_land_finish_replay_of_a_damaged_staging_index_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await publishUnsynced(privateIndex, bytes, shared); // write beside the name, one rename, no fsync
+/// ```
+///
+/// # Errors
+///
+/// As `publish_with`.
+pub(crate) fn publish_unsynced(
+    target: &Path,
+    bytes: &[u8],
+    shared: i32,
+) -> std::io::Result<()> {
+    return publish_with(&UNSYNCED, target, bytes, shared, None);
 }
 
 /// Controls for the publication step stay out of the release executable.

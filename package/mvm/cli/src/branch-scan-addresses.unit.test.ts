@@ -19,7 +19,7 @@ import {
 import {
   holdsIpv4Address,
   holdsIpv6Address,
-} from './branch-scan-addresses.ts';
+} from '../dist/final/node/index.mjs';
 
 /**
  The line `/proc/<pid>/cgroup` begins with, which the helper matches on.
