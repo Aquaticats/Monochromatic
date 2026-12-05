@@ -134,15 +134,23 @@ export async function guestLayout({
     String.raw`printf "zfs\n" > /etc/modules-load.d/zfs.conf`,
     // The recipe installs the release it builds under `extra/`, and modprobe searches `kernel/` before `extra/`, so a
     // boot loads Ubuntu's own 2.2.2 module and the route's compatibility gate refuses every raw request. Copying the
-    // built module under `updates/` puts it first.
-    `mkdir --parents /lib/modules/$(uname --kernel-release)/updates`,
-    `cp /lib/modules/$(uname --kernel-release)/extra/zfs.ko /lib/modules/$(uname --kernel-release)/updates/zfs.ko`,
+    // built modules under `updates/` puts them first, and both of them are copied: the built `zfs` refuses to insert
+    // against the image's own `spl`, whose symbols are another version (`zfs: disagrees about version of symbol
+    // __cv_destroy`, then `zfs: Unknown symbol __cv_destroy (err -22)`), and `/dev/zfs` never appears.
+    `modules=/lib/modules/$(uname --kernel-release)`,
+    `mkdir --parents "$modules/updates"`,
+    `cp "$modules/extra/zfs.ko" "$modules/updates/zfs.ko"`,
+    `cp "$modules/extra/spl.ko" "$modules/updates/spl.ko"`,
+    // One index write after both are there, so what a boot resolves for either name is the built module.
     'depmod --all',
+    // What this boot would load is the built module, by the kernel's own index rather than by this script's folder.
+    'test "$(modinfo --field filename zfs)" = "$modules/updates/zfs.ko"',
+    'test "$(modinfo --field filename spl)" = "$modules/updates/spl.ko"',
     // The loaded module must be the one the recipe built: the guest's own 2.2.2 refuses `snapdir=disabled`, and the
     // route's gate refuses every raw request against a module whose layout it cannot read. Nothing holds the module
     // here, because the teardown above destroyed every pool, so it is removed and the built one inserted.
-    `module=/lib/modules/$(uname --kernel-release)/extra/zfs.ko`,
-    `spl=/lib/modules/$(uname --kernel-release)/extra/spl.ko`,
+    'module="$modules/updates/zfs.ko"',
+    'spl="$modules/updates/spl.ko"',
     'if test "$(cat /sys/module/zfs/version 2>/dev/null)" != "$(modinfo --field version "$module")"; then',
     '  modprobe --remove zfs 2>/dev/null || true',
     // This build keeps `spl` in a module of its own, and `zfs` refuses to insert without it.
@@ -161,6 +169,9 @@ export async function guestLayout({
     `zfs list -H -o name,mountpoint,mounted,canmount -r ${pool}`,
     `zfs get -H -o property,value,source snapdir ${containerDataset} ${checkoutDataset}`,
     `findmnt --list --noheadings --output TARGET,SOURCE --type zfs | grep --fixed-strings "${checkoutPath}"`,
+    // The two modules a boot will load, as the kernel's own index resolves them: a reading after a reboot compares what
+    // the boot loaded with the version named here.
+    `echo "STEP19-LAYOUT modules zfs-version=$(cat /sys/module/zfs/version) zfs-file=$(modinfo --field filename zfs) spl-file=$(modinfo --field filename spl)"`,
     `echo "STEP19-LAYOUT checkout=${checkoutPath} container=${containerDataset} nested=${nestedMountpoint} slot=${slot}"`,
   ].join('\n',);
   await guest({
