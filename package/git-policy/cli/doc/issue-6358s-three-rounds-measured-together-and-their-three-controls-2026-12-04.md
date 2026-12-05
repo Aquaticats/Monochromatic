@@ -86,7 +86,7 @@ each from a clean tree of its own:
   `git rev-parse HEAD` = `5dde2ed84e` (the commit named in section 2 of the round's report),
   built with `cargo build --locked --offline --release --bin monochromatic-git-policy-cli` in
   `/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli`;
-  the log line is `Finished \`release\` profile [optimized] target(s) in 2m 23s`;
+  the log line is ``Finished `release` profile [optimized] target(s) in 2m 23s``;
   the executable is 33,864,320 bytes and its sha-256 is
   `b548f35827396482692696eb6075d5fa13de16888fdad2560dfe60c030adc299`;
   `--version` reads `monochromatic-git-policy-cli 0.6.1-alpha.61,
@@ -95,7 +95,7 @@ each from a clean tree of its own:
   `e63e25e6cc`,
   unpacked from an archive of that commit into `/home/ubuntu/trees/tree-before-the-three-merges`
   and built in that folder with the same `cargo` line and a build folder of its own;
-  the log line is `Finished \`release\` profile [optimized] target(s) in 2m 23s`;
+  the log line is ``Finished `release` profile [optimized] target(s) in 2m 23s``;
   the executable is 33,773,840 bytes and its sha-256 is
   `16e38bd8bb8ec48bedb7560be8031686e9fa5ebfacbe63ef6f8128f1b8982fbf`,
   and `--version` reads the same release line.
@@ -403,7 +403,16 @@ which is 2,504.5 to 2,673.8 ms of the 7,543.0 gone.
 The staging start alone is 2,993.0 ms,
 so a commit that staged the corrected entries from the pass that already holds those bytes,
 with one `git update-index --index-info` instead of the `git add` start,
-would land inside with 319 to 489 ms to spare.
+would land inside with 283 to 500 ms to spare if that start cost nothing.
+Corrected 2026-12-05T00:20:44-05:00 from the machine's own log,
+after the reader of the merge `2a1f40461d` named it and the figures were computed again:
+each paired round's own `git add` (2,957 to 3,028 ms in that round's step record)
+less that round's own excess over the bound;
+the 319 to 489 ms this line first gave set the median start against each end of the added range.
+The figure is an upper bound and no forecast:
+no round has run the replacement,
+and in every round's step record `git diff` and `git diff-index` start after that `git add`,
+so whether they answer the same without the entries it staged is not shown.
 That is the "one write" the issue's page named in its section 6 and no round has built.
 
 ### `corrections-20000`: 15,745.9 ms added where 6,857.4 to 7,031.0 ms is allowed
@@ -694,13 +703,13 @@ in the order the package's guide types:
 
 - `native:rented:check`,
   exit 0,
-  `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 34.01s`,
+  ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 34.01s``,
   and the call named every source main's merge changed as given the time of that unpack.
 - `native:rented:clippy`,
   exit 0,
-  `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 1m 38s`.
+  ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 38s``.
   A clippy run before that merge was red by two deprecation errors of a third-party crate,
-  `use of deprecated function \`rustls::crypto::ring::default_provider\`` at
+  `` use of deprecated function `rustls::crypto::ring::default_provider` `` at
   `src/native/standards_review/standards_review_client.rs:366` and
   `src/native/standards_review/standards_review_client_tests.rs:555`,
   both in files this round does not touch and both gone from main's merge.
