@@ -834,11 +834,11 @@ section 5 names its test and the two commits that brought the lines.
   for it before the page was committed;
   the script's own output is `keep/report-quote-check.txt`,
   one `PRESENT` line for each quotation and a last line that counts them all present.
-- The page itself passed the repository's linter,
+- The page passed the repository's linter,
   `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this page>`,
-  exit 0 with no finding and nothing printed
-  (`step-61-lint-markdown-on-the-text-this-commit-holds-2026-12-05.log`),
-  and `pandoc --from=gfm --to=html5 <this page>` rendered it with no error,
+  exit 0 with no finding and nothing printed,
+  and its clean runs are kept among the `step-*lint-markdown*` logs;
+  `pandoc --from=gfm --to=html5 <this page>` rendered it with no error,
   and every backtick it holds is inside a code block.
   The mended control table passed the same linter,
   exit 0 with no finding and nothing printed
@@ -871,4 +871,6 @@ section 5 names its test and the two commits that brought the lines.
   were destroyed,
   and the listing `mise exec -- mvm --backend ovh list --prefix cs-` answered `no VM begins this round's prefix`
   after each destroy,
-  most recently at `step-46-machine-listing-answer-after-all-three-destroys-2026-12-05.txt`.
+  at each of the three destroys,
+  and once more at the round's end
+  (`step-63-machine-listing-answer-at-the-end-2026-12-05.txt`).
