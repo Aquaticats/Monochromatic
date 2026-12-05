@@ -609,7 +609,9 @@ function everyGroupIsZero(groups: readonly string[],): boolean {
   },);
   return (written.length > 0)
     && written.every(function isZero(group,) {
-      return /^0+$/.test(group,);
+      return Array.from(group,).every(function isZeroDigit(character,) {
+        return character === '0';
+      },);
     },);
 }
 
