@@ -7163,20 +7163,31 @@ which `SPEC.md` line 6022 records as not built.
 Nobody has met the last three and nothing is lost by them,
 so no round is briefed for them.
 
-No run has shown any guest arm of these pieces:
-the watch arm of a clone fill (`binary/binary_zfs_step_21_watch_arm.rs`),
-the propagation step's arm (`checkout_propagation/propagation_guest_arms_tests.rs`),
+Three guest arms of these pieces no run has shown,
+as a survey round read on `main` at `58c2e03939` (2026-12-04T22:20:57-05:00):
 a real shutdown with an idle clone and with a busy one,
-a real boot,
-or `doctor` on a checkout this migration made (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
-"What is still owed").
-The two guest tests the records round ran printed SKIPPED in 0.007 s each,
-so no guest arm ran (`046e9552a9`'s own message).
-A round running at 2026-12-04 shows by planted faults,
-on a rented machine,
-the fourteen controls of three of the six merges that had no red,
-and pins what `doctor` prints on a host where the route is not configured;
-what it found is not known here.
+for which no arm exists;
+a real boot with a clone standing,
+whose arm a run of 2026-11-30 met red by two faults of its own driver,
+a reboot asked without root that answered "Interactive authentication required" and was reported as done
+(`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/measured-2026-11-29-driver-zfs-step-19/runs/inside-b3-16-flex-run-1/guest-step19-reboot.log.txt`),
+and a guest that loaded the image's own `spl` module;
+and `doctor` on a checkout this migration made,
+which no arm reads (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
+"What is still owed before this page is final").
+A round is briefed for each since 2026-12-04T22:23:18-05:00,
+the shutdown's after the boot's.
+Two arms a run has shown:
+the watch arm of a clone fill (`binary/binary_zfs_step_21_watch_arm.rs`) passed in six runs on rented machines
+(`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/measured-2026-11-29-driver-zfs-step-21/summary.tsv`,
+its `arms-passed` column),
+and the propagation step's arm (`checkout_propagation/propagation_guest_arms_tests.rs`) passed in the run that
+`doc/planning/cli-git-zfs-private-propagation-guest-measurements.md` records.
+Every host control of the route has been shown red once by a planted fault,
+and what `doctor` prints on a host where the route is not configured is pinned
+(merge `b5bfa38ec5`,
+2026-12-04T21:47:49-05:00;
+`package/git-policy/cli/doc/the-zfs-routes-fourteen-controls-each-shown-red-once-and-doctors-two-arms-pinned.md`).
 
 A release waits for the six pieces:
 the wrapper's next alpha,
