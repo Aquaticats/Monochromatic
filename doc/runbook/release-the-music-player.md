@@ -314,7 +314,8 @@ Newer Alpine already ships a newer rustc.
 On 2026-12-04T19:48:09-05:00 `apk search --exact rust` printed `rust-1.100.1-r0` in `alpine:3.25.0`,
 the stable branch Alpine cut on 2026-12-03 ([Alpine release branches](https://alpinelinux.org/releases/)),
 `rust-1.100.1-r1` in `alpine:edge`,
-and `rust-1.96.1-r0` in `alpine:3.24.4`, the newest 3.24.
+and `rust-1.96.1-r0` in `alpine:3.24.4`,
+the newest 3.24.
 Moving the pin also moves the image that builds the shipped musl tarballs,
 whose `INSTALL.txt` says Alpine 3.24 or newer;
 whether a binary built on 3.25 still starts on 3.24 was not yet measured when this was written.
