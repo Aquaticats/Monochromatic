@@ -113,20 +113,18 @@ fn the_selection_flags_follow_the_options() {
     assert!(!selection(&["-m", "x"]).selects_paths);
 }
 
-/// A candidate request names each path literally and rooted at the top,
-/// and carries the base.
+/// A candidate request carries the changed paths themselves,
+/// byte for byte,
+/// with the base.
 #[test]
-fn the_candidate_request_names_paths_literally() {
+fn the_candidate_request_carries_the_changed_paths() {
     let request: CandidateRequest =
         staged_at_base(None, &[b"a[1].txt".to_vec(), b"dir/b.txt".to_vec()]);
     assert_eq!(
         request,
         CandidateRequest::StagedAtBase {
             base: None,
-            pathspecs: vec![
-                OsString::from(":(top,literal)a[1].txt"),
-                OsString::from(":(top,literal)dir/b.txt"),
-            ],
+            paths: vec![b"a[1].txt".to_vec(), b"dir/b.txt".to_vec()],
         }
     );
 }
@@ -221,20 +219,17 @@ fn only_a_settled_convergence_counts_passes() {
     assert_eq!(settled_passes(&Convergence::FixPassLimit), 0);
 }
 
-/// A path that is not UTF-8 reaches Git byte for byte in its literal,
-/// rooted pathspec.
+/// A path that is not UTF-8 is carried byte for byte.
 #[cfg(unix)]
 #[test]
 fn the_candidate_request_keeps_the_bytes_of_a_name_that_is_not_utf8() {
-    use std::os::unix::ffi::OsStrExt;
     let request: CandidateRequest = staged_at_base(None, &[b"caf\xe9.txt".to_vec()]);
     let CandidateRequest::StagedAtBase {
-        pathspecs,
+        paths,
         ..
     } = request
     else {
         panic!("expected a staged request");
     };
-    assert_eq!(pathspecs.len(), 1);
-    assert_eq!(pathspecs[0].as_bytes(), b":(top,literal)caf\xe9.txt");
+    assert_eq!(paths, vec![b"caf\xe9.txt".to_vec()]);
 }

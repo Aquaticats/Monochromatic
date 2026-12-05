@@ -4,8 +4,9 @@
 //!  the version of one source,
 //!  the index entries a pathspec selects,
 //!  the changed paths of the index against `HEAD`,
+//!  the changed paths of the index against a recorded base,
 //!  and the `HEAD` records,
-//!  the staged entries and the empty tree those three compare with.
+//!  the staged entries and the empty tree those compare with.
 //! Why:
 //!  Every one of them is one run of the store's own listing command followed by
 //!  one parse,
@@ -32,6 +33,7 @@ use crate::candidate_object::{
 };
 /// Pure parsing of raw NUL-delimited changed-path records.
 use crate::candidate_record::{
+    CandidateChange,
     CandidateRecord,
     parse_raw_records,
 };
@@ -57,6 +59,7 @@ use crate::candidate_version::{
 /// which trims the newline Git prints.
 use crate::git_metadata::strip_git_line;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
+use std::collections::HashSet;
 use std::ffi::OsString;
 /// `Rc<T>` is a shared,
 ///  read-only handle to one heap value,
@@ -255,6 +258,49 @@ impl CandidateStore {
         command.extend_from_slice(pathspecs);
         let output: Vec<u8> = self.run_listing("ls-files", command.as_slice())?;
         return parse_stage_records(output.as_slice());
+    }
+
+    /// What:
+    ///  The changed-path records of the index against the recorded base,
+    ///  kept only for `paths`.
+    ///  `&[Vec<u8>]` borrows the changed paths,
+    ///  and `Vec<CandidateRecord>` owns what it keeps.
+    /// Why:
+    ///   One listing of the whole index names every changed path's mode,
+    ///  its object and its status.
+    ///  A commit of thousands of paths therefore pays one start,
+    ///  instead of one start whose command line names each of them.
+    ///  The paths are matched here,
+    ///  byte for byte,
+    ///  where no pathspec mode can widen or empty them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async changedRecordsAtBase(paths: Buffer[]): Promise<CandidateRecord[]>
+    /// ```
+    pub(crate) fn changed_records_at_base(
+        &mut self,
+        paths: &[Vec<u8>],
+    ) -> Result<Vec<CandidateRecord>, CandidateError> {
+        // `:/` names every path from the top of the worktree,
+        //  so a commit run from a subdirectory still lists the whole index.
+        let whole_index: [OsString; 1] = [OsString::from(":/")];
+        let baseline: Option<ObjectId> = self.baseline_commit()?;
+        let output: Vec<u8> = self.list_staged(baseline.as_ref(), &whole_index)?;
+        let listed: Vec<CandidateRecord> = parse_raw_records(output.as_slice())?;
+        // A set of borrowed names finds each changed path without scanning the request's list once per record.
+        let wanted: HashSet<&[u8]> = paths.iter().map(Vec::as_slice).collect();
+        let mut kept: Vec<CandidateRecord> = Vec::new();
+        for record in listed {
+            // A deleted path has no index entry to judge, so it is no candidate here.
+            if record.change == CandidateChange::Deleted {
+                continue;
+            }
+            if wanted.contains(record.path.as_slice()) {
+                kept.push(record);
+            }
+        }
+        return Ok(kept);
     }
 
     /// What:
