@@ -10,6 +10,16 @@
  in silence. The one word a call may swap is the fail mode: a test run's line holds the task's own `--no-fail-fast`
  unless the caller gave `--fail-fast` after the machine's name, which stands in its place (see {@link cargoWordsOf}).
 
+ One action runs one step more than its local task: `check` compiles the fuzz sidecar beside this package
+ (`package/git-policy/cli.fuzz`) after the crate's own cargo line ends zero. The sidecar links this crate by path and
+ builds its types into every fuzz target, so a trait item or a record this crate gains leaves the sidecar uncompilable
+ while every check this package's own tasks run stays green: the sidecar did not compile from 2026-12-02 to 2026-12-04
+ for exactly that reason, and no task a round runs compiled it. Nothing else a round runs does: `native:check` is this
+ crate alone, `native:test:host` runs this crate's library, and the gate's checks are this package's three TypeScript
+ tasks. So the compile lives here, where a round sees it before it reports, and
+ `native-rented-machine-sidecar-check.unit.test.ts` holds these words to the sidecar's own `lint:types` task and fails
+ when the check action stops naming it.
+
  Every word is quoted for the machine's own shell, because `mvm` joins the words of one command line with single spaces
  and the machine's shell reads the result again (`package/mvm/cli/README.md`, "The words after `--` become one command
  line"). A filter word holding a quote, a space, a semicolon or a newline therefore reaches `cargo` as one word: it is a
@@ -172,6 +182,29 @@ export const RENTED_TARGET_DIR: string = `${RENTED_MACHINE_ROOT}/target`;
 export const RENTED_CRATE_DIR: string = `${RENTED_REPOSITORY_DIR}/package/git-policy/cli`;
 
 /**
+ The fuzz sidecar's folder inside the replaced tree, which the check action compiles after the crate's own cargo line.
+
+ It is a crate of its own (`package/git-policy/cli.fuzz`), linking this crate by path, so its compile is a second
+ `cargo` line in a folder of its own and never a target of this crate.
+ */
+export const RENTED_SIDECAR_DIR: string = `${RENTED_REPOSITORY_DIR}/package/git-policy/cli.fuzz`;
+
+/**
+ The sidecar's `cargo` words, which are the first line of its own `lint:types` task, word for word.
+
+ Written as one word per element so a word holding a space stays one word, as {@link RENTED_ACTION_WORDS} is.
+ `native-rented-machine-sidecar-check.unit.test.ts` reads that task out of `package/git-policy/cli.fuzz/mise.toml` and
+ fails while the two disagree.
+ */
+export const SIDECAR_CHECK_WORDS: readonly string[] = [
+  'cargo',
+  'check',
+  '--all-targets',
+  '--locked',
+  '--offline',
+];
+
+/**
  The file a rented machine's own `/proc/meminfo` readings are appended to while an action runs, in MiB in use.
 
  Its history is truncated at the start of every action, so one call's figure is that call's alone. What it holds is read
@@ -287,6 +320,50 @@ export function actionWordsLineOf({ words, }: { readonly words: readonly string[
     return shellQuote(word,);
   },)
     .join(' ',);
+}
+
+/**
+ The lines the check action runs after its own cargo line: the sidecar's fetch and its own compile.
+
+ The fetch is the one online step, as the crate's own fetch is: every compile's own line carries `--offline`, so the
+ crates the sidecar's lock names are fetched first and its compile then reaches no network. A machine that already
+ holds them answers this in a moment.
+
+ The compile is the sidecar's own `cargo check --all-targets --locked --offline`: it builds the sidecar's library, every
+ fuzz target, its generator controls and the seed writer against this crate's published types, so a trait item or a
+ record this crate moves is a compile error here rather than a fuzz target nobody can build.
+
+ @returns the lines, in the order the script runs them
+
+ @example
+ ```ts
+ sidecarCheckLinesOf(); // ["cd '/…/repository/package/git-policy/cli.fuzz'", 'cargo fetch --locked', "'cargo' 'check' …"]
+ ```
+ */
+export function sidecarCheckLinesOf(): readonly string[] {
+  return [
+    `cd ${shellQuote(RENTED_SIDECAR_DIR,)}`,
+    'cargo fetch --locked',
+    actionWordsLineOf({ words: SIDECAR_CHECK_WORDS, },),
+  ];
+}
+
+/**
+ The lines one action runs after its own cargo line, which only the check action has any of.
+
+ @param action - the action being run
+
+ @returns the sidecar's lines for `check`, and nothing for every other action
+
+ @example
+ ```ts
+ afterTheActionsWordsLinesOf({ action: 'clippy' }); // []
+ ```
+ */
+function afterTheActionsWordsLinesOf({ action, }: { readonly action: RentedAction; },): readonly string[] {
+  if (action === 'check')
+    return sidecarCheckLinesOf();
+  return [];
 }
 
 /**
@@ -583,6 +660,10 @@ export function actionScriptOf({
     'sampler_process=$!',
     'trap \'kill "$sampler_process" 2>/dev/null || true\' EXIT',
     actionWordsLineOf({ words, },),
+    // The sidecar's own compile, for the check action and no other: it is the one thing a round runs that sees a type
+    // this crate moved before the round reports. A red here is this action's status, and the comparison below is not
+    // adopted, so the next call gives the changed files a time again.
+    ...afterTheActionsWordsLinesOf({ action, },),
     // The comparison becomes the next call's only once this action's own `cargo` line ended zero, so a failed or
     // interrupted build leaves the changed files to be given a time again.
     treeManifestAdoptionLineOf({
