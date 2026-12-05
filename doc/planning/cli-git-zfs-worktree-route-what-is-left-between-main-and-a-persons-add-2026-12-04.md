@@ -59,7 +59,7 @@ the sweep's check of the checkout's immutable covered entry (`6b957824ed`),
 and the sweep's private propagation first (`0902097df3`).
 So nothing of the route is left in code
 but the skip of the separate ignored-file copy after a successful clone fill,
-which `package/git-policy/cli/SPEC.md` line 9444
+which `package/git-policy/cli/SPEC.md` line 9446
 and `package/git-policy/cli/README.md` line 4633 record as not built;
 and every paragraph below that says a piece is built and reached by no command
 is the survey's state at 2026-12-04T07:51:24-05:00.

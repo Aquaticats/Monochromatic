@@ -98,7 +98,8 @@ What still waits on a guest run is the survival of the propagation pair,
 which its decision takes provisionally
 (`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
 "Which triggers the route adds"),
-and the boot, shutdown and migrated-checkout arms,
+and the arms of the boot,
+of the shutdown and of a migrated checkout,
 which no run has shown
 (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 "What is still owed").
