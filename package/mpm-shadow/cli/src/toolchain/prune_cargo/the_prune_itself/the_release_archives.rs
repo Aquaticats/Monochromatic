@@ -42,10 +42,25 @@ use super::super::super::published_archive::{
 };
 /// Imports the scope whose toolchain root this prune works on.
 use super::super::super::scope::Scope;
+/// Imports the known locks this run named,
+/// which the read taken again before each deletion walks.
+use super::super::super::worktrees::KnownLocks;
+/// Imports the read taken again immediately before each deletion,
+/// which keeps a version a lock names by then,
+/// and the name and version it asks about.
+use super::super::the_known_locks_read_again::a_known_lock_names_this_now;
 /// Imports what a failed run says it removed.
 use super::super::what_a_failed_run_says_it_removed::{
     after_removing,
     remove_a_version_directory,
+};
+/// Imports what the known locks name,
+/// in the four shapes this command reads them in,
+/// and the name a lock holds one tool by.
+use super::super::what_the_known_locks_name::{
+    NamedByTheLocks,
+    TheNameALockHoldsItBy,
+    TheVersionADeletionWouldTake,
 };
 /// Imports the answer a running process is judged by,
 /// which keeps a version a process holds.
@@ -66,15 +81,25 @@ use super::super::what_the_running_processes_hold::WhatTheRunningProcessesHold;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function pruneArchives(scope: Scope, named: Map<string, NamedArchive>, dryRun: boolean, removed: string[], running: WhatTheRunningProcessesHold): void
+/// export function pruneArchives(scope: Scope, namedByAllLocks: NamedByTheLocks, locks: KnownLocks, dryRun: boolean, removed: string[], running: WhatTheRunningProcessesHold): void
 /// ```
 pub(super) fn prune_archives(
     scope: &Scope,
-    named: &BTreeMap<String, NamedArchive>,
+    named_by_all_locks: &NamedByTheLocks,
+    locks: &KnownLocks,
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
     running: &WhatTheRunningProcessesHold,
 ) -> Result<(), ToolchainError> {
+    // What: the release archives of this repository some known lock names, which is the map this pass judges by.
+    // Why: only those are judged here, and an archive directory nothing names cannot be told from a third-party
+    //  tool's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = namedByAllLocks.repositoryArchives;
+    // ```
+    let named: &BTreeMap<String, NamedArchive> = &named_by_all_locks.repository_archives;
     let present = present_archive_versions(&scope.toolchain_root, named);
     if !dry_run {
         // What: every named archive tool's `current` is repointed before anything is deleted.
@@ -97,6 +122,31 @@ pub(super) fn prune_archives(
         // if (running.keeps(directory)) continue;
         // ```
         if running.keeps(&directory) {
+            continue;
+        }
+        // What: the deletion this site is about, in the id the lock spells this repository's archive by.
+        // Why: the release-archive rows are keyed by the id the lock writes, and this site's plan came from that map.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const about = { path: directory, name: { of: 'the-archives-id', name: id }, version };
+        // ```
+        let about: TheVersionADeletionWouldTake = TheVersionADeletionWouldTake {
+            path: directory.clone(),
+            name: TheNameALockHoldsItBy::ArchiveId {
+                id,
+            },
+            version,
+        };
+        // What: whether a known lock names this version now, which keeps it.
+        // Why: this version was planned for deletion by a rule that read the locks once, so a lock whose row arrives
+        //  later names a version nothing decided against.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aKnownLockNamesThisNow(locks, namedByAllLocks, about)) continue;
+        // ```
+        if a_known_lock_names_this_now(locks, named_by_all_locks, &about) {
             continue;
         }
         // What: whether this run unlinked the copy, which is false when another prune took it first.
