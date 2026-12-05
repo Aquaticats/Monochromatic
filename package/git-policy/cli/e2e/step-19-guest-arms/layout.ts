@@ -30,11 +30,42 @@ import {
   nestedMountpoint,
   openZfsLibrary,
   openZfsPath,
+  openZfsSbin,
   openZfsSource,
   pool,
   slot
 } from './fixture.ts';
 
+
+/**
+ The prefix OpenZFS 2.4.4 is installed under, which the provider units' own `ExecStart`, `ExecStartPre` and
+ `ConditionFileNotEmpty` lines name.
+ */
+export const installedOpenZfsPrefix: string = openZfsSbin.endsWith('/sbin',)
+  ? openZfsSbin.slice(
+    0,
+    -'/sbin'.length,
+  )
+  : openZfsSbin;
+
+/**
+ The tree above the nested dataset's mountpoint, which the mode that mounts it never makes.
+ */
+const nestedMountpointTree: string = nestedMountpoint.slice(
+  0,
+  nestedMountpoint.lastIndexOf('/'),
+);
+
+/**
+ The pool's cache file, at the path the release's own `zfs-import-cache.service` reads.
+
+ Why here and not the build tree: the unit this file installs is the one `configure` generated, whose
+ `ConditionFileNotEmpty=` and `ExecStart=` both name the installed prefix. A cache file written anywhere else leaves
+ that service skipped, so the boot imports no pool, mounts no checkout, and the gate's probe refuses the whole
+ reconciliation (`the probe's checkout could not be told: no mount in this process's own mount table is an instance of
+ the checkout dataset`).
+ */
+export const poolCacheFile: string = `${installedOpenZfsPrefix}/etc/zfs/zpool.cache`;
 
 /**
  The folder the store's slots recorded inside the guest, which the add route writes.
@@ -84,7 +115,7 @@ export async function guestLayout({
     `sync ${fixtureRoot}/pool.img ${fixtureRoot}/checkout-key`,
     // The cachefile is the one the release's own `zfs-import-cache.service` reads, so a boot imports this pool without a
     // person naming it.
-    `zpool create -o cachefile=${openZfsSource}/etc/zfs/zpool.cache -O mountpoint=none ${pool} ${fixtureRoot}/pool.img`,
+    `zpool create -o cachefile=${poolCacheFile} -O mountpoint=none ${pool} ${fixtureRoot}/pool.img`,
     `zfs create -o mountpoint=none ${pool}/ROOT`,
     `zfs create -o mountpoint=none ${pool}/ROOT/home`,
     // The checkout dataset carries the project's own `snapdir` value (2026-11-23) and the key of the encrypted pool's
@@ -98,12 +129,20 @@ export async function guestLayout({
     // `canmount=noauto` already kept it unmounted, and an unmount of a dataset that is not mounted is a refusal.
     `zfs unmount ${nestedDataset} || true`,
     `zfs create -o mountpoint=/var/lib/monochromatic-git-policy-cli ${pool}/store`,
+    // The store the root-run setup, sweep and adoption modes write their records in, which
+    // `publish_parent_identity_under_root_control` refuses as `Missing { path: ... }` when it is not there. Its owner and
+    // mode are the release's own terms (`slot_identity_store_control.rs`, `STORE_OWNER` and `STORE_FOLDER_MODE`): root's,
+    // and writable by root alone.
+    `install --directory --owner=root --group=root --mode=0755 ${storeFolder}`,
     // The start probe's own source, which the probe refuses the whole route without: it answers `blocked` and names this
     // dataset when the pool holds none (`this release carries no setup that creates it`), and a blocked record refuses
     // every managed attach.
     `zfs create -o mountpoint=legacy -o canmount=off ${pool}/nosnap`,
     `zfs create -o mountpoint=legacy -o canmount=off ${pool}/nosnap/git-worktree-probe`,
     `zfs snapshot ${pool}/nosnap/git-worktree-probe@ready`,
+    // The tree above the nested dataset's mountpoint, which `mount-path-descendant` never makes: it creates the last
+    // component and no tree above it (`mount_path_descendant_mode_refusals.rs`, `mountpoint-unusable`).
+    `mkdir --parents ${nestedMountpointTree}`,
     `git -C ${checkoutPath} init --quiet --initial-branch=main`,
     `git -C ${checkoutPath} -c user.name=step19 -c user.email=step19@example.invalid commit --quiet --allow-empty -m 'the step 19 guest layout'`,
     `mkdir --parents ${checkoutPath}/.claude/worktrees`,
@@ -134,15 +173,23 @@ export async function guestLayout({
     String.raw`printf "zfs\n" > /etc/modules-load.d/zfs.conf`,
     // The recipe installs the release it builds under `extra/`, and modprobe searches `kernel/` before `extra/`, so a
     // boot loads Ubuntu's own 2.2.2 module and the route's compatibility gate refuses every raw request. Copying the
-    // built module under `updates/` puts it first.
-    `mkdir --parents /lib/modules/$(uname --kernel-release)/updates`,
-    `cp /lib/modules/$(uname --kernel-release)/extra/zfs.ko /lib/modules/$(uname --kernel-release)/updates/zfs.ko`,
+    // built modules under `updates/` puts them first, and both of them are copied: the built `zfs` refuses to insert
+    // against the image's own `spl`, whose symbols are another version (`zfs: disagrees about version of symbol
+    // __cv_destroy`, then `zfs: Unknown symbol __cv_destroy (err -22)`), and `/dev/zfs` never appears.
+    `modules=/lib/modules/$(uname --kernel-release)`,
+    `mkdir --parents "$modules/updates"`,
+    `cp "$modules/extra/zfs.ko" "$modules/updates/zfs.ko"`,
+    `cp "$modules/extra/spl.ko" "$modules/updates/spl.ko"`,
+    // One index write after both are there, so what a boot resolves for either name is the built module.
     'depmod --all',
+    // What this boot would load is the built module, by the kernel's own index rather than by this script's folder.
+    'test "$(modinfo --field filename zfs)" = "$modules/updates/zfs.ko"',
+    'test "$(modinfo --field filename spl)" = "$modules/updates/spl.ko"',
     // The loaded module must be the one the recipe built: the guest's own 2.2.2 refuses `snapdir=disabled`, and the
     // route's gate refuses every raw request against a module whose layout it cannot read. Nothing holds the module
     // here, because the teardown above destroyed every pool, so it is removed and the built one inserted.
-    `module=/lib/modules/$(uname --kernel-release)/extra/zfs.ko`,
-    `spl=/lib/modules/$(uname --kernel-release)/extra/spl.ko`,
+    'module="$modules/updates/zfs.ko"',
+    'spl="$modules/updates/spl.ko"',
     'if test "$(cat /sys/module/zfs/version 2>/dev/null)" != "$(modinfo --field version "$module")"; then',
     '  modprobe --remove zfs 2>/dev/null || true',
     // This build keeps `spl` in a module of its own, and `zfs` refuses to insert without it.
@@ -156,11 +203,18 @@ export async function guestLayout({
     String.raw`printf '%s\n' '# The key provider this guest has, standing in for the packaged zfs-load-key.service.' '[Unit]' 'Description=Load the ZFS keys this boot can load (stand-in for the packaged unit)' 'DefaultDependencies=no' 'After=zfs-import.target' 'Before=zfs-mount.service' 'ConditionPathIsDirectory=/sys/module/zfs' '' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=/opt/openzfs-2.4.4/sbin/zfs load-key -a' '' '[Install]' 'WantedBy=zfs.target' > /etc/systemd/system/${keyUnit}`,
     `chmod 0644 /etc/systemd/system/${keyUnit}`,
     'systemctl daemon-reload',
-    `systemctl enable zfs.target zfs-import-cache.service ${keyUnit} zfs-mount.service`,
-    `test -s ${openZfsSource}/etc/zfs/zpool.cache`,
+    // `zfs-import-cache.service` is `WantedBy=zfs-import.target` and the target is `WantedBy=zfs.target`, so both
+    // symlinks are needed: enabling the service alone leaves the target, and with it the import, unpulled at boot
+    // (`zfs-import.target` reads `UnitFileState=disabled` and `zfs.target` lists neither).
+    `systemctl enable zfs.target zfs-import.target zfs-import-cache.service ${keyUnit} zfs-mount.service`,
+    `test -s ${poolCacheFile}`,
     `zfs list -H -o name,mountpoint,mounted,canmount -r ${pool}`,
     `zfs get -H -o property,value,source snapdir ${containerDataset} ${checkoutDataset}`,
     `findmnt --list --noheadings --output TARGET,SOURCE --type zfs | grep --fixed-strings "${checkoutPath}"`,
+    // The two modules a boot will load, as the kernel's own index resolves them: a reading after a reboot compares what
+    // the boot loaded with the version named here.
+    `echo "STEP19-LAYOUT pool-cache-file=${poolCacheFile}"`,
+    `echo "STEP19-LAYOUT modules zfs-version=$(cat /sys/module/zfs/version) zfs-file=$(modinfo --field filename zfs) spl-file=$(modinfo --field filename spl)"`,
     `echo "STEP19-LAYOUT checkout=${checkoutPath} container=${containerDataset} nested=${nestedMountpoint} slot=${slot}"`,
   ].join('\n',);
   await guest({

@@ -70,24 +70,28 @@ use std::process::{
 // The stat-data refresh that keeps the scratch commit inside its ceiling (`commit_index_stat_staleness.rs`) asks for Git
 //  only when the real index no longer describes the worktree, and every repository here has an index Git has just
 //  written, so the `update-index` counts are the ones measured before that refresh existed.
-// The amending commit's `cat-file` is 2 since 2026-12-04: `e04364d80d` (issue 6358) made the install of a commit's
-//  corrected bytes read the copy the byte pass already holds instead of starting a second `git cat-file`. The
-//  same saving is visible in the other five scenarios' traces (observed 1 where they budget 2), and their controls stay
-//  red on a rise this round could not account for rather than on that saving: one sync call by the wrapper where the
-//  five budget 0 (`git update-index` observed 0 where they budget 1, so one Git start that flushed nothing became one
-//  write of the private index that flushes). A rise needs its reason measured and recorded under "Budgets" in
-//  `doc/planning/cli-git-spawn-and-sync-reduction.md` before the constant moves.
+// `cat-file` is 1 in five scenarios and 2 for the amending commit since `4530203451` (2026-12-04T05:54:56-05:00, issue
+//  6358's four mends): measured by building `a_commit_with_no_hooks_stays_within_its_budget` and
+//  `an_amending_commit_stays_within_its_budget` at the first-parent merges of `main`, that merge's tree reads 1 where
+//  the five budgeted 2 and 2 where the amend budgeted 3, and the merge before it, `be9e099352`, reads 2 of 2
+//  and 3 of 3 (logs of 2026-12-04 in the round's own report; `doc/planning/cli-git-spawn-and-sync-reduction.md`,
+//  "Budgets"). `e04364d80d`, which an earlier round named for this saving, changes the worktree completion's copy of
+//  corrected bytes and no commit's `cat-file` start.
+// The three scenarios that stage an addition start no `git update-index` since `d3b90d0a62` (2026-12-04T19:44:16-05:00):
+//  the in-process carry writes the additions with the stat data the real index recorded
+//  (`commit_carried_additions.rs`) where that merge's code asked Git for `update-index --cacheinfo`. `monitor-on` and
+//  `warm` never start one: their traced commit stages no addition.
 // `wrapper_syncs` is 0, and must stay 0: the verdict a commit's own post-commit gate reaches is written into the held
 //  push record through `replace_private_file_unsynced` (`work_item_holding.rs`, `record_verdict`), one rename that
 //  flushes neither the record nor its directory, because native Git's commit makes no sync
 //  (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`, "A commit"). A refusal is the one verdict that waits for
 //  the disk (`record_refusal`), and no scenario here refuses.
-//  Since 2026-12-04 five of these six controls read one sync call by the wrapper where they budget none, and one fewer
-//  `git update-index` start than they budget (`no-hooks`, `worktree-config`, `configured-hook`) or none at all
-//  (`monitor-on`, `warm`): the trade is the carry of a commit's staged additions, which writes the private index itself
-//  where Git was asked to refresh it, and that write flushes. This round measured it from the failing controls' own
-//  figures and could not run the trace that attributes the call, so the constant is not raised here: a rise needs its
-//  reason measured and recorded under "Budgets" in `doc/planning/cli-git-spawn-and-sync-reduction.md`.
+//  `d3b90d0a62` also made one sync call of the wrapper in the three carrying scenarios, where these five budget none: its
+//  carry published the private index through `publish`, whose flush step ran `fsync` on the staged copy of
+//  `commit.index` (traced 2026-12-04 with `-y` and `--follow-forks`, the only sync call of the whole commit). That write
+//  is now `publish_unsynced` (`index_reset_publish.rs`): whole by one rename of a file staged beside the name, and
+//  flushed by nobody, as native Git's own index write is not. `commit_carried_additions_tests.rs` holds the control that
+//  the file still lands whole, and that a private index a power cut left torn or absent is not trusted.
 // Measured with host Git 2.56.0 on Linux, maintenance kept in the foreground (see `prepared_repository`), over five
 //  runs of every scenario; the counts were identical in every run.
 // Variance sources: another Git than 2.56.0 may start other children (`gc`, `repack`) in the foreground maintenance
@@ -112,7 +116,7 @@ struct Budget {
 const NO_HOOKS: Budget = Budget {
     git_starts: &[
         ("add", 1),
-        ("cat-file", 2),
+        ("cat-file", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -133,7 +137,7 @@ const NO_HOOKS: Budget = Budget {
         ("rev-parse", 1),
         ("show", 0),
         ("symbolic-ref", 0),
-        ("update-index", 1),
+        ("update-index", 0),
         ("update-ref", 0),
         ("var", 2),
         ("version", 1),
@@ -151,7 +155,7 @@ const NO_HOOKS: Budget = Budget {
 const CONFIGURED_HOOK: Budget = Budget {
     git_starts: &[
         ("add", 1),
-        ("cat-file", 2),
+        ("cat-file", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -172,7 +176,7 @@ const CONFIGURED_HOOK: Budget = Budget {
         ("rev-parse", 1),
         ("show", 0),
         ("symbolic-ref", 0),
-        ("update-index", 1),
+        ("update-index", 0),
         ("update-ref", 0),
         ("var", 2),
         ("version", 1),
@@ -229,7 +233,7 @@ const AMEND: Budget = Budget {
 const WARM: Budget = Budget {
     git_starts: &[
         ("add", 1),
-        ("cat-file", 2),
+        ("cat-file", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),

@@ -10,10 +10,13 @@
 //!  A carried entry that holds the record the real index took makes that staging find each unchanged file current,
 //!  and hashes only the files whose bytes moved after they were staged,
 //!  which is the work native Git's own index does.
+//!  The write is the commit's own scratch index,
+//!  so it is published whole and flushed by nobody:
+//!  `publish_unsynced` in `index_reset_publish.rs` is that publication.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const entries = readIndex(commitIndex); entries.push(...carried); publish(writeIndex(entries));
+//! const entries = readIndex(commitIndex); entries.push(...carried); publishUnsynced(writeIndex(entries));
 //! ```
 
 /// The whole file of an index,
@@ -34,8 +37,10 @@ use crate::index_full_write::{
 /// The in-process update's publication:
 /// a temporary file no other run can share,
 /// Git's mode for an index,
-/// and the rename over the private one.
-use crate::index_reset_publish::publish;
+/// the rename over the private one,
+/// and no flush,
+/// because the private index is this commit's scratch copy.
+use crate::index_reset_publish::publish_unsynced;
 /// The nine stat fields one index entry records,
 /// which is what a carried entry takes from the real index.
 use crate::index_stat::StatData;
@@ -187,8 +192,10 @@ fn write_additions(
         return false;
     };
     // The mode a repository's own `core.sharedRepository` widens is not this file's to keep: the private index is this
-    // commit's scratch file, and Git's ordinary index mode is the one it takes.
-    return publish(private_index, written.as_slice(), 0, None).is_ok();
+    // commit's scratch file, and Git's ordinary index mode is the one it takes. The publication flushes nothing: the
+    // landing flushes the index it installs when `core.fsync` names the index, and native Git's commit flushes none
+    // (`index_reset_publish.rs`, `publish_unsynced`).
+    return publish_unsynced(private_index, written.as_slice(), 0).is_ok();
 }
 
 /// What:
@@ -270,3 +277,8 @@ fn with_carried(
     }
     return merged;
 }
+
+/// Controls for the write stay out of the release executable.
+#[cfg(test)]
+#[path = "commit_carried_additions_tests.rs"]
+mod tests;
