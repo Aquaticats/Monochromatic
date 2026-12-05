@@ -71,7 +71,9 @@ so the ratio of the two wrappers is a measurement and not a subtraction of two v
 One machine rented on OVHcloud,
 named `ck-r1`,
 flavour `c3-16-flex`,
-made and destroyed by this round;
+made and destroyed by this round,
+and the destroy answered `git-policy rented machine: 'ck-r1' is destroyed and nothing of it is left`,
+after which `mvm --backend ovh list --prefix ck-` printed `no VM begins this round's prefix`;
 the instruction the machine ran is `run-the-three-arms-measurement-on-the-rented-machine.sh`,
 and its whole transcript is `the-machines-log-of-the-measurement-2026-12-04.txt` beside this page.
 
@@ -684,7 +686,35 @@ printed `quotations checked: 24, drifted: 0` and exited `0`.
 No quotation of that page needed mending,
 and none is mine to mend.
 
-## 9. What this visit did not run
+## 9. The checks, on the tree this page was written on
+
+The crate's check,
+its clippy and the module whose test file this round changed ran on the rented machine,
+in the order the package's guide types:
+
+- `native:rented:check`,
+  exit 0,
+  `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 34.01s`,
+  and the call named every source main's merge changed as given the time of that unpack.
+- `native:rented:clippy`,
+  exit 0,
+  `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 1m 38s`.
+  A clippy run before that merge was red by two deprecation errors of a third-party crate,
+  `use of deprecated function \`rustls::crypto::ring::default_provider\`` at
+  `src/native/standards_review/standards_review_client.rs:366` and
+  `src/native/standards_review/standards_review_client_tests.rs:555`,
+  both in files this round does not touch and both gone from main's merge.
+- `native:rented:test -- ck-r1 'commit::commit_index::tests::'`,
+  the module of the test file this round changed,
+  `34 tests run: 34 passed, 12566 skipped`.
+- `native:rented:test -- ck-r1 'worktree::worktree_completion::tests::'`,
+  the module of the two controls this round shows red,
+  `11 tests run: 11 passed, 12574 skipped`.
+
+Every one of those ran with `--no-fail-fast`,
+which the task's own `cargo nextest` line carries.
+
+## 10. What this visit did not run
 
 - No whole-library run of the crate:
   a round runs the modules it touched and the controls its brief names.
