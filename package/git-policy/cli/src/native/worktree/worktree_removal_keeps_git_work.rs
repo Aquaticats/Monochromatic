@@ -53,23 +53,38 @@
 // ```
 use crate::worktree_removal_detached_head::detached_head;
 // What:     `use crate::worktree_removal_what_a_record_holds::{NAME_RECORD_LIMIT, SHA1_DIGITS, SHA256_DIGITS,
-//           as_git_prints_an_object_name, is_an_object_name, refusal_words};` imports the bound one record is read under,
-//           the two lengths an object name has, the case Git prints one in, the shape it has, and the words a refused
-//           read is said in.
-// Why:      The two readings of a record are files of this folder, and these six questions are the same in both, so they
-//           stand in one file rather than in either reader.
+//           as_git_prints_an_object_name, push_object_names, read_a_record_or_nothing, refusal_words};` imports the bound
+//           one record is read under, the two lengths an object name has, the case Git prints one in, the read of one
+//           record that may not be there, the object names one record's text holds, and the words a refused read is said
+//           in.
+// Why:      The readings of a record are files of this folder, and these questions are the same in each, so they stand in
+//           one file rather than in every reader.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { NAME_RECORD_LIMIT, SHA1_DIGITS, SHA256_DIGITS, asGitPrintsAnObjectName, isAnObjectName, refusalWords } from './worktree_removal_what_a_record_holds';
+// import { NAME_RECORD_LIMIT, SHA1_DIGITS, SHA256_DIGITS, asGitPrintsAnObjectName, pushObjectNames, readARecordOrNothing, refusalWords } from './worktree_removal_what_a_record_holds';
 // ```
 use crate::worktree_removal_what_a_record_holds::{
     NAME_RECORD_LIMIT,
     SHA1_DIGITS,
     SHA256_DIGITS,
     as_git_prints_an_object_name,
-    is_an_object_name,
+    push_object_names,
+    read_a_record_or_nothing,
     refusal_words,
+};
+// What:     `use crate::worktree_removal_the_sentence_a_person_reads::{Held, sentence};` imports one object a worktree's
+//           own state names and the sentence a person reads about it.
+// Why:      The words of that sentence are written in the file a stopped notes merge adds its own words to, so they stand
+//           together rather than one in each reading.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { sentence, type Held } from './worktree_removal_the_sentence_a_person_reads';
+// ```
+use crate::worktree_removal_the_sentence_a_person_reads::{
+    Held,
+    sentence,
 };
 // What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};`
 //           imports how a Git is started and what it answers.
@@ -124,17 +139,6 @@ use std::path::{
 /// const PER_WORKTREE_PREFIXES = ['refs/worktree/', 'refs/bisect/', 'refs/rewritten/'];
 /// ```
 const PER_WORKTREE_PREFIXES: &[&str] = &["refs/worktree/", "refs/bisect/", "refs/rewritten/"];
-
-/// How many digits of an object a sentence shows.
-/// Why:
-///  A person matches an object by the prefix Git prints beside it,
-///  and twelve digits are that prefix with room to be unambiguous.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SHOWN_DIGITS = 12;
-/// ```
-const SHOWN_DIGITS: usize = 12;
 
 /// How many objects one answer names before it counts the rest.
 /// Why:
@@ -281,33 +285,6 @@ pub(crate) fn the_worktrees_it_takes(
     // return taken;
     // ```
     return Ok(taken);
-}
-
-/// What:
-///  One object the worktree's own state names,
-///  what it is,
-///  and what names it there.
-/// Why:
-///  A sentence about a commit and a sentence about a tag are different sentences,
-///  and the holder is what tells a person where the name came from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Held = { object: string; kind: string; holder: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-struct Held {
-    /// The object,
-    /// as Git prints its full name.
-    object: String,
-    /// What Git says it is:
-    /// `commit`,
-    /// `tag`,
-    /// `tree` or `blob`.
-    kind: String,
-    /// What names it here,
-    /// as the person reads it.
-    holder: String,
 }
 
 /// What:
@@ -608,36 +585,6 @@ fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)
 }
 
 /// What:
-///  The bytes of one record of an operation that may be in progress,
-///  or nothing when the record is not there,
-///  and the reason nothing may be removed when it is there and cannot be read.
-/// Why:
-///  A record that cannot be read may hold the only surviving name of a commit,
-///  and answering "no record" for it would delete that name with the worktree.
-///  Only a name that is not there is no name:
-///  every other refusal,
-///  from a permission to a named pipe,
-///  is the reason the removal stops.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readARecordOrNothing(path, holder): Uint8Array; // empty when missing; throws otherwise
-/// ```
-fn read_a_record_or_nothing(
-    path: &Path,
-    holder: &str,
-) -> Result<Vec<u8>, String> {
-    return match crate::private_storage::read_regular_file(path, NAME_RECORD_LIMIT) {
-        Ok(text) => Ok(text),
-        Err(crate::private_storage::ReadRefusal::Missing) => Ok(Vec::new()),
-        Err(refusal) => Err(format!(
-            "{holder} cannot be read ({}), so nothing proves which commit it holds",
-            refusal_words(&refusal)
-        )),
-    };
-}
-
-/// What:
 ///  The words for the log at `path`,
 ///  as the person reads them in a sentence.
 /// Why:
@@ -658,29 +605,6 @@ fn log_holder(
         "logs/HEAD" => String::from("its HEAD reflog"),
         _ => format!("the log `{text}`"),
     };
-}
-
-/// What:
-///  Every object name in `text`,
-///  with `holder` as what names it.
-/// Why:
-///  A record's text is a word beside a commit at most,
-///  so the names in it are read by shape alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pushObjectNames(held, text, holder): void;
-/// ```
-fn push_object_names(
-    held: &mut Vec<(String, String)>,
-    text: &[u8],
-    holder: String,
-) {
-    for word in String::from_utf8_lossy(text).split_ascii_whitespace() {
-        if is_an_object_name(word) && word.bytes().any(|byte| return byte != b'0') {
-            held.push((as_git_prints_an_object_name(word), holder.clone()));
-        }
-    }
 }
 
 /// What:
@@ -1582,63 +1506,6 @@ fn files_beneath(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
         }
     }
     return Ok(found);
-}
-
-/// What:
-///  The sentence for one object a removal would leave named by nothing.
-/// Why:
-///  A person decides about their own commit,
-///  so the sentence names the object,
-///  what names it now,
-///  why that dies with the removal,
-///  and the one command that gives it a name that outlives the worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sentence(root, held) // 'its detached HEAD names the commit 0f1af2e0f295, ...'
-/// ```
-fn sentence(
-    root: &Path,
-    held: &Held,
-) -> String {
-    let short: &str = &held.object[..SHOWN_DIGITS.min(held.object.len())];
-    // The path is quoted where it enters the command the person copies: a path with a space, a quote, a dollar sign
-    // or a line break otherwise turns that command into another one.
-    let quoted: String = crate::shell_quote::shell_quote(root.as_os_str().as_encoded_bytes());
-    // The word a person chooses is a value the command names, so it is built through the one helper that ends the
-    // command's options before it: a name that begins with a dash otherwise becomes another option of `git branch`.
-    let named: String =
-        crate::shell_quote::operand_after_the_end_of_options(b"<a name you choose>");
-    if held.kind == "commit" {
-        // What:     the sentence for a commit no name that outlives the worktree reaches.
-        // Why:      a branch is the name Git can hold for a commit, and the command that makes one is the way forward.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `${holder} names the commit ${short}, ...`;
-        // ```
-        return format!(
-            "{} names the commit {short}, and no name that outlives the worktree reaches it, so a removal would delete \
-             the only name it has and `git gc --prune=now` would take it. Give it a name of your own first, with `git branch \
-             {named} {short}` run in {quoted}, then remove the worktree again",
-            held.holder
-        );
-    }
-    // What:     the sentence for an object that is no commit.
-    // Why:      reachability answers for a commit alone, so the object is kept as it stands and a tag is the one name
-    //           Git can hold for a tree or a blob.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${holder} names the ${kind} ${short}, ...`;
-    // ```
-    return format!(
-        "{} names the {kind} {short}, which is no commit and which nothing proves outlives the removal. Give it a name \
-         of your own first, with `git tag {named} {short}` run in {quoted} (a tag may name an object of that kind), then \
-         remove the worktree again",
-        held.holder,
-        kind = held.kind,
-    );
 }
 
 /// The controls of this question stay out of the release executable.
