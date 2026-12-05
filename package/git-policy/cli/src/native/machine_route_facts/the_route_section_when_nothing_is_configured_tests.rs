@@ -191,7 +191,7 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
             ),
         },
         datasets: kept,
-        children: Ok(Vec::new()),
+        children: Vec::new(),
         grants,
     };
 }

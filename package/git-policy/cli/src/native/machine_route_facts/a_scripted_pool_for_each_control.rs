@@ -3,7 +3,7 @@
 //!  the device's state,
 //!  the layout gate's verdict,
 //!  one reading per dataset,
-//!  the container's children,
+//!  one dataset's immediate children,
 //!  and one answer per dataset's delegation.
 //! Why:
 //!  No control on this machine may open `/dev/zfs`,
@@ -20,6 +20,7 @@
 //! ```ts
 //! const pool = AScriptedPool.aHealthyMachine();
 //! pool.datasets.set(CHECKOUT_DATASET, { kind: 'missing', why: 'no such dataset' });
+//! pool.children.set(POOL, { kind: 'ok', children: [NESTED_DATASET] });
 //! ```
 
 /// The seam the gather asks the pool through.
@@ -57,7 +58,7 @@ use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AScriptedPool = { device; abi; datasets: Map<string, Reading<CloneObjectFacts>>; children: string[] | Error; grants: Map<string, Grant[] | Error> };
+/// type AScriptedPool = { device; abi; datasets: Map<string, Reading<CloneObjectFacts>>; children: Map<string, string[] | Error>; grants: Map<string, Grant[] | Error> };
 /// ```
 pub(crate) struct AScriptedPool {
     /// What the look at the device and the open answered.
@@ -67,9 +68,9 @@ pub(crate) struct AScriptedPool {
     /// One reading per dataset,
     /// in the order the design's layout names them.
     pub datasets: Vec<(String, Reading<CloneObjectFacts>)>,
-    /// The clone container's children,
-    /// or the reason the listing failed.
-    pub children: Result<Vec<String>, String>,
+    /// One answer per dataset's immediate children,
+    /// which a dataset no entry names answers with no child.
+    pub children: Vec<(String, Result<Vec<String>, String>)>,
     /// One answer per dataset's delegation,
     /// or the reason the reply could not be read.
     pub grants: Vec<(String, Result<Vec<Grant>, String>)>,
@@ -118,12 +119,56 @@ impl AScriptedPool {
                     Reading::Read(DatasetBuilder::clone().build()),
                 ),
             ],
-            children: Ok(vec![String::from(CLONE_DATASET)]),
+            children: vec![(
+                String::from(CONTAINER_DATASET),
+                Ok(vec![String::from(CLONE_DATASET)]),
+            )],
             grants: vec![
                 (String::from(CHECKOUT_DATASET), Ok(Vec::new())),
                 (String::from(CONTAINER_DATASET), Ok(Vec::new())),
             ],
         };
+    }
+
+    /// What:
+    ///  The same pool with one dataset's children replaced.
+    /// Why:
+    ///  The boot setup's inventory walks the pool from its root,
+    ///  so a control that judges a dataset under the checkout states where
+    ///  that dataset hangs and leaves every other listing as it was.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pool = AScriptedPool.a_healthy_machine().answeringChildren(POOL, Ok([NESTED_DATASET]));
+    /// ```
+    pub(crate) fn answering_children(
+        mut self,
+        dataset: &str,
+        answer: Result<Vec<String>, String>,
+    ) -> Self {
+        // What:     the table this call rebuilds, one entry per dataset the machine listed before it.
+        // Why:      A pool value is handed to the gather by reference, so a builder replaces the entry rather than editing it in place.
+        let mut children: Vec<(String, Result<Vec<String>, String>)> = Vec::new();
+        // What:     whether the dataset this call is about was already in the table.
+        // Why:      A dataset no entry named still takes this call's answer, and its old entry must not stand beside it.
+        let mut placed: bool = false;
+        for (name, held) in self.children {
+            // What:         the one entry this call replaces, which is taken out of the table.
+            // Why:          A table with two answers for one dataset would make the walk read whichever came first.
+            if name == dataset {
+                children.push((String::from(dataset), answer.clone()));
+                placed = true;
+                continue;
+            }
+            children.push((name, held));
+        }
+        // What:     the answer this call states, added when the table held no entry for the dataset.
+        // Why:      The walk asks a dataset the design's layout never named, which the healthy pool answers with no child only by default.
+        if !placed {
+            children.push((String::from(dataset), answer));
+        }
+        self.children = children;
+        return self;
     }
 
     /// What:
@@ -186,11 +231,15 @@ impl TheMachinesPool for AScriptedPool {
         &self,
         container: &str,
     ) -> Result<Vec<String>, String> {
-        let _container: &str = container;
-        return match &self.children {
-            Ok(children) => Ok(children.clone()),
-            Err(why) => Err(String::from(why.as_str())),
-        };
+        for (name, answer) in &self.children {
+            if name == container {
+                return match answer {
+                    Ok(children) => Ok(children.clone()),
+                    Err(why) => Err(String::from(why.as_str())),
+                };
+            }
+        }
+        return Ok(Vec::new());
     }
 
     fn the_grants_at(

@@ -4,7 +4,7 @@
 //!  the state of `/dev/zfs`,
 //!  the start-time layout gate's verdict,
 //!  one dataset's properties with its own GUID,
-//!  the clone container's immediate children,
+//!  one dataset's immediate children,
 //!  and the delegation the kernel answers for a dataset.
 //! Why:
 //!  These reads are the only ones that open `/dev/zfs`,
@@ -110,8 +110,13 @@ pub(crate) trait TheMachinesPool {
         &self,
         dataset: &str,
     ) -> Reading<CloneObjectFacts>;
-    /// The clone container's immediate children,
+    /// The immediate children of one dataset,
     /// in the order the kernel lists them.
+    ///
+    /// Why:
+    ///  The clone container's children are the clones.
+    ///  The boot setup's inventory walks a pool from its root:
+    ///  the same question serves every dataset above one under the checkout.
     fn the_containers_children(
         &self,
         container: &str,
