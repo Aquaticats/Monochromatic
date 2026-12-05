@@ -26,10 +26,7 @@ use super::{
     the_same_object_name,
     the_worktrees_it_takes,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// What:
 ///  A lock file a killed Git left below `logs` is no reflog.
