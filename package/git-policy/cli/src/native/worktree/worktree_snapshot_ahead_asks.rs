@@ -31,16 +31,16 @@ use crate::service_client::{
     Activation,
     ClientConfig,
     START_WAIT,
-    manager_watch_for,
     wake,
 };
 use crate::service_messages::render;
 use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_provision::provision;
 use crate::service_route::{
     Route,
     route_from_environment,
 };
+/// The one step that starts this worktree's service and reports a start that sent no greeting.
+use crate::service_server_start_by_the_wrapper::start_the_server_of;
 use crate::service_work::work_directory;
 use crate::subvolume_sha::sha256;
 use crate::transaction_git::GitContext;
@@ -229,16 +229,15 @@ pub(crate) fn wake_the_service(
 ) -> Result<(), String> {
     let Some(Route {
         address,
-        provision: host,
-        ..
+        host,
     }) = route_from_environment(context.real_git.as_path(), git_dir)
     else {
         return Err(String::from(
             "no commit service can be started from this session",
         ));
     };
-    if let Some(setup) = host.as_ref()
-        && let Err(failure) = provision(setup)
+    if let Some(starting) = host.as_ref()
+        && let Err(failure) = start_the_server_of(starting)
     {
         return Err(render(&failure));
     }
@@ -247,7 +246,9 @@ pub(crate) fn wake_the_service(
         activation: Activation::Managed,
         start_wait: START_WAIT,
         heartbeat_silence: HEARTBEAT_SILENCE,
-        start_watch: host.as_ref().map(manager_watch_for),
+        // What: No process of this program is a unit any more, so nothing watches a manager's answer about one.
+        // Why:  The start above waited for the service's greeting itself (`service_server_start_by_the_wrapper.rs`).
+        start_watch: None,
         keep_fresh: None,
         answer_ceiling: ANSWER_CEILING,
         withdraw_ceiling: WITHDRAW_CEILING,

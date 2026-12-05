@@ -70,7 +70,6 @@ pub use crate::service_client_settings_and_watches::{
     ManagerAnswer,
     ManagerWatch,
     START_NOTICE_GRACE,
-    manager_watch_for,
 };
 /// The plain failure a person reads for a code the service answered with,
 /// and the read-only one that asks whether a repository move froze this repository.

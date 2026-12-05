@@ -1396,12 +1396,12 @@ fn a_non_utf8_worktree_is_named_by_a_record_and_emptied_by_its_path_bytes() {
     remove(root.as_path());
 }
 
-/// A reach with no service and a provisioner that sets nothing up,
+/// A reach with no service and a starter that starts nothing,
 /// for the controls that never want a service touched.
 fn no_service_reach<'a>() -> Reach<'a> {
     return Reach {
         router: &|_git: &Path, _directory: &Path| return None,
-        provisioner: &|_host: &crate::service_provision::ProvisionHost| return Ok(()),
+        starter: &|_host: &crate::service_host_of_a_worktree::ServiceHost| return Ok(()),
         start_wait: std::time::Duration::from_millis(400),
     };
 }

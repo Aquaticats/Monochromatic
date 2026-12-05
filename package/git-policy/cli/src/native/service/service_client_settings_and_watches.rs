@@ -12,17 +12,8 @@
 //! type ClientConfig = { activation: Activation; startWait: number; keepFresh?: FreshScratch; managerWatch?: ManagerWatch; ... }
 //! ```
 
-use crate::service_instance::{
-    service_unit_instance,
-    socket_unit_instance,
-};
 use crate::service_messages::Platform;
-use crate::service_provision::ProvisionHost;
 use crate::service_server::Bind;
-use crate::systemd_dbus::{
-    Bus,
-    EXCHANGE_WAIT,
-};
 use std::time::Duration;
 /// How long a start takes before the client says it is starting the service.
 pub const START_NOTICE_GRACE: Duration = Duration::from_secs(1);
@@ -199,81 +190,4 @@ pub struct ManagerWatch {
     /// so a start is not refused as repeated too quickly;
     /// whether the manager took the request.
     pub reset: fn(&std::path::Path, &str) -> bool,
-}
-
-/// How often the service manager is asked whether the service unit failed,
-/// while a start is waited for.
-pub const MANAGER_ASK_EVERY: Duration = START_NOTICE_GRACE;
-
-/// What:
-///  The manager's `ActiveState` of `unit`,
-/// the manager's word that it holds no such unit,
-/// or that it could not be asked.
-/// Why:
-///  `active_state` answers `Ok(None)` for a unit the manager does not hold,
-/// which a start is what repairs,
-/// while a failed exchange is not;
-/// keeping the two apart is what lets the client ask for the start instead of waiting
-/// out a service nothing will start.
-///
-pub(crate) fn unit_state(
-    bus: &std::path::Path,
-    unit: &str,
-) -> ManagerAnswer {
-    let Ok(mut connection) = Bus::connect(bus, EXCHANGE_WAIT) else {
-        return ManagerAnswer::Unreachable;
-    };
-    return match connection.active_state(unit) {
-        Ok(Some(state)) => ManagerAnswer::State(state),
-        Ok(None) => ManagerAnswer::NotHeld,
-        Err(_could_not_ask) => ManagerAnswer::Unreachable,
-    };
-}
-
-/// Asks the manager to start `unit`;
-/// whether the request was taken.
-pub(crate) fn start_unit(
-    bus: &std::path::Path,
-    unit: &str,
-) -> bool {
-    let Ok(mut connection) = Bus::connect(bus, EXCHANGE_WAIT) else {
-        return false;
-    };
-    return connection.start_unit(unit).is_ok();
-}
-
-/// Asks the manager to forget that `unit` failed;
-/// whether the request was taken.
-/// A unit that failed too often is refused as "repeated too quickly" until this
-/// is asked.
-pub(crate) fn reset_failed_unit(
-    bus: &std::path::Path,
-    unit: &str,
-) -> bool {
-    let Ok(mut connection) = Bus::connect(bus, EXCHANGE_WAIT) else {
-        return false;
-    };
-    return connection.reset_failed(unit).is_ok();
-}
-
-/// What:
-///  The watch that asks the account's service manager about the worktree's service unit.
-/// Why:
-///   The route knows the session bus and the worktree's instance,
-/// which is all the unit's name needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const watch = managerWatchFor(host)
-/// ```
-pub fn manager_watch_for(host: &ProvisionHost) -> ManagerWatch {
-    return ManagerWatch {
-        bus: host.bus.clone(),
-        unit: service_unit_instance(host.instance.as_str()),
-        socket_unit: socket_unit_instance(host.instance.as_str()),
-        every: MANAGER_ASK_EVERY,
-        state: unit_state,
-        start: start_unit,
-        reset: reset_failed_unit,
-    };
 }

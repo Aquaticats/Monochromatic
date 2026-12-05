@@ -19,7 +19,10 @@
 //!  because binding an address is one process's at a time,
 //!  so only one bind succeeds.
 //!  The wait for the greeting has its own bound,
-//!  so a service that starts and dies is reported rather than waited for.
+//!  so a service that starts and dies is reported rather than waited for,
+//!  and the three endings this file answers are turned into one command's own answer in one place
+//!  (`start_the_server_of`),
+//!  so every command that needs the service reports a start that sent no greeting the same way.
 //!  Where this session has a service manager of its own,
 //!  the server is started as a transient scope of it
 //!  (`service_server_start_through_the_manager.rs`),
@@ -45,6 +48,11 @@ use crate::process_identity::{
 };
 use crate::service_client_listen_and_ask_to_retire::START_WAIT;
 use crate::service_files_of_a_stopped_instance_note_beside_socket::note_worktree;
+/// `ServiceHost` is what one command knows about this worktree's service,
+/// and what a start is handed.
+use crate::service_host_of_a_worktree::ServiceHost;
+/// `ClientFailure` is the failure a person reads for a start that sent no greeting.
+use crate::service_messages::ClientFailure;
 #[cfg(test)]
 use crate::service_server::Bind;
 use crate::service_server_earlier_release_units::retire_the_earlier_release;
@@ -283,6 +291,55 @@ pub(crate) fn start_seamed(
             }
         }
     }
+}
+
+/// What:
+///  The words for a start that sent no greeting,
+///  which name the file the service's output went to.
+/// Why:
+///   A person whose command failed this way has one thing to read,
+///  and a message that named nothing about the service is what sent them looking for a service that does not exist.
+///  Removing the address beside the log is the remedy for a socket file a killed service left,
+///  because a service binds over a stale file and refuses a directory.
+///  The words name no command of their own,
+///  because every command that needs a service reports the one start the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// notGreeted('/run/user/1000/monochromatic-git-policy-cli/3f9a.log') // 'the commit service was started and sent no greeting ...'
+/// ```
+fn not_greeted(log: &Path) -> String {
+    return format!(
+        "the commit service of this worktree was started and sent no greeting within {} seconds, so this command was not \
+         served. Its output is in {}; if it says nothing, remove that file and the address beside it and run the command \
+         again.",
+        START_WAIT.as_secs(),
+        log.display()
+    );
+}
+
+/// What:
+///  Starts the server of the service host a route handed back,
+///  and reports a start that does not greet,
+///  naming the file its output went to.
+/// Why:
+///   Two of the start's three endings mean the service is there and none of them is the command's failure,
+///  and the third is the one failure a person reads,
+///  so the step every command that needs this worktree's service asks for is this one,
+///  and it names the host a route gave rather than five separate facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// switch (start(host.server())) { case 'greeted': case 'another-command-starts-it': return; case 'did-not-greet': throw couldNotStart(log) }
+/// ```
+pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailure> {
+    let server: ServerToStart = host.server();
+    return match start(&server) {
+        StartAttempt::Greeted | StartAttempt::AnotherCommandStartsIt => Ok(()),
+        StartAttempt::DidNotGreet(log) => {
+            Err(ClientFailure::CouldNotStart(not_greeted(log.as_path())))
+        }
+    };
 }
 
 /// What:

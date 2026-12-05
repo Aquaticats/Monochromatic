@@ -48,7 +48,7 @@ fn a_host(root: &std::path::Path) -> ServiceHost {
 fn a_worktree_with_no_route_starts_nothing() {
     let mut timing: std::time::Duration = std::time::Duration::ZERO;
     let provisioned: bool =
-        make_the_service_exist(None, None, false, &mut timing).expect("no route is not a failure");
+        make_the_service_exist(None, false, &mut timing).expect("no route is not a failure");
     assert!(!provisioned, "nothing was made exist");
     assert_eq!(timing, std::time::Duration::ZERO, "nothing is timed");
 }
@@ -60,7 +60,7 @@ fn a_service_already_made_is_not_made_again() {
     let host: ServiceHost = a_host(root.as_path());
     let mut timing: std::time::Duration = std::time::Duration::ZERO;
     assert!(
-        make_the_service_exist(Some(&host), None, true, &mut timing)
+        make_the_service_exist(Some(&host), true, &mut timing)
             .expect("an already made service starts nothing"),
         "the service is there"
     );
@@ -81,7 +81,7 @@ fn a_start_that_sends_no_greeting_names_its_log() {
     let log: PathBuf = host.server().log();
     let mut timing: std::time::Duration = std::time::Duration::ZERO;
     let refused: crate::commit_transaction::TransactionStop =
-        make_the_service_exist(Some(&host), None, false, &mut timing)
+        make_the_service_exist(Some(&host), false, &mut timing)
             .expect_err("a server that never greets fails the commit");
     let said: String = match refused {
         crate::commit_transaction::TransactionStop::Client(failure) => {
