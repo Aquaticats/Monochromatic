@@ -7256,7 +7256,9 @@ and none of these has been asked yet:
   as `SPEC.md` line 10600 to line 10603 records.
 
 The session determines the route's values,
-by the owner's instruction of 2026-12-04 to determine magic numbers itself and to prefer none:
+by the owner's instruction of 2026-12-04T08:44:17-05:00,
+that magic numbers are its own to determine,
+and that it prefers none:
 the mount and unmount waits,
 where `PROVISIONAL_MOUNT_REQUEST_DEADLINE` is a typed 30,000 ms,
 at `worktree_clone_mount_protocol/mount_request_wait.rs:66`,
