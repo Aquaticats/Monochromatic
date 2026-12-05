@@ -210,14 +210,17 @@ pub(super) fn service_install_verb(
 /// Both calls report the same way,
 /// and a manager that refuses or never answers must give a person a sentence rather than a promise:
 /// the record says the command "refuses with words where no user manager answers".
-/// This function types no number for the wait, because the client ends it by itself in every state a container run
-/// of 2026-12-05 measured:
-/// with the manager answering, `enable --no-reload` took 0.006 to 0.009 s and `start` 0.006 to 0.009 s
-/// (five rounds of each, ten calls);
-/// with no user manager at all, each call ended in 0.004 to 0.005 s with status 1 and
-/// "Failed to connect to user scope bus via local transport: Connection refused";
-/// and with the manager frozen by `SIGSTOP`, each call ended by itself after 90.096 s and 90.087 s with status 1 and
-/// "Transport endpoint is not connected".
+/// This function types no number for the wait,
+/// because the client ends it by itself in every state a container run /// of 2026-12-05 measured:
+/// with the manager answering,
+/// `enable --no-reload` took 0.006 to 0.009 s and `start` 0.006 to 0.009 s
+/// (five rounds of each,
+/// ten calls);
+/// with no user manager at all,
+/// each call ended in 0.004 to 0.005 s with status 1 and "Failed to connect to user scope bus via local transport:
+/// Connection refused";
+/// and with the manager frozen by `SIGSTOP`,
+/// each call ended by itself after 90.096 s and 90.087 s with status 1 and /// "Transport endpoint is not connected".
 /// A manager that does not answer therefore costs a person a wait of about a minute and a half and then a sentence,
 /// and nothing of this tool has to end it.
 /// Which wait that is belongs to the client:
@@ -225,7 +228,8 @@ pub(super) fn service_install_verb(
 /// nothing else sets one,
 /// and the same frozen manager ended a call after 90.080 s with `SYSTEMD_BUS_TIMEOUT=3` typed in,
 /// so the end measured here is not that method timeout;
-/// this round did not establish which wait the client uses, and this tool types no figure for it.
+/// this round did not establish which wait the client uses,
+/// and this tool types no figure for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

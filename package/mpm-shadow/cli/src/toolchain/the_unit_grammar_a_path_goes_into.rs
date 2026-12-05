@@ -7,28 +7,39 @@
 //!
 //! - `PathExists=` and `WorkingDirectory=` take the rest of the line as one path,
 //!   and resolve `%` specifiers while loading
-//!   (`man 5 systemd.path`, `PathExists=`;
-//!   `man 5 systemd.exec`, `WorkingDirectory=`;
-//!   `man 5 systemd.unit`, "SPECIFIERS": "Many settings resolve specifiers which may be used to write generic unit
-//!   files referring to runtime or unit parameters that are replaced when the unit files are loaded"),
-//!   so a `%` in a path is written `%%`, which the same page gives as the way to write one percent sign.
-//! - `ExecStart=` is a command line,
-//!   and each line "is unquoted using the rules described in "Quoting" section in systemd.syntax(7). The first item
-//!   becomes the command to execute, and the subsequent items the arguments"
-//!   (`man 5 systemd.service`, "COMMAND LINES"),
-//!   so a space in a path would split it into two words unless the path is quoted,
+//!   (`man 5 systemd.path`,
+//!   `PathExists=`;
+//!   `man 5 systemd.exec`,
+//!   `WorkingDirectory=`;
+//!   `man 5 systemd.unit`,
+//!   "SPECIFIERS":
+//!   "Many settings resolve specifiers which may be used to write generic unit files referring to runtime or unit
+//!   parameters that are replaced when the unit files are loaded"),
+//!   so a `%` in a path is written `%%`,
+//!   which the same page gives as the way to write one percent sign.
+//! - `ExecStart=` is a command line.
+//!   Its reader says each line "is unquoted using the rules described in "Quoting" section in systemd.syntax(7)",
+//!   that "The first item becomes the command to execute",
+//!   and that "the subsequent items the arguments"
+//!   (`man 5 systemd.service`,
+//!   "COMMAND LINES").
+//!   So a space in a path would split it into two words unless the path is quoted,
 //!   and the quoting rules make a backslash doubled and a double quote escaped
-//!   (`man 7 systemd.syntax`, "QUOTING": "any backslashes should be doubled").
-//!   The same command line "accepts "%" specifiers as described in systemd.unit(5)"
-//!   and expands `$` variables,
-//!   where "to pass a literal dollar sign, use "$$"",
+//!   (`man 7 systemd.syntax`,
+//!   "QUOTING":
+//!   "any backslashes should be doubled").
+//!   The same command line accepts percent specifiers and expands dollar variables,
+//!   where a literal dollar sign is written "$$",
 //!   so a command word doubles both.
-//! - A line break ends a setting's value, and a value's leading and trailing whitespace is dropped while the line is
-//!   read ("Whitespace immediately before or after the "=" is ignored",
-//!   `man 7 systemd.syntax`, "INTRODUCTION"),
-//!   so no quoting carries either into a unit file:
-//!   a path holding a control character, or one that begins or ends with a space, is refused before a file is
-//!   written, in a sentence naming the path and the character.
+//! - A line break ends a setting's value,
+//!   and a value's leading and trailing whitespace is dropped while the line is read:
+//!   "Whitespace immediately before or after the "=" is ignored" (`man 7 systemd.syntax`,
+//!   "INTRODUCTION").
+//!   No quoting carries either into a unit file,
+//!   so a path holding a control character,
+//!   or one that begins or ends with a space,
+//!   is refused before a file is written,
+//!   in a sentence naming the path and the character.
 //!   A path whose bytes are not text is refused the same way,
 //!   because a unit file is text and the manager reads it as UTF-8.
 //! A caller imports this module and never writes a path into a unit file itself.
@@ -60,11 +71,13 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// named as a person reads it.
 /// Why:
 /// Two states have no spelling in a unit file:
-/// a control character, which the line reader treats as the end of the value or drops,
-/// and a space at either end of the value, which the reader strips
-/// (`man 7 systemd.syntax`, "INTRODUCTION").
-/// A sentence that named only "a character" would leave a person looking at the path for something they cannot
-/// see.
+/// a control character,
+/// which the line reader treats as the end of the value or drops,
+/// and a space at either end of the value,
+/// which the reader strips
+/// (`man 7 systemd.syntax`,
+/// "INTRODUCTION").
+/// A sentence that named only "a character" would leave a person looking for something they cannot see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

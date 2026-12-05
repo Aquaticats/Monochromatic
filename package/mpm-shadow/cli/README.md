@@ -1020,7 +1020,8 @@ naming the program and every argument it was started with:
   so a machine that uses both scopes installs the pair twice and the second run replaces the first,
   and only one store is cleaned by the unit then
   (the other scope's store is cleaned by a person running `mpm-shadow prune --toolchain`,
-  or with `--global`, by hand).
+  or with `--global`,
+  by hand).
   A path that a unit file cannot carry,
   because it holds a line break or another control character,
   a space at either end,
@@ -1038,8 +1039,8 @@ naming the program and every argument it was started with:
   with the manager answering,
   `enable --no-reload` took 0.006 to 0.009 s and `start` 0.006 to 0.009 s over five rounds of each;
   with no user manager at all,
-  each call ended in 0.004 to 0.005 s with "Failed to connect to user scope bus via local transport: Connection
-  refused";
+  each call ended in 0.004 to 0.005 s with "Failed to connect to user scope bus via local transport:
+  Connection refused";
   and with the manager frozen by `SIGSTOP`,
   each call ended by itself after 90.096 s and 90.087 s with "Transport endpoint is not connected".
   So a manager that answers costs milliseconds and a wedged one costs about a minute and a half,

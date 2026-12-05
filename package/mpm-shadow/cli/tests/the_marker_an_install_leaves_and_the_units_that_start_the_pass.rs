@@ -134,8 +134,8 @@ struct Fixture {
     /// What:
     /// The name of the data home inside that directory.
     /// Why:
-    /// A store's own path reaches the two unit files, and a control about how a path is written into a unit file
-    /// has to choose that path's characters,
+    /// A store's own path reaches the two unit files,
+    /// and a control about how a path is written into a unit file /// has to choose that path's characters,
     /// which is the data home's name.
     ///
     /// In TS you'd write (pseudocode):
@@ -146,7 +146,8 @@ struct Fixture {
     /// What:
     /// The name of the worktree root inside that directory.
     /// Why:
-    /// The checkout's own path reaches `WorkingDirectory=`, and the program's path under it reaches `ExecStart=`,
+    /// The checkout's own path reaches `WorkingDirectory=`,
+    /// and the program's path under it reaches `ExecStart=`,
     /// so a control about either setting chooses the characters of this name.
     ///
     /// In TS you'd write (pseudocode):
@@ -222,8 +223,11 @@ impl Fixture {
     /// What:
     /// Makes a fixture whose data home carries `suffix` in its name.
     /// Why:
-    /// A control about a unit file's grammar puts a space, a percent sign, a quote, a backslash, a dollar sign or a
-    /// line break into the store's path through this,
+    /// A control about a unit file's grammar puts a space,
+    /// a percent sign,
+    /// a quote,
+    /// a backslash,
+    /// a dollar sign or a /// line break into the store's path through this,
     /// and every other folder of the tree stays where it was.
     ///
     /// In TS you'd write (pseudocode):
@@ -631,12 +635,15 @@ fn the_pairs_a_unit_text_interpolates(
 }
 
 /// What:
-/// The five characters a unit file's own grammar gives a meaning to, and the sentence a person reads for each.
+/// The five characters a unit file's own grammar gives a meaning to,
+/// and the sentence a person reads for each.
 /// Why:
 /// A path is written into three settings,
 /// and each setting parses its value by its own rules:
 /// `PathExists=` and `WorkingDirectory=` take the rest of the line as one path and resolve `%` specifiers,
-/// while `ExecStart=` splits its line into words, unquotes each, and expands `%` specifiers and `$` variables.
+/// while `ExecStart=` splits its line into words,
+/// unquotes each,
+/// and expands `%` specifiers and `$` variables.
 /// A store or checkout whose name holds one of these characters is therefore written differently in each setting,
 /// which is what the arms below hold.
 ///
@@ -654,10 +661,13 @@ const THE_FIVE_CHARACTERS_A_UNIT_GRAMMAR_READS: [(&str, &str); 5] = [
 
 /// What:
 /// `text` as one single-value setting carries it:
-/// every `%` doubled, because the setting resolves `%` specifiers and `%%` is its literal percent sign.
+/// every `%` doubled,
+/// because the setting resolves `%` specifiers and `%%` is its literal percent sign.
 /// Why:
 /// `PathExists=` and `WorkingDirectory=` take the whole rest of the line,
-/// so a space, a quote, a backslash and a dollar sign stand as they are,
+/// so a space,
+/// a quote,
+/// a backslash and a dollar sign stand as they are,
 /// and only the percent sign has a meaning of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -670,8 +680,10 @@ fn as_a_single_value_carries_it(text: &str) -> String {
 
 /// What:
 /// `text` as one word of `ExecStart=` carries it:
-/// wrapped in double quotes, with the backslash doubled, the double quote escaped, the percent sign doubled and the
-/// dollar sign doubled.
+/// wrapped in double quotes,
+/// with the backslash doubled,
+/// the double quote escaped,
+/// the percent sign doubled and the /// dollar sign doubled.
 /// Why:
 /// `ExecStart=` unquotes its line by the quoting rules and then expands specifiers and variables,
 /// so a path with those characters is written this way and nothing else.
@@ -800,8 +812,9 @@ fn an_install_asks_no_manager() {
 /// not both:
 /// only one store is cleaned by the unit then,
 /// which the README says beside the command.
-/// A run that appended a third file, or left the first scope's service text behind, would be the state this holds
-/// against.
+/// A run that appended a third file,
+/// or left the first scope's service text behind,
+/// would be the state this holds /// against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -892,7 +905,10 @@ fn a_second_run_leaves_the_pair_of_the_scope_it_named() {
 /// The control that each of the three settings carries a store's and a checkout's path through the characters the
 /// unit grammar reads.
 /// Why:
-/// A path with a space, a percent sign, a double quote, a backslash or a dollar sign is a path an account may have,
+/// A path with a space,
+/// a percent sign,
+/// a double quote,
+/// a backslash or a dollar sign is a path an account may have,
 /// and a unit file that carried it raw would split a command into two words or expand a specifier that is not one.
 ///
 /// In TS you'd write (pseudocode):
