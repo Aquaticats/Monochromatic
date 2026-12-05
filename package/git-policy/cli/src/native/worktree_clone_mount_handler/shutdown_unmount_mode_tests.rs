@@ -5,8 +5,8 @@
 //!  and a boot whose readiness record is not there unmounts nothing and says
 //!  so.
 //!  One control runs the same body under a mask of 022 and of 002,
-//!  because a fixture that left the configuration's mode to the shell is a file
-//!  the pass refuses under the second.
+//!  because the fixture writes the configuration's mode itself.
+//!  A fixture that left it to the shell is refused under the second.
 //! Why:
 //!  The mode's whole work is the pass built beside it in `crate::worktree_clone_shutdown_unmount_pass`,
 //!  so what a control of this file proves is that the mode reaches that pass,
@@ -33,6 +33,9 @@ use super::{
     ThePassThatUnmounts,
     run_over,
 };
+/// The writer every fixture of this crate hands its configuration to,
+/// so the mode comes from the fixture rather than from the shell's mask.
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
 use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
@@ -84,7 +87,9 @@ fn this_uid() -> u32 {
 ///  a checkout inside the control's own fixture,
 ///  this boot's identifier,
 ///  and the record,
-///  claim and configuration files beside it.
+///  claim and configuration files beside it,
+///  where the configuration is written with the mode the reader requires,
+///  and not with the one the shell's mask gives.
 /// Why:
 ///  The mode's release path reads the installed places,
 ///  and every place it reads here is a fixture's,
@@ -107,14 +112,14 @@ fn fixture_places(name: &str) -> ShutdownUnmountPlaces {
     };
     std::fs::write(places.boot_identity.as_path(), format!("{BOOT}\n"))
         .expect("the fixture boot identifier is written");
-    std::fs::write(
+    write_a_fixture_configuration_only_this_account_may_write(
         places.configuration.as_path(),
         format!(
             "{{ \"cloneMounts\": {{ \"parent\": \"{CONTAINER}\", \"checkout\": \"{}\", \"checkoutDataset\": \"{CHECKOUT_DATASET}\" }} }}\n",
             checkout.display()
-        ),
-    )
-    .expect("the fixture configuration is written");
+        )
+        .as_str(),
+    );
     return places;
 }
 
@@ -290,8 +295,10 @@ fn a_boot_with_no_readiness_record_unmounts_nothing_and_says_why() {
 #[test]
 fn a_configuration_that_cannot_be_used_is_the_modes_refusal() {
     let places: ShutdownUnmountPlaces = fixture_places("bad-configuration");
-    std::fs::write(places.configuration.as_path(), "{ \"cloneMounts\": ")
-        .expect("the broken configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(
+        places.configuration.as_path(),
+        "{ \"cloneMounts\": ",
+    );
     let refusal: String =
         run_over(&places, &TheLivePass).expect_err("a broken document stops the pass");
     assert!(

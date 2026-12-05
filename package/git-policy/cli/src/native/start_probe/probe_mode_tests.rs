@@ -19,6 +19,9 @@
 use super::super::probe_fingerprint::FingerprintPaths;
 use super::super::probe_mode_words::skip_after_gate_refusal;
 use super::super::probe_record_files::RecordPlace;
+/// The writer every fixture of this crate hands its configuration to,
+/// so the mode comes from the fixture rather than from the shell's mask.
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::testing::test_support::fixture;
 use std::path::{
     Path,
@@ -69,7 +72,7 @@ fn a_mode_without_a_fingerprint_writes_no_record() {
     let mut paths: FingerprintPaths = fingerprint_paths(root.as_path());
     paths.kernel_release = root.join("no-such-release");
     let configuration: PathBuf = root.join("handler.jsonc");
-    std::fs::write(&configuration, "{}").expect("the configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(configuration.as_path(), "{}");
     let mode = super::super::probe_mode::ProbeMode::new(&place, configuration.as_path());
     let refusal: String = mode
         .run_with(&paths)
