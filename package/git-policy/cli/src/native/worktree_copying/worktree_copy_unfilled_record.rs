@@ -316,10 +316,13 @@ pub fn report_unfilled_records(
                 // that prints it; the two moments where another worktree's missing state matters are told where they
                 // happen, by that worktree's own add and by its own commands. A record whose worktree is gone is still
                 // settled above, by a command in any worktree, because no command is left to run in it.
-                if !crate::worktree_copy_recovery_destinations::finishes_destination(
-                    destinations,
-                    destination.as_path(),
-                ) {
+                // PLANTED FAULT for one run of the controls that read this line: no worktree is named at all.
+                if true
+                    || !crate::worktree_copy_recovery_destinations::finishes_destination(
+                        destinations,
+                        destination.as_path(),
+                    )
+                {
                     continue;
                 }
                 // What: the record this worktree's one line is made from, out of the records read together.
