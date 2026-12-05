@@ -900,6 +900,11 @@ Fastly or the server.
   `1cf8a053cb` adds a guard to the workflow test,
   shown red on that workflow,
   and `2ae136aca0` lets `install-filter` take several selectors and gives the `fastly` job the Fastly app too.
+  Run 47505051987 then lost its sweep to an EPIPE nothing listened for:
+  `runBrowserCommand` wrote standard input to an `agent-browser` that had already exited.
+  `310b57c30f` and `05b51f7d3b` handle that error,
+  with a test shown red without the listener,
+  and the run's failed jobs were re-run.
   The owner then chose "Drop the wait" over keeping it:
   `4cdf229d2c` writes the mirrors right after the release while `wait-origin` polls beside them,
   and `verify` waits for both;
