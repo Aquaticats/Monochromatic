@@ -31,6 +31,7 @@ import {
   installThePlan,
   rebootTheGuest,
 } from './boot.ts';
+import { buildInGuest, } from './build.ts';
 import {
   armTimeoutMilliseconds,
   checkoutDataset,
@@ -149,7 +150,7 @@ async function runThePhase({
   const script = [
     ...armEnvironment({ chosen, },),
     ...stopEnvironment({ phase, },),
-    `if CARGO_BUILD_JOBS=1 cargo nextest run --release --locked --test native_binary --features test-only-switches --no-fail-fast ${stopTest} > /root/${log} 2>&1; then status=0; else status=$?; fi`,
+    `if CARGO_BUILD_JOBS=1 cargo nextest run --release --locked --test native_binary --features test-only-switches --no-fail-fast --no-capture ${stopTest} > /root/${log} 2>&1; then status=0; else status=$?; fi`,
     `tail --lines=200 /root/${log}`,
     'test "$status" = 0',
     `grep --quiet --extended-regexp '^ *PASS .*${stopTest}' /root/${log}`,
@@ -238,7 +239,16 @@ export async function theStopsPassInARealShutdown({
   readonly chosen: GuestFacts;
 },): Promise<string> {
   try {
+    // This step's own tree, unpacked over the one the last build left, so the arm it runs is the arm of this worktree
+    // and not the bytes an earlier step built.
+    await buildInGuest({
+      chosen,
+      fresh: false,
+    },);
     await installThePlan({ chosen, },);
+    // The gate's `ExecStopPost` runs only for a unit a boot started. A plan written in this boot is enabled here and
+    // started by the next one, so the reboot below is what puts the gate in the boot the stop line will run in.
+    await rebootTheGuest({ chosen, },);
     await runThePhase({
       chosen,
       phase: 'scene',

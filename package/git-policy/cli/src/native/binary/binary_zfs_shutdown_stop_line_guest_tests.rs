@@ -263,6 +263,18 @@ const IDENTIFIER_SEPARATOR: char = '-';
 ///  which is the lowercase half of hexadecimal and nothing else.
 const IDENTIFIER_DIGITS: &str = "0123456789abcdef";
 
+///  The characters one identifier's whole shape holds:
+///  its groups and the separators between them.
+const IDENTIFIER_SHAPE_LENGTH: usize = IDENTIFIER_GROUP_LENGTHS[0]
+    + 1
+    + IDENTIFIER_GROUP_LENGTHS[1]
+    + 1
+    + IDENTIFIER_GROUP_LENGTHS[2]
+    + 1
+    + IDENTIFIER_GROUP_LENGTHS[3]
+    + 1
+    + IDENTIFIER_GROUP_LENGTHS[4];
+
 ///  The mark a shortened identifier carries,
 ///  which is no digit and no separator of the shape,
 ///  so shortening a line twice leaves it as it stands.
@@ -576,102 +588,150 @@ fn first_eight(text: &str) -> String {
 }
 
 /// What:
-///  `fn holds_the_identifiers_shape(token)` answers whether one token is a shape.
+///  `fn shaped_at(characters, place)` answers whether an identifier begins here.
+///  `place` is one character position of a text.
 ///  That shape is five groups of hexadecimal digits between separators.
 /// Why:
 ///  the pass's stop line names the boot it ran in.
-///  That token is the one a kept line may not carry whole.
+///  That value may stand beside a colon or a backtick.
+///  Reading the shape at a place rather than inside a whole token is what makes
+///  the shortening independent of the punctuation around it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function holdsTheIdentifiersShape(token: string): boolean
+/// function shapedAt(chars: string[], place: number): boolean
 /// ```
-fn holds_the_identifiers_shape(token: &str) -> bool {
-    // What: the token's characters so the scan reads one place at a time.
-    // Why: the shape is a length and four fixed separators.
-    // A length check then refuses every other token at once.
+fn shaped_at(
+    characters: &[char],
+    place: usize,
+) -> bool {
+    // What: the place the shape's last character stands at.
+    // Why: a text that ended inside the shape holds no whole identifier.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const chars = [...token];
+    // const end = place + IDENTIFIER_SHAPE_LENGTH;
     // ```
-    let characters: Vec<char> = token.chars().collect();
-    // What: the length the shape has which is its groups plus its separators.
-    // Why: a token of another length is no identifier.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const wanted = 8 + 1 + 4 + 1 + 4 + 1 + 4 + 1 + 12;
-    // ```
-    let wanted: usize =
-        IDENTIFIER_GROUP_LENGTHS.iter().sum::<usize>() + IDENTIFIER_GROUP_LENGTHS.len() - 1;
-    if characters.len() != wanted {
+    let end: usize = place + IDENTIFIER_SHAPE_LENGTH;
+    if characters.len() < end {
         return false;
     }
-    // What: the place the scan stands at.
+    // What: the place this scan stands at inside the shape.
     // Why: each group is read from where the one before it ended.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let place = 0;
+    // let at = place;
     // ```
-    let mut place: usize = 0;
+    let mut at: usize = place;
     for (index, length) in IDENTIFIER_GROUP_LENGTHS.iter().enumerate() {
         if index > 0 {
-            if characters.get(place) != Some(&IDENTIFIER_SEPARATOR) {
+            if characters.get(at) != Some(&IDENTIFIER_SEPARATOR) {
                 return false;
             }
-            place += 1;
+            at += 1;
         }
         for _ in 0..*length {
             // What: the character at this place.
-            // Why: a group shorter than the shape holds is no identifier.
+            // Why: a character that is no hexadecimal digit is no identifier.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const character = chars[place];
+            // const character = chars[at];
             // ```
-            let character: Option<&char> = characters.get(place);
+            let character: Option<&char> = characters.get(at);
             let Some(value) = character else {
                 return false;
             };
             if !IDENTIFIER_DIGITS.contains(*value) {
                 return false;
             }
-            place += 1;
+            at += 1;
         }
     }
     return true;
 }
 
 /// What:
+///  `fn without_identifier_separators(text)` answers one identifier's digits only.
+///  The separators between its groups are what it drops.
+/// Why:
+///  the kernel writes a boot identifier with its separators.
+///  `journalctl --list-boots` writes the same value without them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutIdentifierSeparators(text: string): string  // text.replaceAll('-', '')
+/// ```
+fn without_identifier_separators(text: &str) -> String {
+    return text
+        .chars()
+        .filter(|character| return *character != IDENTIFIER_SEPARATOR)
+        .collect();
+}
+
+/// What:
 ///  `fn with_identifiers_shortened(text)` answers a text with short identifiers.
-///  A shortened token keeps its first eight characters.
+///  A shortened identifier keeps its first eight characters.
 /// Why:
 ///  the arm's log is kept as evidence.
+///  So a line has to read as the journal wrote it except for that one value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function withIdentifiersShortened(text: string): string
 /// ```
 fn with_identifiers_shortened(text: &str) -> String {
-    // What: every token of the text shortened where it is the whole shape.
-    // Why: one pass over the text with one map.
+    // What: the text as single characters, so a place is read without splitting a
+    // multi-byte character.
+    // Why: the scan asks whether a shape begins at one place and moves by one
+    // character otherwise.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tokens = text.split(' ').map((token) => holdsTheShape(token) ? token.slice(0, 8) + '…' : token);
+    // const chars = [...text];
     // ```
-    let shortened: Vec<String> = text
-        .split(' ')
-        .map(|token| {
-            if !holds_the_identifiers_shape(token) {
-                return token.to_string();
-            }
-            return format!("{}{SHORTENED_MARK}", first_eight(token));
-        })
-        .collect();
-    return shortened.join(" ");
+    let characters: Vec<char> = text.chars().collect();
+    // What: the answer being built and the place the scan stands at.
+    // Why: one pass in and one pass out, with no second copy of the text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let answer = ''; let place = 0;
+    // ```
+    let mut answer: String = String::new();
+    let mut place: usize = 0;
+    while place < characters.len() {
+        if shaped_at(characters.as_slice(), place) {
+            // What: the identifier's first eight characters, the mark a shortened
+            // value carries and a slash.
+            // Why: the mark is no digit and no separator of the shape, so a line
+            // shortened twice stands as it was.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // answer += chars.slice(place, place + 8).join('') + '…/'; place += 32;
+            // ```
+            let first: String = characters[place..place + SHOWN_BOOT_ID_CHARACTERS]
+                .iter()
+                .collect();
+            answer.push_str(first.as_str());
+            answer.push_str(SHORTENED_MARK);
+            answer.push('/');
+            place += IDENTIFIER_SHAPE_LENGTH;
+            continue;
+        }
+        // What: one character of the text, kept as it stands.
+        // Why: everything that is not an identifier is the producer's sentence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // answer += chars[place]; place += 1;
+        // ```
+        answer.push(characters[place]);
+        place += 1;
+    }
+    return answer;
 }
 
 //endregion Identifiers a line may carry
@@ -770,6 +830,20 @@ fn make_the_slot(
     slot: &str,
 ) {
     let folder: PathBuf = checkout.join(".claude").join("worktrees").join(slot);
+    // What: whatever a boot attached at this slot taken down first, its refusal
+    // ignored.
+    // Why: the gate attaches a clone with durable intent at its slot on every
+    // boot, so a run after an earlier one finds this slot mounted and its
+    // `.git` the clone's own directory rather than the pointer a slot holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { umount(folder) } catch {}
+    // ```
+    let _taken: Answer = run_within(
+        "umount",
+        &[folder.to_str().expect("the slot's path is text")],
+    );
     std::fs::create_dir_all(folder.as_path()).expect("the slot's folder is made");
     // What: the pointer file's text.
     // Why: that read is what tells a slot from any folder.
@@ -1337,9 +1411,10 @@ fn boots_the_journal_keeps() -> Vec<(String, String)> {
 }
 
 /// What:
-///  `fn assert_the_stop_line(stop_lines, boot, scene)` asserts one stop line.
+///  `fn assert_the_stop_line(...)` asserts one stop line.
 ///  `boot` is the previous boot's whole identifier.
 ///  `scene` holds the two clones with their slot paths.
+///  `whole_journal` is what a failure prints.
 /// Why:
 ///  the assert's order is the claim's order.
 ///  The record check comes first so a pass that withdrew nothing fails on it.
@@ -1350,6 +1425,7 @@ fn boots_the_journal_keeps() -> Vec<(String, String)> {
 /// ```
 fn assert_the_stop_line(
     stop_lines: &[&str],
+    whole_journal: &str,
     boot: &str,
     scene: &std::collections::BTreeMap<String, String>,
 ) {
@@ -1374,7 +1450,7 @@ fn assert_the_stop_line(
         withdrawal.is_some(),
         "the stop line withdrew the readiness published for boot {} before any mount was touched, and no line says so: {}",
         first_eight(boot),
-        stop_lines.join(" / ")
+        with_identifiers_shortened(whole_journal)
     );
     println!(
         "STEP19-STOP readiness=withdrawn-by-the-stop boot={}",
@@ -1395,7 +1471,7 @@ fn assert_the_stop_line(
     assert!(
         idle_line.is_some(),
         "the stop line names the idle slot it unmounted, and none says `{idle_wanted}`: {}",
-        stop_lines.join(" / ")
+        with_identifiers_shortened(whole_journal)
     );
     println!("STEP19-STOP idle=unmounted slot={IDLE_SLOT} clone={idle_clone}");
     // What: the busy clone's own line.
@@ -1409,27 +1485,27 @@ fn assert_the_stop_line(
     let busy_line: Option<&&str> = stop_lines
         .iter()
         .find(|line| return line.contains(busy_wanted.as_str()));
-    let Some(busy_line) = busy_line else {
+    let Some(held_line) = busy_line else {
         panic!(
             "the stop line names the busy slot it kept, and none says `{busy_wanted}`: {}",
-            stop_lines.join(" / ")
+            with_identifiers_shortened(whole_journal)
         );
     };
     assert!(
-        busy_line.contains("stays exactly as it was"),
-        "the busy line says the mount is where it was, and this one says {busy_line}"
+        held_line.contains("stays exactly as it was"),
+        "the busy line says the mount is where it was, and this one says {held_line}"
     );
     assert!(
-        busy_line.contains("the kernel answered `"),
-        "the busy line quotes the kernel's own answer, and this one says {busy_line}"
+        held_line.contains("the kernel answered `"),
+        "the busy line quotes the kernel's own answer, and this one says {held_line}"
     );
     assert!(
-        busy_line.contains("the all-namespace scan"),
-        "the busy line names what the holder scan found, and this one says {busy_line}"
+        held_line.contains("the all-namespace scan"),
+        "the busy line names what the holder scan found, and this one says {held_line}"
     );
     assert!(
-        !busy_line.contains("named no namespace holding a mount of it"),
-        "the scan read this process's own namespace, and this line says {busy_line}"
+        !held_line.contains("named no namespace holding a mount of it"),
+        "the scan read this process's own namespace, and this line says {held_line}"
     );
     println!("STEP19-STOP busy=held slot={BUSY_SLOT} clone={busy_clone}");
     // What: the pass's summary line with its counts.
@@ -1446,7 +1522,7 @@ fn assert_the_stop_line(
     assert!(
         summary,
         "the stop line counts two mounts with one unmounted and one held: {}",
-        stop_lines.join(" / ")
+        with_identifiers_shortened(whole_journal)
     );
     println!("STEP19-STOP counts=2-1-1-0");
 }
@@ -1490,19 +1566,26 @@ fn the_reading() {
     // const previous = rows.find((row) => row.index === '-1');
     // ```
     let previous: Option<&(String, String)> = rows.iter().find(|row| return row.0 == "-1");
-    let Some(previous) = previous else {
-        panic!("the journal lists no boot before this one: {rows:?}");
+    let Some(previous_boot) = previous else {
+        let listed: Vec<String> = rows
+            .iter()
+            .map(|row| return format!("{} {}", row.0, first_eight(row.1.as_str())))
+            .collect();
+        panic!(
+            "the journal lists no boot before this one: {}",
+            listed.join(" / ")
+        );
     };
-    assert_eq!(
-        previous.1,
-        boot,
-        "the journal's previous boot is the boot the scene ran in: {} against {}",
-        first_eight(previous.1.as_str()),
+    assert!(
+        without_identifier_separators(previous_boot.1.as_str())
+            == without_identifier_separators(boot.as_str()),
+        "the journal's previous boot is not the boot the scene ran in: {} against {}",
+        first_eight(previous_boot.1.as_str()),
         first_eight(boot.as_str())
     );
     println!(
         "STEP19-STOP previous-boot={}",
-        first_eight(previous.1.as_str())
+        first_eight(previous_boot.1.as_str())
     );
     let journal: Answer = run_journal(&[
         "--boot=-1",
@@ -1527,7 +1610,7 @@ fn the_reading() {
         println!("STEP19-STOP stop-line={}", with_identifiers_shortened(line));
     }
     println!("STEP19-STOP stop-lines={}", stop_lines.len());
-    assert_the_stop_line(stop_lines.as_slice(), boot.as_str(), &scene);
+    assert_the_stop_line(stop_lines.as_slice(), said.as_str(), boot.as_str(), &scene);
     println!("STEP19-STOP holder=named pid={holder_pid}");
     let idle_after: String = intent_of(sbin.as_str(), idle_clone.as_str());
     let busy_after: String = intent_of(sbin.as_str(), busy_clone.as_str());
@@ -1624,3 +1707,99 @@ fn the_shutdown_stop_line_guest_arm() {
 }
 
 //endregion The arm
+
+//region The shortening's own value tests
+
+/// What:
+///  `fn a_made_up_identifier()` answers one made-up identifier.
+///  It wears the shape the kernel writes a boot identifier in.
+///  Its groups are written apart.
+///  So this file holds no whole value.
+/// Why:
+///  the shortening keeps a machine's identifier out of a kept log.
+///  A value test is the only check of it that needs no guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aMadeUpIdentifier(): string  // ['01234567','89ab','cdef','0123','456789abcdef'].join('-')
+/// ```
+fn a_made_up_identifier() -> String {
+    return ["01234567", "89ab", "cdef", "0123", "456789abcdef"]
+        .join(IDENTIFIER_SEPARATOR.to_string().as_str());
+}
+
+/// What:
+///  `fn the_shortening_masks_an_identifier_beside_a_colon()` tests the shortening.
+/// Why:
+///  the pass's stop line writes `in boot <identifier>:` with a colon after it,
+///  and one run of this arm kept a whole identifier for that reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shorten(`boot ${value}:`)).toContain('01234567…');
+/// expect(shorten(`boot ${value}:`)).not.toContain(value);
+/// ```
+#[test]
+fn the_shortening_masks_an_identifier_beside_a_colon() {
+    let whole: String = a_made_up_identifier();
+    // What: one line in the pass's own shape, with the value followed by a colon
+    // and one in backticks.
+    // Why: both are the punctuation the real journal line carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = `shutdown-unmount in boot ${whole}: the readiness of \`${whole}\` was withdrawn`;
+    // ```
+    let line: String =
+        format!("shutdown-unmount in boot {whole}: the readiness of `{whole}` was withdrawn");
+    let shortened: String = with_identifiers_shortened(line.as_str());
+    assert!(
+        !shortened.contains(whole.as_str()),
+        "no whole identifier stands in a shortened line, and this one is {shortened}"
+    );
+    let shown: String = format!("{}{SHORTENED_MARK}", first_eight(whole.as_str()));
+    assert!(
+        shortened.contains(shown.as_str()),
+        "each identifier is its first eight characters and a mark, and this line is {shortened}"
+    );
+    assert_eq!(
+        shortened.matches(shown.as_str()).count(),
+        2,
+        "both identifiers of the line are shortened, and this line is {shortened}"
+    );
+}
+
+/// What:
+///  `fn the_two_forms_of_one_boot_are_equal()` tests the reading's comparison.
+/// Why:
+///  the kernel writes a boot identifier with separators and
+///  `journalctl --list-boots` writes the same value without them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(withoutSeparators(journal)).toBe(withoutSeparators(kernel));
+/// ```
+#[test]
+fn the_two_forms_of_one_boot_are_equal() {
+    let kernel: String = a_made_up_identifier();
+    // What: the same value as the journal writes it, with no separators at all.
+    // Why: that is the form the previous boot's row carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const journal = kernel.replaceAll('-', '');
+    // ```
+    let journal: String = without_identifier_separators(kernel.as_str());
+    assert_eq!(
+        without_identifier_separators(journal.as_str()),
+        without_identifier_separators(kernel.as_str()),
+        "one boot's two forms compare equal"
+    );
+    assert_ne!(
+        without_identifier_separators(journal.as_str()),
+        without_identifier_separators("a1b2c3d4-89ab-cdef-0123-456789abcdef"),
+        "two different boots never compare equal"
+    );
+}
+
+//endregion The shortening's own value tests
