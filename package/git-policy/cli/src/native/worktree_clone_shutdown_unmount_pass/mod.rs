@@ -1,6 +1,6 @@
 //! What:
 //! Plan step 19's shutdown pass,
-//!  built ahead of the unit that runs it:
+//!  run by the root mode the gate's stop line names:
 //!  withdraw this boot's readiness,
 //!  close admission to new attaches,
 //!  and unmount only the mounts this boot verified,
@@ -14,22 +14,21 @@
 //!  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19,
 //!  whose `ExecStopPost` runs `zfs-root shutdown-unmount`).
-//!  The mode that will run this pass refuses in this build,
-//!  and no command reaches this folder:
-//!  `crate::worktree_clone_mount_handler::shutdown_unmount_mode` is still the
-//!  stub that names the unit,
-//!  and the round that wires it calls `run_the_pass` from there
-//! (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`:
-//!  "A piece built ahead merges as code no person's command reaches.
-//!  Its own step wires it in,
-//!  in the plan's order,
-//!  and that wiring is where the step's "Depends on" still holds").
-//!  So the code is proved two ways and reached by neither:
+//!  The mode that runs this pass is
+//!  `crate::worktree_clone_mount_handler::shutdown_unmount_mode`,
+//!  which builds this folder's own request from the installed places,
+//!  the live store and the pool and answers `run_the_pass`'s outcome as its
+//!  lines or its refusal.
+//!  So the code is proved three ways:
 //!  value tests that decide every branch on values a control states,
+//!  the mode's own controls over the request it builds,
 //!  and one guest arm that calls `run_the_pass` as root against a real
 //!  file-backed pool,
 //!  its checkout,
 //!  its clone and its mounts.
+//!  A real boot that reaches the gate's stop line is unshown,
+//!  and so is the end-to-end shutdown of an idle clone and of a busy one:
+//!  the arm calls the pass itself and is not the mode's own arm.
 //!
 //!  What the pass reads to know which mounts this boot verified:
 //! this boot's readiness record,

@@ -666,14 +666,15 @@ pub mod zfs_mounted_dataset;
 pub mod worktree_clone_mount_handler;
 
 /// Plan step 19's shutdown pass over the managed clone mounts,
-///  built ahead of the unit that runs it:
+///  run from the installed places:
 ///  withdraw this boot's readiness,
 ///  close admission to new attaches,
 ///  and unmount only the mounts this boot verified,
 ///  without changing durable intent.
-/// No command reaches it in this build:
-///  `zfs-root shutdown-unmount` still answers the refusal that names the unit,
-///  and the round that wires the mode calls `run_the_pass` from it.
+/// `zfs-root shutdown-unmount` runs it
+///  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls
+///  `run_the_pass` with the installed places, the live store and the pool),
+///  and the gate's `ExecStopPost` runs that mode.
 /// It is Linux only,
 /// like the mounts and `/proc` files it reads.
 #[cfg(target_os = "linux")]

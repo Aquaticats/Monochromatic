@@ -13,10 +13,10 @@
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),
 //!  and every piece of it acts on a clone of the design's datasets.
-//!  `SPEC.md` says the comparison of the watches is reached by no command,
+//!  `SPEC.md` says the comparison of the watches is reached by the add's end,
 //!  and
 //!  the skip of the separate ignored-file copy is not built,
-//!  so the arms drive what `main` holds and the wiring stays the wiring step's.
+//!  so the arms drive what `main` holds beside the add's own call.
 //!  "After migration" is not runnable here:
 //!  the owner's migration has not run,
 //!  so the guest makes the checkout dataset the step 19 design describes rather
