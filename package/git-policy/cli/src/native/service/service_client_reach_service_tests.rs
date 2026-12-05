@@ -469,13 +469,13 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
             .expect_err("nothing answers and no manager can start anything");
             let asked_of_the_manager: Vec<String> = asked();
             assert_eq!(
-        failure,
-        ClientFailure::DidNotStart {
-            unit: Some(unit.clone()),
-            answer: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::ManagerLastWords::Silent,
-            asked: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::RequestedStart::Nothing,
-        }
-    );
+                failure,
+                ClientFailure::DidNotStart {
+                    unit: Some(unit.clone()),
+                    answer: crate::service_messages::ManagerLastWords::Silent,
+                    asked: crate::service_messages::RequestedStart::Nothing,
+                }
+            );
             assert!(
                 !asked_of_the_manager.iter().any(|call| {
                     return call.starts_with("start ");
@@ -1156,13 +1156,13 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
             .expect_err("nothing listens, so nothing is reached");
             // No manager can be asked here, so no unit was named to one and none answered.
             assert_eq!(
-        failure,
-        ClientFailure::DidNotStart {
-            unit: None,
-            answer: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::ManagerLastWords::Silent,
-            asked: crate::service_messages_of_a_start_that_was_asked_and_did_not_come::RequestedStart::Nothing,
-        }
-    );
+                failure,
+                ClientFailure::DidNotStart {
+                    unit: None,
+                    answer: crate::service_messages::ManagerLastWords::Silent,
+                    asked: crate::service_messages::RequestedStart::Nothing,
+                }
+            );
         },
     );
 }

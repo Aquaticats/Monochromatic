@@ -24,6 +24,93 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: a commit that corrects 10,000 of its files is outside your cost rule, and bringing it inside changes what the policies read (recorded 2026-12-05T02:32:53-05:00)
+
+This comes from issue 6358 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+No round waits for it:
+the brief for option A is written and held.
+
+What it is about,
+in plain words.
+Your rule says what a commit through the wrapper may add over the same commit by native Git:
+"at most the larger of `5,000 ms` and twice native Git's own time for it",
+and "The bound holds for each commit,
+not for a percentile of them" (`package/git-policy/cli/SPEC.md:29688` to `:29693`).
+
+Where the measurement stands
+(`package/git-policy/cli/doc/issue-6358s-three-rounds-measured-together-and-their-three-controls-2026-12-04.md`,
+six paired rounds a shape on one rented machine,
+merged 2026-12-05T00:16:54-05:00).
+A commit of 20,000 edited files,
+one of 20,000 new files and a `commit -a` over 4,096 files are inside the rule in six of six rounds.
+A commit of 10,000 named files,
+every one of which the wrapper corrects inside the commit,
+is outside in six of six:
+it adds 7,504.5 to 7,673.8 ms against the bound of 5,000 ms.
+That shape comes from the issue's own list and the measuring harness;
+no record I have read names a real commit that met it.
+
+Why it is outside.
+Each corrected file is staged twice:
+`git add` stages it as it stands (2,993.0 ms at the median),
+and the correction then replaces the same entry.
+
+What a mend takes,
+by a read-only round's reading of the code on 2026-12-05
+(its report is kept with the session,
+and every line it cites was checked by its own script).
+Only one shape reaches the rule:
+the corrections are known before anything is staged,
+so each corrected file is staged once.
+For that,
+a policy reads the worktree's bytes of a named file where it reads the staged bytes today.
+The spec says today:
+"Preparation constructs candidate facts from the private index" (`SPEC.md:24591`),
+and at its line 14:
+"Changing a settled product behavior requires a new decision update rather than an implementation shortcut."
+So the choice is yours.
+The room that mend would leave is 283 to 500 ms by the measured steps,
+an upper bound:
+nobody has run it.
+
+Ranking:
+B > A.
+B over A,
+because A changes what the policies read in every commit that names its files,
+to take about 2.5 seconds off a commit no record shows anyone making,
+where B gives up only that wait.
+
+### A: build it
+
+How it works:
+the policy pass runs over the worktree's copy of each named file before anything is staged;
+`git add` then stages only the named files the pass left alone,
+and one write stages the corrected ones.
+What it changes for good:
+the order in which every commit that names its files is prepared,
+and the sentence of the spec quoted above.
+What it gives up:
+the staged bytes and the worktree's bytes of a file differ under a clean filter or an end-of-line rule,
+so a policy would judge other bytes than Git stores for such a file;
+and the wrapper would work out the list of changed paths itself where Git answers it today.
+The round then measures the three shapes again and reports what it found.
+
+### B: keep the code and state the limit
+
+How it works:
+nothing is built.
+The spec's rule gains a sentence that a commit in which the wrapper corrects files is measured and recorded,
+with its cost as the measurement gives it,
+and is not held to the bound.
+What it changes for good:
+that sentence,
+and issue 6358 closes on the measured page.
+What it gives up:
+a commit that corrects 10,000 files waits about 2.5 seconds longer than the rule allows,
+and more as the count grows.
+
+
 ## Open: whether `doctor` reports the checkout record the boot gate reads (recorded 2026-12-05T01:28:01-05:00)
 
 This is on the ZFS route's path,
