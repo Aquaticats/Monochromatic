@@ -2,7 +2,7 @@
 //! The durable record that one worktree was left without part of its source's ignored state:
 //! written before the first entry of an installation,
 //! removed when that installation completes,
-//! and reported by every command that runs the recovery until the worktree is gone or replaced.
+//! and reported by every command run in that worktree until it is gone or replaced.
 //! Why:
 //! A copy that truly cannot finish leaves a worktree that looks ordinary and holds less than its source ignores,
 //! and a line printed once by the command that saw it is soon out of sight;
@@ -51,7 +51,7 @@ use std::path::{
 /// before its first entry is created.
 /// Why:
 /// A kill at any instruction after this leaves the record,
-/// so a worktree that never received its source's ignored state is named by every later command;
+/// so a worktree that never received its source's ignored state is named by every later command run in it;
 /// the installation removes the record when it completes.
 ///
 /// In TS you'd write (pseudocode):
@@ -248,7 +248,7 @@ pub(crate) fn remember_a_copy_that_ended(
 /// with the words of the record that stands for it.
 /// Why:
 /// A record settles only against a proof about the worktree,
-/// and a worktree that still stands is named again on every command that runs the recovery,
+/// and a worktree that still stands is named again by each command that runs the recovery in it,
 /// at the path it stands at now.
 /// A record whose owner still runs belongs to a copy in progress,
 /// so it is left without a word.
@@ -257,12 +257,18 @@ pub(crate) fn remember_a_copy_that_ended(
 /// the line is made from the record that stands for them,
 /// which `answer_and_the_record_a_line_is_made_from` decides,
 /// so no line promises an attempt no command makes or hides one that comes.
+/// The naming is the worktree's own:
+/// a command in another worktree settles a record whose worktree is gone and says nothing about one that stands,
+/// because the line names a worktree the reader is not in and is longer than the answer of the command that prints it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notices = await reportUnfilledRecords(commonDir);
+/// const notices = await reportUnfilledRecords(commonDir, destinations);
 /// ```
-pub fn report_unfilled_records(common_dir: &Path) -> Result<Vec<String>, WorktreeCopyError> {
+pub fn report_unfilled_records(
+    common_dir: &Path,
+    destinations: &crate::worktree_copy_recovery_destinations::RecoveryDestinations<'_>,
+) -> Result<Vec<String>, WorktreeCopyError> {
     let root: PathBuf = journal_root(common_dir);
     // What: every record whose owner is dead, in record-name order, before any of them is settled.
     // Why: which record stands for one worktree is decided against every record of that worktree, so all of them are
@@ -305,6 +311,17 @@ pub fn report_unfilled_records(common_dir: &Path) -> Result<Vec<String>, Worktre
                 }
             }
             Standing::At(destination) => {
+                // What: the worktree this command's one line is about, when this command runs in that worktree.
+                // Why: the line names a worktree the reader is not in, and it is longer than the answer of the command
+                // that prints it; the two moments where another worktree's missing state matters are told where they
+                // happen, by that worktree's own add and by its own commands. A record whose worktree is gone is still
+                // settled above, by a command in any worktree, because no command is left to run in it.
+                if !crate::worktree_copy_recovery_destinations::finishes_destination(
+                    destinations,
+                    destination.as_path(),
+                ) {
+                    continue;
+                }
                 // What: the record this worktree's one line is made from, out of the records read together.
                 // Why: the record beside it can answer differently, and a line made from that one would promise an
                 // attempt the pass refuses or hide one it makes; the line is made from the one that stands for both.

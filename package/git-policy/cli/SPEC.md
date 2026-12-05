@@ -4185,6 +4185,11 @@ Both routes above delete the worktree's own Git directory,
  `FETCH_HEAD`,
  and the sixteen files of `rebase-merge/`,
  `rebase-apply/` and `sequencer/`).
+ A detached `HEAD` is read in both stores:
+ a repository whose references are files keeps the object name in that record,
+ and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
+ a reference name no branch can carry,
+ so the commit is asked of Git.
  What outlives the removal is read beside them:
  every reference outside those namespaces,
  and every object a reflog under the common `logs` directory names in an entry Git's own expiry keeps,
@@ -5317,7 +5322,7 @@ in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-
 and what it gives up is a record that states its own moment.
 Those words are what a line says about a second attempt,
 so a line never promises an attempt no command makes and never hides one that comes.
-Every command that runs the recovery names a worktree whose record's owner is dead and whose destination is still that
+Every command run in a worktree names that worktree while its record's owner is dead and its destination is still that
 object,
 with the way that loses nothing,
 which is copying the files it did not receive from the source into the worktree by hand,
@@ -8489,7 +8494,8 @@ A command in another worktree writes the line that names the worktree and makes 
 Nothing is overwritten,
 because the installation accepts an exact entry and refuses a differing one,
 so a worktree that gained anything since the add is named instead of written into.
-A worktree that a copy ended in is named by every command of the repository,
+A worktree that a copy ended in is named by every command run in it,
+and by no command of another worktree of the repository,
 and what a later command may do with it is what its record says:
 a copy the ceiling stopped,
 or one whose stage was already whole when it failed,
@@ -8555,7 +8561,7 @@ and the record goes when the worktree is removed or replaced.
 That record is written before the claim is settled,
 so a command killed between the two leaves the record and the claim that names it,
 and a record that cannot be written leaves the claim too:
-every later command still names the worktree.
+every later command run in that worktree still names it.
 A record that says nothing tries its copy again is what the pass that finishes an owed copy reads before it stages
 anything:
 it releases the claim the copy ran under and stages nothing,

@@ -269,7 +269,8 @@ fn write_file_at(
 /// Why:
 ///  This is the state issue 6339's second comment recorded:
 /// a build wrote `.cache/cargo-shadow/...` in a worktree whose ignored-state copy was still owed,
-/// and from then on the copy could never finish and every command of the repository named the worktree.
+/// and from then on the copy could never finish,
+/// and the worktree stayed named as one whose ignored files are missing.
 /// The question that comment left open is whether the copy could skip such an entry,
 /// and this control answers it.
 ///
