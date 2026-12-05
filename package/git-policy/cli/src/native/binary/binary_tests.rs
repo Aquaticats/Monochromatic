@@ -717,6 +717,13 @@ mod worktree_copy;
 #[path = "binary_worktree_copy_unreadable_record_tests.rs"]
 mod worktree_copy_unreadable_record;
 
+/// Which worktree a line about a worktree whose ignored-state copy ended is said in:
+/// the worktree it names,
+/// and no other,
+/// through the built executable.
+#[path = "binary_worktree_copy_ended_record_tests.rs"]
+mod worktree_copy_ended_record;
+
 /// A measurement for the handover,
 /// not a control:
 /// what one flush of each record costs on this host,
@@ -1328,7 +1335,15 @@ mod service_starts;
 mod commit_when_the_service_stops;
 
 /// The upgrade from the 0.5.4 release,
-/// run with that release's own service program.
+/// whose units and running service the base start retires:
+/// the earlier release's files go,
+/// its socket unit is stopped in the manager's own words,
+/// and the signed commit is served by this release.
+#[path = "binary_service_earlier_release_units_tests.rs"]
+mod service_earlier_release_units;
+
+/// Holds no control until round D2a deletes it with provisioning:
+/// the upgrade control that lived here moved to `service_earlier_release_units`.
 #[path = "binary_service_upgrade_tests.rs"]
 mod service_upgrade;
 
