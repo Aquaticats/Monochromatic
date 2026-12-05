@@ -114,6 +114,23 @@ const THE_TOOL: &str = "cmake";
 const THE_VERSIONS: [&str; 2] = ["4.5.1", "4.5.0"];
 
 /// What:
+/// A third version of the same tool,
+/// older than the two above,
+/// which the keep rule leaves out and a whole lock therefore lets the pass remove.
+/// Its borrowed sibling `String` would own the text,
+/// which a constant never needs.
+/// Why:
+/// The two newest finished versions of a tool stay whatever the locks say,
+/// so a control of a removal needs a copy below them,
+/// and this is that copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_VERSION_THE_COUNT_LEAVES_OUT = '4.4.0';
+/// ```
+const A_VERSION_THE_COUNT_LEAVES_OUT: &str = "4.4.0";
+
+/// What:
 /// A lock whose row for the tool is a text where the row's object belongs.
 /// Why:
 /// This is the damage the owner's answer is about,
@@ -340,22 +357,25 @@ fn a_lock_row_this_build_cannot_read_keeps_every_version_and_names_the_file_and_
 
 /// What:
 /// A lock whose every row is whole and names no copy of the tool this file keeps,
-/// two finished copies of that tool,
-/// and a `prune --toolchain` run that removes both.
+/// three finished copies of that tool,
+/// and a `prune --toolchain` run that removes the third-newest of them.
 /// Why:
 /// A pass that refused every tool no lock names would keep every tree that ever lost its row,
 /// and the cleanup would stop cleaning;
 /// so the second half of the rule is that a whole lock leaves the pass its own answer,
-/// and what no lock names goes.
+/// and the copy the tool's count leaves out goes.
+/// The two newest finished copies stay,
+/// which is the owner's answer of 2026-11-15 read for every tool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const rig = Rig.new();
 /// for (const version of THE_VERSIONS) aFinishedCopy(rig.scope.toolchainRoot, version);
+/// aFinishedCopy(rig.scope.toolchainRoot, A_VERSION_THE_COUNT_LEAVES_OUT);
 /// writeTheLock(rig, A_LOCK_WHOSE_ROWS_ARE_WHOLE);
 /// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
-/// expect(removed).toHaveLength(THE_VERSIONS.length);
-/// expect(bothCopiesAreThere(rig.scope.toolchainRoot)).toBe(false);
+/// expect(removed).toHaveLength(1);
+/// expect(bothCopiesAreThere(rig.scope.toolchainRoot)).toBe(true);
 /// ```
 #[test]
 fn a_lock_whose_rows_are_whole_lets_the_pass_remove_a_copy_no_lock_names() {
@@ -378,6 +398,7 @@ fn a_lock_whose_rows_are_whole_lets_the_pass_remove_a_copy_no_lock_names() {
     for version in THE_VERSIONS {
         a_finished_copy(&root, version);
     }
+    a_finished_copy(&root, A_VERSION_THE_COUNT_LEAVES_OUT);
     write_the_lock(&rig, A_LOCK_WHOSE_ROWS_ARE_WHOLE);
     // What: every path this run removed, which is the answer a whole lock leaves the pass.
     // Why: a removal that did not happen is a folder a person has to clear by hand, and the list says it did.
@@ -389,12 +410,13 @@ fn a_lock_whose_rows_are_whole_lets_the_pass_remove_a_copy_no_lock_names() {
     let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect("a lock whose rows are whole is read");
     assert_eq!(
-        removed.len(),
-        THE_VERSIONS.len(),
-        "a whole lock naming no copy of the tool leaves both copies to the pass: {removed:?}"
+        removed,
+        vec![root.join(THE_TOOL).join(A_VERSION_THE_COUNT_LEAVES_OUT)],
+        "a whole lock naming no copy of the tool leaves the pass the copy the count leaves out: {removed:?}"
     );
     assert!(
-        !both_copies_are_there(&root),
-        "a copy no lock names goes, which is the answer this refusal must not take away: {removed:?}"
+        both_copies_are_there(&root),
+        "the tool's two newest finished copies stay, which is the answer this refusal must not take away: \
+         {removed:?}"
     );
 }
