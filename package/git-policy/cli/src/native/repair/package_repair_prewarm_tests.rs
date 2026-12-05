@@ -64,20 +64,20 @@ fn no_service(
     return None;
 }
 
-/// A provisioner that has nothing to set up.
+/// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service_provision::ProvisionHost
+    _host: &crate::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::service_messages::ClientFailure> {
     return Ok(());
 }
 
 /// The reach of a control:
-/// a route finder that finds nothing and a provisioner that sets nothing up,
+/// a route finder that finds nothing and a starter that starts nothing,
 /// so no service and no session bus is reached.
 fn no_reach() -> Reach<'static> {
     return Reach {
         router: &no_service,
-        provisioner: &nothing_to_set_up,
+        starter: &nothing_to_set_up,
         start_wait: std::time::Duration::from_millis(200),
     };
 }

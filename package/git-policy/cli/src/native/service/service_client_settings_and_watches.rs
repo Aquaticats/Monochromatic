@@ -12,12 +12,7 @@
 //! type ClientConfig = { activation: Activation; startWait: number; keepFresh?: FreshScratch; managerWatch?: ManagerWatch; ... }
 //! ```
 
-use crate::service_instance::{
-    service_unit_instance,
-    socket_unit_instance,
-};
 use crate::service_messages::Platform;
-use crate::service_provision::ProvisionHost;
 use crate::service_server::Bind;
 use crate::systemd_dbus::{
     Bus,
@@ -254,26 +249,4 @@ pub(crate) fn reset_failed_unit(
         return false;
     };
     return connection.reset_failed(unit).is_ok();
-}
-
-/// What:
-///  The watch that asks the account's service manager about the worktree's service unit.
-/// Why:
-///   The route knows the session bus and the worktree's instance,
-/// which is all the unit's name needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const watch = managerWatchFor(host)
-/// ```
-pub fn manager_watch_for(host: &ProvisionHost) -> ManagerWatch {
-    return ManagerWatch {
-        bus: host.bus.clone(),
-        unit: service_unit_instance(host.instance.as_str()),
-        socket_unit: socket_unit_instance(host.instance.as_str()),
-        every: MANAGER_ASK_EVERY,
-        state: unit_state,
-        start: start_unit,
-        reset: reset_failed_unit,
-    };
 }

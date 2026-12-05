@@ -75,20 +75,20 @@ fn no_service(
     return None;
 }
 
-/// A provisioner that has nothing to set up.
+/// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service_provision::ProvisionHost
+    _host: &crate::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::service_messages::ClientFailure> {
     return Ok(());
 }
 
 /// The reach of a control:
-/// a route finder that finds nothing and a provisioner that sets nothing up,
+/// a route finder that finds nothing and a starter that starts nothing,
 /// so no service and no session bus is reached.
 fn no_reach() -> Reach<'static> {
     return Reach {
         router: &no_service,
-        provisioner: &nothing_to_set_up,
+        starter: &nothing_to_set_up,
         start_wait: std::time::Duration::from_millis(200),
     };
 }
@@ -333,7 +333,6 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
     let service: FixtureService = serve_this_release(address.as_str());
     let route: Route = Route {
         address: Bind::Abstract(address),
-        provision: None,
         host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
@@ -425,7 +424,6 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
     let service: FixtureService = serve_this_release(address.as_str());
     let route: Route = Route {
         address: Bind::Abstract(address),
-        provision: None,
         host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
@@ -490,13 +488,12 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
     let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
     let route: Route = Route {
         address: Bind::Abstract(format!("relink-never-bound-{}", std::process::id())),
-        provision: Some(unreachable_host()),
-        host: None,
+        host: Some(unreachable_host()),
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     // The claim a service makes: the record leaves `pending` before the add takes it back.
     let claimed_from: PathBuf = pending.clone();
-    let claiming_pending = move |_host: &crate::service_provision::ProvisionHost| {
+    let claiming_pending = move |_host: &crate::service_host_of_a_worktree::ServiceHost| {
         for name in pending_names(claimed_from.as_path()) {
             std::fs::remove_file(claimed_from.join(name)).expect("the record leaves pending");
         }
@@ -570,30 +567,30 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
     remove(root.as_path());
 }
 
-/// A reach of a control whose provisioner sets nothing up but records what it saw.
+/// A reach of a control whose starter starts nothing but records what it saw.
 fn reach<'a>(
     router: crate::worktree_trash_hand_over::Router<'a>,
-    provisioner: crate::worktree_trash_hand_over::Provisioner<'a>,
+    starter: crate::worktree_trash_hand_over::Starter<'a>,
 ) -> Reach<'a> {
     return Reach {
         router,
-        provisioner,
+        starter,
         start_wait: std::time::Duration::from_millis(400),
     };
 }
 
-/// A host a control never reaches,
+/// A host nothing listens at,
 /// so a route that names one still fails its start.
-fn unreachable_host() -> crate::service_provision::ProvisionHost {
-    return crate::service_provision::ProvisionHost {
+fn unreachable_host() -> crate::service_host_of_a_worktree::ServiceHost {
+    return crate::service_host_of_a_worktree::ServiceHost {
         runtime_dir: PathBuf::from("/nonexistent-runtime"),
-        user_unit_dir: None,
-        bus: PathBuf::from("/nonexistent-bus"),
+        state_dir: PathBuf::from("/nonexistent-state"),
         service_binary: PathBuf::from("/nonexistent-service"),
         git: PathBuf::from("/nonexistent-git"),
         instance: String::from("fixture-instance"),
         git_dir: PathBuf::new(),
-        retirement_wait: std::time::Duration::from_millis(10),
+        named_runtime_dir: None,
+        bus_address: None,
     };
 }
 

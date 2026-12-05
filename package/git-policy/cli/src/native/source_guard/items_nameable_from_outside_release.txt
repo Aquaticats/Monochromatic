@@ -4584,7 +4584,6 @@ landing::service_round struct Assignment
 landing::service_round struct RoundAnswer
 landing::service_round struct RoundDrain
 landing::service_route field Route::address
-landing::service_route field Route::provision
 landing::service_route field RouteInputs::bus_address
 landing::service_route field RouteInputs::config_home
 landing::service_route field RouteInputs::git_dir
@@ -7176,7 +7175,6 @@ service::service_client_settings_and_watches field ManagerWatch::start
 service::service_client_settings_and_watches field ManagerWatch::state
 service::service_client_settings_and_watches field ManagerWatch::unit
 service::service_client_settings_and_watches fn ManagerAnswer::state
-service::service_client_settings_and_watches fn manager_watch_for
 service::service_client_settings_and_watches struct ClientConfig
 service::service_client_settings_and_watches struct FreshScratch
 service::service_client_settings_and_watches struct ManagerWatch
