@@ -231,7 +231,7 @@ const KEY_LOAD_UNIT_SUFFIX: &str = ".service";
 /// ```ts
 /// const unit = keyLoadUnitName('zfsstep19/home/monochromatic-git-checkout'); // 'zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service'
 /// ```
-pub fn key_load_unit_name(encryption_root: &str) -> String {
+pub(crate) fn key_load_unit_name(encryption_root: &str) -> String {
     // What:     the encryption root's escaped name, escaped by the rule every systemd name of this route follows.
     // Why:      The generator escapes a dataset name the way systemd escapes a path, so one implementation answers both.
     let escaped: String = escaped_name_of(encryption_root.as_bytes());

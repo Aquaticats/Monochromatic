@@ -180,6 +180,40 @@ The executable's own guest group installs none of the plan's files.
 Its `service-unit` line is therefore the finding that names each absent install path,
 and the group asserts that rather than an unknown.
 
+The third migration run on `cu-r1` ended `0` with the pass line,
+quoted from its own log:
+
+```text
+zfs: service-unit: pass: the gate `/etc/systemd/system/reconcile-git-worktree-clone-mounts.service` stands as this build writes it, with `Wants=zfs-mount.service` and `After=zfs-mount.service zfs-import.target`, its start bounded at `TimeoutStartSec=5min` and its stop at `TimeoutStopSec=1min`; this machine has no key-loading unit for the checkout's encryption root, so the gate names none; the 4 other file(s) this build's plan writes stand unchanged (…zz-checkout-stop-failure-mode.conf, …reconcile-git-worktree-clone-mounts-after-checkout.conf, …checkout-propagation.service, …10-upholds-propagation.conf); and 1 dataset(s) under the checkout are `canmount=noauto`
+```
+
+The migration reported its plan the same way,
+`the plan's 5 file(s) under /etc/systemd/system: 3 written and 2 already as this build writes them`,
+which is the count `write-boot-units` and the read agree on.
+
+The executable's own arm ran on a second fresh machine (`cu-r2`),
+because `cu-r1` then held another layout's zedlet as a symbolic link:
+its group failed on that entry and nothing to do with this line.
+On `cu-r2` the whole run ended `0`.
+Both machines were destroyed after their run,
+and `mvm --backend ovh list --prefix cu-` answered no machine.
+
+## The defect the guest found in `write-boot-units`
+
+The first guest run wrote the five files at the root of the file system rather than under `/etc/systemd/system`.
+`target_of` stripped `SYSTEM_UNIT_DIRECTORY` and kept the separating `/`,
+so the remainder was an absolute path,
+and `Path::join` given an absolute path replaces the root,
+which was `/` in the release's own places.
+The mode answered "0 written and 5 already as this build writes them" about paths nobody had written,
+and the gate the read then compared stood at no install path.
+
+The mode now strips the separator and names `SYSTEM_UNIT_DIRECTORY` as the unit root,
+and `write_boot_units_mode_tests.rs` holds it in `the_installed_places_write_each_planned_file_where_systemd_reads_it`,
+which passed on the rented machine after the fix and,
+before it,
+failed naming `left: "/reconcile-git-worktree-clone-mounts.service"`.
+
 ## What this round did not run
 
 The boot arm that reboots a guest,
