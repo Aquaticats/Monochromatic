@@ -534,6 +534,54 @@ function cargoArgumentsOf({
 
 //endregion Fixtures
 
+//region The word that decides whether a test run stops
+
+/**
+ The word a test run carries unless its caller asks it to stop, which both test tasks of this package add.
+
+ The runner stops at the first failure without a word, and such a run reports a whole that is not one: a run of
+ `main`'s tip on 2026-12-04 stopped at its 2,643rd test and showed nothing of the two failures after it. So the
+ default is the word that reports every failure, and a caller who wants the stop gives {@link FAIL_FAST_WORD}.
+ */
+const NO_FAIL_FAST_WORD = '--no-fail-fast';
+
+/**
+ The word a caller gives to stop at the first failure instead, which stands in place of the default and never beside it.
+ */
+const FAIL_FAST_WORD = '--fail-fast';
+
+/**
+ Every word that decides whether a test run stops at its first failure, which no line may hold twice and no line may
+ hold both of.
+ */
+const FAIL_MODE_WORDS: readonly string[] = [NO_FAIL_FAST_WORD, FAIL_FAST_WORD,];
+
+/**
+ The actions whose line runs the test runner, which are the crate's two test targets; a check or a clippy line carries no
+ fail mode.
+ */
+const TEST_ACTIONS: readonly RentedAction[] = ['test', 'test-binary',];
+
+/**
+ The words of a line that decide whether a test run stops at its first failure, in the order it gives them.
+
+ @param words - the arguments a runner was handed
+
+ @returns every fail-mode word among them, which a correct line gives exactly one of
+
+ @example
+ ```ts
+ failModeWordsOf({ words: ['cargo', 'nextest', 'run', '--no-fail-fast'] }); // ['--no-fail-fast']
+ ```
+ */
+function failModeWordsOf({ words, }: { readonly words: readonly string[]; },): readonly string[] {
+  return words.filter(function isAFailMode(word: string,): boolean {
+    return FAIL_MODE_WORDS.includes(word,);
+  },);
+}
+
+//endregion The word that decides whether a test run stops
+
 //region The targets a cargo line selects
 
 /**
@@ -1015,6 +1063,90 @@ await describe({
     },),
 
     //endregion An action's words are its local task's words
+
+    //region The word that decides whether a test run stops at its first failure
+
+    describe({
+      name: 'a test run\'s fail mode',
+      children: [
+        ...TEST_ACTIONS.map(function mapped(action,) {
+          return it({
+            name: `${action} reports every failure when its caller names no fail mode`,
+            fn: async () => {
+              /**
+               The stand-ins this case runs its command line with.
+               */
+              await using fixture = await standIns();
+              /**
+               The arguments `cargo` was handed, one entry per word.
+               */
+              const received = cargoArgumentsOf({
+                words: cargoWordsOf({ action, },),
+                environment: fixture.environment,
+              },);
+              expect(failModeWordsOf({ words: received, },),).toEqual([NO_FAIL_FAST_WORD,],);
+              // The word stands among the line's own options, which is where the runner reads an option: a filter word
+              // ahead of it would be read as a positional filter.
+              expect(received.indexOf(NO_FAIL_FAST_WORD,),).toBeLessThan(RENTED_ACTION_WORDS[action].length - 1,);
+            },
+          },);
+        },),
+        ...TEST_ACTIONS.map(function mapped(action,) {
+          return it({
+            name: `${action} holds the caller's --fail-fast in place of the default`,
+            fn: async () => {
+              /**
+               The stand-ins this case runs its command line with.
+               */
+              await using fixture = await standIns();
+              /**
+               The arguments `cargo` was handed for a caller who asked the run to stop at its first failure.
+               */
+              const received = cargoArgumentsOf({
+                words: cargoWordsOf({
+                  action,
+                  filterWords: [FAIL_FAST_WORD,],
+                },),
+                environment: fixture.environment,
+              },);
+              // One fail mode and never both: the word the caller gave stands alone, where the default would have.
+              expect(failModeWordsOf({ words: received, },),).toEqual([FAIL_FAST_WORD,],);
+              expect(received.indexOf(FAIL_FAST_WORD,),).toBeLessThan(RENTED_ACTION_WORDS[action].length - 1,);
+            },
+          },);
+        },),
+        it({
+          name: 'a caller\'s own --no-fail-fast stands once, and the words after it stay filter words',
+          fn: async () => {
+            /**
+             The stand-ins this case runs its command line with.
+             */
+            await using fixture = await standIns();
+            /**
+             The arguments `cargo` was handed for a caller who named the default and then a filter.
+             */
+            const received = cargoArgumentsOf({
+              words: cargoWordsOf({
+                action: 'test',
+                filterWords: [NO_FAIL_FAST_WORD, 'worktree_clone',],
+              },),
+              environment: fixture.environment,
+            },);
+            expect(failModeWordsOf({ words: received, },),).toEqual([NO_FAIL_FAST_WORD,],);
+            expect(received.slice(-1,),).toEqual(['worktree_clone',],);
+          },
+        },),
+        it({
+          name: 'a check and a clippy line carry no fail mode at all',
+          fn: async () => {
+            expect(failModeWordsOf({ words: cargoWordsOf({ action: 'check', },), },),).toEqual([],);
+            expect(failModeWordsOf({ words: cargoWordsOf({ action: 'clippy', },), },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The word that decides whether a test run stops at its first failure
 
     //region Each rented task hands the script its action
 
