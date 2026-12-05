@@ -709,6 +709,23 @@ So the round's tip rests on `d74f692d87`
 and the last machine calls,
 the last TypeScript checks and the last `source_guard` run ran on the tree that holds it.
 
+`origin/main` moved again while those last checks ran,
+and by the round's end it stood at `9a8b2cd9ee` (2026-12-05T03:06:26-05:00),
+twenty commits further on.
+The round did not merge those,
+and the reason is measured rather than chosen for comfort:
+a merge of a tree that adds Rust work takes a rented machine to check,
+main has moved past every merge the round made within the hour,
+and `git merge-tree --write-tree HEAD origin/main` at the round's end exits 0 with no conflicting path
+(`step-55-dry-merge-against-main-2026-12-05.log`,
+tree `9f7a9cb7732e70ea82e486ca60922b3b1aa3e98d`),
+so the coordinator's merge of this branch into main has nothing to resolve.
+None of those twenty commits changes `src/native/commit/commit_transaction.rs`,
+so the mended control's `from` still stands on main's tip;
+`git diff --name-only HEAD origin/main` names that control file only because this branch is the side that changed it.
+What the round did not cover is main's twenty later commits,
+and that is the price of the four merges it did make.
+
 ### What was not run, and why
 
 - The whole library target,
