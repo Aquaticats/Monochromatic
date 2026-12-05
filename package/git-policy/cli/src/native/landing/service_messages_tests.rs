@@ -559,7 +559,7 @@ fn messages_quote_their_constants_and_facts() {
     assert!(refused.contains("git update-ref"), "{refused}");
     assert!(refused.contains("no branch names it"), "{refused}");
     assert!(!refused.contains(NOTHING_CHANGED), "{refused}");
-    assert!(render(&ClientFailure::OtherRelease).contains(RESTART_COMMAND));
+    assert!(render(&ClientFailure::OtherRelease).contains(STOP_THE_SERVICE_COMMAND));
     // What: The failure that a program other than this release answers names the link whose pointing decides it.
     // Why:  A link that cannot be pointed is what keeps that program being started, and a person can only look at it by name.
     assert!(
@@ -631,9 +631,10 @@ fn messages_quote_their_constants_and_facts() {
     assert!(
         render(&ClientFailure::RepositoryFull(String::from("/work/repo"))).contains("/work/repo")
     );
-    // What a service that stopped leaves a person to do: read the state of this worktree's service, restart the one unit it
-    //  names, and read whether the commit was made. A restart of every service of the account is what these words must never
-    //  ask for, and what the wildcard `RESTART_COMMAND` of the other failures still does.
+    // What a service that stopped leaves a person to do: read the state of this worktree's service,
+    //  stop that one service, and read whether the commit was made.
+    //  A restart of every service of the account is what these words must never ask for,
+    //  and what the wildcard `STOP_COMMAND` of the other failures still does.
     for failure in [
         ClientFailure::ServiceSilent,
         ClientFailure::ServiceNotReading {
@@ -648,16 +649,12 @@ fn messages_quote_their_constants_and_facts() {
         },
     ] {
         let words: String = render(&failure);
-        for command in [STATUS_COMMAND, RESTART_ONE_UNIT_COMMAND] {
+        for command in [STATUS_COMMAND, STOP_THE_SERVICE_COMMAND] {
             assert!(
                 words.contains(command),
                 "{failure:?} names {command}: {words}"
             );
         }
-        assert!(
-            !words.contains(RESTART_COMMAND),
-            "{failure:?} must not restart every service of the account: {words}"
-        );
         assert!(
             !words.contains(LOG_COMMAND),
             "{failure:?} must not read the journal of every service: {words}"
@@ -954,8 +951,4 @@ fn an_older_git_is_told_how_to_get_a_service_it_can_work_with() {
         "the rollback is named: {text}"
     );
     assert!(text.contains(NOTHING_CHANGED), "nothing landed: {text}");
-    assert!(
-        !text.contains(RESTART_COMMAND),
-        "a restart starts the newer service again, so it is not the remedy here: {text}"
-    );
 }

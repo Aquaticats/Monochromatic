@@ -818,17 +818,6 @@ fn a_failed_state_is_forgotten(
     return true;
 }
 
-/// A request to restart the unit,
-/// which the fake manager takes.
-/// Its answer never says `active` here,
-/// so no control of this file reaches a restart by being wedged.
-fn a_restart_is_taken(
-    _bus: &Path,
-    _unit: &str,
-) -> bool {
-    return true;
-}
-
 /// Whether the fake manager of `folder` was asked to start its unit.
 fn a_start_was_asked(folder: &Path) -> bool {
     return folder.join(ASKED_TO_START).exists();
@@ -856,7 +845,6 @@ fn a_watch_of(
         state,
         start,
         reset: a_failed_state_is_forgotten,
-        restart: a_restart_is_taken,
     };
     return ClientConfig {
         start_wait: OLD_START_WAIT,
