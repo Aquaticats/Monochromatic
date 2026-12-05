@@ -64,6 +64,10 @@ mod a_row_of_a_lock_this_build_cannot_read;
 /// Unit tests of the line about a copy this command keeps for want of a completion marker.
 #[cfg(test)]
 mod kept_copies_no_known_lock_names_tests;
+/// The lock a control rewrites while a prune runs,
+/// in the window between the read the plan was made from and the deletion.
+#[cfg(test)]
+mod the_lock_a_control_rewrites_while_the_prune_runs;
 /// The `prune --toolchain` command itself.
 mod the_prune_command;
 /// The deletion of the versions no lock names.
@@ -94,6 +98,10 @@ mod what_the_known_locks_name;
 /// and what it keeps a version for.
 mod what_the_running_processes_hold;
 
+/// Re-exports the hook a control poses a lock rewritten during a run with,
+/// which the read taken again before a deletion runs first.
+#[cfg(test)]
+pub(in crate::toolchain) use self::the_lock_a_control_rewrites_while_the_prune_runs::the_lock_a_control_rewrites_while_the_prune_runs;
 /// Re-exports the command `cli.rs` hands the parsed arguments to.
 pub use self::the_prune_command::run_prune_command;
 /// Re-exports the cleanup of the version directories no lock names.

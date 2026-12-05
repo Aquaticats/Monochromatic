@@ -30,6 +30,7 @@ use super::prune_cargo::{
     plan_prune,
     present_versions,
     prune_toolchain,
+    the_lock_a_control_rewrites_while_the_prune_runs,
 };
 use super::worktrees::worktree_lock_files;
 
@@ -1042,6 +1043,86 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
     assert!(
         !version_directory(&root, "fd-find", "1.0.0").exists(),
         "a version that was there and unnamed is still pruned"
+    );
+}
+
+/// A lock that gains a row naming a version while the prune runs keeps that version:
+/// the read the plan was made from saw no row for it,
+/// and the read the deletion takes again does.
+/// Issue 6381 records the loss this control holds:
+/// the version a lock names is a working tool,
+/// and the worktree that pinned it reinstalls at its next install.
+#[test]
+fn a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: one finished copy of a crate no lock names, beside the two names the keep rule keeps by count.
+    // Why: the two newer finished names stay whatever any lock says, so this older copy is the one version the plan
+    //  deletes and the row the control adds is the one thing that can keep it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gained = versionDirectory(root, 'fd-find', '1.1.0');
+    // finishInstall(gained, 'fd-find', '1.1.0', ['fd']);
+    // twoNewerVersions(root, 'fd-find');
+    // ```
+    let gained: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&gained, "fd-find", "1.1.0", &["fd"]);
+    two_newer_versions(&root, "fd-find");
+    // What: the lock this scope's own install writes, naming no tool yet.
+    // Why: the plan is made from this text, so the version above is planned for deletion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = join(scope.root, 'toolchain.lock.json');
+    // writeFileSync(lock, '{"tools":{}}');
+    // ```
+    let lock: PathBuf = rig.scope.root.join("toolchain.lock.json");
+    fs::write(&lock, "{\"tools\":{}}").expect("write the lock that names nothing");
+    // What: the row the lock gains, naming the version the plan deletes at the version it holds.
+    // Why: this is what a worktree's install writes when it pins a tool while another run prunes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const row = '{"tools":{"cargo:fd-find":{"request":"cargo:fd-find@latest","version":"1.1.0","route":"cargo-binstall","bins":["fd"]}}}';
+    // ```
+    let row: String = "{\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.1.0\",\"route\":\"cargo-binstall\",\"bins\":[\"fd\"]}}}"
+        .to_string();
+    // What: whether the row is written, so a second read of a second deletion writes nothing again.
+    // Why: the hook runs once per version the pass is about to delete, and a second write of one row says nothing new.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let written = false;
+    // ```
+    let written: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    // What: the hook that gives the lock its row in the window between the two reads.
+    // Why: no program of this crate writes a lock while it prunes, so a control is the only writer of that state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const armed = theLockAControlRewritesWhileThePruneRuns(() => { if (written) return; written = true; writeFileSync(lock, row); });
+    // ```
+    let the_lock_the_control_rewrites: PathBuf = lock.clone();
+    let _armed = the_lock_a_control_rewrites_while_the_prune_runs(Box::new(move || {
+        if written.replace(true) {
+            return;
+        }
+        fs::write(&the_lock_the_control_rewrites, &row).expect("the lock gains the row");
+    }));
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
+        0,
+    );
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        gained.is_dir(),
+        "the version a lock gained a row for while the prune ran was deleted: {removed:?}"
+    );
+    assert!(
+        removed.is_empty(),
+        "the plan held nothing else, so this run removed nothing: {removed:?}"
     );
 }
 
