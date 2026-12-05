@@ -9,9 +9,10 @@
  running task means Claude Code will wake the session itself, and whether it
  does so reliably is measured by the verdict log before this table widens.
 
- A wait on the user is released, and leaves the split-verdict mass, while a Code Mode script
- still shows a question tool call: the question is already in front of the user, so routing it
- through `AskUserQuestion` again is wrong. See `open-question.ts`.
+ A wait on the user is released, and leaves the split-verdict mass, when the question tool already asked:
+ a Code Mode script still shows a question tool call (`open-question.ts`), or the limit of the script that asked
+ closed it unanswered since the user last typed a turn (`timed-out-question.ts`). Routing the question through
+ `AskUserQuestion` again is wrong in both: the first repeats what is on screen, the second waits out the limit again.
 
  Pure by construction; the handler supplies every input.
 
@@ -106,9 +107,10 @@ type SituationState = {
   readonly backgroundTasks: readonly BackgroundTask[];
 
   /**
-   Whether a Code Mode script still shows a question tool call to the user; see `open-question.ts`.
+   Whether the question tool already asked: a Code Mode script still shows its call (`open-question.ts`), or the
+   script's limit closed it unanswered since the user last typed a turn (`timed-out-question.ts`).
    */
-  readonly questionToolOpen: boolean;
+  readonly questionAlreadyAsked: boolean;
 };
 
 /**
@@ -129,11 +131,11 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
       reason: OPEN_WORK_REASON,
     };
   },
-  waits_on_user: function waitsOnUser({ questionToolOpen, },): SituationAction {
-    return questionToolOpen
+  waits_on_user: function waitsOnUser({ questionAlreadyAsked, },): SituationAction {
+    return questionAlreadyAsked
       ? {
         kind: 'release',
-        why: 'waits on user and a question tool call is open',
+        why: 'waits on user and the question tool already asked',
       }
       : {
         kind: 'block',
@@ -220,10 +222,10 @@ function wholePercent(probability: number,): number {
 /**
  Labels that block in the current hook state.
 
- A wait on the user does not block while a question tool call is open, so it neither blocks alone
+ A wait on the user does not block when the question tool already asked, so it neither blocks alone
  nor adds to the mass of a split verdict then.
 
- @param questionToolOpen - whether a Code Mode script still shows a question tool call
+ @param questionAlreadyAsked - whether the question tool already asked: its call is open, or the script limit just closed it
 
  @returns the always-blocking labels that apply, in tie-break order
 
@@ -232,8 +234,8 @@ function wholePercent(probability: number,): number {
  blockingLabelsFor(true); // ['announces_own_next_step', 'leaves_open_work']
  ```
  */
-function blockingLabelsFor(questionToolOpen: boolean,): readonly BlockingLabel[] {
-  return questionToolOpen
+function blockingLabelsFor(questionAlreadyAsked: boolean,): readonly BlockingLabel[] {
+  return questionAlreadyAsked
     ? BLOCKING_LABELS.filter(function blocksWhileAsked(label,) {
       return label !== 'waits_on_user';
     },)
@@ -282,7 +284,7 @@ function largestBlockingLabel(
 
  @param backgroundTasks - `background_tasks` from the `Stop` event
 
- @param questionToolOpen - whether a Code Mode script still shows a question tool call
+ @param questionAlreadyAsked - whether the question tool already asked: its call is open, or the script limit just closed it
 
  @returns action with a reason that names why, for the verdict log
 
@@ -295,18 +297,18 @@ function situationAction(
   {
     verdict,
     backgroundTasks,
-    questionToolOpen = false,
+    questionAlreadyAsked = false,
   }: {
     readonly verdict: SituationVerdict;
     readonly backgroundTasks: readonly BackgroundTask[];
-    readonly questionToolOpen?: boolean;
+    readonly questionAlreadyAsked?: boolean;
   },
 ): SituationAction {
   if (verdict.probability < ACT_PROBABILITY) {
     /**
      Labels that block in this hook state.
      */
-    const labels = blockingLabelsFor(questionToolOpen,);
+    const labels = blockingLabelsFor(questionAlreadyAsked,);
     /**
      Combined probability of the labels that block whatever the background state.
      */
@@ -340,7 +342,7 @@ function situationAction(
   }
   return ACTIONS[verdict.situation]({
     backgroundTasks,
-    questionToolOpen,
+    questionAlreadyAsked,
   },);
 }
 

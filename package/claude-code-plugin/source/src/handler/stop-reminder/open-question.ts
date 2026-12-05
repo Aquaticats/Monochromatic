@@ -574,6 +574,11 @@ function hasOpenQuestionTool(
 //endregion Detection
 
 export {
+  dispatchReceipts,
+  endedEvalNumber,
   hasOpenQuestionTool,
+  mentionsQuestionEvidence,
   QUESTION_TOOL_NAME,
+  questionHosts,
+  settledEvalNumbers,
 };
