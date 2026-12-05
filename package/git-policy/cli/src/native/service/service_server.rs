@@ -436,9 +436,9 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
 /// Why:
 ///   A batch of those syncs takes the disk's time,
 ///  which on a volume other sessions write to is not this landing's work at all;
-///  the client that asked this service to retire waits `RETIREMENT_WAIT` for it to go
-///  (`service_provision_instance_unloaded.rs`,
-///  `retire_service`),
+///  the client that asked this service to retire waits `START_WAIT` for it to go
+///  (`service_client_listen_and_ask_to_retire.rs`,
+///  `ask_to_retire`),
 ///  and a service that has answered nothing else must not spend that wait on another session's disk.
 /// What is still queued reaches the disk with the operating system's write-back,
 ///  which a power cut loses as it loses any write the page cache held

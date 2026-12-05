@@ -30,12 +30,11 @@
 //!  the client says which release served it,
 //!  and the next command tries again.
 //!  Nothing here writes a unit file and nothing here asks for a reload.
-//!  A machine that provisions retires the earlier single service itself,
-//!  before it writes this release's two units
-//!  (`service_provision_earlier_service_retirement.rs`),
+//!  A machine that carries an earlier release's units retires the earlier single service here,
+//!  before this release's service starts beside it,
 //!  and that path is left exactly as it is:
-//!  this file is the base start's own answer,
-//!  for the machines where provisioning never runs.
+//!  this file is every start's own answer now:
+//!  the layer that provisioned a machine before a start existed is deleted.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

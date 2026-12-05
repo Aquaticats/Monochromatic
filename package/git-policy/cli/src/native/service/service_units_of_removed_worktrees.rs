@@ -230,7 +230,7 @@ pub fn stop_units(
 /// and a worktree that is gone never
 ///  comes back at that Git directory,
 /// so nothing will ask the manager about it again
-/// (`service_provision_loaded_unit_texts.rs`).
+/// (`the_earlier_releases_unit_files_and_their_markers.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -261,8 +261,7 @@ pub fn program_link(runtime_dir: &Path) -> PathBuf {
 /// asks the manager nothing,
 /// and makes such a start run this release,
 ///  which answers this release's commands.
-/// It is the same file the releases before `0.6.1-alpha.20` kept here
-/// (`service_provision_program_pointer.rs` in them),
+/// It is the same file the releases before `0.6.1-alpha.20` kept here,
 ///  in the notes folder the manager reads no unit from.
 pub const EARLIER_RELEASES_PROGRAM_POINTER: &str = "service-program";
 
