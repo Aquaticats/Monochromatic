@@ -168,6 +168,19 @@ type TranscriptRecord = {
      Left `unknown` so readers check each entry is a string before reading it.
      */
     readonly envelopes?: readonly unknown[];
+
+    /**
+     Who queued the command on a `queued_command` attachment.
+
+     `kind` is `human` for a message the user typed while a turn ran, `task-notification` for a finished task, and
+     `peer` for another session's message (Claude Code 2.1.336, session `85326c97`, 2026-12-05).
+     */
+    readonly origin?: {
+      /**
+       Producer of the queued command.
+       */
+      readonly kind?: string;
+    };
   };
 
   /**

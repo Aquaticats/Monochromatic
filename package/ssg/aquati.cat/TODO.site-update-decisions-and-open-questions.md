@@ -858,34 +858,47 @@ Fastly or the server.
   so the session renders the drafts itself.
 
 - Where the work stands,
-  2026-12-04T16:40:00-05:00:
+  2026-12-05T03:32:00-05:00:
   the session has published nothing since build `2026.12.04.144236-ed76c9991c1d` went live on all five names.
-  The case-study drafts,
-  with the session's corrections (`229f65945f`,
-  `cda86b713f`),
-  are on `feat/ssg-aquati-cat-case-study-drafts`,
-  served for the owner by the user unit `aquati-cat-case-study-drafts-preview` at `http://127.0.0.1:8781/en/`.
-  Four questions wait for the owner:
-  how the ten `[check: ...]` facts get filled;
-  how plainly the pages say AI coding agents wrote the code;
-  whether the run's removal of the skills lists and its client mention on all five pages stay;
-  and whether root chooser pages head in English or,
-  as built in `b214110824`,
-  in Catalan.
-  They were asked at 2026-12-04T12:36-05:00 and again at 2026-12-04T14:37:40-05:00,
-  and each prompt reached the question tool's two-hour limit unanswered;
-  the session asked them a third time at 2026-12-04T16:38:33-05:00,
-  and that prompt also closed at the limit unanswered,
-  so they wait for the owner's reply in plain text.
-  On the branch at `cda86b713f`,
-  `monochromatic-lint --max-warnings 0` finds nothing in the English portfolio pages or the English about page,
-  which already carries the diploma as a heading;
-  its only findings there are `markdown/semantic-line-breaks-at-no-boundary` warnings in the Catalan portfolio pages,
-  whose text the retranslation replaces.
-  The branch merges only once no `[check:` is left in `src/content`.
-  Then:
-  the Catalan copies,
+  On `feat/ssg-aquati-cat-case-study-drafts`,
+  which took main in `7b0c6820cb`,
+  no `[check:` is left in `src/content`;
+  the facts came from the owner's Figma exports of the two team projects
+  (`DONE project presentation.deck`,
+  `Todo app - Personas and creative brief.fig`,
+  `Team 6 Maze usability report.fig`,
+  `Morph presentation.deck`,
+  `Branding style guide draft 2 (wip).deck`),
+  from the code of `package/done/app` and `package/typeface/aquaticat`,
+  and from the owner's answers of 2026-12-05.
+  Morph Apply had been described as a job application tracker since before the drafts;
+  the deck shows a redesign of the website of Morph,
+  which applies AI-written code edits to files,
+  and the page is rewritten from it.
+  DONE was a team of three and Morph Apply a team of four;
+  the owner named the teammates' parts,
+  DONE's final presentation and a grayscale logo for Morph,
+  and asked that the pages state no share of the work,
+  so each page says what the owner led and what the teammates made.
+  The owner's answers through the question tool,
+  2026-12-05T03:22-05:00 and 03:29-05:00:
+  one short tools line per case study (`1932d5a378`);
+  the client paragraph only on the about and Website pages (`1932d5a378`);
+  Morph's persona feedback came from the course's professor playing the client (`1932d5a378`);
+  root language pages head with the English copy when one exists (`96f8c34c88`,
+  test `8d0c471c08` shown failing first)
+  and follow the browser's stated language list by swapping the heading in the browser,
+  not by a redirect or server negotiation (`eaeb1874a3`);
+  and the branch is squashed at merge and then deleted,
+  because a draft commit message quotes the owner's words about their share of the work.
+  The owner also asked that the client's work be called Figma designs rather than drawings (`ee785af851`).
+  Agent wording follows the owner's resume,
+  which leads with the owner and names the agents ("directing AI coding agents"),
+  adopted and open to the owner's veto.
+  Next:
+  the Catalan copies of the portfolio pages and the about page,
   translated from the corrected English and linted;
+  the squash merge;
   a publish;
   and the owner retires the seed a week after the first publish (runbook step 20).
 

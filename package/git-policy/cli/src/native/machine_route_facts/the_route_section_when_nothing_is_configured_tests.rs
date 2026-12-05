@@ -26,8 +26,12 @@
 /// The pool a control scripts,
 /// whose every answer this file states rather than reads.
 use super::super::a_scripted_pool_for_each_control::AScriptedPool;
-/// One fixture of the places and readers a control gathers over.
-use super::super::one_fixtures_places_and_readers::TheFixturesReaders;
+/// One fixture of the places and readers a control gathers over,
+/// and the table a control removes the layout from.
+use super::super::one_fixtures_places_and_readers::{
+    TheFixturesReaders,
+    a_table_naming_no_checkout_dataset,
+};
 /// The value the whole gather answers,
 /// the refusal it answers instead,
 /// and the reads a control hands in.
@@ -57,6 +61,9 @@ use crate::doctor_zfs_route::zfs_checks::{
 /// What one dataset's read answered,
 /// which the scripted pool's table holds.
 use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+/// A mount table whose text a control writes,
+/// which is the reader the layout takes in place of this machine's own.
+use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::worktree_clone_mount::{
@@ -207,9 +214,18 @@ fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> M
     // What:     `store` is the fixture's own store folder, opened the way the grammar opens one a control reads.
     // Why:      The route opens the live store under root control, and a fixture's folder is this account's.
     let store: Result<SlotIdentityStore, StoreRefusal> = fixture.store();
+    // What:     `mounts` is the table this fixture wrote, as the reader the layout takes.
+    // Why:      The layout's reader is a seam now, and a control hands the table it wrote rather than this machine's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounts = fixture.theTableItWrote();
+    // ```
+    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool: &pool,
+        mounts: &mounts,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,
@@ -266,6 +282,10 @@ fn the_section_says_what_a_machine_where_nothing_of_the_route_is_configured_has(
 ///  and a second line about a check would be a report of names nobody read;
 ///  the reason is the gather's own sentence,
 ///  so the line cannot drift from the refusal a person meets elsewhere.
+///  The table this control hands names no dataset the design's leaf name matches,
+///  so the design's fallback finds nothing in it either:
+///  the file is gone and the table names no checkout,
+///  which is the one state that has no layout to name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,9 +304,19 @@ fn a_layout_the_gather_cannot_name_is_one_line_naming_the_file_and_the_cause() {
     std::fs::remove_file(configuration.as_path()).expect("the configuration goes");
     let pool: AScriptedPool = a_machine_where_the_route_is_not_configured();
     let store: Result<SlotIdentityStore, StoreRefusal> = fixture.store();
+    // What:     `mounts` is a table this control wrote, holding a root dataset and a tmpfs and no checkout dataset.
+    // Why:      The fallback finds the checkout by a dataset's last name component, so a table naming the design's
+    //           checkout would answer a layout where this control requires the refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounts = aTableNamingNoCheckoutDataset();
+    // ```
+    let mounts: ScriptedMountTable = a_table_naming_no_checkout_dataset();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool: &pool,
+        mounts: &mounts,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,

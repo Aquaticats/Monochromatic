@@ -106,6 +106,19 @@ pub const VERBS: &[Verb] = &[
         aliases: &[],
         build: bin_command,
     },
+    // What: the command that writes and enables the two user units which start the cleanup pass.
+    // Why: the owner's answer of 2026-12-04 puts that command on the tool, and the verb table is the one owner of the
+    //  words a person types.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // { name: 'service-install', aliases: [], build: service_install_command }
+    // ```
+    Verb {
+        name: "service-install",
+        aliases: &[],
+        build: service_install_command,
+    },
 ];
 
 /// What:
@@ -231,6 +244,48 @@ fn bin_command(verb: &Verb) -> Command {
                 .long("json")
                 .action(ArgAction::SetTrue)
                 .help("Print the program directories and exposed binaries as JSON instead (for the IDE launcher)"),
+        )
+        .arg(global_flag());
+}
+
+/// What:
+/// The `service-install` verb:
+/// write the two user units that start the cleanup pass,
+/// and enable the path unit that watches the marker.
+/// Why:
+/// The two options it takes are the two a control needs:
+/// `--no-enable` writes both files and asks no manager,
+/// and `--unit-directory` writes them outside the account's own folder,
+/// as `cargo-shadow lean service-install` does
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// lines 8350 to 8360,
+/// and `package/cargo-shadow/cli/src/lean_service_units.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serviceInstallCommand(verb: Verb): Command {
+///   return verb.command()
+///     .about('Write the two systemd user units that start the cleanup pass when an install leaves the marker in the store, and enable the path unit')
+///     .arg(flag('no-enable'))
+///     .arg(value('unit-directory'))
+///     .arg(global_flag())
+/// }
+/// ```
+fn service_install_command(verb: &Verb) -> Command {
+    return verb
+        .command()
+        .about("Write the two systemd user units that start the cleanup pass when an install leaves a marker in the store, and enable the path unit: one pass then runs in the journal under `mpm-shadow-prune.service`, with its final status; a machine whose user manager does not answer gets a sentence and a non-zero status, and nothing cleans up there")
+        .arg(
+            Arg::new("no-enable")
+                .long("no-enable")
+                .action(ArgAction::SetTrue)
+                .help("Write the two unit files and ask the user manager for nothing"),
+        )
+        .arg(
+            Arg::new("unit-directory")
+                .long("unit-directory")
+                .value_name("FOLDER")
+                .help("Write the units into FOLDER instead of `$XDG_CONFIG_HOME/systemd/user` (`~/.config/systemd/user` when that variable is unset); a manager reads its own folder, so this is for a test or a copy"),
         )
         .arg(global_flag());
 }

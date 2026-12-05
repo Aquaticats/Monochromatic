@@ -8,6 +8,10 @@
 //!  the identity store with the parent's and one slot's record,
 //!  the readiness and results folders,
 //!  and the account's cache.
+//!  It also answers the text of the mount table it wrote,
+//!  as the reader a control hands the gather.
+//!  The layout's reader therefore takes a table a control wrote,
+//!  rather than this machine's.
 //! Why:
 //!  Every read of a machine fact is a read of a place,
 //!  so one fixture that writes each place at the design's own state lets a
@@ -41,6 +45,9 @@ use crate::doctor_zfs_route::route_test_facts::{
     CONTAINER_DATASET,
     LIVE_BOOT,
 };
+/// A mount table whose text a control writes,
+/// which is the reader a control hands a gather.
+use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// One fixture folder of the run's own,
 /// removed when the test thread ends.
 use crate::testing::test_support::fixture;
@@ -109,6 +116,49 @@ pub(crate) struct TheFixturesReaders {
     pub readiness: ReadinessFile,
     /// The folder the handler files its receipts in.
     pub receipts: ReceiptsFolder,
+}
+
+/// What:
+///  The text of the caller's mount table a fixture writes:
+///  the root on a dataset,
+///  the checkout on the design's checkout dataset at the fixture's path,
+///  a tmpfs on `/run`,
+///  and the account's cache on a dataset of its own.
+/// Why:
+///  The writer and the reader a control hands the gather must be one text,
+///  or a control would prove rows its own file does not hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theMountTableText = (checkout: string, cache: string): string => [row(1, 0, '/', '/', 'zfs', 'zpcachyos/ROOT/cos/root'), row(40, 1, '/', checkout, 'zfs', CHECKOUT_DATASET), row(41, 1, '/', '/run', 'tmpfs', 'tmpfs'), row(42, 1, '/', cache, 'zfs', 'zpcachyos/nosnap/user-cache')].join('\n');
+/// ```
+fn the_mount_table_text(
+    checkout: &Path,
+    cache: &Path,
+) -> String {
+    return [
+        mount_row(1, 0, "/", "/", "zfs", "zpcachyos/ROOT/cos/root", ""),
+        mount_row(
+            40,
+            1,
+            "/",
+            checkout.display().to_string().as_str(),
+            "zfs",
+            CHECKOUT_DATASET,
+            "",
+        ),
+        mount_row(41, 1, "/", "/run", "tmpfs", "tmpfs", ""),
+        mount_row(
+            42,
+            1,
+            "/",
+            cache.display().to_string().as_str(),
+            "zfs",
+            "zpcachyos/nosnap/user-cache",
+            "",
+        ),
+    ]
+    .join("\n");
 }
 
 impl TheFixturesReaders {
@@ -201,6 +251,29 @@ impl TheFixturesReaders {
     }
 
     /// What:
+    ///  The mount table this fixture wrote,
+    ///  as the reader a control hands the gather.
+    /// Why:
+    ///  The layout's reader is a seam,
+    ///  and the rows the checks read are the ones the writer named,
+    ///  so the reader holds the text the fixture's own file holds,
+    ///  rather than reading this machine's table.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const mounts = fixture.theTableItWrote(); // ScriptedMountTable over the text the file holds
+    /// ```
+    pub(crate) fn the_table_it_wrote(&self) -> ScriptedMountTable {
+        let cache: PathBuf = self
+            .places
+            .the_cache_or_why()
+            .expect("a fixture names a home");
+        return ScriptedMountTable::text(
+            the_mount_table_text(self.checkout.as_path(), cache.as_path()).as_str(),
+        );
+    }
+
+    /// What:
     ///  The caller's mount table with the checkout mounted at the fixture's
     ///  path and the cache under it.
     /// Why:
@@ -218,30 +291,10 @@ impl TheFixturesReaders {
             .places
             .the_cache_or_why()
             .expect("a fixture names a home");
-        let text: String = [
-            mount_row(1, 0, "/", "/", "zfs", "zpcachyos/ROOT/cos/root", ""),
-            mount_row(
-                40,
-                1,
-                "/",
-                self.checkout.display().to_string().as_str(),
-                "zfs",
-                CHECKOUT_DATASET,
-                "",
-            ),
-            mount_row(41, 1, "/", "/run", "tmpfs", "tmpfs", ""),
-            mount_row(
-                42,
-                1,
-                "/",
-                cache.display().to_string().as_str(),
-                "zfs",
-                "zpcachyos/nosnap/user-cache",
-                "",
-            ),
-        ]
-        .join("\n");
-        write_file(self.places.mount_table.as_path(), text.as_str());
+        write_file(
+            self.places.mount_table.as_path(),
+            the_mount_table_text(self.checkout.as_path(), cache.as_path()).as_str(),
+        );
         return self.places.mount_table.clone();
     }
 
@@ -315,6 +368,28 @@ impl TheFixturesReaders {
         )
         .expect("the slot's record");
     }
+}
+
+/// What:
+///  A mount table of a machine with no checkout dataset:
+///  the root on a dataset and a tmpfs on `/run`,
+///  and no row that names one.
+/// Why:
+///  A control that removes the configuration file must state every place the fallback looks at,
+///  and the fallback finds a checkout by the design's leaf name alone;
+///  a table naming one would answer a layout where the control requires the refusal.
+///  The fixture's own table is not this table:
+///  it names the design's checkout dataset at the fixture's checkout path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mounts = aTableNamingNoCheckoutDataset(); // ScriptedMountTable.holding([row(1, 0, '/', '/', 'zfs', 'zpcachyos/ROOT/cos/root'), row(41, 1, '/', '/run', 'tmpfs', 'tmpfs')])
+/// ```
+pub(crate) fn a_table_naming_no_checkout_dataset() -> ScriptedMountTable {
+    return ScriptedMountTable::holding(&[
+        mount_row(1, 0, "/", "/", "zfs", "zpcachyos/ROOT/cos/root", ""),
+        mount_row(41, 1, "/", "/run", "tmpfs", "tmpfs", ""),
+    ]);
 }
 
 /// What:
