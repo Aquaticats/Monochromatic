@@ -400,18 +400,19 @@ and the two rented-machine test files together are `keep/logs/20-the-two-rented-
 
 ## Step 5: the green runs
 
-Every run below was taken after the third and last merge of `origin/main`,
+Every run below was taken after the fourth and last merge of `origin/main`,
 on the merged tree,
 and each is whole in the sense the brief asks for:
 the tests took `--no-fail-fast`,
 and the filters are module paths,
 never a file's stem.
-The same runs on the tree of the second merge gave the same answers,
+The same runs on the trees of the second and third merges gave the same answers,
 and those logs are named where they differ by nothing but their counts.
 
 - **The crate's check and the sidecar's compile,
   by the one rented check call a round runs every time**
-  (`keep/logs/37-the-rented-check-on-the-third-merge.log`):
+  (`keep/logs/50-the-rented-check-after-the-fourth-merge.log`,
+  and `keep/logs/37-the-rented-check-on-the-third-merge.log` before it):
   exit 0.
   Its crate line ended
   `Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 21.54s` and its sidecar line
@@ -420,7 +421,10 @@ and those logs are named where they differ by nothing but their counts.
   filter `source_guard::`
   (`keep/logs/38-the-whole-source-guard-module-on-the-third-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  25.700s] 271 tests run: 271 passed, 12290 skipped`.
+  and its own summary line read `Summary [  21.587s] 271 tests run: 271 passed, 12303 skipped` on the last merge,
+  and `Summary [  25.700s] 271 tests run: 271 passed, 12290 skipped` on the one before.
+  The log of the last merge is `keep/logs/51-the-source-guard-after-the-fourth-merge.log`;
+  the other is `keep/logs/38-the-whole-source-guard-module-on-the-third-merge.log`.
   This is the run that holds the surface ledger to the crate's published names,
   both ways,
   so it is the one that proves
@@ -429,7 +433,10 @@ and those logs are named where they differ by nothing but their counts.
   whose file this round changed,
   filter `repo_read::` (`keep/logs/39-the-repo-read-module-on-the-third-merge.log`):
   exit 0,
-  and its summary line read `Summary [  16.114s] 258 tests run: 258 passed, 12303 skipped`.
+  and its summary line read `Summary [  14.258s] 258 tests run: 258 passed, 12316 skipped` on the last merge,
+  and `Summary [  16.114s] 258 tests run: 258 passed, 12303 skipped` on the one before.
+  The log of the last merge is `keep/logs/52-the-repo-read-after-the-fourth-merge.log`;
+  the other is `keep/logs/39-the-repo-read-module-on-the-third-merge.log`.
   By a search of that log,
   15 PASS lines stand under `repo_read::repository_facts::tests`,
   the test file beside the file this round changed there.
@@ -507,6 +514,21 @@ and those logs are named where they differ by nothing but their counts.
   and three lines of the surface ledger.
   Nothing of this round's files was touched by it,
   and no conflict stood.
+- The fourth,
+  after this report's own commit and before the round ended:
+  `origin/main` was forty-seven commits on,
+  and the merge `e4dfd033cc` brought them into this branch:
+  twenty-seven files of other rounds' work in `worktree/` and its neighbours,
+  and the ledger lines those rounds published.
+  No file of this round was touched by it and no conflict stood.
+
+The crate moved under this round three times,
+so every check this round reports was taken again on the tree of the last merge,
+on a machine rented for those runs alone (`keep/logs/50-the-rented-check-after-the-fourth-merge.log`,
+`keep/logs/51-the-source-guard-after-the-fourth-merge.log` and
+`keep/logs/52-the-repo-read-after-the-fourth-merge.log`),
+and that machine is destroyed as well
+(`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`).
 
 ## Files this round touched, and why
 
