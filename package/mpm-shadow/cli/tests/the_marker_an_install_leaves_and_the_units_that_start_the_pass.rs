@@ -786,7 +786,7 @@ fn a_path_a_unit_file_cannot_carry_is_refused_before_a_file_is_written() {
         "the sentence names the character it cannot carry: {said}"
     );
     assert!(
-        said.contains("work\nhere") || said.contains("data\nhere"),
+        said.contains("data") && said.contains("here"),
         "the sentence names the path it cannot carry: {said}"
     );
     assert!(
@@ -850,9 +850,9 @@ fn the_units_of_a_checkout_name_its_marker_and_its_command_and_type_no_number() 
     assert!(
         service_unit.contains(&format!(
             "ExecStart={} prune --toolchain",
-            fixture.exposure_link().display()
+            as_a_command_word_carries_it(&fixture.exposure_link().display().to_string())
         )),
-        "the service runs the store's own prune from the farm link: {service_unit}"
+        "the service runs the store's own prune from the farm link, written as a command line's word: {service_unit}"
     );
     assert!(
         service_unit.contains(&format!("WorkingDirectory={}", fixture.work().display())),
@@ -919,13 +919,16 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
     assert!(
         service_unit.contains(&format!(
             "ExecStart={} prune --global --toolchain",
-            fixture
-                .global_store()
-                .join("exposure")
-                .join("mpm-shadow")
-                .display()
+            as_a_command_word_carries_it(
+                &fixture
+                    .global_store()
+                    .join("exposure")
+                    .join("mpm-shadow")
+                    .display()
+                    .to_string()
+            )
         )),
-        "the machine-wide pass names its own scope: {service_unit}"
+        "the machine-wide pass names its own scope, written as a command line's word: {service_unit}"
     );
     assert!(
         !service_unit.contains("WorkingDirectory="),

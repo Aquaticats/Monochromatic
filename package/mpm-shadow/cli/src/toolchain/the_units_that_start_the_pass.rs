@@ -37,6 +37,15 @@ use std::path::Path;
 /// Imports the name the exposure farm links the program under,
 /// which is the one program name every sentence this tool prints tells a person to type.
 use super::exposure::THE_PROGRAMS_OWN_NAME;
+/// Imports how each setting of these two files reads a path,
+/// and the refusal of a path no unit file can carry.
+use super::the_unit_grammar_a_path_goes_into::{
+    as_a_command_word,
+    as_a_single_value,
+};
+/// Imports `ToolchainError` from `super::error`,
+/// the failure a path no unit file can carry comes back as.
+use super::error::ToolchainError;
 /// Imports the scope a unit is written for:
 /// its kind decides the command,
 /// and its store decides the marker.
@@ -112,23 +121,32 @@ pub fn exposure_link(scope: &Scope) -> std::path::PathBuf {
 /// ```ts
 /// const pathUnitText = (marker: string): string => `[Path]\nPathExists=${marker}\n\n[Install]\nWantedBy=default.target\n`
 /// ```
-pub fn path_unit_text(marker: &Path) -> String {
-    return format!(
+pub fn path_unit_text(marker: &Path) -> Result<String, ToolchainError> {
+    // What: the marker's path as `PathExists=` reads one, or the refusal of a path no unit file can carry.
+    // Why: this setting resolves `%` specifiers and takes the rest of the line, so the path is written by that
+    //  grammar and a path holding a line break is refused before a file exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = asASingleValue(marker)
+    // ```
+    let written: String = as_a_single_value(marker)?;
+    return Ok(format!(
         "# A marker an install leaves in the store starts the cleanup pass of that store.\n\
          # Written and enabled by `mpm-shadow service-install`; see `mpm-shadow prune --toolchain`.\n\
          [Path]\n\
          PathExists={marker}\n\n\
          [Install]\n\
          WantedBy=default.target\n",
-        // What: `marker.display()` writes the path as text for the unit file, which is no line this tool prints.
-        // Why: systemd reads this file, so the path stands here as the file's own bytes.
+        // What: the path as this setting's grammar reads it, from the module that owns that grammar.
+        // Why: systemd reads this file, so the path is written by its rules and not as it is printed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // PathExists=${marker}
+        // PathExists=${written}
         // ```
-        marker = marker.display(),
-    );
+        marker = written,
+    ));
 }
 
 /// What:
@@ -156,7 +174,7 @@ pub fn path_unit_text(marker: &Path) -> String {
 pub fn service_unit_text(
     scope: &Scope,
     program: &Path,
-) -> String {
+) -> Result<String, ToolchainError> {
     // What: the two halves that differ by scope:
     //  the pass's own arguments,
     //  and the folder a checkout's command starts in.
@@ -171,32 +189,43 @@ pub fn service_unit_text(
             "prune --toolchain",
             format!(
                 "WorkingDirectory={}\n",
-                // What: `scope.root.display()` writes the checkout's own root as the unit's working folder.
-                // Why: the pass looks for the plan upward from where it starts, and the unit file is no printed line.
+                // What: the checkout's own root as `WorkingDirectory=` reads one, or the refusal of a path no unit
+                //  file can carry.
+                // Why: the pass looks for the plan upward from where it starts, and this setting resolves `%`
+                //  specifiers.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // `WorkingDirectory=${scope.root}\n`
+                // `WorkingDirectory=${asASingleValue(scope.root)}\n`
                 // ```
-                scope.root.display()
+                as_a_single_value(&scope.root)?
             ),
         ),
         ScopeKind::Global => ("prune --global --toolchain", String::new()),
     };
-    return format!(
+    // What: the program's path as one word of a command line, or the refusal of a path no unit file can carry.
+    // Why: `ExecStart=` splits its line into words and unquotes each, so a path with a space is written quoted and
+    //  a path with a percent sign or a dollar sign is written so neither reader expands it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = asACommandWord(program)
+    // ```
+    let written_program: String = as_a_command_word(program)?;
+    return Ok(format!(
         "# The cleanup pass of one store, started by the marker an install leaves in it.\n\
          # Written and enabled by `mpm-shadow service-install`; one pass runs, prints to the journal, and ends.\n\
          [Service]\n\
          Type=oneshot\n\
          {working_directory}\
          ExecStart={program} {arguments}\n",
-        // What: `program.display()` writes the farm link's path as the program the unit starts.
-        // Why: systemd reads this file and starts that path, which is no line this tool prints.
+        // What: the program's path as the command line reads one word, from the module that owns that grammar.
+        // Why: systemd reads this file and starts that path, so it is written by the command line's own rules.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // ExecStart=${program} ${arguments}
+        // ExecStart=${writtenProgram} ${arguments}
         // ```
-        program = program.display(),
-    );
+        program = written_program,
+    ));
 }

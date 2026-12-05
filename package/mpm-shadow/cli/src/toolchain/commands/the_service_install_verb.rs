@@ -160,9 +160,26 @@ pub(super) fn service_install_verb(
     let path_unit: PathBuf = unit_directory.join(PATH_UNIT_NAME);
     let service_unit: PathBuf = unit_directory.join(SERVICE_UNIT_NAME);
     let marker: PathBuf = marker_file(scope);
+    // What: both texts, built before either file is written, so a path no unit file can carry refuses with no file
+    //  at all rather than with one of the pair written.
+    // Why: the two files are one unit pair, and a pair with one member written for a path the other cannot carry is a
+    //  state a person would have to clean up by hand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const texts = [pathUnitText(marker), serviceUnitText(scope, program)]   // throws before any write
+    // ```
+    let path_text: String = match path_unit_text(&marker) {
+        Ok(built) => built,
+        Err(error) => return report(&error),
+    };
+    let service_text: String = match service_unit_text(scope, &program) {
+        Ok(built) => built,
+        Err(error) => return report(&error),
+    };
     for (file, text) in [
-        (&path_unit, path_unit_text(&marker)),
-        (&service_unit, service_unit_text(scope, &program)),
+        (&path_unit, path_text),
+        (&service_unit, service_text),
     ] {
         // What: `fs::write(...)` writes the whole text into the file, making it or replacing what it held.
         // Why: the unit is a document systemd reads, so the whole of it is written in one call.

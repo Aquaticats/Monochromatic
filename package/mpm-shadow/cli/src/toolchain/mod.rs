@@ -229,6 +229,9 @@ pub mod prune_cargo;
 /// its name and its path,
 /// and the two writes this tool makes to it.
 pub mod the_marker_an_install_leaves;
+/// How a path is written into the settings of those two unit files,
+/// and the refusal of a path a unit file cannot carry.
+pub mod the_unit_grammar_a_path_goes_into;
 /// The two user unit files that make a manager start the cleanup pass when that marker appears.
 pub mod the_units_that_start_the_pass;
 
