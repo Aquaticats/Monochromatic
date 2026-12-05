@@ -1,5 +1,7 @@
 //! What:
-//!  Guard for the owner's rule that nothing of the wrapper starts at system startup or at login.
+//!  Two guards for the project's own rules about the service manager:
+//!  nothing of the wrapper starts at system startup or at login,
+//!  and no release file writes a unit file or starts the manager for the commit service.
 //! The source this release ships has
 //!  no `[Install]` section,
 //! no `WantedBy=`,
@@ -15,6 +17,12 @@
 //!  step 19's accepted design,
 //!  `doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`),
 //!  and every other unit text this release writes still carries none;
+//!  never writes a unit text out of a template beside the code,
+//!  and starts the manager's program in exactly two places,
+//!  each named by its file and its reason (`MAY_HOLD`):
+//!  the enhancement's one `systemd-run`, which runs a command as its own scope beside the caller,
+//!  and the earlier release's one `systemctl --user stop` of the unit an earlier release loaded.
+//! It asks the manager nothing else (see `no_release_code_names_a_manager_member`).
 //! never asks the user manager to enable,
 //! link,
 //! preset or default anything,
@@ -113,12 +121,26 @@ const ALLOWED_MEMBERS: &[&str] = &[
 /// the manager's calls that make a unit start at startup or login,
 /// the program
 ///  that makes them from a shell,
-///  and the import that brings the type of a start in under another name.
+///  the import that brings the type of a start in under another name,
+///  the template a unit text is written from,
+///  and the two programs a start of the manager is spelled by.
 /// The manager's own program is read by `starts_the_manager_s_program` instead of by a text,
 /// because a start may spell its path (`Command::new("/usr/bin/systemctl")`).
 /// Why `Command as ` is here:
 ///  `Cmd::new("systemctl")` after `use std::process::Command as Cmd;` starts the same program,
 ///  and the line that says the name is the import (the alpha.52 read's L2).
+/// Why `include_str!("service_units/` is here:
+///  a unit file is what this wrapper may not write for the commit service
+///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`),
+///  and a text read out of a template beside the code is the only way one was ever written;
+///  the templates and their writer are gone, and a template put back is a finding at its `include_str!`.
+/// Why the two program literals are here:
+///  a start of the manager is spelled once, as the program's name in a constant or in a lookup,
+///  and then started from that value,
+///  which `starts_the_manager_s_program` cannot read:
+///  the enhancement's scope start names `"systemd-run"` in `service_server_start_through_the_manager.rs`,
+///  and the earlier release's stop looks `"systemctl"` up in `service_server_earlier_release_units_the_stop.rs`.
+///  Both are excused by the line they stand on (`MAY_HOLD`), and a third spelling is a finding.
 const FORBIDDEN_IN_CODE: &[&str] = &[
     "EnableUnitFiles",
     "LinkUnitFiles",
@@ -130,20 +152,24 @@ const FORBIDDEN_IN_CODE: &[&str] = &[
     "RequiredBy=",
     "[Install]",
     "Command as ",
+    "include_str!(\"service_units/",
+    "\"systemd-run\"",
+    "program_on_path(\"systemctl\")",
 ];
 
 /// What:
-///  The justified exceptions:
+///  One justified exception:
 ///  a file,
 ///  the text it may carry,
-///  and the line that use is written on.
+///  the line that use is written on,
+///  and why it may.
 /// Why:
 ///  The removal of the link an earlier release made is one use this guard allows,
 ///  and an entry that named only the file and the text excused a second `.wants` line added beside it.
 ///  The line is what an entry names:
 ///  a use swapped for another leaves the line this entry names holding nothing,
 ///  so the list is reported stale rather than excusing the file.
-///  The second use is a report and not an enablement:
+///  Two of the entries are reports and not enablements:
 ///  `doctor` says whether a wants link enables ZFS's event daemon,
 ///  which is a fact about a link that already stands,
 ///  so it reads the two places such a link is written and writes none
@@ -151,53 +177,167 @@ const FORBIDDEN_IN_CODE: &[&str] = &[
 ///  plan step 18's "ZED and service wiring").
 ///  The guard reads a line and cannot tell a read from a write,
 ///  which is why the read needs its two entries rather than the rule being widened.
+///  The last two entries are the only two starts of the manager's program this release may make,
+///  each one program spelled once:
+///  the enhancement's own scope start (`service_server_start_through_the_manager.rs`),
+///  and the earlier release's unit stop (`service_server_earlier_release_units_the_stop.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ALLOWED_CODE = [['service/service_provision_earlier_service_retirement.rs', 'sockets.target.wants', '.join("sockets.target.wants")'], ['machine_route_facts/the_route_places.rs', '.wants', '"/etc/systemd/system/multi-user.target.wants/zfs-zed.service",'], …];
+/// const MAY_HOLD = [{ file: 'service/service_server_earlier_release_units.rs', text: 'sockets.target.wants', line: '.join("sockets.target.wants")', why: 'the link an earlier release made is read and removed, never written' }];
 /// ```
-const ALLOWED_CODE: &[(&str, &str, &str)] = &[
-    (
-        "service/service_provision_earlier_service_retirement.rs",
-        "sockets.target.wants",
-        ".join(\"sockets.target.wants\")",
-    ),
-    (
-        "service/service_server_earlier_release_units.rs",
-        "sockets.target.wants",
-        ".join(\"sockets.target.wants\")",
-    ),
-    (
-        "machine_route_facts/the_route_places.rs",
-        ".wants",
-        "\"/etc/systemd/system/multi-user.target.wants/zfs-zed.service\",",
-    ),
-    (
-        "machine_route_facts/the_route_places.rs",
-        ".wants",
-        "\"/etc/systemd/system/zfs-zed.service.wants\",",
-    ),
+struct MayHold {
+    /// The release source the use stands in, as a path below `src/native`.
+    file: &'static str,
+    /// The banned text this one use carries.
+    text: &'static str,
+    /// The whole code line, trimmed, that the use is written on.
+    line: &'static str,
+    /// Why this one use is no write of a unit and no start of the manager.
+    why: &'static str,
+}
+
+/// The uses this guard excuses, one line each.
+const MAY_HOLD: &[MayHold] = &[
+    MayHold {
+        file: "service/service_server_earlier_release_units.rs",
+        text: ".wants",
+        line: ".join(\"sockets.target.wants\")",
+        why: "the link an earlier release made into `sockets.target.wants` is read and removed here, and no link is written",
+    },
+    MayHold {
+        file: "machine_route_facts/the_route_places.rs",
+        text: ".wants",
+        line: "\"/etc/systemd/system/multi-user.target.wants/zfs-zed.service\",",
+        why: "`doctor` reads whether a wants link that already stands enables ZFS's event daemon; it writes none",
+    },
+    MayHold {
+        file: "machine_route_facts/the_route_places.rs",
+        text: ".wants",
+        line: "\"/etc/systemd/system/zfs-zed.service.wants\",",
+        why: "`doctor` reads the second place such a link stands, for the same reason",
+    },
+    MayHold {
+        file: "service/service_server_start_through_the_manager.rs",
+        text: "\"systemd-run\"",
+        line: "const PROGRAM: &str = \"systemd-run\";",
+        why: "the enhancement's one start of the manager's own scope, which runs the command the wrapper starts beside the caller; owner, 2026-12-03",
+    },
+    MayHold {
+        file: "service/service_server_earlier_release_units_the_stop.rs",
+        text: "program_on_path(\"systemctl\")",
+        line: "return program_on_path(\"systemctl\");",
+        why: "the earlier release's one `systemctl --user stop`, which ends the unit an earlier release loaded for this instance; round C2",
+    },
 ];
 
 /// What:
-///  `the_entry_of_a_wants_line(relative, line, taken)` is the index of the entry that excuses that line,
+///  `the_entry_a_line_takes(relative, line, text, taken)` is the index of the entry that excuses that line and that text,
 ///  where no earlier line took it,
 ///  or nothing where no entry names it.
 /// Why:
 ///  The one rule an excuse is read by,
 ///  so a control can plant a swapped use and ask the question the guard asks.
-fn the_entry_of_a_wants_line(
+fn the_entry_a_line_takes(
     relative: &str,
     line: &str,
+    text: &str,
     taken: &[bool],
 ) -> Option<usize> {
-    return ALLOWED_CODE.iter().enumerate().position(|(at, entry)| {
-        let (file, allowed_text, written) = entry;
+    return MAY_HOLD.iter().enumerate().position(|(at, entry)| {
         return !taken[at]
-            && *file == relative
-            && line.contains(allowed_text)
-            && line.trim() == *written;
+            && entry.file == relative
+            && entry.text == text
+            && line.trim() == entry.line;
     });
+}
+
+/// What:
+///  The names the manager is reached by, and the calls that ask it,
+///  which no release source outside its own client may write.
+/// Why:
+///  A file that asks the manager does it through the client's `Bus` and names none of these,
+///  so the two files the forced removal's stop lives in are the only ones that spell what the bus is asked,
+///  and every other spelling is a second user of a manager this release does not depend on
+///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+///  `:94` to `:100`).
+const FORBIDDEN_MANAGER_NAMES: &[&str] = &[
+    "org.freedesktop.systemd1",
+    "MANAGER_NAME",
+    "MANAGER_INTERFACE",
+    "MANAGER_PATH",
+    "member: \"",
+    "Bus::start_unit(",
+    "Bus::restart_unit(",
+    "Bus::stop_unit_alone(",
+    "Bus::stop_unit(",
+    "Bus::reset_failed(",
+    "Bus::active_state(",
+    "Bus::listen_addresses(",
+    "bus.start_unit(",
+    "bus.restart_unit(",
+    "bus.stop_unit_alone(",
+    "bus.stop_unit(",
+    "bus.reset_failed(",
+    "bus.active_state(",
+    "bus.listen_addresses(",
+];
+
+/// The uses of those names this release may keep, one line each:
+/// the forced removal's stop reads a unit's state and asks its stop,
+/// in the file that asks it and in the file that reads the state after the last signal.
+const MAY_HOLD_THE_MANAGER: &[MayHold] = &[
+    MayHold {
+        file: "process/a_service_unit_stopped_through_the_accounts_manager.rs",
+        text: "bus.stop_unit(",
+        line: "bus.stop_unit(the.unit).map_err(|error| {",
+        why: "the forced removal's one stop of the locked holder's unit, which the owner's answer of 2026-11-23 lets the wrapper ask for",
+    },
+    MayHold {
+        file: "process/a_service_unit_stopped_through_the_accounts_manager.rs",
+        text: "bus.active_state(",
+        line: "let state: Option<String> = match bus.active_state(the.unit) {",
+        why: "the same stop reads whether the unit is at rest after the signal it sent, before it calls it stopped",
+    },
+    MayHold {
+        file: "process/the_units_state_after_the_last_signal.rs",
+        text: "bus.active_state(",
+        line: "return match bus.active_state(unit) {",
+        why: "the same stop's reading of a unit's state after its last signal, which says whether a stop is finished",
+    },
+];
+
+/// Whether a file is the manager's own client, which this guard's scope leaves out rather than excusing.
+/// Why:
+///  the client is where a bus is spoken to and where every name of it stands,
+///  and round D2b trims it;
+///  this guard is about the code that asks the manager, not the code that speaks to a bus.
+fn is_the_manager_s_own_client(relative: &str) -> bool {
+    let name: &str = relative.rsplit('/').next().unwrap_or(relative);
+    return name.starts_with("systemd_dbus");
+}
+
+/// What:
+///  The longest of the texts `texts` this code line carries, or nothing where it carries none.
+/// Why:
+///  `Bus::stop_unit_alone(` carries `Bus::stop_unit(` as its first characters,
+///  so a reading that took the first match would report one use twice,
+///  and an entry that excused `stop_unit` would excuse the stop of a unit beside its dependencies.
+fn the_longest_text_a_line_carries<'text>(
+    line: &str,
+    texts: &'text [&'text str],
+) -> Option<&'text str> {
+    let mut longest: Option<&str> = None;
+    for text in texts {
+        if !line.contains(text) {
+            continue;
+        }
+        longest = match longest {
+            Some(held) if held.len() >= text.len() => Some(held),
+            _ => Some(*text),
+        };
+    }
+    return longest;
 }
 
 /// Whether this release code line starts the system manager's own program,
@@ -459,26 +599,6 @@ fn code_lines(text: &str) -> Vec<(usize, &str)> {
         .collect();
 }
 
-/// The unit files the wrapper writes carry no line that makes a unit start at startup or at login:
-/// the source of the templates.
-#[test]
-fn the_unit_templates_have_no_install_section() {
-    let root: PathBuf = native_root().join("service").join("service_units");
-    let templates: Vec<String> = files_below(root.as_path(), &["socket", "service"]);
-    assert!(
-        templates.len() >= 2,
-        "the socket and the service template are found: {templates:?}"
-    );
-    for name in templates {
-        let text: String = std::fs::read_to_string(root.join(name.as_str())).expect("a template");
-        assert_eq!(
-            lines_that_start_at_login(text.as_str()),
-            Vec::<String>::new(),
-            "{name}"
-        );
-    }
-}
-
 /// The detector finds each forbidden line in a unit text,
 /// so the guards above and in the provisioning controls cannot pass for
 ///  want of looking.
@@ -665,21 +785,38 @@ fn a_link_that_is_not_a_uses_folder_link_is_refused() {
     crate::test_support::remove(root.as_path());
 }
 
-/// No release code line enables,
-/// links,
-/// presets,
-/// masks or defaults anything with the manager,
-/// starts `systemctl`,
-/// or writes an
-///  install line;
-/// the one text from the list that stays is the removal of the link an earlier release made,
-/// and the two unit texts the owner's record names may carry their own install section
-/// and `WantedBy=multi-user.target`.
+/// What:
+///  No release source writes a unit file or starts a service manager for the commit service:
+///  no release code line enables,
+///  links,
+///  presets,
+///  masks or defaults a unit with the manager,
+///  starts the manager's program,
+///  writes an install line,
+///  or writes a unit text out of a template beside the code.
+/// Why:
+///  The decision of 2026-11-12 says the wrapper works whole on a machine with no service manager
+///  and that no enhancement writes a unit file or asks for a reload
+///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+///  `:134` to `:143`),
+///  so the layer that wrote those files is gone
+///  and nothing puts it back without failing here.
+///  What the ban reads and what a reader checks by hand is the top doc's list.
+///  The lines the two records allow are `MAY_HOLD`'s,
+///  and each entry names the line it covers rather than a count of uses,
+///  so the list can only shrink.
+///  The unit texts the owner's record names may carry their own install section
+///  and `WantedBy=multi-user.target`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(releaseCodeLines().filter(forbiddenAndNotExcused)).toEqual([]); expect(staleEntries).toEqual([]);
+/// ```
 #[test]
-fn no_release_code_makes_a_unit_start_at_startup_or_login() {
+fn no_release_code_writes_a_unit_or_starts_a_service_manager() {
     let root: PathBuf = native_root();
     let mut found: Vec<String> = Vec::new();
-    let mut excused: Vec<bool> = vec![false; ALLOWED_CODE.len()];
+    let mut excused: Vec<bool> = vec![false; MAY_HOLD.len()];
     for relative in files_below(root.as_path(), &["rs"]) {
         if is_test_file(relative.as_str()) {
             continue;
@@ -690,8 +827,20 @@ fn no_release_code_makes_a_unit_start_at_startup_or_login() {
             for forbidden in FORBIDDEN_IN_CODE {
                 let boot_start: bool =
                     is_the_boot_start_exception(relative.as_str(), line, forbidden);
-                if line.contains(forbidden) && !boot_start {
-                    found.push(format!("{relative}:{number}: {forbidden}"));
+                if !line.contains(forbidden) || boot_start {
+                    continue;
+                }
+                let entry: Option<usize> = the_entry_a_line_takes(
+                    relative.as_str(),
+                    line,
+                    forbidden,
+                    excused.as_slice(),
+                );
+                match entry {
+                    Some(at) => excused[at] = true,
+                    // What: the line the guard refuses, with the text it carries.
+                    // Why:  a reader sees the file, the line and which ban it broke without opening the file.
+                    None => found.push(format!("{relative}:{number}: {forbidden}")),
                 }
             }
             let wants: bool = line.contains(".wants") || line.contains(".requires");
@@ -699,7 +848,7 @@ fn no_release_code_makes_a_unit_start_at_startup_or_login() {
                 continue;
             }
             let entry: Option<usize> =
-                the_entry_of_a_wants_line(relative.as_str(), line, excused.as_slice());
+                the_entry_a_line_takes(relative.as_str(), line, ".wants", excused.as_slice());
             match entry {
                 Some(at) => excused[at] = true,
                 None => found.push(format!("{relative}:{number}: a wants or requires folder")),
@@ -713,25 +862,31 @@ fn no_release_code_makes_a_unit_start_at_startup_or_login() {
     }
     assert_eq!(found, Vec::<String>::new());
     let mut stale: Vec<String> = Vec::new();
-    for (at, (file, allowed_text, written)) in ALLOWED_CODE.iter().enumerate() {
+    for (at, entry) in MAY_HOLD.iter().enumerate() {
         if excused[at] {
             continue;
         }
-        stale.push(format!("{file} ({allowed_text}) {written}"));
+        stale.push(format!(
+            "{} ({}) {}: {}",
+            entry.file, entry.text, entry.line, entry.why
+        ));
     }
     assert!(
         stale.is_empty(),
         "an entry excuses a line that no longer holds it, so the list can only shrink:\n{}",
         stale.join("\n")
     );
-    let provision: String = std::fs::read_to_string(
-        root.join("service")
-            .join("service_provision_earlier_service_retirement.rs"),
+    // What: The scope still reaches the code this ban is about: the two unit texts the owner's record names
+    //       carry the install lines this guard refuses everywhere else.
+    // Why:  a scope that reached nothing would pass every tree, and the boot gate is a unit text written here.
+    let boot_gate: String = std::fs::read_to_string(
+        root.join("checkout_boot_units")
+            .join("boot_gate_unit_text.rs"),
     )
-    .expect("retirement of the earlier service");
+    .expect("the boot gate's own unit text");
     assert!(
-        provision.contains("sockets.target.wants"),
-        "the exception is still needed; remove it from the list when the code goes"
+        boot_gate.contains(BOOT_TARGET_LINE),
+        "the anchor of this guard's scope is still a unit text this release writes"
     );
 }
 
@@ -744,82 +899,177 @@ fn no_release_code_makes_a_unit_start_at_startup_or_login() {
 ///  (`source_guard/no_start_at_login_tests.rs:108`).
 #[test]
 fn the_excuse_names_the_line_it_covers() {
-    let taken: Vec<bool> = vec![false; ALLOWED_CODE.len()];
+    let taken: Vec<bool> = vec![false; MAY_HOLD.len()];
     assert_eq!(
-        the_entry_of_a_wants_line(
-            "service/service_provision_earlier_service_retirement.rs",
+        the_entry_a_line_takes(
+            "service/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
+            ".wants",
             taken.as_slice(),
         ),
         Some(0),
         "the line the entry names is the use it excuses"
     );
     assert_eq!(
-        the_entry_of_a_wants_line(
-            "service/service_provision_earlier_service_retirement.rs",
+        the_entry_a_line_takes(
+            "service/service_server_earlier_release_units.rs",
             "        .join(\"graphical.target.wants\")",
+            ".wants",
             taken.as_slice(),
         ),
         None,
         "a use swapped for another is excused by no entry"
     );
     assert_eq!(
-        the_entry_of_a_wants_line(
+        the_entry_a_line_takes(
             "service/another_file.rs",
             "        .join(\"sockets.target.wants\")",
+            ".wants",
             taken.as_slice(),
         ),
         None,
         "the same line in another file is excused by no entry"
     );
-    let mut one_taken: Vec<bool> = vec![false; ALLOWED_CODE.len()];
+    assert_eq!(
+        the_entry_a_line_takes(
+            "service/service_server_earlier_release_units.rs",
+            "        .join(\"sockets.target.wants\")",
+            ".requires",
+            taken.as_slice(),
+        ),
+        None,
+        "the same line under another text is excused by no entry"
+    );
+    let mut one_taken: Vec<bool> = vec![false; MAY_HOLD.len()];
     one_taken[0] = true;
     assert_eq!(
-        the_entry_of_a_wants_line(
-            "service/service_provision_earlier_service_retirement.rs",
+        the_entry_a_line_takes(
+            "service/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
+            ".wants",
             one_taken.as_slice(),
         ),
         None,
         "one entry excuses one line"
     );
+    assert_eq!(
+        the_entry_a_line_takes(
+            "service/service_server_start_through_the_manager.rs",
+            "const PROGRAM: &str = \"systemd-run\";",
+            "\"systemd-run\"",
+            taken.as_slice(),
+        ),
+        Some(3),
+        "the enhancement's one start is excused at the line that spells its program"
+    );
+    assert_eq!(
+        the_entry_a_line_takes(
+            "service/service_server_earlier_release_units_the_stop.rs",
+            "    return program_on_path(\"systemctl\");",
+            "program_on_path(\"systemctl\")",
+            taken.as_slice(),
+        ),
+        Some(4),
+        "the earlier release's one stop is excused at the line that looks its program up"
+    );
 }
 
-/// The wrapper's client of the manager calls only the members on the list:
-/// every `member: "..."` of a target in the release
-///  sources is on it.
-/// A reload is what that list is there to keep out,
-/// so a test beside it names the absence directly too.
+/// What:
+///  The longest of two texts a line carries is the one it is reported under.
+/// Why:
+///  `Bus::stop_unit_alone(` carries `Bus::stop_unit(` as its first characters,
+///  so the first match would report one use twice
+///  and an entry that excused the stop of one unit would excuse the stop of a unit beside its dependencies.
 #[test]
-fn the_manager_is_called_only_with_the_members_on_the_list() {
+fn the_longest_text_a_line_carries_is_the_one_it_is_reported_under() {
+    let texts: &[&str] = &["Bus::stop_unit(", "Bus::stop_unit_alone("];
+    assert_eq!(
+        the_longest_text_a_line_carries("return Bus::stop_unit_alone(self, unit);", texts),
+        Some("Bus::stop_unit_alone(")
+    );
+    assert_eq!(
+        the_longest_text_a_line_carries("bus.stop_unit(the.unit)", texts),
+        None,
+        "a method called on a bus names none of the client's calls"
+    );
+    assert_eq!(
+        the_longest_text_a_line_carries("let x = 1;", texts),
+        None
+    );
+}
+
+/// What:
+///  No release source outside the manager's own client names the manager or one of its members:
+///  not its bus name,
+///  not its interface,
+///  not its object path,
+///  and not one call of it.
+/// Why:
+///  Round D1 made every path of the wrapper ask the command's own start (`service_server_start_by_the_wrapper.rs`),
+///  so the commit service is started, found, replaced and stopped by the wrapper itself
+///  and no commit depends on a manager that is there
+///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+///  `:94` to `:100`).
+///  One stop still asks the manager: the forced removal's locked holder,
+///  whose unit the owner's answer of 2026-11-23 lets the wrapper stop
+///  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
+///  "A holder whose copy is locked (V10)"),
+///  and its two files are this guard's whole allow-list.
+///  The manager's own client (`service/systemd_dbus*`) is out of this guard's scope rather than excused:
+///  it is where a bus is spoken to, it holds every name, and round D2b trims it.
+///  What this reading does not see,
+///  and what a reader therefore checks by hand:
+///  a member named through a constant of another file,
+///  a call a macro expands to,
+///  and a file whose name this guard reads as test code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(releaseCodeOutsideTheClient().filter(namesTheManagerAndIsNotExcused)).toEqual([]);
+/// ```
+#[test]
+fn no_release_code_names_a_manager_member() {
     let root: PathBuf = native_root();
-    let mut called: Vec<String> = Vec::new();
+    let mut found: Vec<String> = Vec::new();
+    let mut excused: Vec<bool> = vec![false; MAY_HOLD_THE_MANAGER.len()];
     for relative in files_below(root.as_path(), &["rs"]) {
-        if is_test_file(relative.as_str()) {
+        if is_test_file(relative.as_str()) || is_the_manager_s_own_client(relative.as_str()) {
             continue;
         }
         let text: String =
             std::fs::read_to_string(root.join(relative.as_str())).expect("a source file");
-        for (_, line) in code_lines(text.as_str()) {
-            let Some(at) = line.find("member: \"") else {
+        for (number, line) in code_lines(text.as_str()) {
+            let Some(named) = the_longest_text_a_line_carries(line, FORBIDDEN_MANAGER_NAMES) else {
                 continue;
             };
-            let rest: &str = &line[at + "member: \"".len()..];
-            let name: &str = rest.split('"').next().unwrap_or("");
-            called.push(name.to_string());
+            let entry: Option<usize> = the_entry_a_line_takes(
+                relative.as_str(),
+                line,
+                named,
+                excused.as_slice(),
+            );
+            match entry {
+                Some(at) => excused[at] = true,
+                None => found.push(format!("{relative}:{number}: {named}")),
+            }
         }
     }
+    assert_eq!(found, Vec::<String>::new());
+    let mut stale: Vec<String> = Vec::new();
+    for (at, entry) in MAY_HOLD_THE_MANAGER.iter().enumerate() {
+        if excused[at] {
+            continue;
+        }
+        stale.push(format!(
+            "{} ({}) {}: {}",
+            entry.file, entry.text, entry.line, entry.why
+        ));
+    }
     assert!(
-        called.len() >= ALLOWED_MEMBERS.len() - 1,
-        "the client's targets are found: {called:?}"
+        stale.is_empty(),
+        "an entry excuses a line that no longer holds it, so the list can only shrink:\n{}",
+        stale.join("\n")
     );
-    let outside: Vec<&String> = called
-        .iter()
-        .filter(|name| {
-            return !ALLOWED_MEMBERS.contains(&name.as_str());
-        })
-        .collect();
-    assert!(outside.is_empty(), "members outside the list: {outside:?}");
 }
 
 /// Whether this release code line asks the manager to read every unit it holds:
