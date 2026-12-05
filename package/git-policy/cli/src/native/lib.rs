@@ -491,10 +491,12 @@ pub use worktree_clone_removal_finish_pass::*;
 ///  one unit per dataset whose mountpoint lies inside the checkout,
 ///  and the list of files a setup run writes.
 /// Plan step 19's piece,
-/// built ahead of the plan's order and unwired:
-/// nothing writes or starts one of these files until that step's setup run
-/// and the owner's own act install them,
-/// and no command of this build reads them.
+/// written by `zfs-root write-boot-units`:
+/// that mode builds every text with `install_plan`,
+/// writes the plan's files in the plan's order,
+/// or prints the same texts and writes nothing,
+/// and it installs nothing and starts nothing,
+/// so the owner's own act installs them.
 /// It is Linux only,
 /// like the modes those lines run.
 #[cfg(target_os = "linux")]
@@ -527,8 +529,9 @@ pub mod checkout_propagation;
 ///  unprotected or unproven answer a boot takes before it
 ///  attaches a clone or trusts a reimported or rolled-back checkout.
 /// Plan step 19's piece,
-/// built ahead of the plan's order and unwired:
-/// no command and no boot check reads it until that step's wiring calls it.
+/// read by the sweep's head before its first attach:
+/// `sweep_covered_entry.rs`'s verdict,
+/// called from `sweep_preconditions.rs`'s `complete_with_entry` after the facts admit.
 /// It is Linux only,
 /// like the `statx(2)` attributes it reads.
 #[cfg(target_os = "linux")]
