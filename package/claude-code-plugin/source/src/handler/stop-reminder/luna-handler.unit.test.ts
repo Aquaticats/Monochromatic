@@ -386,8 +386,8 @@ const QUESTION_TIMED_OUT = JSON.stringify({
     type: 'poll_events',
     envelopes: [
       `<event nonce="n" kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="7200160" status="settled">\n`
-      + '<error>Error: REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run.'
-      + '</error>\n</event>',
+        + '<error>Error: REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run.'
+        + '</error>\n</event>',
     ],
   },
 },);

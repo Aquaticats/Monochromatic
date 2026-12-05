@@ -152,6 +152,57 @@ on 2026-12-03T04:59:21-05:00:
 "Write this down as a known limitation and do nothing concrete."
 A question left open past 2 hours closes unanswered when its script stops.
 
+### The hook then told the agent to ask again
+
+Session `85326c97` lost four questions to the limit:
+on 2026-12-04 at 09:13:09Z (script #926),
+and on 2026-12-05 at 03:08:28Z,
+05:09:05Z and 07:09:45Z (scripts #1745,
+#1754 and #1756, each asking the owner about the music player's Alpine base).
+A fifth ask,
+#1757,
+was answered after 24 min 32 s.
+Each close reached the agent as a delivered end whose own error element reads
+(Claude Code 2.1.336,
+transcript line 68778):
+
+```text
+<error>Error: REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run. It may have been waiting for the user to answer a permission prompt, which is now closed. If so, running it again will ask the user again. Otherwise it may be hung in a hook or in a check of its directories.
+```
+
+The queued end of the same script holds no body
+(`<event kind="repl-eval" ... eval="1745" ms="7200160" status="settled"></event>`,
+line 68775),
+so only the `poll_events` envelope says the limit stopped it.
+After each close the agent ended its turn with the questions in prose,
+and the stop-reminder blocked the stop with the reason quoted in "Symptom",
+so the agent asked again and waited out the limit again.
+
+The owner first asked for a rule in the `CLAUDE.md` preamble to ask without `REPL`.
+No agent can follow that while Code Mode is on:
+`~/.claude/settings.json` sets `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` to `"1"`,
+and the 2.1.336 binary names the mode "Code Mode (experimental)".
+Told so,
+the owner answered on 2026-12-05T02:41:56-05:00:
+"No rule.
+Change the stop hook with Luna for Luna to avoid blocking stop with the instruction to use ask user question tool
+when the ask user question tool just timed out."
+[Issue 6924](https://github.com/Aquaticats/Monochromatic/issues/6924) tracks the better way the owner wants to find.
+
+`package/claude-code-plugin/source/src/handler/stop-reminder/timed-out-question.ts` reads that envelope:
+its own error element must start with the limit's message and name the `AskUserQuestion` call,
+and script output in the body is escaped,
+so quoted text never counts.
+The close counts until the user types a turn,
+or until a later question tool call ends without the limit.
+The handler joins it with the open-question detector,
+so the reminders that say to ask stand down as for an open question,
+and the verdict log records `questionToolTimedOut`.
+With the detector forced to report nothing,
+three detection cases and the Luna case that expects a release failed;
+restored,
+all pass.
+
 ## Verification
 
 Claude Code 2.1.335,

@@ -167,13 +167,13 @@ function hasQuestionClosedByScriptLimit(
   },
 ): boolean {
   /**
-   Line of the newest close, or {@link NOT_SEEN}.
+   Lines of the closes, oldest first.
    */
-  let lastClose = NOT_SEEN;
+  const closePositions: number[] = [];
   /**
-   Line of the newest turn the user typed, or {@link NOT_SEEN}.
+   Lines of the turns the user typed, oldest first.
    */
-  let lastHumanTurn = NOT_SEEN;
+  const humanTurnPositions: number[] = [];
   /**
    Eval numbers of the scripts the limit stopped while their question waited.
    */
@@ -205,7 +205,7 @@ function hasQuestionClosedByScriptLimit(
     if (record === UNPARSABLE)
       continue;
     if (isHumanTurnRecord(record,))
-      lastHumanTurn = position;
+      humanTurnPositions.push(position,);
     for (const found of dispatchReceipts(record,)) {
       evalByCall.set(
         found.toolUseId,
@@ -222,10 +222,18 @@ function hasQuestionClosedByScriptLimit(
     }
     for (const evalNumber of limitClosedEvalNumbers(record,)) {
       closedEvals.add(evalNumber,);
-      lastClose = position;
+      closePositions.push(position,);
     }
   }
 
+  /**
+   Line of the newest close, or {@link NOT_SEEN}.
+   */
+  const lastClose = closePositions.at(-1,) ?? NOT_SEEN;
+  /**
+   Line of the newest turn the user typed, or {@link NOT_SEEN}.
+   */
+  const lastHumanTurn = humanTurnPositions.at(-1,) ?? NOT_SEEN;
   if ((lastClose === NOT_SEEN) || (lastHumanTurn > lastClose))
     return false;
   for (const toolUseId of questionCalls) {

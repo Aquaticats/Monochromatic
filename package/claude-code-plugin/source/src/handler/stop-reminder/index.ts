@@ -31,6 +31,7 @@ import {
   lunaEnabled,
 } from './luna-situation.ts';
 import { hasOpenQuestionTool, } from './open-question.ts';
+import { findParkedDecision, } from './parked-decision.ts';
 import { hasQueuedTaskNotification, } from './queued-notification.ts';
 import { alreadyRaised, } from './reminder-history.ts';
 import { questionLead, } from './reminder-lead.ts';
@@ -143,16 +144,28 @@ function createStopRemindersHandler(
      */
     const enabled = autoContinueEnabled(env[AUTO_CONTINUE_ENV] ?? UNSET_SETTING,);
     /**
-     Transcript tail for depth, progress, task replay, and an open question tool call.
+     Prose of the final message, read before the transcript so a question asked in it can ask for the tail.
+     */
+    const finalProse = stripNonProseRegions(event.last_assistant_message ?? '',);
+    /**
+     Whether the final message asks the user in prose, which the reminders that say to ask would answer.
+     */
+    const asksInProse = (findTrailingQuestion(finalProse,) !== NO_MATCH)
+      || (findParkedDecision(finalProse,) !== NO_MATCH);
+    /**
+     Transcript tail for depth, progress, task replay, and a question the question tool already asked.
      
      Claude Code does not reliably end a blocked chain, so the depth bound is the
      only termination guarantee; see `continuation-depth.ts` for the measurement.
      A running Code Mode script also needs the tail, since only the transcript
-     shows whether that script holds a question open.
+     shows whether that script holds a question open. A question asked in prose
+     needs it too, since only the transcript shows whether the script limit just
+     closed the question tool call that asked it before.
      */
     const transcript = (enabled
       || event.stop_hook_active
-      || hasRunningCodeTask(event.background_tasks,))
+      || hasRunningCodeTask(event.background_tasks,)
+      || asksInProse)
       ? await readTranscriptTail(event.transcript_path,)
       : {
         lines: [],

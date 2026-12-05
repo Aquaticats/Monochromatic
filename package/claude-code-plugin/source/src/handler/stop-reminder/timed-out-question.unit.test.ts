@@ -17,7 +17,7 @@ const HOST = 'toolu_019Cyz1PLGMQCgBjSxKHBGNY';
 /**
  Eval number Claude Code gave that script.
  */
-const EVAL_NUMBER = 1745;
+const EVAL_NUMBER = 1_745;
 
 /**
  `tool_use_id` of a later `REPL` call whose script asks again.
@@ -27,7 +27,7 @@ const LATER_HOST = 'toolu_01UB45EDzuduA4ZbgdPE1rL7';
 /**
  Eval number of that later script.
  */
-const LATER_EVAL_NUMBER = 1757;
+const LATER_EVAL_NUMBER = 1_757;
 
 /**
  Error element Claude Code 2.1.336 wrote when the limit stopped a script waiting on the question tool, as in the
