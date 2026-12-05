@@ -24,6 +24,8 @@ import { HIGHLIGHT_GROUPS, } from './highlight-groups.ts';
 import './search.ts';
 // oxlint-disable-next-line no-unassigned-import -- side-effect import: shuffles <shuffle-children> direct children at load time when CSS random() is unsupported
 import './shuffle-children.ts';
+// oxlint-disable-next-line no-unassigned-import -- side-effect import: heads a root language page with the translation the browser asks for
+import './root-language.ts';
 // oxlint-disable-next-line no-unassigned-import -- side-effect import: binds the theme toggle to the choice the head already applied
 import './theme.ts';
 

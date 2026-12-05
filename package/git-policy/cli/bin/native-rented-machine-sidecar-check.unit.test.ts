@@ -133,15 +133,15 @@ function taskBlockLinesOf({
   if (start === (-1))
     throw new Error(`${task} has no table in the file this case read`,);
   /**
-   Where the next table begins, or the end of the file when this is the last one.
+   Where the next table begins, or `-1` when this is the last one.
    */
-  let end = lines.length;
-  for (let index = start + 1; index < lines.length; index += 1) {
-    if (lines[index]?.startsWith('[',)) {
-      end = index;
-      break;
-    }
-  }
+  const next = lines.findIndex(function beginsALaterTable(line, index,) {
+    return (index > start) && line.startsWith('[',);
+  },);
+  /**
+   Where this task's block ends, which is the end of the file when no table follows it.
+   */
+  const end = next === (-1) ? lines.length : next;
   return lines.slice(
     start,
     end,
@@ -180,10 +180,12 @@ function firstRunWordsOf({ block, }: { readonly block: readonly string[]; },): r
   /**
    The entry's double-quoted basic string, which JSON reads the way TOML reads the same escapes.
    */
-  const written = first.replace(
-    /,$/u,
-    '',
-  );
+  const written = first.endsWith(',',)
+    ? first.slice(
+      0,
+      -1,
+    )
+    : first;
   if (!(written.startsWith('"',) && written.endsWith('"',)))
     throw new Error(`the task's first command is not one double-quoted string: ${written}`);
   /**

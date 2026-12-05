@@ -78,7 +78,10 @@ const TEST_ACTIONS: ReadonlySet<RentedAction> = new Set<RentedAction>([
  A line gives exactly one of them: two would leave the runner's own reading of the pair to decide, and the caller's
  intent is what decides here.
  */
-const FAIL_MODE_WORDS: readonly string[] = [NO_FAIL_FAST_WORD, FAIL_FAST_WORD,];
+const FAIL_MODE_WORDS: ReadonlySet<string> = new Set([
+  NO_FAIL_FAST_WORD,
+  FAIL_FAST_WORD,
+],);
 
 /**
  The words each action hands `cargo`, which are the `run` line of its local task without the program's own name.
@@ -272,13 +275,13 @@ export function cargoWordsOf({
    The fail-mode word the caller named, which is the last one a line gave if it somehow gave two.
    */
   const asked = filterWords.filter(function isAFailMode(word: string,): boolean {
-    return FAIL_MODE_WORDS.includes(word,);
+    return FAIL_MODE_WORDS.has(word,);
   },);
   /**
    The caller's words that are no fail mode, in the order given.
    */
   const filters = filterWords.filter(function isNoFailMode(word: string,): boolean {
-    return !FAIL_MODE_WORDS.includes(word,);
+    return !FAIL_MODE_WORDS.has(word,);
   },);
   /**
    The one fail mode this line gives: the stop the caller asked for, or this package's default.
@@ -288,12 +291,12 @@ export function cargoWordsOf({
    The task's own words with that fail mode where the task's stood.
    */
   const swapped: string[] = own.map(function swappedWord(word: string,): string {
-    return FAIL_MODE_WORDS.includes(word,) ? failMode : word;
+    return FAIL_MODE_WORDS.has(word,) ? failMode : word;
   },);
   // A task that moved its own fail mode out of its line would leave the caller's word standing nowhere, and a word the
   // caller gave is never dropped: the fail mode is added rather than lost.
   if (!own.some(function isAFailMode(word: string,): boolean {
-    return FAIL_MODE_WORDS.includes(word,);
+    return FAIL_MODE_WORDS.has(word,);
   },)) {
     swapped.push(failMode,);
   }

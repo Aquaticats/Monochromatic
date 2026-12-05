@@ -119,6 +119,54 @@ function createRoutes(): Routes {
 }
 
 /**
+ The answers a create needs when the instance it makes answers with no image and
+ an empty image identifier: the shape issue 6889 records, four times over, of a
+ create that ends reading the project's whole image list.
+
+ The address an empty identifier builds carries the list the provider answers
+ there, so a create that asks it reads a list rather than this stand-in's planned
+ silence. The catalogue image names `rocky`, which no other body here names, so a
+ create that connects as it can only have read the image it asked for.
+
+ @returns the routes
+
+ @example
+ ```ts
+ installStandIn(routed(createRoutesForAnInstanceNamingNoImage()));
+ ```
+ */
+function createRoutesForAnInstanceNamingNoImage(): Routes {
+  return {
+    ...createRoutes(),
+    [`GET ${cloudPath('/image',)}?region=bhs5`]: [jsonAnswer([imageAnswer({ user: 'rocky', },),],),],
+    [`POST ${cloudPath('/instance',)}`]: [
+      jsonAnswer(instanceAnswer({
+        imageId: '',
+        status: 'BUILD',
+        withImage: false,
+      },),),
+    ],
+    [`GET ${cloudPath('/instance/instance-1',)}`]: [
+      jsonAnswer(instanceAnswer({
+        imageId: '',
+        status: 'ACTIVE',
+        withImage: false,
+      },),),
+    ],
+    [`GET ${cloudPath('/image/',)}`]: [
+      jsonAnswer([
+        imageAnswer(),
+        imageAnswer({
+          id: 'image-debian',
+          name: 'Debian 12',
+          user: 'debian',
+        },),
+      ],),
+    ],
+  };
+}
+
+/**
  The answers a clone needs, from the source instance to the clone reporting
  itself running.
  */
@@ -334,6 +382,63 @@ await describe({
         const [probe,] = await sshCalls({ dir: env.dir, },);
         expect(probe?.at(-2,),).toBe('ubuntu@192.0.2.10',);
         expect(probe?.at(-1,),).toBe('true',);
+      },
+    },),
+    it({
+      name: 'a create whose instance names no image logs in as the account the image it asked for names',
+      fn: async () => {
+        await using env = await installEnv();
+        using standIn = installStandIn(
+          routed(createRoutesForAnInstanceNamingNoImage(),),
+        );
+        await ovhCreate({ name: 'dev', },);
+        const [probe,] = await sshCalls({ dir: env.dir, },);
+        expect(probe?.at(-2,),).toBe('rocky@192.0.2.10',);
+        /**
+         The catalogue read that resolved the shorthand, which is where the account
+         came from: one read of the region's images.
+         */
+        const catalogueReads = matching({
+          calls: standIn.calls,
+          method: 'GET',
+          path: `${cloudPath('/image',)}?region=bhs5`,
+        },);
+        expect(catalogueReads.length,).toBe(1,);
+        /**
+         Every request that names no image, which is the collection issue 6889 read
+         as one image: a create sends none.
+         */
+        const collectionReads = standIn.calls.filter(function asksForTheCollection(call,) {
+          return call.path === cloudPath('/image/',);
+        },);
+        expect(collectionReads,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a create whose image names no login account refuses before it waits for SSH, names the image and the machine, and deletes the instance',
+      fn: async () => {
+        await using env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/image',)}?region=bhs5`]: [jsonAnswer([imageAnswer({ user: '', },),],),],
+        },),);
+        const error = await errorFrom({ run: () => ovhCreate({ name: 'dev', },) },);
+        /**
+         What the refusal says: the image the create asked for, the machine it stands on, and that nothing is left billed.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('Ubuntu 24.04',);
+        expect(message,).toContain('mvm-dev',);
+        expect(message,).toContain('names no login account',);
+        expect(message,).toContain('nothing is left billed',);
+        expect(await sshCalls({ dir: env.dir, },),).toHaveLength(0,);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'DELETE',
+            path: cloudPath('/instance/instance-1',),
+          },).length,
+        ).toBe(1,);
       },
     },),
     it({

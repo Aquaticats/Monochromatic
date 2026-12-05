@@ -1506,6 +1506,11 @@ File:
 It runs on GitHub's hosted runners in `Aquaticats/Monochromatic`:
 nothing of the publish runs on the owner's machine,
 and nothing runs on the server beyond the timer.
+Amended 2026-12-05:
+the owner chose a release webhook,
+so once `HANDOVER.origin-webhook-setup.md` is run,
+Ubuntu's `webhook` program also runs on the server,
+listening on loopback behind Caddy.
 Trigger:
 `workflow_dispatch` only,
 never a push (`D5`).
@@ -2172,6 +2177,17 @@ Its own checks are `systemctl --no-ask-password is-enabled aquati.cat-sysupdate.
 and `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` naming the next activation.
 
 ### The order of a publish, and what makes each step visible
+
+Amended 2026-12-05T04:30-05:00,
+unapproved and non-final:
+the owner chose "Drop the wait",
+so since `4cdf229d2c` the mirrors are written right after the release while `wait-origin` polls the origin beside them,
+and `verify` waits for both.
+Step 5 below and its closing of finding M6 describe the order before that.
+The owner also chose a GitHub release webhook that starts the origin's update at once,
+with the timer kept as the backstop (`HANDOVER.origin-webhook-setup.md`);
+until the owner installs it,
+step 2 below still holds.
 
 1.  The release appears in the builds repository.
     This is the origin's only commit point,

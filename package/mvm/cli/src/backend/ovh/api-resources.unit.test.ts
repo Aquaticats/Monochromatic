@@ -103,6 +103,22 @@ await describe({
         expect(message,).toContain('not the image this backend reads',);
       },
     },),
+    it({
+      name: 'getImage refuses an empty identifier before it asks anything',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer([imageAnswer(),],),);
+        const error = await errorFrom({ run: () => getImage({ imageId: '', },) },);
+        /**
+         What the refusal says: the identifier it was given and that nothing was sent.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('empty image identifier',);
+        expect(message,).toContain('names no image',);
+        expect(message,).toContain('sent no request',);
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
 
     //endregion One image
   ],

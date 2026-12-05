@@ -389,7 +389,7 @@ await describe({
             expect(stopRemindersDecision({
               event: stopEvent('Which of the three options do you want?',),
               forcedContinuationAllowed: false,
-              questionToolOpen: true,
+              questionAlreadyAsked: true,
             },),).toEqual({},);
           },
         },),
@@ -413,7 +413,7 @@ await describe({
             expect(stopRemindersDecision({
               event: stopEvent('The draft is ready. Say so if you want it posted.',),
               forcedContinuationAllowed: false,
-              questionToolOpen: true,
+              questionAlreadyAsked: true,
             },),).toEqual({},);
           },
         },),
@@ -426,7 +426,7 @@ await describe({
             const output = stopRemindersDecision({
               event: stopEvent('That is probably the cause.',),
               forcedContinuationAllowed: false,
-              questionToolOpen: true,
+              questionAlreadyAsked: true,
             },);
             expect(output.decision,).toBe('block',);
             expect(output.reason,).toContain('probably',);

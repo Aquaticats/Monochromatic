@@ -487,3 +487,74 @@ They should also say that without PipeWire the player uses the default ALSA devi
   postmarketOS,
   the X11 path,
   and Raspberry Pi class devices.
+
+## Amendment of 2026-12-05T02:34:51-05:00: the build follows the newest Alpine stable release
+
+Accepted by the owner's answers in the question tool at 2026-12-05T02:34:51-05:00.
+
+### Why it was asked
+
+The report of the 0.1.15 release said Alpine's rustc had no margin
+(`parlance` 0.1.2 asks for 1.96),
+and the owner asked "I believe there is Alpine edge?".
+That claim held only for the pinned image.
+On 2026-12-04T19:48:09-05:00 `apk search --exact rust` printed `rust-1.96.1-r0` in `alpine:3.24.4`,
+the newest 3.24,
+`rust-1.100.1-r0` in `alpine:3.25.0`,
+the stable branch Alpine cut on 2026-12-03 ([Alpine release branches](https://alpinelinux.org/releases/)),
+and `rust-1.100.1-r1` in `alpine:edge`.
+Nothing moved the pin:
+no workflow or task edits the `ARG ALPINE=` line of `package/music-player/desktop-app/Containerfile.alpine`,
+so it stayed at 3.24.2 while 3.24.4 and 3.25.0 came out.
+
+### What a build on 3.25 does on 3.24
+
+A release binary built in the `build` stage on `alpine:3.25.0`
+(by digest,
+build finished 2026-12-04T20:06:19-05:00)
+printed `music-player 0.1.15` with `--version` in the `runtime` stage built on 3.24.2,
+which holds musl 1.2.6-r2,
+pipewire-libs 1.6.8-r4 and alsa-lib 1.2.15.3-r0.
+That start tests the linked libraries,
+because musl resolves every symbol a program names when it loads,
+never-called ones too:
+a C program whose library lacked one such symbol stopped with `Error relocating ./main: absent: symbol not found`,
+and the same release binary with `libasound.so.2` removed stopped with `Error loading shared library libasound.so.2`.
+Only x86_64 was run,
+and only the start.
+
+### The owner's answers
+
+- Base:
+  "Newest stable,
+  now 3.25.0 (Recommended)".
+  `Containerfile.alpine` pins `alpine:3.25.0` by its multi-arch index digest.
+- Promise:
+  "Promise the build's release",
+  where the recommendation was to keep promising 3.24 with a start check on 3.24.
+  `INSTALL.txt` and the release notes name the Alpine release the archive was built on,
+  read from the runtime image's `/etc/alpine-release`;
+  the releases up to 0.1.15 were built on 3.24.2 and promise 3.24.
+- Upkeep:
+  "Release runbook step (Recommended)".
+  "Cut a release" in `doc/runbook/release-the-music-player.md` moves the tag and the digest
+  when Alpine has cut a newer stable release,
+  so the release's dry run proves the move.
+
+The change merged as `ee99e9b4dc` (2026-12-05T03:21:33-05:00)
+after dry run 47495773618 passed all 18 jobs on its branch,
+both `test-alpine` jobs and both musl builds among them.
+The x64 musl archive of that run says `Needs Alpine 3.25 or newer`,
+and its printed release notes say `for Alpine 3.25 or newer`.
+
+### Rejected
+
+- Edge:
+  Alpine's wiki says "Do not use the edge branch in production nor if you desire deterministic,
+  repeatable package installation (such as with containerized environments)"
+  ([Alpine repositories](https://wiki.alpinelinux.org/wiki/Repositories#:~:text=Do%20not%20use%20the%20edge%20branch%20in%20production)),
+  and on 2026-12-04 its rustc equalled that of 3.25.0.
+- Staying on 3.24:
+  its rustc stays 1.96.1 for the life of the branch.
+- A promise of 3.24 checked by a start on 3.24:
+  the owner chose the build's release instead.

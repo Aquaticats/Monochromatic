@@ -89,7 +89,25 @@ and fails loudly on:
     Each lock file changes by exactly one line (the crate's own `version` in its `[[package]]` entry;
     checked offline on both crates,
     and `cargo metadata --locked --offline` then resolves).
-3.  Commit the four files on a branch,
+3.  Move the Alpine base when Alpine has cut a newer stable release than the one it names,
+    as the owner chose on 2026-12-05 (`doc/decision/music-player-alpine.md`):
+    nothing else moves the `ARG ALPINE=` line of `package/music-player/desktop-app/Containerfile.alpine`.
+    Alpine cuts a stable branch each May and November ([Alpine release branches](https://alpinelinux.org/releases/)).
+    The first command prints the newest stable tag,
+    and the second prints the digest of its multi-arch index,
+    which goes after `@sha256:` in that line:
+
+    ```bash
+    # The newest Alpine stable tag, then the digest of its multi-arch index.
+    skopeo list-tags docker://docker.io/library/alpine | rg --only-matching '"[0-9]+\.[0-9]+\.[0-9]+"' | tr --delete '"' \
+      | sort --version-sort | tail --lines=1
+    skopeo inspect --raw docker://docker.io/library/alpine:<version> | sha256sum
+    ```
+
+    The musl archives' `INSTALL.txt` and the release notes then promise the new release by themselves,
+    read from the runtime image's `/etc/alpine-release`,
+    and the dry run proves the move on both architectures.
+4.  Commit the four files (five when the Alpine base moved) on a branch,
     dispatch a dry run there (see "Dry run"),
     and merge to `main` once it is green.
     A push to `main` that changes either manifest starts the workflow.
@@ -124,15 +142,15 @@ and fails loudly on:
     read on 2026-12-04).
     A cancelled real run publishes nothing;
     dispatch `--field dry-run=false` from `main` to make the release.
-4.  Watch the run:
+5.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
     A full run is the desktop builds (the two Alpine builds are the slowest,
     because they are never cached)
     in parallel with the Android build,
     then a checksum job and the release job.
-5.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
+6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
-6.  Verify one file as a user would (see the section on verifying attestations).
+7.  Verify one file as a user would (see the section on verifying attestations).
 
 If the tag already exists when the run starts,
 the run skips the release and succeeds with a notice.
@@ -173,6 +191,10 @@ On `main` a dry run signs with the real release key,
 so the signing path is proven without publishing.
 
 Download a dry run's files with `gh run download <run id> --dir <new empty directory>`.
+When `gh` cannot write its temporary file under `/tmp`
+(an agent's shell printed `error initializing temporary file: open /tmp/gh-artifact.3508552663.zip: permission denied`
+on 2026-12-05),
+set `TMPDIR` to another new empty directory for that command.
 Each `asset-*` artifact becomes a subdirectory.
 
 Check the Alpine files of a dry run in a second new empty directory:
@@ -189,7 +211,7 @@ and `file` on the arm64 binary must say `ARM aarch64`.
 The job has already started both binaries with `--version` in an Alpine image that holds only the packages of
 `INSTALL.txt`.
 To repeat that by hand,
-mount the binary into `alpine:3.24`,
+mount the binary into the Alpine release its `INSTALL.txt` names,
 run the `apk add` line of `INSTALL.txt` first,
 and bound the container with `podman run --memory=2g --cpus=2 --rm`.
 
@@ -304,33 +326,15 @@ the upload then conflicts with the earlier one and a fresh dispatch is needed.
 
 An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
 can be a crate whose `rust-version` is above the rustc of the Alpine image.
-`package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.24.2,
-which ships rustc 1.96.1 (the `test-alpine-x86_64` log of dry run 47441300008),
-and `parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`),
-so a crate that asks for 1.97 fails those four jobs while the pin stays.
-No workflow or task moves the pin:
-the `ALPINE=` line changes only by hand.
-Newer Alpine already ships a newer rustc.
-On 2026-12-04T19:48:09-05:00 `apk search --exact rust` printed `rust-1.100.1-r0` in `alpine:3.25.0`,
-the stable branch Alpine cut on 2026-12-03 ([Alpine release branches](https://alpinelinux.org/releases/)),
-`rust-1.100.1-r1` in `alpine:edge`,
-and `rust-1.96.1-r0` in `alpine:3.24.4`,
-the newest 3.24.
-Moving the pin also moves the image that builds the shipped musl tarballs,
-whose `INSTALL.txt` says Alpine 3.24 or newer.
-A release binary built on `alpine:3.25.0` (by digest,
-build finished 2026-12-04T20:06:19-05:00) still started on 3.24.2:
-`--version` printed `music-player 0.1.15` in the `runtime` stage built from the file's own 3.24.2 base,
-which holds musl 1.2.6-r2,
-pipewire-libs 1.6.8-r4 and alsa-lib 1.2.15.3-r0.
-That start is a real test of the linked libraries,
-because musl resolves every symbol a program names when it loads,
-never-called ones too:
-a C program whose library lacked one such symbol stopped with `Error relocating ./main: absent: symbol not found`,
-and the same release binary with `libasound.so.2` removed stopped with `Error loading shared library libasound.so.2`.
-It covers x86_64 only and only the start:
-the smoke scenarios did not run on that pairing,
-and no job checks a later build against 3.24.
+`package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.25.0,
+whose rustc is 1.100.1
+(`apk search --exact rust` printed `rust-1.100.1-r0` in `alpine:3.25.0` on 2026-12-04T19:48:09-05:00),
+and `parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`).
+A crate that asks for more than the pinned rustc fails those four jobs
+until the pin moves to an Alpine stable release whose rustc is new enough,
+by the Alpine base step of "Cut a release".
+The owner chose stable releases over edge on 2026-12-05;
+`doc/decision/music-player-alpine.md` has the answers and the measurements behind them.
 
 The release job can fail after it started.
 Look at `gh release list --repo Aquaticats/Monochromatic`:
