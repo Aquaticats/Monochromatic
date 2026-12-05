@@ -18,6 +18,10 @@ use crate::service_instance_fixture_test_support::{
     age_a_journal,
     machine,
 };
+use crate::service_own_worktree_gone_and_the_stop_of_its_socket::{
+    own_worktree_gone,
+    stop_own_socket_of_a_gone_worktree,
+};
 use crate::service_unit_manager_recorder_test_support::Recorder;
 use crate::test_support::{
     git,

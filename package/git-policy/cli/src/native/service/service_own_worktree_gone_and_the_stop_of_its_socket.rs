@@ -184,7 +184,7 @@ fn stop_own_socket(
 /// ```ts
 /// await stopOwnSocketOfAGoneWorktree(folders, instance, manager) // the Git directory, or undefined
 /// ```
-pub fn stop_own_socket_of_a_gone_worktree(
+pub(crate) fn stop_own_socket_of_a_gone_worktree(
     folders: &UnitFolders<'_>,
     instance: &str,
     manager: &mut dyn Manager,
