@@ -10,14 +10,14 @@
 //!  (`doc/planning/cli-git-no-self-invocation.md`,
 //! section "Falling back to the Git the commit service was set up
 //!  with"),
-//! that the wrapper then uses the Git recorded in the unit file of its commit service,
+//! that the wrapper then uses the Git its commit service recorded beside its socket,
 //! with a notice on
 //!  standard error.
 //! A record is used only when it passes the checks that every `PATH` candidate passes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // writeUnit(runtimeDir, { git: recordedGit });
+//! // writeRecord(runtimeDir, repo, recordedGit);
 //! // const run = spawnSync(join(fixture, 'bin/git'), ['--version'], { env: { PATH: wrapperDirectoryOnly, XDG_RUNTIME_DIR: runtimeDir } });
 //! // expect(run.status).toBe(0); expect(run.stderr).toContain('no real Git follows this wrapper on PATH');
 //! ```
@@ -36,14 +36,6 @@ use super::support::{
     observe,
     remove,
     repository,
-};
-/// The writer of the unit text the wrapper itself provisions,
-///  so the control records a path exactly as the product does.
-use git_policy_cli::service_provision::{
-    ProvisionHost,
-    SERVICE_UNIT_NAME,
-    runtime_unit_dir,
-    unit_texts,
 };
 /// Operating-system text,
 ///  for the one `PATH` value of a run.
@@ -111,47 +103,44 @@ fn starts(counter: &Path) -> usize {
 }
 
 /// What:
-///  Write the unit file the wrapper provisions for its commit service,
-///  naming `git` as the Git the service starts,
-///  below the runtime directory.
+///  Write the record of the real Git a worktree's commit service runs,
+///  where that service writes it:
+///  `<runtime directory>/<the instance's folder>/<instance>.git`,
+///  one line and one absolute path.
 /// Why:
-///  The control uses the product's own `unit_texts`,
-/// so the record has the exact form the product writes and a change of
-///  that form breaks this control and not the person's fallback.
+///  The record is the file the resolver falls back to when `PATH` offers no real Git
+///  (`real_git_record.rs`, `written_beside` and `write_recorded_git`),
+///  and the instance is the one this worktree's Git directory gives
+///  (`service_instance::instance_of`), which is what the service names it by.
+///  The bytes are written here and not through the product's writer
+///  because that writer is the library's own and this crate is a different one:
+///  the form is one absolute path and a newline, and nothing else is in the file.
 ///  The runtime directory is the fixture's own:
-/// no control touches the real systemd user directory.
+/// no control touches a real runtime directory or a real service's folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// mkdirSync(join(runtime, 'systemd/user'), { recursive: true }); writeFileSync(join(runtime, 'systemd/user/cli-git@.service'), unitTexts({ git })[1]);
+/// mkdirSync(join(runtime, SOCKET_DIRECTORY), { recursive: true }); writeFileSync(join(runtime, SOCKET_DIRECTORY, `${instanceOf(join(repo, '.git'))}.git`), `${git}\n`);
 /// ```
 fn write_record(
     runtime: &Path,
+    repo: &Path,
     git: &Path,
 ) {
-    let host: ProvisionHost = ProvisionHost {
-        runtime_dir: runtime.to_path_buf(),
-        user_unit_dir: None,
-        bus: PathBuf::from("/nonexistent/bus"),
-        service_binary: PathBuf::from("/nonexistent/monochromatic-git-policy-cli"),
-        git: git.to_path_buf(),
-        instance: String::from("fixture"),
-        git_dir: std::path::PathBuf::new(),
-        retirement_wait: std::time::Duration::ZERO,
-    };
-    let units = unit_texts(&host);
-    let service_text: String = units
-        .into_iter()
-        .find(|(name, _)| {
-            return *name == SERVICE_UNIT_NAME;
-        })
-        .map(|(_, text)| {
-            return text;
-        })
-        .expect("the service unit text");
-    let unit_directory: PathBuf = runtime_unit_dir(runtime);
-    std::fs::create_dir_all(&unit_directory).expect("unit directory");
-    std::fs::write(unit_directory.join(SERVICE_UNIT_NAME), service_text).expect("unit file");
+    let instance: String =
+        git_policy_cli::service_instance::instance_of(repo.join(".git").as_path());
+    let folder: PathBuf = runtime.join(git_policy_cli::service_instance::SOCKET_DIRECTORY);
+    std::fs::create_dir_all(&folder).expect("the instance's own folder");
+    let record: PathBuf = folder.join(format!("{instance}.git"));
+    // What: the file's whole text: the Git's absolute path and one line feed.
+    // Why:  a record is one line and one path, and the resolver reads the first absolute line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = `${git}\n`;
+    // ```
+    let line: String = format!("{}\n", git.to_string_lossy());
+    std::fs::write(&record, line).expect("the record of the real Git the service runs");
 }
 
 /// What:
@@ -231,7 +220,7 @@ fn output(observed: &Observed) -> String {
 /// What:
 ///  The reported case with a record:
 ///  the only directory on `PATH` holds the wrapper's `git`,
-///  and the commit service's unit names a real Git elsewhere.
+///  and the record its commit service wrote names a real Git elsewhere.
 /// Why:
 ///  The command must run once through the recorded Git,
 ///  and the person must be told,
@@ -253,7 +242,7 @@ fn a_path_with_only_the_wrapper_and_a_recorded_real_git_runs_the_command_once_th
     let counter: PathBuf = fixture.root.join("starts");
     counting_git(recorded.as_path(), counter.as_path());
     let runtime: PathBuf = directory(&fixture, "run");
-    write_record(runtime.as_path(), recorded.as_path());
+    write_record(runtime.as_path(), repo.as_path(), recorded.as_path());
     let wrapper_directory: PathBuf = fixture.root.join("bin");
     let observed: Observed = run_with_only(
         &fixture,
@@ -312,7 +301,7 @@ fn the_recorded_real_git_answers_a_command_that_reads_the_repository_and_the_not
     link_real_git(&fixture);
     let recorded: PathBuf = fixture.root.join("real/git");
     let runtime: PathBuf = directory(&fixture, "run");
-    write_record(runtime.as_path(), recorded.as_path());
+    write_record(runtime.as_path(), repo.as_path(), recorded.as_path());
     let wrapper_directory: PathBuf = fixture.root.join("bin");
     let observed: Observed = run_with_only(
         &fixture,
@@ -359,7 +348,7 @@ fn a_real_git_on_path_is_used_and_the_record_is_neither_started_nor_announced() 
     let counter: PathBuf = fixture.root.join("starts");
     counting_git(recorded.as_path(), counter.as_path());
     let runtime: PathBuf = directory(&fixture, "run");
-    write_record(runtime.as_path(), recorded.as_path());
+    write_record(runtime.as_path(), repo.as_path(), recorded.as_path());
     let wrapper_directory: PathBuf = fixture.root.join("bin");
     let real_directory: PathBuf = fixture.root.join("real");
     let observed: Observed = run_with_only(
@@ -419,7 +408,7 @@ fn assert_stopped(
 }
 
 /// What:
-///  No unit file at all,
+///  No record at all,
 ///  and a runtime directory that is not set.
 /// Why:
 ///  No record means no recorded path:
@@ -470,7 +459,7 @@ fn no_record_keeps_the_stop() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const named of [wrapperItself, wrapperCopy]) { writeUnit({ git: named }); expect(run(['--version']).code).toBe(2); }
+/// for (const named of [wrapperItself, wrapperCopy]) { writeRecord(runtime, repo, named); expect(run(['--version']).code).toBe(2); }
 /// ```
 #[test]
 fn a_record_naming_the_wrapper_or_a_copy_of_it_is_refused_and_keeps_the_stop() {
@@ -486,7 +475,7 @@ fn a_record_naming_the_wrapper_or_a_copy_of_it_is_refused_and_keeps_the_stop() {
         .enumerate()
     {
         let runtime: PathBuf = directory(&fixture, format!("run-{index}").as_str());
-        write_record(runtime.as_path(), named.as_path());
+        write_record(runtime.as_path(), repo.as_path(), named.as_path());
         let observed: Observed = run_with_only(
             &fixture,
             repo.as_path(),
@@ -509,13 +498,13 @@ fn a_record_naming_the_wrapper_or_a_copy_of_it_is_refused_and_keeps_the_stop() {
 ///  a file with a `.launch` record beside it,
 ///  behind a counting stand-in.
 /// Why:
-///  A unit written while the 0.5.26 flaw stood can hold such a path.
+///  A record written while the 0.5.26 flaw stood can hold such a path.
 ///  Starting it would start the wrapper again,
 /// so it is refused without a start and the stop remains.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeUnit({ git: launcher }); expect(run(['--version']).code).toBe(2); expect(starts).toBe(0);
+/// writeRecord(runtime, repo, launcher); expect(run(['--version']).code).toBe(2); expect(starts).toBe(0);
 /// ```
 #[test]
 fn a_record_naming_a_launcher_of_the_wrapper_is_refused_without_a_start_and_keeps_the_stop() {
@@ -527,7 +516,7 @@ fn a_record_naming_a_launcher_of_the_wrapper_is_refused_without_a_start_and_keep
     counting_git(launcher.as_path(), counter.as_path());
     write_launch_record(launcher.as_path(), fixture.wrapper.as_path());
     let runtime: PathBuf = directory(&fixture, "run");
-    write_record(runtime.as_path(), launcher.as_path());
+    write_record(runtime.as_path(), repo.as_path(), launcher.as_path());
     let wrapper_directory: PathBuf = fixture.root.join("bin");
     let observed: Observed = run_with_only(
         &fixture,
@@ -555,7 +544,7 @@ fn a_record_naming_a_launcher_of_the_wrapper_is_refused_without_a_start_and_keep
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const named of [missing, notExecutable]) { writeUnit({ git: named }); expect(run(['--version']).code).toBe(2); }
+/// for (const named of [missing, notExecutable]) { writeRecord(runtime, repo, named); expect(run(['--version']).code).toBe(2); }
 /// ```
 #[test]
 fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_keeps_the_stop() {
@@ -569,7 +558,7 @@ fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_keeps_the_sto
     let wrapper_directory: PathBuf = fixture.root.join("bin");
     for (index, named) in [missing, plain].into_iter().enumerate() {
         let runtime: PathBuf = directory(&fixture, format!("run-{index}").as_str());
-        write_record(runtime.as_path(), named.as_path());
+        write_record(runtime.as_path(), repo.as_path(), named.as_path());
         let observed: Observed = run_with_only(
             &fixture,
             repo.as_path(),
@@ -632,7 +621,7 @@ fn the_record_beside(
 ///  and a later command whose `PATH` offers no real Git reads that file back and runs the Git it names.
 /// Why:
 ///  This is the whole move of row `S8`:
-///  the record of the real Git leaves the unit's `ExecStart` line and becomes the server's own file,
+///  the record of the real Git is the server's own file beside its socket,
 ///  because nothing provisions a unit once a command starts the service itself
 ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 ///  the commit service is started by the wrapper itself).

@@ -14,6 +14,11 @@ use crate::service_instance::socket_unit_instance;
 use crate::service_server_earlier_release_units_the_stop::stop_unit_names;
 use crate::service_server_start_through_the_manager::PROBE_WAIT;
 use crate::service_server_start_what_a_start_needs::StartAttempt;
+use crate::testing::the_unit_files_an_earlier_release_left::{
+    THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN,
+    THE_SHARED_SERVICE_UNIT_NAME,
+    THE_SHARED_SOCKET_UNIT_NAME,
+};
 use std::io::Write;
 use std::os::unix::net::UnixListener;
 use std::process::Child;
@@ -76,14 +81,17 @@ const MARKED: &str = "# Written by the git wrapper for its commit service (cli-g
 ///  The unit folder an earlier release wrote into,
 ///  made when it is not there.
 /// Why:
-///  Every control here writes the files an earlier release left under the runtime directory's own unit folder.
+///  Every control here writes the files an earlier release left under the runtime directory's own unit folder,
+///  and that folder's name is the earlier release's own fact
+///  (`testing/the_unit_files_an_earlier_release_left.rs`):
+///  this build writes no unit file, so it has no folder of its own to name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// mkdirSync(join(root, 'systemd/user'), { recursive: true });
+/// mkdirSync(join(root, THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN), { recursive: true });
 /// ```
 fn unit_directory(root: &Path) -> PathBuf {
-    let directory: PathBuf = runtime_unit_dir(root);
+    let directory: PathBuf = root.join(THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN);
     std::fs::create_dir_all(&directory).expect("the unit folder");
     return directory;
 }
@@ -202,12 +210,15 @@ fn an_earlier_release_left(
             .join(earlier_service_unit_instance(instance))
             .as_path(),
     );
-    a_unit_file_of_the_earlier_release(units.join("cli-git.socket").as_path());
-    a_unit_file_of_the_earlier_release(units.join("cli-git.service").as_path());
+    a_unit_file_of_the_earlier_release(units.join(THE_SHARED_SOCKET_UNIT_NAME).as_path());
+    a_unit_file_of_the_earlier_release(units.join(THE_SHARED_SERVICE_UNIT_NAME).as_path());
     let wants: PathBuf = units.join("sockets.target.wants");
     std::fs::create_dir_all(wants.as_path()).expect("the links' folder");
-    std::os::unix::fs::symlink("../cli-git.socket", wants.join("cli-git.socket"))
-        .expect("the enabling link");
+    std::os::unix::fs::symlink(
+        format!("../{THE_SHARED_SOCKET_UNIT_NAME}"),
+        wants.join(THE_SHARED_SOCKET_UNIT_NAME),
+    )
+    .expect("the enabling link");
     a_socket_file_left_behind(earlier_socket_path(root, instance).as_path());
     a_socket_file_left_behind(root.join(LEGACY_SOCKET_RELATIVE).as_path());
     a_note_of_this_program(earlier_note_path(root, instance).as_path());
@@ -220,7 +231,7 @@ fn the_earlier_releases_files_go_and_nothing_else_does() {
     let root: PathBuf = folder("files-go");
     let instance: &str = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
     an_earlier_release_left(root.as_path(), instance);
-    let units: PathBuf = runtime_unit_dir(root.as_path());
+    let units: PathBuf = root.join(THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN);
     // A neighbour worktree's earlier units and one file of a name this program uses that a person wrote.
     a_unit_file_of_the_earlier_release(
         units
@@ -232,9 +243,11 @@ fn the_earlier_releases_files_go_and_nothing_else_does() {
     for gone in [
         units.join(earlier_socket_unit_instance(instance)),
         units.join(earlier_service_unit_instance(instance)),
-        units.join("cli-git.socket"),
-        units.join("cli-git.service"),
-        units.join("sockets.target.wants").join("cli-git.socket"),
+        units.join(THE_SHARED_SOCKET_UNIT_NAME),
+        units.join(THE_SHARED_SERVICE_UNIT_NAME),
+        units
+            .join("sockets.target.wants")
+            .join(THE_SHARED_SOCKET_UNIT_NAME),
         earlier_socket_path(root.as_path(), instance),
         root.join(LEGACY_SOCKET_RELATIVE),
         earlier_note_path(root.as_path(), instance),
@@ -334,7 +347,9 @@ fn the_notes_folder_keeps_what_this_program_did_not_write() {
     let root: PathBuf = folder("notes-kept");
     let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
     an_earlier_release_left(root.as_path(), instance);
-    let notes: PathBuf = runtime_unit_dir(root.as_path()).join(EARLIER_RELEASES_NOTES_FOLDER);
+    let notes: PathBuf = root
+        .join(THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN)
+        .join(EARLIER_RELEASES_NOTES_FOLDER);
     // A neighbour worktree's note, a person's file of a note's name and their own text, and a file of their own name.
     a_note_of_this_program(
         notes
@@ -701,7 +716,7 @@ fn a_command_served_by_its_own_release_removes_no_earlier_releases_unit_file() {
     let root: PathBuf = folder("served-by-ours");
     let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
     an_earlier_release_left(root.as_path(), instance);
-    let units: PathBuf = runtime_unit_dir(root.as_path());
+    let units: PathBuf = root.join(THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN);
     // What: The address is a kernel name of this control's own, because a socket path must fit one address and a fixture folder does not leave room for an instance name.
     // Why:  The greeting question and the two looks are the same for either kind of address, and a path that does not fit is a bind the control never makes.
     //
@@ -749,7 +764,7 @@ fn a_service_that_announces_no_release_is_not_kept_and_its_files_go() {
     let root: PathBuf = folder("no-release");
     let instance: &str = "0f1e2d3c4b5a69788796a4b3c2d1e0f9";
     an_earlier_release_left(root.as_path(), instance);
-    let units: PathBuf = runtime_unit_dir(root.as_path());
+    let units: PathBuf = root.join(THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN);
     // What: The address is a kernel name of this control's own, as in the arm above.
     // Why:  The greeting the retirement reads is the whole subject here, and a path that must fit one address is not.
     //

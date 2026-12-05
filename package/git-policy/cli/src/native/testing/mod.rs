@@ -344,6 +344,16 @@ pub(crate) mod the_destruction_plans_writer {
 #[cfg(test)]
 pub(crate) mod the_destruction_plan_a_control_plants;
 
+/// The unit files the releases before this one left on a machine:
+/// the folder they were written in
+/// and the two names of the shared service,
+/// as that release spelled them;
+///  never part of the release executable,
+///  and included by path in the binary controls' crate,
+/// which cannot reach this one.
+#[cfg(test)]
+pub(crate) mod the_unit_files_an_earlier_release_left;
+
 /// One line of a planted plan's own snapshot,
 /// for the controls that plant a history of more than a first write;
 /// never part of the release executable,

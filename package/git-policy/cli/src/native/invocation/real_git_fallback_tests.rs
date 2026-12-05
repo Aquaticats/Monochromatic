@@ -31,11 +31,6 @@ use super::{
     resolve_real_git,
 };
 use crate::real_git_candidate::CandidateKind;
-use crate::service_provision::{
-    ProvisionHost,
-    SERVICE_UNIT_NAME,
-    unit_texts,
-};
 use crate::test_support::{
     executable,
     fixture,
@@ -49,14 +44,17 @@ use std::path::{
 
 /// What:
 ///  Inputs for a `PATH` that holds only this wrapper,
-///  and the unit file `root/unit` as the record.
+///  and the folder the record of this worktree's real Git sits in.
 /// Why:
 ///  The fixture file `root/wrapper/git` stands in for the running wrapper,
 /// so every control can name it as a record.
+///  The folder is the one the service writes its record in
+///  (`real_git_record.rs`, `record_folder_below`),
+///  and a control that writes no record there leaves the resolver with none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const inputs = (root) => ({ platform: 'unix', path: `${root}/wrapper`, ownExecutable: `${root}/wrapper/git`, serviceUnit: `${root}/unit` });
+/// const inputs = (root) => ({ platform: 'unix', path: `${root}/wrapper`, ownExecutable: `${root}/wrapper/git`, currentDirectory: root, recordFolder: `${root}/monochromatic-git-policy-cli` });
 /// ```
 fn only_the_wrapper(root: &Path) -> ResolutionInputs {
     std::fs::create_dir_all(root.join("wrapper")).expect("wrapper directory");
@@ -68,48 +66,83 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
         current_directory: root.to_path_buf(),
         common_paths: Vec::<PathBuf>::new(),
         own_executable: root.join("wrapper/git"),
-        service_unit: Some(root.join("unit")),
-        // The folder the instance's own files sit in, where the record beside the socket is looked for. The controls
-        //  that read the unit text leave it unset, because no record is there to win over the unit.
-        record_folder: None,
+        // What: the field that named an earlier release's unit text, which this release no longer looks for; its value is
+        //       nothing here whatever the field is called after the unit templates go.
+        // Why:  a control of this file is about the record beside the socket, and no unit text is read by it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // serviceUnit: undefined
+        // ```
+        service_unit: None,
+        record_folder: Some(root.join(crate::service_instance::SOCKET_DIRECTORY)),
     };
 }
 
-/// Write the unit file `root/unit` the way the wrapper renders it,
-/// naming `git`.
-fn write_unit(
+/// What:
+///  Write the record of the real Git a worktree's commit service runs,
+///  where the service writes it:
+///  `root/<the instance's folder>/<instance>.git`, one line and one absolute path,
+///  with `root/.git` as the worktree the command runs in.
+/// Why:
+///  The record is the file the resolver falls back to (`real_git_record.rs`, `written_beside`),
+///  named after the instance this worktree's Git directory gives,
+///  so the fixture writes that file and not a text of this build's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkdirSync(join(root, '.git'), { recursive: true }); writeRecordedGit(recordFile(folder, instanceOf(join(root, '.git'))), git);
+/// ```
+fn write_the_record(
     root: &Path,
     git: &Path,
 ) {
-    let host: ProvisionHost = ProvisionHost {
-        runtime_dir: root.to_path_buf(),
-        user_unit_dir: None,
-        bus: PathBuf::from("/nonexistent/bus"),
-        service_binary: PathBuf::from("/opt/tool/monochromatic-git-policy-cli"),
-        git: git.to_path_buf(),
-        instance: String::from("x"),
-        git_dir: std::path::PathBuf::new(),
-        retirement_wait: std::time::Duration::ZERO,
-    };
-    for (name, text) in unit_texts(&host) {
-        if name == SERVICE_UNIT_NAME {
-            std::fs::write(root.join("unit"), text).expect("unit file");
-        }
-    }
+    // What: the worktree the command runs in, marked by the `.git` directory the instance is read above.
+    // Why:  the resolver finds the record from the directory the command runs in, and no Git can be run to ask.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(root, '.git'), { recursive: true });
+    // ```
+    std::fs::create_dir_all(root.join(".git")).expect("a worktree's Git directory");
+    let record: PathBuf = the_record_of(root);
+    std::fs::create_dir_all(
+        record
+            .parent()
+            .expect("the record sits in the instance's own folder"),
+    )
+    .expect("the folder this worktree's service files sit in");
+    crate::real_git_record::write_recorded_git(record.as_path(), git).expect("the record");
+}
+
+/// What:
+///  The file the record of this worktree's real Git is written at:
+///  the folder this runtime directory carries, and the instance this worktree's Git directory gives.
+/// Why:
+///  a control that judges the failure names the record's file, so it needs the name the service writes it under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRecordOf = (root) => recordFile(join(root, SOCKET_DIRECTORY), instanceOf(join(root, '.git')));
+/// ```
+fn the_record_of(root: &Path) -> PathBuf {
+    let instance: String = crate::service_instance::instance_of(root.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
+    return crate::real_git_record::record_file(folder.as_path(), instance.as_str());
 }
 
 /// A Git that `PATH` does not show,
-///  recorded by an earlier release's unit,
+///  recorded beside the worktree's socket by its commit service,
 ///  is used with a one-line notice that names the `PATH`,
 ///  the file,
-///  the unit and the way to silence it.
+///  the record and the way to silence it.
 #[test]
 fn a_recorded_real_git_is_used_with_a_one_line_notice_when_path_has_only_the_wrapper() {
     let root: PathBuf = fixture("fallback-used");
     let resolution: ResolutionInputs = only_the_wrapper(root.as_path());
     std::fs::create_dir(root.join("recorded")).expect("directory");
     executable(root.join("recorded/git").as_path(), b"\x7fELF real");
-    write_unit(root.as_path(), root.join("recorded/git").as_path());
+    write_the_record(root.as_path(), root.join("recorded/git").as_path());
     let resolved: ResolvedGit = resolve_real_git(&resolution).expect("the record is usable");
     assert_eq!(resolved.path, root.join("recorded/git"));
     let notice: String = resolved.notice.expect("a fallback is announced");
@@ -124,7 +157,7 @@ fn a_recorded_real_git_is_used_with_a_one_line_notice_when_path_has_only_the_wra
     for named in [
         root.join("wrapper").display().to_string(),
         root.join("recorded/git").display().to_string(),
-        root.join("unit").display().to_string(),
+        the_record_of(root.as_path()).display().to_string(),
         format!("add {} to the PATH", root.join("recorded").display()),
     ] {
         assert!(notice.contains(named.as_str()), "{named}: {notice}");
@@ -133,25 +166,21 @@ fn a_recorded_real_git_is_used_with_a_one_line_notice_when_path_has_only_the_wra
 }
 
 /// What:
-///  A record beside the socket of the worktree the command runs in,
-///  and a unit text that names another Git:
-///  the record is used,
+///  A record beside the socket of the worktree the command runs in:
+///  that record is used,
 ///  and the notice names the record's file.
 /// Why:
-///  The record is the one this worktree's own service wrote (`real_git_record.rs`);
-///  the unit text is an earlier release's file,
-///  and it is read only where no record is there.
+///  The record is the one this worktree's own service wrote (`real_git_record.rs`),
+///  and it is the only file the fallback reads.
 ///  The worktree is found from the directory the command ran in,
 ///  because the record is named after the instance that directory's Git directory gives.
 #[test]
-fn the_record_beside_the_worktrees_socket_wins_over_the_unit_text() {
+fn the_record_beside_the_worktrees_socket_is_the_git_the_fallback_is_given() {
     let root: PathBuf = fixture("fallback-beside-socket");
     let worktree: PathBuf = root.join("worktree");
     std::fs::create_dir_all(worktree.join(".git")).expect("a worktree's Git directory");
     std::fs::create_dir(root.join("beside")).expect("directory");
     executable(root.join("beside/git").as_path(), b"\x7fELF beside");
-    std::fs::create_dir(root.join("from-the-unit")).expect("directory");
-    executable(root.join("from-the-unit/git").as_path(), b"\x7fELF unit");
     let instance: String = crate::service_instance::instance_of(worktree.join(".git").as_path());
     let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
@@ -161,25 +190,12 @@ fn the_record_beside_the_worktrees_socket_wins_over_the_unit_text() {
     resolution.current_directory = worktree.clone();
     crate::real_git_record::write_recorded_git(record.as_path(), root.join("beside/git").as_path())
         .expect("the record is written");
-    write_unit(root.as_path(), root.join("from-the-unit/git").as_path());
     let resolved: ResolvedGit = resolve_real_git(&resolution).expect("the record is usable");
     assert_eq!(resolved.path, root.join("beside/git"));
     let notice: String = resolved.notice.expect("a fallback is announced");
     assert!(
         notice.contains(record.display().to_string().as_str()),
         "the notice names the record's file: {notice}"
-    );
-    assert!(
-        !notice.contains(root.join("from-the-unit").display().to_string().as_str()),
-        "and not the unit's: {notice}"
-    );
-    // With no record made, the unit text is read as before.
-    std::fs::remove_file(record.as_path()).expect("the record goes");
-    assert_eq!(
-        resolve_real_git(&resolution)
-            .expect("the unit records a Git")
-            .path,
-        root.join("from-the-unit/git")
     );
     remove(root.as_path());
 }
@@ -193,7 +209,7 @@ fn the_notice_names_an_empty_path_in_words() {
     resolution.path = OsString::new();
     std::fs::create_dir(root.join("recorded")).expect("directory");
     executable(root.join("recorded/git").as_path(), b"\x7fELF real");
-    write_unit(root.as_path(), root.join("recorded/git").as_path());
+    write_the_record(root.as_path(), root.join("recorded/git").as_path());
     let notice: String = resolve_real_git(&resolution)
         .expect("usable")
         .notice
@@ -212,7 +228,7 @@ fn a_real_git_on_path_wins_and_gives_no_notice() {
     executable(root.join("real/git").as_path(), b"\x7fELF real");
     std::fs::create_dir(root.join("recorded")).expect("directory");
     executable(root.join("recorded/git").as_path(), b"\x7fELF other");
-    write_unit(root.as_path(), root.join("recorded/git").as_path());
+    write_the_record(root.as_path(), root.join("recorded/git").as_path());
     resolution.path = OsString::from(format!(
         "{}:{}",
         root.join("wrapper").display(),
@@ -284,13 +300,13 @@ fn a_record_naming_the_wrapper_a_link_to_it_or_its_launcher_is_refused() {
         root.join("linked/git"),
         root.join("launchers/monochromatic-git-policy-cli"),
     ] {
-        write_unit(root.as_path(), named.as_path());
+        write_the_record(root.as_path(), named.as_path());
         let failure: RealGitNotFound =
             resolve_real_git(&resolution).expect_err("the record is refused");
         assert_eq!(
             failure.recorded,
             Some(RecordedGit {
-                record_file: root.join("unit"),
+                record_file: the_record_of(root.as_path()),
                 candidate: SearchedCandidate {
                     path: named.clone(),
                     kind: CandidateKind::Wrapper
@@ -305,7 +321,7 @@ fn a_record_naming_the_wrapper_a_link_to_it_or_its_launcher_is_refused() {
                 format!(
                     "{}: recorded in {} as the Git the commit service starts",
                     named.display(),
-                    root.join("unit").display()
+                    the_record_of(root.as_path()).display()
                 )
                 .as_str()
             ),
@@ -318,7 +334,7 @@ fn a_record_naming_the_wrapper_a_link_to_it_or_its_launcher_is_refused() {
 /// A record that names a missing file,
 ///  a file that is not executable,
 ///  or a directory is refused as unusable,
-///  and a relative path in the unit is no record at all.
+///  and a record whose first line is not an absolute path is no record at all.
 #[test]
 fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_a_relative_one_is_ignored() {
     let root: PathBuf = fixture("fallback-unusable");
@@ -330,7 +346,7 @@ fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_a_relative_on
         root.join("plain/git"),
         root.join("plain"),
     ] {
-        write_unit(root.as_path(), named.as_path());
+        write_the_record(root.as_path(), named.as_path());
         let failure: RealGitNotFound =
             resolve_real_git(&resolution).expect_err("the record is refused");
         let recorded: RecordedGit = failure.recorded.expect("the record is named");
@@ -342,11 +358,14 @@ fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_a_relative_on
             named.display()
         );
     }
-    std::fs::write(
-        root.join("unit"),
-        b"ExecStart=/bin/service --git git --instance x\n",
-    )
-    .expect("relative record");
+    // What: a record whose first line is not an absolute path, which names nothing.
+    // Why:  a relative path would name a different file for each directory a command runs in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(theRecordOf(root), 'git\n'); expect(recorded(relative)).toBe(undefined);
+    // ```
+    std::fs::write(the_record_of(root.as_path()), b"git\n").expect("a record of a relative line");
     assert_eq!(
         resolve_real_git(&resolution)
             .expect_err("relative")

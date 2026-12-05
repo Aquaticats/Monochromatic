@@ -31,11 +31,6 @@ use crate::action::{
 };
 use crate::push_stacking::STACKED_PUSH_MARKER;
 use crate::real_git::ResolutionInputs;
-use crate::service_provision::{
-    ProvisionHost,
-    SERVICE_UNIT_NAME,
-    unit_texts,
-};
 use crate::test_support::{
     REAL_GIT,
     fixture,
@@ -51,15 +46,20 @@ use std::path::{
 const NOTICE_LEAD: &str = "monochromatic-git-policy-cli: no real Git follows this wrapper on PATH";
 
 /// What:
-///  Inputs whose `PATH` holds no Git and whose unit file `root/unit` names `git`.
+///  Inputs whose `PATH` holds no Git and whose worktree's commit service recorded `git`
+///  in the instance's own file beside its socket.
 /// Why:
 ///  The image's real Git is outside `PATH`,
 /// as in the reported case,
 /// and only the record leads to it.
+///  The record is the file the service writes when it starts
+///  (`real_git_record.rs`, `written_beside`),
+///  named after the instance this worktree's Git directory gives,
+///  so the fixture writes that file and not a text of this build's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const withRecord = (root, git) => ({ ...inputs(root), path: 'empty-directory', serviceUnit: writeUnit(root, git) });
+/// const withRecord = (root, git) => ({ ...inputs(root), path: 'empty-directory', recordFolder: theRecordOf(root, git) });
 /// ```
 fn with_record(
     root: &Path,
@@ -67,22 +67,22 @@ fn with_record(
 ) -> ResolutionInputs {
     let mut resolution: ResolutionInputs = inputs(root);
     resolution.path = OsString::from("empty-directory");
-    resolution.service_unit = Some(root.join("unit"));
-    let host: ProvisionHost = ProvisionHost {
-        runtime_dir: root.to_path_buf(),
-        user_unit_dir: None,
-        bus: PathBuf::from("/nonexistent/bus"),
-        service_binary: PathBuf::from("/opt/tool/monochromatic-git-policy-cli"),
-        git: git.to_path_buf(),
-        instance: String::from("x"),
-        git_dir: std::path::PathBuf::new(),
-        retirement_wait: std::time::Duration::ZERO,
-    };
-    for (name, unit) in unit_texts(&host) {
-        if name == SERVICE_UNIT_NAME {
-            std::fs::write(root.join("unit"), unit).expect("unit file");
-        }
-    }
+    // What: the worktree the command runs in, marked by the `.git` directory a record is found above.
+    // Why:  the resolver reads the instance from that directory, because the one thing a fallback has not got is a real
+    //       Git to ask which worktree this is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(root, '.git'), { recursive: true });
+    // ```
+    std::fs::create_dir_all(root.join(".git")).expect("a worktree's Git directory");
+    let instance: String = crate::service_instance::instance_of(root.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
+    std::fs::create_dir_all(folder.as_path())
+        .expect("the folder this worktree's service files sit in");
+    let record: PathBuf = crate::real_git_record::record_file(folder.as_path(), instance.as_str());
+    crate::real_git_record::write_recorded_git(record.as_path(), git).expect("the record");
+    resolution.record_folder = Some(folder);
     return resolution;
 }
 
