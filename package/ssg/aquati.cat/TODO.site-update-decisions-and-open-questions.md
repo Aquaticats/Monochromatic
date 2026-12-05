@@ -858,21 +858,19 @@ Fastly or the server.
   so the session renders the drafts itself.
 
 - Where the work stands,
-  2026-12-05T02:58:30-05:00:
+  2026-12-05T03:32:00-05:00:
   the session has published nothing since build `2026.12.04.144236-ed76c9991c1d` went live on all five names.
   On `feat/ssg-aquati-cat-case-study-drafts`,
-  `486cc2ed9d`,
-  `ee785af851` and `dd1039cdfe` leave no `[check:` in `src/content`;
-  the branch is served for the owner by the user unit `aquati-cat-case-study-drafts-preview` at `http://127.0.0.1:8781/en/`.
-  The owner said on 2026-12-05 that some questions could be settled from the repository and the rest asked better,
-  so the facts came from the owner's Figma exports of the two team projects
+  which took main in `7b0c6820cb`,
+  no `[check:` is left in `src/content`;
+  the facts came from the owner's Figma exports of the two team projects
   (`DONE project presentation.deck`,
   `Todo app - Personas and creative brief.fig`,
   `Team 6 Maze usability report.fig`,
   `Morph presentation.deck`,
   `Branding style guide draft 2 (wip).deck`),
   from the code of `package/done/app` and `package/typeface/aquaticat`,
-  and from the owner's answers.
+  and from the owner's answers of 2026-12-05.
   Morph Apply had been described as a job application tracker since before the drafts;
   the deck shows a redesign of the website of Morph,
   which applies AI-written code edits to files,
@@ -882,20 +880,25 @@ Fastly or the server.
   DONE's final presentation and a grayscale logo for Morph,
   and asked that the pages state no share of the work,
   so each page says what the owner led and what the teammates made.
+  The owner's answers through the question tool,
+  2026-12-05T03:22-05:00 and 03:29-05:00:
+  one short tools line per case study (`1932d5a378`);
+  the client paragraph only on the about and Website pages (`1932d5a378`);
+  Morph's persona feedback came from the course's professor playing the client (`1932d5a378`);
+  root language pages head with the English copy when one exists (`96f8c34c88`,
+  test `8d0c471c08` shown failing first)
+  and follow the browser's stated language list by swapping the heading in the browser,
+  not by a redirect or server negotiation (`eaeb1874a3`);
+  and the branch is squashed at merge and then deleted,
+  because a draft commit message quotes the owner's words about their share of the work.
   The owner also asked that the client's work be called Figma designs rather than drawings (`ee785af851`).
   Agent wording follows the owner's resume,
   which leads with the owner and names the agents ("directing AI coding agents"),
   adopted and open to the owner's veto.
-  Three questions stay open:
-  whether root chooser pages head in English or,
-  as built in `b214110824`,
-  in Catalan;
-  whether the skills lists stay removed and the client stays on every page;
-  and who gave Morph's persona feedback.
-  Then:
+  Next:
   the Catalan copies of the portfolio pages and the about page,
   translated from the corrected English and linted;
-  the merge;
+  the squash merge;
   a publish;
   and the owner retires the seed a week after the first publish (runbook step 20).
 
