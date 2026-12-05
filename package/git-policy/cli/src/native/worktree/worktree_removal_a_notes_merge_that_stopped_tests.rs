@@ -357,7 +357,8 @@ fn a_worktree_with_no_notes_merge_record_still_lets_the_removal_go() {
 /// What:
 ///  A worktree of a files repository with no notes merge record costs this reading no Git start.
 /// Why:
-///  The records are files there, and a proof that started Git for every worktree it asked about would be a cost the
+///  The records are files there,
+///  and a proof that started Git for every worktree it asked about would be a cost the
 ///  ordinary case pays for a state it is not in.
 #[test]
 fn a_worktree_with_no_notes_merge_in_a_files_repository_costs_no_git_start() {
@@ -379,7 +380,8 @@ fn a_worktree_with_no_notes_merge_in_a_files_repository_costs_no_git_start() {
 ///  and answers nothing when that Git names no such record.
 /// Why:
 ///  Measured with Git 2.56.1:
-///  no file tells "no notes merge" there, so the one start is the cost of the state,
+///  no file tells "no notes merge" there,
+///  so the one start is the cost of the state,
 ///  and a Git that cannot be asked keeps the worktree rather than reading as clear.
 #[test]
 fn a_worktree_with_no_notes_merge_in_a_reftable_repository_asks_git_once() {
