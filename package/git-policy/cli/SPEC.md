@@ -24552,10 +24552,16 @@ What a hook checked belongs in a monochromatic-git-policy-cli policy.
 ### Policy evaluation during preparation
 
 The candidate listing reads its pathspecs with magic whatever global pathspec mode the caller set:
-a commit's paths are listed as `:(top,literal)<path>`,
+a listing of the whole index names it `:/`,
+a selected path is named `:(top,literal)<path>`,
 and `GIT_LITERAL_PATHSPECS` or `--literal-pathspecs` would make each of those names match nothing.
 Every listing therefore runs real Git with `--no-literal-pathspecs` after the caller's global options,
 so no content policy can be given an empty candidate list by a global mode.
+A commit's candidates are that one `:/` listing against the recorded base,
+kept in process to the changed paths the preparation already listed,
+so no changed path is a command-line name Git matches,
+and each of them is compared byte for byte,
+where no pathspec mode can widen or empty the set.
 Three further private Git starts carry the same switch:
 the whole-index staging `commit -a` does in the private index (`:/`),
 the staging of each unmerged worktree copy that finishes a merge,

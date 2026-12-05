@@ -663,14 +663,14 @@ fn commit_naming(
     .trim()
     .to_string();
     let base = crate::candidate_object::parse_object_id(head.as_bytes()).expect("a commit name");
-    let pathspecs: Vec<OsString> = paths
+    let changed: Vec<Vec<u8>> = paths
         .iter()
-        .map(|path: &&str| return OsString::from(format!(":(top,literal){path}")))
+        .map(|path: &&str| return path.as_bytes().to_vec())
         .collect();
     return (
         LifecycleContent::Requested(CandidateRequest::StagedAtBase {
             base: Some(base),
-            pathspecs,
+            paths: changed,
         }),
         repo.join(".git/index"),
     );
