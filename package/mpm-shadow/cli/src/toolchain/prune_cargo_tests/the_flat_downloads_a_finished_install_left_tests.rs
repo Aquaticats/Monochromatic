@@ -373,7 +373,8 @@ impl Drop for AProgramHoldingAFileOpen {
 /// This is the whole task of the round:
 /// the flat files nothing reads cost their bytes for ever,
 /// and the owner answered that a pass deletes them.
-/// Nothing on `main` names one, so the file stays there before this work.
+/// Nothing on `main` names one,
+/// so the file stays there before this work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,7 +443,8 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
 /// so a removal that took that name would end the install it belongs to
 /// (`install_support/the_download_a_lock_checks.rs` builds and renames it).
 /// This is the guard the owner's rule needs:
-/// the file goes when no install is writing it, and this name is the proof that one may be.
+/// the file goes when no install is writing it,
+/// and this name is the proof that one may be.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -519,7 +521,8 @@ fn a_flat_download_an_install_is_still_writing_stays() {
 /// and a removal that unlinked the file under either would fail that install.
 /// The pass reads this account's processes once and keeps a file one of them holds,
 /// so this control is the rule's second half with nothing named by hand:
-/// the kernel reports the child's descriptor, and the pass reads that answer.
+/// the kernel reports the child's descriptor,
+/// and the pass reads that answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -602,8 +605,8 @@ fn a_flat_download_a_running_child_holds_open_stays() {
 /// A directory inside `downloads` is a version's downloads,
 /// which go with their version and are judged by the version's own rule
 /// (`published_archive.rs` removes them there).
-/// A removal written as "delete what is inside `downloads`" would take the archives of every version this run
-/// keeps, and the versions themselves would be left holding no download at all.
+/// A removal written as "delete what is inside `downloads`" would take the archives of every version this run keeps,
+/// and the versions themselves would be left holding no download at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

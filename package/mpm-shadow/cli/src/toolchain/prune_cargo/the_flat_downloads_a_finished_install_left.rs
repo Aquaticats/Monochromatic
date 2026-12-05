@@ -26,7 +26,8 @@
 //! Three facts therefore keep a file:
 //! a name an install writes before it renames (the `.download` suffix),
 //! a descriptor a running process holds on it,
-//! and a folder, which is a version's own downloads and is judged with that version.
+//! and a folder,
+//! which is a version's own downloads and is judged with that version.
 //! Every other entry that is a regular file goes,
 //! and each path this pass removes is named by the command's own report,
 //! because the removal answers with the paths it took.
@@ -99,7 +100,8 @@ const THE_DOWNLOADS_DIRECTORY_NAME: &str = "downloads";
 /// A file whose name ends with this is a download an install may still be writing,
 /// so the removal keeps it whatever else it sees:
 /// `install_support/the_download_a_lock_checks.rs` writes `<file>.download`,
-/// hashes what streams in, and renames it into place only on a match.
+/// hashes what streams in,
+/// and renames it into place only on a match.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
