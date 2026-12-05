@@ -1628,3 +1628,9 @@ mod a_lock_row_this_build_cannot_read_tests;
 /// held against each answer the judge of a hidden name's owner can give.
 #[path = "prune_cargo_tests/the_words_about_a_copy_moved_aside_tests.rs"]
 mod the_words_about_a_copy_moved_aside_tests;
+
+/// The controls of a version directory a running process holds:
+/// the copy a real child stands in stays,
+/// and the two times keep or let go a copy a process that hides what it runs may be holding.
+#[path = "prune_cargo_tests/what_the_running_processes_hold_tests.rs"]
+mod what_the_running_processes_hold_tests;

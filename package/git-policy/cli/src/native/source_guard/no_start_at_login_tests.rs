@@ -93,11 +93,10 @@ use super::lines_holding_one_of;
 /// presets,
 /// masks or changes the default target is on it.
 /// A restart neither writes a `[Install]` line nor links a unit into a `*.wants` folder:
-/// it is the manager's own stop and start of a unit this wrapper asked for,
-/// so a command that needs the answer of a service whose program stopped inside its own process gets one
-/// (`systemd_dbus.rs`,
-/// `restart_unit`;
-/// `SPEC.md`,
+/// it is the manager's own stop and start of a unit this wrapper may ask for,
+/// and the door to it stays in `systemd_dbus.rs` `restart_unit`,
+/// though no client of this release asks for one since the round that cut that repair
+/// (`SPEC.md`,
 /// the wait for the commit service),
 /// and it starts nothing at startup or at login.
 const ALLOWED_MEMBERS: &[&str] = &[

@@ -133,6 +133,22 @@ export function batchUnitNameOf({ batchFile, }: { readonly batchFile: string },)
 }
 
 /**
+ Reads the systemd name of one batch's unit, with its suffix: the name the manager starts it under and `systemctl` answers about.
+
+ @param batchFile - the batch list
+
+ @returns the unit's name as systemd writes it
+
+ @example
+ ```ts
+ const unit = batchUnitServiceNameOf({ batchFile: '/runs/agents-batch-round-231.json', },);
+ ```
+ */
+export function batchUnitServiceNameOf({ batchFile, }: { readonly batchFile: string },): string {
+  return `${batchUnitNameOf({ batchFile, },)}.service`;
+}
+
+/**
  Reads the file a batch's unit writes both of its streams to, which is the list's own name beside it.
 
  @param batchFile - the batch list

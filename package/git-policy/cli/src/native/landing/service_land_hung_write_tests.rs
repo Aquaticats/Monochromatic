@@ -697,7 +697,7 @@ fn the_commit_inside_a_branch_write_that_does_not_return_is_reported_as_not_know
     remove(world.root.as_path());
 }
 
-/// The error for a commit withdrawn behind a hung write names the log and the restart,
+/// The error for a commit withdrawn behind a hung write names the log and the stop,
 /// the way out when the write never returns.
 #[test]
 fn the_error_for_a_commit_behind_a_hung_write_names_the_way_out() {
@@ -710,7 +710,7 @@ fn the_error_for_a_commit_behind_a_hung_write_names_the_way_out() {
     let text: String = crate::service_messages::render(&failure);
     assert!(
         text.contains("21 minutes")
-            && text.contains(crate::service_messages::RESTART_COMMAND)
+            && text.contains(crate::service_messages::STOP_THE_SERVICE_COMMAND)
             && text.contains(crate::service_messages::LOG_COMMAND),
         "{text}"
     );

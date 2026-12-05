@@ -229,7 +229,7 @@
 //!   and what this command asked it to do.
 //! - `service_messages_of_a_wait_for_the_service.rs`:
 //!   what a commit says while it waits for the service,
-//!   and that the service is restarted or the commit built again.
+//!   and that the commit is built again.
 //! - `service_messages_of_an_interrupted_commit.rs`:
 //!   the words for a commit the person interrupted,
 //!   which the service either gave up or left unsettled.
@@ -968,7 +968,7 @@ pub mod service_messages_of_a_platform;
 pub mod service_messages_of_an_interrupted_commit;
 
 /// What a commit says while it waits for the service,
-/// and that the service is restarted or the commit built again.
+/// and that the commit is built again.
 pub mod service_messages_of_a_wait_for_the_service;
 
 /// The words for a commit whose service said nothing,

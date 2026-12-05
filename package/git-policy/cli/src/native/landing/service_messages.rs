@@ -37,8 +37,6 @@ pub use crate::service_messages_of_a_wait_for_the_service::{
     UPDATING_NOTICE,
     position_notice,
     rebuild_notice,
-    replacing_notice,
-    restarting_notice,
     silent_notice,
     starting_notice,
     unplaced_notice,
@@ -79,10 +77,9 @@ pub use crate::service_messages_what_a_failure_gives_a_person::{
     LOG_COMMAND,
     NOTHING_CHANGED,
     NOTHING_CHANGED_AND_THE_STAGED_WORK,
-    RESTART_COMMAND,
-    RESTART_ONE_UNIT_COMMAND,
     STATUS_COMMAND,
     STOP_COMMAND,
+    STOP_THE_SERVICE_COMMAND,
     path_text,
 };
 
@@ -153,7 +150,7 @@ pub fn render(failure: &ClientFailure) -> String {
              is not the release you are running: the log of the command that set the service up names the link \
              `{PROGRAM_LINK}` it could not point at this release, and a runtime directory that cannot hold that link keeps \
              every commit here from being made, so set `XDG_RUNTIME_DIR` to a runtime directory this account can write. A \
-             service that still will not stop can be restarted with `{RESTART_COMMAND}`. {NOTHING_CHANGED}"
+             service that still will not stop can be stopped with `{STOP_THE_SERVICE_COMMAND}`. {NOTHING_CHANGED}"
         ),
         ClientFailure::RepositoryFull(path) => format!(
             "There is no space left for {path}, so this commit was not made. Free some space and run the commit again. \
@@ -231,7 +228,7 @@ pub fn render(failure: &ClientFailure) -> String {
         } => format!(
             "This commit waited {minutes} minutes for the commit service and was withdrawn, so it will not land later by itself.{} \
              Your staged changes and your worktree are as they were. Run the commit again; if the service is stuck, look at why with \
-             `{LOG_COMMAND}` and restart it with `{RESTART_COMMAND}`. {NOTHING_CHANGED}",
+             `{LOG_COMMAND}` and stop it with `{STOP_THE_SERVICE_COMMAND}`. {NOTHING_CHANGED}",
             waiting_for(blocker.as_deref())
         ),
         ClientFailure::WithdrawalUnconfirmed {
@@ -240,7 +237,7 @@ pub fn render(failure: &ClientFailure) -> String {
             "This commit waited for the commit service until the longest wait the wrapper allows, and the service did not confirm \
              that it withdrew it, so it is not known whether the commit was made.{} Run `{}` to see whether it was made, and `{}` to \
              see what is still staged. If it was not made, run the commit again; if the service is stuck, look at why with \
-             `{LOG_COMMAND}` and restart it with `{RESTART_COMMAND}`.",
+             `{LOG_COMMAND}` and stop it with `{STOP_THE_SERVICE_COMMAND}`.",
             it_had_said(blocker.as_deref()),
             CHECK_COMMANDS[0],
             CHECK_COMMANDS[1]

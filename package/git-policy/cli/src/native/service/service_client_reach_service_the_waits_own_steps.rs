@@ -16,8 +16,7 @@
 //! whether the manager is due to be asked again,
 //! and how its last answer is named.
 //!  A unit the manager calls `failed` is asked to be reset and started once,
-//! a unit it calls `inactive` is asked to start at the first answer,
-//! and a unit whose program stopped inside its own process is asked to restart at the start ceiling,
+//! and a unit it calls `inactive` is asked to start at the first answer,
 //! each bounded by the same wait.
 //!
 //! In TS you'd write (pseudocode):
@@ -40,7 +39,6 @@ use crate::service_client_settings_and_watches::{
 };
 use crate::service_messages::{
     ClientFailure,
-    restarting_notice,
     starting_notice,
 };
 use crate::service_messages_of_a_start_that_was_asked_and_did_not_come::{
@@ -92,7 +90,7 @@ pub(crate) fn reach(
     trace: &mut ReachTrace,
     service_seen: bool,
 ) -> Result<(BufReader<UnixStream>, u32, Option<String>), ClientFailure> {
-    let mut started: Instant = Instant::now();
+    let started: Instant = Instant::now();
     let mut refused_here: bool = false;
     // Nothing has been asked of the manager yet: the first connection that finds nothing listening asks at once, because a unit
     //  that stopped is unloaded and only a start loads it again (`ManagerAnswer`).
@@ -101,7 +99,6 @@ pub(crate) fn reach(
     let mut cannot_ask: bool = false;
     let mut last_start_request: Option<Instant> = None;
     let mut repairs: u32 = 0;
-    let mut restarts: u32 = 0;
     // What the manager last answered about the unit, which the notice names and the restart is decided on: nothing until it
     //  is asked. The answer itself is kept, not only its state word: a manager that answered that it holds no such unit
     //  answered every poll, and folding that into "nothing" is what made a wait read as a manager that was silent.
@@ -269,42 +266,6 @@ pub(crate) fn reach(
                 "{}",
                 starting_notice(address.as_str(), who.as_str())
             );
-        }
-        // What: A unit the manager reports as running that has greeted nothing for the whole start ceiling is asked to
-        //       restart, once.
-        // Why:  A service greets a connection before it restores anything, so a service that has run a whole start ceiling
-        //       with nothing to say is one whose program stopped inside its own process (a frozen control group, a debugger,
-        //       a suspended machine, a wait in the kernel nothing ends), and no start of a unit the manager believes runs
-        //       brings it back. The service survives being ended by design: its journal, its held commits and its work records
-        //       are durable, so a commit that needs an answer gets one. What the ceiling separates is the state from a start
-        //       that is merely slow, and nothing shorter may stand in for it: on 2026-11-12 a greeting three seconds late was
-        //       read as a service stopped inside its own process, and the restart that followed made a commit fail that would
-        //       have landed (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`). Three seconds is
-        //       not a measurement of a loaded machine, and nothing here may ask the manager for anything but this worktree's
-        //       own units.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (restarts === 0 && lastState === 'active' && started.elapsed() >= config.startCeiling) { restarts += 1; await restart(watch.unit); write(restartingNotice(...)); started = Instant.now(); continue; }
-        // ```
-        if let Some(watch) = config.start_watch.as_ref()
-            && restarts == 0
-            && !service_seen
-            && last_answer.as_ref().and_then(ManagerAnswer::state) == Some("active")
-            && started.elapsed() >= config.start_ceiling
-        {
-            restarts += 1;
-            let _restarted = (watch.restart)(watch.bus.as_path(), watch.unit.as_str());
-            last_start_request = Some(Instant::now());
-            let _written = writeln!(
-                notices,
-                "{}",
-                restarting_notice(watch.unit.as_str(), started.elapsed())
-            );
-            started = Instant::now();
-            last_answer = None;
-            requested = RequestedStart::Restart;
-            continue;
         }
         match &config.start_watch {
             // One answer of "failed" can be the unit's last run, before the connection made the manager start it again. A start the

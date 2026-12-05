@@ -76,6 +76,43 @@ pub fn is_stated(
 }
 
 /// What:
+///  What the last `--recurse-submodules` of a region said:
+///  `Some(true)` for recursion,
+///  `Some(false)` for Git's own refusal of it,
+///  and nothing when the region never spelled it.
+///  `id` is the row that option has in the command's own table.
+/// Why:
+///  The option takes an optional attached value,
+///  and `--recurse-submodules=no` and `--no-recurse-submodules` both leave Git not recursing while
+///  `--recurse-submodules=yes` and a bare `--recurse-submodules` make it recurse,
+///  and Git applies the last use alone
+///  (measured with Git 2.56.1:
+///  `--recurse-submodules=no` left a submodule's tracked edit standing and `--recurse-submodules=yes` replaced it;
+///  `=on-demand` and `=maybe` are `fatal: bad recurse-submodules argument`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recursion: boolean | undefined = recurseSubmodules(parsed, region, RECURSE_SUBMODULES);
+/// ```
+pub(crate) fn recurse_submodules(
+    parsed: &ParsedOptions,
+    region: &[OsString],
+    id: u16,
+) -> Option<bool> {
+    // A region that never spelled the option leaves the answer to the configuration.
+    let last: Occurrence = last_occurrence(parsed, id)?;
+    if last.negated {
+        return Some(false);
+    }
+    // A bare `--recurse-submodules` takes no value, so it states recursion itself.
+    let Some(value) = last.value else {
+        return Some(true);
+    };
+    let written: &[u8] = value_bytes(region, value);
+    return Some(!matches!(written, b"no" | b"off" | b"false" | b"0"));
+}
+
+/// What:
 ///  Whether the option is on after every use was applied.
 /// Why:
 ///   `--all --no-all` leaves `all` off,

@@ -1919,8 +1919,27 @@ and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
 What outlives the removal is read beside them:
 every reference outside those three namespaces,
-and every object a reflog under the repository's `logs` directory names,
-so the commits an amend or a rebase took off a branch stay named by that branch's reflog.
+and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
+so the commits an amend or a rebase took off a branch stay named by that branch's reflog
+for as long as a collection would keep that entry.
+Git's collection expires reflog entries older than the repository's `gc.reflogExpire`,
+and ones older than its `gc.reflogExpireUnreachable` whose commit nothing reaches,
+before it works out what to keep,
+and keeps nothing for an entry it expires,
+so an entry its expiry takes is no name a removal may count.
+The two settings,
+the defaults Git gives them and a value a pattern of the repository gives one reference are Git's own:
+they are asked of Git entry by entry with `git reflog expire --dry-run --verbose`,
+which prunes nothing,
+so no expiry is typed into this program.
+Git asks for each reference's own lock as it answers,
+as `git gc` does,
+so a commit that runs in that moment can meet that lock.
+An answer that does not line up with the lines read keeps the worktree.
+A log holding a line this program does not read,
+and a log whose reference Git no longer has,
+each keep the worktree too,
+because neither can be paired with Git's own answer.
 A commit nothing else reaches is what `git gc --prune=now` would take,
 which is why it keeps the worktree.
 The same holds for an edit to a tracked file that a mark hides from Git:
@@ -4531,6 +4550,17 @@ for as long as the service has not run the record,
  so run the command from your own line below if you need that state before the service gets to it.
 The record is kept in the repository's work directory,
  so a service that was not running when you added the worktree relinks it the next time it runs for that repository.
+For a record the commit service took,
+ the success line names that record,
+ and the queue's states it moves through,
+ `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`,
+ and the commit service's journal beside them,
+ so one look answers whether the relinking has finished:
+ `done` says the service finished the record,
+ `pending` and `claimed` say it has not,
+ and `failed` says the service gave it up.
+The line this section words under "When a relink does not finish" is named by that same id,
+ so a record in `failed` and the line about it are found by one name.
 When no service can be reached at all (a session with no user service manager,
  such as a container,
  or a service program that cannot load under the limit on open files it is given),
@@ -4827,6 +4857,51 @@ The rule is:
   or where one of those paths needs a directory,
   and the rejection names the path.
   The tracked state of the worktree is still what makes the worktree clean or dirty.
+- A form that writes worktree files is also rejected while the worktree holds an edit an index mark hides:
+   `git status` does not compare the worktree copy of an entry the index marks `assume-unchanged` or `skip-worktree`,
+   so the tracked state above reports a clean worktree while the person's bytes stand at a tracked path.
+  The guard compares those entries itself,
+   hashing each worktree file the way Git hashes it when it fills the index,
+   so the repository's own filters and line-ending rules decide,
+   and so a modification time that was put back proves nothing.
+  A link is compared by its own object,
+   because `git hash-object` follows a link instead of reading the text Git stored.
+  A path whose file is not in the worktree holds nothing to lose,
+   which is exactly what a sparse checkout's entries are.
+  Which forms are asked follows Git's own behaviour (measured with Git 2.56.1):
+   `git reset --hard`,
+  `git checkout -f`,
+  `git checkout -- <path>`,
+  `git switch --discard-changes`,
+  `git restore`,
+  `git read-tree -u`,
+  `git checkout-index -f` in the worktree,
+  `git rm -f` and `git mv -f` write an `assume-unchanged` entry,
+   while `git reset --keep`,
+  `git reset --merge`,
+  `git read-tree -m -u` and the forms that only move `HEAD` leave it.
+  A `skip-worktree` entry is written only by the spellings that name it,
+   `--ignore-skip-worktree-bits` on `git checkout`,
+  `git restore` and `git checkout-index`.
+  The rejection names the paths and the mark,
+   and `git ls-files -v` prints the mark of each entry.
+- A recursive form is rejected while a submodule's own worktree holds uncommitted tracked changes:
+   `git checkout -f --recurse-submodules <tree>`,
+  `git switch --discard-changes --recurse-submodules <tree>`,
+  `git reset --hard --recurse-submodules`,
+  `git read-tree --reset -u --recurse-submodules <tree>`,
+  and `git restore --recurse-submodules -- <submodule>`,
+   move each submodule to the commit the target tree records,
+   writing that submodule's own worktree.
+  The outer status names nothing there while the repository sets `submodule.<name>.ignore`,
+   which `git help config` documents,
+   so the guard asks each submodule that is checked out in its own repository.
+  It asks for tracked changes alone,
+   because a recursive form leaves a submodule's untracked and ignored files where they are (measured with Git 2.56.1),
+   and a submodule the guard cannot ask stops the command.
+  A region that spells no `--recurse-submodules` is answered by `submodule.recurse`,
+   which Git honours for all five forms.
+  The rejection names each submodule and the paths its own status lists.
 - A form that only moves `HEAD` also runs where the Git directory has no `index` file,
   the state `git clone --no-checkout` leaves:
    Git sees an initial checkout there (`is_index_unborn` in `read-cache.c`,
@@ -6848,13 +6923,15 @@ none is waited out or retried on the moved head yet:
   in this order:
   `git monochromatic-git-policy-cli service status`,
   which says whether this worktree's service answers and names the unit that serves it;
-  a restart of that one unit (`systemctl --user restart` and the name the status printed),
-  because a service that is running and answers nothing has stopped inside itself and no start brings it back;
+  `git monochromatic-git-policy-cli service stop`,
+  which asks this worktree's service to leave and ends one that does not,
+  because a service that is running and answers nothing has stopped inside itself,
+  and this failure is also what a fresh one that answers nothing gives;
   and the same commit again,
   which is safe because the request of the failed one is dropped rather than landed.
-  The steps name this worktree's own unit,
-  never the `@*` pattern of every service of the account,
-  because restarting them all stops the commits of every other worktree.
+  The step names this worktree's own service,
+  never every service of the account,
+  because stopping them all stops the commits of every other worktree.
   A service that wakes after the command ended makes no commit:
   the request it still holds is dropped,
   because the command on that connection is gone.
@@ -7475,7 +7552,7 @@ The commit service's landing thread waits for it,
 and a commit that waits behind it is told what the service is stuck in after a
 minute (`NEVER_ENDED_STEP_SLOW_AFTER`) and is withdrawn at its own `ANSWER_CEILING` with an error that names the write and the way out
 (`journalctl`,
-and a restart of the service when no program uses the repository).
+and the command that stops the service when no program uses the repository).
 A commit whose own batch is inside a write is told sooner,
 because its commit may be on the branch already:
 the service sends one line,
@@ -11562,7 +11639,6 @@ the program link the service unit runs at its top,
 and the removal of files an earlier release put in `~/.config/systemd/user`),
 and asks the manager only to reset a failed unit,
 start,
-restart a unit it already holds,
 stop and report a state.
 Nothing of this wrapper asks the manager to read every unit it holds:
 a reload holds the manager's own event loop for as long as it reads them,
@@ -11578,7 +11654,7 @@ a manager that does not answer leaves the units written and the commit going,
 a unit it holds at an old text or in a failed state is dropped,
 reset or started again,
 and no command tells a person to run anything by hand for it.
-A service that never greets is restarted once at the whole start ceiling,
+A service that never greets ends the wait at the whole start ceiling,
 and a commit that ends there names the journal command.
 
 - The first commit that needs the service sets up its socket activation itself,
@@ -11714,7 +11790,7 @@ and a commit that ends there names the journal command.
   and the next commit
   reaches the current one;
   if it does not exit,
-  the commit says so and names `systemctl --user restart cli-git.service`.
+  the commit says so and names `git monochromatic-git-policy-cli service stop`.
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
   and names the unit that serves it;
   it is a diagnostic only.
