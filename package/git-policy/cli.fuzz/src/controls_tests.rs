@@ -427,17 +427,34 @@ fn generated_arguments_reach_every_frontier_ending() {
         (vec!["st"], 0, FrontierSeen::Forwarded),
         (vec!["status"], LINKED_WORKTREE, FrontierSeen::Forwarded),
         (vec!["--version"], LINKED_WORKTREE, FrontierSeen::Forwarded),
-        // A forced form whose target tree also tracks an ignored file rejects in a linked worktree.
-        (
-            vec!["checkout", "--force", "tracks"],
-            LINKED_WORKTREE | IGNORED_AND_TRACKED,
-            FrontierSeen::Rejected,
-        ),
-        // The same form with nothing shared is measured by the clean status and runs.
+        // A forced form writes whatever entry stands at the paths its tree names, and the answers here cannot
+        //  say whether an index mark hides work there: that listing is asked before the ignored and untracked
+        //  questions and no fake can make it, so the command stops as one whose facts are unavailable rather
+        //  than being forwarded.
         (
             vec!["checkout", "--force", "tracks"],
             LINKED_WORKTREE,
-            FrontierSeen::Forwarded,
+            FrontierSeen::Refused,
+        ),
+        // The same where the answers name an ignored file the tree also tracks: the listing still comes first.
+        (
+            vec!["checkout", "--force", "tracks"],
+            LINKED_WORKTREE | IGNORED_AND_TRACKED,
+            FrontierSeen::Refused,
+        ),
+        // A forced `git mv` is stopped for the same listing, at the same place.
+        (
+            vec!["mv", "--force", "a", "b"],
+            LINKED_WORKTREE,
+            FrontierSeen::Refused,
+        ),
+        // Outside a linked worktree the other pre-forward policy refuses the same form outright: a
+        //  forced checkout overwrites files with other content, so `linked-worktree-only` requires the
+        //  working directory to be inside one, and these facts name none.
+        (
+            vec!["checkout", "--force", "tracks"],
+            0,
+            FrontierSeen::Rejected,
         ),
         // A stash drop rejects while the repository holds a stash.
         (

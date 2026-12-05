@@ -542,6 +542,9 @@
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
+//! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
+//!   whether another worktree this repository registers stands inside the one a removal names,
+//!   and the sentence a person reads when one does.
 //! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
 //!   the records a removal writes beside a worktree's registration,
 //!   which say which worktree a record was written for.
@@ -1091,6 +1094,10 @@ pub mod worktree_kept_notices;
 /// The proof that a removal may go,
 /// made again immediately before the destruction.
 pub mod worktree_removal_second_look;
+
+/// Whether another worktree this repository registers stands inside the one a removal names,
+/// and the sentence a person reads when one does.
+pub mod worktree_removal_a_worktree_inside_keeps_the_outer_one;
 
 /// The three reports a removal can end with.
 /// The words of a removal refused because a process is working in the worktree.

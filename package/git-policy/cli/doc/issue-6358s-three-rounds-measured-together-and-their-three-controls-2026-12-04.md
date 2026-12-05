@@ -89,8 +89,7 @@ each from a clean tree of its own:
   the log line is ``Finished `release` profile [optimized] target(s) in 2m 23s``;
   the executable is 33,864,320 bytes and its sha-256 is
   `b548f35827396482692696eb6075d5fa13de16888fdad2560dfe60c030adc299`;
-  `--version` reads `monochromatic-git-policy-cli 0.6.1-alpha.61,
-  shadowing git at /usr/bin/git`.
+  `--version` reads `monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git`.
 - **the tree before the issue's three merges**,
   `e63e25e6cc`,
   unpacked from an archive of that commit into `/home/ubuntu/trees/tree-before-the-three-merges`

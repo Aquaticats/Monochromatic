@@ -36,7 +36,21 @@ const HEADER_SUFFIX: &str = " owner-claim v1";
 /// The line a released claim holds instead of an owner.
 const RELEASED_LINE: &str = "released";
 
+/// The line a claim whose owner is a forced removal's detached child carries after its three
+/// owner lines,
+/// which no command's own claim writes.
+/// Restated here instead of read from the subject,
+/// so one spelling drifting from the other fails the controls instead of passing silently.
+const FORCED_ACT_LINE: &str = "act=forced-act";
+
+/// The prefix of the line that says when a forced removal's child took the claim over.
+/// Restated here for the same reason as the act line beside it.
+const SINCE_PREFIX: &str = "since=";
+
 /// Lines a generated claim may carry after the last field it reads.
+/// The forced act's two lines are not among them:
+/// the decoder reads a line there,
+/// so a trailing line is read as a fifth field unless a forced act stands in front of it.
 const TRAILING_LINES: [&str; 4] = ["pid=7", "released", "birth=x", "garbage"];
 
 /// Spellings of a process id field that name no process:
@@ -108,10 +122,25 @@ fn owned_record(cursor: &mut Cursor<'_>) -> ClaimRecord {
             if text == "-" { None } else { Some(text) }
         }
     };
+    // What: the moment a forced removal's detached child took the claim over, or `None` for a
+    //       command's own removal, which writes no act line at all.
+    // Why:  the decoder reads the act and its moment together, so a claim holding one and not the
+    //       other is refused; the controls must build both shapes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const forcedActSince = cursor.byte() % 2 === 0 ? undefined : fieldText(cursor, true);
+    // ```
+    let forced_act_since: Option<String> = if cursor.byte() % 2 == 0 {
+        None
+    } else {
+        Some(field_text(cursor, true))
+    };
     return ClaimRecord::Owned {
         pid,
         birth,
         namespace,
+        forced_act_since,
     };
 }
 
@@ -150,10 +179,73 @@ fn claim_text(
             pid,
             birth,
             namespace,
-        } => format!(
-            "{header}\npid={pid}\nbirth={birth}\nnamespace={}\n",
-            namespace_text(namespace.as_deref())
-        ),
+            forced_act_since,
+        } => {
+            // The three owner lines every claim of this grammar carries.
+            let mut text: String = format!(
+                "{header}\npid={pid}\nbirth={birth}\nnamespace={}\n",
+                namespace_text(namespace.as_deref())
+            );
+            // What: the two lines a forced removal's child writes after them, and nothing for an
+            //       owner that is a command's own removal.
+            // Why:  the decoder reads the act and its moment as a pair, so a claim that carried
+            //       only one of them would be refused rather than restated.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (forcedActSince !== undefined) text += `${FORCED_ACT_LINE}\n${SINCE_PREFIX}${forcedActSince}\n`;
+            // ```
+            if let Some(since) = forced_act_since {
+                text.push_str(FORCED_ACT_LINE);
+                text.push('\n');
+                text.push_str(SINCE_PREFIX);
+                text.push_str(since);
+                text.push('\n');
+            }
+            // What: `text` is this match arm's value and the function's, since the arm's block
+            //       ends with it and the `match` is what the function returns.
+            // Why:  the caller gets the whole claim's text, act pair included where the record
+            //       carries one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return text;
+            // ```
+            text
+        }
+    };
+}
+
+/// What:
+///  A generated owned claim whose owner is a forced removal's detached child:
+/// the same three fields,
+/// and a moment the act began.
+/// Why:
+///  The decoder reads the line after an owner's fields,
+/// so only a whole act pair leaves a line after it unread,
+/// and the generator's trailing-line shape needs exactly that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forcedOwnedRecord(cursor: Cursor): ClaimRecord;
+/// ```
+fn forced_owned_record(cursor: &mut Cursor<'_>) -> ClaimRecord {
+    let owner: ClaimRecord = owned_record(cursor);
+    // `.` is the record's every other field; this function keeps only the three an owner has.
+    let ClaimRecord::Owned {
+        pid,
+        birth,
+        namespace,
+        ..
+    } = owner
+    else {
+        panic!("a generated owner is an owned claim: {owner:?}");
+    };
+    return ClaimRecord::Owned {
+        pid,
+        birth,
+        namespace,
+        forced_act_since: Some(field_text(cursor, true)),
     };
 }
 
@@ -171,6 +263,11 @@ fn claim_text(
 /// the same followed by such a line,
 /// an owned claim one field edit leaves naming no process,
 /// and a released line a trailing space makes a near miss.
+/// An owned claim of the third shape chooses whether its owner is a forced removal's child,
+/// and the fourth shape always writes such an owner:
+///  the decoder reads the line after the owner
+/// fields,
+///  so only a whole act pair leaves a trailing line unread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,6 +294,8 @@ pub fn generated_claim_text(data: &[u8]) -> (String, Option<ClaimRecord>) {
     let released: bool = shape < 2;
     let record: ClaimRecord = if released {
         ClaimRecord::Released
+    } else if shape == 3 {
+        forced_owned_record(&mut cursor)
     } else {
         owned_record(&mut cursor)
     };
@@ -224,23 +323,47 @@ fn broken_owned_claim(
     cursor: &mut Cursor<'_>,
 ) -> String {
     let owner: ClaimRecord = owned_record(cursor);
+    // `.` is the record's every other field, the act line included, which the edits here drop.
     let ClaimRecord::Owned {
         pid,
         birth,
         namespace,
+        ..
     } = &owner
     else {
         panic!("a generated owner is an owned claim: {owner:?}");
     };
     let namespace_line: &str = namespace_text(namespace.as_deref());
-    return match cursor.byte() % 3 {
+    // What: the moment a whole owner's act line would carry, for the shapes that write one
+    //       without its partner line.
+    // Why:  every edit below must name no owner, and a moment alone with no act line (or an act
+    //       line with no moment) is one of the ways the decoder refuses a claim.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moment = '2026-12-04T19:00:00-05:00';
+    // ```
+    let moment: &str = "2026-12-04T19:00:00-05:00";
+    return match cursor.byte() % 6 {
         0 => {
             let no_process: &str =
                 NO_PROCESS_PIDS[usize::from(cursor.byte()) % NO_PROCESS_PIDS.len()];
             format!("{header}\npid={no_process}\nbirth={birth}\nnamespace={namespace_line}\n")
         }
         1 => format!("{header}\npid={pid}\nbirth=\nnamespace={namespace_line}\n"),
-        _ => format!("{header}\npid={pid}\nbirth={birth}\n"),
+        2 => format!("{header}\npid={pid}\nbirth={birth}\n"),
+        // An act line with no moment after it.
+        3 => format!(
+            "{header}\npid={pid}\nbirth={birth}\nnamespace={namespace_line}\n{FORCED_ACT_LINE}\n"
+        ),
+        // A moment with no act line in front of it.
+        4 => format!(
+            "{header}\npid={pid}\nbirth={birth}\nnamespace={namespace_line}\n{SINCE_PREFIX}{moment}\n"
+        ),
+        // An act line whose moment is empty.
+        _ => format!(
+            "{header}\npid={pid}\nbirth={birth}\nnamespace={namespace_line}\n{FORCED_ACT_LINE}\n{SINCE_PREFIX}\n"
+        ),
     };
 }
 
@@ -260,10 +383,15 @@ fn holds_carriage_return(record: &ClaimRecord) -> bool {
         ClaimRecord::Owned {
             birth,
             namespace,
+            forced_act_since,
             ..
         } => {
             birth.contains('\r')
                 || namespace
+                    .as_deref()
+                    .is_some_and(|text| return text.contains('\r'))
+                // A moment ends in a line, so a carriage return in it is stripped on the way back.
+                || forced_act_since
                     .as_deref()
                     .is_some_and(|text| return text.contains('\r'))
         }
@@ -296,10 +424,13 @@ pub fn check_claim_text(text: &str) {
             pid,
             birth,
             namespace,
+            forced_act_since,
         } => {
             assert!(*pid >= 1, "{record:?}");
             assert!(!birth.is_empty(), "{record:?}");
             assert_ne!(namespace.as_deref(), Some("-"), "{record:?}");
+            // A moment is a line's value, so an empty one is no moment the decoder would accept.
+            assert_ne!(forced_act_since.as_deref(), Some(""), "{record:?}");
         }
     }
     if holds_carriage_return(&record) {
