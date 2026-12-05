@@ -249,7 +249,22 @@ fn survey_entry(
         return Ok(None);
     };
     let opened: Identity = io_text(directory.identity())?;
-    if opened != seen {
+    // The name must still stand for the directory the first look saw,
+    // and the device and the inode number alone say so, never the change time:
+    // a sibling pass emptying the directory moves that time,
+    // and a file landing inside the tick the first look's stamp came from leaves it where it was,
+    // so the change time says nothing about whether the name still stands for the same directory.
+    // `discarded_store.rs` states this comparison in its own words,
+    // `discarded_prune_removal.rs` compares these same two fields before it empties the directory,
+    // and `SPEC.md`'s "The folder of saved copies" states both.
+    // What these two fields cannot catch is a file system that hands an inode number out again:
+    // a directory removed and made again at this name,
+    // on this device,
+    // with the number the file system gave the one that went,
+    // is taken for the directory the name answered with;
+    // the change time cannot narrow that either,
+    // because a sibling pass's removals move it too.
+    if opened.device != seen.device || opened.inode != seen.inode {
         return Err(String::from("it was replaced while it was being read"));
     }
     return match directory.survey() {
