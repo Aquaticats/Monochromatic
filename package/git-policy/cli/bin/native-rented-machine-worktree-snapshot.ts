@@ -81,6 +81,86 @@ export async function repositoryRootEntries({ root, }: { readonly root: string; 
 }
 
 /**
+ The fuzz sidecar beside the wrapper crate, as a directory below `package`.
+
+ The check action compiles it (`bin/native-rented-machine-command.ts`, `SIDECAR_CHECK_WORDS`), so the machine needs its
+ sources as well as the wrapper's.
+ */
+export const sidecarCrate = 'git-policy/cli.fuzz';
+
+/**
+ The sidecar's own files that the machine's compile and the sidecar's generator controls read.
+
+ `Cargo.toml` and `Cargo.lock` are the crate and the versions its lock pins; `src/` and `fuzz_targets/` are every
+ target the compile builds; `examples/` holds the seed writer, which `--all-targets` compiles; and `seed/` is read by
+ `src/controls_tests.rs` through `CARGO_MANIFEST_DIR`, so the generator controls fail without it. Nothing else the
+ sidecar holds is read by a compile or a control: its `bin/` scripts start containers, which no action here does.
+ */
+const sidecarEntryNames = [
+  'Cargo.lock',
+  'Cargo.toml',
+  'examples',
+  'fuzz_targets',
+  'seed',
+  'src',
+] as const;
+
+/**
+ The sidecar's entries, each named by its path below the worktree.
+
+ @param root - the worktree's own folder
+
+ @returns one entry per file or folder the sidecar's compile reads
+
+ @example
+ ```ts
+ sidecarEntriesOf({ root: '/work' }); // [{ from: '/work/package/git-policy/cli.fuzz/Cargo.toml', to: '/work/…' }]
+ ```
+ */
+export function sidecarEntriesOf({ root, }: {
+  readonly root: string;
+},): readonly SnapshotEntry[] {
+  return sidecarEntryNames.map(function entryOf(name: string,): SnapshotEntry {
+    /**
+     The sidecar's own path, which the entry is read from and unpacked into.
+     */
+    const path = resolve(
+      root,
+      'package',
+      sidecarCrate,
+      name,
+    );
+    return {
+      from: path,
+      to: path,
+    };
+  },);
+}
+
+/**
+ Every entry this worktree's snapshot holds: the crates the wrapper links, the repository root's files, and the fuzz
+ sidecar the check action compiles.
+
+ @param root - the worktree's own folder, which every path is read from
+
+ @returns the entries, in the order the snapshot lists them
+
+ @example
+ ```ts
+ const entries = await rentedSnapshotEntries({ root: '/work' });
+ ```
+ */
+export async function rentedSnapshotEntries({ root, }: {
+  readonly root: string;
+},): Promise<readonly SnapshotEntry[]> {
+  return [
+    ...wrapperSnapshotEntries({ context: root, },),
+    ...await repositoryRootEntries({ root, },),
+    ...sidecarEntriesOf({ root, },),
+  ];
+}
+
+/**
  The worktree-relative name of every file and folder a rented machine is given, in the order the snapshot lists them.
 
  @param root - the worktree's own folder, which the names are relative to
@@ -195,10 +275,7 @@ export async function pushTheWorktreeSnapshot({
    */
   const names = snapshotEntryNames({
     root,
-    entries: [
-      ...wrapperSnapshotEntries({ context: root, },),
-      ...await repositoryRootEntries({ root, },),
-    ],
+    entries: await rentedSnapshotEntries({ root, },),
   },);
   await writeFile(
     listPath,

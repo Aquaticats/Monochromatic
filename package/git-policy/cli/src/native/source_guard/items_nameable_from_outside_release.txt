@@ -13652,3 +13652,10 @@ checkout_boot_units::boot_unit_names const ROOT_GROUP_WORD
 repo_read::the_facts_a_repository_reads struct HiddenChanges
 repo_read::the_facts_a_repository_reads struct WorkNoStatusNames
 repo_read::the_facts_a_repository_reads struct SubmoduleWork
+
+# What changed on 2026-12-05, in the round that made the fuzz sidecar compile again: one name joined the list and none
+#       left it. The facts interface is published, and its question about the work no status names takes a value of
+#       `MarksTheFormWritesOver`, so a provider outside this crate cannot write that question's signature without naming
+#       the type: the fuzz sidecar beside this package is such a provider, and the 2026-12-04 round above published the
+#       three answer shapes and left the parameter type crate-visible, which made the interface unimplementable outside.
+repo_read::repository_facts pub use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver
