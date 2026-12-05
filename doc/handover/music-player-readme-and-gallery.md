@@ -104,9 +104,12 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     (its `runWorkspaceNode` call for `lint-monochromatic-lint` reads `forwardedArgumentWords()`),
     and `daily-update-peer-hold` with three other `daily-update-*` suites fail too.
 5.  Which Alpine release builds and tests the musl release was put to the owner at 2026-12-04T20:07:43-05:00,
-    after the owner asked "I believe there is Alpine edge?" about the 0.1.15 report's claim that Alpine's rustc had no margin.
-    The facts are in `doc/runbook/release-the-music-player.md`, "When a job fails":
+    after the owner asked "I believe there is Alpine edge?"
+    about the 0.1.15 report's claim that Alpine's rustc had no margin.
+    The facts are in `doc/runbook/release-the-music-player.md`,
+    "When a job fails":
     `package/music-player/desktop-app/Containerfile.alpine` pins Alpine 3.24.2 with rustc 1.96.1,
     Alpine 3.25.0 and edge ship 1.100.1,
-    and a release binary built on 3.25.0 started on 3.24.2 (x86_64, `--version` only).
+    and a release binary built on 3.25.0 started on 3.24.2 (x86_64,
+    `--version` only).
     The pin stays until the owner answers.

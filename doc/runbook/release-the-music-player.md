@@ -319,8 +319,7 @@ the newest 3.24.
 Moving the pin also moves the image that builds the shipped musl tarballs,
 whose `INSTALL.txt` says Alpine 3.24 or newer.
 A release binary built on `alpine:3.25.0` (by digest,
-build finished 2026-12-04T20:06:19-05:00)
-still started on 3.24.2:
+build finished 2026-12-04T20:06:19-05:00) still started on 3.24.2:
 `--version` printed `music-player 0.1.15` in the `runtime` stage built from the file's own 3.24.2 base,
 which holds musl 1.2.6-r2,
 pipewire-libs 1.6.8-r4 and alsa-lib 1.2.15.3-r0.
