@@ -15,7 +15,6 @@ import {
 import {
   join,
   relative,
-  sep,
 } from 'node:path';
 
 import type {
@@ -78,49 +77,9 @@ export async function readPackageSources({
    */
   const declaration = await readDeclaration(packageRoot,);
   /**
-   Every entry under the package, walked once.
+   Absolute paths of the package's own TypeScript files.
    */
-  const entries = await readEntries(packageRoot,);
-  /**
-   Absolute paths of the package's own TypeScript files, without the folders a build or an install writes.
-   */
-  const paths = entries.filter(function isTypeScript(entry,) {
-    /**
-     The entry's name.
-     */
-    const { name, } = entry;
-    /**
-     Whether the entry's name carries the TypeScript suffix.
-     */
-    const named = name.endsWith(TYPESCRIPT_SUFFIX,);
-    /**
-     Whether the entry is a file rather than a folder.
-     */
-    const isAFile = entry.isFile();
-    return named && isAFile;
-  },)
-    .map(function pathOf(entry,) {
-      return join(
-        entry.parentPath,
-        entry.name,
-      );
-    },)
-    .filter(function outsideWrittenFolders(path,) {
-      /**
-       The file's path from the repository down.
-       */
-      const fromRepository = relative(
-        repository,
-        path,
-      );
-      /**
-       Its segments, one of which names a folder a build or an install writes.
-       */
-      const segments = fromRepository.split(sep,);
-      return !segments.some(function isWritten(folder,) {
-        return FOLDERS_NO_SOURCE_READS.has(folder,);
-      },);
-    },);
+  const paths = await typeScriptPaths(packageRoot,);
   /**
    Each file with its text.
    */
@@ -189,31 +148,83 @@ async function readDeclaration(packageRoot: string,): Promise<string> {
 }
 
 /**
- Every entry under a package folder, or none when the folder is not there.
+ Every TypeScript file of a package's own source, without entering the folders a build or an install writes.
 
- @param packageRoot - absolute path of the package
+ The walk keeps a stack of the folders still to read rather than recursing, and it never enters `node_modules`, `dist` or
+ `.cache` at all: a package holds tens of its own files and tens of thousands of another package's.
+
+ @param root - absolute path of the package
+
+ @returns absolute paths of its TypeScript files, in the order the folders are read
+
+ @example
+ ```ts
+ const paths = await typeScriptPaths('/repo/package/a/b',);
+ ```
+ */
+async function typeScriptPaths(root: string,): Promise<readonly string[]> {
+  /**
+   Folders still to read.
+   */
+  const pending: string[] = [root,];
+  /**
+   The files found so far.
+   */
+  const paths: string[] = [];
+  while (pending.length > 0) {
+    /**
+     The folder this step reads.
+     */
+    const folder = pending.pop();
+    if (folder === undefined)
+      continue;
+    /**
+     What it holds, or nothing when it is not there.
+     */
+    const entries = await readFolder(folder,);
+    for (const entry of entries) {
+      /**
+       The entry's own path.
+       */
+      const path = join(
+        folder,
+        entry.name,
+      );
+      if (entry.isDirectory()) {
+        if (!FOLDERS_NO_SOURCE_READS.has(entry.name,))
+          pending.push(path,);
+        continue;
+      }
+      if (entry.isFile() && entry.name.endsWith(TYPESCRIPT_SUFFIX,))
+        paths.push(path,);
+    }
+  }
+  return paths;
+}
+
+/**
+ What a folder holds, or nothing when it is not there or cannot be read.
+
+ @param folder - absolute path of the folder
 
  @returns the entries
 
  @example
  ```ts
- const entries = await readEntries('/repo/package/a/b',);
+ const entries = await readFolder('/repo/package/a/b/src',);
  ```
  */
-async function readEntries(packageRoot: string,): Promise<Dirent[]> {
+async function readFolder(folder: string,): Promise<Dirent[]> {
   try {
     return await readdir(
-      packageRoot,
-      {
-        recursive: true,
-        withFileTypes: true,
-      },
+      folder,
+      { withFileTypes: true, },
     );
   }
   catch (error) {
     if (!isAbsent(error,)) {
       process.stderr
-        .write(`daily-update: a package folder could not be read, so no file of it counts: ${packageRoot}: ${String(error,)}\n`,);
+        .write(`daily-update: a package folder could not be read, so no file of it counts: ${folder}: ${String(error,)}\n`,);
     }
     return [];
   }

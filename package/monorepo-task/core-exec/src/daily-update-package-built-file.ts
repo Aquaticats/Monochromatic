@@ -342,7 +342,7 @@ export function builtFileReadBy({
  const withBuilds = await checksWithBuilds({ checks, tasks, checkEffects, },);
  ```
  */
-export function checksWithBuilds({
+export async function checksWithBuilds({
   checks,
   tasks,
   checkEffects,
@@ -360,26 +360,67 @@ export function checksWithBuilds({
       task.command,
     ] as const;
   },),);
-  return Promise.all(checks.map(function withBuild(check,): Promise<PackageCheck> {
+  /**
+   The checks so far, each with its build where it needs one.
+   */
+  const withBuilds: PackageCheck[] = [];
+  // One package is read at a time: a pass holds one package's source text, never every package's, because the whole
+  // repository's TypeScript is more than the scope the update runs in can hold.
+  for (const check of checks) {
     // Only a TypeScript check reads a package's built files: a Rust check compiles its own crate, so building a
     // TypeScript package's bundle would not change what it reads.
-    if (check.kind !== 'typescript')
-      return Promise.resolve(check,);
-    /**
-     The task that builds what this package's check reads, if it has one.
-     */
-    const task = buildTaskOf({
-      package: check.package,
-      commands,
-    },);
-    if (task === NO_BUILD_TASK)
-      return Promise.resolve(check,);
-    return readBuildOf({
-      check,
-      task,
-      checkEffects,
-    },);
-  },),);
+    withBuilds.push(check.kind === 'typescript'
+      ? await buildDecisionOf({
+        check,
+        commands,
+        checkEffects,
+      },)
+      : check,);
+  }
+  return withBuilds;
+}
+
+/**
+ The check with the build it needs, or the check alone when its package has no build task or reads no built file.
+
+ @param options - the check, what every task runs, and the outside world
+
+ @param options.check - the check
+
+ @param options.commands - what each task runs, by task name
+
+ @param options.checkEffects - the outside world, read for the package's declaration and files
+
+ @returns the check
+
+ @example
+ ```ts
+ const check = await buildDecisionOf({ check, commands, checkEffects, },);
+ ```
+ */
+async function buildDecisionOf({
+  check,
+  commands,
+  checkEffects,
+}: {
+  readonly check: PackageCheck;
+  readonly commands: ReadonlyMap<string, string>;
+  readonly checkEffects: CheckEffects;
+},): Promise<PackageCheck> {
+  /**
+   The task that builds what this package's check reads, if it has one.
+   */
+  const task = buildTaskOf({
+    package: check.package,
+    commands,
+  },);
+  if (task === NO_BUILD_TASK)
+    return check;
+  return readBuildOf({
+    check,
+    task,
+    checkEffects,
+  },);
 }
 
 /**
