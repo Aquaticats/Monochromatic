@@ -80,13 +80,15 @@ Error: test files failed: /home/user/Monochromatic/.claude/worktrees/pi-git-poli
 
 which is the entry the guest arm of 2026-12-05 reported,
 word for word.
-The package holds 116 `*.unit.test.ts` files
+The package held 116 `*.unit.test.ts` files at the tree that run read
 (`rg --files package/git-policy/cli --glob '**/*.unit.test.ts' --glob '!node_modules' | wc -l`)
 and no `*.expensive.unit.test.ts`
 (`rg --files package/git-policy/cli --glob '**/*.expensive.unit.test.ts' | wc -l` answered 0),
-so that run covered every unit test file the package has:
+so that run covered every unit test file the package held:
 the one file the run named is the only one that failed,
 and the other 115 files' suites all reported `[PASS]`.
+After the round's last merge of `origin/main` the package holds 117,
+because `bin/mvm-guest-reboot-request.unit.test.ts` came in with another round's work (section 5).
 
 ## 2. The control's new `from`, `to` and `failing`
 
@@ -298,14 +300,13 @@ whose assertion failed prints a `[FAIL]` line instead (the red run's lines are i
 The green run has one `[PASS]` line more than the red one because the failing suite's own rollup is a `[FAIL]` line
 there and a `[PASS]` line here.
 
-The package holds 116 `*.unit.test.ts` files,
-none of them `*.expensive.unit.test.ts`,
-by the two `rg --files` counts in section 1,
-and the harness's own count of the files it runs and the suites it saw is printed by
-`mise run //package/git-policy/cli:native:ts-checks`,
+That run read the 116 files and no `*.expensive.unit.test.ts` of section 1,
+and the harness's own count of the files it ran and the suites it saw,
+on the tree the round ends with,
+is printed by `mise run //package/git-policy/cli:native:ts-checks`,
 whose run and counts are in section 5 beside the checks that ran with it.
 
-## 5. The crate's check, its clippy, the `source_guard` module, and the two machines destroyed
+## 5. The crate's check, its clippy, the `source_guard` module, and the three machines destroyed
 
 Every call below went through the four tasks of one round's rented machine,
 in the guide's order,
@@ -323,8 +324,8 @@ mise run //package/git-policy/cli:native:rented:destroy -- cs-r1
 ```
 
 The same four calls,
-with `cs-r2` in place of `cs-r1`,
-ran on the tree the round ends with.
+with `cs-r2` and then `cs-r3` in place of `cs-r1`,
+ran on the third and fourth trees of section 5.
 One machine stood at a time.
 
 The check and the clippy ran on three trees of `cs-r1`,
@@ -453,19 +454,45 @@ where it was green again.
   `EXIT=0`,
   and the module's `every_test_wait_is_bounded` is among the passing lines.
 - `step-24-rented-test-whole-source-guard-module-third-merge-tree-cs-r2-2026-12-05.log`,
-  on the tree the round ends with:
   `Summary [  26.711s] 271 tests run: 271 passed, 12340 skipped`,
   `EXIT=0`.
+- `step-44-rented-test-whole-source-guard-module-fourth-merge-tree-cs-r3-2026-12-05.log`,
+  on the tree the round ends with:
+  `Summary [  21.616s] 271 tests run: 271 passed, 12340 skipped`,
+  `EXIT=0`.
+
+Then `origin/main` moved once more,
+and the round merged it as `3e33b92dfe` (`d74f692d87`,
+`docs(*): the musl release follows the newest Alpine stable release`),
+thirty files,
+another round's step-19 boot arm and its controls with new `binary_*` support files,
+the new `bin/mvm-guest-reboot-request.ts`,
+its unit file and the new `src/native/testing/the_unit_files_an_earlier_release_left.rs`.
+Because it adds release and test sources the guards read,
+the round rented `cs-r3` and ran the three actions on that tree:
+
+- check,
+  `step-42-rented-check-fourth-merge-tree-cs-r3-2026-12-05.log`,
+  ended 0:
+  its unpack line says every file was given the time of that unpack,
+  `Finished` in 1m 51s and 53.84s,
+  6192 MiB at the highest;
+- clippy,
+  `step-43-rented-clippy-fourth-merge-tree-cs-r3-2026-12-05.log`,
+  ended 0:
+  `Finished` in 1m 31s,
+  `grep -c '^error'` and `grep -c '^warning'` both answered 0,
+  6247 MiB.
 
 **The package's three TypeScript checks**,
 run from the worktree's top level on the tree the round ends with,
-`step-26-ts-checks-third-merge-tree-whole-unit-suite-types-lint-2026-12-05.log`:
+`step-47-ts-checks-fourth-merge-tree-whole-unit-suite-types-lint-2026-12-05.log`:
 
 ```text
 [//package/git-policy/cli:native:ts-checks] $ node bin/native-ts-checks.ts
-/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-planted-controls-list-names-the-code-that-stands-and-the-unit-suite-runs-whole/package/git-policy/cli at b5147d854d
+/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-planted-controls-list-names-the-code-that-stands-and-the-unit-suite-runs-whole/package/git-policy/cli at 3e33b92dfe
 //package/git-policy/cli:test:unit: exit 0
-//package/git-policy/cli:test:unit: 116 unit test files, and 272 suites reported [PASS]
+//package/git-policy/cli:test:unit: 117 unit test files, and 278 suites reported [PASS]
 //package/git-policy/cli:lint:types: exit 0
 //package/git-policy/cli:lint:types: the type checker reports no count of the files it checked
 //package/git-policy/cli:lint:types: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote
@@ -473,17 +500,19 @@ run from the worktree's top level on the tree the round ends with,
 //package/git-policy/cli:lint:oxlint: exit 1
 ```
 
-The same task on the second-merge tree,
-`step-13-ts-checks-final-merged-tree-whole-unit-suite-types-lint-2026-12-05.log`,
-printed the same three statuses and the same pair of counts,
-at `3d225e2046`.
+The same task on the two earlier trees printed the same three statuses and a smaller pair of counts:
+116 files and 272 suites at `3d225e2046` (`step-13-...log`) and again at `b5147d854d`
+(`step-26-ts-checks-third-merge-tree-whole-unit-suite-types-lint-2026-12-05.log`).
+The counts rise with the last merge because that merge adds unit files and their suites.
 
-The pair of counts the brief asks for is **116 unit test files and 272 suites reported `[PASS]`**,
-which matches the 116 files of section 1 and the 272 `[PASS]` lines of the green whole run in section 4.
+The pair of counts the brief asks for is **117 unit test files and 278 suites reported `[PASS]`**,
+which is the 116 files of section 1 plus the one main's last merge brought,
+and 278 suites against the 272 `[PASS]` lines of the green whole run in section 4,
+the six more being that merge's.
 So the whole unit suite ran whole on the last merged tree,
 and it is green.
 `lint:types` is green too.
-`lint:oxlint` is red on both trees,
+`lint:oxlint` is red on all three trees it ran on,
 and none of its findings is on a line this round wrote:
 `step-14-lint-oxlint-final-merged-tree-2026-12-05.log` holds its own `Found 4 warnings and 2 errors.` line,
 over `bin/native-rented-machine-sidecar-check.unit.test.ts:138`,
@@ -495,7 +524,7 @@ so the red is `main`'s and it came with another round's commits;
 the round's only `bin/` change is `git diff --name-only origin/main...HEAD -- package/git-policy/cli/bin`,
 which names `package/git-policy/cli/bin/native-planted-controls-landing.ts` alone.
 
-**The two machines destroyed.**
+**The three machines destroyed.**
 
 `mise run //package/git-policy/cli:native:rented:destroy -- cs-r1`,
 log `step-15-rented-destroy-cs-r1-2026-12-05.log`,
@@ -522,15 +551,25 @@ one line:
 no VM begins this round's prefix
 ```
 
-Those two answers are `step-16-machine-listing-answer-after-the-destroy-2026-12-05.txt` and
-`step-27-machine-listing-answer-after-both-destroys-2026-12-05.txt`.
+and `mise run //package/git-policy/cli:native:rented:destroy -- cs-r3`,
+log `step-45-rented-destroy-cs-r3-2026-12-05.log`,
+ended 0 and printed
+
+```text
+git-policy rented machine: 'cs-r3' is destroyed and nothing of it is left
+```
+
+Those three answers are `step-16-machine-listing-answer-after-the-destroy-2026-12-05.txt`,
+`step-27-machine-listing-answer-after-both-destroys-2026-12-05.txt` and
+`step-46-machine-listing-answer-after-all-three-destroys-2026-12-05.txt`.
 The listings themselves were written to private files outside `keep/`,
 and this page quotes only their answer:
 no machine of the round's stands.
-The round made two machines,
-`cs-r1` and `cs-r2`,
+The round made three machines,
+`cs-r1`,
+`cs-r2` and `cs-r3`,
 one at a time,
-and both are destroyed.
+and all three are destroyed.
 
 **The crate's layout check** on the tip:
 `mise run //package/git-policy/cli:format:rust -- --check` printed nothing but its own command line and ended 0
@@ -588,7 +627,7 @@ by git's own count:
 - No manifest,
   catalog or lock file changed.
 
-The three merges of `origin/main` brought into these places nothing this round wrote:
+The four merges of `origin/main` brought into these places nothing this round wrote:
 the first (`6a807179dc`) brought `doc/handover/cli-git-rust-implementation.md`,
 `doc/handover/questions-for-the-owner.md`,
 `toolchain.lock.json` and `package/linter/monochromatic-lint-closure/rust-toolchain.toml`;
@@ -603,7 +642,14 @@ the third (`b5147d854d`) brought `doc/planning/cli-git-spawn-and-sync-reduction.
 `src/native/index/index_reset_publish.rs`,
 `src/native/landing/service_land.rs` and
 `src/native/landing/service_land_finish_replay_of_a_damaged_staging_index_tests.rs`,
-another round's work merged to `main` as `d1b30afe18`.
+another round's work merged to `main` as `d1b30afe18`;
+the fourth (`3e33b92dfe`) brought thirty files of two more rounds' work,
+`bin/mvm-guest-reboot-request.ts` and its unit file,
+`e2e/step-19-guest-arms/`,
+`src/native/testing/the_unit_files_an_earlier_release_left.rs`,
+new `src/native/binary/` support files and the `binary_*_tests.rs` files that read them,
+`doc/git-policy-cli`'s page of the boot arm and `doc/decision/music-player-alpine.md`,
+all of it merged to `main` as `d74f692d87`.
 No merge touched a file this round edited.
 
 ## 7. The interval nobody's check covered, and the cheapest standing check
@@ -653,14 +699,15 @@ at the cost of a rented machine rather than two minutes of a workstation scope.
 The worktree was made from `main` at `4e86bb2917`,
 and the control was edited on `main` at `9e2e091ff2`,
 which the round merged before its first edit.
-`origin/main` moved three times while the round worked,
+`origin/main` moved four times while the round worked,
 and each time the round merged it with plain `git merge origin/main`:
 `a0668c2ede` came in at `6a807179dc`,
 `334c21e0f2` at `3d225e2046`,
-and `d1b30afe18` at `b5147d854d`.
-So the round's tip rests on `d1b30afe18` (2026-12-05T02:12:59-05:00),
-and the last machine calls and the last TypeScript checks ran on the tree
-that holds it.
+`d1b30afe18` at `b5147d854d`,
+and `d74f692d87` at `3e33b92dfe`.
+So the round's tip rests on `d74f692d87`
+and the last machine calls,
+the last TypeScript checks and the last `source_guard` run ran on the tree that holds it.
 
 ### What was not run, and why
 
@@ -728,14 +775,15 @@ section 5 names its test and the two commits that brought the lines.
   `bin/native-planted-controls-landing.ts:117` plants,
   and would test the consumer of the bytes rather than their carriage.
 - **Running the check and the clippy after each merge.**
-  `origin/main` moved three times,
-  and the second merge changed four Rust files of the crate
-  while the third changed seven,
-  so the round ran check and clippy on three trees of `cs-r1` and both on `cs-r2`,
-  with the whole `source_guard` module on three trees too.
+  `origin/main` moved four times,
+  and the merges changed four,
+  seven and thirty files of this package,
+  so the round ran check and clippy three times on `cs-r1`,
+  once on `cs-r2` and once on `cs-r3`,
+  with the whole `source_guard` module on four trees.
   The way not taken,
   one pair of calls on the base tree,
-  would have left the crate unchecked on the eleven Rust files `main` changed under it.
+  would have left the crate unchecked on every Rust file `main` changed under it.
 - **Taking the file and suite counts from `native:ts-checks`.**
   That task runs the whole unit suite again,
   beside `lint:types` and `lint:oxlint`,
@@ -773,7 +821,8 @@ section 5 names its test and the two commits that brought the lines.
   `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this page>`,
   exit 0 with no finding and nothing printed
   (`step-37-lint-markdown-after-the-wording-2026-12-05.log`),
-  and `pandoc --from=gfm --to=html5 <this page>` rendered it with no error and 19 fenced blocks.
+  and `pandoc --from=gfm --to=html5 <this page>` rendered it with no error,
+  and every backtick it holds is inside a code block.
   The mended control table passed the same linter,
   exit 0 with no finding and nothing printed
   (`step-38-lint-the-mended-control-table-2026-12-05.log`).
@@ -799,9 +848,10 @@ section 5 names its test and the two commits that brought the lines.
   `agent-work` unit),
   no container (the round started none),
   and no machine:
-  both of the round's machines,
-  `cs-r1` and `cs-r2`,
+  all three of the round's machines,
+  `cs-r1`,
+  `cs-r2` and `cs-r3`,
   were destroyed,
   and the listing `mise exec -- mvm --backend ovh list --prefix cs-` answered `no VM begins this round's prefix`
   after each destroy,
-  most recently at `step-27-machine-listing-answer-after-both-destroys-2026-12-05.txt`.
+  most recently at `step-46-machine-listing-answer-after-all-three-destroys-2026-12-05.txt`.
