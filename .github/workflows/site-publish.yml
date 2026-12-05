@@ -17,9 +17,10 @@ name: site-publish
 # - One job writes to a repository from a token stored in this one: `release`, through SITE_BUILDS_TOKEN, which carries
 #   write on Aquaticats/aquati.cat-builds and nothing else. Its own `contents: read` is deliberate: the release it creates
 #   belongs to another repository.
-# - The order is the design's: one release with every asset at once, then the origin is asked to answer the new build,
-#   and only then are the two mirrors written. A failed first publish therefore leaves the mirrors serving what they
-#   served before.
+# - The order since 2026-12-05, the owner's answer "Drop the wait": one release with every asset at once, then the two
+#   mirrors are written at once while `wait-origin` polls the origin beside them, and `verify` runs after both. A
+#   failed origin install therefore leaves the mirrors serving a build the origin lacks until it is fixed (the design's
+#   review finding M6, which the owner accepted), and `verify` fails that run.
 # - A step whose script would be more than two code lines is a `shell: node {0}` step, the shape
 #   .github/workflows/pnpr-publish.yml uses for the same reason: monochromatic-lint refuses longer shell steps
 #   (doc/planning/workflow-shell-line-limit.md), and its shell rules do not read a node script.
@@ -352,8 +353,9 @@ jobs:
         retention-days: 7
 
   wait-origin:
-    # Polls the origin's manifest every 20 seconds for up to 20 minutes and succeeds when it answers this build. That
-    # answer is the proof the origin is ready, and it is what lets the mirrors be written only after it.
+    # Polls the origin's manifest every 20 seconds for up to 20 minutes and succeeds when it answers this build. It runs
+    # beside the mirror jobs since 2026-12-05 (the owner: "Drop the wait"), and `verify` needs it, so a run still ends
+    # with every name measured.
     needs: [version, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
@@ -405,7 +407,7 @@ jobs:
     # vars.AWS_SITE_ROLE_ARN with the OIDC token, and the role's trust names
     # repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main (GitHub's immutable subject, on for this repository) with job_workflow_ref
     # pinned to this file on main (design, runbook step 7; doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md).
-    needs: [version, wait-origin]
+    needs: [version, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
@@ -505,7 +507,7 @@ jobs:
     # Asks all four names which build they serve, so "the same build in four places" is a measurement and not an
     # intention. On the first publish this fails on the three mirror names, because their live switches are the owner's
     # runbook steps 17 and 18; the owner's own `publish:verify` in step 19 is what then closes it (design, Part 3).
-    needs: [version, fastly]
+    needs: [version, fastly, wait-origin]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
