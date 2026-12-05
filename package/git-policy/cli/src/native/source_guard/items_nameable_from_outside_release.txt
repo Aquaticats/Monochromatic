@@ -51,7 +51,6 @@
 #       the list and none left it. `landing::service_route` gained the field that names what starting the server
 #       itself needs (`Route::host`, of the published type `service::service_host_of_a_worktree struct ServiceHost`)
 #       and the field that reads `XDG_STATE_HOME`, and the start itself is published for the same reason
-#       `service::service_provision_host_and_manager` is: the executable's own control target, another crate,
 #       hands `ServerToStart` in and reads `start`'s answer. Everything else the three new files hold takes
 #       `pub(crate)`, because nothing outside this crate reads it.
 #
@@ -7400,42 +7399,6 @@ service::service_protocol_messages_and_name_checks struct CommitRequest
 service::service_protocol_messages_and_name_checks struct LandedCapture
 service::service_protocol_messages_and_name_checks struct LandingFigures
 service::service_protocol_messages_and_name_checks struct LandingSync
-service::service_provision fn provision
-service::service_provision fn provision_with
-service::service_provision_host_and_manager const LEGACY_SERVICE_UNIT_NAME
-service::service_provision_host_and_manager const LEGACY_SOCKET_UNIT_NAME
-service::service_provision_host_and_manager const RETIREMENT_WAIT
-service::service_provision_host_and_manager const STOP_TIMEOUT_SECONDS
-service::service_provision_host_and_manager field ProvisionHost::bus
-service::service_provision_host_and_manager field ProvisionHost::git
-service::service_provision_host_and_manager field ProvisionHost::git_dir
-service::service_provision_host_and_manager field ProvisionHost::instance
-service::service_provision_host_and_manager field ProvisionHost::retirement_wait
-service::service_provision_host_and_manager field ProvisionHost::runtime_dir
-service::service_provision_host_and_manager field ProvisionHost::service_binary
-service::service_provision_host_and_manager field ProvisionHost::user_unit_dir
-service::service_provision_host_and_manager fn platform_without_manager
-service::service_provision_host_and_manager fn runtime_unit_dir
-service::service_provision_host_and_manager struct ProvisionHost
-service::service_provision_host_and_manager trait Manager
-service::service_provision_instance_unloaded const UNLOAD_WAIT
-service::service_provision_loaded_unit_texts const LOADED_TEXTS_ENDING
-service::service_provision_loaded_unit_texts fn forget
-service::service_provision_loaded_unit_texts fn record
-service::service_provision_loaded_unit_texts fn record_path
-service::service_provision_loaded_unit_texts fn remembers
-service::service_provision_refusals_before_the_wait fn in_plain_words
-service::service_provision_refusals_before_the_wait fn runtime_directory_of_an_address
-service::service_provision_slow_manager_notice const SLOW_MANAGER_NOTICE_AFTER
-service::service_provision_slow_manager_notice fn slow_manager_notice
-service::service_provision_the_unit_texts const SERVICE_UNIT
-service::service_provision_the_unit_texts const SERVICE_UNIT_NAME
-service::service_provision_the_unit_texts const SOCKET_UNIT
-service::service_provision_the_unit_texts const SOCKET_UNIT_NAME
-service::service_provision_the_unit_texts fn unit_texts
-service::service_provision_unit_file_ownership_and_writes const OWN_MARKERS
-service::service_provision_what_is_already_in_place fn in_place
-service::service_provision_what_is_already_in_place fn in_place_with
 service::service_push_programs_held_in_memory const CARRIED
 service::service_push_programs_held_in_memory const FROM_THE_REQUEST
 service::service_push_programs_held_in_memory const FROM_THE_SERVICE

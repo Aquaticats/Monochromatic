@@ -1,30 +1,22 @@
 //! What:
-//!  The words for a wait that ended without a greeting,
-//!  built from two facts the wait kept:
-//!  what the service manager last said about the unit,
-//!  and what this command asked the manager to do about it.
+//!  The words of a start the service manager did not finish:
+//!  the two facts a wait keeps (what the manager last said about the unit and what this command asked it),
+//!  the failure a start that never greeted answers with,
+//!  the words of an exchange that ran out before it reached any unit,
+//!  and the words of a work that was not handed over.
 //! Why:
-//!  "The commit service did not start" alone said nothing about the wait that ended,
-//!  and the first attempt at naming it kept one fact too few:
-//!  a state word of the manager,
-//!  which is `None` for a manager that answered it holds no such unit,
-//!  and a flag of whether this command had asked for a start,
-//!  which is false for a unit the manager is already starting.
-//!  Both sentences that came out of those two facts were false in their own cell:
-//!  a unit the manager reported `activating` was worded "nothing asked it to start",
-//!  though a connection to a socket-activated unit is what asks it to start,
-//!  and a manager that kept answering that it holds no such unit was worded as one that gave no answer.
-//!  So the words are composed from the two facts themselves,
-//!  one clause each,
-//!  and every clause follows from what was remembered
-//!  (`service_client_reach_service.rs`,
-//!  the table in its module doc).
-//!  They live beside the rendering of every failure rather than inside it,
-//!  because that file is at the line bound the repository linter enforces (`rust/max-lines`).
+//!  These sentences stood in two files of their own beside the rendering of every failure,
+//!  and the layer that asked a manager to start a unit is deleted
+//!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+//!  `:134` to `:143`);
+//!  the words stay because a start the wrapper asks a manager for still has to name what happened
+//!  (`service_server_start_through_the_manager.rs`),
+//!  and the rendering of every failure is at the line bound the repository linter enforces,
+//!  so its words live in files beside it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // landing/serviceMessagesOfAStartThatWasAskedAndDidNotCome.ts
+//! // landing/serviceMessagesOfAStartTheManagerDidNotFinish.ts
 //! export const didNotStart = (unit, answer, asked): string => `${whatTheManagerSaid(unit, answer)}, and ${whatThisCommandAsked(unit, asked)}.`;
 //! ```
 
@@ -155,3 +147,40 @@ pub(crate) fn work_not_handed_over(
 #[cfg(test)]
 #[path = "service_messages_of_a_start_that_was_asked_and_did_not_come_tests.rs"]
 mod tests;
+
+use crate::service_messages_what_a_failure_gives_a_person::{
+    NOTHING_CHANGED,
+    STATUS_COMMAND,
+};
+
+/// What:
+///  The words for a commit the user service manager never answered about.
+/// Why:
+///  The time the exchange was given is the fact the person can act on,
+///  so the words name it,
+///  say plainly that it says nothing about whether the manager is there,
+///  and give the one step that ends it:
+///  running the commit again,
+///  which is safe because no request of this one was written.
+///  The commit was not made and nothing lands later by itself.
+///  A service of this worktree that was already running is the one thing the reader can look at,
+/// so its state is asked
+///  about only for that reader:
+///  the status command answers that question and names the unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `The user service manager did not answer within the ${seconds} seconds one exchange with it is given, so this commit was not made. ...`
+/// ```
+pub(crate) fn did_not_answer(waited: std::time::Duration) -> String {
+    let seconds: u64 = waited.as_secs().max(1);
+    return format!(
+        "The user service manager did not answer within the {seconds} seconds one exchange with it is given, so this \
+         commit was not made, and nothing of it was written: no request reached the commit service, so there is nothing \
+         that could land later by itself. That silence says nothing about whether the manager is there: it may be busy, \
+         stopped, or waiting on something else of its own. Run the commit again, which asks the manager again and sets \
+         this worktree's service up then. If a service of this worktree was already running before this commit, \
+         `{STATUS_COMMAND}` says whether it still answers and names its unit, which is what the manager would be asked \
+         about. {NOTHING_CHANGED}"
+    );
+}

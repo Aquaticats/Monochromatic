@@ -278,7 +278,7 @@ pub(crate) const EARLIER_RELEASES_NOTES_FOLDER: &str =
 
 /// The path of the link the releases before this one named in their unit texts.
 pub fn earlier_releases_program_pointer(runtime_dir: &Path) -> PathBuf {
-    return crate::service_provision_host_and_manager::runtime_unit_dir(runtime_dir)
+    return crate::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir(runtime_dir)
         .join(EARLIER_RELEASES_NOTES_FOLDER)
         .join(EARLIER_RELEASES_PROGRAM_POINTER);
 }

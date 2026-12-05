@@ -132,30 +132,6 @@ impl Manager for Recorder {
             .push(format!("within {}", wait.as_secs()));
     }
 
-    fn reset_failed(
-        &mut self,
-        unit: &str,
-    ) -> Result<(), CallError> {
-        self.calls.borrow_mut().push(format!("reset-failed {unit}"));
-        return Ok(());
-    }
-
-    fn start(
-        &mut self,
-        unit: &str,
-    ) -> Result<(), CallError> {
-        self.calls.borrow_mut().push(format!("start {unit}"));
-        return Ok(());
-    }
-
-    fn stop(
-        &mut self,
-        unit: &str,
-    ) -> Result<(), CallError> {
-        self.calls.borrow_mut().push(format!("stop {unit}"));
-        return self.answer(unit);
-    }
-
     fn stop_alone(
         &mut self,
         unit: &str,
@@ -164,21 +140,4 @@ impl Manager for Recorder {
         return self.answer(unit);
     }
 
-    fn active_state(
-        &mut self,
-        unit: &str,
-    ) -> Result<Option<String>, CallError> {
-        self.calls.borrow_mut().push(format!("state {unit}"));
-        return self.answer_state(unit);
-    }
-
-    fn listen(
-        &mut self,
-        unit: &str,
-    ) -> Result<Option<Vec<String>>, CallError> {
-        // This manager holds no unit, so it can say nothing about an address it made. The question is kept apart from
-        //  `calls`, which controls compare exactly, so a question that changes nothing in them stays out of them.
-        let _asked: &str = unit;
-        return Ok(None);
-    }
 }

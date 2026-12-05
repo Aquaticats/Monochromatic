@@ -143,9 +143,9 @@ pub use crate::service_files_a_gone_instance_left::forget_stopped_instance;
 
 /// The record of the unit texts the manager was told about for one instance,
 /// which goes with the instance once its service is ended
-/// (`service_provision_loaded_unit_texts.rs`;
+/// (`the_earlier_releases_unit_files_and_their_markers.rs`;
 /// round D2a of the commit service rebuild deletes it with the provisioning that writes it).
-use crate::service_provision_loaded_unit_texts::forget as forget_loaded_unit_texts;
+use crate::the_earlier_releases_unit_files_and_their_markers::forget_loaded_unit_texts;
 
 /// What a stop of the services of gone worktrees did.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

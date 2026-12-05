@@ -147,10 +147,7 @@ fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
             return Some((record, recorded));
         }
     }
-    // A unit that cannot be read, or that names no absolute Git, is no record either.
-    let unit_file: &Path = inputs.service_unit.as_deref()?;
-    let recorded: PathBuf = crate::real_git_record::read_recorded_git_from_the_unit(unit_file)?;
-    return Some((unit_file.to_path_buf(), recorded));
+    return None;
 }
 
 /// What:

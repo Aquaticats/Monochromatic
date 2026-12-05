@@ -1055,8 +1055,6 @@ mod service_stop;
 /// The upgrade from the release with the service as a second program:
 /// the unit is rewritten,
 /// the old service retires.
-#[path = "binary_service_upgrade_one_executable_tests.rs"]
-mod service_upgrade_one_executable;
 
 /// A commit whose prepared content was pruned before it landed:
 /// prepared again once,
@@ -1339,8 +1337,6 @@ mod option_order_guard;
 
 /// The route of a commit and the wrapper's own provisioning of socket activation,
 /// against a stand-in session bus.
-#[path = "binary_service_provision_tests.rs"]
-mod service_provision;
 
 /// A machine with no service manager lands a commit by starting the service itself;
 /// a directory with no repository gets Git's words.
@@ -1374,8 +1370,6 @@ mod service_earlier_release_units;
 
 /// Holds no control until round D2a deletes it with provisioning:
 /// the upgrade control that lived here moved to `service_earlier_release_units`.
-#[path = "binary_service_upgrade_tests.rs"]
-mod service_upgrade;
 
 /// The resident commit service as a real process:
 /// kills at each point of a batch,

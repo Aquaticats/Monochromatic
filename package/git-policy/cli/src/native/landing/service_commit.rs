@@ -404,6 +404,3 @@ pub fn service_commit<F: RepositoryFacts>(
 }
 
 /// Service commit controls stay out of the release executable.
-#[cfg(test)]
-#[path = "service_commit_tests.rs"]
-mod tests;

@@ -20,28 +20,6 @@ impl Manager for Recorder {
     ) {
     }
 
-    fn reset_failed(
-        &mut self,
-        _unit: &str,
-    ) -> Result<(), CallError> {
-        return Ok(());
-    }
-
-    fn start(
-        &mut self,
-        _unit: &str,
-    ) -> Result<(), CallError> {
-        return Ok(());
-    }
-
-    fn stop(
-        &mut self,
-        unit: &str,
-    ) -> Result<(), CallError> {
-        self.stops.borrow_mut().push(format!("stop {unit}"));
-        return Ok(());
-    }
-
     fn stop_alone(
         &mut self,
         unit: &str,
@@ -53,19 +31,6 @@ impl Manager for Recorder {
         };
     }
 
-    fn active_state(
-        &mut self,
-        _unit: &str,
-    ) -> Result<Option<String>, CallError> {
-        return Ok(None);
-    }
-
-    fn listen(
-        &mut self,
-        _unit: &str,
-    ) -> Result<Option<Vec<String>>, CallError> {
-        return Ok(None);
-    }
 }
 
 /// What:

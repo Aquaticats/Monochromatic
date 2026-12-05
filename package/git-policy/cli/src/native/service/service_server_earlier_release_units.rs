@@ -141,9 +141,9 @@ use crate::service_protocol::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runtimeUnitDir } from './service_provision_host_and_manager.js';
+/// import { runtimeUnitDir } from './theEarlierReleasesUnitFilesAndTheirMarkers.js';
 /// ```
-use crate::service_provision_host_and_manager::runtime_unit_dir;
+use crate::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir;
 /// What:
 ///  Whether a unit file's text carries one of this program's markers,
 ///  and the removal that treats a file already gone as a removal someone else finished.
@@ -153,9 +153,9 @@ use crate::service_provision_host_and_manager::runtime_unit_dir;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { carriesOwnMarker, removeSettled } from './service_provision_unit_file_ownership_and_writes.js';
+/// import { carriesOwnMarker, removeSettled } from './theEarlierReleasesUnitFilesAndTheirMarkers.js';
 /// ```
-use crate::service_provision_unit_file_ownership_and_writes::{
+use crate::the_earlier_releases_unit_files_and_their_markers::{
     carries_own_marker,
     remove_settled,
 };

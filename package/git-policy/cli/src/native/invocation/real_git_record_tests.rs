@@ -200,14 +200,6 @@ fn the_worktree_git_dir_is_the_first_dot_git_at_or_above_the_directory() {
 /// The text the product writes holds the path after `--git`,
 ///  and the comment lines above it do not confuse the reading.
 #[test]
-fn the_path_after_git_on_the_exec_start_line_of_the_product_unit_is_read() {
-    let text: String = rendered_service_unit(Path::new("/opt/git/bin/git"));
-    assert_eq!(
-        recorded_git_path(text.as_str()),
-        Some(PathBuf::from("/opt/git/bin/git"))
-    );
-}
-
 /// A line that is not `ExecStart`,
 ///  a missing option,
 ///  an option with no value after it and a relative value each name nothing.
@@ -240,39 +232,8 @@ fn the_first_exec_start_line_that_names_a_git_is_the_record() {
 
 /// The unit file is looked for below the runtime directory in the place the wrapper writes it.
 #[test]
-fn the_unit_file_is_the_service_template_below_the_runtime_directory() {
-    assert_eq!(
-        service_unit_file(Path::new("/run/user/7")),
-        PathBuf::from("/run/user/7/systemd/user/monochromatic-git-policy-cli@.service")
-    );
-}
-
 /// A readable unit gives its path;
 ///  a missing file,
 /// a directory,
 /// a file that is not text and a file past the bound give nothing.
 #[test]
-fn a_unit_file_is_read_with_a_bound_and_an_unreadable_one_names_nothing() {
-    let root: PathBuf = fixture("unit-read");
-    let unit: PathBuf = root.join("unit");
-    std::fs::write(&unit, rendered_service_unit(Path::new("/opt/git/bin/git"))).expect("unit file");
-    assert_eq!(
-        read_recorded_git_from_the_unit(unit.as_path()),
-        Some(PathBuf::from("/opt/git/bin/git"))
-    );
-    assert_eq!(
-        read_recorded_git_from_the_unit(root.join("missing").as_path()),
-        None
-    );
-    assert_eq!(read_recorded_git_from_the_unit(root.as_path()), None);
-    let binary: PathBuf = root.join("binary");
-    std::fs::write(&binary, b"ExecStart=/bin/s --git /opt/git\xff/git\n").expect("binary file");
-    assert_eq!(read_recorded_git_from_the_unit(binary.as_path()), None);
-    // The record is in the first bytes, and the file is one byte over the bound: it is not the wrapper's unit.
-    let mut long: String = rendered_service_unit(Path::new("/opt/git/bin/git"));
-    long.push_str("#".repeat(MAX_SCRIPT_INSPECTION_BYTES).as_str());
-    let over: PathBuf = root.join("over");
-    std::fs::write(&over, long).expect("long file");
-    assert_eq!(read_recorded_git_from_the_unit(over.as_path()), None);
-    remove(&root);
-}

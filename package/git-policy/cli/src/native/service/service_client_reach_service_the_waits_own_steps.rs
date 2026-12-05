@@ -168,7 +168,7 @@ pub(crate) fn reach(
             // What: A unit the manager answers `inactive` for, and one it holds no such unit for, is asked to start at
             //       once, then again after each start wait while it stays that way.
             // Why:  The client's connection was refused, so nothing of this worktree listens and nothing is starting it: an
-            //       `inactive` unit is the answer a person's `systemctl --user stop` leaves, and provisioning counts the
+            //       `inactive` unit is the answer a person's `systemctl --user stop` leaves, and this reader counts the
             //       socket file it kept as in place, so nothing else starts it. Waiting the start wait (ten seconds)
             //       before asking made that commit ten seconds slower than native Git
             //       (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`, finding 5). A unit that

@@ -532,7 +532,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
 /// it finishes its batch and exits,
 /// the manager unloads the unit once nothing runs in it,
 ///  and the next start reads the file as it is now
-/// (`service_provision_instance_unloaded.rs`).
+/// (`service_server_start_by_the_wrapper.rs`).
 /// A manager asked to re-read
 ///  every unit it holds would stall every other client of it,
 /// which is what ended a desktop session on 2026-11-12

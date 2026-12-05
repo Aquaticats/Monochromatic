@@ -7,9 +7,9 @@
 //!  (`service_durable::drain`,
 //!  with no deadline),
 //!  so a service asked to retire while a batch of those syncs still waited stayed until the queue emptied.
-//!  The client that asked gives the service `RETIREMENT_WAIT` and then goes on without it
-//!  (`service_provision_instance_unloaded.rs`,
-//!  `retire_service`),
+//!  The client that asked gives the service `START_WAIT` and then goes on without it
+//!  (`service_client_listen_and_ask_to_retire.rs`,
+//!  `ask_to_retire`),
 //!  and the owner's rule is "nothing should ever wait forever or indefinitely".
 //!
 //! In TS you'd write (pseudocode):

@@ -134,41 +134,6 @@ fn an_option_that_is_not_text_is_refused() {
 /// The unit's `ExecStart` starts the program with the very words that select the mode,
 /// so the unit and the dispatch cannot drift.
 #[test]
-fn the_unit_starts_the_program_with_the_service_mode_words() {
-    let exec: &str = SERVICE_UNIT
-        .lines()
-        .find(|line| {
-            return line.starts_with("ExecStart=");
-        })
-        .expect("an ExecStart line");
-    let after_program: Vec<&str> = exec
-        .trim_start_matches("ExecStart=")
-        .split_whitespace()
-        .skip(1)
-        .collect();
-    assert_eq!(
-        after_program
-            .iter()
-            .take(SERVICE_WORDS.len())
-            .copied()
-            .collect::<Vec<&str>>(),
-        SERVICE_WORDS.to_vec(),
-        "{exec}"
-    );
-    assert!(
-        exec.trim_start_matches("ExecStart=")
-            .starts_with("@SERVICE_BINARY@ "),
-        "{exec}"
-    );
-    assert!(SERVICE_UNIT_NAME.ends_with(".service"));
-    assert!(
-        SERVICE_UNIT.lines().any(|line| {
-            return line == "SyslogIdentifier=monochromatic-git-policy-cli-service";
-        }),
-        "the journal identifier stays"
-    );
-}
-
 /// What:
 ///  Each word the service mode owns,
 ///  with the `/`-separated files of this crate that may say it in code.
