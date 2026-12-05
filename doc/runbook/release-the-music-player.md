@@ -317,8 +317,21 @@ the stable branch Alpine cut on 2026-12-03 ([Alpine release branches](https://al
 and `rust-1.96.1-r0` in `alpine:3.24.4`,
 the newest 3.24.
 Moving the pin also moves the image that builds the shipped musl tarballs,
-whose `INSTALL.txt` says Alpine 3.24 or newer;
-whether a binary built on 3.25 still starts on 3.24 was not yet measured when this was written.
+whose `INSTALL.txt` says Alpine 3.24 or newer.
+A release binary built on `alpine:3.25.0` (by digest,
+build finished 2026-12-04T20:06:19-05:00)
+still started on 3.24.2:
+`--version` printed `music-player 0.1.15` in the `runtime` stage built from the file's own 3.24.2 base,
+which holds musl 1.2.6-r2,
+pipewire-libs 1.6.8-r4 and alsa-lib 1.2.15.3-r0.
+That start is a real test of the linked libraries,
+because musl resolves every symbol a program names when it loads,
+never-called ones too:
+a C program whose library lacked one such symbol stopped with `Error relocating ./main: absent: symbol not found`,
+and the same release binary with `libasound.so.2` removed stopped with `Error loading shared library libasound.so.2`.
+It covers x86_64 only and only the start:
+the smoke scenarios did not run on that pairing,
+and no job checks a later build against 3.24.
 
 The release job can fail after it started.
 Look at `gh release list --repo Aquaticats/Monochromatic`:
