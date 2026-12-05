@@ -892,6 +892,14 @@ Fastly or the server.
   through a new `native-binaries` input of `.github/actions/task-cli-setup`;
   setup then took 5 s (build),
   6 to 8 s (sweep) and 8 s (aws) in runs 47502680080 and 47503543569.
+  Run 47503543569 then failed in `fastly`:
+  the filtered install left out the separate workspace package `@monochromatic-dev/ssg-aquati.cat-fastly-serve`,
+  whose `compute-js-static-publish` `publish:fastly` starts (spawn ENOENT),
+  so the Fastly names kept the previous build while the origin and the AWS names took the new one,
+  with the same content.
+  `1cf8a053cb` adds a guard to the workflow test,
+  shown red on that workflow,
+  and `2ae136aca0` lets `install-filter` take several selectors and gives the `fastly` job the Fastly app too.
   The owner then chose "Drop the wait" over keeping it:
   `4cdf229d2c` writes the mirrors right after the release while `wait-origin` polls beside them,
   and `verify` waits for both;
