@@ -181,6 +181,7 @@ async function typeScriptPaths(root: string,): Promise<readonly string[]> {
     /**
      What it holds, or nothing when it is not there.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the walk reads one folder at a time and keeps no promise per folder, so a tree of a hundred thousand installed files is never held at once
     const entries = await readFolder(folder,);
     for (const entry of entries) {
       /**
@@ -195,7 +196,15 @@ async function typeScriptPaths(root: string,): Promise<readonly string[]> {
           pending.push(path,);
         continue;
       }
-      if (entry.isFile() && entry.name.endsWith(TYPESCRIPT_SUFFIX,))
+      /**
+       The entry's name.
+       */
+      const { name, } = entry;
+      /**
+       Whether the entry is a TypeScript file rather than a folder.
+       */
+      const isATypeScriptFile = entry.isFile() && name.endsWith(TYPESCRIPT_SUFFIX,);
+      if (isATypeScriptFile)
         paths.push(path,);
     }
   }

@@ -370,6 +370,7 @@ export async function checksWithBuilds({
     // Only a TypeScript check reads a package's built files: a Rust check compiles its own crate, so building a
     // TypeScript package's bundle would not change what it reads.
     withBuilds.push(check.kind === 'typescript'
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one package is read at a time on purpose: the whole repository's source text does not fit the scope's memory
       ? await buildDecisionOf({
         check,
         commands,
@@ -383,13 +384,11 @@ export async function checksWithBuilds({
 /**
  The check with the build it needs, or the check alone when its package has no build task or reads no built file.
 
- @param options - the check, what every task runs, and the outside world
+ @param check - the check
 
- @param options.check - the check
+ @param commands - what each task runs, by task name
 
- @param options.commands - what each task runs, by task name
-
- @param options.checkEffects - the outside world, read for the package's declaration and files
+ @param checkEffects - the outside world, read for the package's declaration and files
 
  @returns the check
 
@@ -398,7 +397,7 @@ export async function checksWithBuilds({
  const check = await buildDecisionOf({ check, commands, checkEffects, },);
  ```
  */
-async function buildDecisionOf({
+function buildDecisionOf({
   check,
   commands,
   checkEffects,
@@ -415,7 +414,7 @@ async function buildDecisionOf({
     commands,
   },);
   if (task === NO_BUILD_TASK)
-    return check;
+    return Promise.resolve(check,);
   return readBuildOf({
     check,
     task,
