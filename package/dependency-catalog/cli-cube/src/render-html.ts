@@ -56,7 +56,7 @@ const PACKAGE_ROOT = await findRootCached({
  Anchored on {@link PACKAGE_ROOT} so it points at
  `<pkg>/src/script/controller.ts` regardless of where this module
  is evaluated from: an `import.meta.url`-relative path would resolve
- to `<pkg>/dist/final/node/scripts/controller.ts` after tsdown
+ to `<pkg>/dist/final/node/script/controller.ts` after tsdown
  bundles this file into a single `cli.mjs`, and that target doesn't
  exist. rolldown needs the original TypeScript source path; the
  source tree is shipped alongside the built artifacts (see
@@ -65,7 +65,7 @@ const PACKAGE_ROOT = await findRootCached({
 const CONTROLLER_ENTRY_PATH = resolvePath(
   PACKAGE_ROOT,
   'src',
-  'scripts',
+  'script',
   'controller.ts',
 );
 
