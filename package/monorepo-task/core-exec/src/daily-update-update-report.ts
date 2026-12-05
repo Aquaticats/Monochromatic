@@ -17,6 +17,14 @@
 
  The parses here are index scans, never regular expressions, as the repository's own rule asks.
 
+ The report is read from the command's standard output, and never from its two streams together. That is where a report
+ goes (`notices::report` in `package/mpm-shadow/cli/src/notices.rs`), while the task runner the step starts writes what it
+ says about the task around it on standard error: the echo of the command it runs and its sentence that the task ended
+ with a status other than 0. Those are no lines of the report, so a night that ran its update through `mise` is read as
+ whole. Reading the streams apart costs nothing to the guard: a line that reaches standard output and is neither a tool's
+ line nor the summary is still named whole, so a newer task runner that printed its own words there would be counted as
+ a line this update could not read rather than dropped in silence.
+
  @module
  */
 
@@ -314,7 +322,7 @@ export function heldToolOf(line: string,): HeldTool | typeof NO_HELD_TOOL {
 
  @param exitCode - the status the command ended with
 
- @param outputScan - the longer part of its output, which holds every line of the report
+ @param outputScan - the longer part of its standard output, which holds every line of the report
 
  @returns what the report says: that it held nothing, the tools it held, or that nothing could be looked up
 

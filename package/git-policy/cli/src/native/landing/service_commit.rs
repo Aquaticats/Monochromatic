@@ -82,7 +82,10 @@ use crate::service_commit_request_of::{
 /// The file a typed message is kept in when the commit cannot be made.
 use crate::service_commit_saved_message::keep_the_typed_message;
 /// Provisioning the service before the first submission.
-use crate::service_commit_starts_the_server::make_the_service_exist;
+use crate::service_commit_starts_the_server::{
+    make_the_service_exist,
+    replace_the_stopped_service,
+};
 use crate::service_commit_the_answers_of_the_service::{
     TheAnswerOfTheService,
     WhatTheServiceSaid,
@@ -318,12 +321,39 @@ pub fn service_commit<F: RepositoryFacts>(
         // This attempt gets its own copy of the client configuration, so the line that submits reads exactly as the control of the
         //  waiting notices pins it (`foundation/notice_stream_that_does_not_hold_its_writer.rs`).
         let config: ClientConfig = the.config.clone();
-        let submitted: Result<Submitted, ClientFailure> = submit_saying_where_it_stands(
+        let mut submitted: Result<Submitted, ClientFailure> = submit_saying_where_it_stands(
             &config,
             ready.scratch.0.as_path(),
             &sent,
             &mut timing.submit,
         );
+        // What: A service that took the connection and greeted nothing for the whole start wait is the one that stopped inside
+        //       itself, and this command ends it, starts a fresh one of this release, and sends the request again, once.
+        // Why:  No service manager may be asked for a start on the base this wrapper is whole on, and a frozen program never
+        //       reads the request, so the first failure leaves the person's change uncommitted (issue 6386: 10,164 ms and a
+        //       failed commit). The ending is the note's own (`service_ended_through_a_pinned_handle.rs`), which proves the
+        //       process is this worktree's service, and the start is this release's own
+        //       (`service_server_start_by_the_wrapper.rs`). One replacement per command: a fresh service that answers nothing too
+        //       is the state the first failure describes, and the second failure is answered with the first's words.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (submitted is NothingAnswered && !replaced && server) { replaced = true; if (replaceTheStoppedService(server)) submitted = submitAgain(); }
+        // ```
+        if matches!(&submitted, Err(ClientFailure::NothingAnswered { .. }))
+            && !the.replaced_a_frozen_service
+            && let Some(server) = the.server.take()
+        {
+            the.replaced_a_frozen_service = true;
+            if replace_the_stopped_service(&server) {
+                submitted = submit_saying_where_it_stands(
+                    &config,
+                    ready.scratch.0.as_path(),
+                    &sent,
+                    &mut timing.submit,
+                );
+            }
+        }
         // A request the service took is one whose tree the service removes once its landing is over, so this process leaves it
         //  alone; only a definite answer that the service never took the request leaves the tree to this process, which removes
         //  it as it ends. A request the service answered without landing it is released by the arm that answers it, beside this

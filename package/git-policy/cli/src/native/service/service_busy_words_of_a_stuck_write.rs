@@ -27,7 +27,7 @@ use crate::current_step_record::{
     STEP_FILE,
     now_millis,
 };
-use crate::service_messages::RESTART_COMMAND;
+use crate::service_messages::STOP_THE_SERVICE_COMMAND;
 
 impl LandingBoard {
     /// The write the landing thread is inside,
@@ -62,7 +62,7 @@ impl LandingBoard {
         return Some(format!(
             "monochromatic-git-policy-cli: the commit service has been inside a write for {minutes} minutes and has not heard back: `{command}`{detail}. The service never ends a write in \
              the middle, because that could lose data, so commits queue behind it. If it never returns, look at what that process \
-             waits for with `ps` and at the disk, and when no program uses the repository, restart the service with `{RESTART_COMMAND}`.\n"
+             waits for with `ps` and at the disk, and when no program uses the repository, stop the service with `{STOP_THE_SERVICE_COMMAND}`.\n"
         ));
     }
 

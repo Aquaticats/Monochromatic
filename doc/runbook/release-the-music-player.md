@@ -339,6 +339,22 @@ The 0.1.14 runs met these failures that no job name explains:
 - A desktop deck test that fixes its window width assumes Linux font metrics and fails on Windows.
   The deck tests now measure each arrangement's width (`817bddc8d6`).
 
+The 0.1.15 release run 47446746918 met one more on its first attempt:
+
+- `test-alpine-x86_64` stopped at the smoke's PipeWire scenario,
+  which waited 30 seconds for the log line "audio output buffer sizes".
+  The engine logs the output's buffer sizes once,
+  at its first meter report (`MeterReporter::record` in `package/music-player/desktop-app/src/audio_meter.rs`),
+  and that report held one short callback,
+  so it logged "audio output underran in the last second" with the same sizes instead,
+  and the sizes line never followed.
+  Nothing was published;
+  `gh run rerun 47446746918 --failed` passed and made the release.
+  The smoke's fix,
+  which accepts either line,
+  is on branch `fix/music-player-desktop-app-alpine-smoke-reads-an-underrun-report-as-the-buffer-sizes`
+  until its dry run passes.
+
 ## Caches
 
 The build jobs restore cargo,
@@ -504,6 +520,12 @@ published on 2026-12-03T20:15-05:00 by run 47237815617,
 holds all twelve files and `SHA256SUMS`.
 Its Linux x64 archive passed `sha256sum --check` against that file
 and `gh attestation verify --owner Aquaticats`.
+
+The 0.1.15 release,
+published on 2026-12-04T18:58:01-05:00 by the second attempt of run 47446746918,
+holds all twelve files and `SHA256SUMS`.
+Its Linux x64 archive passed `sha256sum --check` against that file,
+and the archive and `SHA256SUMS` each passed `gh attestation verify --repo Aquaticats/Monochromatic`.
 
 ## Platforms that are not tested
 

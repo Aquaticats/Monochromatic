@@ -148,6 +148,7 @@ function fakeWorld({
         timedOut: timedOut.includes(command.label,),
         outputTail: failed ? 'the last output line' : '',
         outputScan: failed ? 'the last output line' : '',
+        outputScanStandardOutput: failed ? 'the last output line' : '',
       },);
     },
     dirtyPaths: () => Promise.resolve([...dirty, ...edited,],),
@@ -585,6 +586,24 @@ await describe({
             expect(outcome.exitCode,).toBe(3,);
             expect(outcome.timedOut,).toBe(false,);
             expect(outcome.outputTail,).toContain('hello',);
+          },
+        },),
+        it({
+          name: 'keeps standard output apart from standard error, so a report is read without the lines a runner writes',
+          fn: async () => {
+            const outcome = await runCommandBounded({
+              repository: scratchRoot(),
+              command: {
+                label: 'two streams',
+                argv: ['node', '-e', 'console.log("the report"); console.error("the line beside it");',],
+                timeoutMs: 30_000,
+              },
+            },);
+            // The scan a reader of a report reads holds standard output alone.
+            expect(outcome.outputScanStandardOutput,).toBe('the report\n',);
+            // The scan a package manager's diagnostic block is read out of still holds both streams.
+            expect(outcome.outputScan,).toContain('the line beside it',);
+            expect(outcome.outputScan,).toContain('the report',);
           },
         },),
       ],

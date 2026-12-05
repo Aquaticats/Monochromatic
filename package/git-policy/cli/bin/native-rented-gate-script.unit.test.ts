@@ -31,9 +31,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ACCOUNT_WORDS,
   CHECK_END_MARK,
   CHECK_PROGRAM_WORDS,
   checksScriptOf,
+  lineAsTheAccount,
   RENTED_GATE_CHECK_TASKS,
   GATE_END_MARK,
   GATE_PROGRAM_WORDS,
@@ -46,6 +48,9 @@ import {
 import {
   RENTED_REPOSITORY_DIR,
 } from './native-rented-machine-command.ts';
+import {
+  RENTED_MACHINE_ACCOUNT,
+} from './native-rented-machine-prepare.ts';
 
 /**
  This package's folder, found from this file so the test reads the manifest beside it wherever it is started.
@@ -297,12 +302,16 @@ await describe({
           name: 'lays its own tree down before moving into it, so no gate call is needed first',
           fn: async () => {
             /**
-             The three lines the gate's script replaces the tree with, which the checks' script runs too.
+             The four lines the gate's script replaces the tree with, which the checks' script runs too: root removes the
+             folder and makes it, the folder is handed to the account, and the account unpacks the archive into it.
              */
             const unpackLines = [
               `rm --recursive --force ${RENTED_REPOSITORY_DIR}`,
               `mkdir --parents ${RENTED_REPOSITORY_DIR}`,
-              `tar --extract --gzip --file '${checksArchivePath}' --directory ${RENTED_REPOSITORY_DIR}`,
+              `chown ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_REPOSITORY_DIR}`,
+              lineAsTheAccount({
+                line: `tar --extract --gzip --file '${checksArchivePath}' --directory ${RENTED_REPOSITORY_DIR}`,
+              },),
             ];
             for (const line of unpackLines)
               expect(checksScript,).toContain(line,);
@@ -375,6 +384,54 @@ await describe({
             expect(ownership,).toContain('ubuntu:ubuntu',);
           },
         }),
+        it({
+          name: 'hands the account its own tree, its dependencies and the three checks, as the gate\'s own script does',
+          fn: async () => {
+            /**
+             Every piece of work the account's own checks do on this machine, named by the words that begin it: the
+             unpack that fills the tree, the install that gives it the workspace's dependencies, and each of the three
+             checks. Root preparing any of them leaves files under the account's home that its own tools cannot write,
+             which is the refusal a fresh machine met (`~/.local/state/mise/trusted-configs`, `Permission denied`).
+             */
+            const theAccountsWork = [
+              'tar --extract --gzip --file',
+              'pnpm install --frozen-lockfile',
+              `'${CHECK_PROGRAM_WORDS.join("' '",)}'`,
+            ];
+            /**
+             The words every account-started line of the checks' script begins with.
+             */
+            const accountWords = `${ACCOUNT_WORDS.join(' ',)} `;
+            for (const work of theAccountsWork) {
+              /**
+               The checks script's own lines that hold this work.
+               */
+              const written = checksScript.split('\n',)
+                .filter(function holds(line: string,): boolean {
+                  return line.includes(work,);
+                },);
+              expect(written.length,).toBeGreaterThan(0,);
+              for (const line of written) {
+                /**
+                 Where the account's own words stand, and where the work stands, in that line.
+                 */
+                const accountAt = line.indexOf(accountWords,);
+                expect(accountAt,).not.toBe(-1,);
+                expect(accountAt,).toBeLessThan(line.indexOf(work,),);
+              }
+            }
+            /**
+             The tree's own folder is the account's before anything is unpacked into it, or the account's checks cannot
+             write there either: the gate's script leaves it the same way.
+             */
+            const ownership = checksScript.split('\n',)
+              .find(function namesTheFoldersOwner(line: string,): boolean {
+                return line.startsWith('chown ',) && line.includes(RENTED_REPOSITORY_DIR,);
+              },);
+            expect(ownership,).toBeDefined();
+            expect(ownership,).toContain(`${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT}`,);
+          },
+        },),
         it({
           name: 'stamps every line of the gate\'s log and flushes it',
           fn: async () => {

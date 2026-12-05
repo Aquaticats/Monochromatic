@@ -368,7 +368,13 @@ writes the lock and ends `3`
 "A tool whose lookup fails is held",
 and "Exit codes").
 The step reads that status and the `held` lines and nothing else,
-so a night that held a tool lands the lock it wrote as a whole success does,
+so the night's report is read from the command's standard output,
+which is where `mpm-shadow` writes it (`notices::report` in `package/mpm-shadow/cli/src/notices.rs`),
+and never from its two streams together:
+`mise` writes what it says about the task around it on standard error,
+the echo of the command it runs and its sentence that the task failed,
+so those are no lines of the report and a night run through `mise` is read whole.
+A night that held a tool lands the lock it wrote as a whole success does,
 the install and the rest of the step run,
 the checks after the update run,
 and the night is not counted failed.
@@ -400,6 +406,9 @@ because naming two hundred tools would say less than naming the one event.
 A line of a `held` report that the update cannot read is named to the owner whole,
 and the night is counted as one whose report it read only in part,
 never as a clean night.
+That holds for every line that reached the command's standard output,
+so a task runner that printed its own words there would be named rather than dropped in silence;
+only standard error is left out of the reading.
 A status `1` still lands nothing from the group and tells the owner as before,
 and a status the update does not know is a failure.
 

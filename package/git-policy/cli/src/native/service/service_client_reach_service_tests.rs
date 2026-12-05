@@ -97,7 +97,7 @@ struct StandIn {
     asked: Vec<String>,
     /// Whether the service of the stand-in accepts connections and greets none of them,
     /// which is what a service stopped inside its own process looks like;
-    /// a restart is what clears it.
+    /// the control clears it when it ends.
     wedged: bool,
     /// Whether the thread of a stand-in service keeps accepting,
     /// which a control clears so no thread waits on a test that ended.
@@ -169,30 +169,6 @@ fn stand_in_reset(
         .expect("lock")
         .asked
         .push(format!("reset-failed {unit}"));
-    return true;
-}
-
-/// What:
-///  The restart the client asks for,
-/// recorded and performed from the stand-in:
-/// the service stops and a fresh one greets the next connection.
-/// Why:
-///  A unit the manager reports as running that greets nothing is one whose program stopped inside its own process,
-/// so the
-///  stand-in answers the restart by making its service greet again,
-/// which is what the manager's restart does.
-fn stand_in_restart(
-    _bus: &Path,
-    unit: &str,
-) -> bool {
-    let mut manager = MANAGER.lock().expect("lock");
-    manager.asked.push(format!("restart {unit}"));
-    manager.wedged = false;
-    manager.state = Some(String::from("active"));
-    // What: A restart starts the program the unit names, which is this release's.
-    // Why:  The stand-in greets with another release only while a control says so, and a restart is the manager's own stop and
-    //       start of the unit, so the program the unit names answers from then on.
-    manager.release = None;
     return true;
 }
 
@@ -298,7 +274,6 @@ fn config(
             state: stand_in_state,
             start: stand_in_start,
             reset: stand_in_reset,
-            restart: stand_in_restart,
         }),
         keep_fresh: None,
         answer_ceiling: Duration::from_secs(5),
@@ -630,42 +605,24 @@ fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_
 }
 
 /// What:
-///  A service of another release that is still there at the bound it was given is ended once,
-/// said once,
-/// and waited
-///  for again,
-/// so the commit lands instead of ending with nothing committed.
+///  A service of another release that is still there at the bound it was given ends the command,
+///  and the manager is asked for nothing.
 /// Why:
 ///   That bound is the commit's,
-/// and a service finishing a batch or a push it planned to try again outlasts it;
-/// a commit that
-///  ended there left the person's change uncommitted (five of six changes of release in the two-build reproduction of
-///  2026-11-12,
-/// 10,032 to 10,052 ms of a wait that then failed,
-/// and 1 of 16 on another agent's fixture).
-/// Ending the
-///  unit is what lets the manager start the program this release installs,
-/// because the unit names the program link and not an
-///  executable (`service_instance.rs`,
-/// `program_link`).
-/// It is ended once only:
-/// a unit the manager starts from a text an upgrade left behind comes back as the other
-///  release,
-/// and the next commit's provisioning is what repairs that (`service_provision_instance_unloaded.rs`).
-/// The call
-///  is this worktree's own unit's,
-/// so nothing here makes the manager read every unit it holds.
+///  and a service finishing a batch or a push it planned to try again outlasts it.
+///  This round cut the manager's restart,
+///  so the client ends with the words for another release,
+///  and the next command asks that service to retire again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(await reachCurrent(anotherReleaseThatOutlastsTheBound)).toBeDefined();
-/// expect(asked()).toEqual(['restart ' + unit]);
+/// expect(await reachCurrent(anotherReleaseThatOutlastsTheBound)).toEqual(Err(OtherRelease)); expect(asked()).toEqual([]);
 /// ```
 #[test]
-fn a_service_of_another_release_that_outlasts_the_bound_is_ended_once_and_said_once() {
+fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
     crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_service_of_another_release_that_outlasts_the_bound_is_ended_once_and_said_once",
+        "a_service_of_another_release_that_outlasts_the_bound_ends_the_command",
         || {
             let socket: String = address("client-reach-other-release-ends");
             let listener: UnixListener = listen_at(socket.as_str()).expect("the service listens");
@@ -686,7 +643,7 @@ fn a_service_of_another_release_that_outlasts_the_bound_is_ended_once_and_said_o
                 {
                     match listener.accept() {
                         Ok((mut stream, _address)) => {
-                            // The release the service answers with, which the stand-in's restart changes to this release's.
+                            // The release the service answers with, which the control sets to another release in one arm.
                             let mut line: String = encode_service(&ServiceMessage::Welcome {
                                 version: PROTOCOL_VERSION,
                                 release: Some(manager_release()),
@@ -708,36 +665,22 @@ fn a_service_of_another_release_that_outlasts_the_bound_is_ended_once_and_said_o
             settings.start_ceiling = Duration::from_millis(3000);
             let mut notices: Vec<u8> = Vec::new();
             let mut announced: bool = false;
-            let reader = reach_current(
+            let reached = reach_current(
                 &settings,
                 &mut notices,
                 &mut announced,
                 &mut crate::commit_timing::ReachTrace::default(),
                 false,
-            )
-            .expect(
-                "the service of another release is ended and the program of this release answers",
-            );
-            drop(reader);
-            let said: String = String::from_utf8_lossy(&notices).into_owned();
-            assert_eq!(
-                said.matches("has not stopped after").count(),
-                1,
-                "said once: {said}"
             );
             assert!(
-                said.contains(unit.as_str()) && said.contains("this commit goes on"),
-                "{said}"
+                matches!(reached, Err(ClientFailure::OtherRelease)),
+                "the service of another release that outlasts the bound ends the command: {reached:?}"
             );
-            assert_eq!(
-                asked()
-                    .iter()
-                    .filter(|call| {
-                        return call.starts_with("restart ");
-                    })
-                    .count(),
-                1,
-                "ended once: {:?}",
+            assert!(
+                !asked().iter().any(|call| {
+                    return call.starts_with("restart ") || call.as_str() == "reload";
+                }),
+                "and the client asks the manager for no restart and no reload: {:?}",
                 asked()
             );
             done.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -842,28 +785,25 @@ fn a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted() {
 const LATE_GREETING: Duration = Duration::from_secs(4);
 
 /// What:
-///  A unit the manager reports running that has greeted nothing through the whole start ceiling is restarted once,
-/// and the manager is asked for nothing but that unit.
+///  A unit the manager reports running that has greeted nothing through the whole start ceiling ends the wait,
+///  and the manager is asked for nothing at all.
 /// Why:
 ///  A service greets a connection before it restores anything,
-/// so a service that has run a whole start ceiling with
-///  nothing to say is one whose program stopped inside its own process,
-/// and no start of a unit the manager believes
-///  runs brings it back.
-/// The restart is the repair,
-/// it is bounded to one,
-/// and it asks for nothing the manager holds
-///  besides this worktree's unit.
+///  so a service that has run a whole start ceiling with nothing to say is one whose program stopped inside its own
+///  process.
+///  This round cut the manager's restart,
+///  so the client ends with the words for a start that did not come,
+///  and asks the manager for neither a restart nor a read of every unit it holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(await reach(configWithAWedge)).toBeDefined(); expect(count(asked, 'restart ')).toEqual(1); expect(asked).not.toContain('reload');
+/// expect(await reach(configWithAWedge)).toEqual(Err(DidNotStart)); expect(asked()).toEqual([]);
 /// ```
 #[test]
-fn a_unit_that_never_greets_is_restarted_once_at_the_start_ceiling_and_nothing_global_is_asked() {
+fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked() {
     crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_unit_that_never_greets_is_restarted_once_at_the_start_ceiling_and_nothing_global_is_asked",
+        "a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_asked",
         || {
             let socket: String = address("client-reach-gone-unit");
             {
@@ -881,7 +821,6 @@ fn a_unit_that_never_greets_is_restarted_once_at_the_start_ceiling_and_nothing_g
             settings.start_wait = Duration::from_millis(100);
             settings.start_ceiling = Duration::from_millis(600);
             let mut announced: bool = false;
-            // The stand-in's restart makes its service greet the next connection, so a repaired unit is reached.
             let reached = reach(
                 &settings,
                 &mut std::io::sink(),
@@ -890,36 +829,28 @@ fn a_unit_that_never_greets_is_restarted_once_at_the_start_ceiling_and_nothing_g
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
-            let restarts: usize = asked_of_the_manager
-                .iter()
-                .filter(|call| {
-                    return call.starts_with("restart ");
-                })
-                .count();
-            let reloads: usize = asked_of_the_manager
-                .iter()
-                .filter(|call| {
-                    return call.as_str() == "reload";
-                })
-                .count();
             assert!(
-                reached.is_ok() || restarts == 1,
-                "a unit that never greets is restarted once and the wait ends: {asked_of_the_manager:?}"
+                reached.is_err(),
+                "a unit that never greets ends the wait: {reached:?}"
             );
-            assert_eq!(
-                restarts, 1,
-                "one restart and no more: {asked_of_the_manager:?}"
+            assert!(
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.starts_with("restart ")),
+                "the manager is asked for no restart: {asked_of_the_manager:?}"
             );
-            assert_eq!(
-                reloads, 0,
-                "and nothing asks the manager to read every unit it holds: {asked_of_the_manager:?}"
+            assert!(
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.as_str() == "reload"),
+                "and nothing asks it to read every unit it holds: {asked_of_the_manager:?}"
             );
             MANAGER.lock().expect("lock").state = None;
         },
     );
 }
 /// What:
-///  The stand-in service that accepts every connection and greets none until the stand-in is restarted,
+///  The stand-in service that accepts every connection and greets none while the stand-in is wedged,
 /// which is what a service stopped inside its own process looks like.
 /// Why:
 ///   The client could not tell this from a service that is still starting before the restart,
@@ -932,7 +863,7 @@ fn a_unit_that_never_greets_is_restarted_once_at_the_start_ceiling_and_nothing_g
 /// ```ts
 /// const listener = listen_at(address); serve(listener, () => MANAGER.wedged ? close() : greet());
 /// ```
-fn serve_silent_until_restarted(listener: UnixListener) -> std::thread::JoinHandle<()> {
+fn serve_silence(listener: UnixListener) -> std::thread::JoinHandle<()> {
     return std::thread::spawn(move || {
         let _set = listener.set_nonblocking(true);
         while MANAGER.lock().expect("lock").keep_serving {
@@ -955,34 +886,25 @@ fn serve_silent_until_restarted(listener: UnixListener) -> std::thread::JoinHand
 }
 
 /// What:
-///  A unit the manager reports `active` whose service greets nothing is asked to restart,
-/// once,
-/// and the commit is reached after it does.
+///  A unit the manager reports `active` whose service greets nothing ends the wait at the start ceiling,
+///  without asking the manager to restart it,
+///  and the wait says what it waits for and where.
 /// Why:
 ///  A service greets a connection before it restores anything,
-/// so a running unit that greets nothing is one whose program
-///  stopped inside its own process:
-/// a frozen control group,
-/// a debugger,
-/// a suspended machine,
-/// a wait in the kernel nothing ends.
-/// The client waited `START_WAIT` (ten seconds) and then reported "The commit service did not start",
-/// which is not what happened and
-///  sends the person to a log that holds nothing about it
-/// (`~/.claude/../sonnet-audits/integration-tip-never-stuck/report.md`,
-/// finding 3 of the after-alpha.9 audit).
-/// A restart is the one repair,
-/// and the service survives being ended by design.
+///  so a running unit that greets nothing is one whose program stopped inside its own process.
+///  This round cut the manager's restart,
+///  so the client ends with the words for a start that did not come;
+///  a commit held here is still a commit that says what it waits for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(await reach(config)).toBeDefined(); expect(asked).toContain('restart monochromatic-git-policy-cli@….service');
+/// expect(await reach(config)).toEqual(Err(DidNotStart)); expect(asked).toEqual([]); expect(notices).toContain('nothing has answered at');
 /// ```
 #[test]
-fn a_running_unit_that_greets_nothing_is_asked_to_restart_once_and_the_service_is_reached() {
+fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
     crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
-        "a_running_unit_that_greets_nothing_is_asked_to_restart_once_and_the_service_is_reached",
+        "a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart",
         || {
             let socket: String = address("client-reach-wedged");
             let listener: UnixListener =
@@ -994,12 +916,13 @@ fn a_running_unit_that_greets_nothing_is_asked_to_restart_once_and_the_service_i
                 manager.wedged = true;
                 manager.asked.clear();
             }
-            let serving: std::thread::JoinHandle<()> = serve_silent_until_restarted(listener);
+            let serving: std::thread::JoinHandle<()> = serve_silence(listener);
             let unit: String = crate::service_instance::service_unit_instance(INSTANCE);
             let socket_unit: String = crate::service_instance::socket_unit_instance(INSTANCE);
             let mut settings: ClientConfig =
                 config(socket.as_str(), unit.as_str(), socket_unit.as_str());
-            settings.start_ceiling = Duration::from_secs(30);
+            // Long enough for the wait's own notice, which is said after one second, and short enough to read here.
+            settings.start_ceiling = Duration::from_millis(1500);
             let mut announced: bool = false;
             let mut notices: Vec<u8> = Vec::new();
             let reached = reach(
@@ -1010,30 +933,27 @@ fn a_running_unit_that_greets_nothing_is_asked_to_restart_once_and_the_service_i
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
-            let (_reader, version, _release) = reached.unwrap_or_else(|failure| {
-        panic!("the restart must make the service answer: {failure:?} after {asked_of_the_manager:?}, notices {:?}", String::from_utf8_lossy(notices.as_slice()))
-    });
-            assert_eq!(version, PROTOCOL_VERSION);
-            let restarts: Vec<&String> = asked_of_the_manager
-                .iter()
-                .filter(|call| {
-                    return call.starts_with("restart ");
-                })
-                .collect();
-            assert_eq!(
-                restarts.len(),
-                1,
-                "one restart, and one only: {asked_of_the_manager:?}"
+            assert!(
+                reached.is_err(),
+                "a running unit that greets nothing ends the wait: {reached:?}"
             );
-            // The wait says what it waits for before it acts, so a commit held for a restart is not a commit held in silence.
+            assert!(
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.starts_with("restart ")),
+                "the manager is asked for no restart: {asked_of_the_manager:?}"
+            );
+            assert!(
+                !asked_of_the_manager
+                    .iter()
+                    .any(|call| return call.as_str() == "reload"),
+                "and nothing asks it to read every unit it holds: {asked_of_the_manager:?}"
+            );
+            // The wait says what it waits for and where, so a commit held here is never a commit held in silence.
             let said: String = String::from_utf8_lossy(notices.as_slice()).into_owned();
             assert!(
                 said.contains("nothing has answered at"),
                 "the wait names what it waits for and where: {said:?}"
-            );
-            assert!(
-                said.contains("asked to restart"),
-                "the restart is said: {said:?}"
             );
             MANAGER.lock().expect("lock").keep_serving = false;
             serving.join().expect("the stand-in service's thread");
