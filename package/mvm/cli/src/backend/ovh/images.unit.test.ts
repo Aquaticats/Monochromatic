@@ -442,6 +442,47 @@ await describe({
         expect(caughtValueText(error,),).toContain('names no login account',);
       },
     },),
+    it({
+      name: 'instanceImageUser asks nothing when the instance names no image at all',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer(imageAnswer(),),);
+        /**
+         The instance as OVHcloud answered it when a create read the whole image
+         list: no image and an empty identifier.
+         */
+        const instance = instanceAnswer({
+          imageId: '',
+          withImage: false,
+        },);
+        expect(await instanceImageUser({ instance, },),).toBe('',);
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'instanceLoginUser refuses an instance that names no image at all, naming the machine, and asks nothing',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer(imageAnswer(),),);
+        const error = await errorFrom({
+          run: async function connect() {
+            await instanceLoginUser({
+              instance: instanceAnswer({
+                imageId: '',
+                withImage: false,
+              },),
+            },);
+          },
+        },);
+        /**
+         What the refusal says, which has to name the machine whose body carried nothing useful.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('names no login account',);
+        expect(message,).toContain('mvm-dev',);
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
 
     //endregion Login account
   ],
