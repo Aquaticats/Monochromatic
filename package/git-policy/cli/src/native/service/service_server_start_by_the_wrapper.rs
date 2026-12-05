@@ -323,7 +323,7 @@ fn not_greeted(log: &Path) -> String {
 /// ```
 pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailure> {
     let server: ServerToStart = host.server();
-    return match start(server.as_ref()) {
+    return match start(&server) {
         StartAttempt::Greeted | StartAttempt::AnotherCommandStartsIt => Ok(()),
         StartAttempt::DidNotGreet(log) => {
             Err(ClientFailure::CouldNotStart(not_greeted(log.as_path())))

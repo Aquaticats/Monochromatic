@@ -551,6 +551,7 @@ fn a_session_with_nothing_listening_starts_the_server_itself() {
         .expect("a runtime directory, a program and nothing listening have a route, because the wrapper starts the server");
     let host: ServiceHost = route
         .host
+        .clone()
         .expect("the route names what starting the server needs");
     assert_eq!(host.service_binary, program, "the start runs this program");
     assert_eq!(
