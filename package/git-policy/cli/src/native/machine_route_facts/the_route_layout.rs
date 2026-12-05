@@ -11,11 +11,12 @@
 //!  a clone is a child of the container,
 //!  and the delegation is read at the two datasets.
 //!  A file that names none of them is not a refusal here:
-//!  the release finds the design's datasets from this process's own mount
-//!  table
-//!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
-//!  "With no configuration file"),
-//!  so a machine set up by the design's own names needs no file at all.
+//!  the design's datasets are found from the mount table this call is handed,
+//!  and the release entry hands this process's own table.
+//!  Its record is `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
+//!  section "With no configuration file".
+//!  So a machine set up by the design's own names needs no file at all,
+//!  and a control hands a table it wrote.
 //!  A read that names none and finds none stops the whole gather:
 //!  without a checkout path and two dataset names no route fact can be named,
 //!  and the report says which file and which cause rather than inventing
@@ -23,7 +24,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const layout = theRoutesLayout(places); // { parentDataset, checkout, checkoutDataset } | { why }
+//! const layout = theRoutesLayout(places, mounts); // { parentDataset, checkout, checkoutDataset } | { why }
 //! ```
 
 /// The places the configuration file is named by.
@@ -34,26 +35,37 @@ use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration
 /// The reader of that file,
 /// whose refusals say which entry or which discovery failed.
 use crate::worktree_clone_mount_handler::sweep_configuration::read_configuration;
-/// The datasets this machine's mount table holds,
+/// Where the rows of a mount table come from,
 /// which is what a file naming no dataset is read against.
-use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
+use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 
 /// What:
 ///  The checkout's path,
 ///  the checkout dataset and the clone container,
-///  as the handler's configuration names them or this process's mount table
-///  proves them.
+///  as the handler's configuration names them,
+///  or as the table this call is handed proves them.
 /// Why:
 ///  A report that cannot name these three has no dataset to judge,
 ///  no pool to read and no path to look at,
 ///  so the answer is the refusal's own words and the gather stops there.
+///  The table is a parameter for the same reason the pool is:
+///  a control hands a text it wrote,
+///  so no control of this folder reads this machine's mounts.
+///  `mounts` is one borrowed value behind the `MountedDatasets` interface,
+///  which is a reference to any reader of a mount table.
+///  `dyn` says the compiler keeps a table of that reader's methods,
+///  and picks one at run time,
+///  where a generic parameter would copy this whole function once for each reader type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const layout = theRoutesLayout(places); // Ok({ checkout, checkoutDataset, parentDataset }) | Err('the file…')
+/// const layout = theRoutesLayout(places, mounts); // Ok({ checkout, checkoutDataset, parentDataset }) | Err('the file…')
 /// ```
-pub(crate) fn the_routes_layout(places: &TheRoutePlaces) -> Result<SweepConfiguration, String> {
-    return read_configuration(places.configuration.as_path(), &LiveMountedDatasets).map_err(
+pub(crate) fn the_routes_layout(
+    places: &TheRoutePlaces,
+    mounts: &dyn MountedDatasets,
+) -> Result<SweepConfiguration, String> {
+    return read_configuration(places.configuration.as_path(), mounts).map_err(
         |refusal| {
             return format!(
                 "the route's own layout could not be named from {}, so no pool, dataset, mount or delegation fact could be read: {}",

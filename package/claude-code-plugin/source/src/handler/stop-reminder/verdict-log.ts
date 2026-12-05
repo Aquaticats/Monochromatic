@@ -70,6 +70,13 @@ type VerdictRecord = {
    Absent from records written before 2026-12-03.
    */
   readonly questionToolOpen?: boolean;
+
+  /**
+   Whether the limit of a Code Mode script had closed a question tool call since the user last typed a turn.
+
+   Absent from records written before 2026-12-05.
+   */
+  readonly questionToolTimedOut?: boolean;
 };
 
 /**

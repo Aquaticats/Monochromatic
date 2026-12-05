@@ -13,14 +13,18 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const gathered = the_machines_route_facts({ places, pool, store, readiness, receipts });
+//! const gathered = the_machines_route_facts({ places, pool, mounts, store, readiness, receipts });
 //! expect(gathered.unread).toEqual([]);
 //! ```
 
 /// The pool a control scripts.
 use super::super::a_scripted_pool_for_each_control::AScriptedPool;
-/// One fixture of the whole route.
-use super::super::one_fixtures_places_and_readers::TheFixturesReaders;
+/// One fixture of the whole route,
+/// and the table a control removes the layout from.
+use super::super::one_fixtures_places_and_readers::{
+    TheFixturesReaders,
+    a_table_naming_no_checkout_dataset,
+};
 /// The value the whole gather answers,
 /// and its refusal.
 use super::{
@@ -44,22 +48,45 @@ use crate::doctor_zfs_route::route_test_facts::{
     CONTAINER_DATASET,
     LIVE_BOOT,
 };
+/// A mount table whose text a control writes,
+/// which is the reader a fixture writes its own table into.
+use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::worktree_clone_mount::{
     SlotIdentityStore,
     StoreRefusal,
 };
+/// Where the rows of the table a control hands come from,
+/// which is the seam the layout's reader takes.
+use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 
-/// One gather over one fixture and one scripted pool.
+/// What:
+///  One gather over one fixture,
+///  one scripted pool,
+///  and one mount table.
+/// Why:
+///  `mounts` is the table the layout's reader is handed,
+///  behind the `MountedDatasets` interface:
+///  `&dyn MountedDatasets` is a reference to any reader of a mount table.
+///  A configuration file that names every fact never asks it,
+///  and a file that is gone is read against it,
+///  so no control of this folder reaches this machine's own mounts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gathered(fixture: TheFixturesReaders, pool: AScriptedPool, mounts: MountedDatasets)
+/// ```
 fn gathered(
     fixture: &TheFixturesReaders,
     pool: &AScriptedPool,
+    mounts: &dyn MountedDatasets,
 ) -> Result<MachineRouteFacts, MachineFactsRefusal> {
     let store: Result<SlotIdentityStore, StoreRefusal> = fixture.store();
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool,
+        mounts,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,
@@ -87,8 +114,16 @@ fn gathered(
 fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("gather-healthy");
     let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
+    // What:     `mounts` is the fixture's own table, the text its file holds, as the reader the layout takes.
+    // Why:      The gather reads the layout against the table it is handed, and a control hands the one it wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounts = fixture.theTableItWrote();
+    // ```
+    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
     let facts: MachineRouteFacts =
-        gathered(&fixture, &pool).expect("a machine at the design's state");
+        gathered(&fixture, &pool, &mounts).expect("a machine at the design's state");
     assert!(facts.unread.is_empty(), "{:?}", facts.unread);
     assert_eq!(facts.route.device.path, fixture.places.device);
     assert_eq!(facts.route.pool.pool, "zpcachyos");
@@ -139,10 +174,13 @@ fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
 #[test]
 fn one_failed_read_answers_its_own_checks_and_no_other() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("gather-partial");
+    // The table's text is taken before the file goes, because the reader a control hands holds that text rather
+    // than the file.
+    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
     std::fs::remove_file(fixture.places.mount_table.as_path()).expect("the table goes");
     let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
     let facts: MachineRouteFacts =
-        gathered(&fixture, &pool).expect("the rest of the machine still reads");
+        gathered(&fixture, &pool, &mounts).expect("the rest of the machine still reads");
     assert_eq!(
         facts
             .unread
@@ -167,6 +205,11 @@ fn one_failed_read_answers_its_own_checks_and_no_other() {
 ///  Without the checkout's path and the two datasets no route fact can be
 ///  named,
 ///  and a report over invented names would send a person to the wrong datasets.
+///  The configuration file is the fixture's own read,
+///  and the table a control hands names no dataset the design's leaf name matches,
+///  so the design's fallback finds nothing there either:
+///  this is a machine where neither the file nor the table names a checkout,
+///  and every place the fallback looks is a value a control wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +220,16 @@ fn a_layout_the_gather_cannot_name_answers_the_refusal() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("gather-no-layout");
     std::fs::remove_file(fixture.places.configuration.as_path()).expect("the configuration goes");
     let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
-    let refusal: MachineFactsRefusal = gathered(&fixture, &pool)
+    // What:     `mounts` is a table this control wrote, holding a root dataset and a tmpfs and no checkout dataset.
+    // Why:      The fallback finds the checkout by a dataset's last name component, so a table naming the design's
+    //           checkout would answer a layout where this control requires the refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounts = aTableNamingNoCheckoutDataset();
+    // ```
+    let mounts: ScriptedMountTable = a_table_naming_no_checkout_dataset();
+    let refusal: MachineFactsRefusal = gathered(&fixture, &pool, &mounts)
         .err()
         .expect("a layout nobody named is a refusal");
     assert!(
@@ -210,7 +262,8 @@ fn a_layout_the_gather_cannot_name_answers_the_refusal() {
 fn the_gather_leaves_the_clone_group_to_the_sibling_round() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("gather-clone-group");
     let pool: AScriptedPool = AScriptedPool::a_healthy_machine();
-    let facts: MachineRouteFacts = gathered(&fixture, &pool).expect("the machine's facts");
+    let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
+    let facts: MachineRouteFacts = gathered(&fixture, &pool, &mounts).expect("the machine's facts");
     assert!(facts.route.clones.is_empty());
     let reports: Vec<CheckReport> = route_checks(&facts.route);
     assert!(
