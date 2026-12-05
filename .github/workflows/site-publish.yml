@@ -489,7 +489,9 @@ jobs:
         # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
         # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
         install-dependencies: 'false'
-        install-filter: '@monochromatic-dev/ssg-aquati.cat...'
+        # publish:fastly also starts the Fastly app's own publisher, fastly-serve/node_modules/.bin/compute-js-static-publish,
+        # which only an install that includes that workspace package links (run 47503543569: spawn ... ENOENT).
+        install-filter: '@monochromatic-dev/ssg-aquati.cat... @monochromatic-dev/ssg-aquati.cat-fastly-serve...'
         native-binaries: 'runner'
 
     - name: Download the build

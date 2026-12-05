@@ -27,10 +27,11 @@ inputs:
 
   install-filter:
     description: >
-      A `pnpm install --filter` selector, such as `@monochromatic-dev/test-harness-core-matrix...` (the package and its
-      dependencies). When set and `install-dependencies` is `false`, the job installs only that part of the workspace, so
-      the task bodies that import a workspace package by name resolve it without the whole install. Installing the pinned
-      pnpm is implied. Empty means no filtered install.
+      One or more `pnpm install --filter` selectors separated by spaces, such as
+      `@monochromatic-dev/test-harness-core-matrix...` (the package and its dependencies); each becomes its own --filter.
+      When set and `install-dependencies` is `false`, the job installs only that part of the workspace, so the task bodies
+      that import a workspace package by name resolve it without the whole install. Installing the pinned pnpm is implied.
+      Empty means no filtered install.
     required: false
     default: ''
 
@@ -180,11 +181,17 @@ runs:
 
     - name: Install the filtered part of the workspace
       if: inputs.install-dependencies != 'true' && inputs.install-filter != ''
-      shell: bash
+      shell: node {0}
       env:
         INSTALL_FILTER: ${{ inputs.install-filter }}
         NATIVE_FLAGS: ${{ steps.platform.outputs.flags }}
       run: |
-        set -euo pipefail
-        read -r -a native_flags <<< "$NATIVE_FLAGS"
-        pnpm install --frozen-lockfile --filter "$INSTALL_FILTER" "${native_flags[@]}"
+        import { spawnSync } from 'node:child_process';
+        const wordsOf = (text) => text.split(' ').filter((word) => word !== '');
+        const filterFlags = wordsOf(process.env.INSTALL_FILTER ?? '').flatMap((selector) => ['--filter', selector]);
+        const result = spawnSync(
+          'pnpm',
+          ['install', '--frozen-lockfile', ...filterFlags, ...wordsOf(process.env.NATIVE_FLAGS ?? '')],
+          { stdio: 'inherit', shell: process.platform === 'win32' },
+        );
+        process.exit(result.status ?? 1);
