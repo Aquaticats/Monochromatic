@@ -8770,7 +8770,8 @@ transaction::transaction_journal enum RefFormat
 transaction::transaction_journal enum SymbolicHead
 transaction::transaction_journal enum TransactionMode
 transaction::transaction_journal field AddedPath::git_mode
-transaction::transaction_journal field AddedPath::intended_oid
+transaction::transaction_journal field AddedPath::intended
+transaction::transaction_journal field AddedPath::original
 transaction::transaction_journal field AddedPath::original_oid
 transaction::transaction_journal field AddedPath::path
 transaction::transaction_journal struct AddedPath

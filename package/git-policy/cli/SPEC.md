@@ -438,6 +438,8 @@ The reading that installs the landed corrections into the worktree copies takes 
 correction from its bytes in process,
 under the repository's object format,
 and asks one `git ls-files --stage` for every settled entry of the pass.
+The bytes a correction replaced and the bytes it made travel with the record that names them,
+so the install writes the pass's own bytes and reads no object.
 A direct fix writes the worktree file.
 The crate has no patch parser or applier for policy corrections.
 The engine does not compare a correction's bytes with the candidate's:
