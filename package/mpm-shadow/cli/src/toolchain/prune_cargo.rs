@@ -1,12 +1,13 @@
 //! What:
 //! The cleanup step for the installs that keep one version per directory:
-//! `mpm-shadow prune --toolchain` deletes the version directories under `<toolchain root>/cargo` that no known lock
-//! names,
+//! `mpm-shadow prune --toolchain` removes every version of a crate under `<toolchain root>/cargo` that is neither one
+//! of the crate's two newest finished versions nor a version a known lock pins,
 //! and for a crate this repository publishes keeps only the newest installed version;
 //! the same holds for a release archive of this repository that a lock names (`published_archive.rs`),
-//! and for the version directories the `archive`,
+//! and the version directories the `archive`,
 //! `cargo-git`,
-//! `go-install` and `android-sdk` routes install into directly under the toolchain root
+//! `go-install` and `android-sdk` routes install into directly under the toolchain root keep the tool's two newest
+//! finished versions and every version a known lock pins
 //! (`the_version_directories_under_the_toolchain_root.rs`).
 //! Why:
 //! Version-keyed installs let trees with different locks coexist,

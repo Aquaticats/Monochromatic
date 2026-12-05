@@ -1968,11 +1968,8 @@ fn an_install_links_the_rows_programs_from_the_toolchain_the_row_names_though_a_
     // const pinName = `${row.rustupChannel()}-${theFixtureHostTriple}`;
     // const newer = aToolchainAfterThePinsOwnDirectory(rig, pinName, theProgramsOf(held));
     // ```
-    let newer: PathBuf = a_toolchain_after_the_pins_own_directory(
-        &rig,
-        &pin_name,
-        &the_programs_of(&held),
-    );
+    let newer: PathBuf =
+        a_toolchain_after_the_pins_own_directory(&rig, &pin_name, &the_programs_of(&held));
     assert!(
         the_directory_name_of(&newer) > pin_name,
         "the second toolchain's directory sorts after the pin's, which is the state this control needs"
