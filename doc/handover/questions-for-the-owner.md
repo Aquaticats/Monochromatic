@@ -24,6 +24,170 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: whether `doctor` reports the checkout record the boot gate reads (recorded 2026-12-05T01:28:01-05:00)
+
+This is on the ZFS route's path,
+and no round waits for it:
+the round that makes `doctor`'s boot setup line read the machine is briefed without it.
+It goes to you in the one dialog on the route,
+which opens when the next alpha's gate has run whole and green;
+it stands here so that it is not lost before then.
+
+What it is about,
+in plain words.
+The boot gate serves one checkout,
+and it learns which from a record that `record-checkout` writes,
+`/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`.
+With that record absent,
+by a read-only round's reading of the code on 2026-12-05,
+`mount-path-descendant` refuses with `no-recorded-checkout:` and names `record-checkout` as the way forward
+(`src/native/worktree_clone_mount_handler/mount_path_descendant_mode_refusals.rs:174`),
+and `zfs-root write-boot-units` refuses the same way
+(`write_boot_units_mode.rs:185`).
+
+What a run showed on 2026-12-05:
+on a checkout migrated as the runbook says,
+inside a rented machine,
+taking the record away left every one of the 31 lines of `doctor`'s route section as it was.
+No check of the section reads the record.
+
+What the records say,
+as that round quoted them.
+The spec's list of the section's checks has none for the record
+(`package/git-policy/cli/SPEC.md:1004` to `:1008`),
+and the spec puts the record among what stays unwired:
+"the checkout record is written by `record-checkout` rather than installed" (`SPEC.md:10721` to `:10724`).
+The README says "`doctor` prints the root-once commands and runs none" (`README.md:3757`),
+and the design says "`doctor` prints the adoption's line for an adoption and the record's line for the record"
+(`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md:3834`).
+No line of the section prints `record-checkout`'s command today,
+and where such a line would sit is not decided.
+
+Ranking:
+A > B > C.
+A over B,
+because a line of its own names the record and the command that mends it,
+where B puts it inside a line that already lists five files.
+B over C,
+because under C the first a person learns of a missing record is a refusal when the gate runs,
+where under B `doctor` says it beforehand.
+
+### A: a line of its own in the section
+
+How it works:
+a check named `checkout-record` reads the record's path,
+owner,
+mode and the dataset it names,
+and prints one line.
+What it changes for good:
+the section has 32 lines where it has 31,
+and every control that pins the section's text changes with it.
+What it gives up:
+nothing a person reads today.
+
+### B: the record becomes part of the boot setup's line
+
+How it works:
+the line that judges the gate's files also says whether the record stands,
+since `write-boot-units` already depends on it.
+What it changes for good:
+that one line's words.
+What it gives up:
+the list you accepted for that line on 2026-11-24 does not name the record,
+so the line would say more than that list.
+The list is V7 in `doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`.
+
+### C: `doctor` stays silent on the record
+
+How it works:
+the two modes' refusals stay the only place the record's absence is said,
+and the README's sentence at line 3757 is narrowed to what the section prints.
+What it changes for good:
+one sentence of the README.
+What it gives up:
+`doctor` passes on a machine whose gate has no record to read.
+
+
+## Open: a typed removal of a worktree that holds another worktree is refused, where your answer lets the nested one's loose files go (recorded 2026-12-05T01:14:11-05:00)
+
+This comes from issue 6373 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+No round waits for it,
+and what `main` does today loses nothing.
+
+What it is about,
+in plain words.
+You type `git worktree remove <outer>` with no `--force`,
+and inside `<outer>` stands another worktree this repository registers.
+
+What your answer of 2026-11-12 says
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+lines 87 to 100),
+"for the automatic removal and for a typed unforced removal alike":
+"Git work is never destroyed by a removal",
+and "Everything else a person put into the worktree goes with it and is logged:
+ignored files and whole ignored directories,
+a nested repository even when its commits exist nowhere else,
+the untracked and ignored files of a nested worktree."
+
+What `main` did before 2026-12-05,
+by the control that pinned it
+(`btrfs_a_worktree_holding_a_nested_subvolume_is_removed_around_it`,
+on Btrfs):
+the typed removal went on around the nested worktree,
+so the outer worktree's files and registration were gone and the nested worktree stayed registered.
+What that removal did on a plain folder I have not read.
+
+What `main` does since the merge `4252f3f85d` (2026-12-05T01:07:38-05:00),
+the fourth round of issue 6373:
+the typed unforced removal is refused with status 1,
+its sentence names the worktree inside and real Git's `--force`,
+and both worktrees stay with every file in them.
+By that round's report the two automatic removals already kept the outer worktree in this state,
+and the round gave the typed route the same answer because its brief ruled out two answers for one state.
+The brief was the coordinating session's,
+written from the issue's own list of states,
+and it did not quote the last line of your answer.
+
+Why it is yours:
+under the refusal the nested worktree's untracked and ignored files do not go,
+where the last line of your answer says they go and are logged.
+
+Ranking:
+A > B,
+because A deletes nothing in a worktree the command did not name and gives all three removals one answer,
+where B deletes a person's loose files in a second worktree on the word of a command that named the first.
+
+### A: keep the refusal (what `main` does now)
+
+How it works:
+before an unforced typed removal goes on,
+the wrapper reads the repository's registrations and refuses when one of them stands inside the worktree named.
+A person removes the inner worktree first,
+or types `--force`,
+which is real Git's.
+What it stores or changes for good:
+nothing.
+What it gives up:
+one command no longer clears an outer worktree that holds another,
+and the last line of your answer would be amended to say that a registered worktree inside keeps the outer one.
+
+### B: go on as the letter of your answer says
+
+How it works:
+the removal goes on,
+the nested worktree's commits and its edits to tracked files are kept,
+and its untracked and ignored files are deleted and logged.
+What it changes for good:
+those loose files are gone,
+with a log line each.
+What it gives up:
+the typed route then answers differently from the two automatic removals for the same state,
+or those two change as well;
+and no record I have read says how the nested worktree's tracked edits are kept on a plain folder,
+so that part would be designed and put to you before anything is built.
+
+
 ## Open: which store the cleanup's unit cleans on a machine with no checkout (recorded 2026-12-04T23:16:24-05:00)
 
 This comes from issue 6381 and is not on the ZFS route's path,
