@@ -12,29 +12,17 @@ Every log this report names is a file the round kept,
 named by what it holds.
 Nothing here cites a path under `~/temp`.
 
-## What the second run did
-
-The round was held unmerged because `main` took `c28f6df8a2`,
-which changed the guide's passage after the `test:binary` bullet where this round adds its own lines,
-and changed the rented command file and `mise.toml` too.
-This run merged `origin/main` once,
-kept both guide passages whole with the fail-mode paragraph first and the sidecar paragraph after it,
-split the one comment the merge glued onto a line of `bin/native-rented-machine-command.ts`,
-and read that merged file whole:
-the suite round's fail-mode words and this round's sidecar compile both stand,
-at the lines named under "The eighth merge" and "Step 4".
-It then ran,
-on one machine rented for them and since destroyed,
-the rented check,
-the crate's Clippy,
-the sidecar's own check,
-its Clippy and its generator controls,
-and the whole `source_guard` module,
-and the package's Rust layout check on this machine;
-the results are under "Step 5".
-It verified no whole gate,
-no executable target,
-and no campaign beyond the sidecar's own controls.
+Cut by the coordinating session at 2026-12-05T00:39:18-05:00,
+after the merge `afd6c7c3fe` and after reading each whole:
+three sections that were the round's own log
+(what its second run did,
+its nine merges of `origin/main`,
+and what it left running).
+The fault of `mvm` those sections told of has its own record,
+`doc/troubleshooting/mvm-ovh-a-create-reads-the-projects-images-as-one-image.md`.
+The `keep/logs/` files this page names lay in the round's scratch folder,
+which expires a day after its last change:
+what stays is what this page quotes from them.
 
 ## What was asked, and what was delivered
 
@@ -503,12 +491,11 @@ and those logs are named where they differ by nothing but their counts.
   and only this package's own targets are linted again.
   On the tree of the eighth merge's predecessor the same Clippy read `Finished` in 1m 24s
   (`keep/logs/73-the-sidecars-clippy-on-the-last-tree.log`).
-  It does meet the crate's deprecation through the crate:
-  the log holds the crate's warning about the deprecated
-  `rustls` default provider and the line that the crate's library generated one warning.
-  That warning belongs to a dependency of the sidecar and not to the sidecar's own code,
-  so `-D warnings` does not deny it,
-  and nothing here suppresses it.
+  That log holds no line with the word warning,
+  counted by the coordinating session at 2026-12-05T00:39:18-05:00:
+  this passage first said it held the crate's `rustls` deprecation warning,
+  which `main` mended in `0568321ed2` before this tree,
+  and which the log of an earlier tree (`keep/logs/73-the-sidecars-clippy-on-the-last-tree.log`) does hold.
 - **The sidecar's own generator controls**,
   `cargo nextest run --lib --no-fail-fast`,
   as its `test` task runs them
@@ -540,8 +527,13 @@ and those logs are named where they differ by nothing but their counts.
   and a `check` or `clippy` line carrying no fail mode) and this round's `[the words the machine runs]`,
   `[the check action's script]`,
   `[the rented machine's snapshot]` and `[the sidecar's manifest]`.
-- **The crate's Clippy** is red by the two `rustls` deprecation errors named under "Anything seen and not changed";
-  it is not held.
+- **The crate's Clippy**
+  (`keep/logs/93-the-crates-clippy-on-the-ninth-merge.log`):
+  no line with the word warning or error stands in that log,
+  nor in the one of the eighth merge (`keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log`),
+  counted by the coordinating session at 2026-12-05T00:39:18-05:00.
+  This bullet first called it red by the two `rustls` deprecation errors,
+  which `main` mended in `0568321ed2` before these trees.
 - **The package's Rust layout**,
   `mise run //package/git-policy/cli:format:rust -- --check`
   (`keep/logs/88-the-format-check-after-the-second-runs-merge.log`):
@@ -551,192 +543,6 @@ and those logs are named where they differ by nothing but their counts.
   The writing run before it (`keep/logs/45-the-subjects-rust-layout-written-before-the-last-commit.log`) left no file
   of this round changed,
   so the layout this round wrote was already the root `rustfmt.toml`'s.
-
-## The merges of `origin/main`
-
-- The first,
-  before any edit:
-  `origin/main` was `48e1de9816`,
-  the commit the worktree was made from,
-  so nothing came.
-- The second,
-  before the last rented runs:
-  `origin/main` was `d589dae9ce`,
-  sixty-five commits on,
-  and the merge `a3b37821ea` brought them into this branch.
-  It brought two ledger lines another round published
-  (`commit::prepare_work_spans const INDEX_CARRIED_WRITE`,
-  `index::index_full_write fn checksum_of`) beside this round's three,
-  and it brought other rounds' Rust into this crate and theirs:
-  nothing of this round's files was touched by it,
-  and no conflict stood.
-- The third,
-  before the last rented runs:
-  `origin/main` was `e04364d80d`,
-  twenty-four commits on,
-  and the merge `7b3ea73e3d` brought them into this branch:
-  fourteen files of another round's work in `worktree/`,
-  `commit/`,
-  `landing/` and `transaction/`,
-  and three lines of the surface ledger.
-  Nothing of this round's files was touched by it,
-  and no conflict stood.
-- The fourth,
-  after this report's own commit and before the round ended:
-  `origin/main` was forty-seven commits on,
-  and the merge `e4dfd033cc` brought them into this branch:
-  twenty-seven files of other rounds' work in `worktree/` and its neighbours,
-  and the ledger lines those rounds published.
-  No file of this round was touched by it and no conflict stood.
-
-- The fifth,
-  at the very end:
-  `origin/main` was twenty commits on and the merge `0d63107710` brought them in.
-  What it
-  brought into this round's places was five lines of `package/git-policy/cli/README.md` in a section this round did not
-  touch;
-  what it brought into the crate was another round's work in `src/native/worktree/`,
-  one new page under `doc/`,
-  and SPEC text.
-  No conflict stood.
-
-- The sixth,
-  after the fifth merge's runs and before the round ended:
-  `origin/main` was thirty-three commits on and the merge `4d95d8bfc9` brought them in.
-  Into this round's places it brought four lines of the surface ledger,
-  three of them another round's renamed names leaving and one joining;
-  into the crate it brought another round's work in `candidate/`,
-  `commit/`,
-  `landing/`,
-  `worktree/` and `binary/`,
-  and its own pages.
-  No conflict stood.
-
-- The seventh,
-  at the close:
-  `origin/main` was twenty-seven commits on and the merge `2feee1a457` brought them in.
-  Into this round's places it brought nothing;
-  into the crate it brought another round's mend of the two `rustls` deprecation errors,
-  in `standards_review/standards_review_client.rs` and its tests file,
-  and that round's own work in `source_guard/` and `repair/`.
-  No conflict stood.
-
-- The eighth,
-  in this round's second run,
-  after the round had been held unmerged:
-  `origin/main` was twenty-nine commits on and the merge `7be7b54893` brought them in.
-  It changed three of this round's places and needed one hand:
-  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` conflicted in the passage after the
-  `test:binary` bullet,
-  where this round adds the sidecar's lines and `c28f6df8a2` adds the fail-mode paragraph;
-  both passages stand whole,
-  the fail-mode paragraph first and this round's paragraph after it,
-  so each keeps every
-  sentence it had (`keep/logs/83-the-two-rented-machine-unit-test-files-on-the-second-runs-merge.log` is the unit run
-  that reads the merged words).
-  `package/git-policy/cli/bin/native-rented-machine-command.ts` and `package/git-policy/cli/mise.toml` merged by
-  themselves,
-  and the merged command file glued one comment onto the `cargo fetch --locked` line where both rounds
-  inserted at the same place;
-  this run split it again and put each comment above the line it explains.
-  Into the crate it also brought the suite round's `--no-fail-fast` in both test tasks,
-  the two `--fail-fast` words a caller may give instead,
-  and that round's own work under `package/mpm-shadow/`.
-  No other conflict stood.
-
-- The ninth,
-  at the close of the second run:
-  `origin/main` was nine commits on and the merge `ae8aa35f06` brought them in.
-  Into this round's places it brought nothing;
-  into the crate it brought another round's work in `start_probe/`,
-  `testing/`,
-  `worktree_clone_mount_handler/` and `worktree_clone_shutdown_unmount_pass/`,
-  and its pages,
-  and into `package/mpm-shadow/` its own.
-  No conflict stood.
-
-
-The crate moved under this round after the first check,
-and every check this round reports was taken again on the tree of the last merge,
-on machines rented for those runs alone:
-on the ninth merge
-(`keep/logs/91-the-rented-check-on-the-ninth-merge.log`,
-`keep/logs/92-the-source-guard-on-the-ninth-merge.log`,
-`keep/logs/93-the-crates-clippy-on-the-ninth-merge.log` and
-`keep/logs/94-the-sidecars-own-checks-on-the-ninth-merge.log`),
-on the eighth
-(`keep/logs/84-the-rented-check-on-the-second-runs-merge.log`,
-`keep/logs/85-the-source-guard-on-the-second-runs-merge.log`,
-`keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log` and
-`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`),
-and,
-on the seventh merge before them,
-`keep/logs/78-the-rented-check-after-the-seventh-merge.log`,
-`keep/logs/79-the-source-guard-after-the-seventh-merge.log`,
-`keep/logs/67-the-rented-check-after-the-sixth-merge.log`,
-`keep/logs/68-the-source-guard-after-the-sixth-merge.log`,
-`keep/logs/69-the-repo-read-after-the-sixth-merge.log`,
-`keep/logs/72-the-rented-check-on-the-last-tree-for-the-sidecars-clippy-and-controls.log`,
-`keep/logs/73-the-sidecars-clippy-on-the-last-tree.log` and
-`keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`),
-and the seven machines rented after the first are destroyed
-(`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`,
-`keep/logs/64-the-destroy-of-the-rounds-third-machine.log`,
-`keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log`,
-`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`,
-`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log` and
-`keep/logs/89-the-destroy-of-the-second-runs-machine.log` and
-`keep/logs/95-the-destroy-of-the-ninth-merges-machine.log`).
-
-The runs after the fifth merge were late.
-Three calls to rent the machine for them failed at the provider's image listing,
-twice in a row and once after a five-minute wait,
-each ending with the provider's own words:
-the image listing gave no readable answer,
-because the body it read was a list rather than the image this backend reads.
-Each call deleted the instance it had made,
-so nothing was billed,
-and each log is kept:
-`keep/logs/55-the-rented-check-after-the-fifth-merge.log`,
-`keep/logs/56-the-rented-check-after-the-fifth-merge-second-attempt.log` and
-`keep/logs/57-the-rented-check-after-the-fifth-merge-third-attempt.log`.
-That refusal is diagnosed in `doc/troubleshooting/mvm-ovh-a-create-reads-the-projects-images-as-one-image.md`,
-which
-names the two source lines that ask the project's image collection with an empty identifier and refuse the array it
-answers,
-the two calls of the same evening that worked,
-and what a person would have to read to prove the inference.
-
-A fourth call,
-five minutes after the third,
-made its machine normally,
-and the three runs were then taken on the tree of the fifth merge,
-on that machine and no other:
-`keep/logs/61-the-rented-check-after-the-fifth-merge-fourth-attempt.log`,
-`keep/logs/62-the-source-guard-after-the-fifth-merge.log` and `keep/logs/63-the-repo-read-after-the-fifth-merge.log`.
-That machine is destroyed too (`keep/logs/64-the-destroy-of-the-rounds-third-machine.log`),
-and a listing of this round's prefix answered `no VM begins this round's prefix` afterwards
-(`keep/logs/65-the-rounds-own-machines-at-the-very-end.log`).
-A fourth machine,
-rented for the runs on the tree of the sixth merge,
-is destroyed too,
-and the prefix listed no machine
-after it either (`keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log` and
-`keep/logs/71-the-rounds-own-machines-after-the-fourth-destroy.log`).
-A fifth,
-rented for the sidecar's Clippy and its generator controls on that same tree,
-is destroyed as well (`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`).
-A sixth,
-rented for the crate's check and the whole `source_guard` module after the seventh merge,
-is destroyed too (`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log`).
-A seventh,
-rented by this round's second run for the checks after the eighth merge,
-is destroyed (`keep/logs/89-the-destroy-of-the-second-runs-machine.log`),
-and so is the eighth,
-rented for the same checks after the ninth
-(`keep/logs/95-the-destroy-of-the-ninth-merges-machine.log`),
-whose prefix answered `no VM begins this round's prefix` at the very end
-(`keep/logs/96-the-machines-at-the-close-of-the-second-run.log`).
 
 ## Files this round touched, and why
 
@@ -807,11 +613,10 @@ whose prefix answered `no VM begins this round's prefix` at the very end
   on the tree before the last merge
   (`keep/logs/28-the-subjects-clippy-on-the-rented-machine.log`).
   Another round has mended them since.
-  The sidecar's own Clippy meets the same deprecation,
-  because the crate is its dependency:
-  the warning stands in that log,
-  and `-D warnings` does not deny a dependency's warning,
-  so nothing here suppresses it.
+  The sidecar's own Clippy met the same deprecation before that mend,
+  because the crate is its dependency,
+  and `-D warnings` does not deny a dependency's warning;
+  its log on the last tree (`keep/logs/94-the-sidecars-own-checks-on-the-ninth-merge.log`) holds no warning line.
 - The repository linter on `package/git-policy/cli/src/native/repo_read/repository_facts.rs` ends 2 with 38
   `rust/folder-uses-links` findings and one `core/processing-failure`,
   and an untouched file of the same crate
@@ -884,43 +689,12 @@ whose prefix answered `no VM begins this round's prefix` at the very end
   `native:mutation` and the ZFS guest arms:
   nothing of this round's changes reaches them.
 
-## Nothing of this round is left running
-
-- The rented machine is destroyed:
-  `native:rented:destroy` answered
-  `git-policy rented machine: '<machine label>' is destroyed and nothing of it is left`
-  (`keep/logs/43-the-destroy-of-the-rounds-machine.log`),
-  and a listing of the round's own prefix answered `no VM begins this round's prefix` afterwards
-  (`keep/logs/44-the-rounds-own-machines-after-the-destroy.log`),
-  and a listing of that prefix answered the same
-  sentence at the end of the round (`keep/logs/58-the-rounds-own-machines-before-the-last-commit.log`).
-  The two machines this round tried to rent after that one never stood:
-  each create failed at the provider's image listing and deleted its own instance,
-  and the provider's own log says the delete was accepted and the listing let it
-  go (`package/git-policy/cli/target/rented-machine-logs/mvm-destroy-after-a-failed-create.log`).
-  Its label is not written anywhere this round commits,
-  though a destroyed machine's label may stand in evidence.
-- No `systemd-run --user` scope of this round stands and no process it started outlives it:
-  every command ran in a scope with `RuntimeMaxSec`,
-  and the scopes ended with their commands.
-  No container of the sidecar's build or smoke task is left:
-  both tasks remove theirs,
-  and `podman ps` showed none of this round's after each.
-- Nothing was installed,
-  enabled,
-  masked,
-  loaded or removed on this workstation,
-  and no command of this round called `sudo`,
-  asked the system service manager,
-  or reached a provider's API through this machine.
-
 ## What the round is
 
 Unapproved and non-final.
 The owner declares completion.
 What was done and checked is above;
 what is open:
-the crate's Clippy's two `rustls` deprecation errors (another round mends them),
 the two frontier refusals that no mode of these fixed facts reaches,
 the sidecar's `test:planted` task,
 which no run here exercised,
