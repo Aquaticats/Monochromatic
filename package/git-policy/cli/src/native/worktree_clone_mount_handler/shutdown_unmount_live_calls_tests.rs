@@ -24,18 +24,26 @@ use super::{
     DeviceOpenedWhenAsked,
     StoreOpenedWhenRead,
 };
+use crate::worktree_clone_mount::STORE_FOLDER_MODE;
 use crate::worktree_clone_shutdown_unmount_pass::WorktreesFolder;
 use crate::worktree_clone_unmount::slot_walk_calls::DatasetGuids;
+/// The call that gives a folder an explicit mode,
+/// which the account's umask would otherwise decide.
+use std::os::unix::fs::PermissionsExt;
 use std::sync::OnceLock;
 
 /// A store that is not there answers its refusal,
-/// and answers the same one when the pass asks again,
+/// and answers the same one when the pass asks again after the folder was made,
 /// which is the whole of "opened once".
 ///
 /// Why:
 ///  The pass asks the store once for the whole run and once per mount's proof,
 ///  and a second open per mount would be a second reading of a folder another
 ///  account could have replaced between them.
+///  Two reads of one absent folder answer the same words either way,
+///  so the control makes the folder between them:
+///  an open of it now answers the root-control refusal instead,
+///  and only a store opened once can still answer the first refusal.
 #[test]
 fn a_store_that_is_not_there_answers_the_same_refusal_twice() {
     let folder: std::path::PathBuf = crate::test_support::fixture("late-store-absent")
@@ -45,19 +53,36 @@ fn a_store_that_is_not_there_answers_the_same_refusal_twice() {
     let first: String = store
         .recorded()
         .expect_err("a store that is not there is refused");
-    let second: String = store.recorded().expect_err("the store is still not there");
     assert!(
         !first.is_empty(),
         "the refusal says why the store was not read"
     );
+    // What:     `create_dir_all` makes the folder the first read found absent, with the mode the store's own design names.
+    // Why:      A second open of this folder answers a refusal of its own, so the two asks can be told apart.
+    std::fs::create_dir_all(folder.as_path()).expect("the fixture store folder is made");
+    std::fs::set_permissions(
+        folder.as_path(),
+        std::fs::Permissions::from_mode(STORE_FOLDER_MODE),
+    )
+    .expect("the fixture store folder's mode");
+    // What:     `second` is the answer the pass's next ask gets, which is the first refusal again only while the store is opened once.
+    // Why:      This is the one reading that separates one open from one open per ask.
+    let second: String = store
+        .recorded()
+        .expect_err("the store is still not a store");
     assert_eq!(
         first, second,
         "the store is opened once, so both asks answer its one refusal"
     );
+    // What:     `entries` is what the folder holds once both asks have been answered.
+    // Why:      Reading a store writes nothing into it, and a record left there would be a store this control made.
+    let entries: Vec<std::path::PathBuf> = std::fs::read_dir(folder.as_path())
+        .expect("the fixture store folder is read")
+        .map(|entry| return entry.expect("a directory entry").path())
+        .collect();
     assert!(
-        !folder.exists(),
-        "reading a store that is not there makes nothing: {}",
-        folder.display()
+        entries.is_empty(),
+        "reading a store that is not a store writes nothing: {entries:?}"
     );
 }
 
