@@ -169,6 +169,19 @@ const theReadingMarkers: readonly string[] = [
 //region Where the answer and the faults sit
 
 /**
+ What:
+  The path the installed bytes are reachable at under the wrapper's own name, which is the name a person's
+  `git monochromatic-git-policy-cli doctor` starts them by.
+ Why:
+  this release answers `doctor` only for a start whose own name is not the zedlet's
+  (`tree_clone_mount_handler/root_mode_names.rs`, `root_mode_start`): the file the migration's own recording step
+  starts under `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` refuses a
+  word that is not `monochromatic-git-policy-cli zfs-root <mode>` with status 2 and the modes' usage, so the reading
+  starts the same installed bytes by the name a person uses.
+ */
+const theWrapperName: string = '/usr/local/bin/git-monochromatic-git-policy-cli';
+
+/**
  The file `doctor`'s standard output is kept in, inside the guest, which is where a hook's own pathname would be listed.
  */
 const doctorStandardOutput: string = '/root/step19-doctor-standard-output.txt';
@@ -457,10 +470,11 @@ function theReadingCommands({ fault }: { readonly fault?: PlantedFault },): read
    */
   const planted: readonly string[] = fault === undefined ? [] : thePlantingOf({ fault });
   return [
+    `ln --symbolic --force ${installedProgram} ${theWrapperName}`,
     `cd ${migrationCheckout}`,
     ...planted,
     `cd ${migrationCheckout}`,
-    `if ${installedProgram} monochromatic-git-policy-cli doctor > ${doctorStandardOutput} 2> ${doctorStandardError}; then doctor_status=0; else doctor_status=$?; fi`,
+    `if git monochromatic-git-policy-cli doctor > ${doctorStandardOutput} 2> ${doctorStandardError}; then doctor_status=0; else doctor_status=$?; fi`,
     `cat ${doctorStandardOutput}`,
     `cat ${doctorStandardError}`,
     'the_fault_put_back() {',
