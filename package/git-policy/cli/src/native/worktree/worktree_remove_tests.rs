@@ -243,7 +243,8 @@ fn btrfs_a_worktree_git_would_refuse_or_that_is_no_subvolume_is_left_alone() {
 ///  A worktree that holds another worktree this repository registers is kept,
 ///  with the changed tracked file and the untracked file the person left in the worktree inside it.
 /// Why:
-///   The destroy takes the worktree inside it, and that worktree's own Git directory with it,
+///   The destroy takes the worktree inside it,
+///  and that worktree's own Git directory with it,
 ///  so its tracked change and the registration that names it are then gone,
 ///  and `git worktree prune` takes the rest of it.
 ///  Both landed routes keep the outer worktree for this state,
