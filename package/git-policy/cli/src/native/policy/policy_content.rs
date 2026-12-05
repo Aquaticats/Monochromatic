@@ -662,6 +662,26 @@ impl ContentState {
         // `.values().cloned().collect()` copies each change in key order into a list.
         return self.corrected.values().cloned().collect();
     }
+
+    /// What:
+    ///  Whether this pass holds a correction for the candidate at `path`,
+    ///  so that candidate's bytes come from the correction and never from its object.
+    /// Why:
+    ///   A reader that says something about an object must ask this first:
+    ///  the object of a corrected file is not the content that was judged,
+    ///  and a verdict remembered against it would be a verdict about bytes nothing read.
+    ///  `&[u8]` borrows the pathname in Git's own bytes, the sibling being `String`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isCorrected(path: Uint8Array): boolean { return this.corrected.has(path); }
+    /// ```
+    pub(crate) fn is_corrected(
+        &self,
+        path: &[u8],
+    ) -> bool {
+        return self.corrected.contains_key(path);
+    }
 }
 
 /// What:
