@@ -100,6 +100,20 @@ pub const CANDIDATES_PREPARED: &str = "candidates prepared";
 /// The copying of an index into a private one.
 pub const INDEX_COPY: &str = "index copy";
 
+/// What:
+///  The name of the step that writes the selected staged additions into the private index,
+///  each with the stat data the real index recorded for it.
+/// Why:
+///  The staging that follows reads and hashes only the files whose bytes moved since they were staged,
+///  and this write is what made that possible,
+///  so a slow preparation must be able to tell this step from the staging it spared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INDEX_CARRIED_WRITE = 'index carried write';
+/// ```
+pub const INDEX_CARRIED_WRITE: &str = "index carried write";
+
 /// The writing of one corrected file's bytes as a blob.
 pub const POLICY_BLOB_WRITE: &str = "policy blob write";
 

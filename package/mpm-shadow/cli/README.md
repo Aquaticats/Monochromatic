@@ -2983,9 +2983,23 @@ The rule is one function (`the_names_that_stay`) for every tool that is not this
 and this repository's own crates are the arm of `plan_prune` the three records above keep.
 The version directories the `archive`,
 `cargo-git`,
-`go-install` and `android-sdk` routes install into keep their own answer,
-that a copy no known lock names goes and one a lock names stays,
-and this repository's own release archives keep the newest finished version alone.
+`go-install` and `android-sdk` routes install into keep the tool's two newest finished versions and every version
+a known lock pins.
+That is the answer of 2026-11-15,
+"Only keep the newest 2 of any tool" with "Newest two plus pinned",
+at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+lines 25 to 29,
+read for every tool by the section of 2026-12-04:
+"for every other tool the two newest finished versions and every pinned one",
+at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+lines 8214 to 8218,
+which landed as commit `ca42afc97e` on 2026-12-04T10:00:21-05:00.
+So a copy no known lock names and outside the tool's two newest finished versions goes,
+and a copy whose install did not finish takes no place among the two and is judged as it was before.
+A tool directory this repository publishes is not judged by that walk at all:
+it carries the `current` link that names the version that runs,
+so its own release archives keep the newest finished version alone,
+which is the stricter record the bullet above states.
 
 **A version a running process holds stays**,
 and so does a version a process that hides what it runs may be holding.
@@ -2999,6 +3013,12 @@ and asks that one answer at each of its three deletion sites.
 A process holds a version when its executable,
 its working folder,
 one of its open files or one of its mapped files is inside the version's directory.
+The kernel reports those paths resolved,
+so the store's own path is resolved once for that comparison:
+a store the account reaches through a symbolic link is then the same store the kernel names.
+A store this run cannot resolve keeps every version it would judge and says one line naming the folder and the file
+system's own words,
+because a path nobody can place is no evidence that a process is not using it.
 A process whose own record this account may not read is judged by two times and no figure.
 Such a process is one whose `PR_SET_DUMPABLE` is 0,
 which hides its executable,

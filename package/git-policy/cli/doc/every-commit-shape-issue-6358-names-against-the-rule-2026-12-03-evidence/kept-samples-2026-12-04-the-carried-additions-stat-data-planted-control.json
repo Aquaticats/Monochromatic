@@ -1,0 +1,149 @@
+{
+ "binary": "/home/ubuntu/bins/carried-additions",
+ "spread_rounds": 2,
+ "paired_rounds": 2,
+ "plant_milliseconds": 6000.0,
+ "shapes": [
+  {
+   "shape": "commit-a-4096",
+   "reason": "scaled by 0.005: the `git commit -a` over 4,096 changed files that `d9d3599ea8` measured inside the rule",
+   "spread": {
+    "control-a": {
+     "ms": [
+      6082.3,
+      6062.9
+     ],
+     "spread": {
+      "min_ms": 6062.9,
+      "max_ms": 6082.3,
+      "range_ms": 19.4,
+      "range_of_median": 0.0032
+     },
+     "median_ms": 6072.6
+    },
+    "control-b": {
+     "ms": [
+      6066.4,
+      6057.5
+     ],
+     "spread": {
+      "min_ms": 6057.5,
+      "max_ms": 6066.4,
+      "range_ms": 8.9,
+      "range_of_median": 0.0015
+     },
+     "median_ms": 6061.9
+    }
+   },
+   "spread_ratios": [
+    1.0026,
+    1.0009
+   ],
+   "failed_rounds": [],
+   "median_ratio": 626.9057,
+   "ratio_range": [
+    505.725,
+    748.0864
+   ],
+   "median_delta_ms": 6054.0,
+   "delta_range_ms": [
+    6051.4,
+    6056.7
+   ],
+   "rounds_inside": 0,
+   "rounds_total": 2,
+   "rounds_with_one_tree": 2,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 12.0,
+     "wrapped_ms": 6068.7,
+     "delta_ms": 6056.7,
+     "limit_ms": 5000.0,
+     "ratio": 505.725,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 33,
+      "buildMs": 2,
+      "provisionMs": 0,
+      "submitMs": 19,
+      "afterLandingMs": 0,
+      "gateMs": 3,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 0,
+      "totalMs": 61
+     }
+    },
+    {
+     "round": 1,
+     "native_ms": 8.1,
+     "wrapped_ms": 6059.5,
+     "delta_ms": 6051.4,
+     "limit_ms": 5000.0,
+     "ratio": 748.0864,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 23,
+      "buildMs": 2,
+      "provisionMs": 0,
+      "submitMs": 20,
+      "afterLandingMs": 0,
+      "gateMs": 3,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 0,
+      "totalMs": 52
+     }
+    }
+   ],
+   "step_medians_ms": {
+    "git rev-parse": 7.0,
+    "git add": 5.5,
+    "git diff-index": 3.5,
+    "git ls-files": 3.0,
+    "git diff": 2.5,
+    "git var": 2.0,
+    "git diff-tree": 2.0,
+    "git update-index": 1.5,
+    "git config": 0.5
+   },
+   "prepare_span_medians_ms": {
+    "candidates prepared": 8.5,
+    "policy final-newline at pre-forward": 6.0,
+    "policy final-newline at post-commit": 3.0,
+    "index read": 0.0,
+    "index copy": 0.0,
+    "index stat check": 0.0,
+    "policy require-root at pre-forward": 0.0,
+    "policy linked-worktree-only at pre-forward": 0.0,
+    "policy branch-worktree-only at pre-forward": 0.0,
+    "policy add-explicit at pre-forward": 0.0
+   },
+   "prepare_part_medians_ms": {
+    "policies": 2.0,
+    "layout": 0.0,
+    "unmergedBefore": 0.0,
+    "capture": 0.0,
+    "scratch": 0.0,
+    "stagedDeletions": 0.0,
+    "index": 0.0,
+    "interactive": 0.0,
+    "conclusionState": 0.0,
+    "unmergedFiles": 0.0,
+    "changedPaths": 0.0,
+    "worktreeRecords": 0.0,
+    "treeCheck": 0.0,
+    "changes": 0.0
+   }
+  }
+ ]
+}

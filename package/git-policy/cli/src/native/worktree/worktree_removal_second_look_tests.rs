@@ -1061,6 +1061,319 @@ fn a_commit_on_a_detached_head(
 }
 
 /// What:
+///  The log Git keeps for the branch the fixture's worktree is on,
+///  in the common Git directory.
+/// Why:
+///  It is the one name of a commit that outlives the removal of that worktree,
+///  so the controls about a log entry's own time date this file and no other:
+///  the log in the worktree's own Git directory dies with it whatever it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const log = theCommonLogOfTheWorktreesBranch(fixture); // <common>/logs/refs/heads/feature
+/// ```
+fn the_common_log_of_the_worktrees_branch(fixture: &Fixture) -> PathBuf {
+    return fixture.common.join("logs/refs/heads/feature");
+}
+
+/// What:
+///  Every entry of the log at `path` with its own time field set to `seconds`,
+///  and every other byte of its lines kept as they are.
+/// Why:
+///  Git's expiry reads the time the entry itself holds,
+///  and no option of `git commit` or `git worktree` dates a reflog entry,
+///  so a control that reaches a state Git's expiry takes writes that one field.
+///  A log Git wrote ends every line with a newline,
+///  which this keeps,
+///  because Git reads no last line that has none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// everyEntryOfTheLogAt(log, '1000000000'); // `old new ident 1000000000 +0000<TAB>message` on every line
+/// ```
+fn every_entry_of_the_log_at(
+    path: &Path,
+    seconds: &str,
+) {
+    let text: String = String::from_utf8(std::fs::read(path).expect("the bytes of a reflog"))
+        .expect("a reflog Git wrote holds text");
+    let mut dated: String = String::new();
+    for line in text.lines() {
+        // Where the message starts: Git writes `old new ident time zone<TAB>message`, and a line an older Git wrote
+        // holds no tab at all.
+        let (header, message): (&str, Option<&str>) = match line.split_once('\t') {
+            Some((header, message)) => (header, Some(message)),
+            None => (line, None),
+        };
+        let mut fields: Vec<&str> = header.split(' ').collect();
+        // The last two fields are the entry's time and the zone beside it, so the time is the one before them.
+        let time: usize = fields.len() - 2;
+        fields[time] = seconds;
+        dated.push_str(fields.join(" ").as_str());
+        if let Some(after_the_tab) = message {
+            dated.push('\t');
+            dated.push_str(after_the_tab);
+        }
+        dated.push('\n');
+    }
+    std::fs::write(path, dated.into_bytes()).expect("the log with the times a control states");
+}
+
+/// What:
+///  The commit an amend took off the worktree's branch,
+///  which that branch's log in the common Git directory still names.
+/// Why:
+///  An amend is the ordinary way a commit no reference holds stays named by a reflog,
+///  and it is the state every control below is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commit = aCommitAnAmendTookOffTheBranch(worktree); // the full object name of the commit the amend replaced
+/// ```
+fn a_commit_an_amend_took_off_the_branch(worktree: &Path) -> String {
+    let tracked: PathBuf = worktree.join("README.md");
+    std::fs::write(tracked.as_path(), b"# fixture, edited before the amend\n")
+        .expect("an edit to a tracked file");
+    age(tracked.as_path());
+    git(
+        worktree,
+        &[
+            "commit",
+            "--quiet",
+            "--all",
+            "--message=the commit an amend then took off the branch",
+        ],
+    );
+    let shown: Vec<u8> = git(worktree, &["rev-parse", "HEAD"]).stdout;
+    let commit: String = String::from_utf8(shown)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+    std::fs::write(
+        tracked.as_path(),
+        b"# fixture, edited again for the amend\n",
+    )
+    .expect("an edit to a tracked file");
+    age(tracked.as_path());
+    git(
+        worktree,
+        &[
+            "commit",
+            "--quiet",
+            "--all",
+            "--amend",
+            "--message=the commit the branch names now",
+        ],
+    );
+    return commit;
+}
+
+/// What:
+///  A commit whose only name outliving the removal is a log entry older than Git's expiry keeps the worktree,
+///  and the sentence names the commit,
+///  the log and the one command that keeps it.
+/// Why:
+///  Git's collection first expires a reflog entry older than `gc.reflogExpire`,
+///  or older than `gc.reflogExpireUnreachable` when nothing reaches the commit it names,
+///  and then works out what to keep,
+///  so such an entry keeps nothing:
+///  a removal that counted it as a name would go ahead and the next collection would take the commit.
+#[test]
+fn a_commit_an_expired_log_entry_alone_names_keeps_the_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-expired-log-entry", ".claude/\n");
+    let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
+    let log: PathBuf = the_common_log_of_the_worktrees_branch(&fixture);
+    every_entry_of_the_log_at(log.as_path(), "1000000000");
+    let said: String = the_second_look_names(&fixture)
+        .expect("a commit only a log entry older than the expiry names keeps the worktree");
+    assert!(
+        said.contains(&commit[..12]),
+        "the reason names the commit: {said}"
+    );
+    assert!(
+        said.contains("reflog"),
+        "the reason names the reflog that holds it: {said}"
+    );
+    assert!(
+        said.contains("git branch"),
+        "the reason gives the command that names the commit: {said}"
+    );
+}
+
+/// What:
+///  A log of the repository that holds a complete line this program does not read as an entry keeps the worktree,
+///  even though every entry it does read is inside Git's expiry.
+/// Why:
+///  Git reads no more entries of a log than its lines,
+///  so a line this program skipped could be the entry an answer of Git's belongs to,
+///  and no entry of any log then counts as a name;
+///  the worktree stays and the person is told which commit only a log names.
+#[test]
+fn a_log_line_this_program_does_not_read_keeps_the_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-a-line-not-read", ".claude/\n");
+    let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
+    let log: PathBuf = the_common_log_of_the_worktrees_branch(&fixture);
+    let torn: String = format!(
+        "{} {} Fixture <fixture@example.invalid> 1796410458 +0000\tcommit: a torn line\n",
+        String::from("3").repeat(39),
+        String::from("4").repeat(39)
+    );
+    let mut text: String = String::from_utf8(std::fs::read(log.as_path()).expect("a log"))
+        .expect("a reflog Git wrote holds text");
+    text.push_str(torn.as_str());
+    std::fs::write(log.as_path(), text.into_bytes())
+        .expect("the log with a line no reader names an object by");
+    let said: String = the_second_look_names(&fixture)
+        .expect("a line this program does not read keeps the worktree");
+    assert!(
+        said.contains(&commit[..12]),
+        "the reason names the commit: {said}"
+    );
+}
+
+/// What:
+///  A commit whose only surviving name is an expired entry of a log whose reference Git does not have keeps the
+///  worktree.
+/// Why:
+///  `reflog expire` is asked by reference,
+///  so nothing can be asked about such a log,
+///  and Git's own collection expires its entries all the same;
+///  a reader that counted its entries as names would let the removal go and the next collection take the commit.
+#[test]
+fn a_commit_an_expired_entry_of_a_log_with_no_reference_names_keeps_the_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-log-without-a-reference", ".claude/\n");
+    let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
+    let log: PathBuf = the_common_log_of_the_worktrees_branch(&fixture);
+    every_entry_of_the_log_at(log.as_path(), "1000000000");
+    let orphan: PathBuf = fixture
+        .common
+        .join("logs/refs/heads/a-branch-git-no-longer-has");
+    std::fs::write(
+        orphan.as_path(),
+        format!(
+            "{commit} {commit} Fixture <fixture@example.invalid> 1000000000 +0000\tthe log of a branch that is gone\n"
+        )
+        .into_bytes(),
+    )
+    .expect("a log whose reference Git does not have");
+    let said: String = the_second_look_names(&fixture)
+        .expect("a commit only a log with no reference names keeps the worktree");
+    assert!(
+        said.contains(&commit[..12]),
+        "the reason names the commit: {said}"
+    );
+}
+
+/// What:
+///  The same state with the entry written at `0`,
+///  the epoch,
+///  keeps the worktree too.
+/// Why:
+///  A log line whose own time Git reads as `0` is one Git's expiry takes,
+///  and a reader that keeps the entry because its time has the shape of a time would delete the commit's only name.
+#[test]
+fn a_commit_a_log_entry_at_the_epoch_alone_names_keeps_the_worktree() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-epoch-log-entry", ".claude/\n");
+    let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
+    let log: PathBuf = the_common_log_of_the_worktrees_branch(&fixture);
+    every_entry_of_the_log_at(log.as_path(), "0");
+    let said: String = the_second_look_names(&fixture)
+        .expect("a commit only a log entry at the epoch names keeps the worktree");
+    assert!(
+        said.contains(&commit[..12]),
+        "the reason names the commit: {said}"
+    );
+}
+
+/// What:
+///  The loss the control above prevents:
+///  a removal that asks nothing takes the commit,
+///  and one collection removes it.
+/// Why:
+///  The state is the same amend with the log entry dated
+///  and a real removal of the worktree:
+///  without the question nothing is left that names the commit,
+///  so this arm says what the kept worktree is worth.
+#[test]
+fn a_commit_an_expired_log_entry_alone_names_is_gone_once_a_removal_asks_nothing() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-expired-log-entry-taken", ".claude/\n");
+    let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
+    let log: PathBuf = the_common_log_of_the_worktrees_branch(&fixture);
+    every_entry_of_the_log_at(log.as_path(), "1000000000");
+    git(
+        fixture.main.as_path(),
+        &[
+            "worktree",
+            "remove",
+            fixture.worktree.to_str().expect("a UTF-8 path"),
+        ],
+    );
+    git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
+    let answered: std::process::Output = crate::test_support::git_output(
+        fixture.main.as_path(),
+        &["cat-file", "-e", commit.as_str()],
+    );
+    assert!(
+        !answered.status.success(),
+        "the collection took the commit only an expired log entry named: {commit}"
+    );
+}
+
+/// What:
+///  A commit whose only name outliving the removal is a log entry inside Git's expiry lets the worktree go.
+/// Why:
+///  This is the arm that must not change:
+///  an entry Git's expiry keeps is a name a collection keeps,
+///  so keeping the worktree for it would refuse a removal Git would have kept the commit through,
+///  and a reader that answered "keep" for every log entry would be nothing but a slower way to never remove a worktree.
+#[test]
+fn a_commit_a_log_entry_inside_the_expiry_names_lets_the_worktree_go() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-live-log-entry", ".claude/\n");
+    let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
+    let why: Option<String> = the_second_look_names(&fixture);
+    assert_eq!(
+        why, None,
+        "a log entry inside the expiry is a name that outlives the removal: {commit}"
+    );
+}
+
+/// What:
+///  The same state,
+///  with the commit the log entry names alive after real Git's own removal and a collection.
+/// Why:
+///  The control above says the worktree goes;
+///  this arm says that letting it go loses nothing,
+///  which is what makes the entry a name a collection keeps rather than a name this program believes in.
+#[test]
+fn a_log_entry_inside_the_expiry_keeps_the_commit_through_a_collection() {
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-live-log-entry-kept", ".claude/\n");
+    let commit: String = a_commit_an_amend_took_off_the_branch(fixture.worktree.as_path());
+    git(
+        fixture.main.as_path(),
+        &[
+            "worktree",
+            "remove",
+            fixture.worktree.to_str().expect("a UTF-8 path"),
+        ],
+    );
+    git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
+    let answered: std::process::Output = crate::test_support::git_output(
+        fixture.main.as_path(),
+        &["cat-file", "-e", commit.as_str()],
+    );
+    assert!(
+        answered.status.success(),
+        "the log entry inside the expiry kept the commit: {commit}"
+    );
+}
+
+/// What:
 ///  An edit an `assume-unchanged` mark hides keeps the worktree,
 ///  and the reason names the file.
 /// Why:
