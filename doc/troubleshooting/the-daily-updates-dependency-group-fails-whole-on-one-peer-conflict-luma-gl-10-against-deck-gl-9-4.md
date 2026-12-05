@@ -430,3 +430,19 @@ as the section "The forced install measured at 2026-12-05T03:14:06-05:00" says.
 What was not verified:
 the point meshes under any arm,
 and the report opened by a person in a desktop browser.
+
+The owner's answer,
+recorded at 2026-12-05T03:34:41-05:00.
+Asked what happens with the standing hold now that forcing is shown not to work,
+with four ways put to them (the notice names a hold once and again when it changes;
+leave it as it is;
+move both families to deck.gl's 10 alpha;
+pin the engine at 9.4.2 by hand),
+the owner chose "Leave it as it is".
+So the hold stands as built:
+each night the update tries luma.gl 10,
+puts `@luma.gl/engine` back to 9.4.2,
+lands the rest and says so in that night's notice,
+until a stable deck.gl accepts luma.gl 10.
+Nothing of the trial lands,
+and its branch stays as the record of the run.
