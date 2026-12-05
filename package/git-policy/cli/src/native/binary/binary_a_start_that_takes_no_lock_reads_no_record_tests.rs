@@ -13,8 +13,11 @@
 //!  and 514 opens of record files,
 //!  which cost about 1.2 s of every Git command.
 //!  None of it is the command's business when the command takes no lock:
-//!  a lock a killed command left protects nothing from a command that writes no index, reference, `HEAD`,
-//!  `packed-refs`, shallow file or reftable list.
+//!  a lock a killed command left protects nothing from a command that writes no index,
+//!  reference,
+//!  `HEAD`,
+//!  `packed-refs`,
+//!  shallow file or reftable list.
 //!  So each control here runs the real wrapped binary under `strace` on one disposable repository,
 //!  reads every `getdents64` and `openat` of the whole process tree,
 //!  attributes each listing to the directory whose descriptor it read,
@@ -29,7 +32,8 @@
 //!  The controls need `strace`;
 //!  a run without it fails them,
 //!  or names each one and passes only when the run states that the absence is known
-//!  (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`, `src/native/testing/strace_the_controls_run_under.rs`).
+//!  (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`,
+//!  `src/native/testing/strace_the_controls_run_under.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -38,7 +42,9 @@
 
 /// The settled removal a fixture whose folder another process may still add to is taken away with.
 use super::commit::remove_settled;
-/// The planted lock, the record a killed command leaves, and a holder that is proven gone.
+/// The planted lock,
+/// the record a killed command leaves,
+/// and a holder that is proven gone.
 use super::killed_holder_lock::{
     a_dead_holder,
     plant_lock,
@@ -50,7 +56,10 @@ use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
-/// The fixture, the wrapper's own bounded command, a repository, real Git and the readers of what a command left.
+/// The fixture,
+/// the wrapper's own bounded command,
+/// a repository,
+/// real Git and the readers of what a command left.
 use super::support::{
     Fixture,
     Observed,
@@ -61,13 +70,20 @@ use super::support::{
     stderr_of,
     wrapped,
 };
+/// The one wait this file makes on a child,
+///  with a ceiling of the control's own:
+///  the crate's helper that runs a command and waits for it under a bound,
+///  rather than `.output()`,
+///  whose wait has none.
+use git_policy_cli::captured_child_run_to_its_end::output_of_within_bound;
 /// The record folder of a repository and the text one record holds,
 ///  so a planted record is written the writer's own way.
 use git_policy_cli::lock_holder_records::{
     folder_of,
     record_text,
 };
-/// `OsStr` is borrowed operating-system text, which names the fixture's repository directory.
+/// `OsStr` is borrowed operating-system text,
+/// which names the fixture's repository directory.
 use std::ffi::OsStr;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
@@ -79,7 +95,8 @@ use std::process::{
     Command,
     Output,
 };
-/// `Duration` is a length of time and `Instant` a reading of the clock, which one arm is measured against another with.
+/// `Duration` is a length of time and `Instant` a reading of the clock,
+/// which one arm is measured against another with.
 use std::time::{
     Duration,
     Instant,
@@ -93,8 +110,8 @@ use std::time::{
 const TRACED_CALLS: &str = "getdents64,openat,openat2";
 
 /// How many records the fixture's record folder holds,
-///  which is more than the 512 a pass reads (`lock_holder_record_reads.rs`, `MOST_RECORDS`)
-///  and many more than one `getdents64` returns at once,
+///  which is more than the 512 a pass reads (`lock_holder_record_reads.rs`,
+///  `MOST_RECORDS`) and many more than one `getdents64` returns at once,
 ///  so the red arm opens every record the pass is willing to read and lists the folder in many calls.
 ///  The main checkout held 1,756,015 records when issue 6923 was measured,
 ///  and this is the smallest count that moves both figures off zero and past one call's rounding.
@@ -106,9 +123,18 @@ const RECORDS: usize = 20_000;
 ///  and this many keeps the listings of `.git/rr-cache` from being one call's rounding.
 const RERERE_ENTRIES: usize = 256;
 
-/// How many times each arm of the measurement runs, taken in turn,
+/// How many times each arm of the measurement runs,
+///  taken in turn,
 ///  so both arms meet the same host load and a median is a median of seven.
 const PAIRS: usize = 7;
+
+/// How long this file waits for one traced command,
+///  which is the ceiling of its own that the wait carries:
+///  every traced start of this file took between ten milliseconds and five seconds on the rented machine,
+///  the wrapped command's own `timeout` bound is the shared backstop of ten minutes,
+///  and the harness that runs this control is the same ten minutes,
+///  so five minutes is thirty times the slowest start measured and ends a `strace` that hangs before either.
+const TRACED_CEILING: Duration = Duration::from_secs(300);
 
 /// What:
 ///  The figures one trace shows of what a start read of its repository,
@@ -138,7 +164,8 @@ struct Counts {
 }
 
 /// What:
-///  The first path a call names, between the first pair of double quotes of the line.
+///  The first path a call names,
+///  between the first pair of double quotes of the line.
 /// Why:
 ///  `strace` prints every path argument as a quoted string,
 ///  so the first quoted text of a call is the file it opened,
@@ -382,7 +409,8 @@ fn traced(
 ///  traced the way `traced` traces them.
 /// Why:
 ///  Every arm of this file asks the same question of one command,
-///  so the run, the trace file and the reading sit in one place.
+///  so the run,
+///  the trace file and the reading sit in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -398,10 +426,11 @@ fn traced_counts(
     // The wrapper's own bounded command in the repository, which is the start every arm measures.
     let mut inner: Command = wrapped(fixture);
     inner.current_dir(repo).args(arguments);
-    // The run itself, whose status the caller reads from the trace's own figures rather than from here.
-    let run: Output = traced(&inner, trace.as_path())
-        .output()
-        .expect("strace starts the command");
+    // The tracing command, built once so the bounded wait below can take it as its own.
+    let mut outer: Command = traced(&inner, trace.as_path());
+    // The run itself, waited for under this file's own ceiling rather than for as long as it likes.
+    let run: Output =
+        output_of_within_bound(&mut outer, TRACED_CEILING).expect("strace starts the command");
     assert!(
         run.status.success(),
         "'git {}' failed under the trace: {}",
@@ -423,8 +452,12 @@ fn traced_counts(
 /// Why:
 ///  Issue 6923 measured 3,432 listings of a record folder holding 1,756,015 records and 4,094 listings under
 ///  `.git/rr-cache` in the wrapper's own process of one `git --version`.
-///  A command that writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list meets no lock of
-///  the pass and leaves none,
+///  A command that writes no index,
+///  reference,
+///  `HEAD`,
+///  `packed-refs`,
+///  shallow file or reftable list meets no lock of the pass,
+///  and leaves none,
 ///  so every one of those listings is work whose answer changes nothing it could say.
 ///
 /// In TS you'd write (pseudocode):
@@ -519,10 +552,11 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
     // The wrapper's own bounded command, which is the `git add` a person would type.
     let mut inner: Command = wrapped(&fixture);
     inner.current_dir(repo.as_path()).args(["add", "a.txt"]);
-    // The traced add, whose figures show whether the pass ran.
-    let run: Output = traced(&inner, trace.as_path())
-        .output()
-        .expect("strace starts the command");
+    // The tracing command, built once so the bounded wait below can take it as its own.
+    let mut outer: Command = traced(&inner, trace.as_path());
+    // The traced add, waited for under this file's own ceiling, and its figures show whether the pass ran.
+    let run: Output =
+        output_of_within_bound(&mut outer, TRACED_CEILING).expect("strace starts the command");
     assert_eq!(
         run.status.code(),
         Some(0),
@@ -596,7 +630,8 @@ fn median_and_range(times: &[Duration]) -> (Duration, Duration, Duration) {
 ///  The arms are taken in turn so both meet the same host load,
 ///  and nothing is asserted about the ratio itself:
 ///  this fixture holds 20,000 records where the main checkout held 1,756,015,
-///  so a ratio here is a fraction of the issue's and a bound on it would be a bound on the fixture, not on the wrapper.
+///  so a ratio here is a fraction of the issue's and a bound on it would be a bound on the fixture,
+///  not on the wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
