@@ -13,17 +13,14 @@ The behaviours the owner's answer rests on were shown earlier by one run with a 
 pass (`doc/what-a-container-showed-the-path-unit-does-with-an-installs-marker-and-the-start-limit-2026-12-04.md`);
 this page adds what that run did not measure:
 the real binary,
-a manager logging to its journal at its own default
-level,
+a manager logging to its journal at its own default level,
 and two installs at once.
 
 - **An install ends and leaves the marker;
   the enabled path unit starts the one-shot service;
-  the pass removes the
-  file first and then cleans.**
+  the pass removes the file first and then cleans.**
 - **A second install that ends while the path unit is waiting starts one more pass**,
-  which is the loop the answer
-  describes,
+  which is the loop the answer describes,
   with one journal line per pass and its final status.
 - **A pass that cannot run at all stops at the service's own start limit**,
   and the path unit then shows failed.
@@ -64,8 +61,7 @@ and every `journalctl` in the container answers
 `No journal files were opened due to insufficient permissions` or `No entries`
 while the manager's own `status` command happily shows the last lines it holds.
 That cost this round one restart of a fresh container,
-and it is why the machine id is written and journald
-restarted **before** anything is started.
+and it is why the machine id is written and journald restarted **before** anything is started.
 The value is made up for the container and is not this workstation's.
 
 Everything else lived under `/work`:
@@ -227,8 +223,7 @@ and a stand-in `uv` waits 20 s inside `tool install` before it opens the wheel.
 That wait **is** the instant the pass may take the file in:
 it is defined inside the stand-in,
 `/work/stand-in/uv`,
-and stands for the interval between the wheel being renamed
-into `<store>/downloads` and a program opening it.
+and stands for the interval between the wheel being renamed into `<store>/downloads` and a program opening it.
 While it waited,
 `install` in `/work/checkout-b` ended and left the marker.
 
@@ -270,8 +265,7 @@ So this is what `README.md` states:
 a wheel downloaded,
 not yet opened,
 removed by the pass,
-and that install ends
-with its tool's own error and is run again.
+and that install ends with its tool's own error and is run again.
 Nothing that lasts is lost.
 
 ### The wheel server has to speak https
@@ -317,8 +311,7 @@ which opens a file and names a version and does nothing else.
 
 Every line quoted above was copied from this round's own log of the arm it stands in:
 the bring-up,
-the three arms of 5a and the two-install arm of 5b were each written to a log of their own outside
-the repository,
+the three arms of 5a and the two-install arm of 5b were each written to a log of their own outside the repository,
 and a failed or surprising arm kept its whole output there.
 A reader who needs the raw log rather than the lines this page quotes asks the coordinating session for the round
 that made it.

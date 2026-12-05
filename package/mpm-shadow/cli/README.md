@@ -998,8 +998,7 @@ naming the program and every argument it was started with:
   which holds `[Service]` with `Type=oneshot` and the pass the record names,
   `ExecStart=<mpm-shadow> prune --toolchain` (line 8311).
   A checkout's service also carries `WorkingDirectory=<that checkout>`,
-  and `--global` writes a pair whose command is `prune --global --toolchain` and which carries no
-  `WorkingDirectory=`,
+  and `--global` writes a pair whose command is `prune --global --toolchain` and which carries no `WorkingDirectory=`,
   since a command started from `/` finds no plan and says so
   (`src/toolchain/scope.rs`,
   `find_repo_root`).
@@ -1016,8 +1015,7 @@ naming the program and every argument it was started with:
   or into the folder `--unit-directory` names;
   a manager reads only its own folder,
   so a copy written elsewhere is for a person to move or to paste.
-  It then enables the path unit with `systemctl --user enable --no-reload` and starts it with
-  `systemctl --user start`,
+  It then enables the path unit with `systemctl --user enable --no-reload` and starts it with `systemctl --user start`,
   which is the call the record settles as "enables its unit without a reload of the manager" (line 8357):
   `enable --now` reloads the manager,
   as the container run of 2026-12-04 showed,
@@ -1032,8 +1030,7 @@ naming the program and every argument it was started with:
   which is the owner's answer of 2026-12-02:
   "where no user manager runs,
   nothing cleans up (no hard dependency on
-  systemd)"
-  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  systemd)" (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   lines 7186 and 7187),
   and a person runs `mpm-shadow prune --toolchain` by hand there.
 

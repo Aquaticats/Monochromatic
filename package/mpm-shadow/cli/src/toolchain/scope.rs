@@ -104,8 +104,7 @@ impl EnvMap {
     /// the map holds text,
     /// and `std::env::vars_os` is the reader that answers the bytes without refusing them.
     /// (`std::env::vars` panics on such a variable,
-    /// which is what a `PATH` whose bytes are not text used to
-    /// do to every toolchain command before issue 6803.)
+    /// which is what a `PATH` whose bytes are not text used to /// do to every toolchain command before issue 6803.)
     /// `PATH` is read as operating-system text as well,
     /// and a value that is not text is kept there,
     /// because a list of directories is useful whatever its bytes are.
@@ -249,8 +248,7 @@ impl EnvMap {
     /// A list of directories is the platform's own text,
     /// and one entry whose bytes are not valid UTF-8 is an entry like any other;
     /// a `&str` cannot carry those bytes,
-    /// and reading the variable only through the text map would skip such a
-    /// list or end the command (issue 6803).
+    /// and reading the variable only through the text map would skip such a /// list or end the command (issue 6803).
     /// It answers a copy rather than a loan,
     /// because the field is private and the borrowed type cannot leave this
     /// module by reference into an owned value the caller keeps.
@@ -564,8 +562,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
 /// which is `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user`.
 /// Why:
 /// `service-install` writes the two files that start the cleanup pass there,
-/// and the folder is computed from the environment map a command already holds rather than from a read of the
-/// process,
+/// and the folder is computed from the environment map a command already holds rather than from a read of the process,
 /// so a test hands in a disposable home and no test writes this account's `~/.config`.
 /// The manager reads that folder by itself,
 /// so nothing has to name it to `systemctl`.

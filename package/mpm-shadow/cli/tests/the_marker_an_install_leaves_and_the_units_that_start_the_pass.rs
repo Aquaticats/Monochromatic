@@ -730,8 +730,7 @@ fn the_units_of_the_machine_wide_scope_name_that_store_and_no_checkout() {
 /// The control that the command asks the manager to enable the path unit and then to start it,
 /// with no reload of the manager between the two calls.
 /// Why:
-/// The record's own words are that the command "enables its unit without a reload of the manager"
-/// (line 8357),
+/// The record's own words are that the command "enables its unit without a reload of the manager" /// (line 8357),
 /// and the container run of 2026-12-04 showed `enable --now` reloads while `enable --no-reload` followed by
 /// `start` does not.
 ///

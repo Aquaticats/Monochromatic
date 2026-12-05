@@ -64,8 +64,7 @@ pub const PATH_UNIT_NAME: &str = "mpm-shadow-prune.path";
 /// A path unit with no `Unit=` starts the service whose name is its own with the other suffix
 /// (`systemd.path(5)`:
 /// the value "defaults to a service that has the same name as the path unit,
-/// except for the
-/// suffix"),
+/// except for the /// suffix"),
 /// so the two names differ only in the suffix and both stand here.
 ///
 /// In TS you'd write (pseudocode):

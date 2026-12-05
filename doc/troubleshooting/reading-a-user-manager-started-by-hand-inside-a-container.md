@@ -285,11 +285,9 @@ which must outlast every step
   The bound sends `SIGTERM`,
   the manager re-executes itself,
   and the client waits for ever:
-  measured at thirteen
-  minutes.
+  measured at thirteen minutes.
   The container's own stop signal is no better:
-  `podman stop` reported
-  `StopSignal (37) failed to stop container ... in 10 seconds` and killed it instead.
+  `podman stop` reported `StopSignal (37) failed to stop container ... in 10 seconds` and killed it instead.
 
 ## Upstream filing decision
 

@@ -20,8 +20,7 @@
 //! and its store is cleaned when a person runs the pass
 //! (the owner's answer of 2026-12-02,
 //! "where no user manager runs,
-//! nothing cleans up (no hard dependency on
-//! systemd)").
+//! nothing cleans up (no hard dependency on systemd)").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -96,8 +95,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// so the command can be run again once the manager answers.
 /// The way not taken is no bound at all,
 /// which the rule above forbids.
-/// Its own control is the arm of
-/// `tests/the_marker_an_install_leaves_and_the_units_that_start_the_pass.rs`
+/// Its own control is the arm of /// `tests/the_marker_an_install_leaves_and_the_units_that_start_the_pass.rs`
 /// whose stand-in `systemctl` answers non-zero,
 /// which shows the refusal and not the bound:
 /// no control here plants a manager that never answers.
