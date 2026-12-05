@@ -89,6 +89,20 @@ and the code that answers them shipped:
 `monochromatic-git-policy-cli-v0.6.1-alpha.53` for the removal's command path,
 and alpha.54 to alpha.58 for the forced arm's two forces.
 
+Note added 2026-12-04T20:29:32-05:00:
+the sentence "nothing of the route waits on a VM measurement now" is wider than the dated state it rests on.
+Forcing the removal of a held clone is measured in a guest for the holder kinds a guest could show,
+and the kinds it could not show are refused rather than measured
+(the record's "State on 2026-11-25T19:20-05:00").
+What still waits on a guest run is the survival of the propagation pair,
+which its decision takes provisionally
+(`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
+"Which triggers the route adds"),
+and the boot, shutdown and migrated-checkout arms,
+which no run has shown
+(`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
+"What is still owed").
+
 State on 2026-11-25T19:20-05:00:
 the deferred-destroy refusal is shown,
 by plan step 15's guest arm on a file-backed pool

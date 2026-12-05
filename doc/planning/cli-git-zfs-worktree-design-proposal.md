@@ -22,6 +22,20 @@ and the code that answers them shipped
 (`monochromatic-git-policy-cli-v0.6.1-alpha.53` for the removal's command path
 and alpha.54 to alpha.58 for the forced arm's two forces).
 
+Note added 2026-12-04T20:29:44-05:00:
+"both measurements are shown" is not "nothing waits on a guest run".
+Forcing the removal of a held clone is measured for the holder kinds a guest could show,
+and the kinds it could not show are refused
+(the accepted design's "State on 2026-11-25T19:20-05:00").
+What still waits on a guest run is the survival of the propagation pair,
+which its decision takes provisionally,
+and the boot, shutdown and migrated-checkout arms,
+which no run has shown
+(`doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
+"What is still owed";
+`doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
+"Which triggers the route adds").
+
 Acceptance fold-in (2026-11-19),
 after the gate review and its fix round:
 this revision states the project's three
