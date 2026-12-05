@@ -245,11 +245,13 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
-    let recording = |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
-        asked.borrow_mut().push(asked_host.service_binary.clone());
-        return Ok(());
-    };
-    let entries: Vec<PrewarmEntry> = vec![entry("/w/package/linter/rust", "/cache/old", "/cache/new")];
+    let recording =
+        |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+            asked.borrow_mut().push(asked_host.service_binary.clone());
+            return Ok(());
+        };
+    let entries: Vec<PrewarmEntry> =
+        vec![entry("/w/package/linter/rust", "/cache/old", "/cache/new")];
     let reach: Reach<'_> = Reach {
         router: &router,
         starter: &recording,
