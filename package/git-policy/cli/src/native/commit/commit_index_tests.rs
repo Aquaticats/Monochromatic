@@ -19,6 +19,8 @@ use crate::commit_index_copying::{
 };
 /// The request builder and the starts the private-index steps are driven with.
 use crate::private_index_request::indexed_request;
+/// The object-name length a SHA-256 repository's entries hold.
+use crate::repo_read_layout::ObjectFormat;
 use crate::test_support::{
     fixture,
     git,
@@ -1373,6 +1375,362 @@ fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
     assert!(
         answered,
         "the step answers nothing to carry rather than waiting or failing"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A SHA-256 repository's carried addition reaches the private index the commit is made through,
+///  and real Git reads that index.
+/// Why:
+///  `checksum_of` (`src/native/index/index_full_write.rs:72`) answers one digest per object format,
+///  and only a commit that carries a staged addition in a SHA-256 repository reaches its second arm:
+///  a wrong digest there makes Git refuse the index the commit is made through,
+///  and with it the staged paths the commit did not name.
+///  The fixture's own Git makes the repository with that format,
+///  another staged path the commit does not name shows what the person keeps,
+///  and the entry the carried addition lands is compared with the one the person's own index staged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const repo = gitInitSha256(root); stage(repo, ['carried.txt', 'unnamed.txt']);
+/// // initializeCommitIndex({ pathspecs: ['carried.txt'] });
+/// // expect(gitLsFilesStage(commitIndex)).toContain(gitLsFilesStage(repo, 'carried.txt'));
+/// // expect(gitDiffCachedNameOnly(repo)).toBe('carried.txt\nunnamed.txt');
+/// ```
+#[test]
+fn a_sha256_repository_carries_a_staged_addition_into_an_index_git_reads() {
+    // What:  a fixture directory of this control's own.
+    // Why:  every control owns one, so no two of them share a repository.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = fixture('commit-index-sha256-carried-addition');
+    // ```
+    let root: PathBuf = fixture("commit-index-sha256-carried-addition");
+    // What:  the repository the fixture's own Git makes with the SHA-256 object format.
+    // Why:  the format decides which arm of `checksum_of` the carry's index write takes, and the arm is the subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(repo); git(repo, ['init', '--quiet', '--object-format=sha256', '--initial-branch=main']);
+    // ```
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("repository directory");
+    git(
+        repo.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--object-format=sha256",
+            "--initial-branch=main",
+        ],
+    );
+    // What:  the format the repository reports.
+    // Why:  the premise of the control, read from Git rather than assumed from the init words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(gitText(repo, ['rev-parse', '--show-object-format'])).toBe('sha256');
+    // ```
+    assert_eq!(
+        git_text(repo.as_path(), &["rev-parse", "--show-object-format"]),
+        "sha256",
+        "the premise: a SHA-256 repository"
+    );
+    std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
+    git(repo.as_path(), &["add", "--", "base.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    // What:  the commit the explicit-path selection is read against.
+    // Why:  an addition is a path this base does not hold and the person's index does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = gitText(repo, ['rev-parse', 'HEAD']);
+    // ```
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    // What:  the staged addition the commit names, and the staged path it does not name.
+    // Why:  the first is what the carry writes into the private index, and the second is what the person keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(repo, 'carried.txt'), 'carried\n'); writeFileSync(join(repo, 'unnamed.txt'), 'unnamed\n');
+    // git(repo, ['add', '--', 'carried.txt', 'unnamed.txt']);
+    // ```
+    std::fs::write(repo.join("carried.txt"), b"carried\n").expect("the addition");
+    std::fs::write(repo.join("unnamed.txt"), b"unnamed\n")
+        .expect("the staged path the commit does not name");
+    git(repo.as_path(), &["add", "--", "carried.txt", "unnamed.txt"]);
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("commit.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+    // What:  the explicit-path selection that names the addition and nothing else.
+    // Why:  the carry is asked about the named paths only, so the other staged path stays the person's alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const choice = selection(TransactionMode.ExplicitPath, ['carried.txt'], base);
+    // ```
+    let pathspecs: Vec<OsString> = vec![OsString::from("carried.txt")];
+    let choice: IndexSelection = selection(
+        TransactionMode::ExplicitPath,
+        pathspecs.as_slice(),
+        base.as_str(),
+    );
+    initialize(repo.as_path(), &indexes, &choice);
+    // What:  the private index's own bytes, and where its trailer starts.
+    // Why:  `checksum_of`'s SHA-256 arm is what writes that trailer, and Git 2.56.1 reads a SHA-256 index with a wrong
+    //  trailer without complaint (measured on the rented machine: a 32-zero-byte trailer and a 20-byte trailer were both
+    //  read, and the next Git write repaired the file), so the trailer itself is the one place the arm is visible.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = readFileSync(commitIndex); const at = written.length - 32;
+    // expect(written.subarray(at)).toEqual(sha256(written.subarray(0, at)));
+    // ```
+    let written: Vec<u8> =
+        std::fs::read(indexes.commit_index.as_path()).expect("the private index");
+    let trailer_at: usize =
+        written.len() - crate::repo_read_object::name_length(ObjectFormat::Sha256);
+    // What:  the digest the format's own arm computes over the bytes before the trailer.
+    // Why:  naming it in a `Vec<u8>` of its own is what says both sides of the comparison are byte slices.
+    let expected: Vec<u8> = crate::subvolume_sha::sha256(written[..trailer_at].as_ref()).to_vec();
+    assert_eq!(
+        written[trailer_at..].to_vec(),
+        expected,
+        "the private index ends with the SHA-256 digest of its own bytes"
+    );
+    // What:  what real Git answers for the private index this commit is made through.
+    // Why:  the commit is made through this file, so Git must read it as the index of the person's own staging.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = spawnSync('/usr/bin/git', ['ls-files', '--stage'], { cwd: repo, env: { GIT_INDEX_FILE: commitIndex } });
+    // ```
+    let read: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
+        .current_dir(repo.as_path())
+        .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
+        .args(["ls-files", "--stage"])
+        .output()
+        .expect("ls-files runs");
+    assert!(
+        read.status.success(),
+        "real Git reads the SHA-256 index the carry wrote without complaint: {}",
+        String::from_utf8_lossy(read.stderr.as_slice())
+    );
+    // What:  every entry the private index holds, as Git lists them.
+    // Why:  the carried addition and the base tree are both read from this one answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = read.stdout.toString();
+    // ```
+    let listed: String = String::from_utf8_lossy(read.stdout.as_slice()).into_owned();
+    // What:  the entry the person's own index stages for the addition the commit names.
+    // Why:  the carried entry must keep that mode and that object name, or the commit would land other bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const staged = gitText(repo, ['ls-files', '--stage', '--', 'carried.txt']);
+    // ```
+    let staged: String = git_text(
+        repo.as_path(),
+        &["ls-files", "--stage", "--", "carried.txt"],
+    );
+    assert!(
+        listed.contains(staged.trim()),
+        "the carried addition is staged in the private index as the person's index staged it: {listed} against {staged}"
+    );
+    // What:  the length of the object name the person's index stages.
+    // Why:  a SHA-256 repository names an object in 64 hexadecimal digits, so a shorter name would be another format.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(staged.split(/\s+/)[1].length).toBe(ObjectFormat.Sha256.hexLength());
+    // ```
+    assert_eq!(
+        staged.split_whitespace().nth(1).map(str::len),
+        Some(ObjectFormat::Sha256.hex_length()),
+        "the addition is named in the repository's own format: {staged}"
+    );
+    assert!(
+        listed.contains("base.txt"),
+        "the base tree's own entry is in the private index too: {listed}"
+    );
+    // What:  the paths the person's own index still stages after the private one was made.
+    // Why:  an index the carry broke would take the staged paths the commit never named with it, and they are the person's work.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(gitText(repo, ['diff', '--cached', '--name-only'])).toBe('carried.txt\nunnamed.txt');
+    // ```
+    assert_eq!(
+        git_text(repo.as_path(), &["diff", "--cached", "--name-only"]),
+        "carried.txt\nunnamed.txt",
+        "both staged additions are still staged in the person's index"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The index the carry writes in a SHA-256 repository ends with the SHA-256 digest of its own bytes,
+///  read where the carry wrote it.
+/// Why:
+///  `checksum_of` (`src/native/index/index_full_write.rs:72`) chooses the trailer by object format,
+///  and a commit-level control cannot see the choice:
+///  the `git add` that stages the selection after the carry reads a wrong trailer without complaint,
+///  and writes the index back with the right one.
+///  That was measured on the rented machine:
+///  Git 2.56.1 read a SHA-256 index whose trailer was 32 zero bytes and a SHA-1 index whose trailer was 20 zero bytes,
+///  and repaired each on the next write.
+///  So this control reads the private index between the carry and the staging,
+///  which is the only place the arm shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const repo = gitInitSha256(root); stage(repo, 'carried.txt'); copy(index, capturedIndex); readTree(base, commitIndex);
+/// // carrySelectedStagedAdditions({ repo, indexes, selection });
+/// // expect(readFileSync(commitIndex).subarray(-32)).toEqual(sha256(readFileSync(commitIndex).subarray(0, -32)));
+/// ```
+#[test]
+fn a_sha256_repositorys_carried_index_ends_with_the_digest_of_its_own_format() {
+    // What:  a fixture directory of this control's own.
+    // Why:  every control owns one, so no two of them share a repository.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = fixture('commit-index-sha256-carried-trailer');
+    // ```
+    let root: PathBuf = fixture("commit-index-sha256-carried-trailer");
+    // What:  the repository the fixture's own Git makes with the SHA-256 object format.
+    // Why:  the format decides which arm of `checksum_of` writes the trailer, and that arm is the subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(repo); git(repo, ['init', '--quiet', '--object-format=sha256', '--initial-branch=main']);
+    // ```
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("repository directory");
+    git(
+        repo.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--object-format=sha256",
+            "--initial-branch=main",
+        ],
+    );
+    std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
+    git(repo.as_path(), &["add", "--", "base.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    // What:  the commit the selection is read against.
+    // Why:  an addition is a path this base does not hold and the person's index does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = gitText(repo, ['rev-parse', 'HEAD']);
+    // ```
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    std::fs::write(repo.join("carried.txt"), b"carried\n").expect("the addition");
+    git(repo.as_path(), &["add", "--", "carried.txt"]);
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("commit.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+    // What:  the person's index as the carry reads it.
+    // Why:  the carry answers from this file and writes into the private one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // copyFileSync(join(repo, '.git/index'), capturedIndex);
+    // ```
+    std::fs::copy(
+        repo.join(".git").join("index"),
+        indexes.captured_index.as_path(),
+    )
+    .expect("the person's index is captured");
+    // What:  the private index, reset to the base commit as the preparation resets it.
+    // Why:  a path the base does not hold is the addition the carry writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // spawnSync('/usr/bin/git', ['read-tree', base], { cwd: repo, env: { GIT_INDEX_FILE: commitIndex } });
+    // ```
+    let read_tree: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
+        .current_dir(repo.as_path())
+        .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
+        .args(["read-tree", base.as_str()])
+        .output()
+        .expect("read-tree runs");
+    assert!(
+        read_tree.status.success(),
+        "the private index is reset to the base: {}",
+        String::from_utf8_lossy(read_tree.stderr.as_slice())
+    );
+    // What:  the explicit-path selection that names the addition.
+    // Why:  only a named single file is a path the carry answers for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const choice = selection(TransactionMode.ExplicitPath, ['carried.txt'], base);
+    // ```
+    let pathspecs: Vec<OsString> = vec![OsString::from("carried.txt")];
+    let choice: IndexSelection = selection(
+        TransactionMode::ExplicitPath,
+        pathspecs.as_slice(),
+        base.as_str(),
+    );
+    carry_selected_staged_additions(&git_context(), repo.as_path(), &indexes, &choice)
+        .expect("the carry");
+    // What:  the private index as the carry left it, before any Git start reads or writes it.
+    // Why:  the staging that follows repairs a wrong trailer, so this reading has to happen first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carried = readFileSync(commitIndex);
+    // ```
+    let carried: Vec<u8> =
+        std::fs::read(indexes.commit_index.as_path()).expect("the carried index");
+    // What:  where the trailer starts, and the digest the format's own arm computes for the bytes before it.
+    // Why:  the two together are the whole question this arm answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = carried.length - 32; const expected = sha256(carried.subarray(0, at));
+    // ```
+    let trailer_at: usize =
+        carried.len() - crate::repo_read_object::name_length(ObjectFormat::Sha256);
+    let expected: Vec<u8> = crate::subvolume_sha::sha256(carried[..trailer_at].as_ref()).to_vec();
+    assert_eq!(
+        carried[trailer_at..].to_vec(),
+        expected,
+        "the carried index ends with the SHA-256 digest of its own bytes"
+    );
+    // What:  the entries that index holds, read by real Git.
+    // Why:  the trailer's correctness is this control's subject and the carried addition is the reason it was written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = spawnSync('/usr/bin/git', ['ls-files', '--stage'], { cwd: repo, env: { GIT_INDEX_FILE: commitIndex } });
+    // ```
+    let listed: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
+        .current_dir(repo.as_path())
+        .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
+        .args(["ls-files", "--stage"])
+        .output()
+        .expect("ls-files runs");
+    assert!(
+        listed.status.success(),
+        "real Git reads the carried index: {}",
+        String::from_utf8_lossy(listed.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(listed.stdout.as_slice()).contains("carried.txt"),
+        "the carried addition is in that index: {}",
+        String::from_utf8_lossy(listed.stdout.as_slice())
     );
     remove(root.as_path());
 }
