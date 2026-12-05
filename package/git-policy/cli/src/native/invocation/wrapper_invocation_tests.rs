@@ -25,6 +25,7 @@ use super::{
     command_region,
     command_word,
     strip_wrapper_controls,
+    the_answer_takes_no_lock,
 };
 use crate::command_options::OptionErrorKind;
 use crate::command_test_support::os_arguments;
@@ -650,6 +651,159 @@ fn refuses_every_word_that_is_not_the_question() {
         assert!(
             !asks_for_the_namespace_help(os_arguments(*words).as_slice()),
             "{:?} is not the namespace's help question",
+            words
+        );
+    }
+}
+
+/// What:
+///  `#[test] fn takes_every_answer_that_touches_no_lock` walks the invocations whose whole answer takes no lock of the
+///  repository,
+///  and requires each to skip the pass over its lock files.
+/// Why:
+///  This answer decides whether the wrapper's start walks the Git directories and reads the record folder,
+///  which in this repository is 1,756,015 records and about 1.2 s of every Git command (issue 6923):
+///  a spelling that answered `false` puts that cost back on a command that can gain nothing from it,
+///  and one that answered `true` for a command that does take a lock would leave a killed command's lock standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('takes every answer that touches no lock', () => { for (const args of taken) expect(theAnswerTakesNoLock(args)).toBe(true); });
+/// ```
+#[test]
+fn takes_every_answer_that_touches_no_lock() {
+    // What: A borrowed list of real invocations, one per entry,
+    //  each written the way a person types it,
+    //  and every one of them an answer that writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable
+    //  list.
+    // Why:  One walk over the cases keeps the two groups of the answer
+    //  (Git's own global queries and the read-only subcommands) checked by one control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const taken: readonly (readonly string[])[] = [ ['--version'], ['rev-parse', 'HEAD'], ... ];
+    // ```
+    let taken: &[&[&str]] = &[
+        // The namespace's own help question, in either spelling of its word and its flag, whose answer is a constant.
+        &[COMMAND_WORD.current, "--help"],
+        &[COMMAND_WORD.earlier, "-h"],
+        // Git's own global queries: Git answers each of them before it reads a repository, so none writes a file.
+        &["--version"],
+        &["-v"],
+        &["--help"],
+        &["-h"],
+        &["--exec-path"],
+        &["--html-path"],
+        &["--man-path"],
+        &["--info-path"],
+        &["--list-cmds=builtins"],
+        // The same question behind Git's own folder change, which is how a launcher asks it.
+        &["-C", "/x", "--version"],
+        // The namespace's help question behind that change, which must reach its own answer the same way.
+        &["-C", "/x", COMMAND_WORD.current, "--help"],
+        // Every word of the read-only list, with an argument a person would give it.
+        &["cat-file", "-t", "HEAD"],
+        &["for-each-ref"],
+        &["log", "--oneline"],
+        &["ls-tree", "HEAD"],
+        &["merge-base", "HEAD", "HEAD"],
+        &["rev-list", "--count", "HEAD"],
+        &["rev-parse", "HEAD"],
+        &["show", "HEAD"],
+        &["version"],
+        // A read-only word behind Git's own options, which Git's reading leaves in front of the subcommand.
+        &["--no-optional-locks", "rev-parse", "HEAD"],
+        // A read-only word with the wrapper's own escape hatch in front of it, which is removed before Git's reading.
+        &["--no-enforce-worktree", "rev-parse", "HEAD"],
+    ];
+    // What: `for words in taken` yields each case as a borrowed list, and `*words` reads what the reference points at.
+    // Why:  Every case must answer `true`, and the message names the one that did not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const words of taken) expect(theAnswerTakesNoLock(words), JSON.stringify(words)).toBe(true);
+    // ```
+    for words in taken {
+        assert!(
+            the_answer_takes_no_lock(os_arguments(*words).as_slice()),
+            "{:?} takes no lock of the repository, so its answer needs no pass over them",
+            words
+        );
+    }
+}
+
+/// What:
+///  `#[test] fn keeps_the_pass_for_every_answer_that_may_take_a_lock` walks the invocations whose answer may take a lock
+///  or meet one,
+///  and requires each to keep the pass.
+/// Why:
+///  A `true` here skips the one place a killed command's lock is cleared,
+///  so a command that takes a lock would meet its own dead predecessor and wait a minute for a process that will never
+///  let go:
+///  the state a kill leaves is the reason the pass exists.
+///  The words below are the ones Git's own commands write with (measured on a stat-dirty index under
+///  `strace --follow-forks`, `git status --short` opened `.git/index.lock` and `git commit` also
+///  `.git/HEAD.lock`, `.git/refs/heads/main.lock`, `.git/packed-refs.lock` and `.git/MERGE_RR.lock`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps the pass for every answer that may take a lock', () => { for (const args of kept) expect(theAnswerTakesNoLock(args)).toBe(false); });
+/// ```
+#[test]
+fn keeps_the_pass_for_every_answer_that_may_take_a_lock() {
+    // What: A borrowed list of real invocations that write or may write, one per entry.
+    // Why:  Every one of them must answer `false`, and the message names the one that did not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept: readonly (readonly string[])[] = [ ['add', 'a.txt'], ['status', '--short'], ... ];
+    // ```
+    let kept: &[&[&str]] = &[
+        // The four commands issue 6923 measured: two of them write the index, one reads a reference and one a commit list,
+        //  and the two that write are here while the read-only two are above.
+        &["status", "--short", "--untracked-files=no"],
+        &["add", "a.txt"],
+        // A commit takes the index lock, `HEAD`, the branch's reference and the rerere list.
+        &["commit", "--message", "x"],
+        // A command with a form that writes: `symbolic-ref HEAD refs/heads/x` writes `HEAD`, and the argument list alone
+        //  does not tell the read form from the write one.
+        &["symbolic-ref", "HEAD"],
+        // A command with a form that writes: `describe --dirty` takes the index lock where `describe` does not.
+        &["describe", "--always"],
+        &["describe", "--dirty"],
+        // The commands whose locks a killed run leaves most often.
+        &["checkout", "main"],
+        &["switch", "main"],
+        &["merge", "--no-edit", "main"],
+        &["reset", "--hard"],
+        &["stash"],
+        &["rm", "a.txt"],
+        &["mv", "a.txt", "b.txt"],
+        &["fetch"],
+        &["push"],
+        &["branch", "topic"],
+        &["tag", "v1"],
+        &["update-index", "--refresh"],
+        // A namespace command that reads the repository.
+        &[COMMAND_WORD.current, "check"],
+        // A value-taking global option with no value: Git must render its own error.
+        &["-C"],
+        // A global option Git 2.56.0 does not recognise: it is no subcommand and no query.
+        &["--not-a-git-option", "rev-parse", "HEAD"],
+        // A list that names no word at all.
+        &[],
+    ];
+    // What: `for words in kept` yields each case as a borrowed list, and `*words` reads what the reference points at.
+    // Why:  Every case must answer `false`, and the message names the one that did not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const words of kept) expect(theAnswerTakesNoLock(words), JSON.stringify(words)).toBe(false);
+    // ```
+    for words in kept {
+        assert!(
+            !the_answer_takes_no_lock(os_arguments(*words).as_slice()),
+            "{:?} may take a lock or meet one, so its answer keeps the pass",
             words
         );
     }

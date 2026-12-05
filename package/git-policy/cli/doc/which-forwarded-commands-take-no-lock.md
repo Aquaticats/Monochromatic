@@ -1,0 +1,194 @@
+# Which forwarded commands take no lock
+
+What this page holds:
+ the list of Git subcommands whose answer takes no lock of the repository a command runs in,
+ the evidence behind each word,
+ and the state the skip gives up.
+It sits beside the rule in `SPEC.md`,
+ section "Where it runs,
+ and what it costs",
+and beside the one function that decides it,
+`wrapper_invocation.rs`,
+ `the_answer_takes_no_lock`.
+
+Unapproved and non-final:
+the owner declares completion.
+
+## The one question a start asks
+
+`entry.rs`,
+`run_an_invocation`,
+meets the locks a killed command left before the invocation reaches Git
+(`meet_the_locks_of_the_working_directory`).
+That pass costs what the repository holds:
+a walk of its Git directories to `MOST_ENTRIES` entries (`abandoned_locks.rs`),
+and one reading of its record folder (`lock_holder_record_reads.rs`,
+`every_holder`).
+In this repository's main checkout the record folder held 1,756,015 records on 2026-12-05T01:08-05:00,
+the walk listed `.git/rr-cache` and every directory below `.git/worktrees`,
+and the whole pass cost about 1.2 s of every Git command (issue 6923).
+
+`wrapper_invocation::the_answer_takes_no_lock` is the one question that decides whether that pass runs at all.
+It answers yes for two kinds of invocation:
+
+- the namespace's own help question,
+  `git monochromatic-git-policy-cli --help` in either spelling of its word and its flag,
+  whose whole answer is a constant
+  (`asks_for_the_namespace_help`,
+  unchanged,
+  called from inside this answer);
+- an invocation whose whole answer is one of Git's own global queries,
+  or the answer of a read-only subcommand that takes no lock of the repository.
+
+A `no` keeps the pass exactly as it was.
+
+## Git's own global queries
+
+Git answers these inside `handle_options` in its own `git.c`,
+before it reads a repository,
+and every one of them returns from there:
+`--exec-path`,
+`--html-path`,
+`--man-path`,
+`--info-path` (the four `exit(0)` branches of the option loop in Git 2.56.0's `git.c`),
+and `--list-cmds=` (`git.c`,
+`list_cmds`).
+`--version`,
+`-v`,
+`--help` and `-h` are rewritten into the `version` and `help` subcommands
+(`git.c`,
+the four-string comparison after `handle_options`),
+and `cmd_version` (`version.c`) prints a compiled-in string.
+`GlobalOutcome::Query` in `global_arguments.rs` is exactly that set,
+so the answer reads that outcome and names no spelling of its own.
+
+What each of them gives up:
+a command that prints a path or a version never opens a repository,
+so there is no lock for it to meet and none for it to leave.
+
+## The read-only subcommands
+
+Each word below,
+with what it does and the two things that make the skip safe.
+The first is Git 2.56.0's own file for the word
+(`repos/git/git@v2.56.0`,
+read for this round):
+it holds no occurrence of `lock`,
+no `refresh_index`,
+`read_cache`,
+`write_index` or `repo_hold_locked_index`,
+and no reference transaction.
+The second is a probe on a disposable fixture
+whose index was stat-dirty,
+run under `strace --follow-forks` with `--decode-fds=path`:
+the probe saw no `openat` create a path ending in `.lock` in the whole process tree,
+while the same probe saw `git status --short` and `git add` create `.git/index.lock`
+and `git commit` create `.git/index.lock`,
+`.git/HEAD.lock`,
+`.git/refs/heads/main.lock`,
+`.git/packed-refs.lock` and `.git/MERGE_RR.lock`.
+
+- `cat-file`:
+  reads one object or one object's type (`builtin/cat-file.c`).
+- `for-each-ref`:
+  lists references and writes none (`builtin/for-each-ref.c`).
+- `log`:
+  walks commits and writes no file of the repository (`builtin/log.c`).
+- `ls-tree`:
+  prints one tree's entries (`builtin/ls-tree.c`).
+- `merge-base`:
+  finds the common ancestor of commits (`builtin/merge-base.c`).
+- `rev-list`:
+  walks commits and prints them (`builtin/rev-list.c`).
+- `rev-parse`:
+  reads a name and prints what it names (`builtin/rev-parse.c`;
+  its one `repo_read_index` is `--shared-index-path`,
+  which reads the index and writes nothing).
+- `show`:
+  prints one object (`builtin/log.c`).
+- `version`:
+  prints the version and reads no repository at all (`version.c`).
+
+### What a source file without the word `lock` does and does not prove
+
+It does not prove the command takes no lock,
+and this page does not claim it does:
+`builtin/status.c` holds no occurrence of `lock` either,
+and `git status --short` still takes the index lock through `refresh_index` in the library,
+which the probe showed.
+So the evidence for each word is the probe,
+at a state where a lock-taking command does take one,
+and the source reading only says that the word's own file asks for no lock and refreshes no index.
+
+## The commands that are not in the list
+
+These look read-only and are not skipped,
+because a form of theirs writes,
+or because Git's library takes the lock for them:
+
+- `status` and `diff`:
+  `refresh_index` writes the refreshed index and takes its lock
+  (`read-cache.c`;
+  `builtin/diff.c`,
+  `refresh_index_quietly` takes `repo_hold_locked_index`).
+- `symbolic-ref`:
+  `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes.
+- `describe`:
+  `git describe --dirty` takes the index lock (`builtin/describe.c`,
+  `repo_hold_locked_index`).
+- `add`,
+  `rm`,
+  `mv`,
+  `reset`,
+  `checkout`,
+  `switch`,
+  `merge`,
+  `rebase`,
+  `cherry-pick`,
+  `revert`,
+  `stash`,
+  `update-index`,
+  `read-tree`,
+  `apply --index`,
+  `fetch`,
+  `pull`,
+  `push`,
+  `branch`,
+  `tag`,
+  `config`,
+  `commit`,
+  `notes`,
+  `worktree` and `gc`:
+  each writes the index,
+  a reference,
+  `HEAD`,
+  `packed-refs`,
+  the shallow file or the reftable list,
+  which is exactly what the pass exists for.
+- `ls-files`:
+  Git 2.56.0's `builtin/ls-files.c` names no lock and the probe saw none,
+  and it stays out of the list anyway:
+  a word that is right at one state and wrong at another costs a person a minute of waiting.
+
+## What the skip gives up
+
+A command in the list no longer clears a lock a killed command left,
+and it no longer writes its own record in the repository's record folder.
+Nothing is lost but the repair's moment:
+the next command that takes a lock runs the pass and clears it,
+and a command that writes no lock needed no record to explain one.
+The record folder is not swept by a skipped command either,
+and a repository whose every command is on the list keeps its records
+until one that takes a lock runs.
+The record folder still costs every command that takes a lock,
+which is why issue 6923 stays open after this change.
+
+## What was measured
+
+On the round's disposable fixture
+(20,000 records in `.git/cli-git-lock-holders`,
+256 entries under `.git/rr-cache`),
+counted by the control `binary_a_start_that_takes_no_lock_reads_no_record_tests.rs`:
+before the change a wrapped `git --version` listed the record folder and listed under `.git/rr-cache`,
+and after it lists neither and opens no record.
+The control's log holds the exact figures on each side.
