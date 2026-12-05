@@ -31,7 +31,7 @@
 /// ```ts
 /// const SHA1_DIGITS = 40;
 /// ```
-const SHA1_DIGITS: usize = 40;
+pub(super) const SHA1_DIGITS: usize = 40;
 
 /// What:
 ///  The second of the two lengths an object name has,
@@ -44,7 +44,7 @@ const SHA1_DIGITS: usize = 40;
 /// ```ts
 /// const SHA256_DIGITS = 64;
 /// ```
-const SHA256_DIGITS: usize = 64;
+pub(super) const SHA256_DIGITS: usize = 64;
 
 /// What:
 ///  How many bytes of one log or record a reading takes before it treats the file as one it cannot read.

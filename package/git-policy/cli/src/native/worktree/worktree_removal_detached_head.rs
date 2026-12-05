@@ -197,7 +197,22 @@ fn the_commit_git_says_the_worktree_is_on(
     root: &Path,
     admin: &Path,
 ) -> Result<String, String> {
+    // What:     the two words this Git run is given, as owned `OsString`s: the subcommand and its operand.
+    // Why:      a request takes its arguments after the global prefix, so the subcommand is an argument here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments: string[] = ['rev-parse', 'HEAD'];
+    // ```
     let arguments: Vec<OsString> = [OsString::from("rev-parse"), OsString::from("HEAD")].to_vec();
+    // What:     one Git start: where it runs, its arguments, no global prefix, and the two variables that name the
+    //           worktree and its own Git directory.
+    // Why:      `rev-parse HEAD` reads the worktree those variables name, whatever directory this process is in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = { cwd: root, args: arguments, env: { GIT_DIR: admin, GIT_WORK_TREE: root } };
+    // ```
     let request: GitRequest = GitRequest {
         cwd: root.to_path_buf(),
         arguments,
@@ -205,9 +220,26 @@ fn the_commit_git_says_the_worktree_is_on(
         environment: checkout_environment(admin, root),
         ..GitRequest::default()
     };
+    // What:     the start itself, with `?` handing a start that could not run back to the caller as this reading's
+    //           refusal: a Git nobody could ask may be a commit nothing here has seen.
+    // Why:      the answer is the one record of that commit, and a refusal keeps the worktree rather than losing it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let output: { code: number | undefined; stdout: Uint8Array; stderr: Uint8Array };
+    // try { output = await runGit(context, request); } catch (error) { throw new Error(`... (${error})`); }
+    // ```
     let output: GitOutput = run_git(context, &request).map_err(|error| {
         return format!("the commit the worktree's HEAD names cannot be asked of Git ({error})");
     })?;
+    // What:     the object name Git printed, read as text even where a byte is no UTF-8, with the line's end trimmed and
+    //           the result copied into an owned `String` (its sibling `&str` would borrow these bytes).
+    // Why:      the answer is compared by shape, and a trimmed object name is what `is_an_object_name` reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named: string = new TextDecoder().decode(output.stdout).trim();
+    // ```
     let named: String = String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
