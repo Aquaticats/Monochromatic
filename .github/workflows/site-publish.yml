@@ -506,8 +506,9 @@ jobs:
       run: task-run //package/ssg/aquati.cat:publish:fastly -- --build "$BUILD"
 
   verify:
-    # Asks all four names which build they serve, so "the same build in four places" is a measurement and not an
-    # intention. On the first publish this fails on the three mirror names, because their live switches are the owner's
+    # Asks all five names which build they serve, so "the same build in five places" is a measurement and not an
+    # intention. mirror.fastly.aquati.cat joined on 2026-12-05, after a local publish:verify of build
+    # 2026.12.05.093636-2ae136aca0ee passed on all five. On the first publish this fails on the three mirror names, because their live switches are the owner's
     # runbook steps 17 and 18; the owner's own `publish:verify` in step 19 is what then closes it (design, Part 3).
     needs: [version, fastly, wait-origin]
     if: ${{ ! inputs.dry-run }}
@@ -530,7 +531,7 @@ jobs:
         install-filter: '@monochromatic-dev/ssg-aquati.cat...'
         native-binaries: 'runner'
 
-    - name: Ask all four names which build they serve
+    - name: Ask all five names which build they serve
       env:
         BUILD: ${{ needs.version.outputs.build }}
-      run: task-run //package/ssg/aquati.cat:publish:verify -- --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat
+      run: task-run //package/ssg/aquati.cat:publish:verify -- --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat --base https://mirror.fastly.aquati.cat
