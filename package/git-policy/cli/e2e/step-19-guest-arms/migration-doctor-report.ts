@@ -211,9 +211,13 @@ const theConfigurationAsThePageWroteIt: string = '/root/step19-configuration-as-
 const theSectionSource: string = `${cratePackage}/src/native/machine_route_facts/the_route_section.rs`;
 
 /**
- Where that fault keeps the source as the build step left it, so the file goes back byte for byte.
+ Where the fault that drops a line keeps the source as the build step left it, so the file it patches starts from the
+ build's own bytes and goes back to them, whichever run wrote it last.
+ Why:
+  a run whose guard refused left the file patched and the next run patched the patch, which is how one evening of this
+  round left two inserted lines in the guest's tree: the copy is written once and every run starts from it.
  */
-const theSectionBackup: string = '/root/step19-the-route-section-as-the-build-left-it.rs';
+const theSectionAsTheBuildLeftIt: string = '/root/step19-the-route-section-as-the-build-left-it.rs';
 
 /**
  The log the release executable's rebuild writes inside the guest, so a build that refused says why in its own file.
@@ -289,7 +293,8 @@ const theFaults: readonly PlantedFault[] = [
   {
     name: 'one-check-line-is-dropped',
     plant: [
-      `cp ${theSectionSource} ${theSectionBackup}`,
+      `test -f ${theSectionAsTheBuildLeftIt} || cp ${theSectionSource} ${theSectionAsTheBuildLeftIt}`,
+      `cp ${theSectionAsTheBuildLeftIt} ${theSectionSource}`,
       // The section keeps every line but the ZFS wiring's, and the count is what the reading judges first, so a dropped
       // line fails the run on the number of checks rather than on a name further down.
       String.raw`sed --in-place 's/^    let mut lines: Vec<CheckReport> = route_checks(&facts.route);$/&\n    lines.retain(|report| return report.check.name() != "zed-wiring");/' ${theSectionSource}`,
@@ -298,7 +303,7 @@ const theFaults: readonly PlantedFault[] = [
       `cd ${migrationCheckout}`,
     ],
     putBack: [
-      `cp ${theSectionBackup} ${theSectionSource}`,
+      `cp ${theSectionAsTheBuildLeftIt} ${theSectionSource}`,
       ...theReleaseRebuild,
       `cd ${migrationCheckout}`,
     ],
