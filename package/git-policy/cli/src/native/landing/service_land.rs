@@ -317,6 +317,13 @@ mod owed_index_tests;
 #[path = "service_land_finish_git_failure_tests.rs"]
 mod finish_git_failure_tests;
 
+/// Controls for a restart that replays a batch whose intent names an index a power cut left empty,
+/// torn or absent;
+/// they stay out of the release executable.
+#[cfg(test)]
+#[path = "service_land_finish_replay_of_a_damaged_staging_index_tests.rs"]
+mod finish_replay_of_a_damaged_staging_index_tests;
+
 /// Controls for a restart that settles a held batch and then decides about it stay out of the release executable.
 #[cfg(test)]
 #[path = "service_land_finish_held_settlement_tests.rs"]
