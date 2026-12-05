@@ -23,7 +23,7 @@ fn names(
 ) -> Vec<String> {
     let request: CandidateRequest = CandidateRequest::StagedAtBase {
         base: None,
-        pathspecs: vec![OsString::from(format!(":(top,literal){scope}"))],
+        paths: vec![scope.as_bytes().to_vec()],
     };
     let prepared = facts.candidates(&request).expect("candidates");
     return prepared
@@ -166,7 +166,7 @@ fn rule_facts_are_the_wrapped_providers() {
     );
     let request: CandidateRequest = CandidateRequest::StagedAtBase {
         base: None,
-        pathspecs: Vec::new(),
+        paths: Vec::new(),
     };
     assert!(RepositoryFacts::candidates(&mut borrowed, &request).is_ok());
     remove(root.as_path());

@@ -25,13 +25,13 @@ import sys
 # Every quotation the page makes, with the file and line it names. A quote is checked against that line and the four
 # lines after it, because a quoted sentence may wrap in the file.
 QUOTATIONS = (
-    ("package/git-policy/cli/SPEC.md", 29097, "at most the larger of"),
-    ("package/git-policy/cli/SPEC.md", 29098, "`5,000 ms` and twice native Git's own time for it"),
-    ("package/git-policy/cli/SPEC.md", 29099, "a commit real Git takes 50 ms to make may gain five seconds"),
-    ("package/git-policy/cli/SPEC.md", 29100, "one it takes 30 s to make under disk pressure may gain 60 s"),
-    ("package/git-policy/cli/SPEC.md", 29101, "The bound holds for each commit"),
-    ("package/git-policy/cli/SPEC.md", 29102, "not for a percentile of them"),
-    ("package/git-policy/cli/SPEC.md", 29120, "each paired round's added time against `max(5,000 ms, 2 x that round's native time)`"),
+    ("package/git-policy/cli/SPEC.md", 29672, "at most the larger of"),
+    ("package/git-policy/cli/SPEC.md", 29673, "`5,000 ms` and twice native Git's own time for it"),
+    ("package/git-policy/cli/SPEC.md", 29674, "a commit real Git takes 50 ms to make may gain five seconds"),
+    ("package/git-policy/cli/SPEC.md", 29675, "one it takes 30 s to make under disk pressure may gain 60 s"),
+    ("package/git-policy/cli/SPEC.md", 29676, "The bound holds for each commit"),
+    ("package/git-policy/cli/SPEC.md", 29677, "not for a percentile of them"),
+    ("package/git-policy/cli/SPEC.md", 29695, "each paired round's added time against `max(5,000 ms, 2 x that round's native time)`"),
     ("package/git-policy/cli/mise.toml", 252, "every paired round's added time under the larger of 5,000 ms and twice that round's native time"),
     ("package/git-policy/cli/bin/native-perf-judge.ts", 26, "COMMIT_DELTA_BOUND_MILLISECONDS = 5_000"),
     ("package/git-policy/cli/bin/native-perf-judge.ts", 32, "COMMIT_DELTA_NATIVE_FACTOR = 2"),
@@ -53,10 +53,10 @@ QUOTATIONS = (
     ),
     ("doc/planning/cli-git-landing-tree-walk-read-once-and-the-control-that-counts-it.md", 405, "`native:perf`"),
     ("package/git-policy/cli/src/native/commit/commit_index.rs", 173, "An explicit-path commit stages its named paths with `git add --all`"),
-    ("package/git-policy/cli/src/native/repo_read/repository_facts_entries_in_the_way.rs", 199, "\"ls-files\""),
+    ("package/git-policy/cli/src/native/repo_read/repository_facts_entries_in_the_way.rs", 188, "\"ls-files\""),
     ("package/git-policy/cli/src/native/landing/service_prepare_changes_config_and_pathspec_steps.rs", 139, "if changes.len() > MAX_CHANGES"),
     ("package/git-policy/cli/src/native/service/service_protocol_messages_and_name_checks.rs", 123, "pub const MAX_CHANGES: usize = 4096;"),
-    ("package/git-policy/cli/src/native/landing/service_prepare.rs", 341, "let forced: bool ="),
+    ("package/git-policy/cli/src/native/landing/service_prepare.rs", 338, "let forced: bool ="),
 )
 
 

@@ -2,6 +2,7 @@
 //! The cleanup itself:
 //! the scan of the versions installed now,
 //! the deletion of every version no known lock names,
+//! the read of those locks taken again immediately before each deletion,
 //! the link that names the newest version this run keeps,
 //! and the same rule for a release archive of this repository.
 //! Why:
@@ -74,6 +75,9 @@ use self::the_hidden_installs_it_names::prune_hidden_siblings;
 /// Imports the removal of the older release-archive versions of this repository's own tools.
 use self::the_release_archives::prune_archives;
 
+/// Imports the read of the known locks taken again immediately before each deletion,
+/// which keeps a version a lock names by then.
+use super::the_known_locks_read_again::a_known_lock_names_this_now;
 /// Imports the rule that picks the versions to delete.
 use super::the_rule_that_decides_what_goes::{
     PresentVersion,
@@ -109,9 +113,12 @@ use super::what_a_failed_run_says_it_removed::{
     remove_a_version_directory,
 };
 /// Imports what the known locks name,
-/// in the four shapes the passes below read them in.
+/// in the four shapes the passes below read them in,
+/// with the name a lock holds one tool by and the version a deletion site is about.
 use super::what_the_known_locks_name::{
     NamedByTheLocks,
+    TheNameALockHoldsItBy,
+    TheVersionADeletionWouldTake,
     named_by_all,
 };
 /// Imports the read of this account's processes,
@@ -229,8 +236,10 @@ pub fn prune_toolchain(
         listed_version_directories(&scope.toolchain_root)
             .map_err(|error| return after_removing(error, &[]))?;
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
-    //  cannot come to read different sets of locks.
-    // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
+    //  cannot come to read different sets of locks,
+    //  and the read taken again before each deletion walks this same list.
+    // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work,
+    //  and a second read over another list could keep a version on a lock the plan never read.
     let locks: KnownLocks = known_locks(
         scope,
         runner,
@@ -420,7 +429,32 @@ pub fn prune_toolchain(
         }
     }
     let mut removed: Vec<PathBuf> = Vec::new();
-    for (_crate_name, _version, directory) in planned {
+    for (crate_name, version, directory) in planned {
+        // What: the deletion this site is about, in the name a known lock holds the crate by.
+        // Why: the read below asks one question of the same locks for every site, and this is this site's share of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const about = { path: directory, name: { of: 'the-crates-own-name', name: crateName }, version };
+        // ```
+        let about: TheVersionADeletionWouldTake = TheVersionADeletionWouldTake {
+            path: directory.clone(),
+            name: TheNameALockHoldsItBy::CrateName {
+                name: crate_name,
+            },
+            version,
+        };
+        // What: whether a known lock names this version now, which keeps it.
+        // Why: the plan was made from a read taken before this work, so a lock written since then is not in it, and
+        //  the version it names is a working tool no rule ever decided against.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aKnownLockNamesThisNow(locks, names, about)) continue;
+        // ```
+        if a_known_lock_names_this_now(&locks, &names, &about) {
+            continue;
+        }
         // What: whether this run unlinked the copy, which is false when another prune took it first.
         // Why: a copy another run removed is no failure and no deletion of this run, and the remaining versions are
         //  still this run's work (L-1 of the second-pass read of `0.2.7-alpha.31`).
@@ -459,15 +493,16 @@ pub fn prune_toolchain(
             }
         }
     }
-    prune_archives(
-        scope,
-        &names.repository_archives,
+    prune_archives(scope, &names, &locks, dry_run, &mut removed, &running)?;
+    prune_version_directories(
+        &copies_the_walk_judges,
+        &names,
+        &locks,
         dry_run,
         &mut removed,
         &running,
     )?;
-    prune_version_directories(&copies_the_walk_judges, dry_run, &mut removed, &running)?;
-    prune_hidden_siblings(&names.every_archive, &listed, dry_run, &mut removed)?;
+    prune_hidden_siblings(&listed, &names, &locks, dry_run, &mut removed)?;
     return Ok(removed);
 }
 

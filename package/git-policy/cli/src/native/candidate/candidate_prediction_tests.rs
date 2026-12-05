@@ -26,15 +26,26 @@ use crate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::CandidateMode;
+/// Import the candidate modes,
+///  the validated object name and its parser.
+use crate::candidate_object::{
+    CandidateMode,
+    ObjectId,
+    parse_object_id,
+};
+/// Import the literal top-level pathspec the wrapper writes for one path.
+use crate::candidate_prediction_listings::literal_pathspec;
 use crate::candidate_private_index::PRIVATE_INDEX_PREFIX;
 use crate::candidate_record::CandidateChange;
 use crate::candidate_version::Candidate;
+/// Import the request the commit transaction asks its candidates with.
+use crate::commit_transaction::staged_at_base;
 use crate::test_support::{
     REAL_GIT,
     fixture,
     git,
     git_output,
+    git_text,
     remove,
     repository,
 };
@@ -667,7 +678,7 @@ fn staged_at_base_compares_with_the_recorded_base_and_not_the_moved_head() {
             &[],
             &CandidateRequest::StagedAtBase {
                 base: Some(object),
-                pathspecs: scope.clone(),
+                paths: vec![b"fresh.txt".to_vec()],
             },
         )
         .expect("at base"),
@@ -682,7 +693,7 @@ fn staged_at_base_compares_with_the_recorded_base_and_not_the_moved_head() {
             &[],
             &CandidateRequest::StagedAtBase {
                 base: None,
-                pathspecs: vec![OsString::from(":(top,literal)tracked.txt")],
+                paths: vec![b"tracked.txt".to_vec()],
             },
         )
         .expect("unborn"),
@@ -696,7 +707,7 @@ fn staged_at_base_compares_with_the_recorded_base_and_not_the_moved_head() {
         &[],
         &CandidateRequest::StagedAtBase {
             base: None,
-            pathspecs: Vec::new(),
+            paths: Vec::new(),
         },
     )
     .expect("empty scope");
@@ -751,7 +762,7 @@ fn staged_arms_name_their_paths_under_literal_pathspec_mode() {
                 overlay.as_slice(),
                 &CandidateRequest::StagedAtBase {
                     base: None,
-                    pathspecs: scope.clone(),
+                    paths: vec![b"tracked.txt".to_vec()],
                 },
             )
             .expect("at base"),
@@ -843,5 +854,337 @@ fn a_listing_request_prepares_without_a_private_copy_of_the_index() {
         "the index it listed in place is byte for byte as it was"
     );
     assert_eq!(private_leftovers(git_dir.as_path()), Vec::<String>::new());
+    remove(root.as_path());
+}
+
+/// What:
+///  One candidate as this control compares two listings:
+///  its pathname,
+///  mode,
+///  object name,
+///  and change kind,
+///  in the order the listing gave them.
+/// Why:
+///   A difference in any of the four is a different candidate.
+///  A comparison of pathnames alone would miss a mode,
+///  or an object name,
+///  that a listing answered wrongly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Listed = { path: Buffer; mode: CandidateMode; object?: string; change: CandidateChange };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+struct Listed {
+    path: Vec<u8>,
+    mode: CandidateMode,
+    object: Option<String>,
+    change: CandidateChange,
+}
+
+/// Every candidate of `prepared`,
+///  in the order the listing gave them,
+///  as `Listed` reads one.
+fn everything(prepared: &PreparedCandidates) -> Vec<Listed> {
+    let mut found: Vec<Listed> = Vec::new();
+    for candidate in prepared.version.candidates() {
+        // `Option<String>` is "an object name as text or nothing": a deleted path names none.
+        let mut object: Option<String> = None;
+        if let Some(name) = candidate.object.as_ref() {
+            object = Some(String::from(name.as_str()));
+        }
+        found.push(Listed {
+            path: candidate.path.clone(),
+            mode: candidate.mode,
+            object,
+            change: candidate.change,
+        });
+    }
+    return found;
+}
+
+/// What:
+///  A committed base and the staged state this control's six entry shapes name:
+///  an edit,
+///  a new file,
+///  a staged deletion,
+///  a staged addition whose name holds `*`,
+///  one whose name begins with `:`,
+///  one holding a newline and a quote,
+///  and an edit below the subdirectory the invocation runs from.
+/// Why:
+///   Each shape is one question a listing must answer byte for byte.
+///  The case twin `Tracked.txt` is a name only a case-insensitive mode could widen `tracked.txt` to,
+///  so the mode control can see such a leak.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sixShapes = (root) => ({ base, changedPaths, subdirectory });
+/// ```
+fn the_six_entry_shapes(root: &Path) -> (ObjectId, Vec<Vec<u8>>, PathBuf) {
+    let repo: PathBuf = repository(root, "repo");
+    std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked");
+    std::fs::write(repo.join("Tracked.txt"), b"case twin\n").expect("case twin");
+    std::fs::write(repo.join("removed.txt"), b"removed\n").expect("removed");
+    std::fs::create_dir(repo.join("sub")).expect("subdirectory");
+    std::fs::write(repo.join("sub/edited.txt"), b"below\n").expect("below");
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let base: ObjectId =
+        parse_object_id(git_text(repo.as_path(), &["rev-parse", "HEAD"]).as_bytes())
+            .expect("object name");
+    std::fs::write(repo.join("tracked.txt"), b"tracked, edited\n").expect("edit");
+    std::fs::remove_file(repo.join("removed.txt")).expect("deletion");
+    std::fs::write(repo.join("new.txt"), b"new\n").expect("new");
+    std::fs::write(repo.join("star*files.txt"), b"star\n").expect("star");
+    std::fs::write(repo.join(":colon.txt"), b"colon\n").expect("colon");
+    std::fs::write(repo.join("quoted\nline\".txt"), b"quoted\n").expect("quoted");
+    std::fs::write(repo.join("sub/edited.txt"), b"below, edited\n").expect("below edit");
+    git(repo.as_path(), &["add", "--all"]);
+    // The changed paths are the ones `list_changed_index_paths` asks for, by the same command.
+    let listed: Vec<u8> = git_output(
+        repo.as_path(),
+        &["diff", "--cached", "--name-only", "-z", "HEAD"],
+    )
+    .stdout;
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for path in listed.split(is_nul) {
+        if !path.is_empty() {
+            paths.push(path.to_vec());
+        }
+    }
+    let sub: PathBuf = repo.join("sub");
+    return (base, paths, sub);
+}
+
+/// Whether one byte is NUL,
+///  the terminator Git writes after each field of a `-z` listing.
+fn is_nul(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// The literal pathspecs naming `paths`,
+///  which is the form the staged request over them takes.
+fn the_pathspecs_of(paths: &[Vec<u8>]) -> Vec<OsString> {
+    let mut pathspecs: Vec<OsString> = Vec::with_capacity(paths.len());
+    for path in paths {
+        let one: OsString = literal_pathspec(path.as_slice()).expect("a path on this platform");
+        pathspecs.push(one);
+    }
+    return pathspecs;
+}
+
+/// The prefix of a command that runs in `directory` under one global pathspec mode option.
+fn with_global_option(
+    option: &str,
+    directory: &Path,
+) -> Vec<OsString> {
+    return vec![
+        OsString::from(option),
+        OsString::from("-C"),
+        directory.as_os_str().to_os_string(),
+    ];
+}
+
+/// One listing of the whole index names the same candidates as the two staged listings over the same paths,
+///  path,
+///  mode,
+///  object name,
+///  change kind,
+///  and order included.
+///  It keeps exactly the paths the request names.
+#[test]
+fn one_changed_path_listing_names_the_same_candidates_as_the_two_staged_listings() {
+    let root: PathBuf = fixture("predict-staged-at-base-same");
+    let (base, paths, sub) = the_six_entry_shapes(root.as_path());
+    let from_below: Vec<OsString> = vec![OsString::from("-C"), sub.as_os_str().to_os_string()];
+    let two: PreparedCandidates = prepare_with_prefix(
+        from_below.as_slice(),
+        &[],
+        &CandidateRequest::Staged(the_pathspecs_of(paths.as_slice())),
+    )
+    .expect("the two staged listings");
+    let one: PreparedCandidates = prepare_with_prefix(
+        from_below.as_slice(),
+        &[],
+        &staged_at_base(Some(base.clone()), paths.as_slice()),
+    )
+    .expect("the one changed-path listing");
+    assert_eq!(everything(&one), everything(&two));
+    // A staged deletion leaves no index entry to judge, so every other changed path is one candidate.
+    const STAGED_DELETIONS: usize = 1;
+    assert_eq!(
+        one.version.candidates().len(),
+        paths.len() - STAGED_DELETIONS,
+        "every changed path but the deletion is judged"
+    );
+    assert_eq!(
+        one.version
+            .candidate_at_path(b"new.txt")
+            .expect("new file")
+            .change,
+        CandidateChange::Added
+    );
+    assert_eq!(
+        one.version
+            .candidate_at_path(b"tracked.txt")
+            .expect("edit")
+            .change,
+        CandidateChange::Modified
+    );
+    assert!(
+        one.version.candidate_at_path(b"removed.txt").is_none(),
+        "a staged deletion has no entry to judge"
+    );
+    // The filter keeps the paths the request names and nothing else: `star*files.txt` is left out here.
+    let mut named: Vec<Vec<u8>> = Vec::new();
+    for path in &paths {
+        if path.as_slice() != b"star*files.txt" {
+            named.push(path.clone());
+        }
+    }
+    let filtered: PreparedCandidates = prepare_with_prefix(
+        from_below.as_slice(),
+        &[],
+        &staged_at_base(Some(base), named.as_slice()),
+    )
+    .expect("the changed-path listing without one path");
+    assert!(
+        filtered
+            .version
+            .candidate_at_path(b"star*files.txt")
+            .is_none(),
+        "a path the request does not name is not judged"
+    );
+    assert_eq!(
+        filtered.version.candidates().len(),
+        named.len() - STAGED_DELETIONS,
+        "the rest are still judged"
+    );
+    drop(filtered);
+    drop(one);
+    drop(two);
+    remove(root.as_path());
+}
+
+/// A global pathspec mode still lists the same staged-at-base candidates,
+///  from the variable and from the global option,
+///  literal and case-insensitive alike.
+#[test]
+fn a_global_pathspec_mode_lists_the_same_staged_at_base_candidates() {
+    let root: PathBuf = fixture("predict-staged-at-base-modes");
+    let (base, paths, sub) = the_six_entry_shapes(root.as_path());
+    let plain: Vec<OsString> = vec![OsString::from("-C"), sub.as_os_str().to_os_string()];
+    let unmoded: PreparedCandidates = prepare_with_prefix(
+        plain.as_slice(),
+        &[],
+        &staged_at_base(Some(base.clone()), paths.as_slice()),
+    )
+    .expect("no pathspec mode");
+    let expected: Vec<Listed> = everything(&unmoded);
+    drop(unmoded);
+    let modes: [(&str, Vec<OsString>, Vec<(OsString, OsString)>); 4] = [
+        (
+            "GIT_LITERAL_PATHSPECS",
+            plain.clone(),
+            vec![(OsString::from("GIT_LITERAL_PATHSPECS"), OsString::from("1"))],
+        ),
+        (
+            "GIT_ICASE_PATHSPECS",
+            plain.clone(),
+            vec![(OsString::from("GIT_ICASE_PATHSPECS"), OsString::from("1"))],
+        ),
+        (
+            "--literal-pathspecs",
+            with_global_option("--literal-pathspecs", sub.as_path()),
+            Vec::new(),
+        ),
+        (
+            "--icase-pathspecs",
+            with_global_option("--icase-pathspecs", sub.as_path()),
+            Vec::new(),
+        ),
+    ];
+    for (name, prefix, overlay) in modes {
+        let arm: PreparedCandidates = prepare_with_prefix(
+            prefix.as_slice(),
+            overlay.as_slice(),
+            &staged_at_base(Some(base.clone()), paths.as_slice()),
+        )
+        .expect(name);
+        assert_eq!(everything(&arm), expected, "{name}");
+        drop(arm);
+    }
+    remove(root.as_path());
+}
+
+/// An unmerged path the commit names refuses the changed-path listing,
+///  with the class and the sentence the staged listing refuses it with.
+#[test]
+fn an_unmerged_path_refuses_the_staged_at_base_prediction() {
+    let root: PathBuf = fixture("predict-staged-at-base-unmerged");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("f.txt"), b"base\n").expect("base");
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["checkout", "--quiet", "-b", "side"]);
+    std::fs::write(repo.join("f.txt"), b"side\n").expect("side");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=side"],
+    );
+    git(repo.as_path(), &["checkout", "--quiet", "main"]);
+    std::fs::write(repo.join("f.txt"), b"main\n").expect("main");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main"],
+    );
+    let base: ObjectId =
+        parse_object_id(git_text(repo.as_path(), &["rev-parse", "HEAD"]).as_bytes())
+            .expect("object name");
+    let merge: std::process::Output = git_output(repo.as_path(), &["merge", "--quiet", "side"]);
+    assert!(!merge.status.success(), "the merge must conflict");
+    let error: CandidateError = refused(
+        repo.as_path(),
+        &staged_at_base(Some(base), &[b"f.txt".to_vec()]),
+    );
+    assert_eq!(error.failure, CandidateFailure::UnmergedPath);
+    assert!(
+        error.message.contains(
+            "is an unmerged (conflicted) index entry; resolve the conflict and stage the result"
+        ),
+        "{error}"
+    );
+    remove(root.as_path());
+}
+
+/// An unborn branch makes every staged entry an addition,
+///  through the empty tree the store compares with when there is no commit.
+#[test]
+fn an_unborn_base_makes_every_staged_entry_an_addition() {
+    let root: PathBuf = fixture("predict-staged-at-base-unborn");
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("repository directory");
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(repo.join("first.txt"), b"first\n").expect("first");
+    std::fs::create_dir(repo.join("sub")).expect("subdirectory");
+    std::fs::write(repo.join("sub/second.txt"), b"second\n").expect("second");
+    git(repo.as_path(), &["add", "--all"]);
+    let paths: Vec<Vec<u8>> = vec![b"first.txt".to_vec(), b"sub/second.txt".to_vec()];
+    let mut prepared: PreparedCandidates =
+        prepare_with(repo.as_path(), &[], &staged_at_base(None, paths.as_slice()))
+            .expect("unborn base");
+    assert_eq!(
+        listed(&prepared),
+        vec![
+            (String::from("first.txt"), CandidateChange::Added),
+            (String::from("sub/second.txt"), CandidateChange::Added),
+        ]
+    );
+    assert_eq!(bytes(&mut prepared, b"first.txt"), b"first\n");
+    drop(prepared);
     remove(root.as_path());
 }

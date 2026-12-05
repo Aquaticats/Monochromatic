@@ -42,7 +42,6 @@ use crate::event_path::EventPath;
 use crate::policy_forbidden_strings::FORBIDDEN_STRING_CODE;
 use crate::scanner_test_support::rules_file;
 use crate::test_support::git_text;
-use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -185,11 +184,9 @@ fn known_staged(work: &Path) {
     std::fs::create_dir_all(repo.join("moved")).expect("moved");
     git(repo.as_path(), &["mv", "a.txt", "moved/a.txt"]);
     let staged = |path: &str| -> LifecycleContent {
-        let mut pathspec: OsString = OsString::from(":(top,literal)");
-        pathspec.push(path);
         return LifecycleContent::Requested(CandidateRequest::StagedAtBase {
             base: Some(base.clone()),
-            pathspecs: vec![pathspec],
+            paths: vec![path.as_bytes().to_vec()],
         });
     };
     assert_eq!(
