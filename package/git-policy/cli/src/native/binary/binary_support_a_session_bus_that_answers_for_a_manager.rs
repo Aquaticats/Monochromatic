@@ -120,7 +120,14 @@ fn serve_connection(
             begin.push(one[0]);
         }
         if begin == b"NEGOTIATE_UNIX_FD\r\n" {
-            let _agreed = stream.write_all(b"AGREE_UNIX_FD\r\n");
+            // What: the answer that agrees to file descriptors, whose refusal is nothing this stand-in reads.
+            // Why:  `zbus` sends this negotiation before `BEGIN`, and a bus that stayed silent would hold the client.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // stream.write('AGREE_UNIX_FD\r\n');
+            // ```
+            let _agreed_to_descriptors = stream.write_all(b"AGREE_UNIX_FD\r\n");
         } else {
             break;
         }
