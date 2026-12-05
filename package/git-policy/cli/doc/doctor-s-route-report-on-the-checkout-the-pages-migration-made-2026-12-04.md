@@ -107,8 +107,9 @@ from its own log:
   checkout dataset,
   clone container and nested dataset;
 - `build` ended 0:
-  `Finished \`release\` profile [optimized] target(s) in 11m 54s`,
-  then the library test harness built in 12m 43s, and the release program installed at
+  ``Finished `release` profile [optimized] target(s) in 11m 54s``,
+  then the library test harness built in 12m 43s,
+  and the release program installed at
   `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets`;
 - `migration` ended 0,
   and the driver printed one line,
@@ -352,8 +353,8 @@ The section printed 30 lines and the count failed first,
 which is what the brief asks for
 (`control-c-one-check-line-dropped-red-on-the-count.log`).
 Each rebuild is in the log:
-`Finished \`release\` profile [optimized] target(s) in 4m 12s` before the red line and
-`Finished \`release\` profile [optimized] target(s) in 4m 14s` after it.
+``Finished `release` profile [optimized] target(s) in 4m 12s`` before the red line and
+``Finished `release` profile [optimized] target(s) in 4m 14s`` after it.
 
 The first attempt at this fault stopped before the patch's guard was satisfied,
 because the crate's own builder already holds the word the guard counted,
@@ -440,9 +441,9 @@ On the second machine,
 from this worktree:
 
 - `native:rented:check`,
-  which ended 0 with `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 1m 57s`;
+  which ended 0 with ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 57s``;
 - `native:rented:clippy`,
-  which ended 0 with `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 1m 38s`
+  which ended 0 with ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 38s``
   (`logs-machine/machine-2-co-r2-clippy-green.log`);
 - `native:rented:test` over `machine_route_facts::`,
   which ended 0 with `Summary [   0.180s] 57 tests run: 57 passed, 12543 skipped`
