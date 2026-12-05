@@ -167,16 +167,19 @@ fn a_command_in_another_worktree_names_no_worktree_whose_copy_ended() {
 
 /// What:
 ///  The command run in the worktree the record names is the one that says what is missing there,
-///  with the way that loses nothing and what a forced removal discards.
+///  with the way that loses nothing and who tries the copy again.
 /// Why:
 ///  The control above must not pass because every line went away:
 ///  a person working in that worktree still learns that it holds less than its source ignores,
 ///  and what settles it.
+///  The record the helper plants is one a kill cut off, so its line promises the next command
+///  in that worktree tries the copy again and names no removal,
+///  which is the record's own answer and not the pass's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const said = run(wrapped, one, ['rev-parse', '--is-inside-work-tree']);
-/// expect(said.stderr).toContain('holds less than'); expect(said.stderr).toContain(one); expect(said.stderr).toContain('git worktree remove --force');
+/// expect(said.stderr).toContain('holds less than'); expect(said.stderr).toContain(one); expect(said.stderr).toContain('tries that copy again');
 /// ```
 #[test]
 fn a_command_in_the_worktree_a_record_names_says_what_is_missing() {
@@ -199,8 +202,8 @@ fn a_command_in_the_worktree_a_record_names_says_what_is_missing() {
         "the line names the worktree: {told}"
     );
     assert!(
-        told.contains("git worktree remove --force"),
-        "and what a forced removal discards: {told}"
+        told.contains("tries that copy again"),
+        "and who tries the copy again: {told}"
     );
     assert!(record.exists(), "the record stands while the worktree does");
     remove(&fixture);
