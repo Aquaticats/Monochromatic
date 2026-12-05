@@ -78,6 +78,15 @@ the fixed answers say whether that operation waits,
 and whether the person's own work or an ignored or untracked file the restored tree tracks stands where its reset
 writes,
 so every answer its guard can give is reached.
+A form that writes a tree is asked for the work an index mark hides,
+and these answers cannot make that listing:
+the subject's answer types keep their fields crate-private,
+so a provider outside the crate cannot spell "nothing is hidden".
+Such a form therefore stops as one whose facts are unavailable instead of being forwarded,
+and the two questions behind that listing
+(an untracked file at a path the tree writes,
+and the entry a forced `git mv` writes over)
+are answered empty and reached by no mode.
 A write of the settings every worktree shares is refused in a linked worktree,
 naming the main checkout the fixed location puts beside it,
 and left to Git where no other checkout shares them.
@@ -268,6 +277,11 @@ an owned claim one field edit leaves naming no process
 an empty birth identity,
 or no namespace line),
 or a released line a trailing space makes a near miss.
+A whole owned claim chooses whether its owner is a command's own removal or a forced removal's detached child,
+which writes the act line and the moment the act began after the three owner lines,
+and the edit shapes also write an act line with no moment,
+a moment with no act line,
+and an act line whose moment is empty.
 Its process id is a positive one,
 zero,
 a negative one,
@@ -288,6 +302,7 @@ or the line is left out.
 An accepted claim must name one of the two folder spellings,
 a released claim or a process id of at least one with a non-empty birth identity,
 and a namespace that is never the released marker,
+the act and its moment arrive together or not at all,
 and it must hold exactly its own record when restated here in the current spelling.
 A hand-written file whose field ends in a carriage return is read without that carriage return,
 because line splitting removes it,
@@ -420,7 +435,8 @@ every final-newline outcome,
 accepted and refused owner tokens,
 every claim outcome
 (a released claim,
-an owned claim and a refusal),
+an owned claim,
+the same held by a forced removal's child and a refusal),
 running,
 exited and malformed stat lines,
 so an invariant that is never reached cannot pass unnoticed.
@@ -472,6 +488,32 @@ so a type the subject publishes that moves fails the subject's own lint in the r
 (issue 6683:
 two fields moved and this package did not compile on `main` for two days,
 while only the workflow below was red).
+
+None of those three is a task a round runs.
+A round runs the wrapper's check,
+its Clippy and its tests on a rented machine,
+and until 2026-12-04 none of them compiled this package:
+the check call was `cargo check --locked --offline --all-targets` in the subject's own folder,
+and this package was not even in the snapshot the machine unpacked.
+So this package did not compile from 2026-12-02,
+when the subject gained two `RepositoryFacts` items at `c8e41dd3ca`,
+and the `forced_act_since` field of `ClaimRecord` at `47a3eef288`,
+until the round that mended it on 2026-12-04,
+while every check of the subject stayed green.
+Now the rented check action compiles this package after the subject's own cargo line,
+with the first command of this package's `lint:types` task,
+and `package/git-policy/cli/bin/native-rented-machine-command.ts` holds those words beside its own;
+the action's snapshot carries this package's manifest,
+lock,
+sources,
+targets,
+example and seeds
+(`sidecarEntriesOf` in `package/git-policy/cli/bin/native-rented-machine-worktree-snapshot.ts`),
+and `package/git-policy/cli/bin/native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops
+naming this package,
+when the words drift from this package's task,
+or when the snapshot stops carrying the files its
+compile reads.
 `mise run //package/git-policy/cli.fuzz:lock:members` records the versions again,
 and `lock:subject` seeds this lock from the subject's,
 so both lock the same registry versions.
