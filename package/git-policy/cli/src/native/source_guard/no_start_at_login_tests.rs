@@ -240,19 +240,23 @@ const MAY_HOLD: &[MayHold] = &[
 ];
 
 /// What:
-///  `the_entry_a_line_takes(relative, line, text, taken)` is the index of the entry that excuses that line and that text,
+///  `the_entry_a_line_takes(entries, relative, line, text, taken)` is the index of the entry of `entries`
+///  that excuses that line and that text,
 ///  where no earlier line took it,
 ///  or nothing where no entry names it.
 /// Why:
 ///  The one rule an excuse is read by,
 ///  so a control can plant a swapped use and ask the question the guard asks.
+///  The list is a parameter and not `MAY_HOLD` alone, because the two guards keep two lists
+///  and an index counted in one list read into the other's `taken` ran off its end.
 fn the_entry_a_line_takes(
+    entries: &[MayHold],
     relative: &str,
     line: &str,
     text: &str,
     taken: &[bool],
 ) -> Option<usize> {
-    return MAY_HOLD.iter().enumerate().position(|(at, entry)| {
+    return entries.iter().enumerate().position(|(at, entry)| {
         return !taken[at]
             && entry.file == relative
             && entry.text == text
@@ -843,6 +847,7 @@ fn no_release_code_writes_a_unit_or_starts_a_service_manager() {
                     continue;
                 }
                 let entry: Option<usize> = the_entry_a_line_takes(
+                    MAY_HOLD,
                     relative.as_str(),
                     line,
                     forbidden,
@@ -859,8 +864,13 @@ fn no_release_code_writes_a_unit_or_starts_a_service_manager() {
             if !wants {
                 continue;
             }
-            let entry: Option<usize> =
-                the_entry_a_line_takes(relative.as_str(), line, ".wants", excused.as_slice());
+            let entry: Option<usize> = the_entry_a_line_takes(
+                MAY_HOLD,
+                relative.as_str(),
+                line,
+                ".wants",
+                excused.as_slice(),
+            );
             match entry {
                 Some(at) => excused[at] = true,
                 None => found.push(format!("{relative}:{number}: a wants or requires folder")),
@@ -914,6 +924,7 @@ fn the_excuse_names_the_line_it_covers() {
     let taken: Vec<bool> = vec![false; MAY_HOLD.len()];
     assert_eq!(
         the_entry_a_line_takes(
+            MAY_HOLD,
             "service/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
             ".wants",
@@ -924,6 +935,7 @@ fn the_excuse_names_the_line_it_covers() {
     );
     assert_eq!(
         the_entry_a_line_takes(
+            MAY_HOLD,
             "service/service_server_earlier_release_units.rs",
             "        .join(\"graphical.target.wants\")",
             ".wants",
@@ -934,6 +946,7 @@ fn the_excuse_names_the_line_it_covers() {
     );
     assert_eq!(
         the_entry_a_line_takes(
+            MAY_HOLD,
             "service/another_file.rs",
             "        .join(\"sockets.target.wants\")",
             ".wants",
@@ -944,6 +957,7 @@ fn the_excuse_names_the_line_it_covers() {
     );
     assert_eq!(
         the_entry_a_line_takes(
+            MAY_HOLD,
             "service/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
             ".requires",
@@ -956,6 +970,7 @@ fn the_excuse_names_the_line_it_covers() {
     one_taken[0] = true;
     assert_eq!(
         the_entry_a_line_takes(
+            MAY_HOLD,
             "service/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
             ".wants",
@@ -966,6 +981,7 @@ fn the_excuse_names_the_line_it_covers() {
     );
     assert_eq!(
         the_entry_a_line_takes(
+            MAY_HOLD,
             "service/service_server_start_through_the_manager.rs",
             "const PROGRAM: &str = \"systemd-run\";",
             "\"systemd-run\"",
@@ -976,6 +992,7 @@ fn the_excuse_names_the_line_it_covers() {
     );
     assert_eq!(
         the_entry_a_line_takes(
+            MAY_HOLD,
             "service/service_server_earlier_release_units_the_stop.rs",
             "    return program_on_path(\"systemctl\");",
             "program_on_path(\"systemctl\")",
@@ -1004,10 +1021,7 @@ fn the_longest_text_a_line_carries_is_the_one_it_is_reported_under() {
         None,
         "a method called on a bus names none of the client's calls"
     );
-    assert_eq!(
-        the_longest_text_a_line_carries("let x = 1;", texts),
-        None
-    );
+    assert_eq!(the_longest_text_a_line_carries("let x = 1;", texts), None);
 }
 
 /// What:
@@ -1060,6 +1074,7 @@ fn no_release_code_names_a_manager_member() {
                 continue;
             };
             let entry: Option<usize> = the_entry_a_line_takes(
+                MAY_HOLD_THE_MANAGER,
                 relative.as_str(),
                 line,
                 named,
