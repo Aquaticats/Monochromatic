@@ -205,3 +205,8 @@ fn mounted_line(
 ) -> String {
     return format!("mounted: {dataset} at {}", mountpoint.display());
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "mount_path_descendant_mount_placement_tests.rs"]
+mod tests;
