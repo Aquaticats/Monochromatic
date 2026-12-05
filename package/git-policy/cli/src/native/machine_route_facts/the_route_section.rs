@@ -161,8 +161,8 @@ pub(crate) fn the_machines_route_section() -> String {
 /// Why:
 ///  A person learns the one read that stopped the report and what settles it,
 ///  and the line is built here rather than inside the report's own call,
-///  so a control reads the line this build prints for a refusal without this
-///  machine's configuration file,
+///  so a control reads the line this build prints for a refusal,
+///  without this machine's configuration file,
 ///  its pool or its `/run` folders.
 ///
 /// In TS you'd write (pseudocode):
@@ -315,8 +315,7 @@ fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
 #[path = "the_route_section_tests.rs"]
 mod tests;
 
-/// The section's two arms on a machine where nothing of the route is
-/// configured,
+/// The section's two arms on a machine where nothing of the route is configured,
 /// and on a gather that could not name the layout,
 /// which no control read before this one.
 #[cfg(test)]

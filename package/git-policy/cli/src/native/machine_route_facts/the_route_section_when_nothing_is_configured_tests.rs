@@ -1,7 +1,7 @@
 //! What:
 //!  The two arms of the `doctor` route section that nothing pinned before:
-//!  every line a person reads on a ZFS host where nothing of the route is
-//!  configured,
+//!  every line a person reads on a ZFS host,
+//!  where nothing of the route is configured,
 //!  and the one line a gather that could not name the route's layout answers,
 //!  with that gather's own reason in it.
 //! Why:
@@ -75,8 +75,8 @@ use std::path::Path;
 ///  because that folder's name holds this test process's number.
 /// Why:
 ///  The section names every place it read,
-///  and a folder whose name moves between runs cannot be written into a text
-///  a control compares whole.
+///  and a folder whose name moves between runs cannot be written into a text,
+///  so a control cannot compare it whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +85,8 @@ use std::path::Path;
 const THE_FIXTURE: &str = "<the fixture>";
 
 /// What:
-///  The whole section a person reads on a ZFS host where nothing of the route
-///  is configured,
+///  The whole section a person reads on a ZFS host,
+///  where nothing of the route is configured,
 ///  word for word,
 ///  one entry per line.
 /// Why:
@@ -147,10 +147,10 @@ const THE_SECTION: &str = concat!(
 ///  the pool and the checkout and the container read,
 ///  and no clone hangs below the container.
 /// Why:
-///  The device's absence is what a ZFS host without the route's module loaded
-///  answers,
-///  and a value that kept the healthy device and gate would print a report of
-///  a machine that is ready.
+///  The device's absence is what a ZFS host answers,
+///  whose ZFS module is not loaded,
+///  and a value that kept the healthy device and gate,
+///  so it would print a report of a machine that is ready.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,8 +195,8 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
 ///  from the fixture's places and the scripted pool above.
 /// Why:
 ///  The section is built from a gathered value,
-///  so a control hands the gather the same shape the release hands it and
-///  reads the section from what it answered.
+///  so a control hands the gather the same shape the release hands it,
+///  and reads the section from what it answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,16 +218,16 @@ fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> M
 }
 
 /// What:
-///  A person on a ZFS host where nothing of the route is configured reads
-///  the marker,
+///  On a ZFS host where nothing of the route is configured,
+///  a person reads the marker,
 ///  one line per check,
 ///  and the line saying this build gathers no managed clone's facts,
 ///  and every one of those lines is the text this build prints today.
 /// Why:
 ///  This is what a person reads on a machine whose route was never set up,
 ///  so the words must say what is missing rather than what works,
-///  and a line that changed without this control changing would reach a person
-///  first.
+///  and a line that changed without this control changing,
+///  would reach a person first.
 ///  On reading it a person sets the route up:
 ///  install the root-owned executable and the zedlet,
 ///  write the handler's configuration and make it root's,
@@ -235,8 +235,8 @@ fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> M
 ///  grant the account the delegation the lines name,
 ///  install and enable ZED's unit,
 ///  and add a clone;
-///  every line that says a finding or an unknown names the file, the grant or
-///  the read that stands in the way.
+///  every line that says a finding or an unknown names the file,
+///  the grant or the read that stands in the way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,12 +257,12 @@ fn the_section_says_what_a_machine_where_nothing_of_the_route_is_configured_has(
 }
 
 /// What:
-///  A gather that cannot name the route's layout answers one line that names
-///  the file and the cause,
+///  A gather that cannot name the route's layout answers one line,
+///  naming the file and the cause,
 ///  and nothing else.
 /// Why:
-///  A person whose configuration file is missing or unreadable must read which
-///  file that was and what settles it,
+///  A person must read which file was missing or unreadable,
+///  and what settles it,
 ///  and a second line about a check would be a report of names nobody read;
 ///  the reason is the gather's own sentence,
 ///  so the line cannot drift from the refusal a person meets elsewhere.
