@@ -16,26 +16,77 @@
 //!  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
 //!  "How far the protection of a worktree being removed reaches"),
 //!  so this reading names the record and the two commands that finish the merge or end it.
+//!  Where the records stand is the ref store's to decide:
+//!  a repository whose references are files keeps them as two files in the worktree's own Git directory,
+//!  and a repository that keeps its state in reftable tables keeps no such file, so Git alone can name the
+//!  commit there (measured with Git 2.56.1 on a rented machine, twice:
+//!  the file look answers in a files repository and finds nothing in a reftable one,
+//!  while `git rev-parse --verify NOTES_MERGE_PARTIAL` answers the commit in both).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const held: [object, holder][] = notesMergeNames(admin); // throws the reason
+//! const held: [object, holder][] = notesMergeNames(context, root, admin); // throws the reason
 //! const said: string | undefined = theSentenceAStoppedNotesMergeReads(root, holder, short);
 //! ```
 
-// What:     `use super::worktree_removal_what_a_record_holds::{push_object_names, read_a_record_or_nothing};`
-//           imports the read of one record that may not be there, and the object names one record's text holds.
-// Why:      These two records are read the way every other record of the proof is read, so no second reader of a
-//           record is written here.
+// What:     `use super::worktree_removal_what_a_record_holds::{as_git_prints_an_object_name, is_an_object_name,
+//           push_object_names, read_a_record_or_nothing};` imports the two questions an object name is read with, the
+//           object names one record's text holds, and the read of one record that may not be there.
+// Why:      these records are read the way every other record of the proof is read, so no second reader of a record is
+//           written here.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { pushObjectNames, readARecordOrNothing } from './worktree_removal_what_a_record_holds';
+// import { asGitPrintsAnObjectName, isAnObjectName, pushObjectNames, readARecordOrNothing } from './worktree_removal_what_a_record_holds';
 // ```
 use super::worktree_removal_what_a_record_holds::{
+    as_git_prints_an_object_name,
+    is_an_object_name,
     push_object_names,
     read_a_record_or_nothing,
 };
+// What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
+//           what it answers.
+// Why:      a reftable repository keeps no file for these records, so the one question Git alone can answer is asked.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
+// ```
+use crate::transaction_git::{
+    GitContext,
+    GitOutput,
+    GitRequest,
+    run_git,
+};
+// What:     `use crate::worktree_ladder_target::checkout_environment;` imports the two variables that make a Git read one
+//           named worktree rather than the one its working directory is in.
+// Why:      the records of a stopped notes merge belong to the worktree that holds the merge, and a reftable store keeps
+//           them in that worktree's own tables.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { checkoutEnvironment } from './worktree_ladder_target';
+// ```
+use crate::worktree_ladder_target::checkout_environment;
+// What:     `use crate::worktree_removal_detached_head::a_linked_worktree_of_a_reftable_repository;` imports the sign that
+//           this worktree's own Git directory keeps no file for such a record.
+// Why:      that sign is the one this folder's reading of `HEAD` already uses, so no second way of knowing a ref store is
+//           written.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { aLinkedWorktreeOfAReftableRepository } from './worktree_removal_detached_head';
+// ```
+use crate::worktree_removal_detached_head::a_linked_worktree_of_a_reftable_repository;
+// What:     `use std::ffi::OsString;` imports owned operating-system text.
+// Why:      a Git argument is an `OsString`, because a path may hold bytes no `String` can.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No 1:1 equivalent — a string is text; a path is bytes that need not be text.
+// ```
+use std::ffi::OsString;
 // What:     `use std::path::Path;` imports the borrowed path type (its owned sibling is `PathBuf`).
 // Why:      the worktree's own Git directory and the worktree itself are lent to this reading, never kept.
 //
@@ -112,15 +163,22 @@ fn what_names_the_record(name: &str) -> String {
 ///  The partial commit is the merge's own work so far,
 ///  and it is named by nothing else:
 ///  a removal deletes the record with the worktree, and one collection then takes the commit.
-///  The reference record holds the notes reference (`refs/notes/commits`),
+///  The reference record holds the notes reference (`ref: refs/notes/commits`),
 ///  which is no object name,
 ///  so it contributes no object and is read so that one that cannot be read is a reason to keep the worktree.
+///  A worktree whose own Git directory holds neither as a file is one whose ref store keeps them elsewhere:
+///  there Git is asked for the partial record alone, because the merge writes both in the same moment and only the
+///  partial one names a commit, and the answer costs that one Git start and no other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function notesMergeNames(admin): [object, holder][]; // throws the reason
+/// function notesMergeNames(context, root, admin): [object, holder][]; // throws the reason
 /// ```
-pub(super) fn notes_merge_names(admin: &Path) -> Result<Vec<(String, String)>, String> {
+pub(super) fn notes_merge_names(
+    context: &GitContext,
+    root: &Path,
+    admin: &Path,
+) -> Result<Vec<(String, String)>, String> {
     // What:     the objects these records name, each with what names it.
     // Why:      the caller reads one list of names whatever record of the worktree named each.
     //
@@ -138,7 +196,7 @@ pub(super) fn notes_merge_names(admin: &Path) -> Result<Vec<(String, String)>, S
         // const holder = whatNamesTheRecord(name);
         // ```
         let holder: String = what_names_the_record(name);
-        // What:     the record's bytes, or nothing when the worktree holds no such record.
+        // What:     the record's bytes, or nothing when the worktree holds no such record as a file.
         // Why:      `?` hands a record this cannot read back to the caller as the reason the removal keeps the worktree.
         //
         // In TS you'd write (pseudocode):
@@ -146,14 +204,45 @@ pub(super) fn notes_merge_names(admin: &Path) -> Result<Vec<(String, String)>, S
         // const text: Uint8Array = readARecordOrNothing(join(admin, name), holder);
         // ```
         let text: Vec<u8> = read_a_record_or_nothing(admin.join(name).as_path(), holder.as_str())?;
+        // What:     how many objects these records had named before this one was read.
+        // Why:      what this record's own file named is what the difference says, and a reftable store keeps no file at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const before = held.length;
+        // ```
+        let before: usize = held.len();
         // What:     every object name in the record's text, pushed with this record as what names it.
         // Why:      the partial record holds one object name, and a file Git tore may hold a line of them.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // pushObjectNames(held, text, holder);
+        // pushObjectNames(held, text, holder.clone());
         // ```
-        push_object_names(&mut held, text.as_slice(), holder);
+        push_object_names(&mut held, text.as_slice(), holder.clone());
+        // What:     whether this record's own file named an object.
+        // Why:      a repository that keeps its state in reftable tables keeps no such file, so the answer there is Git's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const namedHere: boolean = held.length > before;
+        // ```
+        let named_here: bool = held.len() > before;
+        if *name == A_PARTIAL_RECORD
+            && !named_here
+            && a_linked_worktree_of_a_reftable_repository(admin)?
+        {
+            if let Some(object) = the_partial_record_git_names(context, root, admin)? {
+                // What:     the commit Git names for the partial record, with that record as what names it.
+                // Why:      this repository keeps the record in its own tables, and the record is the only name of the commit.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // held.push([object, holder]);
+                // ```
+                held.push((object, holder));
+            }
+        }
     }
     // What:     the names these two records hold, which is empty for a worktree with no notes merge record.
     // Why:      an empty answer is what lets the removal go on.
@@ -163,6 +252,127 @@ pub(super) fn notes_merge_names(admin: &Path) -> Result<Vec<(String, String)>, S
     // return held;
     // ```
     return Ok(held);
+}
+
+/// What:
+///  The object Git names for the partial record of a stopped notes merge in this worktree,
+///  nothing when Git holds no such name,
+///  and the reason nothing may be removed when Git cannot answer.
+/// Why:
+///  A repository whose ref store keeps its state in reftable tables keeps no file for that record,
+///  and Git answers for it in the worktree whose own tables hold it.
+///  `--verify --quiet` answers status 1 for a name this worktree does not hold, which is the state of a worktree with
+///  no notes merge, and every other refusal is a Git this program could not ask.
+///  A Git nobody could ask may name a commit nothing here has seen, so its silence keeps the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePartialRecordGitNames(context, root, admin): string | undefined; // throws the reason
+/// ```
+fn the_partial_record_git_names(
+    context: &GitContext,
+    root: &Path,
+    admin: &Path,
+) -> Result<Option<String>, String> {
+    // What:     the words this Git run is given: the command and its three options and the record's name.
+    // Why:      `--quiet` keeps the absence of the name an answer of status 1 rather than a fatal message on standard error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments: string[] = ['rev-parse', '--verify', '--quiet', 'NOTES_MERGE_PARTIAL'];
+    // ```
+    let arguments: Vec<OsString> = [
+        OsString::from("rev-parse"),
+        OsString::from("--verify"),
+        OsString::from("--quiet"),
+        OsString::from(A_PARTIAL_RECORD),
+    ]
+    .to_vec();
+    // What:     one Git start: where it runs, its arguments, no global prefix, and the two variables that name the
+    //           worktree and its own Git directory.
+    // Why:      the record belongs to this worktree, and its own tables are what GIT_DIR names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const request = { cwd: root, args: arguments, env: { GIT_DIR: admin, GIT_WORK_TREE: root } };
+    // ```
+    let request: GitRequest = GitRequest {
+        cwd: root.to_path_buf(),
+        arguments,
+        without_prefix: true,
+        environment: checkout_environment(admin, root),
+        ..GitRequest::default()
+    };
+    // What:     the start itself, with `?` turning a Git that could not run into this reading's refusal.
+    // Why:      a Git nobody could ask may name the only name of a commit, so its silence keeps the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let output: { code: number | undefined; stdout: Uint8Array; stderr: Uint8Array };
+    // try { output = await runGit(context, request); } catch (error) { throw new Error(`... (${error})`); }
+    // ```
+    let output: GitOutput = run_git(context, &request).map_err(|error| {
+        return format!(
+            "the record `{A_PARTIAL_RECORD}` cannot be asked of Git in {} ({error}), so nothing proves which commit it holds",
+            root.display()
+        );
+    })?;
+    if output.code == Some(1) && output.stdout.is_empty() && output.stderr.is_empty() {
+        // What:     no such name in this worktree, which is a worktree with no notes merge standing in it.
+        // Why:      `--quiet` answers status 1 alone for a name Git does not hold, and nothing then dies with the worktree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return Ok(None);
+    }
+    if output.code != Some(0) {
+        // What:     a refusal that is not "this worktree holds no such name".
+        // Why:      it may be a name this program cannot see, so the removal keeps the worktree rather than reading it as clear.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(`the record ... Git answered ...`);
+        // ```
+        return Err(format!(
+            "the record `{A_PARTIAL_RECORD}` cannot be asked of Git in {} ({}), so nothing proves which commit it holds",
+            root.display(),
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ));
+    }
+    // What:     the object name Git printed, read as text even where a byte is no UTF-8, with the line's end trimmed and
+    //           the result copied into an owned `String` (its sibling `&str` would borrow these bytes).
+    // Why:      the answer is compared by shape, and a trimmed object name is what `is_an_object_name` reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named: string = new TextDecoder().decode(output.stdout).trim();
+    // ```
+    let named: String = String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_owned();
+    if !is_an_object_name(named.as_str()) {
+        // What:     a status of zero whose text is no object name.
+        // Why:      this program cannot read the answer, and an unread answer may name a commit, so the worktree stays.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(`the record ... Git named something that is no object name ...`);
+        // ```
+        return Err(format!(
+            "the record `{A_PARTIAL_RECORD}` cannot be read of Git in {} (it answered something that is no object name), so nothing proves which commit it holds",
+            root.display()
+        ));
+    }
+    // What:     the object name Git printed, in the case Git prints object names in.
+    // Why:      every comparison of object names in this folder is made in that case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return asGitPrintsAnObjectName(named);
+    // ```
+    return Ok(Some(as_git_prints_an_object_name(named.as_str())));
 }
 
 /// What:

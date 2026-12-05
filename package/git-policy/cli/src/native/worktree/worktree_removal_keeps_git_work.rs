@@ -389,7 +389,7 @@ fn stranded_objects_in_one(
             holder: format!("the reference `{name}`"),
         });
     }
-    for (object, holder) in names_that_die_with_the_worktree(admin)? {
+    for (object, holder) in names_that_die_with_the_worktree(context, root, admin)? {
         held.push(Held {
             object,
             kind: String::new(),
@@ -545,9 +545,13 @@ fn per_worktree_references(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function namesThatDieWithTheWorktree(admin): [object, holder][]; // throws the reason
+/// function namesThatDieWithTheWorktree(context, root, admin): [object, holder][]; // throws the reason
 /// ```
-fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)>, String> {
+fn names_that_die_with_the_worktree(
+    context: &GitContext,
+    root: &Path,
+    admin: &Path,
+) -> Result<Vec<(String, String)>, String> {
     let mut held: Vec<(String, String)> = Vec::new();
     for path in files_beneath(admin.join("logs").as_path()).map_err(|error| {
         return format!("nothing proves which logs of the worktree would go with it ({error})");
@@ -599,7 +603,7 @@ fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)
     // ```ts
     // held.push(...notesMergeNames(admin));
     // ```
-    held.append(&mut notes_merge_names(admin)?);
+    held.append(&mut notes_merge_names(context, root, admin)?);
     return Ok(held);
 }
 
