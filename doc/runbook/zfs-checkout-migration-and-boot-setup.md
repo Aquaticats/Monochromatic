@@ -563,8 +563,7 @@ and what they still owe:
 Still owed:
 
 - `zfs-root shutdown-unmount` runs its built pass in this release
-  (`package/git-policy/cli/src/native/worktree_clone_mount_handler/shutdown_unmount_mode.rs`
-  calls `run_the_pass`),
+  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass`),
   and the plan's "reboot and shutdown with idle and busy legacy clones" arm is half run:
   the boot half passed,
   and the shutdown half is unrun:

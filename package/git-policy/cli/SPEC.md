@@ -7249,8 +7249,7 @@ Design:
 `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
 The code is `src/native/worktree_clone_forced_removal/`.
 
-The holders a removal launched with `--force` may end are ended on a path a
-person's command reaches at two forces.
+A person's command ends those holders at two forces.
 The set below is the design's never-end set,
 and the read that answers it is the preflight's
 (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,

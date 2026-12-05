@@ -14,11 +14,9 @@
 //!  `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 19,
 //!  whose `ExecStopPost` runs `zfs-root shutdown-unmount`).
-//!  The mode that runs this pass is
-//!  `crate::worktree_clone_mount_handler::shutdown_unmount_mode`,
+//!  The mode that runs this pass is `crate::worktree_clone_mount_handler::shutdown_unmount_mode`,
 //!  which builds this folder's own request from the installed places,
-//!  the live store and the pool and answers `run_the_pass`'s outcome as its
-//!  lines or its refusal.
+//!  the live store and the pool and answers `run_the_pass`'s outcome as its lines or its refusal.
 //!  So the code is proved three ways:
 //!  value tests that decide every branch on values a control states,
 //!  the mode's own controls over the request it builds,

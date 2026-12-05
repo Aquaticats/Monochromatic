@@ -6,9 +6,11 @@
 //! Why:
 //!  The plan asks for the watch rebinding after a clone fill,
 //!  and the add's finish calls the comparison now
-//!  (`SPEC.md` "The clone route's repair and its watches, reached by the add's
-//!  end"),
-//!  so the arm calls the published comparison itself, as that finish does,
+//!  (`SPEC.md`,
+//!  "The clone route's repair and its watches,
+//!  reached by the add's end"),
+//!  so the arm calls the published comparison itself,
+//!  as that finish does,
 //!  and reads its sentence.
 //!  An inotify watch belongs to the directory object it was set on,
 //!  so the arm proves the premise too:

@@ -138,8 +138,7 @@ and each of the three waits holds a value
 `TERMINATION_WAIT`,
 `HEARTBEAT_PERIOD` and `STOP_WAIT`,
 each an `Option` that is a `Some(Duration)`,
-step 22's measurement behind it and the session's picks with the owner's veto
-open).
+step 22's measurement behind it and the session's picks with the owner's veto open).
 
 State at the forced arm's kernel-call merge
 (`3ebc78c3dc`,

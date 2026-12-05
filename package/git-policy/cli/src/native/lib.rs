@@ -672,8 +672,8 @@ pub mod worktree_clone_mount_handler;
 ///  and unmount only the mounts this boot verified,
 ///  without changing durable intent.
 /// `zfs-root shutdown-unmount` runs it
-///  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls
-///  `run_the_pass` with the installed places, the live store and the pool),
+///  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass` with the installed places,
+///  the live store and the pool),
 ///  and the gate's `ExecStopPost` runs that mode.
 /// It is Linux only,
 /// like the mounts and `/proc` files it reads.

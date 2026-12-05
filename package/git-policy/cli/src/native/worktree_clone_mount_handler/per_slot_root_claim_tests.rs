@@ -404,8 +404,7 @@ fn a_foreign_claim_record_or_a_linked_directory_is_refused() {
 ///  and the check a slot's claim answers under,
 ///  and says this release installs no handler unit.
 /// Why:
-///  A person who typed the bare words once got Git's own refusal instead of a
-///  line,
+///  A person who typed the bare words once got Git's own refusal instead of a line,
 ///  and the sentence claimed a claim's line only a later step would add;
 ///  `doctor` now prints the route's report,
 ///  so the refusal has to send a person to that report's own words.
