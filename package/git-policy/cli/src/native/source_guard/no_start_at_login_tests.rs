@@ -20,7 +20,8 @@
 //!  never writes a unit text out of a template beside the code,
 //!  and starts the manager's program in exactly two places,
 //!  each named by its file and its reason (`MAY_HOLD`):
-//!  the enhancement's one `systemd-run`, which runs a command as its own scope beside the caller,
+//!  the enhancement's one `systemd-run`,
+//!  which runs a command as its own scope beside the caller,
 //!  and the earlier release's one `systemctl --user stop` of the unit an earlier release loaded.
 //! It asks the manager nothing else (see `no_release_code_names_a_manager_member`).
 //! never asks the user manager to enable,
@@ -133,14 +134,17 @@ const ALLOWED_MEMBERS: &[&str] = &[
 ///  a unit file is what this wrapper may not write for the commit service
 ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`),
 ///  and a text read out of a template beside the code is the only way one was ever written;
-///  the templates and their writer are gone, and a template put back is a finding at its `include_str!`.
+///  the templates and their writer are gone,
+/// and a template put back is a finding at its `include_str!`.
 /// Why the two program literals are here:
-///  a start of the manager is spelled once, as the program's name in a constant or in a lookup,
+///  a start of the manager is spelled once,
+/// as the program's name in a constant or in a lookup,
 ///  and then started from that value,
 ///  which `starts_the_manager_s_program` cannot read:
 ///  the enhancement's scope start names `"systemd-run"` in `service_server_start_through_the_manager.rs`,
 ///  and the earlier release's stop looks `"systemctl"` up in `service_server_earlier_release_units_the_stop.rs`.
-///  Both are excused by the line they stand on (`MAY_HOLD`), and a third spelling is a finding.
+///  Both are excused by the line they stand on (`MAY_HOLD`),
+/// and a third spelling is a finding.
 const FORBIDDEN_IN_CODE: &[&str] = &[
     "EnableUnitFiles",
     "LinkUnitFiles",
@@ -187,17 +191,21 @@ const FORBIDDEN_IN_CODE: &[&str] = &[
 /// const MAY_HOLD = [{ file: 'service/service_server_earlier_release_units.rs', text: 'sockets.target.wants', line: '.join("sockets.target.wants")', why: 'the link an earlier release made is read and removed, never written' }];
 /// ```
 struct MayHold {
-    /// The release source the use stands in, as a path below `src/native`.
+    /// The release source the use stands in,
+    /// as a path below `src/native`.
     file: &'static str,
     /// The banned text this one use carries.
     text: &'static str,
-    /// The whole code line, trimmed, that the use is written on.
+    /// The whole code line,
+    /// trimmed,
+    /// that the use is written on.
     line: &'static str,
     /// Why this one use is no write of a unit and no start of the manager.
     why: &'static str,
 }
 
-/// The uses this guard excuses, one line each.
+/// The uses this guard excuses,
+/// one line each.
 const MAY_HOLD: &[MayHold] = &[
     MayHold {
         file: "service/service_server_earlier_release_units.rs",
@@ -253,7 +261,8 @@ fn the_entry_a_line_takes(
 }
 
 /// What:
-///  The names the manager is reached by, and the calls that ask it,
+///  The names the manager is reached by,
+///  and the calls that ask it,
 ///  which no release source outside its own client may write.
 /// Why:
 ///  A file that asks the manager does it through the client's `Bus` and names none of these,
@@ -283,7 +292,8 @@ const FORBIDDEN_MANAGER_NAMES: &[&str] = &[
     "bus.listen_addresses(",
 ];
 
-/// The uses of those names this release may keep, one line each:
+/// The uses of those names this release may keep,
+/// one line each:
 /// the forced removal's stop reads a unit's state and asks its stop,
 /// in the file that asks it and in the file that reads the state after the last signal.
 const MAY_HOLD_THE_MANAGER: &[MayHold] = &[
@@ -307,18 +317,21 @@ const MAY_HOLD_THE_MANAGER: &[MayHold] = &[
     },
 ];
 
-/// Whether a file is the manager's own client, which this guard's scope leaves out rather than excusing.
+/// Whether a file is the manager's own client,
+/// which this guard's scope leaves out rather than excusing.
 /// Why:
 ///  the client is where a bus is spoken to and where every name of it stands,
 ///  and round D2b trims it;
-///  this guard is about the code that asks the manager, not the code that speaks to a bus.
+///  this guard is about the code that asks the manager,
+/// not the code that speaks to a bus.
 fn is_the_manager_s_own_client(relative: &str) -> bool {
     let name: &str = relative.rsplit('/').next().unwrap_or(relative);
     return name.starts_with("systemd_dbus");
 }
 
 /// What:
-///  The longest of the texts `texts` this code line carries, or nothing where it carries none.
+///  The longest of the texts `texts` this code line carries,
+///  or nothing where it carries none.
 /// Why:
 ///  `Bus::stop_unit_alone(` carries `Bus::stop_unit(` as its first characters,
 ///  so a reading that took the first match would report one use twice,
@@ -600,8 +613,7 @@ fn code_lines(text: &str) -> Vec<(usize, &str)> {
 }
 
 /// The detector finds each forbidden line in a unit text,
-/// so the guards above and in the provisioning controls cannot pass for
-///  want of looking.
+/// so a guard over a unit text cannot pass for want of looking.
 #[test]
 fn the_detector_finds_every_install_line_and_skips_comments() {
     for bad in [
@@ -1006,17 +1018,22 @@ fn the_longest_text_a_line_carries_is_the_one_it_is_reported_under() {
 ///  and not one call of it.
 /// Why:
 ///  Round D1 made every path of the wrapper ask the command's own start (`service_server_start_by_the_wrapper.rs`),
-///  so the commit service is started, found, replaced and stopped by the wrapper itself
+///  so the commit service is started,
+///  found,
+///  replaced and stopped by the wrapper itself
 ///  and no commit depends on a manager that is there
 ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 ///  `:94` to `:100`).
-///  One stop still asks the manager: the forced removal's locked holder,
+///  One stop still asks the manager:
+///  the forced removal's locked holder,
 ///  whose unit the owner's answer of 2026-11-23 lets the wrapper stop
 ///  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
 ///  "A holder whose copy is locked (V10)"),
 ///  and its two files are this guard's whole allow-list.
 ///  The manager's own client (`service/systemd_dbus*`) is out of this guard's scope rather than excused:
-///  it is where a bus is spoken to, it holds every name, and round D2b trims it.
+///  it is where a bus is spoken to,
+///  it holds every name,
+///  and round D2b trims it.
 ///  What this reading does not see,
 ///  and what a reader therefore checks by hand:
 ///  a member named through a constant of another file,
