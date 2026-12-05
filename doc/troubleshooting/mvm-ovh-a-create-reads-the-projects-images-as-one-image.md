@@ -89,26 +89,36 @@ Commit `766286ade74c95df58dc996fa7867ff7e5ba5a15` meets it:
 a create takes the login account from the image it asked OVHcloud to boot,
 which it holds before the instance exists,
 so a running body that names no image no longer decides who logs in.
-`instanceImageUser` answers `''` for a body that names neither image, without asking anything;
+`instanceImageUser` answers `''` for a body that names neither image,
+without asking anything;
 `getImage` refuses an empty identifier before it builds a path,
 so no caller can ask the project's collection as one image.
 That refusal names the state and not an instance,
 because an identifier is all `getImage` is given;
 the instance is named where the body is read,
 and a create whose image names no login account is refused before the wait for the running status,
-in a sentence naming that image and the instance, with the instance it made deleted.
-The controls are in `images.unit.test.ts`, `api-resources.unit.test.ts` and `lifecycle.unit.test.ts`,
+in a sentence naming that image and the instance,
+with the instance it made deleted.
+The controls are in `images.unit.test.ts`,
+`api-resources.unit.test.ts` and `lifecycle.unit.test.ts`,
 and the one that met the sentence kept above was red before that commit.
 
 OVHcloud's own description of the two fields,
 as the brief of that round records reading it from `https://eu.api.ovh.com/v1/cloud.json`
-on 2026-12-05 (that address answered status 200, 2,266,806 bytes):
+on 2026-12-05 (that address answered status 200,
+2,266,806 bytes):
 
-- `cloud.instance.Instance.image` is `"canBeNull": true`, "Instance image", typed `cloud.image.Image`.
-- `cloud.instance.Instance.imageId` is `"canBeNull": false`, "Instance image id", typed `string`.
+- `cloud.instance.Instance.image` is `"canBeNull": true`,
+  "Instance image",
+  typed `cloud.image.Image`.
+- `cloud.instance.Instance.imageId` is `"canBeNull": false`,
+  "Instance image id",
+  typed `string`.
 - `GET /cloud/project/{serviceName}/instance/{instanceId}` answers `cloud.instance.Instance`,
-  and only the region-scoped read takes a `withImage` parameter, "Add image information in response".
-- `cloud.image.Image.user` is `"canBeNull": false`, "User to connect with".
+  and only the region-scoped read takes a `withImage` parameter,
+  "Add image information in response".
+- `cloud.image.Image.user` is `"canBeNull": false`,
+  "User to connect with".
 
 So the reference says an instance answer may carry no `image` at all:
 the field is nullable,
@@ -120,6 +130,7 @@ because `canBeNull` false forbids null and not the empty string.
 the reference never names the state in which an answer carries no `image` and an `imageId` that is `''`,
 and why OVHcloud answered that way for the instance of 2026-12-02 is still unknown,
 because that answer was not kept.
-The controls prove what this backend does with such an answer, never that the provider gives one.
+The controls prove what this backend does with such an answer,
+never that the provider gives one.
 What a person can still check in one call is the body of `GET /v1/cloud/project/<project>/instance`
 for a machine the account holds.
