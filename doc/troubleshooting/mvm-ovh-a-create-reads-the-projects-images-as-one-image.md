@@ -19,6 +19,8 @@ Three calls in a row met it on 2026-12-05 between 02:18 and 02:34 UTC,
 the third after a five-minute wait,
 and every one of them deleted the instance it had made,
 so nothing was billed.
+A fourth call five minutes after the third made its machine normally,
+and the answer was not seen again that night.
 The two earlier `create` calls of that evening,
 at about 01:00 and 01:17 UTC,
 each answered `instance <name> is running at <address>; waiting for SSH as ubuntu`.

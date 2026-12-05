@@ -400,7 +400,7 @@ and the two rented-machine test files together are `keep/logs/20-the-two-rented-
 
 ## Step 5: the green runs
 
-Every run below was taken after the fourth merge of `origin/main`,
+Every run below was taken after the fifth and last merge of `origin/main`,
 on the merged tree,
 and each is whole in the sense the brief asks for:
 the tests took `--no-fail-fast`,
@@ -411,32 +411,36 @@ and those logs are named where they differ by nothing but their counts.
 
 - **The crate's check and the sidecar's compile,
   by the one rented check call a round runs every time**
-  (`keep/logs/50-the-rented-check-after-the-fourth-merge.log`,
-  and `keep/logs/37-the-rented-check-on-the-third-merge.log` before it):
+  (`keep/logs/61-the-rented-check-after-the-fifth-merge-fourth-attempt.log`,
+  and the same call's logs on the trees of the fourth and third merges before it):
   exit 0.
-  Its crate line ended
-  `Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 21.54s` and its sidecar line
-  `Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 7.45s`.
+  Its crate line ended `Finished` in 1m 55s and its sidecar line `Finished` in 50.44 seconds:
+  the machine was cold,
+  because it was made by that call.
 - **The whole `source_guard` module**,
   filter `source_guard::`
-  (`keep/logs/38-the-whole-source-guard-module-on-the-third-merge.log`):
+  (`keep/logs/62-the-source-guard-after-the-fifth-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  21.587s] 271 tests run: 271 passed, 12303 skipped` on the last merge,
-  and `Summary [  25.700s] 271 tests run: 271 passed, 12290 skipped` on the one before.
-  The log of the last merge is `keep/logs/51-the-source-guard-after-the-fourth-merge.log`;
-  the other is `keep/logs/38-the-whole-source-guard-module-on-the-third-merge.log`.
+  and its own summary line read `Summary [  21.898s] 271 tests run: 271 passed, 12307 skipped` on the last merge,
+  `Summary [  21.587s] 271 tests run: 271 passed, 12303 skipped` on the one before,
+  and `Summary [  25.700s] 271 tests run: 271 passed, 12290 skipped` on the one before that.
+  The logs are `keep/logs/62-the-source-guard-after-the-fifth-merge.log`,
+  `keep/logs/51-the-source-guard-after-the-fourth-merge.log` and
+  `keep/logs/38-the-whole-source-guard-module-on-the-third-merge.log`.
   This is the run that holds the surface ledger to the crate's published names,
   both ways,
   so it is the one that proves
   the three ledger lines this round published are exactly the names the crate now publishes.
 - **The `repo_read` module**,
   whose file this round changed,
-  filter `repo_read::` (`keep/logs/39-the-repo-read-module-on-the-third-merge.log`):
+  filter `repo_read::` (`keep/logs/63-the-repo-read-after-the-fifth-merge.log`):
   exit 0,
-  and its summary line read `Summary [  14.258s] 258 tests run: 258 passed, 12316 skipped` on the last merge,
-  and `Summary [  16.114s] 258 tests run: 258 passed, 12303 skipped` on the one before.
-  The log of the last merge is `keep/logs/52-the-repo-read-after-the-fourth-merge.log`;
-  the other is `keep/logs/39-the-repo-read-module-on-the-third-merge.log`.
+  and its summary line read `Summary [  14.577s] 258 tests run: 258 passed, 12320 skipped` on the last merge,
+  `Summary [  14.258s] 258 tests run: 258 passed, 12316 skipped` on the one before,
+  and `Summary [  16.114s] 258 tests run: 258 passed, 12303 skipped` on the one before that.
+  The logs are `keep/logs/63-the-repo-read-after-the-fifth-merge.log`,
+  `keep/logs/52-the-repo-read-after-the-fourth-merge.log` and
+  `keep/logs/39-the-repo-read-module-on-the-third-merge.log`.
   By a search of that log,
   15 PASS lines stand under `repo_read::repository_facts::tests`,
   the test file beside the file this round changed there.
@@ -533,16 +537,16 @@ and those logs are named where they differ by nothing but their counts.
   and SPEC text.
   No conflict stood.
 
-The crate moved under this round twice after the first check,
-so every check this round reports was taken again on the tree of the fourth merge,
+The crate moved under this round after the first check,
+and every check this round reports was taken again on the tree of the last merge,
 on a machine rented for those runs alone
-(`keep/logs/50-the-rented-check-after-the-fourth-merge.log`,
-`keep/logs/51-the-source-guard-after-the-fourth-merge.log` and
-`keep/logs/52-the-repo-read-after-the-fourth-merge.log`),
-and that machine is destroyed as well
-(`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`).
+(`keep/logs/61-the-rented-check-after-the-fifth-merge-fourth-attempt.log`,
+`keep/logs/62-the-source-guard-after-the-fifth-merge.log` and `keep/logs/63-the-repo-read-after-the-fifth-merge.log`),
+and both machines rented after the first are destroyed as well
+(`keep/logs/53-the-destroy-of-the-rounds-second-machine.log` and
+`keep/logs/64-the-destroy-of-the-rounds-third-machine.log`).
 
-The runs after the fifth merge could not be taken.
+The runs after the fifth merge were late.
 Three calls to rent the machine for them failed at the provider's image listing,
 twice in a row and once after a five-minute wait,
 each ending with the provider's own words:
@@ -555,18 +559,22 @@ and each log is kept:
 `keep/logs/56-the-rented-check-after-the-fifth-merge-second-attempt.log` and
 `keep/logs/57-the-rented-check-after-the-fifth-merge-third-attempt.log`.
 That refusal is diagnosed in `doc/troubleshooting/mvm-ovh-a-create-reads-the-projects-images-as-one-image.md`,
-which names the two source lines that
-ask the project's image collection with an empty identifier and refuse the array it answers,
+which
+names the two source lines that ask the project's image collection with an empty identifier and refuse the array it
+answers,
 the two calls of the same evening that worked,
 and what a person would have to read to prove the inference.
-So the green checks this report names are the fourth merge's.
-What the fifth merge brought is other rounds' work in `worktree/`,
-`doc/` and SPEC,
-which no test this round ran touches directly;
-what is not shown is the whole `source_guard` module on that last tree,
-whose walk reads every file of the crate.
-It read 271 of 271 on a tree twenty commits earlier,
-and every file this round changed is identical between the two.
+
+A fourth call,
+five minutes after the third,
+made its machine normally,
+and the three runs were then taken on the tree of the fifth merge,
+on that machine and no other:
+`keep/logs/61-the-rented-check-after-the-fifth-merge-fourth-attempt.log`,
+`keep/logs/62-the-source-guard-after-the-fifth-merge.log` and `keep/logs/63-the-repo-read-after-the-fifth-merge.log`.
+That machine is destroyed too (`keep/logs/64-the-destroy-of-the-rounds-third-machine.log`),
+and a listing of this round's prefix answered `no VM begins this round's prefix` afterwards
+(`keep/logs/65-the-rounds-own-machines-at-the-very-end.log`).
 
 ## Files this round touched, and why
 
