@@ -150,13 +150,14 @@ fn all_flag_rejected() -> PolicyEvent {
 ///  so `require-root` turning optional,
 ///  or `name-description` turning built in,
 ///  would leave such a check green.
-///  A row that joins the registry is named here in the commit that compiles it in,
-///  because the count of the two stages against `POLICY_REGISTRY` is what says a row may not be left out in silence:
-///  `name-description` joined it in `55d71ab48e` (2026-12-04T14:28:37-05:00)
-///  and stands in the optional stage,
-///  which is the owner's answer of 2026-12-02 that the policy is an error where a repository lists it
-///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-///  "Issue 574: the name policy is an error where a repository lists it").
+///  A row that joins the registry is named here in the commit that compiles it in.
+///  The count of the two stages against `POLICY_REGISTRY` is what says a row may not be left out in silence,
+///  and `name-description` joined the registry in `55d71ab48e` (2026-12-04T14:28:37-05:00),
+///  standing in the optional stage.
+///  That stage is what the owner's answer of 2026-12-02 chose,
+///  an error where a repository lists the policy,
+///  and its section is `Issue 574: the name policy is an error where a repository lists it`,
+///  in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
