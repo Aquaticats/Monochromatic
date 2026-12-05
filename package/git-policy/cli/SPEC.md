@@ -4262,6 +4262,9 @@ Both routes above delete the worktree's own Git directory,
  and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
  names no branch,
  which is the state issue 6428 reproduced.
+ A typed unforced removal asks the same question through the same reading
+ (`src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`),
+ and keeps the worktree it names when a registered worktree stands inside it.
  A nested repository that goes is not guarded:
  the decision says it goes with the worktree,
  and the record the removal writes names its path and the tips of its branches,

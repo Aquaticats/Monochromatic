@@ -2398,6 +2398,171 @@ fn a_typed_unforced_removal_of_git_work_is_refused_and_the_forced_one_is_gits() 
 }
 
 /// What:
+///  A typed unforced `git worktree remove` of a worktree that holds another worktree this repository registers is
+///  refused,
+///  the words name the worktree inside,
+///  and the bytes of its tracked edit are still there.
+/// Why:
+///  The destroy takes a nested worktree's checkout and its own Git directory with the outer one,
+///  and the record that names that worktree goes too,
+///  so `git worktree prune` then takes the rest of it.
+///  The edit below carries no mark and is no commit,
+///  so the Git-work question this route already asks answers nothing about it,
+///  and the person's own unforced removal reached Git with no question at all.
+///  The nested worktree stands under an ignored name,
+///  which is where this repository's agents add one.
+#[test]
+fn a_typed_unforced_removal_of_a_nested_worktree_is_refused_and_the_forced_one_is_gits() {
+    let root: PathBuf = fixture("remove-guard-a-nested-worktree-inside");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    std::fs::write(repo.join(".gitignore"), b".claude/\n").expect("the ignore rule");
+    git(repo.as_path(), &["add", "--", ".gitignore"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=an ignore rule"],
+    );
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let inside: PathBuf = worktree.join(".claude/worktrees/nested");
+    git(
+        worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            inside.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let nested: PathBuf =
+        std::fs::canonicalize(inside.as_path()).expect("the nested worktree's real path");
+    std::fs::write(
+        nested.join("tracked.txt"),
+        b"an edit of the nested worktree\n",
+    )
+    .expect("an edit to a tracked file");
+    let stand: Stand = Stand::new(Vec::new());
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    let RemoveOutcome::Refused(report) = outcome else {
+        panic!(
+            "an unforced removal of a worktree with another one inside it is refused, and this one answered {outcome:?}"
+        );
+    };
+    assert!(
+        report.contains(nested.display().to_string().as_str()),
+        "the report names the worktree inside: {report}"
+    );
+    assert!(
+        report.contains("--force"),
+        "the report names real Git's own forced command: {report}"
+    );
+    assert_eq!(
+        std::fs::read(nested.join("tracked.txt"))
+            .expect("the bytes written in the nested worktree"),
+        b"an edit of the nested worktree\n",
+        "the nested worktree and its edit are still there"
+    );
+    assert!(
+        worktree.join("tracked.txt").is_file(),
+        "the outer worktree is still there"
+    );
+    // The forced removal is real Git's own instruction, and this program stands down for it.
+    assert_eq!(
+        run(
+            &stand,
+            repo.as_path(),
+            &forced_plan_named(worktree.as_path(), "../wt")
+        ),
+        RemoveOutcome::LeftToGit,
+        "a forced removal is handed to Git, which deletes what Git would keep"
+    );
+    assert!(
+        nested.join("tracked.txt").is_file(),
+        "the command this program now hands to Git has still deleted nothing"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A typed unforced removal of a worktree nothing is registered inside still removes it.
+/// Why:
+///  This is every ordinary removal,
+///  and an answer that kept them would stop the command this program serves.
+///  The worktree is a subvolume to this stand-in,
+///  so the destroy is the route a real removal takes on this host,
+///  and a green run here is what says the new question lets the ordinary removal through.
+#[test]
+fn a_typed_unforced_removal_of_a_worktree_nothing_is_registered_inside_still_goes() {
+    let root: PathBuf = fixture("remove-guard-nothing-inside");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        removed_here(&outcome),
+        "a worktree nothing is registered inside is removed as before: {outcome:?}"
+    );
+    assert!(
+        !worktree.exists(),
+        "the worktree this command removed is gone: {outcome:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A worktree a command registers inside this one while the removal proves it clean keeps it.
+/// Why:
+///  The registrations were read before the proof started Git and walked every tracked file,
+///  and a worktree a command adds in that window goes with the destroy exactly as one that stood there when the
+///  person's command began.
+///  The sweep asks its own last look again for that reason,
+///  and this control plants the nested worktree exactly where that window opens.
+#[test]
+fn a_worktree_added_inside_while_the_proof_runs_keeps_the_outer_one() {
+    let root: PathBuf = fixture("remove-guard-worktree-inside-while-proving");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
+    let stand: Stand = Stand::new(vec![worktree.clone()]);
+    let planted: PathBuf = worktree.clone();
+    let inside: PathBuf = worktree.join(".claude/worktrees/nested");
+    *stand.after_proof.borrow_mut() = Some(Box::new(move || {
+        git(
+            planted.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "--detach",
+                inside.to_str().expect("a UTF-8 fixture path"),
+            ],
+        );
+    }));
+    let outcome: RemoveOutcome = run(
+        &stand,
+        repo.as_path(),
+        &plan_named(worktree.as_path(), "../wt"),
+    );
+    assert!(
+        matches!(outcome, RemoveOutcome::Refused(_)),
+        "the worktree a command added one inside while the proof ran is kept: {outcome:?}"
+    );
+    assert!(
+        worktree
+            .join(".claude/worktrees/nested/tracked.txt")
+            .is_file(),
+        "the worktree added in the window is still there"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A worktree a process is working in is refused by the removal a person typed,
 ///  and the words name that process.
 /// Why:
