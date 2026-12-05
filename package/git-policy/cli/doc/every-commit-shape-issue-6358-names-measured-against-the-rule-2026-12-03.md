@@ -1758,6 +1758,10 @@ and `--no-abbrev` keeps full object names.
 `SPEC.md`,
 section "Policy evaluation during preparation",
 says the same.
+The figures of this section were measured on the tree merged with `main` `1fc710612a`,
+before `main` `d3b90d0a62` (section 13) merged,
+and nobody measured them again on a later tree:
+one measuring round does that for the whole issue once its three rounds are on `main`.
 
 ### The machine, the build, and what ran
 
@@ -1769,8 +1773,8 @@ with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex`:
 `native:rented:clippy` exit 0 on the measured tree,
 and each run of the crate's controls with `--no-fail-fast`.
 That tree is the branch's merge of `origin/main` `1fc710612a`.
-The branch's last merge,
-of `origin/main` `7ebbcd4efe`,
+The branch's merge of `origin/main` `7ebbcd4efe`,
+and every merge of `main` after it,
 brings a dependency lock whose `rustls` deprecates the `ring::default_provider` this crate calls,
 so `native:rented:clippy` exits 101 on the merged tree with two errors in `src/native/standards_review/standards_review_client.rs:366` and its test file at `:555`,
 both files byte for byte main's,
