@@ -36,7 +36,7 @@ import { hasQueuedTaskNotification, } from './queued-notification.ts';
 import { alreadyRaised, } from './reminder-history.ts';
 import { questionLead, } from './reminder-lead.ts';
 import { situationAction, } from './situation-action.ts';
-import { hasQuestionClosedByScriptLimit, } from './timed-out-question.ts';
+import { hasQuestionClosedUnanswered, } from './question-closed-unanswered.ts';
 import { earlierStopTexts, } from './turn-history.ts';
 import {
   appendVerdict,
@@ -97,7 +97,7 @@ type StopRemindersDependencies = {
  When the question tool already asked, every reminder that says to ask through `AskUserQuestion` stands down:
  while a Code Mode script still shows the question, it is in front of the user (`open-question.ts`), and once the
  script's limit closed it unanswered, asking again only waits out the limit again, until the user types a turn
- (`timed-out-question.ts`).
+ (`question-closed-unanswered.ts`), as when the user declined its prompt.
  
  @param dependencies - ambient inputs; each defaults to the real one
  
@@ -200,11 +200,11 @@ function createStopRemindersHandler(
     /**
      Whether the limit of a Code Mode script closed a question tool call since the user last typed a turn.
      */
-    const questionTimedOut = hasQuestionClosedByScriptLimit({ transcriptLines: transcript.lines, },);
+    const questionClosedUnanswered = hasQuestionClosedUnanswered({ transcriptLines: transcript.lines, },);
     /**
      Whether the question tool already asked, so the reminders that say to ask through it stand down.
      */
-    const questionAlreadyAsked = questionOpen || questionTimedOut;
+    const questionAlreadyAsked = questionOpen || questionClosedUnanswered;
     /**
      Whether a background task is running or a notification for one is queued.
 
@@ -293,7 +293,7 @@ function createStopRemindersHandler(
       sessionCrons: (event.session_crons ?? []).length,
       stopHookActive: event.stop_hook_active,
       questionToolOpen: questionOpen,
-      questionToolTimedOut: questionTimedOut,
+      questionClosedUnanswered,
     };
     /**
      Where this stop's record is appended.

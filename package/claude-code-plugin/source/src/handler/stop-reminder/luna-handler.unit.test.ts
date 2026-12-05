@@ -1160,7 +1160,7 @@ await describe({
             const [record,] = await records(h.logPath,);
             expect(record?.action,).toBe('release',);
             expect(record?.questionToolOpen,).toBe(false,);
-            expect(record?.questionToolTimedOut,).toBe(true,);
+            expect(record?.questionClosedUnanswered,).toBe(true,);
             expect(String(record?.detail,),).toContain('question tool already asked',);
           },
         },),
@@ -1177,7 +1177,7 @@ await describe({
             expect(output.decision,).toBe('block',);
             expect(output.reason,).toContain('AskUserQuestion',);
             const [record,] = await records(h.logPath,);
-            expect(record?.questionToolTimedOut,).toBe(false,);
+            expect(record?.questionClosedUnanswered,).toBe(false,);
           },
         },),
         it({
