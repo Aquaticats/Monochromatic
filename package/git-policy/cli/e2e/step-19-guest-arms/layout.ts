@@ -24,6 +24,8 @@ import {
   checkoutDataset,
   checkoutPath,
   containerDataset,
+  directChildDataset,
+  directChildMountpoint,
   keyUnit,
   fixtureRoot,
   nestedDataset,
@@ -128,6 +130,10 @@ export async function guestLayout({
     `zfs create -o mountpoint=${nestedMountpoint} -o canmount=noauto ${nestedDataset}`,
     // `canmount=noauto` already kept it unmounted, and an unmount of a dataset that is not mounted is a refusal.
     `zfs unmount ${nestedDataset} || true`,
+    // The second nested dataset, whose mountpoint is a direct child of the checkout. No folder is made for it: the mode
+    // creates the missing last component, and that creation is half of what the boot arm holds.
+    `zfs create -o mountpoint=${directChildMountpoint} -o canmount=noauto ${directChildDataset}`,
+    `zfs unmount ${directChildDataset} || true`,
     `zfs create -o mountpoint=/var/lib/monochromatic-git-policy-cli ${pool}/store`,
     // The store the root-run setup, sweep and adoption modes write their records in, which
     // `publish_parent_identity_under_root_control` refuses as `Missing { path: ... }` when it is not there. Its owner and
@@ -216,6 +222,7 @@ export async function guestLayout({
     `echo "STEP19-LAYOUT pool-cache-file=${poolCacheFile}"`,
     `echo "STEP19-LAYOUT modules zfs-version=$(cat /sys/module/zfs/version) zfs-file=$(modinfo --field filename zfs) spl-file=$(modinfo --field filename spl)"`,
     `echo "STEP19-LAYOUT checkout=${checkoutPath} container=${containerDataset} nested=${nestedMountpoint} slot=${slot}"`,
+    `echo "STEP19-LAYOUT direct=${directChildMountpoint}"`,
   ].join('\n',);
   await guest({
     chosen,

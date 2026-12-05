@@ -92,12 +92,6 @@ export const underlayEntryFolder: string = '/var/lib/covered-entry-arm';
  The nested dataset's mountpoint, inside the checkout: the design's own shape, four components down
  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`, V4 and V9: this machine's nested
  dataset is `zpcachyos/nosnap/vm-builder-output` at `/home/user/Monochromatic/package/vm-builder/cli/output`).
-
- Why not a direct child of the checkout: `mount-path-descendant` places a mount on the descriptor its walk to the
- mountpoint held, and a one-component relative path leaves that walk holding nothing, so the mode refuses it
- (`src/native/worktree_clone_mount_handler/mount_path_descendant_mount_placement.rs:74`, "the walk held no descriptor").
- That refusal is release behaviour this round found and reports rather than changes, and the fixture takes the path the
- design names.
  */
 export const nestedMountpoint: string = `${checkoutPath}/package/vm-builder/cli/output`;
 
@@ -105,6 +99,28 @@ export const nestedMountpoint: string = `${checkoutPath}/package/vm-builder/cli/
  The short word the nested dataset's unit name carries.
  */
 export const nestedSlug: string = 'output';
+
+/**
+ The second nested dataset, whose mountpoint is a direct child of the checkout.
+
+ Why a second one: `mount-path-descendant` places a mount on the descriptor its walk to the mountpoint held, and a
+ one-component relative path leaves that walk holding nothing. Until 2026-12-05 the mode refused that state
+ (`src/native/worktree_clone_mount_handler/mount_path_descendant_mount_placement.rs`, "the walk held no descriptor"), so
+ the fixture took the design's four-component path and nothing held the one-component one. The mode places the mount on
+ the checkout's own descriptor now, and this dataset is what holds it on a real boot.
+ */
+export const directChildDataset: string = `${pool}/ROOT/home/nested-output`;
+
+/**
+ The direct child dataset's mountpoint: one name under the checkout, and no folder is made for it, because the mode
+ creates the missing last component and that creation is half of what the arm holds.
+ */
+export const directChildMountpoint: string = `${checkoutPath}/nested-output`;
+
+/**
+ The short word the direct child dataset's unit name carries.
+ */
+export const directChildSlug: string = 'direct-output';
 
 /**
  The key provider the guest's boot arm requires and orders after.
