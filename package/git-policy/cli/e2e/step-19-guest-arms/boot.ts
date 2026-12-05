@@ -355,6 +355,10 @@ const failingProviders: readonly FailingProvider[] = [
     restores: [
       `zpool import -d ${fixtureRoot} ${pool}`,
       `zpool set cachefile=${poolCacheFile} ${pool}`,
+      // The checkout is encrypted and this boot imported no pool, so nothing loaded its key: the key provider the plan
+      // installs runs at boot, and a boot that could not import this pool never reached it. `zfs mount -a` without the
+      // key answers `mount failed: Unknown error 5005` for the checkout and mounts nothing.
+      'zfs load-key -a',
       'zfs mount -a',
       `mount --make-rprivate ${checkoutPath}`,
     ],
