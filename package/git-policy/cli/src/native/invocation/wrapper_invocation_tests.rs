@@ -742,8 +742,11 @@ fn takes_every_answer_that_touches_no_lock() {
 ///  let go:
 ///  the state a kill leaves is the reason the pass exists.
 ///  The words below are the ones Git's own commands write with (measured on a stat-dirty index under
-///  `strace --follow-forks`, `git status --short` opened `.git/index.lock` and `git commit` also
-///  `.git/HEAD.lock`, `.git/refs/heads/main.lock`, `.git/packed-refs.lock` and `.git/MERGE_RR.lock`).
+///  `strace --follow-forks`,
+///  `git status --short` opened `.git/index.lock` and `git commit` also
+///  `.git/HEAD.lock`,
+///  `.git/refs/heads/main.lock`,
+///  `.git/packed-refs.lock` and `.git/MERGE_RR.lock`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

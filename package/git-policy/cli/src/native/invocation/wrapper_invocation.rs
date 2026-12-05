@@ -674,14 +674,23 @@ pub(crate) fn asks_for_the_namespace_help(arguments: &[OsString]) -> bool {
 ///  each word below opened no path ending in `.lock`,
 ///  where `git status --short` and `git add` opened `.git/index.lock`
 ///  and `git commit` also opened `.git/HEAD.lock` and `.git/refs/heads/main.lock`
-///  (`doc/which-forwarded-commands-take-no-lock.md`, which names each word's own source).
+///  (`doc/which-forwarded-commands-take-no-lock.md`,
+///  which names each word's own source).
 ///  Each of Git 2.56.0's own files for these words holds no occurrence of the word `lock` at all
-///  (`repos/git/git@v2.56.0`: `builtin/cat-file.c`, `builtin/for-each-ref.c`, `builtin/log.c`,
-///  `builtin/ls-tree.c`, `builtin/merge-base.c`, `builtin/rev-list.c`, `builtin/rev-parse.c` and `version.c`).
+///  (`repos/git/git@v2.56.0`:
+///  `builtin/cat-file.c`,
+///  `builtin/for-each-ref.c`,
+///  `builtin/log.c`,
+///  `builtin/ls-tree.c`,
+///  `builtin/merge-base.c`,
+///  `builtin/rev-list.c`,
+///  `builtin/rev-parse.c` and `version.c`).
 ///  A word whose command has a form that writes is not here at all:
 ///  `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes,
 ///  `git describe --dirty` takes the index lock where `git describe` does not
-///  (`builtin/describe.c`, `repo_hold_locked_index`), and none of them is skipped.
+///  (`builtin/describe.c`,
+///  `repo_hold_locked_index`),
+///  and none of them is skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -718,7 +727,8 @@ const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
 ///  and that pass costs what the repository holds:
 ///  a walk to `MOST_ENTRIES` entries of every Git directory and one reading of the record folder,
 ///  which in this repository is 1,756,015 records costing about 1.2 s of every Git command
-///  (issue 6923, measured 2026-12-05T01:06:42-05:00).
+///  (issue 6923,
+///  measured 2026-12-05T01:06:42-05:00).
 ///  An invocation whose answer is a constant of the program,
 ///  or one of a read-only command that takes no lock and meets none,
 ///  gains nothing from that pass,

@@ -65,8 +65,10 @@ const GOES_ON_WITHIN: Duration = Duration::from_secs(20);
 /// How long a control waits for a fixture's Git to reach the point where it holds a lock.
 const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 
-/// The birth tick a control arms the command it judges with, in milliseconds:
-/// one second, which is a file system's own tick and puts two files one Git writes at once in one bucket.
+/// The birth tick a control arms the command it judges with,
+/// in milliseconds:
+/// one second,
+/// which is a file system's own tick and puts two files one Git writes at once in one bucket.
 const ONE_SECOND_TICK: Duration = Duration::from_secs(1);
 
 /// The lock files a killed command can leave,
@@ -1062,7 +1064,8 @@ fn a_lock_whose_number_a_live_process_has_is_kept() {
 }
 
 /// What:
-///  A live real `git commit --all`, held in its editor,
+///  A live real `git commit --all`,
+///  held in its editor,
 ///  with the lock and the PID file it wrote,
 ///  and the file that lets its editor finish.
 /// Why:
@@ -1269,7 +1272,8 @@ fn a_live_commits_editor_phase_lock_is_kept_when_a_dead_record_names_its_number(
 ///  A removal here would delete a live writer's lock,
 ///  which is the worst defect the project knows (a review of `d4a0803231`),
 ///  so the record's own answer is a guard and this control states it.
-///  Measured 2026-11-30: two files made back to back on this volume share one birth stamp in sixteen
+///  Measured 2026-11-30:
+///  two files made back to back on this volume share one birth stamp in sixteen
 ///  of twenty pairs,
 ///  and one Git writes its lock and its PID file back to back.
 ///
@@ -1387,8 +1391,11 @@ fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() 
 ///  which names a program that is not the holder at all.
 ///  That file is strictly earlier than the lock,
 ///  and the order of the two births is what proves it is not this lock's.
-///  A program of another account, or one that is not Git, writes one all the same.
-///  Measured 2026-11-30 on this volume: two files fifty milliseconds apart never share a birth
+///  A program of another account,
+///  or one that is not Git,
+///  writes one all the same.
+///  Measured 2026-11-30 on this volume:
+///  two files fifty milliseconds apart never share a birth
 ///  stamp in twenty pairs,
 ///  so a PID file that outlived the lock it was written for cannot carry a later lock's stamp.
 ///
