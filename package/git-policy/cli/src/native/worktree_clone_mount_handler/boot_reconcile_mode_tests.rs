@@ -18,6 +18,9 @@ use super::{
     ReconcilePlaces,
     run_at_with_the_step,
 };
+/// The writer every fixture of this crate hands its configuration to,
+/// so the mode comes from the fixture rather than from the shell's mask.
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::start_probe::{
     RECORD_DIRECTORY,
     RESULT_NAME,
@@ -52,13 +55,15 @@ impl Fixture {
         };
     }
 
-    /// Write one configuration document and answer its path.
+    /// Write one configuration document and answer its path,
+    /// with the mode the reader requires,
+    /// and not with the one the shell's mask gives.
     fn configuration(
         &self,
         document: &str,
     ) -> PathBuf {
         let file: PathBuf = self.path.join("git-worktree-clone-mounts.jsonc");
-        std::fs::write(file.as_path(), document).expect("the fixture configuration is written");
+        write_a_fixture_configuration_only_this_account_may_write(file.as_path(), document);
         return file;
     }
 }
