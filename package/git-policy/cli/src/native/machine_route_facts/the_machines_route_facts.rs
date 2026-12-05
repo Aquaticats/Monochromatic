@@ -39,7 +39,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const gathered = the_machines_route_facts({ places, pool, store, readiness, receipts }); // { route, unread } | { why }
+//! const gathered = the_machines_route_facts({ places, pool, mounts, store, readiness, receipts }); // { route, unread } | { why }
 //! const report = routeChecks(gathered.route);
 //! ```
 
@@ -118,6 +118,13 @@ use crate::worktree_clone_mount::{
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 /// The folder the handler files its receipts in.
 use crate::worktree_clone_mount_protocol::ReceiptsFolder;
+/// Where the rows of the mount table come from,
+/// which this machine answers with its own table,
+/// and the reader this machine's own table is.
+use crate::zfs_mounted_dataset::mounted_dataset_instance::{
+    LiveMountedDatasets,
+    MountedDatasets,
+};
 
 /// What:
 ///  This machine's route facts,
@@ -167,6 +174,7 @@ pub struct MachineFactsRefusal {
 ///  Everything one gather reads through:
 ///  where the paths are,
 ///  the kernel's answers,
+///  the table the layout's datasets are found in,
 ///  the store the route opened,
 ///  the readiness record's own reader and the receipts' folder.
 /// Why:
@@ -175,11 +183,15 @@ pub struct MachineFactsRefusal {
 ///  must answer,
 ///  so the caller opens them and this bundle keeps one place for the parts a
 ///  control replaces:
-///  a fixture's folder and a scripted pool in place of this machine's.
+///  a fixture's folder,
+///  a scripted pool and a table a control wrote in place of this machine's.
+///  The layout's reader is one of those parts:
+///  a file that names no dataset is read against it,
+///  and a control that removes the file must not read this machine's mounts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheMachinesReads = { places, pool, store, readiness, receipts };
+/// type TheMachinesReads = { places, pool, mounts, store, readiness, receipts };
 /// ```
 pub(crate) struct TheMachinesReads<'a> {
     /// The places every path of this gather is named by.
@@ -187,6 +199,9 @@ pub(crate) struct TheMachinesReads<'a> {
     /// The kernel's answers,
     /// which a control scripts.
     pub pool: &'a dyn TheMachinesPool,
+    /// The datasets a mount table holds,
+    /// which the layout's reader takes and a control writes.
+    pub mounts: &'a dyn MountedDatasets,
     /// The identity store folder,
     /// or the refusal of one that could not be opened.
     pub store: Result<&'a SlotIdentityStore, &'a StoreRefusal>,
@@ -207,12 +222,12 @@ pub(crate) struct TheMachinesReads<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const gathered = the_machines_route_facts({ places, pool, store, readiness, receipts });
+/// const gathered = the_machines_route_facts({ places, pool, mounts, store, readiness, receipts });
 /// ```
 pub(crate) fn the_machines_route_facts(
     reads: TheMachinesReads<'_>
 ) -> Result<MachineRouteFacts, MachineFactsRefusal> {
-    let layout = the_routes_layout(reads.places).map_err(|why| {
+    let layout = the_routes_layout(reads.places, reads.mounts).map_err(|why| {
         return MachineFactsRefusal {
             why,
         };
@@ -311,7 +326,8 @@ fn the_binds(
 ///  This is the one entry a report calls:
 ///  it names the live places,
 ///  opens the store folder the route reads under root control,
-///  and hands the live pool and readers to the gather.
+///  and hands the live pool to the gather,
+///  beside this process's own mount table and the readers.
 ///  `doctor` calls this through `the_route_section`,
 ///  once per run,
 ///  and prints one line per check from what it answers.
@@ -330,6 +346,16 @@ fn the_binds(
 pub fn gather_the_machine_route_facts() -> Result<MachineRouteFacts, MachineFactsRefusal> {
     let places: TheRoutePlaces = TheRoutePlaces::live();
     let pool: TheLivePool = TheLivePool::at(&places);
+    // What:     `mounts` is the release's reader of this process's own mount table, `LiveMountedDatasets`, a unit
+    //           value that holds nothing and reads `/proc/self/mountinfo` when it is asked.
+    // Why:      The layout's reader is a seam a control replaces; the release answers with the table its process is in,
+    //           so a machine set up by the design's own dataset names still needs no configuration file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounts = new LiveMountedDatasets();
+    // ```
+    let mounts: LiveMountedDatasets = LiveMountedDatasets;
     let store: Result<SlotIdentityStore, StoreRefusal> =
         SlotIdentityStore::open_under_root_control(places.store.as_path());
     let readiness: ReadinessFile = ReadinessFile::live();
@@ -346,6 +372,7 @@ pub fn gather_the_machine_route_facts() -> Result<MachineRouteFacts, MachineFact
     return the_machines_route_facts(TheMachinesReads {
         places: &places,
         pool: &pool,
+        mounts: &mounts,
         store: held,
         readiness: &readiness,
         receipts: &receipts,

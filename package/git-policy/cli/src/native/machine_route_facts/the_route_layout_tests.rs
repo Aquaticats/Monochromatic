@@ -10,14 +10,17 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(theRoutesLayout(places)).toMatchObject({ checkout, checkoutDataset, parentDataset });
-//! expect(theRoutesLayout(places)).toThrow('the route\'s own layout could not be named');
+//! expect(theRoutesLayout(places, noTable)).toMatchObject({ checkout, checkoutDataset, parentDataset });
+//! expect(theRoutesLayout(places, noTable)).toThrow('the route\'s own layout could not be named');
 //! ```
 
 /// The places a fixture names.
 use super::super::the_route_places::TheRoutePlaces;
 /// The read a control judges.
 use super::the_routes_layout;
+/// A mount table whose text a control writes,
+/// which is the reader the read takes in place of this machine's own.
+use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// One fixture folder of this call's own.
 use crate::testing::test_support::fixture;
 /// The three names a layout holds.
@@ -37,16 +40,34 @@ const CHECKOUT_DATASET: &str = "zpcachyos/ROOT/cos/home/monochromatic-git-checko
 const CONTAINER_DATASET: &str = "zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets";
 
 /// What:
+///  An empty mount table,
+///  which every control of this file hands the read and none of them reaches.
+/// Why:
+///  The read asks its table only where the configuration leaves a fact out,
+///  and every file these controls write names all three of the layout's facts,
+///  so the table is a value the read holds and never a row of this machine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noTable = ScriptedMountTable.holding([]);
+/// ```
+fn no_mount_table() -> ScriptedMountTable {
+    return ScriptedMountTable::holding(&[]);
+}
+
+/// What:
 ///  A file naming all three answers the three names it holds,
 ///  and the checkout's path is the one the file spells.
 /// Why:
 ///  The mount table,
 ///  the walks and the delegation are all named through this answer,
 ///  so a control must see the file's own text and not a default.
+///  The table it hands holds no row,
+///  which proves the file's own entries answer these three without one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theRoutesLayout(places)).toMatchObject({ checkout, checkoutDataset: CHECKOUT_DATASET, parentDataset: CONTAINER_DATASET });
+/// expect(theRoutesLayout(places, noTable)).toMatchObject({ checkout, checkoutDataset: CHECKOUT_DATASET, parentDataset: CONTAINER_DATASET });
 /// ```
 #[test]
 fn a_file_naming_three_answers_the_three_it_holds() {
@@ -54,7 +75,8 @@ fn a_file_naming_three_answers_the_three_it_holds() {
     let places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
     let checkout: PathBuf = root.join("checkout");
     write_configuration(places.configuration.as_path(), checkout.as_path());
-    let layout: SweepConfiguration = the_routes_layout(&places).expect("a file naming all three");
+    let layout: SweepConfiguration =
+        the_routes_layout(&places, &no_mount_table()).expect("a file naming all three");
     assert_eq!(layout.checkout, checkout);
     assert_eq!(layout.checkout_dataset, CHECKOUT_DATASET);
     assert_eq!(layout.parent_dataset, CONTAINER_DATASET);
@@ -70,7 +92,7 @@ fn a_file_naming_three_answers_the_three_it_holds() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theRoutesLayout(places)).toThrow(places.configuration);
+/// expect(theRoutesLayout(places, noTable)).toThrow(places.configuration);
 /// ```
 #[test]
 fn a_file_another_account_could_write_is_refused_with_its_path() {
@@ -83,7 +105,8 @@ fn a_file_another_account_could_write_is_refused_with_its_path() {
         std::fs::Permissions::from_mode(0o666),
     )
     .expect("the file's mode");
-    let why: String = the_routes_layout(&places).expect_err("a writable file is refused");
+    let why: String =
+        the_routes_layout(&places, &no_mount_table()).expect_err("a writable file is refused");
     assert!(
         why.contains(places.configuration.display().to_string().as_str()),
         "{why}"
@@ -100,14 +123,15 @@ fn a_file_another_account_could_write_is_refused_with_its_path() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theRoutesLayout(places)).toThrow('not one JSONC document');
+/// expect(theRoutesLayout(places, noTable)).toThrow('not one JSONC document');
 /// ```
 #[test]
 fn a_text_that_is_not_jsonc_is_refused_with_its_path() {
     let root: PathBuf = fixture("layout-not-jsonc");
     let places: TheRoutePlaces = TheRoutePlaces::under(root.as_path());
     write_configuration_text(places.configuration.as_path(), "{ this is not a document");
-    let why: String = the_routes_layout(&places).expect_err("a broken document is refused");
+    let why: String =
+        the_routes_layout(&places, &no_mount_table()).expect_err("a broken document is refused");
     assert!(
         why.contains(places.configuration.display().to_string().as_str()),
         "{why}"
