@@ -94,6 +94,12 @@ mod one_version_directories_answer;
 /// The facts this machine states about itself,
 /// which the comparison of two times is made of.
 mod the_machines_own_answers;
+/// The path one line of a process's map table names,
+/// and that path without the kernel's suffix for a file already unlinked.
+mod the_path_a_map_line_names;
+/// The store in the two spellings a path inside it can have,
+/// which is what the kernel's resolved paths are compared against.
+mod the_store_the_path_is_in;
 /// The read of this account's own processes,
 /// and what each process shows about the version directories it is using.
 mod the_walk_over_the_process_table;

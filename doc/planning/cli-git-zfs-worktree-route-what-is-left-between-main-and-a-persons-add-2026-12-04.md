@@ -48,6 +48,19 @@ the code on `main` holds and the disagreement is listed with both texts.
   which need no host act and no owner decision;
   the owner's word is what the migration itself waits for.
 
+Note added 2026-12-04T19:18:20-05:00:
+the six pieces are on `main` now,
+each a merge of 2026-12-04:
+the watches comparison after a clone fill (`2c049fcbce`),
+`zfs-root write-boot-units` (`1c060d6a13`),
+the sweep's check of the checkout's immutable covered entry (`6b957824ed`),
+`doctor`'s report of the route's checks (`2a0a2933ec`),
+`zfs-root shutdown-unmount`'s pass (`efe6496e4f`),
+and the sweep's private propagation first (`0902097df3`).
+So nothing of the route is left in code,
+and every paragraph below that says a piece is built and reached by no command
+is the survey's state at 2026-12-04T07:51:24-05:00.
+
 ## 1. The plan's 23 steps, one by one
 
 The plan is `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
@@ -263,6 +276,16 @@ and alpha.58 for the destroy's re-ask (`22658f613b`).
 
 ### Step 18: `doctor`
 
+Note added 2026-12-04T19:18:20-05:00:
+`doctor` reaches the checks and the gather now
+(merge `2a0a2933ec`;
+`health/doctor.rs`,
+`host_route_section`,
+which `invocation/entry.rs` hands to the report,
+and `machine_route_facts/the_route_section.rs`,
+which calls `gather_the_machine_route_facts` and `route_checks` once a run),
+so the sentences below are the survey's state and not `main`'s.
+
 Built and reached by no command.
 The checks are `package/git-policy/cli/src/native/health/doctor_zfs_route/`,
 `route_checks.rs:276`,
@@ -280,6 +303,22 @@ and the gather by alpha.55
 (`9ae533a7fb`).
 
 ### Step 19: The one-time migration, the immutable entry and the boot and shutdown units
+
+Note added 2026-12-04T19:18:20-05:00:
+the code of this step is reached now:
+`zfs-root write-boot-units` builds every text with `install_plan` and writes or
+prints the plan's files (merge `1c060d6a13`),
+`zfs-root shutdown-unmount` runs the pass
+(`worktree_clone_mount_handler/shutdown_unmount_mode.rs:123`,
+merge `efe6496e4f`),
+the sweep checks the checkout's covered entry before its first attach
+(`sweep_preconditions.rs`,
+`complete_with_entry`,
+merge `6b957824ed`),
+and both sweeps run the propagation step at their head
+(`propagation_step_before_a_sweep.rs`,
+merge `0902097df3`).
+The migration still has not been run.
 
 Built and reached by no command,
 and the migration has not been run.
@@ -322,6 +361,14 @@ the agent's act.
 First carried by `monochromatic-git-policy-cli-v0.6.1-alpha.47` (`82c49229bc`).
 
 ### Step 21: Dependency repair and watchers after a clone fill
+
+Note added 2026-12-04T19:18:20-05:00:
+both halves of this step's code are built,
+and the add's finish calls the comparison
+(`worktree_clone_add_route/add_route_run_end.rs`,
+`finish_the_add` at line 96,
+merge `2c049fcbce`),
+while the skip of the separate ignored-file copy is still not built.
 
 Half reached,
 half built and reached by nothing.
@@ -751,6 +798,11 @@ and the added section is the one the code answers most tightly.
   that moment,
   and the correction matches the code exactly:
   it is needed until the wiring lands.
+  Note added 2026-12-04T19:18:20-05:00:
+  the wiring has landed (merge `0902097df3`),
+  so a hand-typed `--make-rprivate` is the way until the boot units are installed,
+  and every root run after that sets the checkout private first
+  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`).
   The page says as much:
   "until the boot units exist nothing else makes the checkout private."
 - The rollback block's `zfs unmount` by dataset and its `chattr -i`:

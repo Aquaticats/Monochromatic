@@ -844,11 +844,17 @@ await describe({
          Every `program` field those modules write, with the file and the line each stands on and the value it names.
          */
         const named: { file: string; line: number; words: string; }[] = [];
-        for (const name of fixtures) {
-          /**
-           The module's text, read because a fixture's own program is not something another check keeps.
-           */
-          const text = await readFile(join(import.meta.dirname, name), 'utf8');
+        /**
+         Each module's own text, read beside the others: a fixture's own program is not something another check keeps,
+         and the reads are independent of each other.
+         */
+        const sources = await Promise.all(fixtures.map(async function namedTextOf(name: string,): Promise<{ readonly name: string; readonly text: string; }> {
+          return {
+            name,
+            text: await readFile(join(import.meta.dirname, name), 'utf8',),
+          };
+        },));
+        for (const { name, text, } of sources) {
           text.split('\n').forEach(function programOf(line, at) {
             /**
              The value a `program` field names, when the field stands alone on its line.

@@ -16,7 +16,7 @@ import type {
 /**
  How a check stood on one side of the update: how it ended, with a stop that printed an error read as a failure.
  */
-type CheckStanding = 'failed' | 'not-run' | 'passed' | 'stopped-with-error' | 'timed-out';
+type CheckStanding = 'build-failed' | 'failed' | 'not-run' | 'passed' | 'stopped-with-error' | 'timed-out';
 
 /**
  What a result says about the package.
@@ -40,6 +40,7 @@ function standingOf(result: CheckResult,): CheckStanding {
  How each standing reads before the update, in the words a comparison's reason uses.
  */
 const BEFORE_WORDS: Readonly<Record<CheckStanding, string>> = {
+  'build-failed': 'could not be built',
   failed: 'failed',
   'not-run': 'did not run',
   passed: 'passed',
@@ -51,6 +52,7 @@ const BEFORE_WORDS: Readonly<Record<CheckStanding, string>> = {
  How each standing reads after the update, in the words a comparison's reason uses.
  */
 const AFTER_WORDS: Readonly<Record<CheckStanding, string>> = {
+  'build-failed': 'cannot be built after it',
   failed: 'fails after it',
   'not-run': 'did not run',
   passed: 'passes after it',
@@ -71,6 +73,8 @@ const AFTER_WORDS: Readonly<Record<CheckStanding, string>> = {
  ```
  */
 function isRed(standing: CheckStanding,): boolean {
+  if (standing === 'build-failed')
+    return true;
   return (standing === 'failed') || (standing === 'stopped-with-error');
 }
 

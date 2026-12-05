@@ -846,7 +846,7 @@ fn the_toolchain_prune_says_it_covers_release_archives_and_words_an_empty_result
 /// The version directories the `archive`,
 /// `go-install` and `android-sdk` routes install into are named one per line by a dry run,
 /// and taken by a real run,
-/// once no known lock names them:
+/// once no known lock names them and the tool's count leaves them out:
 /// the three markers a finished install of each route leaves are the whole difference between a copy this walk
 /// judges and one it keeps.
 #[test]
@@ -876,6 +876,22 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     // writeProgram(join(archive, 'bin', 'uv'));
     // writeFileSync(join(archive, COMPLETE_MARKER), 'uv 0.13.10 sha256:' + '0'.repeat(64) + '\n');
     // ```
+    // What: two finished copies of the same third-party release, newer than `0.13.10`, which stay by count.
+    // Why: a tool keeps its two newest finished versions, so the archive copy this run takes is the one outside them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['0.14.0', '0.14.1']) { const dir = join(root, 'uv', newer); writeProgram(join(dir, 'bin', 'uv')); writeFileSync(join(dir, COMPLETE_MARKER), `uv ${newer} sha256:${'0'.repeat(64)}\n`); }
+    // ```
+    for newer in ["0.14.0", "0.14.1"] {
+        let newer_copy: PathBuf = root.join("uv").join(newer);
+        write_program(&newer_copy.join("bin").join("uv"));
+        fs::write(
+            newer_copy.join(COMPLETE_MARKER),
+            format!("uv {newer} sha256:{}\n", "0".repeat(64)),
+        )
+        .expect("write the newer archive copy's completion marker");
+    }
     let archive: PathBuf = root.join("uv").join("0.13.10");
     write_program(&archive.join("bin").join("uv"));
     fs::write(
@@ -892,6 +908,16 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     // const go = join(root, 'goserve', '1.0.0');
     // writeProgram(join(go, 'bin', 'goserve'));
     // ```
+    // What: two finished Go copies newer than `1.0.0`, which stay by count.
+    // Why: the executables `go install` wrote are one finished copy's whole record, and a tool keeps its two newest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['2.0.0', '3.0.0']) writeProgram(join(root, 'goserve', newer, 'bin', 'goserve'));
+    // ```
+    for newer in ["2.0.0", "3.0.0"] {
+        write_program(&root.join("goserve").join(newer).join("bin").join("goserve"));
+    }
     let go: PathBuf = root.join("goserve").join("1.0.0");
     write_program(&go.join("bin").join("goserve"));
     // What: a copy a finished `android-sdk` install leaves: the command-line tools under `cmdline-tools/<version>`,
@@ -907,6 +933,28 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     // writeProgram(join(android, 'platform-tools', 'adb'));
     // writeFileSync(join(android, COMPLETE_MARKER), 'android-sdk 23.0\n');
     // ```
+    // What: two finished Android copies newer than `23.0`, each with the marker the package step writes last.
+    // Why: a tool keeps its two newest finished versions, so the Android copy this run takes is the one outside them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['24.0', '25.0']) { const dir = join(root, 'android-sdk', newer); writeProgram(join(dir, 'cmdline-tools', newer, 'bin', 'android')); writeFileSync(join(dir, COMPLETE_MARKER), `android-sdk ${newer}\n`); }
+    // ```
+    for newer in ["24.0", "25.0"] {
+        let newer_copy: PathBuf = root.join("android-sdk").join(newer);
+        write_program(
+            &newer_copy
+                .join("cmdline-tools")
+                .join(newer)
+                .join("bin")
+                .join("android"),
+        );
+        fs::write(
+            newer_copy.join(COMPLETE_MARKER),
+            format!("android-sdk {newer}\n"),
+        )
+        .expect("write the newer Android copy's completion marker");
+    }
     let android: PathBuf = root.join("android-sdk").join("23.0");
     write_program(
         &android
@@ -1358,6 +1406,28 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
     // writeProgram(join(marked, 'cmdline-tools', '24.0', 'bin', 'android'));
     // writeFileSync(join(marked, COMPLETE_MARKER), 'android-sdk 24.0\n');
     // ```
+    // What: two marked copies newer than `24.0`, which stay by count.
+    // Why: a tool keeps its two newest finished versions, so the marked copy this run deletes is the one outside them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['25.0', '26.0']) { const dir = join(root, 'android-sdk', newer); writeProgram(join(dir, 'cmdline-tools', newer, 'bin', 'android')); writeFileSync(join(dir, COMPLETE_MARKER), `android-sdk ${newer}\n`); }
+    // ```
+    for newer in ["25.0", "26.0"] {
+        let newer_copy: PathBuf = root.join("android-sdk").join(newer);
+        write_program(
+            &newer_copy
+                .join("cmdline-tools")
+                .join(newer)
+                .join("bin")
+                .join("android"),
+        );
+        fs::write(
+            newer_copy.join(COMPLETE_MARKER),
+            format!("android-sdk {newer}\n"),
+        )
+        .expect("write the newer marked copy's completion marker");
+    }
     let marked: PathBuf = root.join("android-sdk").join("24.0");
     write_program(
         &marked
@@ -2050,12 +2120,48 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     .expect("write the machine-wide lock");
     // The copy the lock names, in the folder it names: kept, and no line about the folder.
     let named: PathBuf = a_finished_archive_copy(&root, "uv", "0.13.10", "uv");
+    // What: two finished names newer than `0.11.0`, in the folder the lock names at another version.
+    // Why: a tool keeps its two newest finished versions, so the copy this run deletes is the one outside them,
+    //  and the folder keeps holding a copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['0.13.0', '0.14.0']) aFinishedArchiveCopy(root, 'conda-bubblewrap', newer, 'bwrap');
+    // ```
+    for newer in ["0.13.0", "0.14.0"] {
+        a_finished_archive_copy(&root, "conda-bubblewrap", newer, "bwrap");
+    }
     // A finished copy of a folder the lock names at another version: this version goes, and the folder earns no line.
     let older_of_a_named_folder: PathBuf =
         a_finished_archive_copy(&root, "conda-bubblewrap", "0.11.0", "bwrap");
+    // What: two finished Go copies newer than `1.0.0`.
+    // Why: the executables `go install` wrote are one finished copy's whole record, and a tool keeps its two newest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['2.0.0', '3.0.0']) writeProgram(join(root, 'goserve', newer, 'bin', 'goserve'));
+    // ```
+    for newer in ["2.0.0", "3.0.0"] {
+        write_program(&root.join("goserve").join(newer).join("bin").join("goserve"));
+    }
     // A Go copy: the executables `go install` wrote and nothing else.
     let go: PathBuf = root.join("goserve").join("1.0.0");
     write_program(&go.join("bin").join("goserve"));
+    // What: two finished builds from a Git source newer than `0.5.0`, each with the marker that records no digest.
+    // Why: a tool keeps its two newest finished versions, and the Git route's finish is that marker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['0.6.0', '0.7.0']) aFinishedArchiveCopy(root, 'github-example-b-tool', newer, 'github-example-b-tool');
+    // ```
+    for newer in ["0.6.0", "0.7.0"] {
+        a_finished_archive_copy(
+            &root,
+            "github-example-b-tool",
+            newer,
+            "github-example-b-tool",
+        );
+    }
     // A build from a Git source: the program, then a marker that records no digest.
     let git: PathBuf = root.join("github-example-b-tool").join("0.5.0");
     write_program(&git.join("bin").join("github-example-b-tool"));
@@ -2092,8 +2198,19 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
         "\"fd-find 10.5.0 (registry+https://github.com/rust-lang/crates.io-index)\" = [\"fd\"]\n",
     )
     .expect("write cargo's record");
-    // An Android copy this run may not judge, beside a finished one in the same folder:
-    // the unfinished one stays and the finished one goes, and the folder is named once.
+    // What: two finished Android copies newer than `24.0`, in the same folder.
+    // Why: a tool keeps its two newest finished versions, so the copy this run deletes from that folder is the one
+    //  outside them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const newer of ['25.0', '26.0']) aFinishedArchiveCopy(root, 'android-sdk', newer, 'android');
+    // ```
+    for newer in ["25.0", "26.0"] {
+        a_finished_archive_copy(&root, "android-sdk", newer, "android");
+    }
+    // An Android copy this run may not judge, beside finished ones in the same folder:
+    // the unfinished one stays and the copy outside the two newest goes, and the folder is named once.
     let android_unfinished: PathBuf = root.join("android-sdk").join("23.0");
     write_program(
         &android_unfinished
@@ -2254,16 +2371,21 @@ fn the_prune_says_nothing_about_tool_folders_when_every_one_is_named() {
 fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_says_them() {
     let fixture = Fixture::new();
     let root = global_toolchain_root(&fixture);
-    // What: one finished copy in a folder no lock names, and the folder made one this account may not write in.
+    // What: three finished copies in a folder no lock names, of which the oldest is the one this pass judges,
+    //  and the folder made one this account may not write in.
     // Why: the first deletion is the rename that takes the copy aside, and in a folder without the write bit it fails,
     //  so this run refuses before it deletes anything; a line said only after the deletions never reaches a reader of
     //  that run, and the line is the one thing a person needs before deciding to let the copy go.
     //
     // In TS you'd write (pseudocode):
     // ```ts
+    // for (const newer of ['2.0.0', '3.0.0']) aFinishedArchiveCopy(root, 'goserve', newer, 'goserve');
     // const go = aFinishedArchiveCopy(root, 'goserve', '1.0.0', 'goserve');
     // chmodSync(join(root, 'goserve'), 0o555);
     // ```
+    for newer in ["2.0.0", "3.0.0"] {
+        a_finished_archive_copy(&root, "goserve", newer, "goserve");
+    }
     let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
     let folder: PathBuf = root.join("goserve");
     let writable = fs::metadata(&folder)

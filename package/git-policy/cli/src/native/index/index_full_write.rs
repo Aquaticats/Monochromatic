@@ -58,6 +58,36 @@ pub enum Trailer {
 /// a longer name stores this value.
 const NAME_MASK: usize = 0x0fff;
 
+/// What:
+///  The function this writer appends as a file's trailer,
+///  chosen by the repository's object format.
+/// Why:
+///  A caller that reads an index and writes it back needs the same trailer the format has,
+///  and naming it here keeps the crate's one checksum of each format in the folder that owns the file layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const checksumOf = (format: ObjectFormat) => (data: Uint8Array) => nameLength(format) === 20 ? sha1Bytes(data) : sha256Bytes(data);
+/// ```
+pub fn checksum_of(format: crate::repo_read_layout::ObjectFormat) -> fn(&[u8]) -> Vec<u8> {
+    if crate::repo_read_object::name_length(format) == 20 {
+        return sha1_bytes;
+    }
+    return sha256_bytes;
+}
+
+/// The SHA-1 of one whole index file's bytes,
+/// which is a SHA-1 repository's trailer.
+fn sha1_bytes(bytes: &[u8]) -> Vec<u8> {
+    return crate::subvolume_sha::sha1(bytes).to_vec();
+}
+
+/// The SHA-256 of one whole index file's bytes,
+/// which is a SHA-256 repository's trailer.
+fn sha256_bytes(bytes: &[u8]) -> Vec<u8> {
+    return crate::subvolume_sha::sha256(bytes).to_vec();
+}
+
 /// Whether the entry has an extended flag Git keeps.
 fn has_extended(entry: &FullEntry) -> bool {
     return entry.extended & (INTENT_TO_ADD | SKIP_WORKTREE) != 0;
