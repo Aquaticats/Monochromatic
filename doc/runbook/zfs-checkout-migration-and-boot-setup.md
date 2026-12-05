@@ -562,31 +562,20 @@ and what they still owe:
 
 Still owed:
 
-- `zfs-root shutdown-unmount` still refuses in this build,
-  so no shutdown pass is measured,
-  and the plan's "reboot and shutdown with idle and busy legacy clones" arm is
-  half run:
+- `zfs-root shutdown-unmount` runs its built pass in this release
+  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs` calls `run_the_pass`),
+  and the plan's "reboot and shutdown with idle and busy legacy clones" arm is half run:
   the boot half passed,
-  the shutdown half waits for that mode's body (plan step 19's own wiring,
-  `doc/decision/cli-git-zfs-boot-units-start-at-boot-and-the-reload-guard.md`
-  being the only record it has).
-- The propagation step (`checkout_propagation`) and its call at the head of
-  `boot-reconcile` and the default sweep are designed and accepted,
-  and are not built:
-  the pair's drop-in and `Upholds=` are read back from the manager,
-  but the trigger is never fired,
-  so whether a hand-typed replacement mount is missed is unmeasured.
-- `doctor` does not yet report the migration,
-  the boot findings or the immutable entry,
-  which plan step 19's `### Doctor` passage and the owner's V7 answer require.
-- The propagation step is built
-  (`package/git-policy/cli/src/native/checkout_propagation/`,
+  and the shutdown half is unrun:
+  no guest has booted a unit whose stop line reaches that mode,
+  so a real shutdown with an idle clone and with a busy one is unshown.
+- The propagation step (`checkout_propagation`) is built,
+  and it is called at the head of `boot-reconcile` and of the default sweep
+  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`,
   `SPEC.md`,
   "The private-propagation step,
-  reached by both sweeps"),
-  and both sweeps run it at their head:
-  `boot-reconcile` and the default sweep.
-  So the boot unit this page installs sets the checkout's mount private before it reconciles a clone mount,
+  reached by both sweeps"):
+  the boot unit this page installs sets the checkout's mount private before it reconciles a clone mount,
   and a checkout replaced by hand comes back shared until a root run calls the step,
   which a reload of the gate or the default sweep's own run does.
   Its kernel half is the arm in a throwaway guest
@@ -598,6 +587,16 @@ Still owed:
   and whether the trigger stays,
   are recorded in the round's report and in the commit that carries the arm,
   and neither is a decision of this page.
+- `doctor` prints the route's report now,
+  a marker line and one line per check,
+  the checkout's own dataset,
+  the boot setup's plan and files,
+  the boot findings and the immutable covered entry among them
+  (`package/git-policy/cli/src/native/machine_route_facts/`,
+  `SPEC.md`,
+  "The ZFS route's checks").
+  What no run has shown is that report on a checkout this page's own acts migrated,
+  because they have not run here.
 - The ZED half of this page:
   the zedlet's install,
   its AppArmor rules in `/etc/apparmor.d/local/zed`,

@@ -5,10 +5,13 @@
 //!  and what the comparison in `worktree_clone_watch_rebinding/` says of it.
 //! Why:
 //!  The plan asks for the watch rebinding after a clone fill,
-//!  and the comparison is reached by no command of this release
-//!  (`SPEC.md` "The clone route's repair and its watches":
-//!  "What plan step 21 builds is reached by no command"),
-//!  so the arm calls the published comparison itself and reads its sentence.
+//!  and the add's finish calls the comparison now
+//!  (`SPEC.md`,
+//!  "The clone route's repair and its watches,
+//!  reached by the add's end"),
+//!  so the arm calls the published comparison itself,
+//!  as that finish does,
+//!  and reads its sentence.
 //!  An inotify watch belongs to the directory object it was set on,
 //!  so the arm proves the premise too:
 //!  a watch set before the mount sees nothing written through the slot

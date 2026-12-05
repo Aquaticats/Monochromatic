@@ -414,6 +414,15 @@
 //!   its address,
 //!   its journal and the program that serves it,
 //!   and the folder of the home that stands in for a session's runtime directory.
+//! - `service_server_earlier_release_units_the_stop.rs`:
+//!   the one stop an earlier release's retirement makes:
+//!   the manager's own client,
+//!   one call of it per socket unit of this worktree,
+//!   each child given what is left of one bound.
+//! - `service_server_earlier_release_units.rs`:
+//!   what this release does at the first service of another release a command meets:
+//!   the earlier release's own files go,
+//!   and the socket unit that holds this worktree's address is stopped through the manager's own client.
 //! - `service_server_start_by_the_wrapper.rs`:
 //!   the one command that starts a worktree's service,
 //!   the marker the others wait behind,
@@ -766,6 +775,17 @@ pub mod service_server_start_greeting;
 /// its journal and the program that serves it,
 /// and the folder of the home that stands in for a session's runtime directory.
 pub mod service_host_of_a_worktree;
+
+/// The one stop an earlier release's retirement makes:
+/// the manager's own client,
+/// one call of it per socket unit of this worktree,
+/// each child given what is left of one bound.
+pub mod service_server_earlier_release_units_the_stop;
+
+/// What this release does at the first service of another release a command meets:
+/// the earlier release's own files go,
+/// and the socket unit that holds this worktree's address is stopped through the manager's own client.
+pub mod service_server_earlier_release_units;
 
 /// The one command that starts a worktree's service,
 /// the marker the others wait behind,

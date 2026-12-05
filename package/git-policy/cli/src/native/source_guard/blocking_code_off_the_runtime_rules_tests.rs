@@ -560,6 +560,21 @@ pub(super) const ALLOWED: &[Allowed] = &[
               task",
     },
     Allowed {
+        file: "service/service_server_earlier_release_units_the_stop.rs",
+        rule: "thread-start",
+        why: "the ending and reaping of a manager's client the bound overtook, on a thread of its own so a client inside an \
+              uninterruptible call cannot hold the commit, exactly as the probe's child is ended beside it; a job of the \
+              blocking pool replaces it when the commit's start is a task",
+    },
+    Allowed {
+        file: "service/service_server_earlier_release_units_the_stop.rs",
+        rule: "blocking-sleep",
+        why: "the pause between two looks at the manager's client, on the synchronous start's own thread: nothing awaits the \
+              start, and the whole stop ends at `PROBE_WAIT` (2 s), which the control \
+              `a_stop_ask_whose_client_cannot_be_reaped_answers_within_its_bound` shows. The entry goes when the commit's start \
+              is a task that awaits the stop",
+    },
+    Allowed {
         file: "service/service_server_start_through_the_manager.rs",
         rule: "blocking-sleep",
         why: "the pause between two looks at the probe child, on the synchronous commit command's own thread: the start runs \

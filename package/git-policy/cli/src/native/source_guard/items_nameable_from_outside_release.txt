@@ -1766,6 +1766,7 @@ commit::post_commit fn run_post_commit_gate
 commit::post_commit struct PostCommitGate
 commit::post_commit struct PostCommitRequest
 commit::prepare_work_spans const CANDIDATES_PREPARED
+commit::prepare_work_spans const INDEX_CARRIED_WRITE
 commit::prepare_work_spans const INDEX_COPY
 commit::prepare_work_spans const INDEX_EQUALS_BASE
 commit::prepare_work_spans const INDEX_READ
@@ -3301,6 +3302,7 @@ index::index_full fn parse_full_index
 index::index_full struct FullEntry
 index::index_full struct FullIndex
 index::index_full_write enum Trailer
+index::index_full_write fn checksum_of
 index::index_full_write fn write_full_index
 index::index_reset fn reset_paths
 index::index_reset_file fn reset_index_file
@@ -8765,7 +8767,8 @@ transaction::transaction_journal enum RefFormat
 transaction::transaction_journal enum SymbolicHead
 transaction::transaction_journal enum TransactionMode
 transaction::transaction_journal field AddedPath::git_mode
-transaction::transaction_journal field AddedPath::intended_oid
+transaction::transaction_journal field AddedPath::intended
+transaction::transaction_journal field AddedPath::original
 transaction::transaction_journal field AddedPath::original_oid
 transaction::transaction_journal field AddedPath::path
 transaction::transaction_journal struct AddedPath

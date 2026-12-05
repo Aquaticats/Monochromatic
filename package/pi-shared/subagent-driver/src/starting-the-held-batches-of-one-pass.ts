@@ -33,6 +33,7 @@ import {
   wroteFailedStarts,
 } from './a-held-files-failed-starts.ts';
 import {
+  launcherEndedByItsOwnBoundLineOf,
   notStartedLineOf,
   reasonInAFailedLauncher,
   startedHeldBatchLineOf,
@@ -83,6 +84,12 @@ export type HeldBatchesOfOnePass = {
   readonly why: string;
 
   /**
+   How long this pass lets the launcher it started run, in seconds, which is the bound a launcher that was still running is named
+   with.
+   */
+  readonly launcherSeconds: number;
+
+  /**
    How one batch is started, which the starter hands in already naming the launcher, the runs folder and the environment.
    */
   readonly startOneBatch: (batch: string) => Promise<CommandOutput>;
@@ -108,6 +115,8 @@ export type HeldBatchesOfOnePass = {
 
  @param why - the line the gate answered with
 
+ @param launcherSeconds - how long this pass lets a launcher run
+
  @param startOneBatch - how one batch is started
 
  @param say - how this pass writes one line
@@ -116,7 +125,7 @@ export type HeldBatchesOfOnePass = {
 
  @example
  ```ts
- const taken = await startedTheHeldBatchesOfOnePass({ held, most: 4, waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', startOneBatch, say },);
+ const taken = await startedTheHeldBatchesOfOnePass({ held, most: 4, waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', launcherSeconds: 3_000, startOneBatch, say },);
  ```
  */
 export async function startedTheHeldBatchesOfOnePass({
@@ -126,6 +135,7 @@ export async function startedTheHeldBatchesOfOnePass({
   startedFolder,
   holder,
   why,
+  launcherSeconds,
   startOneBatch,
   say,
 }: HeldBatchesOfOnePass,): Promise<number> {
@@ -147,6 +157,7 @@ export async function startedTheHeldBatchesOfOnePass({
       startedFolder,
       holder,
       why,
+      launcherSeconds,
       startOneBatch,
       say,
     },)) {
@@ -170,6 +181,8 @@ export async function startedTheHeldBatchesOfOnePass({
 
  @param why - the line the gate answered with
 
+ @param launcherSeconds - how long this pass lets a launcher run
+
  @param startOneBatch - how one batch is started
 
  @param say - how this pass writes one line
@@ -179,7 +192,7 @@ export async function startedTheHeldBatchesOfOnePass({
 
  @example
  ```ts
- const started = await startedAFileOfTheQueue({ file: '98-a', waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', startOneBatch, say },);
+ const started = await startedAFileOfTheQueue({ file: '98-a', waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', launcherSeconds: 3_000, startOneBatch, say },);
  ```
  */
 async function startedAFileOfTheQueue({
@@ -188,6 +201,7 @@ async function startedAFileOfTheQueue({
   startedFolder,
   holder,
   why,
+  launcherSeconds,
   startOneBatch,
   say,
 }: {
@@ -196,6 +210,7 @@ async function startedAFileOfTheQueue({
   readonly startedFolder: string;
   readonly holder: ClaimHolder;
   readonly why: string;
+  readonly launcherSeconds: number;
   readonly startOneBatch: (batch: string) => Promise<CommandOutput>;
   readonly say: (line: string) => void;
 },): Promise<boolean> {
@@ -270,6 +285,17 @@ async function startedAFileOfTheQueue({
    What the launcher ended with, having started this batch.
    */
   const started = await startOneBatch(named.batch,);
+  // A launcher this pass's own bound ended says nothing about the batch: it may have started it and be waiting for its rounds, as the
+  // launcher of 2026-12-04 had, or be waiting for room. Such an entry keeps its file and gains no count of a failed start, because a
+  // failed start is what the launcher itself says, and the pass after this one reads the batch's unit and moves the file if it stands.
+  if (started.killedByItsOwnBound === true) {
+    say(launcherEndedByItsOwnBoundLineOf({
+      batch: named.batch,
+      heldFile: file,
+      seconds: launcherSeconds,
+    },),);
+    return false;
+  }
   if (started.status === 0) {
     // A batch whose launcher answered nothing went ahead: the launcher's own lines say which of its rounds started, and its status
     // says the start itself did not fail. Its file moves, which is what tells the next pass not to start it again.

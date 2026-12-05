@@ -82,6 +82,13 @@ The proposal states each part the decisions leave without a design,
 and most of those parts as open items;
 this record does not copy them.
 
+Note added 2026-12-04T19:18:00-05:00:
+nothing of the route waits on a VM measurement now.
+Both measurements this paragraph names are shown in the dated states below,
+and the code that answers them shipped:
+`monochromatic-git-policy-cli-v0.6.1-alpha.53` for the removal's command path,
+and alpha.54 to alpha.58 for the forced arm's two forces.
+
 State on 2026-11-25T19:20-05:00:
 the deferred-destroy refusal is shown,
 by plan step 15's guest arm on a file-backed pool
@@ -115,6 +122,24 @@ the half that ends holders and unmounts (the kernel calls) is not,
 and its waits stay unset until plan step 22 sizes them
 (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`).
 
+Note added 2026-12-04T19:18:00-05:00:
+that is 2026-11-25's state and not `main`'s.
+The kernel half is built and merged (`3ebc78c3dc`,
+2026-11-26T00:11:52-05:00,
+the state below),
+the decision half is reached at two forces
+(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`,
+`before_the_removal_acts`;
+`SPEC.md`,
+"The forced arm,
+reached by two forces and ending the holders it names"),
+and each of the three waits holds a value
+(`forced_arm_numbers.rs`,
+`TERMINATION_WAIT`,
+`HEARTBEAT_PERIOD` and `STOP_WAIT`,
+each an `Option` that is a `Some(Duration)`,
+step 22's measurement behind it and the session's picks with the owner's veto open).
+
 State at the forced arm's kernel-call merge
 (`3ebc78c3dc`,
 2026-11-26T00:11:52-05:00):
@@ -130,6 +155,16 @@ The waits still have no value
 `HEARTBEAT_PERIOD` and `STOP_WAIT` in `forced_arm_numbers.rs`,
 each an `Option` that is `None`),
 so no person's command reaches the arm.
+
+Note added 2026-12-04T19:18:00-05:00:
+this paragraph is 2026-11-26's state.
+The three waits hold values now
+(`forced_arm_numbers.rs`,
+each `Option` a `Some(Duration)`),
+and a person's command reaches the arm at two forces
+(`SPEC.md`,
+"The forced arm,
+reached by two forces and ending the holders it names").
 
 [owed]: ../planning/cli-git-zfs-worktree-design-proposal.md#forced-removal-and-deferred-origins
 

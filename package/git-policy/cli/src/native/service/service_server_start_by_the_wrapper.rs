@@ -55,6 +55,7 @@ use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_messages::ClientFailure;
 #[cfg(test)]
 use crate::service_server::Bind;
+use crate::service_server_earlier_release_units::retire_the_earlier_release;
 #[cfg(test)]
 use crate::service_server_start_greeting::waits_for_a_greeting;
 use crate::service_server_start_greeting::{
@@ -163,6 +164,16 @@ pub(crate) fn start_seamed(
     wait: Duration,
     manager_start: &mut dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>,
 ) -> StartAttempt {
+    // What: What an earlier release left of this worktree goes before the address is looked at, and the socket unit that may hold it is stopped.
+    // Why:  A loaded socket unit of an earlier release holds this address: the connect below would read it as another command's
+    //       start, and this command would wait out its whole bound for a service that is the program an upgrade deleted.
+    //       A machine where no earlier release left a file pays a few file questions and starts no child.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const retired = retireTheEarlierRelease(server);
+    // ```
+    let _retired: Vec<PathBuf> = retire_the_earlier_release(server);
     // What: Whether anything holds the address is asked before the greeting is: one connect costs the connect and no read.
     // Why:  A service that takes the connection and says nothing spends a second of `GREETING_READ`, and the caller waits for
     //       a service that is there either way.
