@@ -170,16 +170,23 @@ const theReadingMarkers: readonly string[] = [
 
 /**
  What:
-  The path the installed bytes are reachable at under the wrapper's own name, which is the name a person's
-  `git monochromatic-git-policy-cli doctor` starts them by.
+  The folder whose `git` is the installed program, which is the shape a person's machine has: the release puts this
+  program where a `git` start reaches it and forwards every other word to the real Git.
  Why:
-  this release answers `doctor` only for a start whose own name is not the zedlet's
-  (`tree_clone_mount_handler/root_mode_names.rs`, `root_mode_start`): the file the migration's own recording step
+  this release answers the report only for a start whose own name is not the zedlet's
+  (`worktree_clone_mount_handler/root_mode_names.rs`, `root_mode_start`): the file the migration's own recording step
   starts under `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` refuses a
-  word that is not `monochromatic-git-policy-cli zfs-root <mode>` with status 2 and the modes' usage, so the reading
-  starts the same installed bytes by the name a person uses.
+  word that is not `monochromatic-git-policy-cli zfs-root <mode>` with status 2 and the modes' usage, and a `git` that
+  is not this program hands `monochromatic-git-policy-cli doctor` to the real Git, which answers
+  `'doctor' is not a git command`. The wrapper's own controls start it as `git` with those two words
+  (`binary/binary_zfs_add_grants_guest_tests.rs`, `doctor_as_the_account`), so the reading does the same.
  */
-const theWrapperName: string = '/usr/local/bin/git-monochromatic-git-policy-cli';
+const theWrapperFolder: string = '/usr/local/libexec/the-migrations-report';
+
+/**
+ The `git` inside that folder, which is a link to the installed program.
+ */
+const theWrapperPath: string = `${theWrapperFolder}/git`;
 
 /**
  The file `doctor`'s standard output is kept in, inside the guest, which is where a hook's own pathname would be listed.
@@ -470,11 +477,12 @@ function theReadingCommands({ fault }: { readonly fault?: PlantedFault },): read
    */
   const planted: readonly string[] = fault === undefined ? [] : thePlantingOf({ fault });
   return [
-    `ln --symbolic --force ${installedProgram} ${theWrapperName}`,
+    `install --directory --mode=0755 ${theWrapperFolder}`,
+    `ln --symbolic --force ${installedProgram} ${theWrapperPath}`,
     `cd ${migrationCheckout}`,
     ...planted,
     `cd ${migrationCheckout}`,
-    `if git monochromatic-git-policy-cli doctor > ${doctorStandardOutput} 2> ${doctorStandardError}; then doctor_status=0; else doctor_status=$?; fi`,
+    `if PATH=${theWrapperFolder}:$PATH git monochromatic-git-policy-cli doctor > ${doctorStandardOutput} 2> ${doctorStandardError}; then doctor_status=0; else doctor_status=$?; fi`,
     `cat ${doctorStandardOutput}`,
     `cat ${doctorStandardError}`,
     'the_fault_put_back() {',
