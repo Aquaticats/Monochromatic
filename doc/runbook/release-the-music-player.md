@@ -303,12 +303,21 @@ unless the failed job had already uploaded its file:
 the upload then conflicts with the earlier one and a fresh dispatch is needed.
 
 An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
-can be a crate whose `rust-version` is above the rustc Alpine ships.
-There is no margin today:
-`parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`),
-and the Alpine 3.24.2 image of `package/music-player/desktop-app/Containerfile.alpine` ships rustc 1.96.1
-(the `test-alpine-x86_64` log of dry run 47441300008),
-so a crate that asks for 1.97 fails those four jobs until Alpine's rustc moves.
+can be a crate whose `rust-version` is above the rustc of the Alpine image.
+`package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.24.2,
+which ships rustc 1.96.1 (the `test-alpine-x86_64` log of dry run 47441300008),
+and `parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`),
+so a crate that asks for 1.97 fails those four jobs while the pin stays.
+No workflow or task moves the pin:
+the `ALPINE=` line changes only by hand.
+Newer Alpine already ships a newer rustc.
+On 2026-12-04T19:48:09-05:00 `apk search --exact rust` printed `rust-1.100.1-r0` in `alpine:3.25.0`,
+the stable branch Alpine cut on 2026-12-03 ([Alpine release branches](https://alpinelinux.org/releases/)),
+`rust-1.100.1-r1` in `alpine:edge`,
+and `rust-1.96.1-r0` in `alpine:3.24.4`, the newest 3.24.
+Moving the pin also moves the image that builds the shipped musl tarballs,
+whose `INSTALL.txt` says Alpine 3.24 or newer;
+whether a binary built on 3.25 still starts on 3.24 was not yet measured when this was written.
 
 The release job can fail after it started.
 Look at `gh release list --repo Aquaticats/Monochromatic`:
