@@ -1,8 +1,8 @@
 //! A manager for controls that records the stops it is asked for and can refuse one,
 //! and holds no unit.
 
-use crate::systemd_dbus_the_calls_a_stop_asks::Manager;
 use crate::systemd_dbus::CallError;
+use crate::systemd_dbus_the_calls_a_stop_asks::Manager;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -55,7 +55,6 @@ impl Recorder {
             _ => Ok(()),
         };
     }
-
 }
 
 impl Manager for Recorder {
@@ -75,5 +74,4 @@ impl Manager for Recorder {
         self.calls.borrow_mut().push(format!("stop-alone {unit}"));
         return self.answer(unit);
     }
-
 }

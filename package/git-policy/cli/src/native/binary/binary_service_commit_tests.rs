@@ -137,7 +137,6 @@ impl Running {
             return Ok(std::os::unix::process::ExitStatusExt::from_raw(0));
         });
     }
-
 }
 
 impl Drop for Running {

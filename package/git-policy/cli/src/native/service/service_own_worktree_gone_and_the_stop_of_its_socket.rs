@@ -34,10 +34,6 @@ use crate::service_journal_folder_of_an_instance::{
     journal_of,
     state_dir_of_journal,
 };
-use crate::systemd_dbus_the_calls_a_stop_asks::{
-    Manager,
-    stop_one_unit_alone,
-};
 use crate::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
@@ -49,6 +45,10 @@ use crate::systemd_dbus::{
     CallError,
     EXCHANGE_WAIT,
     session_bus_path,
+};
+use crate::systemd_dbus_the_calls_a_stop_asks::{
+    Manager,
+    stop_one_unit_alone,
 };
 use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::{

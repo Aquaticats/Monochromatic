@@ -996,5 +996,5 @@ pub mod service_review;
 /// read from the wrapper's environment,
 /// sent in the work message.
 pub mod service_review_key;
-pub mod the_earlier_releases_unit_files_and_their_markers;
 pub mod systemd_dbus_the_calls_a_stop_asks;
+pub mod the_earlier_releases_unit_files_and_their_markers;

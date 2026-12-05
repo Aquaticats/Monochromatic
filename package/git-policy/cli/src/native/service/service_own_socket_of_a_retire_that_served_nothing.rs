@@ -38,14 +38,12 @@
 //! ```
 
 use crate::service_instance::socket_unit_instance;
-use crate::systemd_dbus_the_calls_a_stop_asks::{
-    stop_one_unit_alone,
-};
 use crate::systemd_dbus::{
     Bus,
     EXCHANGE_WAIT,
     session_bus_path,
 };
+use crate::systemd_dbus_the_calls_a_stop_asks::stop_one_unit_alone;
 
 /// What:
 ///  Stops the socket of `instance` when this service is of one and was retired before it served anything.
