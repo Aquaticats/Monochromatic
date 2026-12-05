@@ -155,6 +155,12 @@ then and there,
 and refuses the one-component one,
 so the depth is the whole of the difference.
 
+That depth is mended since this page was written.
+[`a-nested-dataset-one-name-under-the-checkout-mounts-at-boot.md`](a-nested-dataset-one-name-under-the-checkout-mounts-at-boot.md)
+holds what the mode answers now,
+the two depths a boot arm holds,
+and what each reading named.
+
 ## What this page does not claim
 
 It claims no run of the executable's own target,
