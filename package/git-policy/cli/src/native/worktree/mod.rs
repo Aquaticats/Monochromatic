@@ -504,6 +504,13 @@
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
+//! - `worktree_removal_what_a_record_holds.rs`:
+//!   the bound one record of a worktree is read under,
+//!   the words a refused read is said in,
+//!   and the shape an object name has.
+//! - `worktree_removal_detached_head.rs`:
+//!   the commit a worktree's `HEAD` names,
+//!   read from the record in a files repository and asked of Git where a reftable repository writes its placeholder.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -844,6 +851,17 @@ pub mod worktree_removal_held_commits;
 /// an object only the worktree's own state names,
 /// and the worktrees whose state that removal takes with the one it names.
 pub mod worktree_removal_keeps_git_work;
+
+/// The pieces every reading of a worktree's own records stands on:
+/// the bound one record is read under,
+/// the words a refused read is said in,
+/// and the shape an object name has.
+pub mod worktree_removal_what_a_record_holds;
+
+/// The commit a worktree's `HEAD` names:
+/// read from the record in a files repository,
+/// and asked of Git where a reftable repository writes its placeholder.
+pub mod worktree_removal_detached_head;
 
 /// The edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 /// which keep the worktree a removal would otherwise take.

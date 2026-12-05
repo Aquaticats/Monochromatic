@@ -14,7 +14,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-hidden-installs-it-names.ts
-//! export function pruneHiddenSiblings(every: Map<string, NamedArchive>, listed: ListedVersionDirectories[], dryRun: boolean, removed: string[]): void;
+//! export function pruneHiddenSiblings(listed: ListedVersionDirectories[], namedByAllLocks: NamedByTheLocks, locks: KnownLocks, dryRun: boolean, removed: string[]): void;
 //! ```
 
 /// Imports the sorted collection the plan of deletions is held in.
@@ -48,6 +48,12 @@ use super::super::super::published_archive::{
     NamedArchive,
     is_finished,
 };
+/// Imports the known locks this run named,
+/// which the read taken again before each deletion walks.
+use super::super::super::worktrees::KnownLocks;
+/// Imports the read taken again immediately before each deletion,
+/// which keeps a hidden copy a lock names by then.
+use super::super::the_known_locks_read_again::a_known_lock_names_this_now;
 /// Imports the listing type the prune above hands this pass.
 use super::super::the_version_directories_under_the_toolchain_root::ListedVersionDirectories;
 /// Imports what a failed run leaves behind,
@@ -56,6 +62,14 @@ use super::super::the_version_directories_under_the_toolchain_root::ListedVersio
 use super::super::what_a_failed_run_says_it_removed::{
     after_removing,
     what_a_later_prune_does_with_a_copy_it_moved_aside,
+};
+/// Imports what the known locks name,
+/// in the four shapes this command reads them in,
+/// and the name a lock holds one tool by.
+use super::super::what_the_known_locks_name::{
+    NamedByTheLocks,
+    TheNameALockHoldsItBy,
+    TheVersionADeletionWouldTake,
 };
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -284,14 +298,23 @@ fn the_line_for_a_copy_a_prune_moved_aside(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pruneHiddenSiblings(every: Map<string, NamedArchive>, listed: ListedVersionDirectories[], dryRun: boolean, removed: string[]): void
+/// function pruneHiddenSiblings(listed: ListedVersionDirectories[], namedByAllLocks: NamedByTheLocks, locks: KnownLocks, dryRun: boolean, removed: string[]): void
 /// ```
 pub(super) fn prune_hidden_siblings(
-    every: &BTreeMap<String, NamedArchive>,
     listed: &[ListedVersionDirectories],
+    named_by_all_locks: &NamedByTheLocks,
+    locks: &KnownLocks,
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
 ) -> Result<(), ToolchainError> {
+    // What: every archive row some known lock names, by the directory name the tool id becomes.
+    // Why: this pass stands at a directory of that name and asks which rows name the tool there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const every = namedByAllLocks.everyArchive;
+    // ```
+    let every: &BTreeMap<String, NamedArchive> = &named_by_all_locks.every_archive;
     // What: the tool directories the prune above this file listed before it read any lock,
     //  paired with their names, which is what the pass below reads them as.
     // Why: this pass removes directories for a tool, and a tool directory created after the listing held no hidden name
@@ -411,6 +434,32 @@ pub(super) fn prune_hidden_siblings(
                 && is_finished(&sibling.path, first_bin)
                 && has_vouched_marker(&sibling.path);
             if keep {
+                continue;
+            }
+            // What: the deletion this site is about, in the directory name a known lock's archive rows are keyed by.
+            // Why: the row's own spelling of the id is not the directory's name wherever a character is rewritten, so
+            //  the question is asked by the name that stands at the path.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const about = { path: sibling.path, name: { of: 'the-archive-directorys-name', name: id }, version: sibling.version };
+            // ```
+            let about: TheVersionADeletionWouldTake = TheVersionADeletionWouldTake {
+                path: sibling.path.clone(),
+                name: TheNameALockHoldsItBy::ArchiveDirectoryName {
+                    name: id.to_string(),
+                },
+                version: sibling.version.clone(),
+            };
+            // What: whether a known lock names this copy now, which keeps it.
+            // Why: a lock whose row arrives after the read this pass's plan was made from names a copy nothing
+            //  decided against, and this pass deletes directories.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (aKnownLockNamesThisNow(locks, namedByAllLocks, about)) continue;
+            // ```
+            if a_known_lock_names_this_now(locks, named_by_all_locks, &about) {
                 continue;
             }
             if !dry_run {

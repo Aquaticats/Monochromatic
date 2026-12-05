@@ -22,11 +22,8 @@ use std::collections::{
     BTreeMap,
     BTreeSet,
 };
-/// Imports `fs` from `std`.
-use std::fs;
-/// Imports `ErrorKind` from `std::io`.
-use std::io::ErrorKind;
-/// Imports the directory type a lock path is held in.
+/// Imports the owned path one lock is read at,
+/// which the read of one lock's text names in its refusals.
 use std::path::PathBuf;
 
 /// Imports `Value` from `serde_json`.
@@ -39,24 +36,8 @@ use super::super::layout::install_dir_name;
 /// Imports the routes a plan entry can name.
 use super::super::model::Route;
 /// Imports the release-archive tools a lock names.
-use super::super::published_archive::{
-    NamedArchive,
-    every_archive_named,
-    named_archives,
-};
-/// Imports what tells a lock that is not there from one that is there and cannot be read through,
-/// and the shape of a lock the run could not read.
-use super::super::worktrees::{
-    UnreadableLock,
-    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
-};
-/// Imports the read of a lock's rows that refuses one this build cannot read,
-/// which runs once before the four readers below read the same text.
-use super::a_row_of_a_lock_this_build_cannot_read::the_row_this_build_cannot_read;
+use super::super::published_archive::NamedArchive;
 
-/// Imports the rule a path inside a printed sentence obeys,
-/// which shows every character of it nobody can see.
-use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The crate name a lock entry installs:
 /// `packageId`,
 /// else the origin of a `cargo:<crate>@<range>` request,
@@ -267,6 +248,153 @@ impl NamedByTheLocks {
 }
 
 /// What:
+/// The name a known lock holds one tool by,
+/// which is one of four,
+/// because the cleanup reads a lock through four readers:
+/// the crate's own name for a `cargo-binstall` row,
+/// the id the lock spells for a release archive of this repository,
+/// and the directory name under the toolchain root for a row that installs one copy per version there,
+/// whether that row is an archive's or any other of those routes.
+/// Why:
+/// The four deletion sites of the cleanup ask one question of the same lock files,
+/// and each site's version is named in the map its own route is read into,
+/// so the question carries the map as well as the name;
+/// a site that guessed the wrong map would ask about a tool nobody named at that version and delete it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheNameALockHoldsItBy =
+///   | { of: 'the-crates-own-name'; name: string }
+///   | { of: 'the-archives-id'; name: string }
+///   | { of: 'the-copy-directorys-name'; name: string }
+///   | { of: 'the-archive-directorys-name'; name: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) enum TheNameALockHoldsItBy {
+    /// The crate's own name,
+    /// which a `cargo-binstall` row writes as its `packageId` or as the origin of its request.
+    CrateName {
+        /// The name the crate's own row writes.
+        name: String,
+    },
+    /// The id a release-archive row of this repository spells,
+    /// which is the key that map holds the row under.
+    ArchiveId {
+        /// The id the lock spells.
+        id: String,
+    },
+    /// The directory name under the toolchain root,
+    /// as a row that installs one copy per version there names it.
+    CopyDirectoryName {
+        /// The directory name that stands under the toolchain root.
+        name: String,
+    },
+    /// The directory name under the toolchain root,
+    /// as an archive row's id becomes it.
+    ArchiveDirectoryName {
+        /// The directory name the id becomes.
+        name: String,
+    },
+}
+
+/// What:
+/// The one version directory a deletion site is about to remove,
+/// in the name a known lock holds its tool by.
+/// Why:
+/// The question "does a known lock name this version" is asked of the same files at each of the four deletion sites,
+/// and each of them has only a name,
+/// a version and the path it would remove,
+/// so those three are the whole of what the question needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheVersionADeletionWouldTake = { path: string; name: TheNameALockHoldsItBy; version: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct TheVersionADeletionWouldTake {
+    /// The path the site would remove,
+    /// which the line about a kept version names.
+    pub(super) path: PathBuf,
+    /// The name a known lock holds this version's tool by.
+    pub(super) name: TheNameALockHoldsItBy,
+    /// The version about to be deleted.
+    pub(super) version: String,
+}
+
+/// The methods of `NamedByTheLocks`.
+impl NamedByTheLocks {
+    /// What:
+    /// Whether any of these locks names the version `about` is about,
+    /// read through the map that version's route installs by.
+    /// Why:
+    /// The cleanup deletes a version a lock names only when a rule that read that name decided it,
+    /// so the same question is asked of the locks the plan was made from and,
+    /// at every deletion site,
+    /// of the same files read again;
+    /// one function answers both,
+    /// and a second read cannot come to ask a different question from the first.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// names(about: TheVersionADeletionWouldTake): boolean {
+    ///   switch (about.name.of) {
+    ///     case 'the-crates-own-name': return this.crates.get(about.name.name)?.has(about.version) ?? false;
+    ///     case 'the-archives-id': return this.repositoryArchives.get(about.name.name)?.versions.has(about.version) ?? false;
+    ///     case 'the-copy-directorys-name': return this.copies.get(about.name.name)?.versions.has(about.version) ?? false;
+    ///     case 'the-archive-directorys-name': return this.everyArchive.get(about.name.name)?.versions.has(about.version) ?? false;
+    ///   }
+    /// }
+    /// ```
+    pub(super) fn names(
+        &self,
+        about: &TheVersionADeletionWouldTake,
+    ) -> bool {
+        // What: the version's own text, borrowed once for the four questions below.
+        // Why: each map answers with the versions it holds, and the question is whether this one is there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const version = about.version;
+        // ```
+        let version: &str = about.version.as_str();
+        // What: the one map this version's route is read into, asked whether it holds this version.
+        // Why: a `cargo-binstall` crate, a release archive of this repository, a copy under the toolchain root and
+        //  every archive row there are four different maps, and a question asked of the wrong one answers nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (about.name.of) { ... }
+        // ```
+        return match &about.name {
+            TheNameALockHoldsItBy::CrateName {
+                name: crate_name,
+            } => self
+                .crates
+                .get(crate_name)
+                .is_some_and(|versions| return versions.contains(version)),
+            TheNameALockHoldsItBy::ArchiveId {
+                id,
+            } => self
+                .repository_archives
+                .get(id)
+                .is_some_and(|archive| return archive.versions.contains(version)),
+            TheNameALockHoldsItBy::CopyDirectoryName {
+                name,
+            } => self
+                .copies
+                .get(name)
+                .is_some_and(|copy| return copy.versions.contains(version)),
+            TheNameALockHoldsItBy::ArchiveDirectoryName {
+                name,
+            } => self
+                .every_archive
+                .get(name)
+                .is_some_and(|archive| return archive.versions.contains(version)),
+        };
+    }
+}
+
+/// What:
 /// The routes that install one copy per version into `<toolchain root>/<tool id>/<version>`,
 /// and so leave a version directory behind when a row leaves.
 /// A row of any other route installs into a manager's own home (a pnpm package,
@@ -314,7 +442,7 @@ const ROUTES_THAT_MAKE_A_VERSION_DIRECTORY: [Route; 4] = [
 /// type TheCopiesOneLockNames = { copies: Map<string, NamedCopies>; unknownRouteDirectories: Set<string> };
 /// function namedCopies(lockText: string, origin: string): TheCopiesOneLockNames  // throws
 /// ```
-struct TheCopiesOneLockNames {
+pub(super) struct TheCopiesOneLockNames {
     /// The copies this lock's rows name,
     /// by directory name.
     copies: BTreeMap<String, NamedCopies>,
@@ -330,7 +458,7 @@ struct TheCopiesOneLockNames {
 /// Why:
 /// One read answers both questions of the same rows,
 /// so a row cannot be read as naming a copy here and as naming nothing there.
-fn named_copies(
+pub(super) fn named_copies(
     lock_text: &str,
     origin: &str,
 ) -> Result<TheCopiesOneLockNames, ToolchainError> {
@@ -417,222 +545,16 @@ fn named_copies(
     });
 }
 
-/// What:
-/// The cargo versions and the release-archive tools every lock the two lists give names.
-/// Why:
-/// The two lists differ in what an absent file means.
-/// A lock `git worktree list` reported may be gone by the time it is read (another run moved it on),
-/// so a missing one names none.
-/// A lock the caller named with `--lock` may not be missing:
-/// reading it as naming nothing would let this deletion command delete the version it names,
-/// so the refusal is raised where the file is read,
-/// never by a check that runs before the read,
-/// which a concurrent rename can outrun.
-pub(crate) fn named_by_all(
-    discovered: &[PathBuf],
-    explicit: &[PathBuf],
-) -> Result<NamedByTheLocks, ToolchainError> {
-    let mut named: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut archives: BTreeMap<String, NamedArchive> = BTreeMap::new();
-    let mut every_archive: BTreeMap<String, NamedArchive> = BTreeMap::new();
-    let mut copies: BTreeMap<String, NamedCopies> = BTreeMap::new();
-    let mut unknown_route_directories: BTreeSet<String> = BTreeSet::new();
-    let mut locks_to_read: Vec<(&PathBuf, bool)> =
-        discovered.iter().map(|file| return (file, false)).collect();
-    locks_to_read.extend(explicit.iter().map(|file| return (file, true)));
-    for (file, named_by_the_caller) in locks_to_read {
-        let text: String = match fs::read_to_string(file) {
-            Ok(text) => text,
-            Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => {
-                // What: the same answer for a path that is not there and for a path that is there and cannot be read
-                //  through, which is a lock behind a symbolic link whose target is missing.
-                // Why: this command deletes directories, and a lock that is there may name the version it would
-                //  delete, so the second state refuses the run and says which file it is and why, where the first
-                //  one names nothing (the second-pass read of `0.2.7-alpha.28`, M1).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const state = theStateOfALockThatIsThereAndCannotBeReadThrough(file, error);
-                // if (!state) continue;
-                // throw new Error(`the lock ${file} ${state}; nothing was deleted`);
-                // ```
-                let Some(state) =
-                    the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error)
-                else {
-                    continue;
-                };
-                // What: the same refusal a lock the worktree list could not name prints: the file, what is wrong with
-                //  it, that nothing was deleted, and what a person does about it.
-                // Why: one state read one way in two places is a sentence a person learns once.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // throw new Error(theUnreadableLockRefusal({ file, state, remedy: '...' }));
-                // ```
-                let refusal: UnreadableLock = UnreadableLock {
-                    file: file.clone(),
-                    state,
-                    remedy: "check where the link points and put its target back, or replace the link with the lock \
-                             itself"
-                        .to_string(),
-                };
-                return Err(ToolchainError::failure(refusal.refusal()));
-            }
-            Err(error) if named_by_the_caller => {
-                return Err(ToolchainError::failure(format!(
-                    "the --lock file {} cannot be read: {error}; nothing was deleted",
-                    shown_in_a_sentence(file)
-                )));
-            }
-            Err(error) => {
-                // What: the refusal for a lock whose bytes this run may not read, with the remedy that fits its state.
-                // Why: a folder where the lock belongs, a loop of links and a file this account may not read ask three
-                //  different things of a person, and a refusal that named none of them left its reader with nothing to
-                //  do (F4 of the second-pass read of `0.2.7-alpha.29`).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // throw new Error(`cannot read the lock ${file}: ${error}; nothing was deleted; ${theRemedyForALockThatCannotBeRead(error)}`);
-                // ```
-                return Err(ToolchainError::failure(format!(
-                    "cannot read the lock {}: {error}; nothing was deleted; {}",
-                    shown_in_a_sentence(file),
-                    super::super::manager_installs::the_remedy_for_a_lock_that_cannot_be_read(
-                        &error
-                    )
-                )));
-            }
-        };
-        // What: the refusal a lock whose row this build cannot read earns, raised before any of the four readers
-        //  below reads a row of it.
-        // Why: each of those readers asks a row for its `route`, gets nothing back from a row that is not an object
-        //  and skips it, so the tool it installs is judged as a tool no lock names and the walk over the toolchain
-        //  root removes every finished copy of it, the version the lock asks for among them; the owner answered on
-        //  2026-11-15 that a damaged row makes the whole file unreadable and is named
-        //  (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 30 to 32), and this
-        //  command deletes directories, so one read of the rows stops the run before it judges anything.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const unreadable = theRowThisBuildCannotRead(text, file);
-        // if (unreadable) throw new Error(`${unreadable.message}; nothing was deleted; ${theRemedyForALockThatIsNotALock(file)}`);
-        // ```
-        if let Err(refusal) = the_row_this_build_cannot_read(&text, &file.display().to_string()) {
-            return Err(ToolchainError::failure(format!(
-                "{}; nothing was deleted; {}",
-                refusal.message,
-                super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(file)
-            )));
-        }
-        // What: the crate versions this lock's text names, or the refusal a text this release cannot read earns.
-        // Why: a lock caught between create and write, a folder where the file belongs and a text of merge markers are
-        //  all states a person repairs, and a refusal that named none of them left its reader with a sentence that said
-        //  nothing was deleted and no way to mend it (F4 of the second-pass read of `0.2.7-alpha.29`).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let versions; try { versions = namedVersions(text, file); } catch (error) { throw new Error(`${error.message}; nothing was deleted; ${theRemedyForALockThatIsNotALock(file)}`); }
-        // ```
-        let versions_of_each_crate: BTreeMap<String, BTreeSet<String>> =
-            match named_versions(&text, &file.display().to_string()) {
-                Ok(versions) => versions,
-                Err(error) => {
-                    return Err(ToolchainError::failure(format!(
-                        "{}; nothing was deleted; {}",
-                        error.message,
-                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(
-                            file
-                        )
-                    )));
-                }
-            };
-        for (crate_name, versions) in versions_of_each_crate {
-            named.entry(crate_name).or_default().extend(versions);
-        }
-        // What: the release archives this lock's text names, with the same refusal and remedy for a text that is not a
-        //  lock.
-        // Why: the same file is read by the same command, so one state earns the same words.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let namedArchiveTools; try { namedArchiveTools = namedArchives(text, file); } catch (error) { throw new Error(`${error.message}; nothing was deleted; ${remedy}`); }
-        // ```
-        let named_archive_tools: BTreeMap<String, NamedArchive> =
-            match named_archives(&text, &file.display().to_string()) {
-                Ok(found) => found,
-                Err(error) => {
-                    return Err(ToolchainError::failure(format!(
-                        "{}; nothing was deleted; {}",
-                        error.message,
-                        super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(
-                            file
-                        )
-                    )));
-                }
-            };
-        for (id, archive) in named_archive_tools {
-            let slot: &mut NamedArchive = archives.entry(id).or_default();
-            slot.versions.extend(archive.versions);
-            slot.first_bin = archive.first_bin;
-        }
-        for (id, archive) in every_archive_named(&text) {
-            // What: the slot of the directory the id becomes, which is the name the pass over hidden names looks up.
-            // Why: that pass stands at `<toolchain root>/<install dir name>` and asks this map about that name,
-            //  so a slot keyed by the lock's spelling answers nothing for every id `install_dir_name` rewrites
-            //  (L-5 of the second-pass read of `0.2.7-alpha.31`).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const slot = everyArchive.get(installDirName(id)) ?? new NamedArchive();
-            // ```
-            let slot: &mut NamedArchive = every_archive.entry(install_dir_name(&id)).or_default();
-            slot.versions.extend(archive.versions);
-            slot.first_bin = archive.first_bin;
-            // What: the spelling this lock writes, carried beside the directory name the slot is keyed by.
-            // Why: a line about that directory prints an id a person can look up in a plan.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // slot.ids = new Set([...slot.ids, ...archive.ids]);
-            // ```
-            slot.ids.extend(archive.ids);
-        }
-        // What: the copies this lock's text names, and the directory names its rows of a route this build does not
-        //  know name.
-        // Why: a row of an unknown route is no row this cleanup may judge, so the folder it names is kept.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const read = namedCopies(text, file);
-        // for (const [directoryName, found] of read.copies) { ... }
-        // unknownRouteDirectories.add(...read.unknownRouteDirectories);
-        // ```
-        let read: TheCopiesOneLockNames = named_copies(&text, &file.display().to_string())?;
-        for (directory_name, found) in read.copies {
-            let slot: &mut NamedCopies = copies.entry(directory_name).or_default();
-            // What: every id this lock spells the directory name through, kept as written.
-            // Why: two ids that are not the same text can become one directory name, and a directory reached that way
-            //  is no single tool's to judge.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // slot.ids.add(...found.ids);
-            // ```
-            slot.ids.extend(found.ids);
-            slot.versions.extend(found.versions);
-            for bin in found.bins {
-                if !slot.bins.contains(&bin) {
-                    slot.bins.push(bin);
-                }
-            }
-        }
-        unknown_route_directories.extend(read.unknown_route_directories);
-    }
-    return Ok(NamedByTheLocks {
-        crates: named,
-        repository_archives: archives,
-        every_archive,
-        copies,
-        unknown_route_directories,
-    });
-}
+/// The order the known locks are read in,
+/// one lock's answer,
+/// and every lock's answer together.
+mod the_read_of_every_known_lock;
+
+/// Re-exports the answer of every known lock together,
+/// which the passes of this command judge by.
+pub(crate) use self::the_read_of_every_known_lock::named_by_all;
+/// Re-exports the order both reads walk the known locks in.
+pub(crate) use self::the_read_of_every_known_lock::the_locks_in_the_order_this_run_reads_them;
+/// Re-exports the read of one known lock,
+/// which the read taken again before a deletion asks one file at a time.
+pub(crate) use self::the_read_of_every_known_lock::what_one_lock_names;
