@@ -30,7 +30,8 @@
 //!   what the wait tells the clients,
 //!   why a wait gave up,
 //!   and the code a storage error stands for.
-//! The words of a start the service manager did not finish, and of a work that was not handed over,
+//! The words of a start the service manager did not finish,
+//!   and of a work that was not handed over,
 //! live in one file now (`service_messages_of_a_start_the_manager_did_not_finish.rs`):
 //! the two files that held them named a manager the commit service no longer depends on,
 //! and the sentences stayed because a start the wrapper asks a manager for still has to name what happened.

@@ -12,7 +12,9 @@
 //!  The trait hides the bus behind those two calls,
 //!  so a control of a stop needs no bus and no manager program.
 //!  The manager is a machine's own service manager and no part of this program's dependency:
-//!  the commit service is started, found, replaced and stopped by the wrapper itself
+//!  the commit service is started,
+//!  found,
+//!  replaced and stopped by the wrapper itself
 //!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 //!  `:94` to `:100`),
 //!  and what still asks a manager is a stop of a unit that exists.
@@ -31,7 +33,8 @@ use crate::service::systemd_dbus::{
 use std::time::Duration;
 
 /// What:
-///  The manager a unit's stop is asked of, as the two calls such a stop makes.
+///  The manager a unit's stop is asked of,
+///  as the two calls such a stop makes.
 /// Why:
 ///  A stop asks the manager for its time and then one unit,
 ///  so a control can stand in for a manager by recording those two calls

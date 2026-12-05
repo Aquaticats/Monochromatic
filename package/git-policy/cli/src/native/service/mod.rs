@@ -20,7 +20,8 @@
 //! and what still reads an earlier release's unit files is `service_server_earlier_release_units.rs`
 //! over `the_earlier_releases_unit_files_and_their_markers.rs`.
 //! What asks a manager at all is a stop of a unit that exists:
-//! the two sockets a service stops, over `systemd_dbus_the_calls_a_stop_asks.rs`.
+//! the two sockets a service stops,
+//! over `systemd_dbus_the_calls_a_stop_asks.rs`.
 //!
 //! - `earlier_unix_sockets_that_listen.rs`:
 //!   whether a socket of an earlier release's unit listens,

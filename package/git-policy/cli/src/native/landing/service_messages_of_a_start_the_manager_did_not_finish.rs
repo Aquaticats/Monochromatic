@@ -158,8 +158,7 @@ pub(crate) fn work_not_handed_over(
 ///  which is safe because no request of this one was written.
 ///  The commit was not made and nothing lands later by itself.
 ///  A service of this worktree that was already running is the one thing the reader can look at,
-/// so its state is asked
-///  about only for that reader:
+///  so its state is asked about only for that reader:
 ///  the status command answers that question and names the unit.
 ///
 /// In TS you'd write (pseudocode):

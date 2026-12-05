@@ -14,7 +14,8 @@
 //!  Only a file that carries a marker of this wrapper's units is this program's to stop or remove,
 //!  so a file something else wrote under the same name is left alone and reported
 //!  (`service_server_earlier_release_units.rs`).
-//!  Nothing here writes a unit file: the layer that did is deleted
+//!  Nothing here writes a unit file:
+//!  the layer that did is deleted
 //!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 //!  `:134` to `:143`).
 //!
@@ -144,7 +145,8 @@ pub(crate) fn forget_loaded_unit_texts(
 }
 
 /// What:
-///  Where the record of one instance stands, inside the notes folder of the runtime unit directory.
+///  Where the record of one instance stands,
+///  inside the notes folder of the runtime unit directory.
 /// Why:
 ///  the notes folder is the one place in the unit directory where a file the manager never reads may stand,
 ///  and this keeps the record out of the manager's unit search.
