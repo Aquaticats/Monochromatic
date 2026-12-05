@@ -730,8 +730,9 @@ await describe({
               .map(function lineOf([task, standIn,]: readonly [string, StandInCheck,],): string {
                 return `check ${task.replace('//package/git-policy/cli:', '',)}: exit ${String(standIn.status,)}`;
               },)
-              .sort();
-            expect([...answered,].sort(),).toEqual(expected,);
+              .toSorted();
+            // The three run beside each other, so the order their marks reach the log is the machine's to choose.
+            expect(answered.toSorted(),).toEqual(expected,);
             expect(run.status,).toBe(statusOfACallWithARedCheck,);
           },
         },),
