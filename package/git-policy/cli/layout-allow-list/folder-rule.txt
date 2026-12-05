@@ -439,7 +439,6 @@ missing-link src/native/transaction -> src/native/repo_read
 missing-link src/native/transaction -> src/native/service
 missing-link src/native/transaction -> src/native/worktree
 missing-link src/native/worktree -> src/native
-missing-link src/native/worktree -> src/native/candidate
 missing-link src/native/worktree -> src/native/config
 missing-link src/native/worktree -> src/native/conflict
 missing-link src/native/worktree -> src/native/foundation
@@ -953,7 +952,6 @@ uses src/native/transaction -> src/native/repo_read
 uses src/native/transaction -> src/native/service
 uses src/native/transaction -> src/native/worktree
 uses src/native/worktree -> src/native
-uses src/native/worktree -> src/native/candidate
 uses src/native/worktree -> src/native/config
 uses src/native/worktree -> src/native/conflict
 uses src/native/worktree -> src/native/foundation

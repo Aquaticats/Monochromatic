@@ -19,6 +19,20 @@
 //! ```
 
 /// What:
+///  `Rc<[u8]>` is a shared handle to a byte string nothing may change,
+///  as `Rc<String>` would be for text.
+/// Why:
+///   The bytes a correction replaced and the bytes it made are the pass's own,
+///  so a record shares them instead of copying them,
+///  and a `Vec<u8>` here would copy every corrected file a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SharedBytes = Uint8Array; // one array, handed to every reader
+/// ```
+use std::rc::Rc;
+
+/// What:
 ///  The target at invocation,
 ///  or the expected old target of a landing.
 /// Why:
@@ -119,14 +133,17 @@ pub enum RefFormat {
 ///  or one selected path whose worktree copy receives settled
 ///       bytes:
 ///  its mode,
-///  the blob before the commit and the blob the commit lands.
+///  the blob before the commit,
+///  and the bytes the commit lands.
 /// Why:
 ///   After landing,
-///  the worktree copy is replaced only while it still holds the original.
+///  the worktree copy is replaced only while it still holds the original,
+///  and the bytes both sides of that comparison are the correction's own,
+///  so the install writes them and reads no object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AddedPathRecord = { path: string; gitMode: '100644' | '100755'; originalOid: string; intendedOid: string };
+/// type AddedPathRecord = { path: string; gitMode: '100644' | '100755'; originalOid: string; original: Uint8Array; intended: Uint8Array };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AddedPath {
@@ -138,6 +155,9 @@ pub struct AddedPath {
     /// Blob at `HEAD`,
     ///  in the real index and in the worktree before the commit.
     pub original_oid: String,
-    /// Blob the commit lands and the worktree receives.
-    pub intended_oid: String,
+    /// The bytes the worktree copy holds,
+    ///  which the correction replaced.
+    pub original: Rc<[u8]>,
+    /// The bytes the commit lands and the worktree copy receives.
+    pub intended: Rc<[u8]>,
 }
