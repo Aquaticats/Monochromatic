@@ -363,6 +363,10 @@ fn client_config(trusted_pem: Option<&[u8]>) -> Result<rustls::ClientConfig, Str
         }
         None => roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()),
     }
+    #[expect(
+        deprecated,
+        reason = "rustls::crypto::ring::default_provider is deprecated since rustls 0.23.48 (no support for post-quantum algorithms) and this crate keeps the ring provider until the owner decides the provider; see package/git-policy/cli/doc/a-deprecated-ring-provider-call-carries-an-expectation-until-the-provider-is-decided.md"
+    )]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()

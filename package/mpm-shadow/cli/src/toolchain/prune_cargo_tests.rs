@@ -1820,3 +1820,11 @@ mod the_words_about_a_copy_moved_aside_tests;
 /// and the two times keep or let go a copy a process that hides what it runs may be holding.
 #[path = "prune_cargo_tests/what_the_running_processes_hold_tests.rs"]
 mod what_the_running_processes_hold_tests;
+
+/// The controls of the flat downloads:
+/// a finished one goes and is named in the run's report,
+/// a half-written one and one a running child holds open stay,
+/// a version's own folder of downloads is never touched,
+/// and a dry run names the flat ones and leaves them.
+#[path = "prune_cargo_tests/the_flat_downloads_a_finished_install_left_tests.rs"]
+mod the_flat_downloads_a_finished_install_left_tests;

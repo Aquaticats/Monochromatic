@@ -163,6 +163,10 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
     (
+        "standards_review/standards_review_client.rs",
+        "#[expect(deprecated)]",
+    ),
+    (
         "worktree_clone_mount_handler/record_checkout_mode_record_file.rs",
         "#[allow(clippy::disallowed_methods)]",
     ),

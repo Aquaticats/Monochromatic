@@ -75,6 +75,9 @@ use self::the_hidden_installs_it_names::prune_hidden_siblings;
 /// Imports the removal of the older release-archive versions of this repository's own tools.
 use self::the_release_archives::prune_archives;
 
+/// Imports the downloads a finished install left directly inside `<toolchain root>/downloads`,
+/// and the removal of every one of them that nothing is still writing.
+use super::the_flat_downloads_a_finished_install_left::prune_flat_downloads;
 /// Imports the read of the known locks taken again immediately before each deletion,
 /// which keeps a version a lock names by then.
 use super::the_known_locks_read_again::a_known_lock_names_this_now;
@@ -503,6 +506,17 @@ pub fn prune_toolchain(
         &running,
     )?;
     prune_hidden_siblings(&listed, &names, &locks, dry_run, &mut removed)?;
+    // What: the flat downloads a finished install left directly inside `<toolchain root>/downloads`,
+    //  removed (or listed) last, so the report names each file this run took.
+    // Why: nothing reads one a second time and nothing removed them,
+    //  so a pass that took none left them there for ever;
+    //  the one read of this account's processes, taken before any lock was read, keeps each one a process holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pruneFlatDownloads(scope.toolchainRoot, dryRun, removed, running);
+    // ```
+    prune_flat_downloads(&scope.toolchain_root, dry_run, &mut removed, &running)?;
     return Ok(removed);
 }
 
