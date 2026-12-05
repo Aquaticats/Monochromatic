@@ -768,10 +768,8 @@ pub(crate) fn the_answer_takes_no_lock(arguments: &[OsString]) -> bool {
     };
     // The subcommand as the raw bytes Git compares, which is how the list above is spelled.
     let bytes: &[u8] = word.as_encoded_bytes();
-    // Whether the subcommand is one of the words that take no lock; `*candidate == bytes` compares the borrowed bytes.
-    return SUBCOMMANDS_THAT_TAKE_NO_LOCK
-        .iter()
-        .any(|candidate| *candidate == bytes);
+    // Whether the subcommand is one of the words that take no lock; `contains` compares the borrowed bytes of each.
+    return SUBCOMMANDS_THAT_TAKE_NO_LOCK.contains(&bytes);
 }
 
 /// Position,
