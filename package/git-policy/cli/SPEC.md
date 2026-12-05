@@ -4231,8 +4231,10 @@ Both routes above delete the worktree's own Git directory,
  The reason names the object and the command that keeps it:
  `git branch` for a commit a record holds,
  and for one a stopped `git notes merge` holds,
- `git notes merge --commit`, which writes the notes reference the merge carries,
- or `git notes merge --abort`, which ends the merge.
+ `git notes merge --commit`,
+ which writes the notes reference the merge carries,
+ or `git notes merge --abort`,
+ which ends the merge.
  Nothing here writes a reference of its own:
  a keep nobody can find is a loss while one that never ends is a leak.
  The edit half is `src/native/worktree/worktree_removal_hidden_edits.rs`:
