@@ -28,6 +28,7 @@ import {
   theFailingBoots,
 } from './boot.ts';
 import { migrateAndRollBack, } from './migration.ts';
+import { theStopsPassInARealShutdown, } from './shutdown.ts';
 
 /**
  Every arm of this driver, in the order the plan names them.
@@ -63,6 +64,7 @@ export async function everyArm({
     expect: 'healthy',
   },);
   await theFailingBoots({ chosen, },);
+  await theStopsPassInARealShutdown({ chosen, },);
   await migrateAndRollBack({ chosen, },);
   await removeThePlan({ chosen, },);
 }
