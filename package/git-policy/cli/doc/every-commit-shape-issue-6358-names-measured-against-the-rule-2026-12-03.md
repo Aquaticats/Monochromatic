@@ -1531,7 +1531,7 @@ its pass reads 10,000 candidates in 157 windows of 64,
 and every wrapped round of it reports its 10,000-path correction pass,
 where `edits-20000` and `new-files-20000` cross 313 windows each.
 
-## 13. The corrected bytes installed from the pass that holds them, measured on 2026-12-04T17:41:36-05:00
+## 13. The corrected bytes installed from the pass that holds them, measured on 2026-12-04T17:43:46-05:00
 
 Unapproved and non-final:
 the owner declares completion.
@@ -1539,6 +1539,9 @@ This section reports one visit to the harness section 4 describes,
 on a wrapper built from commit `776ddb8134` of its branch,
 whose own committer time is the heading's,
 and every earlier section of this page is left exactly as it stood.
+That commit is the branch's merge of `origin/main` `8eab5de0d6`,
+whose own committer time is `2026-12-04T17:41:36-05:00`,
+so the two times differ by the two minutes the merge took.
 
 The change is that the install after a landing writes the bytes the correction's own pass holds,
 so it starts no `git cat-file --batch`,

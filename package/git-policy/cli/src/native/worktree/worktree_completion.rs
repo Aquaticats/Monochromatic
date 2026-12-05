@@ -39,9 +39,11 @@ use crate::recovery_error::{
 ///  which carries the bytes the worktree copy receives.
 use crate::transaction_journal::AddedPath;
 /// What:
-///  The check before the rename, which asks only the copy's identity.
+///  The check before the rename,
+///  which asks only the copy's identity.
 /// Why:
-///  The install is the only caller, so the crate reaches it rather than a name outside.
+///  The install is the only caller,
+///  so the crate reaches it rather than a name outside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

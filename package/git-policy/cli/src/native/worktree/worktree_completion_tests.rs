@@ -959,8 +959,7 @@ mod a_commit_reads_each_corrected_copy_once {
 
 /// What:
 ///  The words the install says for a copy that changed while the commit completed,
-///  copied from the `WorktreeFileState::Conflict` arm of
-///  `src/native/worktree/worktree_completion.rs`.
+///  copied from the `WorktreeFileState::Conflict` arm of `src/native/worktree/worktree_completion.rs`.
 /// Why:
 ///   The person reads this sentence,
 ///  so a round that changes how the copy is read keeps it word for word.
