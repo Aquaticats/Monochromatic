@@ -858,48 +858,64 @@ Fastly or the server.
   so the session renders the drafts itself.
 
 - Where the work stands,
-  2026-12-05T03:32:00-05:00:
-  the session has published nothing since build `2026.12.04.144236-ed76c9991c1d` went live on all five names.
-  On `feat/ssg-aquati-cat-case-study-drafts`,
-  which took main in `7b0c6820cb`,
-  no `[check:` is left in `src/content`;
-  the facts came from the owner's Figma exports of the two team projects
+  2026-12-05T04:27:00-05:00:
+  the case studies and the root language pages are live on all five names as build `2026.12.05.084345-3f4ed4c739a3`
+  (squash merge `3f4ed4c739`,
+  publish run 47500505935,
+  every job green);
+  the branch,
+  its worktree and its preview unit are gone,
+  as the owner chose ("Squash at merge,
+  delete branch").
+  The facts came from the owner's Figma exports of the two team projects
   (`DONE project presentation.deck`,
   `Todo app - Personas and creative brief.fig`,
   `Team 6 Maze usability report.fig`,
   `Morph presentation.deck`,
   `Branding style guide draft 2 (wip).deck`),
   from the code of `package/done/app` and `package/typeface/aquaticat`,
-  and from the owner's answers of 2026-12-05.
-  Morph Apply had been described as a job application tracker since before the drafts;
-  the deck shows a redesign of the website of Morph,
-  which applies AI-written code edits to files,
-  and the page is rewritten from it.
-  DONE was a team of three and Morph Apply a team of four;
-  the owner named the teammates' parts,
-  DONE's final presentation and a grayscale logo for Morph,
-  and asked that the pages state no share of the work,
-  so each page says what the owner led and what the teammates made.
-  The owner's answers through the question tool,
-  2026-12-05T03:22-05:00 and 03:29-05:00:
-  one short tools line per case study (`1932d5a378`);
-  the client paragraph only on the about and Website pages (`1932d5a378`);
-  Morph's persona feedback came from the course's professor playing the client (`1932d5a378`);
-  root language pages head with the English copy when one exists (`96f8c34c88`,
-  test `8d0c471c08` shown failing first)
-  and follow the browser's stated language list by swapping the heading in the browser,
-  not by a redirect or server negotiation (`eaeb1874a3`);
-  and the branch is squashed at merge and then deleted,
-  because a draft commit message quotes the owner's words about their share of the work.
-  The owner also asked that the client's work be called Figma designs rather than drawings (`ee785af851`).
-  Agent wording follows the owner's resume,
-  which leads with the owner and names the agents ("directing AI coding agents"),
+  and from the owner's answers of 2026-12-05,
+  recorded in the squash commit's message.
+  Agent wording follows the owner's resume ("directing AI coding agents"),
   adopted and open to the owner's veto.
-  Next:
-  the Catalan copies of the portfolio pages and the about page,
-  translated from the corrected English and linted;
-  the squash merge;
-  a publish;
+- The publish's speed,
+  2026-12-05T04:27:00-05:00.
+  The owner asked "Can we fix the slowness?
+  Surely pnpm supports caching with gh actions?".
+  Measured in run 47500505935:
+  `wait-origin` 7 min 38 s,
+  the mirror write over 3 min,
+  setup with the whole-workspace install 25 to 43 s per job.
+  A pnpm store cache lost on Linux when measured in October (`doc/decision/ci-caching.md`),
+  so the owner chose "Trim the install (Recommended)":
+  `d030bd82e8` installs only the site package with this runner's native binaries,
+  through a new `native-binaries` input of `.github/actions/task-cli-setup`;
+  setup then took 5 s (build),
+  6 to 8 s (sweep) and 8 s (aws) in runs 47502680080 and 47503543569.
+  The owner then chose "Drop the wait" over keeping it:
+  `4cdf229d2c` writes the mirrors right after the release while `wait-origin` polls beside them,
+  and `verify` waits for both;
+  a failed origin install now leaves the mirrors ahead of the origin until fixed (review finding M6,
+  accepted).
+  For the origin's five-minute timer the owner chose a GitHub release webhook
+  ("Webhook through Caddy (Recommended)",
+  receiver "Ubuntu's webhook package (Recommended)",
+  timer "Keep 5 minutes" as the backstop),
+  after an SSH trigger proved unworkable:
+  `package/config/tofu/hetzner.tf` admits SSH only from the home ISP and Coolify ranges,
+  and GitHub-hosted runners come from 8,350 ranges.
+  `fd192efc36` and `4fdff9463d` hold the Caddy route
+  (GitHub's nine hook ranges only,
+  with a test shown red without the range line),
+  the hooks file,
+  unit and polkit rule,
+  and `HANDOVER.origin-webhook-setup.md`,
+  which the owner runs on the server and in GitHub's webhook form;
+  no firewall rule is needed,
+  because 443 is already open and the receiver listens on loopback.
+- Next:
+  the owner runs `HANDOVER.origin-webhook-setup.md`;
+  the first publish after it shows whether `wait-origin` ends in the download's time;
   and the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building
