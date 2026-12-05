@@ -79,10 +79,13 @@ export async function runHoldingTools({
   const outcome = await effects.runCommand(command,);
   /**
    What its status and its `held` lines say.
+
+   The report is read from the command's standard output alone: `mise` writes the lines it says about the task around it
+   to standard error, and those are no lines of the report.
    */
   const reading = readUpdateReport({
     exitCode: outcome.exitCode,
-    outputScan: outcome.outputScan,
+    outputScan: outcome.outputScanStandardOutput,
   },);
   if (reading.kind === 'not-held') {
     return (outcome.exitCode === 0)

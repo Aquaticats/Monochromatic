@@ -180,13 +180,14 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
 ///  recorded with the entries that caused it and answered with its text.
 /// Why:
 ///   Every refusal leaves one audit line naming what the form would have taken,
-///  and the line is written before Git runs.
+///  and the line is written before Git runs,
+///  so the refusal of the work an index mark or a submodule hides leaves the same line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function reject(location, command, seen, fact, entries, message): PolicyOutcome;
 /// ```
-fn reject(
+pub(crate) fn reject(
     location: &RepositoryLocation,
     command: GuardedCommand,
     seen: &[OsString],

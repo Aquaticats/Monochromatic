@@ -55,6 +55,9 @@ pub const HARD: u16 = 3;
 pub const MERGE: u16 = 4;
 /// `--keep`.
 pub const KEEP: u16 = 5;
+/// `--recurse-submodules[=<yes|no>]`:
+/// whether the reset also moves each submodule's worktree.
+pub(crate) const RECURSE_SUBMODULES: u16 = 6;
 
 /// What:
 ///  Rows of `options[]` in `cmd_reset` (builtin/reset.c:350-382),
@@ -79,7 +82,7 @@ pub const RESET_TABLE: &[OptionSpec] = &[
     row(MERGE, None, Some("merge"), Arity::None, false),
     row(KEEP, None, Some("keep"), Arity::None, false),
     row(
-        UNREAD,
+        RECURSE_SUBMODULES,
         None,
         Some("recurse-submodules"),
         Arity::Optional,

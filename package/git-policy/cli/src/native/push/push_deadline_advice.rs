@@ -16,7 +16,7 @@
 //! ```
 
 use crate::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
-use crate::service_messages::RESTART_COMMAND;
+use crate::service_messages::STOP_THE_SERVICE_COMMAND;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
@@ -59,7 +59,7 @@ fn set_command() -> String {
 pub fn extend_clause_for(service: bool) -> String {
     if service {
         return format!(
-            "run `{}` and then `{RESTART_COMMAND}` to allow longer (a variable set in a terminal never reaches the commit service)",
+            "run `{}` and then `{STOP_THE_SERVICE_COMMAND}` so the next command starts a service with it (a variable set in a terminal never reaches the commit service)",
             set_command()
         );
     }

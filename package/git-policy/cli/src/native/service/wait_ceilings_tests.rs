@@ -373,23 +373,24 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
 }
 
 /// What:
-///  A unit the manager reports as running is restarted only once the whole start ceiling has passed,
-/// and the client asks the
-///  manager for nothing but this worktree's own unit while it waits.
+///  A unit the manager reports as running is waited for the whole start ceiling,
+///  and the client asks the manager for no restart when nothing greets.
 /// Why:
 ///   A greeting three seconds late was read as a service stopped inside its own process on 2026-11-12,
 /// and the
 ///  restart and reload that followed ended a desktop session that had nothing to do with the commit
 ///  (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 /// The silence
-///  that is not evidence of a stopped service is no bound at all.
+///  that is not evidence of a stopped service is no bound at all,
+///  and this round cut the manager's restart,
+///  so nothing here asks for one.
 #[test]
-fn a_running_unit_that_greets_nothing_is_restarted_only_at_the_start_ceiling() {
+fn a_running_unit_that_greets_nothing_ends_at_the_start_ceiling_without_a_restart() {
     // The wait itself lives in the file the reaching calls, so the control reads that file.
     let reach: &str = include_str!("service_client_reach_service_the_waits_own_steps.rs");
     assert!(
-        reach.contains("(watch.restart)("),
-        "the client is what asks for the restart"
+        !reach.contains("watch.restart"),
+        "the client asks the manager for no restart"
     );
     assert!(
         reach.contains("started.elapsed() >= config.start_ceiling"),

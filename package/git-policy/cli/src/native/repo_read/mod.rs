@@ -222,6 +222,13 @@
 //! - `repository_facts_entries_in_the_way.rs`:
 //!   the entries a forced form would write over and no repository holds,
 //!   read beside the provider so its interface file stays within its line bound.
+//! - `repository_facts_the_marks_the_index_hides.rs`:
+//!   the tracked entries an index mark hides a change behind,
+//!   compared by their bytes with the object the index holds.
+//! - `repository_facts_submodules_with_changes.rs`:
+//!   the submodules whose own worktree holds tracked changes,
+//!   asked in each submodule's own repository,
+//!   and the configuration that turns the recursion into them on.
 //! - `repo_read_adapter.rs`:
 //!   in-process repository reads:
 //!   the layout turned into the shapes the wrapper's existing queries answer with.
@@ -289,6 +296,14 @@ pub mod repository_facts_untracked_files;
 /// The entries a forced form would write over and no repository holds,
 ///  read beside the provider so its interface file stays within its line bound.
 pub mod repository_facts_entries_in_the_way;
+
+/// The tracked entries an index mark hides a change behind,
+///  compared by their bytes with the object the index holds.
+pub mod repository_facts_the_marks_the_index_hides;
+
+/// The submodules whose own worktree holds tracked changes,
+///  and the configuration that turns the recursion into them on.
+pub mod repository_facts_submodules_with_changes;
 
 /// The listed paths whose staged content an abort would discard,
 ///  read beside the provider so its interface file stays within its line bound.
