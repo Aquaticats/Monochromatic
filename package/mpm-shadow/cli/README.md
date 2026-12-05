@@ -942,11 +942,11 @@ naming the program and every argument it was started with:
   a crate that compiles for minutes would be ended,
   and an ended `cargo install` leaves a partial build.
 - `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...`:
-  deletes the cargo tool versions no known lock names,
-  the version directories the `archive`,
+  deletes the cargo tool versions and the version directories the `archive`,
   `cargo-git`,
   `go-install` and `android-sdk` routes install directly under the toolchain root
-  and no known lock names,
+  that are neither one of their tool's two newest finished versions nor a version a known lock pins
+  (a crate this repository publishes keeps its newest finished copy alone),
   and the superseded versions of this repository's release archives (see "Cleanup").
   Before it deletes anything it says one line on standard error for each tool folder no known lock names,
   naming the folder and the `--lock` flag that keeps a copy in it,
@@ -2051,18 +2051,33 @@ whichever route installed them.
   and its program is still found below `current`.
 - Downloaded archives are kept in `<toolchain root>/downloads/<tool>/<version>/`
   and removed with their version.
-- A file directly inside `<toolchain root>/downloads` is a flat download:
-  the layout an earlier release wrote,
-  `<tool id>-<version>-<file>`,
-  and the wheel `install` hands `uv` and the Android command-line tools archive,
-  which this build still downloads there.
-  `prune --toolchain` deletes every flat file that no process holds open
+- A regular file directly inside `<toolchain root>/downloads` is a flat download,
+  whatever its name:
+  the layout an earlier release wrote is `<tool id>-<version>-<file>`,
+  and this build writes the wheel `install` hands `uv` and the Android command-line tools archive there too,
+  so a flat download is not only a name an earlier release left.
+  `prune --toolchain` deletes every flat file that no process of this account holds,
+  that no process whose record this account may not read can have opened
+  (such a process counts when it started in the second the file was born or later,
+  and the file stays when its birth,
+  that process's start or the machine's boot moment cannot be read),
   and whose name does not end `<file>.download`,
   the name an install writes before it renames the file into place,
   and names each one it deletes in its own report (`deleted <path>`,
   or `would delete <path>` under `--dry-run`,
   which touches nothing).
-  A folder directly inside `downloads` is a version's own downloads and stays with its version.
+  A file nobody recognises is deleted with the rest,
+  and a folder,
+  a link or a socket directly inside `downloads` stays,
+  a folder there being a version's own downloads that goes with its version.
+  A download an install left unfinished when it died keeps its `<file>.download` name,
+  and the pass never removes it.
+  The removal is the pass's last step,
+  and the pass reads this account's own processes once,
+  at its start,
+  so a finished download whose reader has not opened it yet when the pass reaches that step can be removed,
+  and that install ends with its tool's own error and is run again,
+  while a reader that already holds the file open is not disturbed by the removal.
   The owner answered "Delete flat downloads (Recommended)"
   at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 49 and 50.
@@ -2968,9 +2983,14 @@ and they are not one rule:
   "Newest two plus pinned",
   at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 25 to 29.
-- **A crate this repository publishes keeps only its newest finished copy,
+- **A crate this repository publishes,
+  while a known lock names it,
+  keeps every version that is not older than its newest finished copy,
+  an unfinished one among them,
   and every older one goes,
-  pinned or not.**
+  pinned or not;
+  it keeps every version when none of them finished,
+  and none when no known lock names it.**
   "stale versions are deleted immediately after a new version is provisioned",
   at `doc/decision/mpm-toolchain-adoption.md`,
   lines 366 to 370;
@@ -3104,6 +3124,8 @@ and `plan_prune`).
 Every known lock is read once per version a run deletes,
 which is what the answer asks for:
 a store with many versions to delete pays that read once for each of them.
+This repository's release archives and the hidden names an install left ask the same function,
+and neither of those two sites has a control of its own.
 
 What a pass cannot judge it keeps and says so:
 a copy whose finish does not show,
@@ -3120,13 +3142,19 @@ and name it" for "a damaged row in a lock file"
 lines 30 to 32).
 Neither the space the stores may keep nor an age is here:
 the answer of 2026-11-13 says the cleanup chooses "by size and last-modified time",
-and no record gives either figure,
-nor says what the three limits a later answer approved would each bound
-(`doc/handover/questions-for-the-owner.md`,
-line 4572,
-holds the largest values open).
+and the section of 2026-12-04 decides that no typed size bound,
+age floor or work limit ships,
+because what stays is decided by count,
+a copy whose install has not finished is no version,
+and a version a running process holds stays
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+lines 8203 to 8241),
+which answers the largest values that `doc/handover/questions-for-the-owner.md`,
+section "Moved from the old handover",
+bullet "mpm-shadow's cleanup (tip `3a96da6dbf`)",
+held open.
 
-`mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes what no known lock names.
+`mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes every copy the keep rules do not keep.
 It runs only when asked;
 `install` never deletes another tree's version folder.
 A command someone runs starts the pass today,
@@ -3548,9 +3576,16 @@ from one list in the code.
   the line is about the folder,
   so a folder holding both a finished copy no lock names and a copy whose finish does not show is named once.
 - What it reads is a snapshot:
-  a lock another command replaces between this run's read and its deletions is not read again,
-  so the plan can delete a version the newer lock names.
-  That takes a second command writing the lock inside that window,
+  the plan is made from the known locks as this run reads them once,
+  so a lock another command writes after that read changes no part of the plan.
+  Every deletion of a version asks those locks again first,
+  which keeps a version no lock named when the plan was made and one names now,
+  with one line on standard error naming the lock,
+  and leaves a version a lock already named then to the rule that read the name.
+  The removal of flat files inside `downloads` asks no lock,
+  since no lock names a flat download.
+  What is left is the instant between that read and the unlink:
+  a lock written inside it can name a version this run deletes,
   and the next `install` puts the version back.
   The `cargo` version directories and every tool directory's version directories are listed before the first lock is
   read,
@@ -4278,7 +4313,7 @@ fix what cargo reports and run `install` again.
   and an old copy is not drift,
   so the exit code does not change.
 - `prune --toolchain` does not remove old copies:
-  it deletes version directories under the toolchain root that no known lock names,
+  it deletes version directories under the toolchain root that the keep rules of "Cleanup" leave,
   an old copy lies outside that root,
   and judging one needs the managed copy that only `install` makes sure of.
 - A tree still on the TypeScript toolchain keeps using `$CARGO_HOME/bin`,

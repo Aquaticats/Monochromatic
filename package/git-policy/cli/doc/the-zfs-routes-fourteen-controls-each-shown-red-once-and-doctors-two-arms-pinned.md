@@ -49,6 +49,23 @@ A fresh `mvm exec` shell on the machine gets umask 002 where the action's own st
 and the runner sets 022,
 because a fixture's configuration is 0664 rather than 0644 otherwise and two of these controls would
 then be red with nothing planted.
+Appended 2026-12-04T22:52:21-05:00,
+and corrected 2026-12-04T23:32:47-05:00 from what the reader of the merge `fe12bc9095` found:
+the fixtures of the host controls write the mode the reader requires themselves,
+so the runner's 022 is no longer what keeps those two controls green.
+Two tests run one body,
+each under one mask:
+`worktree_clone_mount_handler::shutdown_unmount_mode::tests::a_fixture_configuration_under_the_usual_mask_is_read_by_the_pass`
+under 022,
+and `worktree_clone_mount_handler::shutdown_unmount_mode::tests::a_fixture_configuration_under_a_group_write_mask_is_read_by_the_pass`
+under 002.
+Two writers of the same kind still take the mode from the shell,
+and no run has met either:
+the guest arm in `src/native/binary/binary_zfs_step9_m_arms_tests.rs`,
+which writes the installed configuration with no mode,
+and the release code that writes the checkout record
+(`src/native/worktree_clone_mount_handler/record_checkout_mode_record_file.rs`),
+whose reader refuses a record another account could write.
 
 The logs are kept with the round's report and expire with the round's private folder,
 so the panic each holds is quoted here.

@@ -433,14 +433,9 @@ fn no_record_keeps_the_stop() {
         &["--version"],
     );
     assert_stopped(&observed, counter.as_path(), wrapper_directory.as_path());
-    // What: the same command with no runtime directory at all, which the helper would otherwise name, because it starts
-    //       the fixture's own service in one.
-    // Why:  a runtime directory the fixture's service wrote a record in is a record, and this arm is the arm with none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const unset = observe(bounded(fixture, wrapper, path).envRemove('XDG_RUNTIME_DIR').currentDir(repo).args(['--version']));
-    // ```
+    // The variable is taken away entirely, which is the state the rule names for a service's own child or a cron job:
+    //  the wrapper then looks below `$HOME/.run`, which this fixture's home leaves empty. It must not keep the fixture's
+    //  own runtime directory, whose service has written a record naming the Git it runs (`952bded38b`, 2026-12-04).
     let unset: Observed = observe(
         bounded(
             &fixture,

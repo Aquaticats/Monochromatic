@@ -23,6 +23,7 @@ use super::{
     RecordedCheckout,
     run_with,
 };
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::worktree_clone_mount_handler::handler_mode_arguments::RecordCheckoutRequest;
 use crate::worktree_clone_mount_handler::sweep_checkout_mount::{
     CheckoutMount,
@@ -271,7 +272,9 @@ impl Fixture {
     }
 
     /// The configuration's text,
-    /// naming the checkout and the container so nothing is discovered.
+    /// naming the checkout and the container so nothing is discovered,
+    /// with the mode the reader requires,
+    /// and not with the one the shell's mask gives.
     fn write_configuration(
         &self,
         container: &str,
@@ -280,7 +283,10 @@ impl Fixture {
             "{{\"cloneMounts\": {{\"checkout\": \"{}\", \"checkoutDataset\": \"{DATASET}\", \"parent\": \"{container}\"}}}}\n",
             self.checkout().display()
         );
-        std::fs::write(self.configuration(), document).expect("the fixture configuration");
+        write_a_fixture_configuration_only_this_account_may_write(
+            self.configuration().as_path(),
+            document.as_str(),
+        );
     }
 
     /// The request a control records,
@@ -796,6 +802,9 @@ fn the_folder_is_made_and_a_folder_another_account_could_write_is_refused() {
         .mode()
         & 0o777;
     assert_eq!(mode, super::RECORD_FOLDER_MODE, "the folder is 0755");
+    // `0o777` is widened on purpose:
+    // a folder another account could write is the refusal this control is about,
+    // and the mode the release's own writer gives that folder is 0755.
     std::fs::set_permissions(
         fixture.folder.join("records"),
         std::fs::Permissions::from_mode(0o777),
@@ -818,11 +827,10 @@ fn the_folder_is_made_and_a_folder_another_account_could_write_is_refused() {
 #[test]
 fn a_configuration_that_refuses_names_the_file() {
     let fixture: Fixture = Fixture::new("configuration");
-    std::fs::write(
-        fixture.configuration(),
+    write_a_fixture_configuration_only_this_account_may_write(
+        fixture.configuration().as_path(),
         "{\"cloneMounts\": {\"parent\": 7}}\n",
-    )
-    .expect("the fixture configuration");
+    );
     let pool: ScriptedPool = ScriptedPool::beside(
         GUID,
         fixture.checkout().display().to_string().as_str(),

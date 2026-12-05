@@ -2,14 +2,18 @@
 //!  The pieces every reading of a worktree's own records stands on:
 //!  the bound one record is read under,
 //!  the words a refused read is said in,
-//!  and the shape an object name has.
+//!  the shape an object name has,
+//!  the read of one record that may not be there at all,
+//!  and the object names one record's text holds.
 //! Why:
-//!  Three readings of the proof a removal makes read records of a worktree being removed
+//!  Four readings of the proof a removal makes read records of a worktree being removed
 //!  (`worktree_removal_keeps_git_work.rs`,
-//!  `worktree_removal_detached_head.rs` and the words the proof prints),
-//!  and each of them asks these three questions the same way.
-//!  This file holds no reading of its own:
-//!  a file that two others use keeps them from using each other,
+//!  `worktree_removal_detached_head.rs`,
+//!  `worktree_removal_a_notes_merge_that_stopped.rs` and the words the proof prints),
+//!  and each of them asks these questions the same way.
+//!  This file asks no question about a worktree of its own:
+//!  it holds the pieces such a question is built from,
+//!  so a file that two others use keeps them from using each other,
 //!  which the folder's own lint refuses.
 //!
 //! In TS you'd write (pseudocode):
@@ -119,4 +123,85 @@ pub(super) fn is_an_object_name(word: &str) -> bool {
     let digits: usize = word.len();
     return (digits == SHA1_DIGITS || digits == SHA256_DIGITS)
         && word.bytes().all(|byte| return byte.is_ascii_hexdigit());
+}
+
+/// What:
+///  The bytes of one record of an operation that may be in progress,
+///  or nothing when the record is not there,
+///  and the reason nothing may be removed when it is there and cannot be read.
+/// Why:
+///  A record that cannot be read may hold the only surviving name of a commit,
+///  and answering "no record" for it would delete that name with the worktree.
+///  Only a name that is not there is no name:
+///  every other refusal,
+///  from a permission to a named pipe,
+///  is the reason the removal stops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readARecordOrNothing(path, holder): Uint8Array; // empty when missing; throws otherwise
+/// ```
+pub(super) fn read_a_record_or_nothing(
+    path: &std::path::Path,
+    holder: &str,
+) -> Result<Vec<u8>, String> {
+    return match crate::private_storage::read_regular_file(path, NAME_RECORD_LIMIT) {
+        // What:     the record's bytes, which every reader of them takes as they are.
+        // Why:      the record is there and plain, so its bytes are what Git wrote there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return bytes;
+        // ```
+        Ok(text) => Ok(text),
+        // What:     a record that is not there, which names nothing at all.
+        // Why:      a worktree that never met this operation holds no such record, and that is no reason to refuse.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (refusal.kind === 'missing') return new Uint8Array();
+        // ```
+        Err(crate::private_storage::ReadRefusal::Missing) => Ok(Vec::new()),
+        // What:     every other refusal, said as the reason the removal keeps the worktree.
+        // Why:      a permission, a named pipe or a size beyond the bound may hide the one name of a commit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(`${holder} cannot be read (${refusalWords(refusal)}), so nothing proves which commit it holds`);
+        // ```
+        Err(refusal) => Err(format!(
+            "{holder} cannot be read ({}), so nothing proves which commit it holds",
+            refusal_words(&refusal)
+        )),
+    };
+}
+
+/// What:
+///  Every object name in a record's text,
+///  with `holder` as what names it.
+/// Why:
+///  A record's text is a word beside a commit at most,
+///  so the names in it are read by shape alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pushObjectNames(held, text, holder): void;
+/// ```
+pub(super) fn push_object_names(
+    held: &mut Vec<(String, String)>,
+    text: &[u8],
+    holder: String,
+) {
+    for word in String::from_utf8_lossy(text).split_ascii_whitespace() {
+        // What:     a word of the shape an object name has and not the all-zero name Git writes for "none".
+        // Why:      any other word is text a person wrote, and the all-zero name is no object at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (isAnObjectName(word) && /[^0]/.test(word)) held.push([asGitPrintsAnObjectName(word), holder]);
+        // ```
+        if is_an_object_name(word) && word.bytes().any(|byte| return byte != b'0') {
+            held.push((as_git_prints_an_object_name(word), holder.clone()));
+        }
+    }
 }

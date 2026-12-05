@@ -7,7 +7,8 @@
  `native-rented-machine-command.unit.test.ts`, which reads the four action tasks out of `mise.toml` and compares them with
  {@link RENTED_ACTION_WORDS}: a round that runs an action on a rented machine runs what the local task runs, with the
  same features and the same flags, and a task that moves fails that control instead of drifting apart from the machine
- in silence.
+ in silence. The one word a call may swap is the fail mode: a test run's line holds the task's own `--no-fail-fast`
+ unless the caller gave `--fail-fast` after the machine's name, which stands in its place (see {@link cargoWordsOf}).
 
  Every word is quoted for the machine's own shell, because `mvm` joins the words of one command line with single spaces
  and the machine's shell reads the result again (`package/mvm/cli/README.md`, "The words after `--` become one command
@@ -35,13 +36,51 @@ import {
 export type RentedAction = 'check' | 'clippy' | 'test' | 'test-binary';
 
 /**
+ The word a test run carries unless its caller asks it to stop, which both test tasks of this package give it.
+
+ The runner stops at the first failure without a word, and a run that stops early reports a whole that is not one: a
+ whole run of the library on 2026-12-04 with no filter stopped at its 2,643rd test of 12,346, so the round that read it
+ saw three of the four failures. Every test task of this package therefore gives this word, and a caller who wants the
+ stop gives {@link FAIL_FAST_WORD} after the machine's name, which stands in this word's place.
+ */
+export const NO_FAIL_FAST_WORD = '--no-fail-fast';
+
+/**
+ The word a caller gives to stop at the first failure, which stands in the place of {@link NO_FAIL_FAST_WORD} and never
+ beside it.
+ */
+export const FAIL_FAST_WORD = '--fail-fast';
+
+/**
+ The actions whose line runs the test runner, which are the crate's two test targets.
+
+ Only those take a fail mode: a `check` or a `clippy` line has no test to stop in the middle of, and no word after such
+ an action's machine name reaches it at all (`rentedOptionsOf` refuses one).
+ */
+const TEST_ACTIONS: ReadonlySet<RentedAction> = new Set<RentedAction>([
+  'test',
+  'test-binary',
+],);
+
+/**
+ Every word that decides whether a test run stops at its first failure.
+
+ A line gives exactly one of them: two would leave the runner's own reading of the pair to decide, and the caller's
+ intent is what decides here.
+ */
+const FAIL_MODE_WORDS: readonly string[] = [NO_FAIL_FAST_WORD, FAIL_FAST_WORD,];
+
+/**
  The words each action hands `cargo`, which are the `run` line of its local task without the program's own name.
 
  `native:check` runs `cargo check --locked --offline --all-targets`, `native:clippy` runs
  `cargo clippy --locked --offline --all-targets -- -D warnings`, `native:test:host` runs
- `cargo nextest run --locked --offline --lib --features test-only-switches`, and `native:test:binary:host` runs
- `cargo nextest run --locked --offline --test native_binary --features test-only-switches`. Written as one word per
- element so a word holding a space (`-D warnings`) stays one word.
+ `cargo nextest run --locked --offline --lib --features test-only-switches --no-fail-fast`, and
+ `native:test:binary:host` runs `cargo nextest run --locked --offline --test native_binary --features test-only-switches
+ --no-fail-fast`. Written as one word per element so a word holding a space (`-D warnings`) stays one word.
+
+ The fail-mode word stands among the line's own options and never after a filter word, which the runner would read as a
+ positional filter: {@link cargoWordsOf} replaces it there when a caller asks for the stop.
  */
 export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[]>> = {
   check: [
@@ -70,6 +109,7 @@ export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[
     '--lib',
     '--features',
     'test-only-switches',
+    NO_FAIL_FAST_WORD,
   ],
   'test-binary': [
     'cargo',
@@ -81,6 +121,7 @@ export const RENTED_ACTION_WORDS: Readonly<Record<RentedAction, readonly string[
     'native_binary',
     '--features',
     'test-only-switches',
+    NO_FAIL_FAST_WORD,
   ],
 };
 
@@ -158,15 +199,23 @@ const MEMORY_SAMPLE_AWK =
 /**
  The words one action hands `cargo`, the filter words included for a test run.
 
+ A test run's fail mode is decided here and nowhere else. The line holds {@link NO_FAIL_FAST_WORD} as the task writes it
+ unless the caller named a word of the fail mode after the machine's name: a caller's {@link FAIL_FAST_WORD} then stands
+ where the default stood, and a caller's own {@link NO_FAIL_FAST_WORD} stands once rather than twice. Either word is
+ taken out of the filter words, because the place the runner reads an option is among the line's own options and never
+ after a positional filter, and every other filter word keeps its order after them.
+
  @param action - the action being run
 
- @param filterWords - the test-name filters a `test` action runs, ignored by the other two
+ @param filterWords - the words the caller gave after the machine's name, which a test run reads as a fail mode and as
+ test-name filters, and which the other two actions never take
 
- @returns every word, in the order the local task gives them
+ @returns every word, in the order the local task gives them, with the caller's own fail mode where the task's stands
 
  @example
  ```ts
  cargoWordsOf({ action: 'clippy' }); // ['cargo', 'clippy', '--locked', ..., '--', '-D', 'warnings']
+ cargoWordsOf({ action: 'test', filterWords: ['--fail-fast', 'worktree_clone'] }); // [..., '--fail-fast', 'worktree_clone']
  ```
  */
 export function cargoWordsOf({
@@ -176,9 +225,48 @@ export function cargoWordsOf({
   readonly action: RentedAction;
   readonly filterWords?: readonly string[];
 },): readonly string[] {
+  /**
+   The words the action's own task runs, which already hold this package's default fail mode for a test run.
+   */
+  const own = RENTED_ACTION_WORDS[action];
+  if (!TEST_ACTIONS.has(action,)) {
+    return [
+      ...own,
+      ...filterWords,
+    ];
+  }
+  /**
+   The fail-mode word the caller named, which is the last one a line gave if it somehow gave two.
+   */
+  const asked = filterWords.filter(function isAFailMode(word: string,): boolean {
+    return FAIL_MODE_WORDS.includes(word,);
+  },);
+  /**
+   The caller's words that are no fail mode, in the order given.
+   */
+  const filters = filterWords.filter(function isNoFailMode(word: string,): boolean {
+    return !FAIL_MODE_WORDS.includes(word,);
+  },);
+  /**
+   The one fail mode this line gives: the stop the caller asked for, or this package's default.
+   */
+  const failMode = asked.includes(FAIL_FAST_WORD,) ? FAIL_FAST_WORD : NO_FAIL_FAST_WORD;
+  /**
+   The task's own words with that fail mode where the task's stood.
+   */
+  const swapped: string[] = own.map(function swappedWord(word: string,): string {
+    return FAIL_MODE_WORDS.includes(word,) ? failMode : word;
+  },);
+  // A task that moved its own fail mode out of its line would leave the caller's word standing nowhere, and a word the
+  // caller gave is never dropped: the fail mode is added rather than lost.
+  if (!own.some(function isAFailMode(word: string,): boolean {
+    return FAIL_MODE_WORDS.includes(word,);
+  },)) {
+    swapped.push(failMode,);
+  }
   return [
-    ...RENTED_ACTION_WORDS[action],
-    ...filterWords,
+    ...swapped,
+    ...filters,
   ];
 }
 
