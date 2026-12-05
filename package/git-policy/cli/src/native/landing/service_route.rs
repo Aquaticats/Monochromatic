@@ -6,14 +6,13 @@
 //!  There is no switch and no install state for the person to manage (`doc/planning/cli-git-resident-service.md`,
 //!  "Provisioning").
 //! The route follows the machine:
-//! a user session bus and the wrapper's own executable (which is the service
-//!  program too) mean the wrapper can set the service up itself,
-//! and keeps it set up (the socket is the manager's and outlives every upgrade,
-//! so
-//!  its presence never says the installed units name this release's program);
-//! a socket without them is used as it is;
+//! a runtime directory and this wrapper's own executable (which is the service
+//!  program too) mean the wrapper can start the service itself,
+//! and it does so on every path that needs one,
+//!  so a user session bus is an enhancement of the start and never a condition of it;
+//! an address without them is used as it is;
 //!  anything else has no route,
-//! and the commit stops with the plain message of its platform,
+//! and the commit stops with its own words,
 //! because the service is the only
 //!  writer of a commit.
 //! The decision reads the file system only and starts no process.
@@ -54,12 +53,7 @@ use crate::service_host_of_a_worktree::{
     state_dir_of,
 };
 use crate::service_instance::try_instance_of;
-use crate::service_provision::{
-    ProvisionHost,
-    RETIREMENT_WAIT,
-};
 use crate::service_server::Bind;
-use crate::systemd_dbus::session_bus_path;
 use crate::transaction_git::{
     GitContext,
     GitOutput,
@@ -211,31 +205,23 @@ pub struct RouteInputs<'a> {
 /// What:
 ///  How a commit reaches the service:
 ///  the address it looks at,
-///  the steps that make a service exist there,
 ///  and what starting the server itself needs.
 /// Why:
-///  Exactly one way of making the service exist is named for a session that has one:
-///  a manager that may be asked (`provision`) where a bus of this session answers,
-///  and the wrapper's own start (`host`) everywhere else.
-///  Both are absent where the address is already there and the wrapper has no program of its own to start,
-///  which is a service another program made.
+///  One way of making the service exist is named,
+///  whichever session this is:
+///  the wrapper's own start (`host`),
+///  and it is absent only where an address another program made is used as it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Route = { address: Bind } & ({ provision: ProvisionHost } | { host: ServiceHost } | {});
+/// type Route = { address: Bind } & ({ host: ServiceHost } | {});
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Route {
     /// Where the service listens.
     pub address: Bind,
-    /// What to set up,
-    /// or to check is set up,
-    /// first;
-    /// absent when no session bus of this one answers or there is no executable of its own to name.
-    pub provision: Option<ProvisionHost>,
-    /// What starting the server itself needs,
-    /// which is what a command does where no service manager may be asked;
-    /// absent where a manager provisions or where a socket another program made is used as it is.
+    /// What starting the server itself needs;
+    /// absent where an address another program made is used as it is.
     pub host: Option<ServiceHost>,
 }
 
@@ -255,19 +241,16 @@ pub fn user_unit_dir(
 /// What:
 ///  Decides the route.
 /// Why:
-///   Provisioning needs the session bus socket and the wrapper's own executable,
-/// and it is always handed back when both are there,
-///  even when the socket exists:
-/// the socket outlives an upgrade,
-/// and the units it activates may name a program the upgrade
-///  removed.
-/// Whether anything must be written is decided where the units are read (`provision`),
-/// so this decision stays
-///  free of reads.
-/// A socket that exists without the means to provision is used as it is,
+///   The wrapper starts the service itself,
+/// so the route needs the wrapper's own executable and a folder,
+/// and it is handed back whenever both are there,
+///  even when the address exists:
+/// the address outlives an upgrade,
+/// and the service behind it may have stopped inside itself.
+/// An address that exists without the means to start a service is used as it is,
 /// whoever made it;
 /// with neither
-///  the socket nor the means there is no route.
+///  the address nor the means there is no route.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -280,14 +263,13 @@ pub fn choose_route(inputs: &RouteInputs<'_>) -> Option<Route> {
 /// What:
 ///  Why this command has no route to the commit service of a worktree.
 /// Why:
-///   The route's absence has two causes with different next steps,
-///  and both keep the platform's sentence,
-///  because both leave this account no place or no program of its own:
+///   The route's absence has three causes with different next steps:
 ///  a session that names neither a runtime directory nor a home has nowhere to put an address,
-///  and a Git directory that cannot be resolved names no service instance.
-///  A session that has one of them always has a route:
-///  the wrapper starts the server itself where no manager may be asked (`Route::host`),
-///  so "nothing listened and no manager could be asked" is no absence at all and has no sentence of its own.
+///  a Git directory that cannot be resolved names no service instance,
+///  and a program that is not a file starts nothing.
+///  A session that has a place of its own and a program always has a route:
+///  the wrapper starts the server itself (`Route::host`),
+///  so "nothing listened" is no absence at all and has no sentence of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -327,79 +309,32 @@ pub(crate) fn choose_route_or_reason(inputs: &RouteInputs<'_>) -> Result<Route, 
         return NoRoute::GitDirectoryUnresolvable;
     })?;
     let socket: Bind = socket_address_of(runtime_dir, instance.as_str());
-    let socket_exists: bool = the_address_is_there(&socket);
-    // The service is a mode of the wrapper's own executable (`service_main.rs`), so a unit names that file and a start runs
-    //  it; a path that is not a file (a deleted executable) is no program to name or start.
-    let namable: Option<PathBuf> = inputs
-        .own_executable
-        .filter(|executable| {
-            return executable.is_file();
-        })
-        .map(Path::to_path_buf);
-    // A bus socket that is not there is no bus to provision through.
-    let bus: PathBuf = match session_bus_path(inputs.bus_address, Some(runtime_dir)) {
-        Some(path) if path.exists() => path,
-        _ => {
-            // What: Where no manager may be asked, the wrapper starts the server itself, so a session that has a runtime
-            //       directory and a program always has a route.
-            // Why:  This is the base the whole design rests on (the owner's "Remove systemd as a hard dependency. Bazel doesn't
-            //       need it."): a machine with no service manager is a machine where a commit still lands, and a manager is an
-            //       enhancement where one is there. The route names the program and the folder the start needs, and a command
-            //       that never needs the service starts nothing.
-            if socket_exists {
-                return Ok(Route {
-                    address: socket,
-                    provision: None,
-                    host: None,
-                });
-            }
-            let host: ServiceHost =
-                starting_the_server_of(inputs).ok_or(NoRoute::ProgramIsNoFile)?;
-            return Ok(Route {
-                address: socket,
-                provision: None,
-                host: Some(host),
-            });
-        }
-    };
-    let Some(service_binary) = namable else {
-        return if socket_exists {
-            Ok(Route {
-                address: socket,
-                provision: None,
-                host: None,
-            })
-        } else {
-            Err(NoRoute::ProgramIsNoFile)
-        };
-    };
-    let host: ProvisionHost = ProvisionHost {
-        runtime_dir: runtime_dir.to_path_buf(),
-        user_unit_dir: user_unit_dir(inputs.config_home, inputs.home),
-        bus,
-        service_binary,
-        git: inputs.real_git.to_path_buf(),
-        instance,
-        git_dir: inputs.git_dir.to_path_buf(),
-        retirement_wait: RETIREMENT_WAIT,
-    };
-    return Ok(Route {
-        address: socket,
-        provision: Some(host),
-        host: None,
-    });
+    // What: The host that starts this worktree's own server, whenever the worktree's program and its place are namable.
+    // Why:  This is the base the whole design rests on (the owner's "Remove systemd as a hard dependency. Bazel doesn't need
+    //       it."): a machine with no service manager is a machine where a commit still lands, and a manager is an
+    //       enhancement where one is there. The route names the program and the folder the start needs, and a command that
+    //       never needs the service starts nothing.
+    let host: Option<ServiceHost> = starting_the_server_of(inputs);
+    // What: An address that exists is used as it is where no start of this command's own is namable.
+    // Why:  Whoever made it, something is already listening there; a route that refused would fail a commit Git can make.
+    if host.is_some() || the_address_is_there(&socket) {
+        return Ok(Route {
+            address: socket,
+            host,
+        });
+    }
+    return Err(NoRoute::ProgramIsNoFile);
 }
 
 /// What:
 ///  The host that starts this worktree's own server,
-///  whenever the worktree's program and its place are namable,
-///  whatever the route decided about an address that already exists.
+///  whenever the worktree's program and its place are namable.
 /// Why:
 ///  A command whose address exists may still meet a service that has stopped inside itself,
-///  and the wrapper's own start is what replaces it.
-///  The route hands no start to a command that only uses another program's socket,
-///  so this fact is what a commit carries beside that route (`service_commit_starts_the_server.rs`).
-///  A socket the note names no process beside is left alone by the ending and never bound over by the start.
+///  and the wrapper's own start is what replaces it,
+///  so the route carries this host beside every address it names.
+///  A command that starts nothing never reads it,
+///  and a socket the note names no process beside is left alone by the ending and never bound over by the start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,7 @@
 //! Controls for the route decision:
-//! an existing socket is used as it is,
-//! the session bus and the wrapper's own executable together mean the wrapper provisions,
-//! and a session with a runtime directory and a program starts the server itself where no bus answers.
+//! an address that exists without a program of this command's own is used as it is,
+//! the wrapper's own executable means every route carries the start of the server itself,
+//! and a session with a runtime directory and no program has no route.
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
@@ -136,8 +136,8 @@ fn add_program(machine: &Machine) -> PathBuf {
 /// so the route has to name the one the service really listens at,
 ///  and a route handed back for nothing listening would spend the whole start ceiling on an address no
 ///  service will take.
-/// The bus case is the other half:
-///  with a bus and the wrapper's own program the provisioning check is handed back whatever the address form is.
+/// The program's case is the other half:
+///  with the wrapper's own program the start of the server itself is handed back whatever the address form is.
 #[test]
 #[cfg(target_os = "linux")]
 fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name() {
@@ -172,24 +172,24 @@ fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name
         choose_route(&inputs(&machine, None)),
         Some(Route {
             address: Bind::Abstract(name.clone()),
-            provision: None,
             host: None,
         }),
         "the service answers at the name, so the commit is routed to it"
     );
-    let bus: String = add_bus(&machine);
-    add_program(&machine);
-    match choose_route(&inputs(&machine, Some(bus.as_str()))) {
+    let program: PathBuf = add_program(&machine);
+    match choose_route(&inputs(&machine, None)) {
         Some(Route {
             address: routed,
-            provision: Some(_host),
-            ..
-        }) => assert_eq!(
-            routed,
-            Bind::Abstract(name),
-            "a bus does not change the address"
-        ),
-        other => panic!("the provisioning check is still handed back: {other:?}"),
+            host: Some(host),
+        }) => {
+            assert_eq!(
+                routed,
+                Bind::Abstract(name),
+                "a program does not change the address"
+            );
+            assert_eq!(host.service_binary, program, "the program the start runs");
+        }
+        other => panic!("the start of the server itself is handed back: {other:?}"),
     }
     remove(machine.root.as_path());
 }
@@ -206,54 +206,49 @@ fn an_existing_socket_is_used_as_it_is() {
         choose_route(&inputs(&machine, None)),
         Some(Route {
             address: Bind::Path(socket),
-            provision: None,
             host: None,
         })
     );
     remove(machine.root.as_path());
 }
 
-/// A socket that exists does not end the wrapper's care for the units:
-/// the socket is the manager's and outlives an upgrade,
-///  so with the bus and the program the provisioning check is still handed back,
-/// and `provision` decides from the files.
+/// An address that exists does not end the wrapper's care for the service behind it:
+/// the address outlives an upgrade,
+///  so with the program the start of the server itself is still handed back,
+/// and a command that finds a service stopped inside itself replaces it.
 #[test]
-fn an_existing_socket_still_hands_back_the_provisioning_check() {
+fn an_existing_address_still_hands_back_the_start_of_the_server() {
     let machine: Machine = machine("route-socket-check");
     let socket: PathBuf = socket_for(machine.runtime.as_path(), machine.git_dir.as_path());
     std::fs::create_dir_all(socket.parent().expect("parent")).expect("directory");
     std::fs::write(&socket, b"").expect("socket stand-in");
-    let address: String = add_bus(&machine);
     let program: PathBuf = add_program(&machine);
-    let route: Option<Route> = choose_route(&inputs(&machine, Some(address.as_str())));
+    let route: Option<Route> = choose_route(&inputs(&machine, None));
     let Some(Route {
         address: bind,
-        provision: Some(host),
-        ..
+        host: Some(host),
     }) = route
     else {
-        panic!("the provisioning check expected")
+        panic!("the start of the server itself expected")
     };
     assert_eq!(bind, Bind::Path(socket));
     assert_eq!(host.service_binary, program);
     remove(machine.root.as_path());
 }
 
-/// The session bus and the service program together mean the wrapper sets the service up itself,
+/// The wrapper's own program means the wrapper starts the service itself,
 /// from the facts it found.
 #[test]
-fn the_bus_and_the_program_mean_provisioning() {
-    let machine: Machine = machine("route-provision");
-    let address: String = add_bus(&machine);
+fn the_program_means_a_route_that_starts_the_server() {
+    let machine: Machine = machine("route-start");
     let program: PathBuf = add_program(&machine);
-    let route: Option<Route> = choose_route(&inputs(&machine, Some(address.as_str())));
+    let route: Option<Route> = choose_route(&inputs(&machine, None));
     let Some(Route {
         address: bind,
-        provision: Some(host),
-        ..
+        host: Some(host),
     }) = route
     else {
-        panic!("provisioning expected")
+        panic!("the start of the server itself expected")
     };
     assert_eq!(
         bind,
@@ -265,11 +260,13 @@ fn the_bus_and_the_program_mean_provisioning() {
     assert_eq!(host.service_binary, program);
     assert_eq!(host.git, PathBuf::from(GIT));
     assert_eq!(host.runtime_dir, machine.runtime);
-    assert_eq!(host.bus, machine.runtime.join("bus"));
     assert_eq!(
-        host.user_unit_dir,
-        Some(machine.root.join(".config").join("systemd").join("user"))
+        host.state_dir,
+        machine.root.join(".local").join("state"),
+        "the journal lives where the earlier releases' units put it"
     );
+    assert_eq!(host.git_dir, machine.git_dir);
+    assert_eq!(host.named_runtime_dir, Some(machine.runtime.clone()));
     remove(machine.root.as_path());
 }
 
@@ -290,13 +287,13 @@ fn only_a_place_and_a_program_are_needed_for_a_route() {
     assert_eq!(
         choose_route(&inputs(&machine, None)),
         None,
-        "no bus, no program"
+        "no program, and nothing listening"
     );
     let address: String = add_bus(&machine);
     assert_eq!(
         choose_route(&inputs(&machine, Some(address.as_str()))),
         None,
-        "a bus but no program"
+        "a bus adds no program"
     );
     add_program(&machine);
     assert_eq!(
@@ -315,18 +312,16 @@ fn only_a_place_and_a_program_are_needed_for_a_route() {
         None,
         "no executable to look beside"
     );
-    std::fs::remove_file(machine.runtime.join("bus")).expect("bus gone");
     let hosted: Option<Route> = choose_route(&inputs(&machine, Some(address.as_str())));
     assert!(
         matches!(
             &hosted,
             Some(Route {
                 host: Some(_host),
-                provision: None,
                 ..
             })
         ),
-        "a program and no bus is a route that starts the server itself: {hosted:?}"
+        "a program is a route that starts the server itself: {hosted:?}"
     );
     remove(machine.root.as_path());
 }
@@ -348,24 +343,22 @@ fn two_worktrees_are_routed_to_two_services() {
     });
     let Some(Route {
         address: first_socket,
-        provision: Some(first_host),
-        ..
+        host: Some(first_host),
     }) = first.clone()
     else {
-        panic!("provisioning expected")
+        panic!("the start of the server itself expected")
     };
     let Some(Route {
         address: second_socket,
-        provision: Some(second_host),
-        ..
+        host: Some(second_host),
     }) = second
     else {
-        panic!("provisioning expected")
+        panic!("the start of the server itself expected")
     };
     assert_ne!(first_socket, second_socket, "two worktrees, two sockets");
     assert_ne!(
         first_host.instance, second_host.instance,
-        "two worktrees, two unit instances"
+        "two worktrees, two service instances"
     );
     assert_eq!(
         first,
@@ -531,7 +524,7 @@ fn the_status_of_an_unreachable_git_directory_says_the_cause() {
 
 /// What:
 ///  A session that names a runtime directory and a program,
-///  where no bus answers and nothing listens,
+///  where nothing listens,
 ///  has a route whose start is the wrapper's own.
 /// Why:
 ///   This is the state the round ends:
@@ -542,26 +535,23 @@ fn the_status_of_an_unreachable_git_directory_says_the_cause() {
 ///  and the folder and nothing else is needed,
 ///  and the machine without a manager is a machine where a commit lands.
 ///  The second arm is what makes the first one a measurement:
-///  the same inputs with a bus beside them provision as they did,
-///  so a manager that is there is still what a machine with one uses.
+///  a session bus beside the same inputs names the same route,
+///  so the manager is an enhancement of the start and never a second way to reach the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const route = chooseRoute(inputsAbout(aMachineWithNoBus)); // { host: { serviceBinary, instance } }
-/// expect(chooseRoute(inputsWithABus)).toMatchObject({ provision: expect.anything() })
+/// expect(chooseRoute(inputsWithABus)).toEqual(route)
 /// ```
 #[test]
-fn a_session_with_no_bus_and_nothing_listening_starts_the_server_itself() {
-    let machine: Machine = machine("route-no-bus-starts-the-server");
+fn a_session_with_nothing_listening_starts_the_server_itself() {
+    let machine: Machine = machine("route-nothing-listening-starts-the-server");
     let program: PathBuf = add_program(&machine);
     let route: Route = choose_route(&inputs(&machine, None))
         .expect("a runtime directory, a program and nothing listening have a route, because the wrapper starts the server");
-    assert!(
-        route.provision.is_none(),
-        "no manager is asked where no bus of this session answers"
-    );
     let host: ServiceHost = route
         .host
+        .clone()
         .expect("the route names what starting the server needs");
     assert_eq!(host.service_binary, program, "the start runs this program");
     assert_eq!(
@@ -574,23 +564,31 @@ fn a_session_with_no_bus_and_nothing_listening_starts_the_server_itself() {
         PathBuf::from(GIT),
         "with the real Git this command resolved"
     );
-    // What:     the same inputs with a bus beside them answer a route that provisions.
-    // Why:      it is what makes the arm above a measurement of the state with no manager, and not of every state.
+    // What:     the same inputs with a session bus beside them answer the same address and the same program.
+    // Why:      it is what makes the arm above a measurement of the state with no manager, and not of every state:
+    //           a bus changes no address and no program,
+    //           and the one thing it adds is which session's manager the start may ask.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(chooseRoute(inputsWithABus).provision).toBeDefined();
+    // expect(chooseRoute(inputsWithABus).address).toEqual(route.address);
+    // expect(chooseRoute(inputsWithABus).host.busAddress).toEqual(theBusTheSessionNames);
     // ```
     let address: String = add_bus(&machine);
     let with_a_manager: Route = choose_route(&inputs(&machine, Some(address.as_str())))
         .expect("with a bus this session has a route");
-    assert!(
-        with_a_manager.provision.is_some(),
-        "a manager that is there is what starts the units"
+    assert_eq!(
+        with_a_manager.address, route.address,
+        "a session bus names no other address"
     );
-    assert!(
-        with_a_manager.host.is_none(),
-        "and the wrapper starts no server beside it"
+    let with_bus: ServiceHost = with_a_manager
+        .host
+        .expect("a bus does not take the start away");
+    assert_eq!(with_bus.service_binary, program, "nor another program");
+    assert_eq!(
+        with_bus.bus_address.as_deref(),
+        Some(address.as_str()),
+        "and it is the one fact the start may read: which session's manager it can ask"
     );
     remove(machine.root.as_path());
 }
@@ -759,11 +757,11 @@ fn a_status_without_a_worktree_finds_a_service_at_an_abstract_name() {
 ///  and issue 6582's round found the link pointed at the test binary).
 ///  The child this body runs in names a runtime directory of the fixture's own and no session bus,
 ///  and the fixture holds a stand-in bus,
-///  so the remembered executable is the only fact left for the route to provision from.
+///  so the remembered executable is the only fact left for the route to start a server from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(programOffered(routeFromEnvironment(git, gitDir))).toBeUndefined();
+/// expect(programStarted(routeFromEnvironment(git, gitDir))).toBeUndefined();
 /// ```
 #[test]
 fn a_test_process_offers_the_manager_no_program_of_its_own() {
@@ -779,10 +777,10 @@ fn a_test_process_offers_the_manager_no_program_of_its_own() {
     let root: PathBuf = fixture("route-test-process-worktree");
     let git_dir: PathBuf = root.join("repo").join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the worktree's Git directory");
-    // What:     a stand-in bus inside the runtime directory, which the route takes as the bus it may provision
-    //           through, and which is a plain file so nothing is ever asked of it.
-    // Why:      without it the route stops at "no bus" and this control could not tell a refused program from a
-    //           missing bus.
+    // What:     a stand-in bus inside the runtime directory, which a start would read and which is a plain file so
+    //           nothing is ever asked of it.
+    // Why:      the route no longer answers a bus, so this file proves no more than that a bus beside a test build's
+    //           own inputs changes nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -809,14 +807,11 @@ fn a_test_process_offers_the_manager_no_program_of_its_own() {
             let _resolution =
                 process_resolution_inputs(&[], &start).expect("the process's own facts");
             let route: Option<Route> = route_from_environment(Path::new(GIT), git_dir.as_path());
-            let offered: Option<PathBuf> = route
+            let started: Option<PathBuf> = route
                 .as_ref()
-                .and_then(|answered| return answered.provision.as_ref())
+                .and_then(|answered| return answered.host.as_ref())
                 .map(|host| return host.service_binary.clone());
-            assert_eq!(
-                offered, None,
-                "a test build offers the manager no program of its own"
-            );
+            assert_eq!(started, None, "a test build starts no program of its own");
         },
     );
     remove(root.as_path());
@@ -843,7 +838,7 @@ fn a_test_process_offers_the_manager_no_program_of_its_own() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(theAddressIsThere(routeFromEnvironment(git, gitDir).address)).toBe(true);
-/// expect(programOffered(routeFromEnvironment(git, gitDir))).toBeUndefined();
+/// expect(programStarted(routeFromEnvironment(git, gitDir))).toBeUndefined();
 /// ```
 #[test]
 #[cfg(target_os = "linux")]
@@ -916,13 +911,9 @@ fn the_route_reads_the_runtime_directory_a_control_hands_in() {
                  where nothing is",
                 answered.address
             );
-            let offered: Option<PathBuf> = answered
-                .provision
-                .as_ref()
-                .map(|host| return host.service_binary.clone());
-            assert_eq!(
-                offered, None,
-                "and it offers the manager no program of its own"
+            assert!(
+                answered.host.is_none(),
+                "and it starts no program of its own, because a test build has none to name"
             );
         },
     );

@@ -240,6 +240,112 @@ fn a_first_commit_starts_the_service_itself_and_writes_no_unit_file() {
 }
 
 /// What:
+///  A `git merge` that leaves the branch ahead of its upstream hands its push over to a service the command
+///  started itself,
+///  with no service manager and with no unit file written.
+/// Why:
+///   The hand-over is the second path that used to ask a manager and nothing else,
+///   so a merge on a machine with no service manager recorded the push and woke nothing.
+///  Round A1's report named exactly this state as left open.
+///  The `main` this control merges is published to a bare remote,
+///  so the merge leaves the branch ahead of its upstream and the trigger hands the push over.
+///  The start is the command's own,
+///  and no file under the runtime directory's `systemd` folder is written.
+#[test]
+fn a_merges_push_is_handed_over_by_a_service_the_command_started_itself() {
+    let fixture: Fixture = fixture("starts-merge");
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    let remote: PathBuf = fixture.root.join("remote.git");
+    git(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            remote.to_str().expect("a text path"),
+        ],
+    );
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a");
+    git(&fixture, &repo, &["add", "a.txt"]);
+    git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
+    git(
+        &fixture,
+        &repo,
+        &["config", "maintenance.autoDetach", "false"],
+    );
+    git(
+        &fixture,
+        &repo,
+        &[
+            "remote",
+            "add",
+            "origin",
+            remote.to_str().expect("a text path"),
+        ],
+    );
+    git(
+        &fixture,
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    git(&fixture, &repo, &["switch", "--quiet", "--create", "topic"]);
+    std::fs::write(repo.join("b.txt"), "topic\n").expect("b");
+    git(&fixture, &repo, &["add", "b.txt"]);
+    git(
+        &fixture,
+        &repo,
+        &["commit", "--quiet", "--message=topic work"],
+    );
+    git(&fixture, &repo, &["switch", "--quiet", "main"]);
+    let runtime: PathBuf = runtime_for("starts-merge");
+    std::fs::create_dir_all(runtime.as_path()).expect("a runtime directory of this control's own");
+    let mut command: std::process::Command =
+        wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    command.env("XDG_RUNTIME_DIR", runtime.as_path());
+    command.env_remove("DBUS_SESSION_BUS_ADDRESS");
+    // What: the merge is waited for under the bound every command of this target carries.
+    // Why:  a wrapper that never ends fails here and not at the run's own end.
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the command bound is a number of seconds"),
+    );
+    let merged: Output = git_policy_cli::captured_child_run_to_its_end::output_of_within_bound(
+        &mut command,
+        ceiling,
+    )
+    .expect("the wrapped merge runs");
+    assert!(
+        merged.status.success(),
+        "the merge lands without a manager: {}",
+        String::from_utf8_lossy(merged.stderr.as_slice())
+    );
+    let address: Bind = address_of(runtime.as_path(), repo.as_path());
+    assert!(
+        the_address_is_there(&address),
+        "the merge's hand-over started the service itself: {address:?}"
+    );
+    let log: PathBuf = the_log_beside(runtime.as_path(), repo.as_path());
+    let written: String = std::fs::read_to_string(log.as_path()).expect("the service's output");
+    assert_eq!(
+        written.matches("started release=").count(),
+        1,
+        "exactly one service started for the hand-over: {written}"
+    );
+    let units: Vec<PathBuf> = unit_files_under(runtime.as_path())
+        .into_iter()
+        .chain(unit_files_under(fixture.root.join("home").as_path()))
+        .collect();
+    assert!(
+        units.is_empty(),
+        "no unit file is written anywhere: {units:?}"
+    );
+    leave(&address, runtime.as_path(), &fixture);
+}
+
+/// What:
 ///  The next command finds the service the first one started,
 ///  and does not start a second one.
 /// Why:

@@ -17,6 +17,7 @@ use crate::fs_beneath::{
     plain_components,
 };
 use crate::fs_beneath_walk_chain::open_directory_beneath;
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_protocol::{
     ClientMessage,
     PROTOCOL_VERSION,
@@ -52,6 +53,7 @@ use crate::worktree_trash::{
     empty_trash,
     entry_name,
 };
+use std::cell::RefCell;
 use std::path::{
     Path,
     PathBuf,
@@ -133,11 +135,76 @@ fn no_service(
     return None;
 }
 
-/// A provisioner that has nothing to set up.
+/// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service_provision::ProvisionHost
+    _host: &crate::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::service_messages::ClientFailure> {
     return Ok(());
+}
+
+/// What:
+///  A trash hand-over starts this worktree's service itself before it wakes it,
+///  with no service manager and with no unit file written.
+/// Why:
+///   A wake of a service nothing started waits out its whole greeting bound and then says the trash stays,
+///   which is what a machine with no service manager met before the rebuild of the commit service.
+///  The record is written first,
+///  and the start is the command's own.
+///  So what this control reads is that the hand-over asked for that start and asked nothing else:
+///  no manager,
+///  no unit file,
+///  and no second start.
+#[test]
+fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
+    let name: String = "9".repeat(40);
+    let (root, worktree, common, manifest) =
+        worktree_with_planted_trash("hand-over-starts", name.as_str(), 1);
+    let runtime: PathBuf = root.join("runtime");
+    std::fs::create_dir_all(runtime.as_path()).expect("a runtime directory of this control's own");
+    let program: PathBuf = root.join("programs/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(program.parent().expect("the program's folder"))
+        .expect("the program's folder");
+    std::fs::write(program.as_path(), b"program").expect("the wrapper's own executable");
+    let host: ServiceHost = ServiceHost {
+        runtime_dir: runtime.clone(),
+        state_dir: root.join("state"),
+        service_binary: program.clone(),
+        git: PathBuf::from("/usr/bin/git"),
+        instance: String::from("9876543210fedcba9876543210fedcba"),
+        git_dir: common.clone(),
+        named_runtime_dir: Some(runtime.clone()),
+        bus_address: None,
+    };
+    let route: Route = Route {
+        address: Bind::Abstract(format!("hand-over-starts-{}", std::process::id())),
+        host: Some(host),
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
+    let recording =
+        |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+            asked.borrow_mut().push(asked_host.service_binary.clone());
+            return Ok(());
+        };
+    let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
+    let mut notices: Vec<u8> = Vec::new();
+    let _reason: String = hand_over_with(
+        &git_context(),
+        &pending,
+        &mut notices,
+        &reach(&router, &recording),
+    )
+    .expect_err("nothing listens at this address, so the wake says the trash stays");
+    assert_eq!(
+        asked.borrow().clone(),
+        vec![program],
+        "the hand-over asks for this worktree's own start, once"
+    );
+    assert!(
+        !runtime.join("systemd").exists(),
+        "no unit file is written under the runtime directory"
+    );
+    remove(root.as_path());
 }
 
 /// The record a hand-over writes for the trash a manifest names,
@@ -154,16 +221,16 @@ fn record_of(
 }
 
 /// The reach of a control:
-/// a route finder and a provisioner,
+/// a route finder and a starter,
 /// with a start wait short enough that a service which never answers cannot hold the
 ///  control.
 fn reach<'a>(
     router: crate::worktree_trash_hand_over::Router<'a>,
-    provisioner: crate::worktree_trash_hand_over::Provisioner<'a>,
+    starter: crate::worktree_trash_hand_over::Starter<'a>,
 ) -> Reach<'a> {
     return Reach {
         router,
-        provisioner,
+        starter,
         start_wait: std::time::Duration::from_millis(400),
     };
 }
@@ -331,7 +398,6 @@ fn a_routine_hand_over_wakes_the_service_and_says_nothing() {
     let service: FixtureService = serve_this_release(address.as_str());
     let route: Route = Route {
         address: Bind::Abstract(address),
-        provision: None,
         host: None,
     };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
@@ -392,7 +458,6 @@ fn a_hand_over_that_took_over_an_earlier_adds_trash_says_so_once() {
     let service: FixtureService = serve_this_release(address.as_str());
     let route: Route = Route {
         address: Bind::Abstract(address),
-        provision: None,
         host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
@@ -457,29 +522,27 @@ fn a_quiet_add_says_nothing_and_hands_the_same_record_over() {
 }
 
 /// What:
-///  A provisioning failure keeps the record,
+///  A start that fails keeps the record,
 /// so the trash is emptied when the repository's service next runs,
-///  and the reason is the manager's own,
+///  and the reason is the start's own words,
 /// not an internal term.
 /// Why:
-///   The units of a repository whose service was never installed are what the provisioner sets up;
-/// a manager that
-///  refuses is a state the person can repair,
+///   A service that is not running yet is what the starter starts;
+/// a start that fails is a state the person can repair,
 /// and the trash must not become anonymous because of it.
 #[test]
-fn a_provisioning_failure_keeps_the_record_and_names_the_managers_reason() {
+fn a_start_that_fails_keeps_the_record_and_names_its_reason() {
     let name: String = "4".repeat(40);
     let (root, worktree, common, manifest) =
-        worktree_with_planted_trash("hand-over-provision", name.as_str(), 1);
+        worktree_with_planted_trash("hand-over-start", name.as_str(), 1);
     let route: Route = Route {
         address: Bind::Abstract(String::from("trash-hand-over-never-bound")),
-        provision: Some(unreachable_host()),
-        host: None,
+        host: Some(unreachable_host()),
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
-    let refusing = |_host: &crate::service_provision::ProvisionHost| {
+    let refusing = |_host: &crate::service_host_of_a_worktree::ServiceHost| {
         return Err(crate::service_messages::ClientFailure::CouldNotStart(
-            String::from("the session bus refused the call"),
+            String::from("the service did not come up"),
         ));
     };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
@@ -487,10 +550,10 @@ fn a_provisioning_failure_keeps_the_record_and_names_the_managers_reason() {
     let mut reach = reach(&router, &refusing);
     reach.start_wait = std::time::Duration::from_millis(400);
     let reason: String = hand_over_with(&git_context(), &pending, &mut notices, &reach)
-        .expect_err("a refused manager is reported");
+        .expect_err("a start that failed is reported");
     assert!(
-        reason.contains("the session bus refused the call"),
-        "the reason is the manager's: {reason}"
+        reason.contains("the service did not come up"),
+        "the reason is the start's own: {reason}"
     );
     assert!(
         reason.contains("when it next runs for this repository"),
@@ -580,18 +643,19 @@ fn the_handler_is_done_with_a_record_whose_worktree_was_removed() {
     remove(root.as_path());
 }
 
-/// A provisioning host that no control reaches:
-/// the provisioner of a control is a closure.
-fn unreachable_host() -> crate::service_provision::ProvisionHost {
-    return crate::service_provision::ProvisionHost {
+/// A host of a service that nothing listens at,
+/// so a start it is asked for fails:
+/// a control's starter is a closure.
+fn unreachable_host() -> crate::service_host_of_a_worktree::ServiceHost {
+    return crate::service_host_of_a_worktree::ServiceHost {
         runtime_dir: PathBuf::from("/nonexistent-runtime"),
-        user_unit_dir: None,
-        bus: PathBuf::from("/nonexistent-bus"),
+        state_dir: PathBuf::from("/nonexistent-state"),
         service_binary: PathBuf::from("/nonexistent-service"),
         git: PathBuf::from("/nonexistent-git"),
         instance: String::from("fixture-instance"),
         git_dir: PathBuf::new(),
-        retirement_wait: std::time::Duration::from_millis(10),
+        named_runtime_dir: None,
+        bus_address: None,
     };
 }
 
@@ -702,7 +766,6 @@ fn a_service_that_keeps_talking_does_not_hold_the_hand_over() {
     let service: ChattyService = serve_heartbeats(address.as_str());
     let route: Route = Route {
         address: Bind::Abstract(address),
-        provision: None,
         host: None,
     };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());

@@ -39,6 +39,8 @@
 //! and the line about a version that read keeps
 //! (`the_known_locks_read_again`),
 //! the tool folders no known lock names and the line about each (`the_tool_folders_no_known_lock_names`),
+//! the flat downloads a finished install left directly inside `<toolchain root>/downloads`
+//! (`the_flat_downloads_a_finished_install_left`),
 //! the prune itself (`the_prune_itself`),
 //! and the command a person runs (`the_prune_command`).
 //! A caller imports from this file and never from a part.
@@ -57,6 +59,7 @@
 //! export * from './prune_cargo/what_the_running_processes_hold.ts';
 //! export * from './prune_cargo/the_known_locks_read_again.ts';
 //! export * from './prune_cargo/the_tool_folders_no_known_lock_names.ts';
+//! export * from './prune_cargo/the_flat_downloads_a_finished_install_left.ts';
 //! export * from './prune_cargo/the_prune_itself.ts';
 //! export * from './prune_cargo/the_prune_command.ts';
 //! ```
@@ -69,6 +72,9 @@ mod a_row_of_a_lock_this_build_cannot_read;
 /// Unit tests of the line about a copy this command keeps for want of a completion marker.
 #[cfg(test)]
 mod kept_copies_no_known_lock_names_tests;
+/// The downloads a finished install left directly inside `<toolchain root>/downloads`,
+/// and the removal of every one of them that no install is still writing and no process holds.
+mod the_flat_downloads_a_finished_install_left;
 /// The known locks read again immediately before each version directory is deleted,
 /// and the line this command says when that read keeps a version.
 mod the_known_locks_read_again;
