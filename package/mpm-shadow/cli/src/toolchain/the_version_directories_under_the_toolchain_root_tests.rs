@@ -996,8 +996,7 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
     assert!(directory.is_dir(), "a dry run deletes nothing");
 }
 
-/// A copy the walk over the toolchain root would delete stays when a lock gains a row naming it while the prune
-/// runs:
+/// A copy the walk over the toolchain root would delete stays when a lock gains a row naming it while the prune runs:
 /// the read the walk's plan was made from named no version of that tool,
 /// and the read the deletion takes again names this one.
 /// The same state as the control of a `cargo` version,

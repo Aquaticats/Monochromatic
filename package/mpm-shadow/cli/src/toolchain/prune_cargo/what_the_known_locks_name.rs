@@ -302,7 +302,8 @@ pub(super) enum TheNameALockHoldsItBy {
 /// in the name a known lock holds its tool by.
 /// Why:
 /// The question "does a known lock name this version" is asked of the same files at each of the four deletion sites,
-/// and each of them has only a name, a version and the path it would remove,
+/// and each of them has only a name,
+/// a version and the path it would remove,
 /// so those three are the whole of what the question needs.
 ///
 /// In TS you'd write (pseudocode):
@@ -328,7 +329,8 @@ impl NamedByTheLocks {
     /// Why:
     /// The cleanup deletes a version a lock names only when a rule that read that name decided it,
     /// so the same question is asked of the locks the plan was made from and,
-    /// at every deletion site, of the same files read again;
+    /// at every deletion site,
+    /// of the same files read again;
     /// one function answers both,
     /// and a second read cannot come to ask a different question from the first.
     ///

@@ -100,10 +100,12 @@ impl Drop for TheRewriteAControlArmedGuard {
 }
 
 /// What:
-/// Runs the rewrite a control armed for this test thread, when one is armed.
+/// Runs the rewrite a control armed for this test thread,
+/// when one is armed.
 /// Why:
 /// The read taken again before a deletion is the moment the state has to be posed,
-/// and a real run makes no such write, so this does nothing outside the tests.
+/// and a real run makes no such write,
+/// so this does nothing outside the tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
