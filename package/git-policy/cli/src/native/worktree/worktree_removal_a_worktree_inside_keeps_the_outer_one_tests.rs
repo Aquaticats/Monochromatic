@@ -15,10 +15,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  One fixture:
