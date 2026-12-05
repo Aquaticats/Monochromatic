@@ -240,20 +240,20 @@ fn btrfs_a_worktree_git_would_refuse_or_that_is_no_subvolume_is_left_alone() {
 }
 
 /// What:
-///  A worktree that holds a subvolume below its root is removed around it:
-///  the subvolume and the directories that lead to it stay,
-///  everything else of the worktree goes,
-///  and the worktree is forgotten in Git.
+///  A worktree that holds another worktree this repository registers is kept,
+///  with the changed tracked file and the untracked file the person left in the worktree inside it.
 /// Why:
-///   The kernel refuses `BTRFS_IOC_SNAP_DESTROY` for a subvolume that contains another one,
-/// so the destroy could never
-///  complete,
-/// and Git's own removal unlinks the inner worktree's files:
-///  the project's decision of 2026-11-12 ("Remove around it") is that the rest goes and the volume stays.
-/// A nested linked worktree is the shape a person meets,
-/// and a subvolume of their own is the same to the kernel.
+///   The destroy takes the worktree inside it, and that worktree's own Git directory with it,
+///  so its tracked change and the registration that names it are then gone,
+///  and `git worktree prune` takes the rest of it.
+///  Both landed routes keep the outer worktree for this state,
+///  and the person's own unforced removal asks the same question,
+///  so one state has one answer whichever route reaches it.
+///  The worktree inside this one is a subvolume here,
+///  which the kernel would leave standing,
+///  so this control also shows the answer does not rest on the kernel refusing a destroy.
 #[test]
-fn btrfs_a_worktree_holding_a_nested_subvolume_is_removed_around_it() {
+fn btrfs_a_worktree_holding_a_nested_worktree_is_kept_with_it() {
     let Some(root) = btrfs_fixture("remove-nested-volume") else {
         return;
     };
@@ -266,72 +266,31 @@ fn btrfs_a_worktree_holding_a_nested_subvolume_is_removed_around_it() {
         common_dir: common_dir.as_path(),
         last_look: None,
     });
-    if !removal_allowed(root.as_path()) {
-        // Nothing here can destroy a subvolume, and a tree holding a volume is never Git's, so it refuses and changes nothing.
-        assert!(
-            matches!(outcome, RemoveOutcome::Refused(_)),
-            "it was {outcome:?}"
-        );
-        assert!(
-            worktree.join("tracked.txt").is_file(),
-            "nothing of the worktree went"
-        );
-        return;
-    }
-    let RemoveOutcome::RemovedAround(left) = outcome else {
-        panic!("a worktree holding a subvolume is removed around it, but it was {outcome:?}")
+    let RemoveOutcome::Refused(report) = outcome else {
+        panic!(
+            "a worktree that holds another one this repository registers is kept, but it was {outcome:?}"
+        )
     };
-    assert_eq!(left.len(), 1, "the report names the one volume: {left:?}");
-    assert_eq!(left[0].path, inner, "the nested worktree is what was left");
-    let report: String =
-        crate::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
-            worktree.as_path(),
-            left.as_slice(),
-        );
     assert!(
-        report.contains(inner.to_str().expect("UTF-8")),
-        "the report names the volume: {report}"
+        report.contains(inner.to_str().expect("a UTF-8 fixture path")),
+        "the reason names the worktree inside it: {report}"
     );
-    assert!(
-        report.contains("Git no longer lists it"),
-        "and that the worktree is gone from Git: {report}"
-    );
-    assert!(
-        report.contains("free for `git worktree add`"),
-        "and what frees the path: {report}"
+    assert_eq!(
+        std::fs::read(inner.join("tracked.txt")).expect("the change in the worktree inside it"),
+        b"not committed yet\n",
+        "the change the person made there is still there"
     );
     assert!(
         inner.join("notes.txt").is_file(),
-        "the worktree inside it keeps the file the person wrote"
-    );
-    assert_eq!(
-        std::fs::read(inner.join("tracked.txt")).expect("the change there"),
-        b"not committed yet\n",
-        "and the change the person made"
+        "and the untracked file the person wrote there"
     );
     assert!(
-        !worktree.join("tracked.txt").exists(),
-        "every other entry of the worktree is removed"
+        worktree.join("tracked.txt").is_file(),
+        "the worktree the removal was asked for is still there"
     );
     assert!(
-        !repo.join(".git/worktrees/wt").exists(),
-        "the worktree's own registration is gone"
-    );
-    let mut kept: Vec<String> = Vec::new();
-    for found in std::fs::read_dir(repo.join(".git/worktrees"))
-        .expect("the registrations")
-        .flatten()
-    {
-        let text: String = std::fs::read_to_string(found.path().join("gitdir"))
-            .expect("a registration's back-link");
-        if text.contains(inner.to_str().expect("a UTF-8 fixture path")) {
-            kept.push(found.file_name().to_string_lossy().into_owned());
-        }
-    }
-    assert_eq!(
-        kept.len(),
-        1,
-        "the nested worktree's own registration stays: {kept:?}"
+        repo.join(".git/worktrees/wt").is_dir(),
+        "and so is its own registration"
     );
     remove(root.as_path());
 }

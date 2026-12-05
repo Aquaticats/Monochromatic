@@ -603,15 +603,19 @@ fn a_volume_the_ignore_rules_do_not_cover_refuses_without_force_and_is_left_with
 }
 
 /// What:
-///  A volume that holds a linked worktree of this repository stays,
-///  its registration stays,
-///  and its branch and its files are still there to work in.
+///  A worktree that holds a linked worktree of this repository keeps the removal from going on:
+///  the person's own unforced `git worktree remove` refuses,
+///  the words name the worktree inside,
+///  and both worktrees are still there and usable.
 /// Why:
-///  A nested worktree of this repository is a subvolume the removal did not make for itself,
-///  and the kernel cannot destroy the outer one through it;
-///  a removal that deleted the nested worktree's files would take work of the person's with it.
+///  The worktree inside this one is a volume the removal did not make for itself,
+///  and the destroy takes its files and its own record with the outer one.
+///  Both landed routes keep the outer worktree for this state,
+///  and the command a person types asks the same question now
+///  (`worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`),
+///  so neither route leaves anything of the person's behind silently.
 #[test]
-fn a_volume_that_holds_a_worktree_of_this_repository_stays_registered_and_usable() {
+fn a_volume_that_holds_a_worktree_of_this_repository_keeps_the_removal_from_going_on() {
     let fixture: Fixture = fixture("removal-around-nested-worktree");
     if !on_btrfs_or_acknowledged(&fixture, "removal-around-nested-worktree") {
         remove(&fixture);
@@ -659,7 +663,20 @@ fn a_volume_that_holds_a_worktree_of_this_repository_stays_registered_and_usable
         repo.as_path(),
         &["worktree", "remove", "../outer"],
     );
-    assert_the_report_of_a_removal_that_went_around(&removed, outer.as_path(), &[inner.as_path()]);
+    let said: String = stderr_of(&removed);
+    assert_eq!(
+        removed.code,
+        Some(1),
+        "a removal kept for a worktree inside it ends in the refusal's own status: {said}"
+    );
+    assert!(
+        said.contains(inner.to_str().expect("a UTF-8 fixture path")),
+        "the refusal names the worktree inside it: {said}"
+    );
+    assert!(
+        said.contains("--force"),
+        "and real Git's own forced command: {said}"
+    );
     assert_eq!(
         tree_of(inner.as_path()),
         before,
@@ -671,8 +688,8 @@ fn a_volume_that_holds_a_worktree_of_this_repository_stays_registered_and_usable
         "Git still lists the nested worktree: {listed}"
     );
     assert!(
-        !listed.contains("/outer\n"),
-        "and no longer lists the worktree that was removed: {listed}"
+        listed.contains(outer.to_str().expect("a UTF-8 fixture path")),
+        "and the worktree the removal was asked for: {listed}"
     );
     let asked: Observed = run_direct(&fixture, inner.as_path(), &["status", "--porcelain"]);
     assert_eq!(
