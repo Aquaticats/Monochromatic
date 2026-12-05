@@ -3244,11 +3244,24 @@ and the launcher was still waiting for the batch's round.
 The session stopped the pass before its next round,
 moved the file to the started folder by hand,
 and went back to its scratch pass,
-which it runs until this branch merges.
+which it ran until that fix merged as `3d6774d9fc`.
+
+The session moved again at 2026-12-04T19:30:03-05:00.
+The pass started the first real batch it met,
+moved the batch's file to the started folder with the round's unit running,
+gave a check entry that named no batch list its one `NOT STARTED` line,
+and kept that entry's file.
 
 1.
-   Stop the stopgap unit that keeps the scratch tools alive (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`),
-   which exists only while those files are what runs.
+   Build the package in the main checkout (`mise run //package/pi-shared/subagent-driver:build`):
+   the pass starts its gate and its launcher from built files,
+   and a merge does not rebuild them at once.
+   At the session's second move both were from 2026-12-04T17:55:41-05:00,
+   while the fix they needed had merged at 2026-12-04T19:26:50-05:00.
+   Leave the stopgap unit that keeps the scratch tools alive running
+   (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`):
+   the resume loop and the wait scripts are scratch files until steps 5 and 6 are done,
+   so that unit is stopped last.
 2.
    Stop the unit that runs the pass (`start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01`).
    Its queue folder,
@@ -3296,6 +3309,7 @@ and the start at 2026-12-04T17:22:29-05:00 with the file alone answered.
 `--checkout-folder` is the main checkout:
 the launcher is started there,
 so its own commands read the repository the rounds belong to.
+
 4.
    Watch the first pass:
    it prints `holding ...` while the gate says no,
@@ -3319,6 +3333,8 @@ so its own commands read the repository the rounds belong to.
    and the session deletes them once this branch has merged,
    never a round (`AGENTS.md`,
 rules `PX2` and `SGO`).
+   The stopgap unit named in step 1 is stopped then,
+   and not before.
 
 ## Reviewing a change
 
