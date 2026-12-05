@@ -27,6 +27,13 @@ pub(crate) mod run_progress;
 #[cfg(test)]
 pub(crate) mod test_support;
 
+/// A fixture's configuration file,
+/// written with the mode the root modes' reader requires rather than the mode a shell's umask gives it;
+///  never part of the release executable.
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod a_fixture_configuration_only_this_account_may_write;
+
 /// The pending journal a control writes so a folder at a freed name is shown to be a copy's leftovers;
 ///  never part of the release executable.
 #[cfg(test)]

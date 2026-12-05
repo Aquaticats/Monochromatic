@@ -24,6 +24,77 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: which store the cleanup's unit cleans on a machine with no checkout (recorded 2026-12-04T23:16:24-05:00)
+
+This comes from issue 6381 and is not on the ZFS route's path,
+so it waits here until that work is moving.
+No round waits for it:
+the round that builds the unit takes option A as a proposal you can veto.
+
+What it is about,
+in plain words.
+On 2026-12-04 you answered that `mpm-shadow`'s cleanup pass runs after each install:
+a path unit watches for a marker file that `install` leaves in the store,
+and starts a one-shot service whose command is `mpm-shadow prune --toolchain`.
+The record of that answer says itself what it leaves undecided:
+"which scope the pass runs in on a machine that has no checkout of this repository,
+since the option's `ExecStart=` line names `prune --toolchain` and no scope"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+the section that holds "On each install (Recommended)").
+A survey round read the code on 2026-12-04:
+a plain `prune --toolchain` started from `/` finds no plan and refuses
+(`package/mpm-shadow/cli/src/toolchain/scope.rs`),
+so the command as the answer spells it cannot run on such a machine.
+This account has two stores,
+one a checkout's installs fill and one the machine-wide installs fill.
+
+### Option A: the unit cleans the store whose install left the marker (recommended)
+
+How it works:
+each store gets its own marker,
+and the command writes a unit for the scope it is run in:
+for a checkout,
+`prune --toolchain` with `WorkingDirectory=` naming that checkout;
+for the machine-wide scope,
+`prune --global --toolchain`.
+It stores two unit files per scope that has them.
+For it:
+a pass cleans the store that just changed and no other,
+and it works with no checkout.
+Against it:
+a machine that uses both scopes has two pairs of units.
+
+### Option B: one unit, always the machine-wide store
+
+How it works:
+the service's command is always `prune --global --toolchain`,
+whatever install left the marker.
+For it:
+one pair of units per account.
+Against it:
+a checkout's own store is never cleaned by the unit,
+so its old versions stay until someone runs the pass by hand.
+
+### Option C: one unit, always a named checkout
+
+How it works:
+the command records one checkout's path in the unit as `WorkingDirectory=`.
+For it:
+one pair of units.
+Against it:
+it does not work on a machine with no checkout,
+which is the case the question starts from,
+and the unit breaks when that checkout moves.
+
+Ranking:
+A > B > C.
+A over B because A cleans every store an install changes,
+while B leaves a checkout's store to grow.
+B over C because B works on a machine with no checkout and C does not.
+
+Your answer:
+
+
 ## Open: whether the Pi launcher waits for a new worktree's relink before it starts a run (recorded 2026-12-04T21:39:09-05:00)
 
 This comes from issue 6339 and is not on the ZFS route's path,
