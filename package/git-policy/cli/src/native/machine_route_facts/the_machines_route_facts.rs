@@ -267,17 +267,18 @@ pub(crate) fn the_machines_route_facts(
     let delegation = the_delegation_facts(&layout, pool, &mut unread);
     // What:     the boot setup's plan, read at each install path, with the key unit and the datasets under the checkout.
     // Why:      This is the read that answers `service-unit`, and it takes the same places and pool every other fact came through.
-    let boot_setup = the_boot_setup_read(TheBootSetupRead {
+    let read_boot_setup = the_boot_setup_read(TheBootSetupRead {
         places,
         pool,
-        layout: &layout,
+        checkout: layout.checkout.as_path(),
+        checkout_dataset: layout.checkout_dataset.as_str(),
         datasets: datasets.as_slice(),
         unread: &mut unread,
     });
     let (boot_protection, boot_setup, cancel_command, sanoid) =
         the_facts_a_later_step_owns(TheFactsALaterStepOwns {
             account,
-            boot_setup,
+            boot_setup: read_boot_setup,
         });
     unread.sort_by_key(|report| return report.check);
     unread.dedup_by_key(|report| return report.check);

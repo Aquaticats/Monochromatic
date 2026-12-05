@@ -30,14 +30,21 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const facts = theBootSetupRead({ places, pool, layout, datasets, unread }); // { gate, others, keyUnit, nested }
+//! const facts = theBootSetupRead({ places, pool, checkout, checkoutDataset, datasets, unread });
 //! ```
 
 /// What one look at one install path answered.
 use super::one_look_at_a_path::the_path_state;
+/// Every dataset whose mountpoint lies inside the checkout,
+/// which is the walk over the pool's own replies.
+use super::the_datasets_read::the_datasets_under_the_checkout;
 /// The kernel's answers,
-/// which a control scripts.
-use super::the_machines_pool_answers::TheMachinesPool;
+/// which a control scripts,
+/// and the key-loading unit this machine's boot starts.
+use super::the_machines_pool_answers::{
+    TheMachinesPool,
+    the_key_loading_unit,
+};
 /// The places every install path is read under.
 use super::the_route_places::TheRoutePlaces;
 /// The unknown a read that failed answers.
@@ -52,15 +59,13 @@ use crate::checkout_boot_units::boot_unit_facts::{
 /// which is the text this check compares with the machine.
 use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 /// The gate's install path,
-/// the folder every unit hangs under,
-/// and the generator's key-loading unit name.
+/// and the folder every unit of the plan hangs under.
 use crate::checkout_boot_units::boot_unit_names::{
     BOOT_GATE_UNIT_PATH,
     SYSTEM_UNIT_DIRECTORY,
-    key_load_unit_name,
 };
 /// Every fact this file answers,
-/// and the three states one file's path may be in.
+/// and the states one file's path may be in.
 use crate::doctor_zfs_route::boot_setup_facts::{
     BootSetupFacts,
     FileAtInstallPath,
@@ -73,61 +78,26 @@ use crate::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
-/// One path's state,
-/// and the root-owned file every unit line starts.
+/// One path's state.
 use crate::doctor_zfs_route::handler_checks::PathState;
 /// The path the root-owned file is installed at,
 /// which the plan's texts name.
 use crate::doctor_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;
-/// One dataset of the route and its role,
-/// which names the checkout the key unit is read from.
-use crate::doctor_zfs_route::zfs_checks_dataset_roles::{
-    DatasetFacts,
-    DatasetRole,
-};
-/// The two values `encryption` and `canmount` are judged against.
-use crate::doctor_zfs_route::zfs_checks_limits::{
-    CANMOUNT_PROPERTY,
-    ENCRYPTION_OFF,
-};
-/// What one dataset's read answered.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+/// Every dataset the gather read,
+/// whose checkout entry answers the key-loading unit.
+use crate::doctor_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
 /// How much of a unit file this route reads,
 /// and the read that refuses a path which is not a plain file.
 use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-/// The three names the route's layout holds.
-use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
-/// One dataset's facts,
-/// the property its mountpoint is read from,
-/// and the property a dataset names its encryption root in.
-use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
-    CloneObjectFacts,
-    ENCRYPTION_ROOT_PROPERTY,
-    MOUNTPOINT_PROPERTY,
-    value_of,
-};
-/// The bound one listing takes,
-/// which is also how many datasets this walk visits.
-use crate::worktree_clone_mount_handler::sweep_dataset_reader::MAXIMUM_CHILDREN;
-/// A queue of dataset names to visit,
-/// which keeps the walk's own order.
-use std::collections::VecDeque;
 /// A borrowed path,
 /// and the owned ones this file keeps.
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// Why the checkout dataset's own facts are not in the gather,
-/// which leaves the key unit unproved.
-const THE_CHECKOUT_IS_NOT_IN_THE_GATHER: &str = "the gather's dataset list holds no checkout dataset, so the key-loading unit a boot would start for it cannot be named";
-
-/// What OpenZFS answers for a dataset's encryption root when it has none.
-const NO_ENCRYPTION_ROOT: &str = "-";
 
 /// Why this build's plan wrote no gate,
 /// which is a defect of the plan rather than a state of the machine.
@@ -138,18 +108,18 @@ const THE_PLAN_WROTE_NO_GATE: &str =
 ///  Everything one read of the boot setup takes:
 ///  the places each install path is read under,
 ///  the kernel's answers,
-///  the route's layout,
+///  the checkout's path and the checkout dataset's name,
 ///  the dataset facts the gather already read,
 ///  and the unknown reports a failed read leaves.
 /// Why:
 ///  A control hands a fixture's places and a scripted pool,
 ///  so no control reads `/etc/systemd/system` or opens `/dev/zfs`,
-///  and the dataset facts travel in because the checkout's own reply is one
-///  read the gather makes once.
+///  and the dataset facts travel in:
+///  the checkout's own reply is one read the gather already made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheBootSetupRead = { places, pool, layout, datasets, unread };
+/// type TheBootSetupRead = { places, pool, checkout, checkoutDataset, datasets, unread };
 /// ```
 pub(crate) struct TheBootSetupRead<'a> {
     /// The places each install path and the unit folder are read under.
@@ -157,9 +127,12 @@ pub(crate) struct TheBootSetupRead<'a> {
     /// The kernel's answers,
     /// which a control scripts.
     pub pool: &'a dyn TheMachinesPool,
-    /// The checkout's path and dataset,
-    /// which the plan's texts are built from.
-    pub layout: &'a SweepConfiguration,
+    /// The checkout's path,
+    /// which the plan's texts name and the datasets under it are found by.
+    pub checkout: &'a Path,
+    /// The checkout dataset's name,
+    /// which names the pool the walk starts at.
+    pub checkout_dataset: &'a str,
     /// Every dataset the gather read,
     /// whose checkout entry answers the key-loading unit.
     pub datasets: &'a [DatasetFacts],
@@ -178,7 +151,7 @@ pub(crate) struct TheBootSetupRead<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = theBootSetupRead({ places, pool, layout, datasets, unread });
+/// const facts = theBootSetupRead({ places, pool, checkout, checkoutDataset, datasets, unread });
 /// ```
 pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts {
     // What:     this file's four parts, taken apart so each borrow of the unread list stands on its own.
@@ -186,14 +159,16 @@ pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts
     let TheBootSetupRead {
         places,
         pool,
-        layout,
+        checkout,
+        checkout_dataset,
         datasets,
         unread,
     } = reads;
-    let key_unit: Option<String> = the_key_loading_unit(datasets, unread);
+    let key_unit: Option<String> = the_unit_or_unknown(datasets, unread);
     let (gate, others): (PlannedFileReading, Vec<PlannedFileReading>) =
-        the_planned_files(places, layout, key_unit.as_deref(), unread);
-    let nested: Vec<NestedDatasetSetting> = the_nested_datasets(pool, layout, unread);
+        the_planned_files(places, checkout, key_unit.as_deref(), unread);
+    let nested: Vec<NestedDatasetSetting> =
+        the_datasets_or_unknown(pool, checkout, checkout_dataset, unread);
     return BootSetupFacts {
         gate,
         others,
@@ -203,36 +178,24 @@ pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts
 }
 
 /// What:
-///  The key-loading unit a boot of this machine starts for the checkout,
-///  named the way the generator names it,
-///  or nothing when the checkout dataset has no encryption root.
+///  The key-loading unit this machine's boot starts for the checkout,
+///  or nothing when the checkout dataset names no encryption root.
 /// Why:
-///  The unit's name is the escaped encryption root the dataset's own reply
-///  gives.
+///  the question is answered over the pool's own replies,
+///  so it is asked where those replies live
+///  (`super::the_machines_pool_answers::the_key_loading_unit`).
 ///  A reply nobody could read leaves the name unproved,
-///  and an invented name would pass a gate this machine's boot could not use.
+///  and the check answers its own unknown rather than a gate planned without the key lines a boot would need.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unit = theKeyLoadingUnit(datasets, unread); // 'zfs-load-key@…service' | undefined
+/// const unit = theUnitOrUnknown(datasets, unread); // 'zfs-load-key@…service' | undefined
 /// ```
-fn the_key_loading_unit(
+fn the_unit_or_unknown(
     datasets: &[DatasetFacts],
     unread: &mut Vec<CheckReport>,
 ) -> Option<String> {
-    // What:     the checkout dataset's entry, which is the one role the route fixes.
-    // Why:      The key belongs to the dataset the checkout sits on, and no other dataset's reply answers it.
-    let checkout: Option<&DatasetFacts> = datasets
-        .iter()
-        .find(|one| return matches!(one.role, DatasetRole::Checkout { .. }));
-    let Some(checkout) = checkout else {
-        unread.push(the_unknown_of(
-            Check::ServiceUnit,
-            THE_CHECKOUT_IS_NOT_IN_THE_GATHER,
-        ));
-        return None;
-    };
-    return match the_unit_named_by(&checkout.reading) {
+    return match the_key_loading_unit(datasets) {
         Ok(named) => named,
         Err(why) => {
             unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
@@ -242,66 +205,32 @@ fn the_key_loading_unit(
 }
 
 /// What:
-///  The key-loading unit one dataset's reply names,
-///  or the reason its answer is unproved.
+///  Every dataset whose mountpoint lies inside the checkout,
+///  each with the `canmount` value its own reply answered,
+///  or no dataset where a read of the pool proved nothing.
 /// Why:
-///  a dataset nothing encrypts needs no unit,
-///  and an encrypted one names the root whose key a boot must load.
-///  OpenZFS omits both `encryption` and `encryptionroot` from an unencrypted
-///  dataset's reply,
-///  which this crate's guest showed when its `key` line counted two datasets
-///  as encrypted,
-///  so a reply that names neither is the unencrypted shape and no unit is
-///  named.
-///  A reply that names a cipher and no root proves the dataset is encrypted
-///  and leaves the unit unnameable,
-///  which stays unknown rather than passing a gate that might never run.
+///  the walk is one question the pool seam answers
+///  (`super::the_machines_pool_answers::the_datasets_under_the_checkout`),
+///  and a listing or a reply nobody could read answers the check's own unknown,
+///  because a shorter list is a list that passes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unit = theUnitNamedBy(reading); // { ok: 'zfs-load-key@…service' } | { ok: null } | { err: string }
+/// const under = theDatasetsOrUnknown(pool, checkout, checkoutDataset, unread); // [{ dataset, canmount }]
 /// ```
-fn the_unit_named_by(reading: &Reading<CloneObjectFacts>) -> Result<Option<String>, String> {
-    // What:     the checkout dataset's facts, or the sentence saying why there are none.
-    // Why:      The unit's name is built from a reply, so a reply nobody got leaves the name unproved.
-    let facts: &CloneObjectFacts = match reading {
-        Reading::Read(held) => held,
-        Reading::Missing {
-            why,
-        } => {
-            return Err(format!(
-                "the checkout dataset is not in the pool ({why}), so no key-loading unit can be named for it"
-            ));
-        }
-        Reading::Unreadable {
-            why,
-        } => {
-            return Err(format!(
-                "the checkout dataset could not be read ({why}), so no key-loading unit can be named for it"
-            ));
+fn the_datasets_or_unknown(
+    pool: &dyn TheMachinesPool,
+    checkout: &Path,
+    checkout_dataset: &str,
+    unread: &mut Vec<CheckReport>,
+) -> Vec<NestedDatasetSetting> {
+    return match the_datasets_under_the_checkout(pool, checkout, checkout_dataset) {
+        Ok(settings) => settings,
+        Err(why) => {
+            unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
+            Vec::new()
         }
     };
-    // What:     the dataset whose key this one's data is encrypted under, which is the one the unit loads.
-    // Why:      A dataset below an encrypted root does not load its own key, and the generator names the root.
-    let root: Option<&str> = match facts.encryption_root.text() {
-        Some(text) if text != NO_ENCRYPTION_ROOT => Some(text),
-        _ => None,
-    };
-    if let Some(named) = root {
-        return Ok(Some(key_load_unit_name(named)));
-    }
-    // What:     the cipher the reply names, where it names one at all.
-    // Why:      A cipher that is not `off` with no root beside it is a dataset this read cannot answer for.
-    if let Some(cipher) = facts.encryption.text()
-        && cipher != ENCRYPTION_OFF
-    {
-        return Err(format!(
-            "the checkout dataset at {} is encrypted with {cipher} and answered no encryption root ({}), so the key-loading unit a boot would start is unproved",
-            facts.name,
-            facts.encryption_root.describe(ENCRYPTION_ROOT_PROPERTY)
-        ));
-    }
-    return Ok(None);
 }
 
 /// What:
@@ -310,23 +239,23 @@ fn the_unit_named_by(reading: &Reading<CloneObjectFacts>) -> Result<Option<Strin
 /// Why:
 ///  The plan is built from this machine's own checkout and key unit,
 ///  so the bytes compared are the ones that machine's setup run writes,
-///  and a plan this build refuses leaves the check's unknown instead of a
-///  finding about a file nobody planned.
+///  and a plan this build refuses leaves the check's unknown:
+///  a finding there would send a person to a file nobody planned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [gate, others] = thePlannedFiles(places, layout, keyUnit, unread);
+/// const [gate, others] = thePlannedFiles(places, checkout, keyUnit, unread);
 /// ```
 fn the_planned_files(
     places: &TheRoutePlaces,
-    layout: &SweepConfiguration,
+    checkout: &Path,
     key_unit: Option<&str>,
     unread: &mut Vec<CheckReport>,
 ) -> (PlannedFileReading, Vec<PlannedFileReading>) {
     // What:     the facts every text of the plan is built from, which are this machine's checkout and its key unit.
     // Why:      A plan built from another machine's facts would compare a gate this machine's boot never gets.
     let facts: CheckoutBootFacts = CheckoutBootFacts {
-        checkout: layout.checkout.clone(),
+        checkout: checkout.to_path_buf(),
         root_file: PathBuf::from(ROOT_MODE_EXECUTABLE_PATH),
         key_unit: key_unit.map(|name| return String::from(name)),
     };
@@ -453,8 +382,8 @@ fn the_file_at(
 ///  or the reason they could not be read.
 /// Why:
 ///  The check names the first line two texts differ at,
-///  so the machine's side is the whole text and a read that refused is
-///  unknown.
+///  so the machine's side is the whole text,
+///  and a read that refused is unknown.
 ///  A file whose bytes are not text reads with each such byte replaced,
 ///  which is still a text that differs from the plan's.
 ///
@@ -474,142 +403,6 @@ fn the_text_at(path: &Path) -> FileAtInstallPath {
         }
     };
     return FileAtInstallPath::Content(String::from_utf8_lossy(bytes.as_slice()).into_owned());
-}
-
-/// What:
-///  Every dataset whose mountpoint lies inside the checkout,
-///  each with the `canmount` value its own reply answered.
-/// Why:
-///  Such a dataset is mounted by `zfs mount -a` before the gate proved the
-///  checkout unless it is `noauto`,
-///  and its parent in the pool need not be the checkout's own dataset:
-///  the route's own nested dataset sat under another parent,
-///  so the walk starts at the pool and keeps every dataset it finds.
-///  A listing or a reply nobody could read leaves the check's unknown rather
-///  than a shorter list that would pass.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const under = theNestedDatasets(pool, layout, unread); // [{ dataset, canmount }]
-/// ```
-fn the_nested_datasets(
-    pool: &dyn TheMachinesPool,
-    layout: &SweepConfiguration,
-    unread: &mut Vec<CheckReport>,
-) -> Vec<NestedDatasetSetting> {
-    // What:     the pool the checkout dataset sits in, which is the first of its name's components.
-    // Why:      A dataset whose mountpoint lies inside the checkout may hang under any parent in that pool.
-    let pool_name: &str = layout
-        .checkout_dataset
-        .split('/')
-        .next()
-        .unwrap_or(layout.checkout_dataset.as_str());
-    if pool_name.is_empty() {
-        unread.push(the_unknown_of(
-            Check::ServiceUnit,
-            format!(
-                "the checkout dataset's name `{}` names no pool, so the datasets under the checkout were not read",
-                layout.checkout_dataset
-            )
-            .as_str(),
-        ));
-        return Vec::new();
-    }
-    // What:     the datasets still to visit, in the order their parents listed them.
-    // Why:      A queue visits one level before the next, so the findings read in the pool's own order.
-    let mut to_visit: VecDeque<String> = VecDeque::new();
-    to_visit.push_back(String::from(pool_name));
-    let mut visited: usize = 0;
-    let mut settings: Vec<NestedDatasetSetting> = Vec::new();
-    while let Some(dataset) = to_visit.pop_front() {
-        visited += 1;
-        if visited > MAXIMUM_CHILDREN {
-            unread.push(the_unknown_of(
-                Check::ServiceUnit,
-                format!(
-                    "the pool {pool_name} holds more than {MAXIMUM_CHILDREN} dataset(s), so the datasets under the checkout were not all read"
-                )
-                .as_str(),
-            ));
-            break;
-        }
-        match the_setting_of(pool, dataset.as_str(), layout.checkout.as_path()) {
-            Ok(Some(setting)) => settings.push(setting),
-            Ok(None) => {}
-            Err(why) => {
-                unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
-                break;
-            }
-        }
-        match pool.the_containers_children(dataset.as_str()) {
-            Ok(children) => {
-                for child in children {
-                    to_visit.push_back(child);
-                }
-            }
-            Err(why) => {
-                unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
-                break;
-            }
-        }
-    }
-    return settings;
-}
-
-/// What:
-///  One dataset as a dataset under the checkout,
-///  or nothing when its mountpoint lies elsewhere,
-///  or the reason its placement is unproved.
-/// Why:
-///  The `canmount` value alone decides the finding,
-///  and the placement is what puts a dataset in this inventory at all,
-///  so a reply that answers neither is unknown rather than absent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const setting = theSettingOf(pool, dataset, checkout); // { ok: { dataset, canmount } } | { ok: null } | { err: string }
-/// ```
-fn the_setting_of(
-    pool: &dyn TheMachinesPool,
-    dataset: &str,
-    checkout: &Path,
-) -> Result<Option<NestedDatasetSetting>, String> {
-    // What:     what the dataset's own read answered.
-    // Why:      The mountpoint and the canmount value come from one reply, so the two cannot describe two states.
-    let reading: Reading<CloneObjectFacts> = pool.one_datasets_facts(dataset);
-    let facts: CloneObjectFacts = match reading {
-        Reading::Read(held) => held,
-        Reading::Missing {
-            why,
-        } => {
-            return Err(format!(
-                "`{dataset}` was listed in the pool and its own reply is missing ({why}), so whether it lies inside the checkout is unproved"
-            ));
-        }
-        Reading::Unreadable {
-            why,
-        } => {
-            return Err(format!(
-                "`{dataset}` could not be read ({why}), so whether its mountpoint lies inside the checkout is unproved"
-            ));
-        }
-    };
-    // What:     the path the dataset mounts at, which the reply gives as text.
-    // Why:      A dataset's `mountpoint` is `legacy` or `none` as often as it is a path, and only a path can lie inside the checkout.
-    let Some(mountpoint) = facts.mountpoint.text() else {
-        return Err(format!(
-            "`{dataset}` answered no mountpoint ({}), so whether it lies inside the checkout is unproved",
-            facts.mountpoint.describe(MOUNTPOINT_PROPERTY)
-        ));
-    };
-    let mounted_at: &Path = Path::new(mountpoint);
-    if !mounted_at.starts_with(checkout) || mounted_at == checkout {
-        return Ok(None);
-    }
-    return Ok(Some(NestedDatasetSetting {
-        dataset: String::from(dataset),
-        canmount: value_of(&facts.properties, CANMOUNT_PROPERTY),
-    }));
 }
 
 /// Controls stay out of the release executable.

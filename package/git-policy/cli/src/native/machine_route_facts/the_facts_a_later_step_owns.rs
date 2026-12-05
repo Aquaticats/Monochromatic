@@ -12,8 +12,7 @@
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  steps 19 and 20).
 //!  One value of `RouteFacts` needs all of them,
-//!  so this file answers the two nobody gathered the way a report must read
-//!  such a fact:
+//!  so this file answers the two nobody gathered the way a report must read such a fact:
 //!  as not read,
 //!  with the reason naming the step that owns it.
 //!  The boot setup is no longer one of those:
@@ -22,8 +21,7 @@
 //!  and this file hands the value it answered into the tuple.
 //!  The cancel command's fact is the build's own grammar,
 //!  read here from the command's `usage`.
-//!  A control that stood in the entry's facts by hand would claim a reading of
-//!  a machine nobody made,
+//!  A control that stood in the entry's facts by hand would claim a reading of a machine nobody made,
 //!  which is why the guest arm states the same two as not read.
 //!
 //! In TS you'd write (pseudocode):
@@ -93,8 +91,7 @@ pub(crate) struct TheFactsALaterStepOwns {
 ///  and the boot setup the caller read.
 /// Why:
 ///  One `RouteFacts` value is what the report takes,
-///  so the gather answers all four rather than leaving a value its checks
-///  cannot read,
+///  so the gather answers all four rather than leaving a value its checks cannot read,
 ///  and each fact already read is handed through rather than read twice.
 ///
 /// In TS you'd write (pseudocode):

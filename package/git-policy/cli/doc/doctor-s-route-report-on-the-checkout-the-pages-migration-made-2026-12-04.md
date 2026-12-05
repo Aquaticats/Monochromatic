@@ -5,8 +5,9 @@ Recorded 2026-12-04T22:29:07-05:00 by the round whose branch is
 Unapproved and non-final:
 the owner declares completion.
 
-The boot setup's line this page reads as unknown now reads the plan and the machine, and the arm writes the units before it
-reads them: `doc/the-boot-setups-line-reads-the-plan-and-the-machine-2026-12-05.md`.
+The boot setup's line this page reads as unknown now reads the plan and the machine,
+and the arm writes the units before it reads them:
+`doc/the-boot-setups-line-reads-the-plan-and-the-machine-2026-12-05.md`.
 
 Plan step 19's guest arm runs the runbook's own migration commands on a layout the guest can throw away,
 and the checkout the page's migration made stands in that guest between the page's

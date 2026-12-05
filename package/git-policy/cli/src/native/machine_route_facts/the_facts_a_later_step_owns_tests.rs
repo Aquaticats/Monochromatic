@@ -1,13 +1,11 @@
 //! What:
 //!  The controls of the facts plan steps 19 and 20 own:
-//!  the covered entry and the coverage comparison answer unknown with the step
-//!  named,
+//!  the covered entry and the coverage comparison answer unknown with the step named,
 //!  the cancel command answers its own word and usage line,
 //!  and the boot setup is handed through as the caller read it.
 //! Why:
 //!  A report over these facts must not print a pass for a read nobody made,
-//!  and the boot setup must be the value the gather answered rather than a
-//!  second reading,
+//!  and the boot setup must be the value the gather answered rather than a second reading,
 //!  so all four arms are shown from one call.
 //!
 //! In TS you'd write (pseudocode):
@@ -119,13 +117,11 @@ fn the_cancel_command_answers_its_own_grammar() {
 }
 
 /// What:
-///  The boot setup this call is handed is the value its own check answers
-///  from,
+///  The boot setup this call is handed is the value its own check answers from,
 ///  word for word.
 /// Why:
 ///  A second reading here would let the report print a setup nobody gathered,
-///  and a plan the gather compared with one file could be judged against
-///  another.
+///  and a plan the gather compared with one file could be judged against another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

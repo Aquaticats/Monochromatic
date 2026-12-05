@@ -49,7 +49,9 @@
 //!   the release's own and a control's fixture.
 //! - `the_machines_pool_answers.rs`:
 //!   the five questions the kernel and the pool answer,
-//!   behind the one seam a control scripts.
+//!   behind the one seam a control scripts,
+//!   and the two readings a boot setup's facts take of those replies:
+//!   the key-loading unit and every dataset under the checkout.
 //! - `the_unknown_a_failed_read_answers.rs`:
 //!   the report line one failed read answers.
 //! - `one_look_at_a_path.rs`:

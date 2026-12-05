@@ -283,8 +283,7 @@ fn a_gate_standing_as_the_plan_writes_it_passes() {
 ///  so a person reads which paths were compared.
 /// Why:
 ///  The owner's V7 answer asks for the installed file's identity.
-///  A file the line did not name could differ with no reader knowing which
-///  one was meant.
+///  A file the line did not name could differ with no reader knowing which one was meant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -310,8 +309,7 @@ fn the_pass_names_every_file_the_plan_writes() {
 ///  A file beside the gate whose bytes another writer left is a finding.
 ///  The finding names the path and the line the two texts differ at.
 /// Why:
-///  A gate an older release or a hand edit wrote runs lines this build did
-///  not decide.
+///  A gate an older release or a hand edit wrote runs lines this build did not decide.
 ///  The finding must therefore send a person to that file.
 ///
 /// In TS you'd write (pseudocode):
@@ -377,8 +375,7 @@ fn a_file_beside_the_gate_that_is_absent_is_a_finding() {
 }
 
 /// What:
-///  A machine whose checkout dataset is encrypted names the generator's
-///  key-loading unit.
+///  A machine whose checkout dataset is encrypted names the generator's key-loading unit.
 ///  The gate it compares is the plan a machine with that unit gets.
 /// Why:
 ///  A gate that names no key unit can run before the key is loaded.
@@ -397,12 +394,12 @@ fn a_machine_with_a_key_loading_unit_names_it() {
     let key: String = key_load_unit_name(CHECKOUT_DATASET);
     // What:     the pool of a machine whose checkout is encrypted and whose key is loaded.
     // Why:      The reply this builder makes names the checkout dataset as its own encryption root, so that dataset names the unit.
-    let pool: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
+    let scripted: AScriptedPool = AScriptedPool::a_healthy_machine().answering(
         CHECKOUT_DATASET,
         Reading::Read(DatasetBuilder::checkout().encrypted(KEY_LOADED).build()),
     );
     let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
-        a_machine_with_the_plan("boot-setup-key-unit", pool, Some(key.as_str()));
+        a_machine_with_the_plan("boot-setup-key-unit", scripted, Some(key.as_str()));
     let line: String = the_service_unit_line(&fixture, &pool);
     assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
     assert!(line.contains(key.as_str()), "{key} is in {line}");
@@ -410,12 +407,10 @@ fn a_machine_with_a_key_loading_unit_names_it() {
 }
 
 /// What:
-///  A machine whose checkout dataset is not encrypted has no key-loading
-///  unit.
+///  A machine whose checkout dataset is not encrypted has no key-loading unit.
 ///  Its pass says so rather than naming a unit from another machine.
 /// Why:
-///  A gate naming a unit no boot installs stays inactive with no journal
-///  line at all.
+///  A gate naming a unit no boot installs stays inactive with no journal line at all.
 ///  A line that invented one would report a gate that never runs.
 ///
 /// In TS you'd write (pseudocode):
@@ -436,15 +431,12 @@ fn a_machine_with_no_key_loading_unit_says_so() {
 }
 
 /// What:
-///  A reply that names neither `encryption` nor `encryptionroot` reads as a
-///  machine with no key-loading unit.
+///  A reply that names neither `encryption` nor `encryptionroot` reads as a machine with no key-loading unit.
 /// Why:
 ///  that is the reply OpenZFS gives an unencrypted dataset,
 ///  which the guest of this round showed:
-///  its `key` line counted the two datasets as encrypted because neither
-///  property was there at all.
-///  A read that treated that shape as unproved would answer unknown on every
-///  machine that encrypts nothing.
+///  its `key` line counted the two datasets as encrypted because neither property was there at all.
+///  A read that treated that shape as unproved would answer unknown on every machine that encrypts nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -459,21 +451,19 @@ fn a_reply_that_names_no_encryption_root_reads_as_no_key_unit() {
     let mut facts: CloneObjectFacts = DatasetBuilder::checkout().build();
     facts.encryption = PropertyValue::Absent;
     facts.encryption_root = PropertyValue::Absent;
-    let pool: AScriptedPool =
+    let scripted: AScriptedPool =
         AScriptedPool::a_healthy_machine().answering(CHECKOUT_DATASET, Reading::Read(facts));
     let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
-        a_machine_with_the_plan("boot-setup-no-encryption-props", pool, None);
+        a_machine_with_the_plan("boot-setup-no-encryption-props", scripted, None);
     let line: String = the_service_unit_line(&fixture, &pool);
     assert!(line.starts_with("zfs: service-unit: pass: "), "{line}");
     assert!(line.contains("has no key-loading unit"), "{line}");
 }
 
 /// What:
-///  A reply that names a cipher and no encryption root leaves the line
-///  unknown rather than a pass.
+///  A reply that names a cipher and no encryption root leaves the line unknown rather than a pass.
 /// Why:
-///  a dataset the kernel says is encrypted whose root cannot be named is a
-///  gate nobody can check,
+///  a dataset the kernel says is encrypted whose root cannot be named is a gate nobody can check,
 ///  and a pass there would report a boot the machine might not reach.
 ///
 /// In TS you'd write (pseudocode):
@@ -488,21 +478,19 @@ fn an_encrypted_reply_without_a_root_stays_unknown() {
     // Why:      The builder's `encrypted` writes both the cipher and the root, so the root is taken away here.
     let mut facts: CloneObjectFacts = DatasetBuilder::checkout().encrypted(0).build();
     facts.encryption_root = PropertyValue::Absent;
-    let pool: AScriptedPool =
+    let scripted: AScriptedPool =
         AScriptedPool::a_healthy_machine().answering(CHECKOUT_DATASET, Reading::Read(facts));
     let (fixture, pool, _installed): (TheFixturesReaders, AScriptedPool, Vec<TheInstalledFile>) =
-        a_machine_with_the_plan("boot-setup-cipher-without-root", pool, None);
+        a_machine_with_the_plan("boot-setup-cipher-without-root", scripted, None);
     let line: String = the_service_unit_line(&fixture, &pool);
     assert!(line.starts_with("zfs: service-unit: unknown: "), "{line}");
     assert!(line.contains("is encrypted with"), "{line}");
 }
 
 /// What:
-///  A dataset mounted directly under the checkout and left `canmount=noauto`
-///  is counted and passes.
+///  A dataset mounted directly under the checkout and left `canmount=noauto` is counted and passes.
 /// Why:
-///  The inventory finds a dataset whose mountpoint lies inside the checkout
-///  at any depth.
+///  The inventory finds a dataset whose mountpoint lies inside the checkout at any depth.
 ///  A direct child is the shallowest one a mount can have.
 ///
 /// In TS you'd write (pseudocode):

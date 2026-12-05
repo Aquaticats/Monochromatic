@@ -1143,8 +1143,7 @@ fn staging_facts() -> StagingFolderFacts {
 /// The three groups pass on the design's layout,
 /// the removal-side lines pass on a clone no record names,
 /// the cancel command passes,
-/// the boot setup's line is the finding that names the install paths this arm
-/// writes none of,
+/// the boot setup's line is the finding that names the install paths this arm writes none of,
 /// and every check whose fact this arm does not read is unknown,
 /// and each broken fact answers the finding that names it.
 #[test]

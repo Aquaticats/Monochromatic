@@ -206,30 +206,26 @@ pub fn mount_unit_name(path: &Path) -> String {
     return format!("{escaped}.mount");
 }
 
-/// The prefix the generator puts in front of a key-loading unit's escaped
-/// encryption root.
+/// The prefix a key-loading unit's name carries:
+/// `zfs-load-key@`.
 const KEY_LOAD_UNIT_PREFIX: &str = "zfs-load-key@";
 
-/// The suffix the generator puts after a key-loading unit's escaped encryption
-/// root.
+/// The suffix a key-loading unit's name carries:
+/// `.service`.
 const KEY_LOAD_UNIT_SUFFIX: &str = ".service";
 
 /// What:
-///  The key-loading unit the ZFS mount generator writes for one dataset's
-///  encryption root:
+///  The key-loading unit the ZFS mount generator writes for a dataset:
 ///  `zfs-load-key@<escaped encryption root>.service`.
 /// Why:
-///  the generator writes that unit beside the mount unit it serves and no
-///  other,
-///  so a gate that must not run before the key is loaded names this exact
-///  name or none:
-///  `systemd_escape(p_encroot, "zfs-load-key@", ".service")` in
-///  `etc/systemd/system-generators/zfs-mount-generator.c`
-///  (`doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`,
-///  "The key-loading unit, and what happens where there is none").
-///  The escape is the mount unit's own,
-///  so a dataset whose last component carries a dash reads the same in both
-///  names.
+///  the generator writes that unit beside the mount unit it serves.
+///  A gate that must not run before the key is loaded names this exact name.
+///  The escape is the mount unit's own.
+///  The generator's own call is `systemd_escape(p_encroot, "zfs-load-key@", ".service")`,
+///  in `etc/systemd/system-generators/zfs-mount-generator.c`,
+///  which the design quotes.
+///  The design's path:
+///  `doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -243,13 +239,11 @@ pub fn key_load_unit_name(encryption_root: &str) -> String {
 }
 
 /// What:
-///  Every byte of one path or dataset name escaped the way `systemd-escape`
-///  writes it,
+///  Every byte of one path or dataset name escaped the way `systemd-escape` writes it,
 ///  with each `/` becoming a `-` between components.
 /// Why:
 ///  two names of this route are built from one escaped spelling,
-///  the mount unit a checkout path escapes to and the key-loading unit an
-///  encryption root escapes to,
+///  the mount unit a checkout path escapes to and the key-loading unit an encryption root escapes to,
 ///  so the rule stands once and the two cannot disagree.
 ///
 /// In TS you'd write (pseudocode):
