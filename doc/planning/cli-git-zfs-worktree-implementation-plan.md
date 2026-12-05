@@ -56,7 +56,10 @@ The code of steps 18 to 21 is reached by a person's command now:
 the sweep checks the checkout's covered entry before its first attach (merge `6b957824ed`)
 and sets the checkout private first (merge `0902097df3`),
 and an add's finish compares the watches after the fill (merge `2c049fcbce`).
-Step 20's Sanoid coverage is the exception and is still reached by no command.
+Step 20's Sanoid coverage is the one whose comparison no command calls:
+`doctor` reaches the check and prints it unknown with the reason
+`machine_route_facts/the_facts_a_later_step_owns.rs` gives it,
+and `sanoid_coverage::coverage_checks::sanoid_report` has no caller.
 
 - The decision:
   `doc/decision/cli-git-zfs-worktree-design.md`,

@@ -281,6 +281,8 @@ fn a_copy_whose_marker_arrived_after_the_listing_is_not_named() {
     // ```
     let listed: Vec<ACopyTheWalkJudges> = vec![ACopyTheWalkJudges {
         path: copy,
+        name: "android-sdk".to_string(),
+        version: "23.0".to_string(),
         finish: WhatTheCopyShows {
             has_completion_marker: false,
             holds_only_the_go_bin: false,
