@@ -120,6 +120,25 @@ So the evidence for each word is the probe,
 at a state where a lock-taking command does take one,
 and the source reading only says that the word's own file asks for no lock and refreshes no index.
 
+Two limits of that evidence,
+stated so nobody reads more into it:
+
+- the probe ran one ordinary argument shape of each word (`log --oneline -1`,
+  `show --stat HEAD`,
+  `rev-parse HEAD` and so on) on one fixture,
+  not every option of every word;
+- the source reading covers each word's own file,
+  not every library function that file calls.
+
+So a word whose option or repository state takes a lock outside those shapes would be a defect of
+this list,
+and the remedy is a probe of that shape and,
+if it locks,
+that word's removal from the
+list.
+What the list has on its side is that each of its files names no lock-taking call at all,
+where `status`'s file names none either and `status` still locks through the library.
+
 ## What the pass costs, from a trace
 
 The issue's trace of one wrapped `git --version` in this repository's main checkout shows two
@@ -233,6 +252,11 @@ or because Git's library takes the lock for them:
 
 A command in the list no longer clears a lock a killed command left,
 and it no longer writes its own record in the repository's record folder.
+The Git child a skipped `--version` or `--help` still starts is noted in no record either,
+since the repository is remembered only by the pass that was skipped;
+it is a version or help child,
+it takes no lock of the repository,
+and nothing needs its record.
 Nothing is lost but the repair's moment:
 the next command that takes a lock runs the pass and clears it,
 and a command that writes no lock needed no record to explain one.
