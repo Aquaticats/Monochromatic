@@ -193,12 +193,6 @@ const LISTED: &[ListedSite] = &[
         why: "the refusal of a farm link that is not a file tells a person to run the install of the scope this command\n              was asked for, which is the scope whose exposure folder the missing link is in",
     },
     ListedSite {
-        file: "toolchain/commands/the_service_install_verb.rs",
-        command: "mpm-shadow prune --toolchain",
-        how_many: 1,
-        why: "the machine-wide refusal says a person can run a checkout's pass by hand, and that command is the one that\n              works where they stand; the machine's own pass is the unit's, which the same sentence names",
-    },
-    ListedSite {
         file: "toolchain/the_units_that_start_the_pass.rs",
         command: "mpm-shadow service-install",
         how_many: 2,

@@ -300,6 +300,87 @@ SSL_CERT_FILE=/work/tls/ca.pem SSL_CERT_DIR=/work/tls mpm-shadow install
 Adding the certificate to `/etc/ssl/certs` and rehashing did not make the client accept it,
 which is why the two `SSL_CERT_*` variables are the recipe this page keeps.
 
+## A store whose path holds a space and a percent sign
+
+A second container of this round,
+`mpm-shadow-unit-grammar-and-the-bounds-1796600000`,
+of the same image and with `--user=0 --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10 --systemd=always
+--network=none`,
+carried a store under `/work/data with space %25 here` and a checkout under
+`/work/checkout with space %25 here`.
+The command wrote the pair for those paths,
+and the two files hold:
+
+```ini
+[Path]
+PathExists=/work/data with space %%25 here/monochromatic-dev/toolchain/an-install-finished
+```
+
+```ini
+[Service]
+Type=oneshot
+WorkingDirectory=/work/checkout with space %%25 here
+ExecStart="/work/checkout with space %%25 here/.cache/toolchain-bin/mpm-shadow" prune --toolchain
+```
+
+The manager's own reading of those two lines is the evidence:
+
+```text
+$ systemctl --user show mpm-shadow-prune.service --property=ExecStart --property=WorkingDirectory
+ExecStart={ path=/work/checkout with space %25 here/.cache/toolchain-bin/mpm-shadow ; argv[]=/work/checkout with space %25 here/.cache/toolchain-bin/mpm-shadow prune --toolchain ; ignore_errors=no ; ... }
+WorkingDirectory=/work/checkout with space %25 here
+$ systemctl --user show mpm-shadow-prune.path --property=PathExists
+PathExists=/work/data with space %25 here/monochromatic-dev/toolchain/an-install-finished
+```
+
+The program is one word of the command line, with the space in it, and the doubled percent signs became one percent
+sign in both paths.
+With the marker in that store the pass ran, and the program it started printed the path it was given and the folder
+it started in:
+
+```text
+stand-in mpm-shadow: started as [/work/checkout with space %25 here/.cache/toolchain-bin/mpm-shadow] with arguments [prune --toolchain] in the working folder [/work/checkout with space %25 here]
+```
+
+That stand-in is this round's, at `/work/stand-in-program` in that container,
+and it exits 0 without removing the marker,
+so the manager started it again until the service's own start limit stopped the path unit,
+which is the same limit the arm above shows.
+
+**`systemd-analyze --user verify` could not read any unit file in that container**:
+it answered `Failed to open "/work", ignoring: Permission denied` and `Unit … not found` for a file it had just been
+given, and a trivial unit written for the control failed the same way,
+so the manager's own parse of the loaded units above is what this round has instead.
+That is a property of that image and that container, not of the unit files,
+and `doc/troubleshooting/reading-a-user-manager-started-by-hand-inside-a-container.md` now says so.
+
+## What ends each call to the manager
+
+The first run of this round gave each `systemctl --user` call a bound of its own and said beside the value that
+neither a measurement nor an owner decision stood there.
+This run measured what ends each call,
+in the same container, on the same pair of calls the command makes, one call at a time and with no other work in
+the container:
+
+- **the manager answering**, five rounds of each: `enable --no-reload` took 0.008, 0.008, 0.006, 0.006 and 0.006 s,
+  and `start` took 0.009, 0.008, 0.007, 0.006 and 0.006 s, every one status 0
+  (each `start` also printed its own warning that the unit file had changed on disk, which is expected and is not
+  read as an error);
+- **no user manager at all**, after `systemctl --user exit`: each call ended in 0.004 and 0.005 s with status 1 and
+  `Failed to connect to user scope bus via local transport: Connection refused`;
+- **the manager frozen by `SIGSTOP`**: each call ended **by itself** after 90.096 s and 90.087 s with status 1 and
+  `Transport endpoint is not connected`.
+
+So the client ends every call by itself,
+and this tool types no number for the wait.
+Which wait that is belongs to the client:
+`sd_bus_set_method_call_timeout(3)` says that when nothing else sets one,
+"the implementation falls back to a predefined method call timeout of 25 seconds",
+and the same frozen manager ended a call after 90.080 s with `SYSTEMD_BUS_TIMEOUT=3` in that call's environment,
+so the end measured here is not that method timeout.
+Which timeout it is, this round did not establish;
+what it did establish is that no call of this command outlived the client's own end.
+
 ## What this page does not cover
 
 One manager version,

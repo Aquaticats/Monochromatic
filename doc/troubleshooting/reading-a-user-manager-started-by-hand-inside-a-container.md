@@ -171,6 +171,38 @@ and it answered differently.
   `list-units` says what is loaded and nothing about what is on disk,
   which is the right question here and the wrong one for "what would the manager load".
 
+## `systemd-analyze --user verify` cannot read a unit file in a container of this image
+
+Measured 2026-12-05 in a container of the native test base image, as its root, with the account's user manager
+running on a private session bus:
+
+```text
+$ systemd-analyze --user verify /work/units/mpm-shadow-prune.path
+Failed to open "/work/units", ignoring: Permission denied
+Unit mpm-shadow-prune.path not found.
+$ printf '[Service]\nType=oneshot\nExecStart=/bin/true\n' > /work/a-trivial.service
+$ systemd-analyze --user verify /work/a-trivial.service
+Failed to open "/work", ignoring: Permission denied
+Failed to open "/work/home/.config/systemd/user", ignoring: Permission denied
+Unit a-trivial.service not found.
+```
+
+The files are root's own, mode 0644 in a 0755 folder, and `cat` reads them,
+so the refusal is the tool's and not the file system's;
+the trivial unit is the control that says so.
+Two other shapes fail differently: with no `XDG_RUNTIME_DIR` it says
+`Failed to initialize manager: No such device or address`,
+and the system-manager form (`systemd-analyze verify <file>`) fails on a directory it cannot open as well.
+
+What works instead, when the manager itself runs:
+`systemctl --user enable` reads and parses the files,
+`systemctl --user start` starts them,
+and `systemctl --user show <unit> --property=ExecStart --property=WorkingDirectory --property=PathExists`
+prints the argv and the paths **the manager parsed**,
+which is the evidence a unit written by a tool is really about.
+The manager went further in the same run: the pass ran with the path the file named, space, doubled percent sign
+and all.
+
 ## Ending such a container: `podman stop` on it, never a `timeout` around `podman run`
 
 Measured 2026-12-05 by a round that had started one and could not end it.

@@ -28,16 +28,12 @@
 //! export function serviceInstallVerb(matches: ParsedArgs, scope: Scope, env: EnvMap): number
 //! ```
 
-/// Imports `fs` from `std`,
-/// the file-system module the two unit files are written through.
-use std::fs;
-/// Imports `Duration` from `std::time`,
-/// the length of the bound this verb gives each ask of the manager.
-use std::time::Duration;
-
 /// Imports `ArgMatches` from `clap`,
 /// the parsed command line this verb reads its two options from.
 use clap::ArgMatches;
+/// Imports `fs` from `std`,
+/// the file-system module the two unit files are written through.
+use std::fs;
 /// Imports the owning path type,
 /// which is the shape a unit's path takes,
 /// whose borrowed sibling is `Path`.
@@ -80,31 +76,6 @@ use super::what_every_verb_prints::report;
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
-
-/// What:
-/// How long one ask of the user manager may take before this command stops waiting and says so.
-/// Why:
-/// The repository's rule is that nothing waits without end (`AGENTS.md`),
-/// and a machine whose manager is wedged would otherwise leave a person at a command that never returns.
-/// Neither a measurement nor an owner decision stands beside the value:
-/// no record of this repository timed `systemctl --user` answering an `enable` or a `start`,
-/// and the container run of 2026-12-04 recorded the manager's own operations rather than the client's answer time.
-/// What it gives up:
-/// a manager that would have answered after a minute is reported as silent,
-/// and the sentence a person reads says which call it was,
-/// so the command can be run again once the manager answers.
-/// The way not taken is no bound at all,
-/// which the rule above forbids.
-/// Its own control is the arm of /// `tests/the_marker_an_install_leaves_and_the_units_that_start_the_pass.rs`
-/// whose stand-in `systemctl` answers non-zero,
-/// which shows the refusal and not the bound:
-/// no control here plants a manager that never answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_BOUND_ON_ASKING_THE_MANAGER = 60;
-/// ```
-const THE_BOUND_ON_ASKING_THE_MANAGER: Duration = Duration::from_secs(60);
 
 /// What:
 /// `pub(super) fn service_install_verb(matches: &ArgMatches, scope: &Scope, env: &EnvMap) -> i32` writes the two
@@ -177,10 +148,7 @@ pub(super) fn service_install_verb(
         Ok(built) => built,
         Err(error) => return report(&error),
     };
-    for (file, text) in [
-        (&path_unit, path_text),
-        (&service_unit, service_text),
-    ] {
+    for (file, text) in [(&path_unit, path_text), (&service_unit, service_text)] {
         // What: `fs::write(...)` writes the whole text into the file, making it or replacing what it held.
         // Why: the unit is a document systemd reads, so the whole of it is written in one call.
         //
@@ -236,19 +204,34 @@ pub(super) fn service_install_verb(
 
 /// What:
 /// `fn ask_the_manager(arguments: &[&str]) -> Result<RunOutcome, ToolchainError>` runs one `systemctl --user`
-/// call under the bound and answers its outcome,
+/// call and answers its outcome,
 /// or the refusal naming the manager and its own words.
 /// Why:
 /// Both calls report the same way,
 /// and a manager that refuses or never answers must give a person a sentence rather than a promise:
 /// the record says the command "refuses with words where no user manager answers".
+/// This function types no number for the wait, because the client ends it by itself in every state a container run
+/// of 2026-12-05 measured:
+/// with the manager answering, `enable --no-reload` took 0.006 to 0.009 s and `start` 0.006 to 0.009 s
+/// (five rounds of each, ten calls);
+/// with no user manager at all, each call ended in 0.004 to 0.005 s with status 1 and
+/// "Failed to connect to user scope bus via local transport: Connection refused";
+/// and with the manager frozen by `SIGSTOP`, each call ended by itself after 90.096 s and 90.087 s with status 1 and
+/// "Transport endpoint is not connected".
+/// A manager that does not answer therefore costs a person a wait of about a minute and a half and then a sentence,
+/// and nothing of this tool has to end it.
+/// Which wait that is belongs to the client:
+/// `sd_bus_set_method_call_timeout(3)` gives a method call "a predefined method call timeout of 25 seconds" when
+/// nothing else sets one,
+/// and the same frozen manager ended a call after 90.080 s with `SYSTEMD_BUS_TIMEOUT=3` typed in,
+/// so the end measured here is not that method timeout;
+/// this round did not establish which wait the client uses, and this tool types no figure for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function askTheManager(args: string[]): RunOutcome {
-///   const request = new RunRequest('systemctl', ['--user', '--no-ask-password', ...args]).withDeadline(THE_BOUND_ON_ASKING_THE_MANAGER)
+///   const request = new RunRequest('systemctl', ['--user', '--no-ask-password', ...args])   // no deadline: the client ends it
 ///   const outcome = ProcessRunner.run(request)
-///   if (outcome.end.theDeadlineEndedIt()) throw new Error(`${request.line()} did not answer within ...`)
 ///   if (!outcome.succeeded()) throw new Error(`${request.line()} failed: ${outcome.failure_text()}`)
 ///   return outcome
 /// }
@@ -264,26 +247,16 @@ fn ask_the_manager(arguments: &[&str]) -> Result<RunOutcome, ToolchainError> {
     // ```
     let mut words: Vec<&str> = vec!["--user", "--no-ask-password"];
     words.extend_from_slice(arguments);
-    let request: RunRequest =
-        RunRequest::new("systemctl", &words).with_deadline(THE_BOUND_ON_ASKING_THE_MANAGER);
-    let outcome: RunOutcome = ProcessRunner.run(&request);
-    // What: `outcome.end.the_deadline_ended_it()` says whether this command's own bound ended the wait.
-    // Why: a program this command stopped gave no status, so its ending is reported as the bound's and not read as the
-    //  manager's own refusal.
+    // What: the request, with no deadline of this tool's own.
+    // Why: the client ends the wait by itself in every state measured, so a deadline here would only cut short a
+    //  manager that was about to answer, and the figure it typed would be this tool's and not the client's.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (outcome.end.theDeadlineEndedIt()) throw new Error(`${request.line()} did not answer within ${seconds} s`)
+    // const request = new RunRequest('systemctl', ['--user', '--no-ask-password', ...args])   // no deadline
     // ```
-    if outcome.end.the_deadline_ended_it() {
-        return Err(ToolchainError::failure(format!(
-            "`{}` did not answer within {} s, so no user manager answered this command; nothing starts the pass on \
-             this account until a user manager answers, and a person can run `mpm-shadow prune --toolchain` by hand \
-             meanwhile",
-            request.line(),
-            THE_BOUND_ON_ASKING_THE_MANAGER.as_secs()
-        )));
-    }
+    let request: RunRequest = RunRequest::new("systemctl", &words);
+    let outcome: RunOutcome = ProcessRunner.run(&request);
     if !outcome.succeeded() {
         return Err(ToolchainError::failure(format!(
             "`{}` failed: {}; the two unit files are written, so a person can enable {PATH_UNIT_NAME} on a machine \

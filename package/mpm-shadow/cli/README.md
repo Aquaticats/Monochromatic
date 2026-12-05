@@ -1015,14 +1015,38 @@ naming the program and every argument it was started with:
   or into the folder `--unit-directory` names;
   a manager reads only its own folder,
   so a copy written elsewhere is for a person to move or to paste.
+  The two files a scope gets are one pair per account and not one per scope:
+  their names carry no scope word,
+  so a machine that uses both scopes installs the pair twice and the second run replaces the first,
+  and only one store is cleaned by the unit then
+  (the other scope's store is cleaned by a person running `mpm-shadow prune --toolchain`,
+  or with `--global`, by hand).
+  A path that a unit file cannot carry,
+  because it holds a line break or another control character,
+  a space at either end,
+  or bytes that are not text,
+  is refused before any file is written,
+  in one sentence naming the path and the character.
   It then enables the path unit with `systemctl --user enable --no-reload` and starts it with `systemctl --user start`,
   which is the call the record settles as "enables its unit without a reload of the manager" (line 8357):
   `enable --now` reloads the manager,
   as the container run of 2026-12-04 showed,
   and the two calls do not.
-  Each call is given 60 seconds and no measurement or owner decision stands beside that figure.
+  This command types no number for either call:
+  the client is what ends it,
+  which a container run of 2026-12-05 measured in three states:
+  with the manager answering,
+  `enable --no-reload` took 0.006 to 0.009 s and `start` 0.006 to 0.009 s over five rounds of each;
+  with no user manager at all,
+  each call ended in 0.004 to 0.005 s with "Failed to connect to user scope bus via local transport: Connection
+  refused";
+  and with the manager frozen by `SIGSTOP`,
+  each call ended by itself after 90.096 s and 90.087 s with "Transport endpoint is not connected".
+  So a manager that answers costs milliseconds and a wedged one costs about a minute and a half,
+  and neither figure is one this tool chose
+  (`doc/what-a-container-showed-the-marker-the-units-and-the-wheel-a-pass-can-take-2026-12-05.md`).
   A manager that refuses,
-  or one that does not answer inside that bound,
+  or one whose wait ends without an answer,
   makes the command say one sentence naming `systemctl` and the manager's own words and end 1,
   which is the record's "refuses with words where no user manager answers" (line 8358).
   `--no-enable` writes both files and asks no manager.

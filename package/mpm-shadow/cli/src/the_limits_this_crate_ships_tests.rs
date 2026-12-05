@@ -288,19 +288,6 @@ fn the_limits() -> Vec<AShippedLimit> {
             file: "toolchain/runner/the_bounds_on_a_wait.rs",
             source: include_str!("toolchain/runner/the_bounds_on_a_wait.rs"),
         },
-        // What: the bound the command that enables the cleanup pass's path unit gives each ask of the manager.
-        // Why: the round that built that command added a wait for a program, and a wait this crate ships holds a
-        //  sentence beside its value like every other one here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // { name: 'THE_BOUND_ON_ASKING_THE_MANAGER', file: 'toolchain/commands/the_service_install_verb.rs', source: THE_SERVICE_INSTALL_VERB }
-        // ```
-        AShippedLimit {
-            name: "THE_BOUND_ON_ASKING_THE_MANAGER",
-            file: "toolchain/commands/the_service_install_verb.rs",
-            source: include_str!("toolchain/commands/the_service_install_verb.rs"),
-        },
     ];
 }
 
