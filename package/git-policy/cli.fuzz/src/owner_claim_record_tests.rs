@@ -73,8 +73,19 @@ fn known_claim_spellings_hold_the_invariants() {
             pid: 42,
             birth: String::from("linux:99"),
             namespace: Some(String::from("pid:[4026531836]")),
+            forced_act_since: None,
         })
     );
+    // What: the moment a forced removal's child writes, as one line's value.
+    // Why:  the act and its moment arrive together, so every case that carries them spells both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moment = '2026-12-04T19:00:00-05:00';
+    // ```
+    let moment: &str = "2026-12-04T19:00:00-05:00";
+    let forced: String =
+        format!("{current}\npid=42\nbirth=t\nnamespace=-\nact=forced-act\nsince={moment}\n");
     let cases: Vec<(String, Option<ClaimRecord>)> = vec![
         (
             format!("{current}\nreleased\n"),
@@ -95,7 +106,33 @@ fn known_claim_spellings_hold_the_invariants() {
                 pid: 7,
                 birth: String::from("t"),
                 namespace: None,
+                forced_act_since: None,
             }),
+        ),
+        // A forced removal's child writes the act and its moment, and the moment is the claim's.
+        (
+            forced.clone(),
+            Some(ClaimRecord::Owned {
+                pid: 42,
+                birth: String::from("t"),
+                namespace: None,
+                forced_act_since: Some(String::from(moment)),
+            }),
+        ),
+        // An act line with no moment after it is no claim this command wrote.
+        (
+            format!("{current}\npid=42\nbirth=t\nnamespace=-\nact=forced-act\n"),
+            None,
+        ),
+        // A moment with no act line in front of it is refused the same way.
+        (
+            format!("{current}\npid=42\nbirth=t\nnamespace=-\nsince={moment}\n"),
+            None,
+        ),
+        // So is a moment that is empty.
+        (
+            format!("{current}\npid=42\nbirth=t\nnamespace=-\nact=forced-act\nsince=\n"),
+            None,
         ),
         (format!("{current}\npid=0\nbirth=t\nnamespace=-\n"), None),
         (format!("{current}\npid=-1\nbirth=t\nnamespace=-\n"), None),
@@ -142,7 +179,22 @@ fn a_generated_namespace_of_the_marker_is_no_namespace() {
         panic!("{expected:?}")
     };
     assert_eq!(namespace, None, "{text:?}");
-    assert!(text.ends_with("namespace=-\ngarbage\n"), "{text:?}");
+    // What: the marker line, the act pair a forced removal's child writes, and one of the four lines
+    //       this shape appends after them.
+    // Why:  the decoder reads the line after an owner's fields, so this claim carries the act pair and
+    //       the trailing line stands after it, unread; naming the trailing line's text would pin a
+    //       byte of the input rather than the shape.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(text).toContain('namespace=-\n');
+    // expect(text).toContain('\nact=forced-act\nsince=');
+    // expect(TRAILING_LINES).toContain(text.trimEnd().split('\n').at(-1));
+    // ```
+    assert!(text.contains("namespace=-\n"), "{text:?}");
+    assert!(text.contains("\nact=forced-act\nsince="), "{text:?}");
+    let last: &str = text.lines().next_back().unwrap_or_default();
+    assert!(super::TRAILING_LINES.contains(&last), "{last:?}");
 }
 
 /// A generated namespace of the released marker reads as no namespace on every generated claim.
@@ -166,20 +218,35 @@ fn generated_namespaces_are_never_the_released_marker() {
 #[test]
 fn restated_claims_give_their_record_back() {
     let current: String = header_of(DATA_FOLDER.current);
-    for pid in [1_i64, 7, 42, 9_007_199_254_740_991] {
-        for birth in ["t", "t a", "t\"q", "t\u{e9}", "t\u{1f600}"] {
-            for namespace in [None, Some(String::new()), Some(String::from("pid:[1]"))] {
-                let text: String = format!(
-                    "{current}\npid={pid}\nbirth={birth}\nnamespace={}\n",
-                    namespace.as_deref().unwrap_or("-")
-                );
-                let expected: ClaimRecord = ClaimRecord::Owned {
-                    pid,
-                    birth: String::from(birth),
-                    namespace,
-                };
-                assert_eq!(decode(text.as_str()), Some(expected), "{text:?}");
-                check_claim_text(text.as_str());
+    // What: the two owners a generated claim can carry, a command's own and a forced removal's
+    //       child, whose moment is one line's value.
+    // Why:  the restated text holds the act pair exactly when the record does, so both shapes must
+    //       give their record back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const since of [undefined, '2026-12-04T19:00:00-05:00']) { /* ... */ }
+    // ```
+    for since in [None, Some(String::from("2026-12-04T19:00:00-05:00"))] {
+        for pid in [1_i64, 7, 42, 9_007_199_254_740_991] {
+            for birth in ["t", "t a", "t\"q", "t\u{e9}", "t\u{1f600}"] {
+                for namespace in [None, Some(String::new()), Some(String::from("pid:[1]"))] {
+                    let mut text: String = format!(
+                        "{current}\npid={pid}\nbirth={birth}\nnamespace={}\n",
+                        namespace.as_deref().unwrap_or("-")
+                    );
+                    if let Some(moment) = since.as_deref() {
+                        text.push_str(&format!("act=forced-act\nsince={moment}\n"));
+                    }
+                    let expected: ClaimRecord = ClaimRecord::Owned {
+                        pid,
+                        birth: String::from(birth),
+                        namespace,
+                        forced_act_since: since.clone(),
+                    };
+                    assert_eq!(decode(text.as_str()), Some(expected), "{text:?}");
+                    check_claim_text(text.as_str());
+                }
             }
         }
     }
