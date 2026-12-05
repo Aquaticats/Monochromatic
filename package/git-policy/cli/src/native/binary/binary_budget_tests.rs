@@ -72,8 +72,8 @@ use std::process::{
 //  written, so the `update-index` counts are the ones measured before that refresh existed.
 // `cat-file` is 1 in five scenarios and 2 for the amending commit since `4530203451` (2026-12-04T05:54:56-05:00, issue
 //  6358's four mends): measured by building `a_commit_with_no_hooks_stays_within_its_budget` and
-//  `an_amending_commit_stays_within_its_budget` at the first-parent merges of `main`, that merge's tree reads 5 against
-//  the 2 the five budgeted before it and 2 against the amend's 3, and the merge before it, `be9e099352`, reads 2 of 2
+//  `an_amending_commit_stays_within_its_budget` at the first-parent merges of `main`, that merge's tree reads 1 where
+//  the five budgeted 2 and 2 where the amend budgeted 3, and the merge before it, `be9e099352`, reads 2 of 2
 //  and 3 of 3 (logs of 2026-12-04 in the round's own report; `doc/planning/cli-git-spawn-and-sync-reduction.md`,
 //  "Budgets"). `e04364d80d`, which an earlier round named for this saving, changes the worktree completion's copy of
 //  corrected bytes and no commit's `cat-file` start.
