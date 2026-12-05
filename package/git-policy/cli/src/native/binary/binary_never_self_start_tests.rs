@@ -259,8 +259,10 @@ fn directory(
 ///  they name,
 /// and the wrapper's own `bin/git` link is the program that starts first.
 ///  A wrapper that finds no real Git on `PATH` now uses the Git its commit service recorded beside its socket
-///  (`invocation/real_git_resolution.rs`, the coordinator's answer recorded in `doc/planning/cli-git-no-self-invocation.md`,
-///  merged at `952bded38b`, 2026-12-04).
+///  (`invocation/real_git_resolution.rs`,
+///  the coordinator's answer recorded in `doc/planning/cli-git-no-self-invocation.md`,
+///  merged at `952bded38b`,
+///  2026-12-04).
 ///  Every fixture's own service writes that record when it starts,
 ///  so the runtime directory of a run is a folder of the fixture's own that no service has written in:
 ///  the state these controls describe is a `PATH` with no real Git anywhere the wrapper can reach,
@@ -297,7 +299,8 @@ fn run_with_only(
 }
 
 /// The runtime directory a run of one of these controls keeps its socket and record in:
-///  a folder of the fixture's own, named once per fixture and empty when it is made,
+///  a folder of the fixture's own,
+///  made once per fixture,
 ///  which no commit service of the fixture writes in.
 ///
 /// In TS you'd write (pseudocode):

@@ -145,8 +145,9 @@ fn all_flag_rejected() -> PolicyEvent {
 ///  and the split names no policy the registry does not hold.
 /// Why:
 ///  A typed list of the two stages left a policy out in silence when one joined the registry:
-///  `name-description` came with the name policy (`55d71ab48e`, 2026-12-04) and this control was red on `main`'s
-///  tip until the split was read from the registry itself.
+///  `name-description` came with the name policy (`55d71ab48e`,
+///  2026-12-04),
+///  and this control was red on `main`'s tip until the split was read from the registry itself.
 ///  The expectation is therefore read from the registry,
 ///  which is the one list of the published policies,
 ///  and what is held is the split's own shape:
