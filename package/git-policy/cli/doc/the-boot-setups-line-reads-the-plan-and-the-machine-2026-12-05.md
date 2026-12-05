@@ -180,7 +180,7 @@ The executable's own guest group installs none of the plan's files.
 Its `service-unit` line is therefore the finding that names each absent install path,
 and the group asserts that rather than an unknown.
 
-The third migration run on `cu-r1` ended `0` with the pass line,
+The third migration run on the rented machine ended `0` with the pass line,
 quoted from its own log:
 
 ```text
@@ -191,10 +191,10 @@ The migration reported its plan the same way,
 `the plan's 5 file(s) under /etc/systemd/system: 3 written and 2 already as this build writes them`,
 which is the count `write-boot-units` and the read agree on.
 
-The executable's own arm ran on a second fresh machine (`cu-r2`),
-because `cu-r1` then held another layout's zedlet as a symbolic link:
+The executable's own arm ran on a second fresh machine,
+because the first then held another layout's zedlet as a symbolic link:
 its group failed on that entry and nothing to do with this line.
-On `cu-r2` the whole run ended `0`.
+On the second machine the whole run ended `0`.
 Both machines were destroyed after their run,
 and `mvm --backend ovh list --prefix cu-` answered no machine.
 
