@@ -532,6 +532,13 @@ The round made two machines,
 one at a time,
 and both are destroyed.
 
+**The crate's layout check** on the tip:
+`mise run //package/git-policy/cli:format:rust -- --check` printed nothing but its own command line and ended 0
+(`step-31-format-rust-check-on-the-tip-2026-12-05.log`),
+so no file of the crate would be rewritten.
+The round changed no Rust source,
+and the check is the crate's own state at the tip.
+
 ## 6. Files this round touched, and why
 
 Two files,
@@ -760,7 +767,16 @@ section 5 names its test and the two commits that brought the lines.
 - Every quotation in this page is copied from the log named beside it,
   and a script searched each quoted line's log
   for it before the page was committed;
-  the script's own output is `keep/report-quote-check.txt`.
+  the script's own output is `keep/report-quote-check.txt`,
+  one `PRESENT` line for each quotation and a last line that counts them all present.
+- The page itself passed the repository's linter,
+  `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this page>`,
+  exit 0 with no finding and nothing printed
+  (`step-37-lint-markdown-after-the-wording-2026-12-05.log`),
+  and `pandoc --from=gfm --to=html5 <this page>` rendered it with no error and 19 fenced blocks.
+  The mended control table passed the same linter,
+  exit 0 with no finding and nothing printed
+  (`step-38-lint-the-mended-control-table-2026-12-05.log`).
 - Every claim about a run is a real invocation on the rented machine (sections 3 and 5) or on this workstation's
   capped scopes (sections 1,
   4 and 5),
