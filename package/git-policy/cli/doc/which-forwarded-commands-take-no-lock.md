@@ -187,8 +187,57 @@ which is why issue 6923 stays open after this change.
 
 On the round's disposable fixture
 (20,000 records in `.git/cli-git-lock-holders`,
-256 entries under `.git/rr-cache`),
-counted by the control `binary_a_start_that_takes_no_lock_reads_no_record_tests.rs`:
-before the change a wrapped `git --version` listed the record folder and listed under `.git/rr-cache`,
-and after it lists neither and opens no record.
-The control's log holds the exact figures on each side.
+256 entries under `.git/rr-cache`,
+which is more than the 512 records a pass reads and more than one `getdents64` returns at once),
+counted by the control `binary_a_start_that_takes_no_lock_reads_no_record_tests.rs`
+and run on a rented machine of 8 vCPUs.
+
+Counted in calls,
+one wrapped `git --version` before this page's change:
+
+```text
+listings of the record folder: 56
+listings under the rerere cache: 514
+opens of a record: 516
+opens inside the Git directory of the whole tree: 780
+```
+
+After it,
+the same control passes for `--version`,
+`rev-parse`,
+`rev-list`,
+`cat-file`,
+`log`,
+`show`,
+`ls-tree`,
+`for-each-ref`,
+`merge-base` and `version`,
+and it asserts equality with zero for each of those three figures,
+so every one of them lists the record folder no time,
+lists nothing under `.git/rr-cache`,
+and opens no record.
+
+The time,
+in the same fixture,
+is a ratio of the wrapper's median to real Git's median over 7 pairs taken in turn,
+with the range the pairs moved in:
+
+- before,
+  `git --version` 13.75 (13.06 to 15.20),
+  `git rev-parse HEAD` 12.51 (11.60 to 13.47),
+  `git rev-list --count HEAD..HEAD` 11.68 (10.16 to 12.46),
+  `git status --short --untracked-files=no` 10.91 (10.56 to 11.80);
+- after,
+  3.27 (1.75 to 4.06),
+  3.87 (2.93 to 4.27),
+  3.35 (2.81 to 3.53) and 10.15 (8.81 to 11.82).
+
+The three commands whose answer takes no lock fall to what the wrapper's own start costs,
+and `git status`,
+which takes the index lock,
+is the same in both arms:
+the pass is the difference,
+and it is still paid by the command that takes a lock.
+The fixture holds 20,000 records where this repository's main checkout held 1,756,015,
+so these ratios are a fraction of the issue's,
+not a bound on them.
