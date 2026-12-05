@@ -510,15 +510,15 @@
 //!   the shape an object name has,
 //!   the read of one record that may not be there,
 //!   and the object names one record's text holds.
+//! - `worktree_removal_detached_head.rs`:
+//!   the commit a worktree's `HEAD` names,
+//!   read from the record in a files repository and asked of Git where a reftable repository writes its placeholder.
 //! - `worktree_removal_a_notes_merge_that_stopped.rs`:
 //!   the records a `git notes merge` that stopped leaves in a worktree's own Git directory,
 //!   and the sentence a person reads about the commit one of them names.
 //! - `worktree_removal_the_sentence_a_person_reads.rs`:
 //!   one object the worktree's own state names,
 //!   and the sentence a person reads about it.
-//! - `worktree_removal_detached_head.rs`:
-//!   the commit a worktree's `HEAD` names,
-//!   read from the record in a files repository and asked of Git where a reftable repository writes its placeholder.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -868,6 +868,11 @@ pub mod worktree_removal_keeps_git_work;
 /// and the object names one record's text holds.
 pub mod worktree_removal_what_a_record_holds;
 
+/// The commit a worktree's `HEAD` names:
+/// read from the record in a files repository,
+/// and asked of Git where a reftable repository writes its placeholder.
+pub mod worktree_removal_detached_head;
+
 /// The records a `git notes merge` that stopped leaves in a worktree's own Git directory,
 /// and the sentence a person reads about the commit one of them names.
 pub mod worktree_removal_a_notes_merge_that_stopped;
@@ -875,11 +880,6 @@ pub mod worktree_removal_a_notes_merge_that_stopped;
 /// One object the worktree's own state names,
 /// and the sentence a person reads about it.
 pub mod worktree_removal_the_sentence_a_person_reads;
-
-/// The commit a worktree's `HEAD` names:
-/// read from the record in a files repository,
-/// and asked of Git where a reftable repository writes its placeholder.
-pub mod worktree_removal_detached_head;
 
 /// The edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 /// which keep the worktree a removal would otherwise take.

@@ -4,22 +4,29 @@
 //! Why:
 //!  A `git notes merge` that meets conflicting notes for the same object stops rather than guessing,
 //!  and keeps three records in the worktree's own Git directory:
-//!  `NOTES_MERGE_PARTIAL`, which names the merged notes commit so far,
-//!  `NOTES_MERGE_REF`, which names the notes reference the merge writes when it is committed,
-//!  and `NOTES_MERGE_WORKTREE`, a directory holding the conflicting notes to resolve.
-//!  The worktree is clean while the merge stands, so the proof of cleanliness does not refuse,
+//!  `NOTES_MERGE_PARTIAL`,
+//!  which names the merged notes commit so far,
+//!  `NOTES_MERGE_REF`,
+//!  which names the notes reference the merge writes when it is committed,
+//!  and `NOTES_MERGE_WORKTREE`,
+//!  a directory holding the conflicting notes to resolve.
+//!  The worktree is clean while the merge stands,
+//!  so the proof of cleanliness does not refuse,
 //!  and a removal deletes the record that names the partial commit with the worktree:
 //!  one `git gc --prune=now` then takes that commit
 //!  (measured with Git 2.56.1 on a rented machine;
-//!  issue 6373, "a stopped `git notes merge` unguarded").
+//!  issue 6373,
+//!  "a stopped `git notes merge` unguarded").
 //!  The owner's rule is that no removal destroys a commit no reference holds
 //!  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
 //!  "How far the protection of a worktree being removed reaches"),
 //!  so this reading names the record and the two commands that finish the merge or end it.
 //!  Where the records stand is the ref store's to decide:
 //!  a repository whose references are files keeps them as two files in the worktree's own Git directory,
-//!  and a repository that keeps its state in reftable tables keeps no such file, so Git alone can name the
-//!  commit there (measured with Git 2.56.1 on a rented machine, twice:
+//!  and a repository that keeps its state in reftable tables keeps no such file,
+//!  so Git alone can name the commit there
+//!  (measured with Git 2.56.1 on a rented machine twice,
+//!  twice:
 //!  the file look answers in a files repository and finds nothing in a reftable one,
 //!  while `git rev-parse --verify NOTES_MERGE_PARTIAL` answers the commit in both).
 //!
@@ -111,7 +118,8 @@ const A_PARTIAL_RECORD: &str = "NOTES_MERGE_PARTIAL";
 /// What:
 ///  The name of the record that holds the notes reference the merge writes when it is committed.
 /// Why:
-///  It is read beside the partial record, so a merge whose reference record cannot be read keeps the worktree
+///  It is read beside the partial record,
+///  so a merge whose reference record cannot be read keeps the worktree,
 ///  rather than reading as one that names nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,13 +170,16 @@ fn what_names_the_record(name: &str) -> String {
 /// Why:
 ///  The partial commit is the merge's own work so far,
 ///  and it is named by nothing else:
-///  a removal deletes the record with the worktree, and one collection then takes the commit.
+///  a removal deletes the record with the worktree,
+///  and one collection then takes the commit.
 ///  The reference record holds the notes reference (`ref: refs/notes/commits`),
 ///  which is no object name,
 ///  so it contributes no object and is read so that one that cannot be read is a reason to keep the worktree.
 ///  A worktree whose own Git directory holds neither as a file is one whose ref store keeps them elsewhere:
-///  there Git is asked for the partial record alone, because the merge writes both in the same moment and only the
-///  partial one names a commit, and the answer costs that one Git start and no other.
+///  there Git is asked for the partial record alone:
+///  the merge writes both in the same moment,
+///  and only the partial one names a commit,
+///  and the answer costs that one Git start and no other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,9 +283,11 @@ pub(super) fn notes_merge_names(
 /// Why:
 ///  A repository whose ref store keeps its state in reftable tables keeps no file for that record,
 ///  and Git answers for it in the worktree whose own tables hold it.
-///  `--verify --quiet` answers status 1 for a name this worktree does not hold, which is the state of a worktree with
-///  no notes merge, and every other refusal is a Git this program could not ask.
-///  A Git nobody could ask may name a commit nothing here has seen, so its silence keeps the worktree.
+///  `--verify --quiet` answers status 1 for a name this worktree does not hold,
+///  which is the state of a worktree with no notes merge,
+///  and every other refusal is a Git this program could not ask.
+///  A Git nobody could ask may name a commit nothing here has seen,
+///  so its silence keeps the worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -391,8 +404,10 @@ fn the_partial_record_git_names(
 ///  or nothing when `holder` names no such record.
 /// Why:
 ///  A branch is not what keeps this commit:
-///  the merge is either committed, which writes the notes reference and leaves the commit nameable,
-///  or aborted, which ends the merge.
+///  the merge is either committed,
+///  which writes the notes reference and leaves the commit nameable,
+///  or aborted,
+///  which ends the merge.
 ///  Both commands run in the worktree the merge stands in,
 ///  so the sentence names it and the record the commit would go with.
 ///

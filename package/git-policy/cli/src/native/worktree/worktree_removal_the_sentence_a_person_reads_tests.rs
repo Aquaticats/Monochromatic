@@ -4,10 +4,8 @@
 //!  A person decides about their own work,
 //!  so the sentence has to name the object and the command that keeps it,
 //!  and the state a stopped `git notes merge` is kept in has a command of its own.
-//!  The reading that finds these objects has its controls in
-//!  `worktree_removal_keeps_git_work_tests.rs`,
-//!  and the records of a stopped merge theirs in
-//!  `worktree_removal_a_notes_merge_that_stopped_tests.rs`.
+//!  The reading that finds these objects has its controls in `worktree_removal_keeps_git_work_tests.rs`,
+//!  and the records of a stopped merge theirs in `worktree_removal_a_notes_merge_that_stopped_tests.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
