@@ -120,6 +120,65 @@ So the evidence for each word is the probe,
 at a state where a lock-taking command does take one,
 and the source reading only says that the word's own file asks for no lock and refreshes no index.
 
+## What the pass costs, from a trace
+
+The issue's trace of one wrapped `git --version` in this repository's main checkout shows two
+long silences,
+and each is a named piece of work:
+
+- 465 ms after the last listing of the record folder:
+  `names.sort()` in `every_holder`
+  (`lock_holder_record_reads.rs`),
+  which sorts every record name before it opens the first 512.
+  It makes no syscall,
+  so a trace shows nothing where it runs.
+  Measured for this page on a fixture of 100,000 records:
+  the folder's last `getdents64` is
+  followed by the first record's `openat` 7.2 ms later and no call in between.
+- 168 ms after a `statx`:
+  the read of one record file's bytes.
+  `read_plain_file` opens the record,
+  `statx`s its open descriptor with `AT_EMPTY_PATH`,
+  and reads it,
+  so the silence after that
+  `statx` is that read.
+  In a fixture whose records are cached it is 0.5 ms;
+  on that checkout the
+  records are 1,756,015 small files on a loaded pool.
+
+## What the walk's bound does to the sweep
+
+`MOST_ENTRIES` (`abandoned_locks.rs`) counts entries across the whole pass,
+not per folder:
+`walked` keeps one counter for every root and every directory,
+and once it passes 8,192 every
+remaining folder is opened,
+read for one entry and left,
+and the walk reports itself incomplete.
+That matters beyond the cost:
+
+- `clear_abandoned_locks` sweeps the records only `if searched.complete`.
+  In this repository's
+  main checkout the record folder alone holds more names than the bound,
+  so the walk is never
+  complete there,
+  the sweep never runs,
+  and the records are never removed:
+  the folder makes the
+  walk incomplete,
+  and the incomplete walk keeps the folder.
+  That is why the folder the issue
+  measured had grown to 1,756,015 records and never shrank.
+- A walk that stopped at its depth or entry bound also cannot say which records are litter,
+  because a lock below the bound may still need one.
+  The bound therefore buys a start's cost at
+  the price of the cleanup in exactly the repositories that need the cleanup most.
+
+This page does not change that bound.
+It records what the bound does,
+because it is one of the
+issue's open questions and because a change to it needs its own measurement.
+
 ## The commands that are not in the list
 
 These look read-only and are not skipped,
