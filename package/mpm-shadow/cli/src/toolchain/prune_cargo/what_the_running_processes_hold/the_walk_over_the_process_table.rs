@@ -18,6 +18,11 @@
 //! and is answered by its start alone,
 //! which is the second half of the owner's rule,
 //! stated in full in `what_the_running_processes_hold.rs`.
+//! The kernel resolves every path a process's record names,
+//! and the store's path is resolved once for the whole walk,
+//! so the two are compared in one spelling;
+//! a store this run cannot resolve keeps every version it would judge and says one line about it,
+//! because a path nobody can place is no evidence that a process is not using it.
 //! A caller imports from `what_the_running_processes_hold` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -69,6 +74,38 @@ use super::the_machines_own_answers::{
     this_accounts_number,
     ticks_in_a_second,
 };
+/// Imports the two questions one line of a map table is read by:
+/// the path it names,
+/// and that path without the kernel's suffix for a file already unlinked.
+/// Why:
+/// The map table is the only place a mapped library shows,
+/// and the suffix the kernel appends must not decide whether a directory is inside the store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { thePathAMappedLineNames, withoutTheDeletedSuffix } from './the-path-a-map-line-names.ts';
+/// ```
+use super::the_path_a_map_line_names::{
+    the_path_a_mapped_line_names,
+    without_the_deleted_suffix,
+};
+/// Imports the store in its two spellings,
+/// what this run could read about the kernel's form of it,
+/// and the line said when that form cannot be read.
+/// Why:
+/// The kernel resolves every path a process's record names,
+/// so the store's own path is resolved once here and every path below is compared against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type TheStoreThePathIsIn, type TheStoreResolved, theLineAboutAStoreThisRunCannotResolve, theStoreResolved } from './the-store-the-path-is-in.ts';
+/// ```
+use super::the_store_the_path_is_in::{
+    TheStoreResolved,
+    TheStoreThePathIsIn,
+    the_line_about_a_store_this_run_cannot_resolve,
+    the_store_resolved,
+};
 /// Imports the sorted collection the paths a process holds are gathered in,
 /// so one answer does not depend on the order the kernel lists a table in.
 use std::collections::BTreeSet;
@@ -113,19 +150,6 @@ use std::path::{
 /// const THE_PROCESS_TABLE = '/proc';
 /// ```
 const THE_PROCESS_TABLE: &str = "/proc";
-
-/// What:
-/// The text the kernel appends to a path whose file has already been unlinked.
-/// Why:
-/// A program reading a file the version no longer holds still stands in its directory,
-/// and the directory is what a removal takes,
-/// so the suffix is dropped before a path is compared.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_DELETED_SUFFIX = ' (deleted)';
-/// ```
-const THE_DELETED_SUFFIX: &str = " (deleted)";
 
 /// What:
 /// One process's record,
@@ -237,6 +261,47 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     // ```
     let boot_moment: Option<i64> = the_boot_moment();
     let ticks_in_a_second: Option<u64> = ticks_in_a_second();
+    // What: the store in the two spellings a path inside it can have,
+    //  with the kernel's resolved form read once here and not once per path below.
+    // Why: the kernel resolves every path a process's record names, so a store read from the scope unresolved
+    //  would match nothing on a machine whose data home is reached through a symbolic link;
+    //  a store this run cannot place keeps every version it would judge, which is the safe answer, and says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const store = theStoreThePathIsIn(toolchainRoot);
+    // ```
+    let store: TheStoreThePathIsIn = match the_store_resolved(toolchain_root) {
+        TheStoreResolved::At {
+            resolved,
+        } => TheStoreThePathIsIn {
+            as_the_account_spells_it: toolchain_root.to_path_buf(),
+            as_the_kernel_reports_it: resolved,
+        },
+        TheStoreResolved::NotThere => TheStoreThePathIsIn {
+            as_the_account_spells_it: toolchain_root.to_path_buf(),
+            as_the_kernel_reports_it: toolchain_root.to_path_buf(),
+        },
+        TheStoreResolved::Unreadable {
+            why,
+        } => {
+            // What: the line about the store this run cannot place, said before anything is judged.
+            // Why: every version under it stays below, and a keep nobody is told about reads as a pass that found
+            //  nothing to keep.
+            crate::notices::say(&the_line_about_a_store_this_run_cannot_resolve(
+                toolchain_root,
+                &why,
+            ));
+            // What: one entry of nothing, which is a process whose start cannot be read either.
+            // Why: such an entry keeps every version, and a store this run cannot place is no evidence that a
+            //  process is not using one.
+            starts.push(None);
+            TheStoreThePathIsIn {
+                as_the_account_spells_it: toolchain_root.to_path_buf(),
+                as_the_kernel_reports_it: toolchain_root.to_path_buf(),
+            }
+        }
+    };
     // What: no process of this account can be told from another without that number, so nothing may be concluded.
     // Why: reading every process as another account's would delete the version a process of this account holds,
     //  which is the loss this read exists to prevent; one entry of nothing keeps every version.
@@ -296,7 +361,7 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
         // ```ts
         // const shows = whatTheProcessShows(entry.path(), toolchainRoot);
         // ```
-        match what_the_process_shows(&entry.path(), toolchain_root) {
+        match what_the_process_shows(&entry.path(), &store) {
             // What: the process ended while this run read it.
             // Why: the kernel closed its files with it, so nothing of its is held any more.
             WhatAProcessShows::Ended => continue,
@@ -360,11 +425,11 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatTheProcessShows(process: string, toolchainRoot: string): WhatAProcessShows
+/// function whatTheProcessShows(process: string, store: TheStoreThePathIsIn): WhatAProcessShows
 /// ```
 fn what_the_process_shows(
     process: &Path,
-    toolchain_root: &Path,
+    store: &TheStoreThePathIsIn,
 ) -> WhatAProcessShows {
     // What: the paths of the four records that lie under the toolchain root.
     // Why: a path outside that root cannot lie inside a version directory, so it is dropped here and the answer
@@ -380,12 +445,12 @@ fn what_the_process_shows(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const exe = whatOneLinkShows(join(process, 'exe'), toolchainRoot);
+    // const exe = whatOneLinkShows(join(process, 'exe'), store.asTheKernelReportsIt);
     // if (exe === 'ended') return 'ended';
     // if (exe === 'hidden') return 'hides-what-it-runs';
     // held.push(...exe.paths);
     // ```
-    match what_one_link_shows(&process.join("exe"), toolchain_root) {
+    match what_one_link_shows(&process.join("exe"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
@@ -394,7 +459,7 @@ fn what_the_process_shows(
     }
     // What: the folder the process stands in.
     // Why: a build run from inside a version directory reads and writes there, so that version must stay.
-    match what_one_link_shows(&process.join("cwd"), toolchain_root) {
+    match what_one_link_shows(&process.join("cwd"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
@@ -403,7 +468,7 @@ fn what_the_process_shows(
     }
     // What: the files the process holds open.
     // Why: a program that opened a file in a version directory and went on is reading it long after its start.
-    match what_the_descriptors_show(&process.join("fd"), toolchain_root) {
+    match what_the_descriptors_show(&process.join("fd"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
@@ -412,22 +477,41 @@ fn what_the_process_shows(
     }
     // What: the files the process mapped into its own memory.
     // Why: a library or a program mapped from a version directory is used without a descriptor naming it.
-    match what_the_maps_show(&process.join("maps"), toolchain_root) {
+    match what_the_maps_show(&process.join("maps"), &store.as_the_kernel_reports_it) {
         WhatAReadShows::Ended => return WhatAProcessShows::Ended,
         WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
         WhatAReadShows::Paths {
             paths,
         } => held.extend(paths),
     }
+    // What: those paths in the spelling this account's scope uses for the store.
+    // Why: the one comparison above is made in the spelling the kernel reports, and every deletion site below asks
+    //  about a version directory built from the scope's own store path,
+    //  so a path left in the kernel's spelling would match none of them and the version would be deleted under its
+    //  program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inTheScopesSpelling = held.map((path) => store.aPathOfThisStore(path)).filter((path) => path !== undefined);
+    // return { holds: inTheScopesSpelling };
+    // ```
+    let mut in_the_scopes_spelling: Vec<PathBuf> = Vec::new();
+    for path in held {
+        // What: that one path spelled the way the scope spells the store, when it lies inside the store at all.
+        // Why: the comparison above already answered that it does, and this keeps the answer honest if it did not.
+        if let Some(named) = store.a_path_of_this_store(&path) {
+            in_the_scopes_spelling.push(named);
+        }
+    }
     // What: the paths this process holds under the toolchain root, which is what a version directory is asked about.
     // Why: the caller gathers them with every other process's, and a version directory holding one of them stays.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { holds: held };
+    // return { holds: inTheScopesSpelling };
     // ```
     return WhatAProcessShows::Holds {
-        paths: held,
+        paths: in_the_scopes_spelling,
     };
 }
 
@@ -586,71 +670,6 @@ fn what_the_maps_show(
     // ```
     return WhatAReadShows::Paths {
         paths: held,
-    };
-}
-
-/// What:
-/// The path one line of a process's map table names,
-/// or nothing when the line names no file.
-/// Why:
-/// The kernel writes five fields and then the mapped path,
-/// which is the rest of the line and may hold spaces of its own,
-/// so the five fields are counted and the rest is taken whole.
-/// The inode field is padded to a column (`/proc/self/maps`),
-/// so the path begins after whitespace the fields do not account for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function thePathAMappedLineNames(line: string): string | undefined {
-///   const rest = line.split(' ').slice(5).join(' ').trim();
-///   if (!rest.startsWith('/')) return undefined;
-///   return rest;
-/// }
-/// ```
-fn the_path_a_mapped_line_names(line: &str) -> Option<&Path> {
-    // What: the text after the five fields of the line, which begins with the mapped path or with nothing.
-    // Why: `splitn` keeps the sixth piece whole, so a path holding a space is not cut in two.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rest = line.split(' ').slice(5).join(' ').trim();
-    // ```
-    let rest: &str = line.splitn(6, ' ').nth(5)?.trim();
-    // What: whether that text is a path at all.
-    // Why: a range nothing was mapped from names `[heap]` or nothing, and a path this tool cares about is absolute.
-    if !rest.starts_with('/') {
-        return None;
-    }
-    // What: the path itself, borrowed from the line this read took.
-    // Why: the caller drops the kernel's suffix from it and asks whether it lies under the toolchain root.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return rest;
-    // ```
-    return Some(Path::new(rest));
-}
-
-/// What:
-/// The path a record names,
-/// without the text the kernel appends to a target whose file is already unlinked.
-/// Why:
-/// A program reading a file the version no longer holds still stands in the version's directory,
-/// and the directory is what a removal takes,
-/// so the suffix must not decide whether the path is inside it.
-/// A target that is not text is used as it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withoutTheDeletedSuffix = (target: string) => target.endsWith(' (deleted)') ? target.slice(0, -' (deleted)'.length) : target;
-/// ```
-fn without_the_deleted_suffix(target: &Path) -> &Path {
-    let Some(text) = target.to_str() else {
-        return target;
-    };
-    return match text.strip_suffix(THE_DELETED_SUFFIX) {
-        Some(stripped) => Path::new(stripped),
-        None => target,
     };
 }
 

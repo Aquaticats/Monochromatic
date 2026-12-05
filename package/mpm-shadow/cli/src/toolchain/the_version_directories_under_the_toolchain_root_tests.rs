@@ -312,13 +312,15 @@ fn the_lines_a_person_would_see(paths: &[PathBuf]) -> Vec<String> {
 /// a `uv` row left the plan,
 /// and the version directories of that third-party release stayed,
 /// because the prune walked `<toolchain root>/cargo` and this repository's own release archives only.
-/// After the change the dry run names each one and the real run takes it.
+/// After the change the dry run names the copy the keep rule leaves out and the real run takes it,
+/// while the tool's two newest finished versions stay.
 #[test]
 fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
-    let older: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
+    let second_newest: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
+    let superseded: PathBuf = write_an_archive_copy(&root, "uv", "0.11.0", &["uv"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
@@ -326,20 +328,25 @@ fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
         prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
         the_lines_a_person_would_see(&planned),
-        vec![
-            format!("would delete {}", newest.display()),
-            format!("would delete {}", older.display())
-        ],
-        "a dry run names every version directory of a third-party archive no lock names"
+        vec![format!("would delete {}", superseded.display())],
+        "a dry run names the third-newest finished copy of a third-party archive"
     );
     assert!(newest.is_dir(), "a dry run deletes nothing");
-    assert!(older.is_dir(), "a dry run deletes nothing");
+    assert!(second_newest.is_dir(), "a dry run deletes nothing");
+    assert!(superseded.is_dir(), "a dry run deletes nothing");
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert_eq!(removed, vec![newest.clone(), older.clone()], "{removed:?}");
-    assert!(!newest.exists(), "the version no lock names went");
-    assert!(!older.exists(), "the version no lock names went");
+    assert_eq!(removed, vec![superseded.clone()], "{removed:?}");
+    assert!(
+        newest.is_dir(),
+        "the newest finished copy stays whatever the locks name"
+    );
+    assert!(
+        second_newest.is_dir(),
+        "the second-newest finished copy stays whatever the locks name"
+    );
+    assert!(!superseded.exists(), "the copy the count leaves out went");
 }
 
 /// Issue 6695's second route:
@@ -349,7 +356,9 @@ fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
 fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let directory: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
+    let newest: PathBuf = write_a_go_copy(&root, "goserve", "3.0.0", &["goserve"]);
+    let second_newest: PathBuf = write_a_go_copy(&root, "goserve", "2.0.0", &["goserve"]);
+    let superseded: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
@@ -357,15 +366,20 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
         prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
         the_lines_a_person_would_see(&planned),
-        vec![format!("would delete {}", directory.display())],
-        "a dry run names the version directory of a Go install no lock names"
+        vec![format!("would delete {}", superseded.display())],
+        "a dry run names the third-newest finished copy of a Go install no lock names"
     );
-    assert!(directory.is_dir(), "a dry run deletes nothing");
+    assert!(superseded.is_dir(), "a dry run deletes nothing");
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert_eq!(removed, vec![directory.clone()], "{removed:?}");
-    assert!(!directory.exists(), "the version no lock names went");
+    assert_eq!(removed, vec![superseded.clone()], "{removed:?}");
+    assert!(newest.is_dir(), "the newest finished copy stays");
+    assert!(
+        second_newest.is_dir(),
+        "the second-newest finished copy stays"
+    );
+    assert!(!superseded.exists(), "the copy the count leaves out went");
 }
 
 /// Issue 6695's third route,
@@ -376,7 +390,11 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
 fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    let directory: PathBuf = write_an_android_copy(
+    let newest: PathBuf =
+        write_an_android_copy(&root, "android-sdk", "25.0", &[("platform-tools", "adb")]);
+    let second_newest: PathBuf =
+        write_an_android_copy(&root, "android-sdk", "24.0", &[("platform-tools", "adb")]);
+    let superseded: PathBuf = write_an_android_copy(
         &root,
         "android-sdk",
         "23.0",
@@ -392,17 +410,22 @@ fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
         prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
     assert_eq!(
         the_lines_a_person_would_see(&planned),
-        vec![format!("would delete {}", directory.display())],
-        "a dry run names the Android version directory no known lock names"
+        vec![format!("would delete {}", superseded.display())],
+        "a dry run names the third-newest finished copy of an Android install no lock names"
     );
-    assert!(directory.is_dir(), "a dry run deletes nothing");
+    assert!(superseded.is_dir(), "a dry run deletes nothing");
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
-    assert_eq!(removed, vec![directory.clone()], "{removed:?}");
+    assert_eq!(removed, vec![superseded.clone()], "{removed:?}");
+    assert!(newest.is_dir(), "the newest finished copy stays");
     assert!(
-        !directory.exists(),
-        "the Android version no lock names went"
+        second_newest.is_dir(),
+        "the second-newest finished copy stays"
+    );
+    assert!(
+        !superseded.exists(),
+        "the Android copy the count leaves out went"
     );
 }
 
@@ -561,7 +584,8 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let kept_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
-    let going_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
+    let second_newest_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
+    let going_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.11.0", &["uv"]);
     let kept_go: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     let kept_android: PathBuf =
         write_an_android_copy(&root, "android-sdk", "23.0", &[("platform-tools", "adb")]);
@@ -581,6 +605,10 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
     assert!(
         kept_archive.is_dir(),
         "the archive version this lock names stays"
+    );
+    assert!(
+        second_newest_archive.is_dir(),
+        "the second-newest finished archive copy stays, though no lock names it"
     );
     assert!(kept_go.is_dir(), "the Go version this lock names stays");
     assert!(
@@ -862,6 +890,17 @@ fn a_tool_directory_that_holds_a_current_link_is_not_judged_here() {
 fn the_tool_directory_stays_after_its_last_version_goes() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
+    // What: the two newest finished copies of the tool, which stay by count, and one older copy that goes.
+    // Why: the removal takes the older copy and leaves the tool's directory standing, which is the whole subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeAGoCopy(root, 'goserve', '3.0.0', ['goserve']);
+    // writeAGoCopy(root, 'goserve', '2.0.0', ['goserve']);
+    // const directory = writeAGoCopy(root, 'goserve', '1.0.0', ['goserve']);
+    // ```
+    write_a_go_copy(&root, "goserve", "3.0.0", &["goserve"]);
+    write_a_go_copy(&root, "goserve", "2.0.0", &["goserve"]);
     let directory: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
@@ -884,6 +923,8 @@ fn the_tool_directory_stays_after_its_last_version_goes() {
 fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
+    let newest: PathBuf = write_an_archive_copy(&root, "conda-bubblewrap", "0.13.0", &["bwrap"]);
+    let pinned: PathBuf = write_an_archive_copy(&root, "conda-bubblewrap", "0.12.0", &["bwrap"]);
     let superseded: PathBuf =
         write_an_archive_copy(&root, "conda-bubblewrap", "0.11.0", &["bwrap"]);
     write_the_scopes_lock(
@@ -895,7 +936,9 @@ fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
     assert_eq!(removed, vec![superseded.clone()], "{removed:?}");
-    assert!(!superseded.exists(), "the version no lock names went");
+    assert!(newest.is_dir(), "the newest finished copy stays");
+    assert!(pinned.is_dir(), "the copy the lock pins stays");
+    assert!(!superseded.exists(), "the copy the count leaves out went");
 }
 
 /// A copy that only reaches its finish after the listing is not judged,
@@ -1280,6 +1323,17 @@ fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
 fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
+    // What: two newer finished copies of the tool, which stay by count, and the third copy below them.
+    // Why: the pass judges a tool's third-newest finished copy and nothing newer, so the copy this control makes
+    //  the removal fail on has to be that one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeAGoCopy(root, 'goserve', '3.0.0', ['goserve']);
+    // writeAGoCopy(root, 'goserve', '2.0.0', ['goserve']);
+    // ```
+    write_a_go_copy(&root, "goserve", "3.0.0", &["goserve"]);
+    write_a_go_copy(&root, "goserve", "2.0.0", &["goserve"]);
     let victim: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     // What: a directory inside the copy that this account may not write, so the removal stops partway through it.
     // Why: a real removal that fails is the one state a kill inside `remove_dir_all` leaves, and no test can kill
@@ -1448,4 +1502,213 @@ fn a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name
         "the finished copy a prune moved aside went"
     );
     assert!(!half.exists(), "the half-removed copy a prune left went");
+}
+
+/// What:
+/// A lock whose one row is a release of this program,
+/// which is what makes a tool directory one this repository publishes.
+/// Why:
+/// The newest-finished rule reaches a tool directory only when a known lock names it as this repository's own,
+/// and the row has to carry the request and the tag prefix that rule is read from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY = '{"tools":{"mpm-shadow":{"request":"github:Aquaticats/Monochromatic@latest","version":"0.3.0","route":"archive","bins":["mpm-shadow-release"],"options":{"tagPrefix":"monochromatic-mpm-shadow-v"}}}}';
+/// ```
+const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY: &str = "{\"tools\":{\"mpm-shadow\":{\"request\":\
+     \"github:Aquaticats/Monochromatic@latest\",\"version\":\"0.3.0\",\"route\":\"archive\",\
+     \"bins\":[\"mpm-shadow-release\"],\"options\":{\"tagPrefix\":\"monochromatic-mpm-shadow-v\"}}}}";
+
+/// What must stay,
+/// fifth case:
+/// a tool with three finished copies of another repository's release,
+/// where a known lock pins the oldest.
+/// The oldest stays as the pin and the two newest stay,
+/// and the pass removes nothing.
+/// Why:
+/// The owner's answer keeps "the two newest version names of the tool and every version a known lock pins"
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// lines 25 to 29);
+/// a pass that deletes every copy no lock names takes the second-newest one with it,
+/// which is the version a tree asks for and no lock pins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rig = Rig.new();
+/// const newest = writeAnArchiveCopy(root, 'uv', '0.13.10', ['uv']);
+/// const second = writeAnArchiveCopy(root, 'uv', '0.12.0', ['uv']);
+/// const pinned = writeAnArchiveCopy(root, 'uv', '0.11.0', ['uv']);
+/// writeTheScopesLock(rig, aLockNaming([['uv', 'archive', '0.11.0', ['uv']]]));
+/// expect(pruneToolchain(rig.scope, rig.runner, [], false)).toEqual([]);
+/// ```
+#[test]
+fn a_tool_keeps_its_two_newest_finished_versions_and_every_version_a_known_lock_pins() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
+    let second_newest: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
+    let pinned: PathBuf = write_an_archive_copy(&root, "uv", "0.11.0", &["uv"]);
+    write_the_scopes_lock(
+        &rig,
+        &a_lock_naming(&[("uv", "archive", "0.11.0", &["uv"])]),
+    );
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        removed.is_empty(),
+        "the two newest finished versions and the pinned one are every copy this tool has: {removed:?}"
+    );
+    for copy in [&newest, &second_newest, &pinned] {
+        assert!(
+            copy.is_dir(),
+            "a copy of the tool stays: {} {removed:?}",
+            copy.display()
+        );
+    }
+}
+
+/// What must go,
+/// one case:
+/// the same tool with three finished copies where a known lock names no version of it at all.
+/// The two newest stay and the third goes.
+/// Why:
+/// The count is what decides outside the pins,
+/// and a pass that kept every copy would leave the store growing for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
+/// expect(removed).toEqual([writeAnArchiveCopy(root, 'uv', '0.11.0', ['uv'])]);
+/// ```
+#[test]
+fn a_tool_no_known_lock_pins_keeps_its_two_newest_finished_versions_and_the_third_goes() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
+    let second_newest: PathBuf = write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
+    let third: PathBuf = write_an_archive_copy(&root, "uv", "0.11.0", &["uv"]);
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert_eq!(
+        removed,
+        vec![third.clone()],
+        "the third finished copy is the one the count leaves out: {removed:?}"
+    );
+    assert!(!third.exists(), "the third finished copy went");
+    assert!(second_newest.is_dir(), "the second-newest copy stays");
+    assert!(newest.is_dir(), "the newest copy stays");
+}
+
+/// What must stay,
+/// sixth case:
+/// a finished copy beneath two names whose installs have not finished.
+/// Why:
+/// An unfinished name is no version of the tool:
+/// it never takes one of the two places and it never makes a finished copy go,
+/// which is the reading of 2026-12-04 that keeps a leftover of a killed install and an install in flight from
+/// taking the tool's only working copy with them
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// lines 8214 to 8218).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = writeAnArchiveCopy(root, 'uv', '0.13.0', ['uv']);
+/// writeAnUnfinishedArchiveCopy(root, 'uv', '0.14.0');
+/// writeAnUnfinishedArchiveCopy(root, 'uv', '0.15.0');
+/// expect(pruneToolchain(rig.scope, rig.runner, [], false)).toEqual([]);
+/// expect(finished.isDirectory()).toBe(true);
+/// ```
+#[test]
+fn a_finished_copy_beneath_two_unfinished_names_stays() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let finished: PathBuf = write_an_archive_copy(&root, "uv", "0.13.0", &["uv"]);
+    // What: the shape a release unpacked into the version's directory leaves before its marker is written:
+    //  the program under `bin` and one more directory beside it.
+    // Why: it is what an archive install that is still running looks like, and nothing here reads it as finished.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const version of ['0.14.0', '0.15.0']) { writeExecutable(join(versionDirectory(root, 'uv', version), 'bin', 'uv')); mkdirSync(join(versionDirectory(root, 'uv', version), 'lib'), { recursive: true }); }
+    // ```
+    for version in ["0.14.0", "0.15.0"] {
+        let unpacking: PathBuf = version_directory(&root, "uv", version);
+        write_executable(&unpacking.join("bin").join("uv"));
+        fs::create_dir_all(unpacking.join("lib")).expect("make the copy's lib directory");
+    }
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        removed.is_empty(),
+        "no name takes a place and none is judged, so the finished copy stays: {removed:?}"
+    );
+    assert!(
+        finished.is_dir(),
+        "the newest finished copy stays though two newer names stand beside it"
+    );
+}
+
+/// The boundary the wider rule must not loosen:
+/// a tool this repository publishes keeps the newest finished copy alone,
+/// so three finished copies where a known lock names the tool as one of this repository's releases leave one.
+/// Why:
+/// Two older records are stricter than the count and stand for these tools:
+/// "stale versions are deleted immediately after a new version is provisioned",
+/// at `doc/decision/mpm-toolchain-adoption.md`,
+/// lines 366 to 370,
+/// and "No older repo-maintained tools should ever exist when newer is present",
+/// at `doc/decision/file-enforcer-rust-rewrite.md`,
+/// lines 261 to 267.
+/// Such a directory carries a `current` link and is judged by the newest-finished rule,
+/// never by the walk this round changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const older = writeAnArchiveCopy(root, 'mpm-shadow', '0.2.8', ['mpm-shadow-release']);
+/// const middle = writeAnArchiveCopy(root, 'mpm-shadow', '0.2.9', ['mpm-shadow-release']);
+/// const newest = writeAnArchiveCopy(root, 'mpm-shadow', '0.3.0', ['mpm-shadow-release']);
+/// symlinkSync('0.3.0', join(root, 'mpm-shadow', 'current'));
+/// expect(pruneToolchain(rig.scope, rig.runner, [], false)).toEqual([older, middle]);
+/// expect(newest.isDirectory()).toBe(true);
+/// ```
+#[test]
+fn a_tool_of_this_repository_keeps_its_newest_finished_copy_alone() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let older: PathBuf =
+        write_an_archive_copy(&root, "mpm-shadow", "0.2.8", &["mpm-shadow-release"]);
+    let middle: PathBuf =
+        write_an_archive_copy(&root, "mpm-shadow", "0.2.9", &["mpm-shadow-release"]);
+    let newest: PathBuf =
+        write_an_archive_copy(&root, "mpm-shadow", "0.3.0", &["mpm-shadow-release"]);
+    std::os::unix::fs::symlink("0.3.0", root.join("mpm-shadow").join("current"))
+        .expect("point current at the newest copy");
+    write_the_scopes_lock(&rig, A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY);
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert_eq!(
+        removed,
+        vec![middle.clone(), older.clone()],
+        "every older copy of a tool this repository publishes goes: {removed:?}"
+    );
+    assert!(!older.exists(), "the oldest copy went");
+    assert!(!middle.exists(), "the middle copy went");
+    assert!(
+        newest.is_dir(),
+        "the newest finished copy is the one that stays"
+    );
+    assert!(
+        root.join("mpm-shadow").join("current").exists(),
+        "the link still resolves"
+    );
 }
