@@ -409,7 +409,7 @@ fn assert_stopped(
 
 /// What:
 ///  No record at all,
-///  and a runtime directory that is not set.
+///  and no runtime directory named either.
 /// Why:
 ///  No record means no recorded path:
 ///  the wrapper keeps its stop and does not look for Git anywhere `PATH` does not show.
@@ -433,12 +433,21 @@ fn no_record_keeps_the_stop() {
         &["--version"],
     );
     assert_stopped(&observed, counter.as_path(), wrapper_directory.as_path());
+    // What: the same command with no runtime directory at all, which the helper would otherwise name, because it starts
+    //       the fixture's own service in one.
+    // Why:  a runtime directory the fixture's service wrote a record in is a record, and this arm is the arm with none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unset = observe(bounded(fixture, wrapper, path).envRemove('XDG_RUNTIME_DIR').currentDir(repo).args(['--version']));
+    // ```
     let unset: Observed = observe(
         bounded(
             &fixture,
             fixture.root.join("bin/git").as_path(),
             wrapper_directory.as_os_str(),
         )
+        .env_remove("XDG_RUNTIME_DIR")
         .current_dir(&repo)
         .args(["--version"]),
         b"",
