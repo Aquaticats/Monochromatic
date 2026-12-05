@@ -142,6 +142,10 @@
 //! - `commit_selection_staging.rs`:
 //!   the worktree paths an explicit-path commit stages,
 //!   and the two `git add` starts that stage them.
+//! - `commit_carried_additions.rs`:
+//!   the selected additions an explicit-path commit carries into its private index,
+//!   each with the stat data the real index recorded,
+//!   and the one in-process write that puts them there.
 //! - `commit_index_entries_at_named_paths.rs`:
 //!   the entries two index files hold at the paths a named selection spells,
 //!   read in process,
@@ -335,6 +339,11 @@ pub mod commit_no_change;
 
 /// The finding for a staged deletion that an explicit-path commit cannot record.
 pub mod commit_staged_additions;
+
+/// The selected additions an explicit-path commit carries into its private index,
+/// each with the stat data the real index recorded,
+/// and the one in-process write that puts them there.
+pub mod commit_carried_additions;
 
 pub mod commit_staged_deletions;
 

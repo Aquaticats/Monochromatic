@@ -1041,6 +1041,10 @@ Unapproved and non-final.
   leaves a busy mount standing and names its holders,
   and changes no durable intent.
   Its picks the brief did not decide are in `doc/handover/questions-for-the-owner.md`.
+  Note added 2026-12-04T19:17:14-05:00:
+  that was 2026-11-28's state and not `main`'s;
+  merge `efe6496e4f` makes the mode run the pass
+  (`worktree_clone_mount_handler/shutdown_unmount_mode.rs:123`).
 
 #### Started and done between 07:29 and 07:45
 
@@ -1133,6 +1137,11 @@ Unapproved and non-final.
   built and reached by no command,
   proved in a guest before the switch;
   its trigger measurement saw ten of ten replacements once each and no loop.
+  Note added 2026-12-04T19:17:14-05:00:
+  the step is reached now:
+  merge `0902097df3` makes `boot-reconcile` and the default sweep call it at their head
+  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`),
+  so only the sentence above is that day's state.
 - Merge `0d03853329`:
   the two-forces design,
   with a gate read by Claude Sonnet running.
@@ -7156,16 +7165,26 @@ What is still left in code,
 each with a round running as of 2026-12-04T14:28:40-05:00:
 
 - `zfs-root shutdown-unmount` runs its built pass:
-  the mode refuses (`worktree_clone_mount_handler/shutdown_unmount_mode.rs:40`)
+  the mode builds the pass's request from the installed places,
+  the live store and the pool,
+  and answers `run_the_pass`'s outcome as its lines or its refusal
+  (merge `efe6496e4f`,
+  `worktree_clone_mount_handler/shutdown_unmount_mode.rs:123`),
   and the pass is `worktree_clone_shutdown_unmount_pass/`.
+  A real boot whose stop line reaches the mode,
+  and a real shutdown with an idle clone and with a busy one,
+  are unshown.
 - The sweep checks the checkout's immutable covered entry before it attaches:
   the verdict is built (`checkout_underlay_entry/`) and no attach names it,
   though `SPEC.md:10528` to `:10530` says one does.
 - The sweep sets the checkout's private propagation at the head of `boot-reconcile` and of the default sweep:
-  `checkout_propagation/` is built and called by nothing
-  (`SPEC.md:10608`),
+  both modes build the release step and run it before any clone's intent is read
+  (`worktree_clone_mount_handler/boot_reconcile_mode.rs:150` and `:183`,
+  `attaching_sweep_mode.rs:132` and `:164`,
+  through `worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`;
+  merge `0902097df3`),
   so the gate's `ExecReload=` and the propagation service's request
-  (`checkout_boot_units/propagation_unit_text.rs:74` to `:76`) reach a sweep that leaves it as it found it.
+  (`checkout_boot_units/propagation_unit_text.rs:74` to `:76`) reach a sweep that sets the checkout private first.
 - `doctor` prints the route's report from one gather:
   `health/doctor_zfs_route/route_checks.rs:276` and `machine_route_facts/` are reached by no command,
   and `health/doctor.rs` names neither.
@@ -7183,8 +7202,10 @@ and it is the whole of `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 which says of itself that nothing in it has been applied to this machine.
 Its five corrections of 2026-11-27 still match the code,
 and the fourth is the code's own:
-until the propagation wiring lands,
-a hand-typed `mount --make-rprivate` is the only thing that makes the checkout private,
+a hand-typed `mount --make-rprivate` is the only thing that makes the checkout private before the boot units are installed,
+and from then on a root run sets it first
+(`boot-reconcile` or the default sweep,
+merge `0902097df3`),
 which is what the page says.
 The page's units cannot be written from the page alone until a release carries `zfs-root write-boot-units`.
 
