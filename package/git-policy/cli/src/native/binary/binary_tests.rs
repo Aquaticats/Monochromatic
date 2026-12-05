@@ -717,6 +717,13 @@ mod worktree_copy;
 #[path = "binary_worktree_copy_unreadable_record_tests.rs"]
 mod worktree_copy_unreadable_record;
 
+/// Which worktree a line about a worktree whose ignored-state copy ended is said in:
+/// the worktree it names,
+/// and no other,
+/// through the built executable.
+#[path = "binary_worktree_copy_ended_record_tests.rs"]
+mod worktree_copy_ended_record;
+
 /// A measurement for the handover,
 /// not a control:
 /// what one flush of each record costs on this host,

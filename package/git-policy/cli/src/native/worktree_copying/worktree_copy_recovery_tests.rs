@@ -1667,6 +1667,197 @@ fn a_command_in_another_worktree_leaves_a_killed_copys_journal_to_the_worktree_i
 }
 
 /// What:
+///  A record that one worktree's ignored-state copy ended, with a dead owner,
+///  written where a killed copy writes it.
+/// Why:
+///  The controls about which command names that worktree start from the record such a copy leaves,
+///  instead of racing a kill to make one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await rememberUnfilled({ journal: join(journalRoot(common), `${token}.json`), destination, identity, source, owner: deadCopyOwner().token() });
+/// ```
+fn an_ended_copy_record(
+    common: &Path,
+    destination: &Path,
+    source: &Path,
+    token: &str,
+) -> PathBuf {
+    let root: PathBuf = ensure_journal_root(common).expect("the records folder");
+    let journal: PathBuf = root.join(format!("{token}.json"));
+    let identity: crate::fs_beneath::ObjectId =
+        crate::worktree_add_binding::path_identity(destination).expect("the worktree's identity");
+    crate::worktree_copy_unfilled_record::remember_unfilled(
+        journal.as_path(),
+        destination,
+        identity,
+        source,
+        Some(dead_copy_owner().token().as_str()),
+    )
+    .expect("the record of the copy that ended");
+    return crate::worktree_copy_unfilled_record::unfilled_path_of(journal.as_path());
+}
+
+/// What:
+///  A command in another worktree names no worktree whose ignored-state copy ended,
+///  and the record that names it stays for the command run in that worktree.
+/// Why:
+///  Issue 6339 owes "one stale worktree should not put a warning on every command of every other session":
+///  the line is longer than the answer of the command that prints it,
+///  it arrives on standard error before that answer,
+///  and it names a worktree the reader is not in.
+///  Nothing is lost by not printing it there:
+///  the two moments where another worktree's missing state matters name it where they happen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = await anEndedCopyRecord(common, topic, source, '8f14e45f');
+/// const told = await recover(common, { onlyWorktree: other });
+/// expect(told).not.toContain('holds less than');
+/// expect(await unfilledRecordExists(common)).toBe(true);
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_command_in_another_worktree_names_no_worktree_whose_copy_ended() {
+    let root: PathBuf = fixture("recovery-unfilled-record-other-worktree");
+    let (source, topic) = linked_source(root.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let other: PathBuf = a_second_worktree(root.as_path(), source.as_path());
+    let record: PathBuf = an_ended_copy_record(
+        common.as_path(),
+        topic.as_path(),
+        source.as_path(),
+        "8f14e45f",
+    );
+    let mut said: Vec<u8> = Vec::new();
+    recover_pending_worktree_copies(
+        common.as_path(),
+        RecoveryDestinations::OnlyThisWorktree(other.as_path()),
+        &git_context(),
+        &mut said,
+    )
+    .expect("the pass");
+    let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert!(
+        !told.contains("holds less than"),
+        "a command in another worktree names no worktree whose copy ended: {told}"
+    );
+    assert!(
+        !told.contains(quote(topic.to_string_lossy().as_ref()).as_str()),
+        "and it does not name that worktree's path: {told}"
+    );
+    assert!(
+        record.exists(),
+        "the record stays, because the worktree it names still stands"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The same pass run for the worktree the record names still answers with that line,
+///  with the way that loses nothing and what a forced removal discards.
+/// Why:
+///  The control above must not pass because every line went away:
+///  a person in that worktree reads what holds less than the source ignores,
+///  and what settles it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const told = await recover(common, { onlyWorktree: topic });
+/// expect(told).toContain('holds less than'); expect(told).toContain(topic); expect(told).toContain('git worktree remove --force');
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_worktree_a_record_names_still_answers_with_that_line() {
+    let root: PathBuf = fixture("recovery-unfilled-record-own-worktree");
+    let (source, topic) = linked_source(root.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let record: PathBuf = an_ended_copy_record(
+        common.as_path(),
+        topic.as_path(),
+        source.as_path(),
+        "9e3779b9",
+    );
+    let mut said: Vec<u8> = Vec::new();
+    recover_pending_worktree_copies(
+        common.as_path(),
+        RecoveryDestinations::OnlyThisWorktree(topic.as_path()),
+        &git_context(),
+        &mut said,
+    )
+    .expect("the pass");
+    let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert!(
+        told.contains("holds less than"),
+        "the worktree the record names is named to its own command: {told}"
+    );
+    assert!(
+        told.contains(quote(topic.to_string_lossy().as_ref()).as_str()),
+        "the line names the worktree: {told}"
+    );
+    assert!(
+        told.contains("git worktree remove --force"),
+        "and what a forced removal discards: {told}"
+    );
+    assert!(record.exists(), "the record stands while the worktree does");
+    remove(root.as_path());
+}
+
+/// What:
+///  A record whose worktree is gone is still settled by a command in any worktree,
+///  with no line about it.
+/// Why:
+///  No command is left to run in a worktree that is gone,
+///  so nothing else could ever settle its record;
+///  the settling stays open to every command (the pass that runs before every forwarded command),
+///  which is behaviour this change must not lose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = await anEndedCopyRecord(common, topic, source, '45c48cce');
+/// git(source, ['worktree', 'remove', topic]);
+/// const told = await recover(common, { onlyWorktree: other });
+/// expect(record.exists()).toBe(false); expect(told).not.toContain('holds less than');
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_record_whose_worktree_is_gone_is_settled_by_a_command_in_any_worktree() {
+    let root: PathBuf = fixture("recovery-unfilled-record-of-a-gone-worktree");
+    let (source, topic) = linked_source(root.as_path());
+    let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
+    let other: PathBuf = a_second_worktree(root.as_path(), source.as_path());
+    let record: PathBuf = an_ended_copy_record(
+        common.as_path(),
+        topic.as_path(),
+        source.as_path(),
+        "45c48cce",
+    );
+    git(
+        source.as_path(),
+        &["worktree", "remove", topic.to_str().expect("utf8")],
+    );
+    assert!(!topic.exists(), "the worktree is gone");
+    let mut said: Vec<u8> = Vec::new();
+    recover_pending_worktree_copies(
+        common.as_path(),
+        RecoveryDestinations::OnlyThisWorktree(other.as_path()),
+        &git_context(),
+        &mut said,
+    )
+    .expect("the pass");
+    let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert!(
+        !record.exists(),
+        "a command in another worktree settles the record of a worktree that is gone: {told}"
+    );
+    assert!(
+        !told.contains("holds less than"),
+        "and says nothing about a worktree nobody runs in: {told}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 /// A journal that a kill left beside the add's own claim is resumed,
 /// and the claim and its record go with it.
 /// Why:

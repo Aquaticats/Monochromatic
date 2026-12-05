@@ -493,10 +493,10 @@ fn a_record_makes_the_pending_check_run() {
     remove(root.as_path());
 }
 
-/// The check every forwarded command runs names the worktree,
-/// so nothing about it is left in one command's output.
+/// The pending check names no worktree when the command runs in no worktree,
+/// and the record stays for the command run in the worktree it names.
 #[test]
-fn the_pending_check_names_the_worktree() {
+fn a_pass_that_runs_in_no_worktree_names_no_worktree() {
     let root: PathBuf = fixture("unfilled-record-forwarded");
     let common: PathBuf = root.join("common");
     let (destination, identity) = worktree(root.as_path());
@@ -519,10 +519,17 @@ fn the_pending_check_names_the_worktree() {
     .expect("the pass");
     let text: String = String::from_utf8(told).expect("text");
     assert!(
-        text.contains(quote(destination.to_string_lossy().as_ref()).as_str()),
-        "{text}"
+        !text.contains("holds less than"),
+        "a command that runs in no worktree names no other worktree's record: {text}"
     );
-    assert!(text.contains("holds less than"), "{text}");
+    assert!(
+        !text.contains(quote(destination.to_string_lossy().as_ref()).as_str()),
+        "and it does not name that worktree's path: {text}"
+    );
+    assert!(
+        unfilled_path_of(journal.as_path()).exists(),
+        "the record stays for the command run in that worktree"
+    );
     remove(root.as_path());
 }
 
