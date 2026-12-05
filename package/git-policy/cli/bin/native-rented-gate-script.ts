@@ -248,6 +248,12 @@ function wordsLineOf({ words, }: { readonly words: readonly string[]; },): strin
  The checks write their own answers as they end, and this script's line waits for all of them: the gate is what the exit
  status ends with, and a checks run that ends first never stops the gate.
 
+ Each check's own status is caught into a variable and printed from it, never read from `$?` after a line the subshell's
+ `set -e` could have ended it at: a check that fails is the one whose name the record needs most, and the pipeline that
+ carries its status is the last command of the subshell, so an uncaught nonzero status ends the subshell before the
+ `printf` of the mark. A rented machine's call of 2026-12-04 lost two marks of three that way
+ (`package/git-policy/cli/doc/the-end-mark-a-check-that-fails-writes-2026-12-04.md`).
+
  @param checksDeadlineSeconds - the deadline every check is given, which `native:ts-checks` reads
 
  @param checksProcess - the shell variable this script reads the checks' process from
@@ -290,7 +296,7 @@ function checksStartLinesOf({
        The shell's own reference to the process list, which this run appends each check's number to.
        */
       const processList = `\${${checksProcess}}`;
-      return `( set -o pipefail; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && ${lineAsTheAccount({ line: `timeout ${String(checksDeadlineSeconds,)} ${command}`, })} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG}; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$?" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
+      return `( set -o pipefail; check_status=0; cd ${shellQuote(RENTED_REPOSITORY_DIR,)} && ${lineAsTheAccount({ line: `timeout ${String(checksDeadlineSeconds,)} ${command}`, })} 2>&1 | ${STAMP_FILTER} | tee --append ${RENTED_GATE_CHECKS_LOG} || check_status=$?; printf '\\n%s %s %s %s\\n' "$(date +%s)" '${CHECK_END_MARK}' '${sourceName}' "$check_status" | tee --append ${RENTED_GATE_CHECKS_LOG} > /dev/null ) & ${checksProcess}="${processList} $!"`;
     },),
   ];
 }

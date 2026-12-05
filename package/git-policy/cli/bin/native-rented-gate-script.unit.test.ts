@@ -15,12 +15,28 @@
  The clock the reader needs is held here too: every line of the gate's own stream is stamped with the machine's epoch
  second and flushed, because a filter that buffered would leave the follower's pages behind the run it follows.
 
+ One control here runs what the helper builds rather than reading it: the checks script's own check lines, in a folder of
+ the control's own, with each check's command replaced by a stand-in this control writes, so the mark a red check writes
+ is measured and not only asserted in the script's text. Three checks run in it, two failing and one passing, which is
+ the shape a rented machine's call had on 2026-12-04: the passing check's mark was written and each failing check's was
+ lost, and the call's own summary then named two checks of three.
+
  Unapproved and non-final: the owner declares completion.
  */
 import {
+  spawnSync,
+} from 'node:child_process';
+import {
+  mkdir,
+  mkdtempDisposable,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
+  homedir,
+} from 'node:os';
+import {
+  join,
   resolve,
 } from 'node:path';
 
@@ -51,6 +67,9 @@ import {
 import {
   RENTED_MACHINE_ACCOUNT,
 } from './native-rented-machine-prepare.ts';
+import {
+  checkLinesOf,
+} from './native-rented-gate-summary.ts';
 
 /**
  This package's folder, found from this file so the test reads the manifest beside it wherever it is started.
@@ -85,6 +104,203 @@ const checksScript = checksScriptOf({
   archivePath: checksArchivePath,
   checksDeadlineSeconds: deadlineSeconds,
 },);
+
+/**
+ Where the fixture of the control below writes its folder: never the system temporary directory, whose backing device is
+ unknowable (`AGENTS.md` rule `XTD`).
+ */
+const scratchParent = join(
+  homedir(),
+  'temp',
+  'agent',
+);
+
+/**
+ How long the fixture's three stand-in checks may take, in milliseconds.
+
+ Each one is a shell printing one line and exiting, which answers in milliseconds, so this is a deadline and not a
+ measurement (`AGENTS.md`'s rule that nothing waits forever).
+ */
+const standInDeadlineMilliseconds = 60_000;
+
+/**
+ The status a call of the checks ends with when one check wrote no mark saying it passed, which is the script's own
+ read-back answering red.
+ */
+const statusOfACallWithARedCheck = 1;
+
+/**
+ The status one failing stand-in check ends with, which is no status another stand-in or a pass could be mistaken for: a
+ mark that printed the subshell's own last status rather than the check's would not print this one.
+ */
+const ownStatusOfAFailingCheck = 7;
+
+/**
+ The status the other failing stand-in check ends with, which is the status `lint:oxlint` answered the rented machine of
+ 2026-12-04 with: one warning, and the task's own line red.
+ */
+const statusOfAWarning = 1;
+
+/**
+ What one check is stood in for by: the words the fixture runs where the check's own command stands, and the status
+ those words end with.
+ */
+type StandInCheck = {
+  readonly words: string;
+  readonly status: number;
+};
+
+/**
+ The stand-ins, one per check task, keyed by the task's own full name, which is the word the script's line holds.
+
+ Two fail and one passes: a control in which every check passed could not show that a failing check writes its mark.
+ */
+const standInByTask: ReadonlyMap<string, StandInCheck> = new Map([
+  [
+    '//package/git-policy/cli:test:unit',
+    {
+      words: `sh -c 'printf "%s\\n" "a stand-in test that fails"; exit ${String(ownStatusOfAFailingCheck,)}'`,
+      status: ownStatusOfAFailingCheck,
+    },
+  ],
+  [
+    '//package/git-policy/cli:lint:types',
+    {
+      words: `sh -c 'printf "%s\\n" "a stand-in type check that passes"'`,
+      status: 0,
+    },
+  ],
+  [
+    '//package/git-policy/cli:lint:oxlint',
+    {
+      words: `sh -c 'printf "%s\\n" "a stand-in lint that warns"; exit ${String(statusOfAWarning,)}'`,
+      status: statusOfAWarning,
+    },
+  ],
+],);
+
+/**
+ One line of the checks script, found by the words it begins with.
+
+ @param begins - the words the line begins with
+
+ @returns the line itself
+
+ @throws Error when the script holds no such line, which is a control that would otherwise measure nothing
+ */
+function lineBeginningWith({ begins, }: { readonly begins: string; },): string {
+  /**
+   The script's own line that begins with those words.
+   */
+  const found = checksScript.split('\n',)
+    .find(function beginsWith(line: string,): boolean {
+      return line.startsWith(begins,);
+    },);
+  if (found === undefined)
+    throw new Error(`the checks script holds no line beginning ${begins}`,);
+  return found;
+}
+
+/**
+ The script the control runs: the checks script's own lines for its three checks, with the machine's own places pointed
+ at a folder of the control's and each check's command replaced by that check's stand-in.
+
+ Two things the lines carry are taken out with their reason: `runuser --user <account> --` is a privilege a workstation
+ has not, and `timeout <the deadline>` wraps a stand-in that ends at once. What the control measures is the shape around
+ them, which is the shell the machine runs: the subshell, the `pipefail` it sets, the pipeline, and the mark after it.
+ The account's own words are asserted in the script's text by the cases above.
+
+ @param folder - the control's own folder, where the fixture's log and script stand
+
+ @returns the script, one line per step
+
+ @example
+ ```ts
+ const text = fixtureScriptOf({ folder: '/home/me/temp/agent/gate-script-check-marks-1' });
+ ```
+ */
+function fixtureScriptOf({ folder, }: { readonly folder: string; },): string {
+  /**
+   The log the fixture's checks write, which is where the script's own constant points on the machine.
+   */
+  const logPath = join(folder, 'checks.log',);
+  /**
+   Every line of the checks script that starts one check, which is the helper's own line.
+   */
+  const checkLines = checksScript.split('\n',)
+    .filter(function startsOneCheck(line: string,): boolean {
+      return line.startsWith('( set -o pipefail',);
+    },);
+  if (checkLines.length !== standInByTask.size)
+    throw new Error(`the checks script starts ${String(checkLines.length,)} checks, and this control stands in for ${String(standInByTask.size,)}`,);
+  /**
+   The steps that run before the checks: the log's truncation and the list the check numbers are appended to.
+   */
+  const beforeTheChecks = [
+    lineBeginningWith({ begins: `: > ${RENTED_GATE_CHECKS_LOG}`, },),
+    lineBeginningWith({ begins: "checks_process=''", },),
+  ];
+  /**
+   The steps that run after them: the wait, the read-back of each check's mark, and the status the call ends with.
+   */
+  const afterTheChecks = [
+    lineBeginningWith({ begins: 'for checks_pid in $checks_process', },),
+    lineBeginningWith({ begins: 'checks_failed=', },),
+    ...checksScript.split('\n',)
+      .filter(function isAReadBack(line: string,): boolean {
+        return line.startsWith('if ! grep --quiet',);
+      },),
+    lineBeginningWith({ begins: 'exit "$checks_failed"', },),
+  ];
+  /**
+   Each check's own line, with the folder and the stand-in named above.
+   */
+  const checkedLines = checkLines.map(function standsInForOneCheck(line: string,): string {
+    /**
+     The task this line runs, which is the task's full name the line holds.
+     */
+    const task = [...standInByTask.keys(),]
+      .find(function namedInTheLine(name: string,): boolean {
+        return line.includes(`'${name}'`,);
+      },);
+    if (task === undefined)
+      throw new Error('a check line names no task this control stands in for',);
+    /**
+     The stand-in for that check.
+     */
+    const standIn = standInByTask.get(task,);
+    if (standIn === undefined)
+      throw new Error(`this control stands in for no check named ${task}`,);
+    /**
+     The words one check is started by on the machine: the account's own words, the deadline, and the task's command.
+     */
+    const machineWords = `${ACCOUNT_WORDS.join(' ',)} timeout ${String(deadlineSeconds,)} ${[...CHECK_PROGRAM_WORDS, task,].map(function quoted(word: string,): string {
+      return `'${word}'`;
+    },)
+      .join(' ',)}`;
+    /**
+     The line with the control's folder in the place of the machine's tree and the stand-in in the place of the check.
+     */
+    const rewritten = line
+      .replace(`cd '${RENTED_REPOSITORY_DIR}'`, `cd '${folder}'`,)
+      .replace(machineWords, standIn.words,);
+    if (!rewritten.includes(standIn.words,))
+      throw new Error(`this control could not put its stand-in into the check line it reads: ${line}`,);
+    return rewritten;
+  },);
+  return [
+    '#!/usr/bin/env bash',
+    "# Built out of checksScriptOf by the control beside it, so the shape measured is the helper's own.",
+    'set -eu',
+    ...beforeTheChecks,
+    ...checkedLines,
+    ...afterTheChecks,
+    '',
+  ].map(function pointsAtTheFixturesFolder(line: string,): string {
+    return line.replaceAll(RENTED_GATE_CHECKS_LOG, logPath,);
+  },)
+    .join('\n',);
+}
 
 /**
  Every double-quoted word of one line, read in one pass over the line's own characters.
@@ -450,6 +666,74 @@ await describe({
           name: 'names the gate\'s own end, so the checks\' lines after it are no part of the gate',
           fn: async () => {
             expect(gateScript,).toContain(GATE_END_MARK,);
+          },
+        },),
+        it({
+          name: 'writes every check\'s own end mark with the status it ended with, a red check\'s included',
+          fn: async () => {
+            await mkdir(
+              scratchParent,
+              {
+                recursive: true,
+                mode: 0o700,
+              },
+            );
+            /**
+             The folder this case's fixture stands in, removed however the case ends.
+             */
+            await using folder = await mkdtempDisposable(join(
+              scratchParent,
+              'gate-script-check-marks-',
+            ),);
+            /**
+             The script the fixture runs.
+             */
+            const scriptPath = join(
+              folder.path,
+              'check-lines.sh',
+            );
+            await writeFile(
+              scriptPath,
+              fixtureScriptOf({ folder: folder.path, },),
+            );
+            /**
+             What the fixture's own shell answered.
+             */
+            const run = spawnSync(
+              // The machine's `/bin/sh` is bash (`native-rented-machine-prepare.ts` makes it so), and the subshell's
+              // `set -o pipefail` is bash's own, so the fixture runs under the same shell the machine runs.
+              'bash',
+              [scriptPath,],
+              {
+                encoding: 'utf8',
+                timeout: standInDeadlineMilliseconds,
+              },
+            );
+            if (run.error !== undefined)
+              throw new Error(`the fixture did not end inside its deadline: ${run.error.message}`,);
+            /**
+             Every check the fixture's log answers for, read the way the call's own summary reads it.
+             */
+            const answered = checkLinesOf({
+              checksText: await readFile(
+                join(
+                  folder.path,
+                  'checks.log',
+                ),
+                'utf8',
+              ),
+            },);
+            /**
+             The line a reader expects for each check, derived from the status its stand-in ends with.
+             */
+            const expected = [...standInByTask,]
+              .map(function lineOf([task, standIn,]: readonly [string, StandInCheck,],): string {
+                return `check ${task.replace('//package/git-policy/cli:', '',)}: exit ${String(standIn.status,)}`;
+              },)
+              .toSorted();
+            // The three run beside each other, so the order their marks reach the log is the machine's to choose.
+            expect(answered.toSorted(),).toEqual(expected,);
+            expect(run.status,).toBe(statusOfACallWithARedCheck,);
           },
         },),
         it({
