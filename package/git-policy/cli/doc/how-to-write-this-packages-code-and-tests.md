@@ -1838,6 +1838,33 @@ and a person who wants the stop gives `--fail-fast` after the machine's name,
 which stands in that word's place (the section "A whole run of the executable's target" gives the control that holds
 it).
 
+A `check` call runs one line more than `native:check` does,
+and it is the only task a round runs that compiles the fuzz
+sidecar beside this package (`package/git-policy/cli.fuzz`):
+`cargo check --all-targets --locked --offline` in the sidecar's own folder,
+which is the first command of the sidecar's
+`lint:types` task,
+after a `cargo fetch --locked` of the sidecar's own lock so that line reaches no network.
+The sidecar links this crate by path,
+so a trait item or a record this crate moves is a compile error there;
+no other check of this package compiles it,
+and the sidecar did not compile from 2026-12-02 to 2026-12-04 while every
+check of this crate stayed green.
+`bin/native-rented-machine-command.ts` holds those words beside the four action lines,
+`bin/native-rented-machine-worktree-snapshot.ts` puts the sidecar's manifest,
+lock,
+sources,
+targets,
+example and seeds
+into the snapshot the machine unpacks,
+and `bin/native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops naming the sidecar,
+when its words drift from the sidecar's own task,
+or when the snapshot stops carrying what its compile reads.
+Measured on one `c3-16-flex` machine on 2026-12-04,
+the line adds the sidecar's cold compile to the first `check` call
+there and a few seconds to the calls after it;
+the round's report holds both figures.
+
 The output is the machine's own,
 streamed to the call's output while it is written,
 and the call ends with the action's exit status.
