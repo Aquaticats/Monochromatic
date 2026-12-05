@@ -375,7 +375,7 @@ pub fn expose_running_shadow(
 /// ```ts
 /// const THE_PROGRAMS_OWN_NAME = 'mpm-shadow';
 /// ```
-const THE_PROGRAMS_OWN_NAME: &str = "mpm-shadow";
+pub(crate) const THE_PROGRAMS_OWN_NAME: &str = "mpm-shadow";
 
 /// What:
 /// The crate this program is published as,

@@ -131,6 +131,10 @@ use super::what_the_running_processes_hold::{
     what_the_running_processes_hold,
 };
 
+/// Imports the removal of the marker an install leaves in this store,
+/// which is this pass's first act.
+use super::the_marker_the_pass_removes::remove_the_marker_first;
+
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -203,11 +207,27 @@ pub fn prune_toolchain(
     extra_locks: &[PathBuf],
     dry_run: bool,
 ) -> Result<Vec<PathBuf>, ToolchainError> {
+    // What:
+    // the removals this run reports,
+    // which begin with the marker an install left in this store.
+    // Why:
+    // the owner's answer says "The pass removes the file first, then cleans"
+    // (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    // line 8315),
+    // so the file goes before this run reads anything the cleanup judges,
+    // and the list is kept from here to the report because the failure sentences restate what already went.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed: string[] = []; removeTheMarkerFirst(scope, dryRun, removed)
+    // ```
+    let mut removed: Vec<PathBuf> = Vec::new();
+    remove_the_marker_first(scope, dry_run, &mut removed)?;
     // What: the versions installed now are listed before any lock is read.
     // Why: a version that finishes installing after this point is not in this list, so this run cannot delete it.
     // Read after the locks, such a version would look like one no lock names, which is exactly what gets deleted.
     let present = present_versions(&scope.toolchain_root)
-        .map_err(|error| return after_removing(error, &[]))?;
+        .map_err(|error| return after_removing(error, &removed))?;
     // What: the one read of this account's own processes that this pass makes,
     //  taken before any lock is read and before anything is deleted, and handed to every deletion site below.
     // Why: a kernel answers no question from a version directory to the processes holding it, and reading the table
@@ -237,7 +257,7 @@ pub fn prune_toolchain(
     // ```
     let listed: Vec<ListedVersionDirectories> =
         listed_version_directories(&scope.toolchain_root)
-            .map_err(|error| return after_removing(error, &[]))?;
+            .map_err(|error| return after_removing(error, &removed))?;
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks,
     //  and the read taken again before each deletion walks this same list.
@@ -431,7 +451,6 @@ pub fn prune_toolchain(
             }
         }
     }
-    let mut removed: Vec<PathBuf> = Vec::new();
     for (crate_name, version, directory) in planned {
         // What: the deletion this site is about, in the name a known lock holds the crate by.
         // Why: the read below asks one question of the same locks for every site, and this is this site's share of it.
