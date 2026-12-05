@@ -27,6 +27,7 @@
 //! expect(outcome.unmounted()).toBe(1);
 //! ```
 
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::fs_mount_options::MountFacts;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
@@ -89,7 +90,9 @@ fn this_uid() -> u32 {
     return unsafe { libc::getuid() };
 }
 
-/// A configuration file the boot unit could have written.
+/// A configuration file the boot unit could have written,
+/// with the mode the reader requires,
+/// and not with the one the shell's mask gives.
 ///
 /// Why:
 ///  The pass reads the same file its `ExecStart` read,
@@ -102,7 +105,7 @@ fn write_configuration(
         "{{ \"cloneMounts\": {{ \"parent\": \"{CONTAINER}\", \"checkout\": \"{}\", \"checkoutDataset\": \"zpcachyos/nosnap/git-worktree-checkout\" }} }}\n",
         checkout.display()
     );
-    std::fs::write(path, document).expect("the fixture configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(path, document.as_str());
 }
 
 /// A ready record for this boot.
@@ -316,8 +319,10 @@ fn an_unusable_configuration_stops_the_pass_after_the_withdrawal() {
         .readiness
         .publish(&record(world.checkout.as_path()))
         .expect("the record is published");
-    std::fs::write(world.places.configuration.as_path(), "{ \"cloneMounts\": ")
-        .expect("the broken document is written");
+    write_a_fixture_configuration_only_this_account_may_write(
+        world.places.configuration.as_path(),
+        "{ \"cloneMounts\": ",
+    );
     let said: String = pass(&world).expect_err("a broken document stops the pass");
     assert!(
         said.contains("no mount was unmounted and no durable intent was changed"),

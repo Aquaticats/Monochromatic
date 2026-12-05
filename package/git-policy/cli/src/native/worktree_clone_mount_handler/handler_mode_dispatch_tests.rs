@@ -34,6 +34,9 @@ use super::{
     run_behind,
     run_behind_at,
 };
+/// The writer every fixture of this crate hands its configuration to,
+/// so the mode comes from the fixture rather than from the shell's mask.
+use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::start_probe::RecordPlace;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
@@ -118,7 +121,7 @@ fn arguments(words: &[&str]) -> Vec<OsString> {
 fn fixture_places(label: &str) -> DispatchPlaces {
     let root: PathBuf = fixture(label);
     let configuration: PathBuf = root.join("git-worktree-clone-mounts.jsonc");
-    std::fs::write(&configuration, "").expect("the fixture configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(configuration.as_path(), "");
     let store: PathBuf = root.join("store");
     let probe_record: PathBuf = root.join("probe-record");
     return DispatchPlaces {
@@ -379,7 +382,7 @@ fn the_probes_gate_refusal_writes_a_skipped_record_in_the_given_place() {
     let root: PathBuf = fixture("start-probe-dispatch-skip");
     let place: RecordPlace = RecordPlace::at(root.join("records"));
     let configuration: PathBuf = root.join("handler.jsonc");
-    std::fs::write(&configuration, "{}").expect("the fixture configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(configuration.as_path(), "{}");
     let answer: Result<String, String> =
         behind_the_gate_for_the_probe_as(&RefusingGate, &place, configuration.as_path(), true, 0);
     let line: String = answer.expect("a skipped probe is a verdict, not a refusal");
@@ -406,7 +409,7 @@ fn a_start_probe_that_is_not_root_is_refused_before_the_gate_or_any_write() {
         crate::worktree_clone_mount_handler::handler_install_paths::root_modes_name();
     let place: RecordPlace = RecordPlace::at(root.join("records"));
     let configuration: PathBuf = root.join("handler.jsonc");
-    std::fs::write(&configuration, "{}").expect("the fixture configuration is written");
+    write_a_fixture_configuration_only_this_account_may_write(configuration.as_path(), "{}");
     let answer: Result<String, String> = behind_the_gate_for_the_probe_as(
         &RefusingGate,
         &place,
