@@ -445,12 +445,16 @@ and this host has none to run it on:
 sudo zfs set canmount=noauto <the nested dataset the inventory found>
 ```
 
-Where no program writes the plan yet,
-the texts are the ones the release code builds and the host
-controls assert;
-this build reaches the plan from no command and prints it nowhere,
-which is the gap
-the wiring step closes.
+One command writes the plan where systemd reads it,
+`monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`,
+since the merge `1c060d6a13` (2026-12-04T14:09:16-05:00).
+Its `--print` answers the same texts and writes nothing,
+and it refuses a file another writer left unless `--replace` is passed.
+It loads nothing and enables nothing,
+so the two commands of this section stay your own acts
+(`package/git-policy/cli/README.md`,
+"The boot and shutdown units,
+and the one root mode that writes them").
 
 Load the units and enable the gate:
 

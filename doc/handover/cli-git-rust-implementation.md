@@ -7132,7 +7132,8 @@ the sweep's check of the checkout's covered entry before its first attach (merge
 2026-12-04T17:34:34-05:00),
 and the sweep's private propagation first (merge `0902097df3`,
 2026-12-04T18:19:12-05:00).
-Below them the removal route serves a person's `git worktree remove` of a bound slot in a release,
+Beside those six merges,
+the removal route serves a person's `git worktree remove` of a bound slot in a release,
 first carried by `monochromatic-git-policy-cli-v0.6.1-alpha.53`,
 as `doc/planning/cli-git-zfs-worktree-implementation-plan.md` line 52 records;
 the order is `worktree_clone_removal_proof_and_plan/removal_command_path.rs:163`,
@@ -7251,7 +7252,7 @@ and none of these has been asked yet:
   a sweep whose checkout is mounted can only report the covered entry,
   because the flag is read while the checkout is unmounted,
   as `SPEC.md` line 10615 to line 10623 records;
-  and that read takes the account the folder above the entry is on,
+  and that read takes the account of the folder that holds the entry,
   where no configuration key pins a user id,
   as `SPEC.md` line 10600 to line 10603 records.
 
@@ -7267,7 +7268,7 @@ step 22's storage half,
 which runs after the migration,
 as `doc/planning/cli-git-zfs-worktree-implementation-plan.md` line 3130 records,
 and has not run,
-as the survey page's line 398 records;
+as the survey page records in its sentence "The storage half has not run.";
 and whether the three forced waits stand,
 which are the session's picks with the owner's veto open,
 at `worktree_clone_forced_removal/forced_arm_numbers.rs:66` and `:89` and `:163` and `:195`,

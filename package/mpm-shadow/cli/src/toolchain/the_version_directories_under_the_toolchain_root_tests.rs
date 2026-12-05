@@ -25,7 +25,11 @@ use super::fakes::{
     write_executable,
 };
 use super::fixtures::SAMPLE_SHA256;
-use super::prune_cargo::prune_toolchain;
+use super::prune_cargo::{
+    prune_toolchain,
+    the_line_about_a_version_a_lock_names_now,
+    the_lock_a_control_rewrites_while_the_prune_runs,
+};
 use super::the_programs_a_finished_install_recorded::write_the_programs_the_install_placed;
 
 /// What:
@@ -990,6 +994,93 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
         "a copy whose finish arrived after the listing is not in the plan: {planned:?}"
     );
     assert!(directory.is_dir(), "a dry run deletes nothing");
+}
+
+/// A copy the walk over the toolchain root would delete stays when a lock gains a row naming it while the prune runs:
+/// the read the walk's plan was made from named no version of that tool,
+/// and the read the deletion takes again names this one.
+/// The same state as the control of a `cargo` version,
+/// held at the other kind of deletion site,
+/// so the read again is shown at both.
+#[test]
+fn a_copy_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    // What: one third-party tool's three finished copies, of which the walk's count keeps the two newest.
+    // Why: the third-newest is the only version the plan deletes, so a row naming it is the one thing that keeps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeAnArchiveCopy(root, 'uv', '0.13.10', ['uv']);
+    // writeAnArchiveCopy(root, 'uv', '0.12.0', ['uv']);
+    // const judged = writeAnArchiveCopy(root, 'uv', '0.11.0', ['uv']);
+    // ```
+    write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
+    write_an_archive_copy(&root, "uv", "0.12.0", &["uv"]);
+    let judged: PathBuf = write_an_archive_copy(&root, "uv", "0.11.0", &["uv"]);
+    // What: the lock this scope's own install writes, naming no tool yet.
+    // Why: the plan is made from this text, so the copy above is judged and planned for deletion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeTheScopesLock(rig, aLockNaming([]));
+    // ```
+    write_the_scopes_lock(&rig, &a_lock_naming(&[]));
+    list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    // What: the row the lock gains, naming the copy the plan deletes on its route and at its version.
+    // Why: this is what a worktree's install writes when it pins a tool while another run prunes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const row = aLockNaming([['uv', 'archive', '0.11.0', ['uv']]]);
+    // ```
+    let row: String = a_lock_naming(&[("uv", "archive", "0.11.0", &["uv"])]);
+    // What: whether the row is written, so a second read of a second deletion writes nothing again.
+    // Why: the hook runs once per copy the pass is about to delete, and a second write of one row says nothing new.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let written = false;
+    // ```
+    let written: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    // What: the hook that gives the lock its row in the window between the two reads.
+    // Why: no program of this crate writes a lock while it prunes, so a control is the only writer of that state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const armed = theLockAControlRewritesWhileThePruneRuns(() => { if (written) return; written = true; writeTheScopesLock(rig, row); });
+    // ```
+    let the_lock_the_control_rewrites: PathBuf = rig.scope.root.join("toolchain.lock.json");
+    let _armed = the_lock_a_control_rewrites_while_the_prune_runs(Box::new(move || {
+        if written.replace(true) {
+            return;
+        }
+        fs::write(&the_lock_the_control_rewrites, &row).expect("the lock gains the row");
+    }));
+    let removed: Vec<PathBuf> =
+        prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        judged.is_dir(),
+        "the copy a lock gained a row for while the prune ran was removed: {removed:?}"
+    );
+    assert!(
+        removed.is_empty(),
+        "the walk judged one copy and this run removed none: {removed:?}"
+    );
+    // What: the line the run says about the copy it kept, which names the lock that keeps it.
+    // Why: a copy kept with no word is a store that grows with nothing saying which tree still wants it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineAboutAVersionALockNamesNow(judged, join(rig.scope.root, 'toolchain.lock.json'));
+    // expect(line).toContain(lock);
+    // ```
+    let lock: PathBuf = rig.scope.root.join("toolchain.lock.json");
+    let line: String = the_line_about_a_version_a_lock_names_now(&judged, &lock);
+    assert!(
+        line.contains(&lock.display().to_string()) && line.contains(&judged.display().to_string()),
+        "the line names the lock that keeps the copy and the copy it keeps: {line}"
+    );
 }
 
 /// What:
