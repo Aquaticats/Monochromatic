@@ -296,7 +296,9 @@ The default invocation,
 boot's readiness,
 `start-probe` is the root probe's arms and its record,
 `shutdown-unmount` is the shutdown unit's verified unmount,
-whose pass is built and whose mode refuses and names the unit that runs it,
+which runs the pass from the installed places,
+the live store and the pool,
+and prints the pass's lines or its refusal,
 `holder-scan` is the all-namespace holder scan of one dataset under a nonce of
 its own,
 which reads and changes nothing,
@@ -7252,8 +7254,7 @@ Design:
 `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
 The code is `src/native/worktree_clone_forced_removal/`.
 
-The holders a removal launched with `--force` may end are built ahead of the grammar that would offer the
-option.
+A person's command ends those holders at two forces.
 The set below is the design's never-end set,
 and the read that answers it is the preflight's
 (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,

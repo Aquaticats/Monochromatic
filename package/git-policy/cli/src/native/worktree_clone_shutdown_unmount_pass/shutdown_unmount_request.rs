@@ -4,9 +4,11 @@
 //!  and the calls it makes,
 //!  each a seam a control fills.
 //! Why:
-//!  The pass is driven from no mode in this build
+//!  The pass is driven by the mode
 //!  (`crate::worktree_clone_mount_handler::shutdown_unmount_mode`),
-//!  so the one value a caller builds is what a guest arm builds from this
+//!  which builds this value from the installed places,
+//!  the live store and the pool;
+//!  the one other value built is what a guest arm builds from this
 //!  machine and what a value test builds from answers it states.
 //!  Keeping the places and the calls in one value means the pass is handed
 //!  nothing it could read from a place the caller did not choose
