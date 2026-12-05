@@ -76,7 +76,7 @@ type StopRemindersOutput = StopOutput;
  6. **Question already asked**: when `questionAlreadyAsked` is true, a Code
     Mode script is still showing a question to the user (`open-question.ts`),
     or the limit of the script that asked closed it unanswered since the user
-    last typed a turn (`timed-out-question.ts`), so the trailing-question and
+    last typed a turn, or the user declined it (`question-closed-unanswered.ts`), so the trailing-question and
     parked-decision reminders, which both say to ask through
     `AskUserQuestion`, are not raised.
  7. **Result**: if any reasons accumulated, returns
