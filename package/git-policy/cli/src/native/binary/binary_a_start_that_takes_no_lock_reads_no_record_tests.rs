@@ -503,12 +503,15 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
     // A command that was killed while it held the index, read while it still ran so its birth was readable.
     let (pid, identity): (i64, String) = a_dead_holder();
     // The index lock, the PID file beside it and the record the killed command left, planted the way a kill leaves them.
+    //  The record's name starts with `0`, so it is the first name of a folder holding the fixture's 20,000 records, and a
+    //  pass that reads only its first `MOST_RECORDS` names still reads this one: a name that sorted late would be outside
+    //  the 512 the reader takes, and the lock below would stand for a reason this control did not mean to test.
     plant_lock(
         repo.as_path(),
         "index.lock",
         pid,
         Some(&identity),
-        "the-killed-command",
+        "0-the-killed-command",
     );
     std::fs::write(repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
     // One trace file of this arm's own, so the other arm's trace is not read here.
@@ -652,9 +655,9 @@ fn issue_6923s_four_commands_measured_against_real_git() {
         let (git_median, git_low, git_high) = median_and_range(git_times.as_slice());
         // The ratio of the two medians, which is the figure the issue states.
         let ratio: f64 = wrapped_median.as_secs_f64() / git_median.as_secs_f64();
-        // The ratio of the slowest pair to the fastest, which is how far a pair's own ratio moved.
+        // The lowest a pair's own ratio can be: the wrapper's fastest start against real Git's slowest.
         let pair_low: f64 = wrapped_low.as_secs_f64() / git_high.as_secs_f64();
-        // The other end of that range: the wrapper's slowest against real Git's fastest.
+        // The highest: the wrapper's slowest start against real Git's fastest.
         let pair_high: f64 = wrapped_high.as_secs_f64() / git_low.as_secs_f64();
         eprintln!(
             "git {}: wrapper {wrapped_median:?} ({wrapped_low:?} to {wrapped_high:?}), \
