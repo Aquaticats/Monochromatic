@@ -67,28 +67,28 @@ await describe({
   children: [
     it({
       name: 'is there, so a run of the closure rule names a compiler rather than rustup\'s default',
-      fn: function isThere() {
+      fn: async function isThere() {
         expect(fileText,).not.toBe(null,);
       },
     },),
     it({
       name: 'names the dated nightly `toolchain.lock.json` installs, so the driver\'s name and the linter\'s compiler '
         + 'probe agree without anyone exporting a toolchain',
-      fn: function namesTheLockedChannel() {
+      fn: async function namesTheLockedChannel() {
         expect(lockedChannel,).toMatch(/^nightly-\d{4}-\d{2}-\d{2}$/u,);
         expect(rustToolchainFileDrift({ lockText, fileText, },),).toBe(null,);
       },
     },),
     it({
       name: 'holds exactly what the generator renders for that channel, so a lock move and a file move are one commit',
-      fn: function isWhatTheGeneratorWrites() {
+      fn: async function isWhatTheGeneratorWrites() {
         expect(fileText,).toBe(rustToolchainFileText({ channel: lockedChannel, },),);
       },
     },),
     it({
       name: 'names the components `cargo dylint` writes into the crate it builds its driver from, and the lock installs '
         + 'both of them',
-      fn: function namesTheComponents() {
+      fn: async function namesTheComponents() {
         expect(fileText,).toContain('components = ["llvm-tools-preview", "rustc-dev"]',);
         expect(componentThePlanDoesNotInstall(lockText,),).toBe(null,);
         expect(rustComponentsFromLock(lockText,),).toContain('rustc-dev',);
@@ -96,7 +96,7 @@ await describe({
     },),
     it({
       name: 'sits in the Dylint library\'s directory, which is where `cargo dylint` and the linter\'s probe both read it',
-      fn: function sitsInTheLibrary() {
+      fn: async function sitsInTheLibrary() {
         expect(RUST_TOOLCHAIN_FILE_PATH,)
           .toBe('package/linter/monochromatic-lint-closure/rust-toolchain.toml',);
         expect(libraryManifest,).toContain('name = "monochromatic-lint-closure"',);
@@ -110,7 +110,7 @@ await describe({
   children: [
     it({
       name: 'fails when the file names an older nightly than the lock, which is the state a forgotten generator leaves',
-      fn: function refusesAnOlderChannel() {
+      fn: async function refusesAnOlderChannel() {
         const stale = rustToolchainFileText({ channel: 'nightly-2026-11-16', },);
         const drift = rustToolchainFileDrift({ lockText, fileText: stale, },);
         expect(drift,).not.toBe(null,);
@@ -120,7 +120,7 @@ await describe({
     },),
     it({
       name: 'fails when the file is absent, so a deleted file cannot read as agreement',
-      fn: function refusesAnAbsentFile() {
+      fn: async function refusesAnAbsentFile() {
         const drift = rustToolchainFileDrift({ lockText, fileText: null, },);
         expect(drift,).not.toBe(null,);
         expect(drift,).toContain('is missing',);
@@ -129,7 +129,7 @@ await describe({
     },),
     it({
       name: 'fails when the lock\'s rust row stops installing rustc-dev, which the file and Dylint both need',
-      fn: function refusesAMissingComponent() {
+      fn: async function refusesAMissingComponent() {
         const withoutRustcDev = lockText.replace('"rustc-dev",', '',);
         expect(withoutRustcDev,).not.toBe(lockText,);
         expect(componentThePlanDoesNotInstall(withoutRustcDev,),).toBe('rustc-dev',);
@@ -143,7 +143,7 @@ await describe({
     },),
     it({
       name: 'reads the row\'s version and not the spelling of a component, which rustup knows under two names',
-      fn: function mapsThePlanSpelling() {
+      fn: async function mapsThePlanSpelling() {
         expect(rustComponentsFromLock(lockText,),).toContain('llvm-tools',);
         expect(componentThePlanDoesNotInstall(lockText,),).toBe(null,);
       },

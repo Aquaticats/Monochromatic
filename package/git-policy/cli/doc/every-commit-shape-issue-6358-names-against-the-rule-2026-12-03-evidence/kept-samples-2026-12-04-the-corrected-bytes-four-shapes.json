@@ -1,0 +1,1006 @@
+{
+ "binary": "/home/ubuntu/bins/corrected-bytes",
+ "spread_rounds": 4,
+ "paired_rounds": 6,
+ "plant_milliseconds": 0.0,
+ "shapes": [
+  {
+   "shape": "edits-20000",
+   "reason": "the issue's 20,000 changed files, named in the commit (the issue's own shape)",
+   "spread": {
+    "control-a": {
+     "ms": [
+      13702.7,
+      13613.4,
+      13729.9,
+      13602.5
+     ],
+     "spread": {
+      "min_ms": 13602.5,
+      "max_ms": 13729.9,
+      "range_ms": 127.4,
+      "range_of_median": 0.0093
+     },
+     "median_ms": 13658.0
+    },
+    "control-b": {
+     "ms": [
+      13651.9,
+      13837.2,
+      13541.6,
+      13859.2
+     ],
+     "spread": {
+      "min_ms": 13541.6,
+      "max_ms": 13859.2,
+      "range_ms": 317.6,
+      "range_of_median": 0.0231
+     },
+     "median_ms": 13744.5
+    }
+   },
+   "spread_ratios": [
+    1.0037,
+    0.9838,
+    1.0139,
+    0.9815
+   ],
+   "failed_rounds": [],
+   "median_ratio": 4.0168,
+   "ratio_range": [
+    3.9439,
+    4.1393
+   ],
+   "median_delta_ms": 10243.1,
+   "delta_range_ms": [
+    10171.6,
+    10434.0
+   ],
+   "rounds_inside": 0,
+   "rounds_total": 6,
+   "rounds_with_one_tree": 6,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 3332.0,
+     "wrapped_ms": 13581.9,
+     "delta_ms": 10249.9,
+     "limit_ms": 6664.0,
+     "ratio": 4.0762,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 12127,
+      "buildMs": 1024,
+      "provisionMs": 0,
+      "submitMs": 354,
+      "afterLandingMs": 0,
+      "gateMs": 45,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 13557
+     }
+    },
+    {
+     "round": 1,
+     "native_ms": 3323.7,
+     "wrapped_ms": 13757.7,
+     "delta_ms": 10434.0,
+     "limit_ms": 6647.4,
+     "ratio": 4.1393,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 12221,
+      "buildMs": 1064,
+      "provisionMs": 0,
+      "submitMs": 396,
+      "afterLandingMs": 0,
+      "gateMs": 46,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 13733
+     }
+    },
+    {
+     "round": 2,
+     "native_ms": 3380.6,
+     "wrapped_ms": 13616.9,
+     "delta_ms": 10236.3,
+     "limit_ms": 6761.2,
+     "ratio": 4.028,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 12136,
+      "buildMs": 1027,
+      "provisionMs": 0,
+      "submitMs": 377,
+      "afterLandingMs": 0,
+      "gateMs": 46,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 13592
+     }
+    },
+    {
+     "round": 3,
+     "native_ms": 3456.4,
+     "wrapped_ms": 13721.3,
+     "delta_ms": 10264.9,
+     "limit_ms": 6912.8,
+     "ratio": 3.9698,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 12191,
+      "buildMs": 1081,
+      "provisionMs": 0,
+      "submitMs": 372,
+      "afterLandingMs": 0,
+      "gateMs": 46,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 13695
+     }
+    },
+    {
+     "round": 4,
+     "native_ms": 3398.6,
+     "wrapped_ms": 13613.7,
+     "delta_ms": 10215.1,
+     "limit_ms": 6797.2,
+     "ratio": 4.0057,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 12164,
+      "buildMs": 1009,
+      "provisionMs": 0,
+      "submitMs": 362,
+      "afterLandingMs": 0,
+      "gateMs": 46,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 13587
+     }
+    },
+    {
+     "round": 5,
+     "native_ms": 3455.1,
+     "wrapped_ms": 13626.7,
+     "delta_ms": 10171.6,
+     "limit_ms": 6910.2,
+     "ratio": 3.9439,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 12111,
+      "buildMs": 1056,
+      "provisionMs": 0,
+      "submitMs": 380,
+      "afterLandingMs": 0,
+      "gateMs": 46,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 2,
+      "totalMs": 13602
+     }
+    }
+   ],
+   "step_medians_ms": {
+    "git add": 5442.0,
+    "git diff-index": 3458.5,
+    "git ls-files": 2307.0,
+    "git commit": 103.5,
+    "git read-tree": 29.0,
+    "git diff-tree": 27.0,
+    "git diff": 19.0,
+    "git update-index": 9.5,
+    "git rev-parse": 8.0,
+    "git config": 1.0,
+    "git cat-file": 1.0
+   },
+   "prepare_span_medians_ms": {
+    "policy final-newline at pre-forward": 6382.0,
+    "candidates prepared": 5795.5,
+    "policy final-newline at post-commit": 43.0,
+    "policy linked-worktree-only at pre-forward": 2.0,
+    "index copy": 1.0,
+    "index read": 0.0,
+    "index seed": 0.0,
+    "index equals base": 0.0,
+    "index stat check": 0.0,
+    "policy require-root at pre-forward": 0.0,
+    "policy branch-worktree-only at pre-forward": 0.0,
+    "policy add-explicit at pre-forward": 0.0
+   },
+   "prepare_part_medians_ms": {
+    "policies": 677.5,
+    "index": 156.5,
+    "stagedDeletions": 55.0,
+    "changes": 8.0,
+    "layout": 0.0,
+    "unmergedBefore": 0.0,
+    "capture": 0.0,
+    "scratch": 0.0,
+    "interactive": 0.0,
+    "conclusionState": 0.0,
+    "unmergedFiles": 0.0,
+    "changedPaths": 0.0,
+    "worktreeRecords": 0.0,
+    "treeCheck": 0.0
+   }
+  },
+  {
+   "shape": "new-files-20000",
+   "reason": "the issue's 20,000 new files, staged before the timer and named in the commit",
+   "spread": {
+    "control-a": {
+     "ms": [
+      22507.4,
+      22776.6,
+      22612.2,
+      22660.8
+     ],
+     "spread": {
+      "min_ms": 22507.4,
+      "max_ms": 22776.6,
+      "range_ms": 269.2,
+      "range_of_median": 0.0119
+     },
+     "median_ms": 22636.5
+    },
+    "control-b": {
+     "ms": [
+      22794.2,
+      22820.0,
+      22572.7,
+      22671.7
+     ],
+     "spread": {
+      "min_ms": 22572.7,
+      "max_ms": 22820.0,
+      "range_ms": 247.3,
+      "range_of_median": 0.0109
+     },
+     "median_ms": 22733.0
+    }
+   },
+   "spread_ratios": [
+    0.9874,
+    0.9981,
+    1.0017,
+    0.9995
+   ],
+   "failed_rounds": [],
+   "median_ratio": 4.6776,
+   "ratio_range": [
+    4.5746,
+    4.758
+   ],
+   "median_delta_ms": 17807.8,
+   "delta_range_ms": [
+    17636.2,
+    17868.4
+   ],
+   "rounds_inside": 0,
+   "rounds_total": 6,
+   "rounds_with_one_tree": 6,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 4737.7,
+     "wrapped_ms": 22542.2,
+     "delta_ms": 17804.5,
+     "limit_ms": 9475.4,
+     "ratio": 4.758,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 21019,
+      "buildMs": 1017,
+      "provisionMs": 0,
+      "submitMs": 436,
+      "afterLandingMs": 0,
+      "gateMs": 39,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 22518
+     }
+    },
+    {
+     "round": 1,
+     "native_ms": 4933.7,
+     "wrapped_ms": 22569.9,
+     "delta_ms": 17636.2,
+     "limit_ms": 9867.4,
+     "ratio": 4.5746,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 21055,
+      "buildMs": 1024,
+      "provisionMs": 0,
+      "submitMs": 420,
+      "afterLandingMs": 0,
+      "gateMs": 38,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 22544
+     }
+    },
+    {
+     "round": 2,
+     "native_ms": 4857.9,
+     "wrapped_ms": 22669.1,
+     "delta_ms": 17811.2,
+     "limit_ms": 9715.8,
+     "ratio": 4.6664,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 21154,
+      "buildMs": 1012,
+      "provisionMs": 0,
+      "submitMs": 426,
+      "afterLandingMs": 0,
+      "gateMs": 43,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 22642
+     }
+    },
+    {
+     "round": 3,
+     "native_ms": 4833.0,
+     "wrapped_ms": 22660.3,
+     "delta_ms": 17827.3,
+     "limit_ms": 9666.0,
+     "ratio": 4.6887,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 21196,
+      "buildMs": 991,
+      "provisionMs": 0,
+      "submitMs": 404,
+      "afterLandingMs": 0,
+      "gateMs": 37,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 22635
+     }
+    },
+    {
+     "round": 4,
+     "native_ms": 4786.5,
+     "wrapped_ms": 22654.9,
+     "delta_ms": 17868.4,
+     "limit_ms": 9573.0,
+     "ratio": 4.7331,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 3,
+      "prepareMs": 21137,
+      "buildMs": 1034,
+      "provisionMs": 0,
+      "submitMs": 412,
+      "afterLandingMs": 0,
+      "gateMs": 38,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 22628
+     }
+    },
+    {
+     "round": 5,
+     "native_ms": 4846.6,
+     "wrapped_ms": 22524.4,
+     "delta_ms": 17677.8,
+     "limit_ms": 9693.2,
+     "ratio": 4.6475,
+     "inside": false,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 4,
+      "prepareMs": 21001,
+      "buildMs": 1036,
+      "provisionMs": 0,
+      "submitMs": 409,
+      "afterLandingMs": 0,
+      "gateMs": 38,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 22492
+     }
+    }
+   ],
+   "step_medians_ms": {
+    "git update-index": 604.0,
+    "git read-tree": 29.5,
+    "git rev-parse": 5.0,
+    "git config": 1.0
+   },
+   "prepare_span_medians_ms": {
+    "policy final-newline at pre-forward": 10096.5,
+    "candidates prepared": 9495.0,
+    "policy final-newline at post-commit": 36.0,
+    "index copy": 3.0,
+    "policy linked-worktree-only at pre-forward": 2.0,
+    "index read": 0.0,
+    "index seed": 0.0,
+    "index equals base": 0.0,
+    "index stat check": 0.0,
+    "policy require-root at pre-forward": 0.0,
+    "policy branch-worktree-only at pre-forward": 0.0,
+    "policy add-explicit at pre-forward": 0.0
+   },
+   "prepare_part_medians_ms": {
+    "index": 10175.0,
+    "policies": 10105.5,
+    "stagedDeletions": 62.5,
+    "changes": 27.0,
+    "changedPaths": 14.0,
+    "unmergedFiles": 5.0,
+    "layout": 0.0,
+    "unmergedBefore": 0.0,
+    "capture": 0.0,
+    "scratch": 0.0,
+    "interactive": 0.0,
+    "conclusionState": 0.0,
+    "worktreeRecords": 0.0,
+    "treeCheck": 0.0
+   }
+  },
+  {
+   "shape": "corrections-10000",
+   "reason": "the issue's 10,000 final-newline corrections, named in the commit",
+   "spread": {
+    "control-a": {
+     "ms": [
+      11830.2,
+      11788.7,
+      11881.4,
+      11775.1
+     ],
+     "spread": {
+      "min_ms": 11775.1,
+      "max_ms": 11881.4,
+      "range_ms": 106.3,
+      "range_of_median": 0.009
+     },
+     "median_ms": 11809.5
+    },
+    "control-b": {
+     "ms": [
+      11627.8,
+      11780.8,
+      11839.9,
+      11826.5
+     ],
+     "spread": {
+      "min_ms": 11627.8,
+      "max_ms": 11839.9,
+      "range_ms": 212.1,
+      "range_of_median": 0.018
+     },
+     "median_ms": 11803.6
+    }
+   },
+   "spread_ratios": [
+    1.0174,
+    1.0007,
+    1.0035,
+    0.9957
+   ],
+   "failed_rounds": [],
+   "median_ratio": 6.584,
+   "ratio_range": [
+    6.4584,
+    6.8339
+   ],
+   "median_delta_ms": 9977.9,
+   "delta_range_ms": [
+    9906.4,
+    10215.8
+   ],
+   "rounds_inside": 0,
+   "rounds_total": 6,
+   "rounds_with_one_tree": 6,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 1814.9,
+     "wrapped_ms": 11721.3,
+     "delta_ms": 9906.4,
+     "limit_ms": 5000.0,
+     "ratio": 6.4584,
+     "inside": false,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 9487,
+      "buildMs": 326,
+      "provisionMs": 0,
+      "submitMs": 386,
+      "afterLandingMs": 1141,
+      "gateMs": 352,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 6,
+      "totalMs": 11704
+     }
+    },
+    {
+     "round": 1,
+     "native_ms": 1791.8,
+     "wrapped_ms": 11759.0,
+     "delta_ms": 9967.2,
+     "limit_ms": 5000.0,
+     "ratio": 6.5627,
+     "inside": false,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 9483,
+      "buildMs": 317,
+      "provisionMs": 0,
+      "submitMs": 394,
+      "afterLandingMs": 1168,
+      "gateMs": 371,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 3,
+      "totalMs": 11741
+     }
+    },
+    {
+     "round": 2,
+     "native_ms": 1751.1,
+     "wrapped_ms": 11966.9,
+     "delta_ms": 10215.8,
+     "limit_ms": 5000.0,
+     "ratio": 6.8339,
+     "inside": false,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 9700,
+      "buildMs": 309,
+      "provisionMs": 0,
+      "submitMs": 421,
+      "afterLandingMs": 1159,
+      "gateMs": 353,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 3,
+      "totalMs": 11950
+     }
+    },
+    {
+     "round": 3,
+     "native_ms": 1782.0,
+     "wrapped_ms": 11770.6,
+     "delta_ms": 9988.6,
+     "limit_ms": 5000.0,
+     "ratio": 6.6053,
+     "inside": false,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 9571,
+      "buildMs": 314,
+      "provisionMs": 0,
+      "submitMs": 388,
+      "afterLandingMs": 1140,
+      "gateMs": 331,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 3,
+      "totalMs": 11753
+     }
+    },
+    {
+     "round": 4,
+     "native_ms": 1763.3,
+     "wrapped_ms": 11856.2,
+     "delta_ms": 10092.9,
+     "limit_ms": 5000.0,
+     "ratio": 6.7239,
+     "inside": false,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 9594,
+      "buildMs": 321,
+      "provisionMs": 0,
+      "submitMs": 395,
+      "afterLandingMs": 1166,
+      "gateMs": 353,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 4,
+      "totalMs": 11839
+     }
+    },
+    {
+     "round": 5,
+     "native_ms": 1817.7,
+     "wrapped_ms": 11767.1,
+     "delta_ms": 9949.4,
+     "limit_ms": 5000.0,
+     "ratio": 6.4736,
+     "inside": false,
+     "same_tree": true,
+     "corrected": true,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 2,
+      "prepareMs": 9561,
+      "buildMs": 320,
+      "provisionMs": 0,
+      "submitMs": 377,
+      "afterLandingMs": 1138,
+      "gateMs": 343,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 3,
+      "totalMs": 11749
+     }
+    }
+   ],
+   "step_medians_ms": {
+    "git add": 2967.5,
+    "git diff-index": 1466.0,
+    "git hash-object": 1209.0,
+    "git ls-files": 1186.0,
+    "git write-tree": 93.0,
+    "git commit": 72.0,
+    "git read-tree": 34.5,
+    "git update-index": 21.0,
+    "git check-attr": 20.0,
+    "git diff-tree": 20.0,
+    "git diff": 14.0,
+    "git rev-parse": 10.0,
+    "git config": 1.0,
+    "git cat-file": 1.0
+   },
+   "prepare_span_medians_ms": {
+    "policy final-newline at pre-forward": 2988.5,
+    "candidates prepared": 2672.0,
+    "policy blob write": 1211.0,
+    "policy final-newline at post-commit": 350.0,
+    "policy entry write": 13.0,
+    "index copy": 1.0,
+    "policy linked-worktree-only at pre-forward": 1.0,
+    "index read": 0.0,
+    "index seed": 0.0,
+    "index equals base": 0.0,
+    "index stat check": 0.0,
+    "policy require-root at pre-forward": 0.0,
+    "policy branch-worktree-only at pre-forward": 0.0,
+    "policy add-explicit at pre-forward": 0.0
+   },
+   "prepare_part_medians_ms": {
+    "worktreeRecords": 1387.5,
+    "policies": 1015.5,
+    "index": 86.0,
+    "stagedDeletions": 32.0,
+    "changes": 6.0,
+    "layout": 0.0,
+    "unmergedBefore": 0.0,
+    "capture": 0.0,
+    "scratch": 0.0,
+    "interactive": 0.0,
+    "conclusionState": 0.0,
+    "unmergedFiles": 0.0,
+    "changedPaths": 0.0,
+    "treeCheck": 0.0
+   }
+  },
+  {
+   "shape": "commit-a-4096",
+   "reason": "the `git commit -a` over 4,096 changed files that `d9d3599ea8` measured inside the rule",
+   "spread": {
+    "control-a": {
+     "ms": [
+      2072.2,
+      1973.9,
+      1953.2,
+      1980.9
+     ],
+     "spread": {
+      "min_ms": 1953.2,
+      "max_ms": 2072.2,
+      "range_ms": 119.0,
+      "range_of_median": 0.0602
+     },
+     "median_ms": 1977.4
+    },
+    "control-b": {
+     "ms": [
+      2072.5,
+      1984.0,
+      1921.2,
+      1956.9
+     ],
+     "spread": {
+      "min_ms": 1921.2,
+      "max_ms": 2072.5,
+      "range_ms": 151.3,
+      "range_of_median": 0.0768
+     },
+     "median_ms": 1970.5
+    }
+   },
+   "spread_ratios": [
+    0.9999,
+    0.9949,
+    1.0167,
+    1.0123
+   ],
+   "failed_rounds": [],
+   "median_ratio": 3.5895,
+   "ratio_range": [
+    3.1113,
+    3.6403
+   ],
+   "median_delta_ms": 1429.6,
+   "delta_range_ms": [
+    1334.3,
+    1444.4
+   ],
+   "rounds_inside": 6,
+   "rounds_total": 6,
+   "rounds_with_one_tree": 6,
+   "rounds": [
+    {
+     "round": 0,
+     "native_ms": 666.4,
+     "wrapped_ms": 2073.4,
+     "delta_ms": 1407.0,
+     "limit_ms": 5000.0,
+     "ratio": 3.1113,
+     "inside": true,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 1802,
+      "buildMs": 6,
+      "provisionMs": 0,
+      "submitMs": 236,
+      "afterLandingMs": 0,
+      "gateMs": 18,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 1,
+      "totalMs": 2066
+     }
+    },
+    {
+     "round": 1,
+     "native_ms": 541.8,
+     "wrapped_ms": 1972.3,
+     "delta_ms": 1430.5,
+     "limit_ms": 5000.0,
+     "ratio": 3.6403,
+     "inside": true,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 1712,
+      "buildMs": 6,
+      "provisionMs": 0,
+      "submitMs": 225,
+      "afterLandingMs": 0,
+      "gateMs": 18,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 0,
+      "totalMs": 1965
+     }
+    },
+    {
+     "round": 2,
+     "native_ms": 574.3,
+     "wrapped_ms": 1908.6,
+     "delta_ms": 1334.3,
+     "limit_ms": 5000.0,
+     "ratio": 3.3234,
+     "inside": true,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 1654,
+      "buildMs": 5,
+      "provisionMs": 0,
+      "submitMs": 220,
+      "afterLandingMs": 0,
+      "gateMs": 19,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 0,
+      "totalMs": 1902
+     }
+    },
+    {
+     "round": 3,
+     "native_ms": 548.7,
+     "wrapped_ms": 1993.1,
+     "delta_ms": 1444.4,
+     "limit_ms": 5000.0,
+     "ratio": 3.6324,
+     "inside": true,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 1745,
+      "buildMs": 6,
+      "provisionMs": 0,
+      "submitMs": 213,
+      "afterLandingMs": 0,
+      "gateMs": 19,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 0,
+      "totalMs": 1986
+     }
+    },
+    {
+     "round": 4,
+     "native_ms": 550.8,
+     "wrapped_ms": 1994.6,
+     "delta_ms": 1443.8,
+     "limit_ms": 5000.0,
+     "ratio": 3.6213,
+     "inside": true,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 1742,
+      "buildMs": 6,
+      "provisionMs": 0,
+      "submitMs": 218,
+      "afterLandingMs": 0,
+      "gateMs": 19,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 0,
+      "totalMs": 1988
+     }
+    },
+    {
+     "round": 5,
+     "native_ms": 558.6,
+     "wrapped_ms": 1987.3,
+     "delta_ms": 1428.7,
+     "limit_ms": 5000.0,
+     "ratio": 3.5576,
+     "inside": true,
+     "same_tree": true,
+     "corrected": false,
+     "answered_by_the_service": true,
+     "phases": {
+      "routeMs": 1,
+      "prepareMs": 1738,
+      "buildMs": 6,
+      "provisionMs": 0,
+      "submitMs": 214,
+      "afterLandingMs": 0,
+      "gateMs": 18,
+      "handoffMs": 0,
+      "closingMs": 0,
+      "otherMs": 0,
+      "totalMs": 1980
+     }
+    }
+   ],
+   "step_medians_ms": {
+    "git diff-index": 554.0,
+    "git add": 508.0,
+    "git ls-files": 481.0,
+    "git update-index": 21.5,
+    "git diff-tree": 14.0,
+    "git diff": 11.0,
+    "git rev-parse": 7.0,
+    "git var": 2.0,
+    "git config": 0.5
+   },
+   "prepare_span_medians_ms": {
+    "policy final-newline at pre-forward": 1151.5,
+    "candidates prepared": 1043.0,
+    "policy final-newline at post-commit": 18.0,
+    "index copy": 1.0,
+    "index stat check": 1.0,
+    "index read": 0.0,
+    "policy require-root at pre-forward": 0.0,
+    "policy linked-worktree-only at pre-forward": 0.0,
+    "policy branch-worktree-only at pre-forward": 0.0,
+    "policy add-explicit at pre-forward": 0.0
+   },
+   "prepare_part_medians_ms": {
+    "policies": 133.0,
+    "index": 4.0,
+    "changes": 2.0,
+    "layout": 0.0,
+    "unmergedBefore": 0.0,
+    "capture": 0.0,
+    "scratch": 0.0,
+    "stagedDeletions": 0.0,
+    "interactive": 0.0,
+    "conclusionState": 0.0,
+    "unmergedFiles": 0.0,
+    "changedPaths": 0.0,
+    "worktreeRecords": 0.0,
+    "treeCheck": 0.0
+   }
+  }
+ ]
+}

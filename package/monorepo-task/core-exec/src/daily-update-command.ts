@@ -235,7 +235,8 @@ export function copyOutput({
     if (ofStandardOutput)
       standardOutputScan.text = `${standardOutputScan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
   }
-  child.stdout?.on(
+  child.stdout
+    ?.on(
     'data',
     function keepStandardOutput(chunk: Buffer,) {
       keep({
@@ -243,8 +244,9 @@ export function copyOutput({
         ofStandardOutput: true,
       },);
     },
-  );
-  child.stderr?.on(
+    );
+  child.stderr
+    ?.on(
     'data',
     function keepStandardError(chunk: Buffer,) {
       keep({
@@ -252,7 +254,7 @@ export function copyOutput({
         ofStandardOutput: false,
       },);
     },
-  );
+    );
 }
 
 /**

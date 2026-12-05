@@ -5,7 +5,10 @@
  */
 
 import { causeOf, } from './daily-update-first-error.ts';
-import { reproduceCommand, } from './daily-update-package-check-discovery.ts';
+import {
+  reproduceBuildCommand,
+  reproduceCommand,
+} from './daily-update-package-check-discovery.ts';
 import type {
   FirstError,
   LockMove,
@@ -267,6 +270,8 @@ export function titleCauseOf(error: FirstError,): string {
 
  @param moves - what moved, per lock
 
+ @param buildFailed - whether the build that runs before the check is what stopped working, so the check never ran
+
  @returns the title, body, comment and labels
 
  @example
@@ -280,12 +285,14 @@ export function renderIssue({
   updateCommits,
   baselineCommit,
   moves,
+  buildFailed = false,
 }: {
   readonly check: PackageCheck;
   readonly firstError: FirstError;
   readonly updateCommits: readonly string[];
   readonly baselineCommit: string;
   readonly moves: readonly MoveSource[];
+  readonly buildFailed?: boolean;
 },): RenderedIssue {
   /**
    The hidden line later runs search for.
@@ -309,11 +316,19 @@ export function renderIssue({
    */
   const errorHeading = firstError.code === '' ? 'No error code' : `Code: \`${firstError.code}\``;
   /**
+   Words that name what stopped working: the check itself, or the build that runs before it.
+   */
+  const subject = buildFailed
+    ? `the build that runs before the check \`${check.task}\` of \`${check.package}\``
+    : `the check \`${check.task}\` of \`${check.package}\``;
+  /**
    Lines of the body.
    */
   const body = [
-    `The daily toolchain and dependency update broke the check \`${check.task}\` of \`${check.package}\`:`,
-    'it passed before the update and fails after it.',
+    `The daily toolchain and dependency update broke ${subject}:`,
+    buildFailed
+      ? 'the build passed before the update and fails after it, so the check did not run.'
+      : 'it passed before the update and fails after it.',
     'The update is kept, and this issue is the fix-forward report',
     '(`doc/planning/toolchain-always-latest.md`, section "Checking every package after the update").',
     '',
@@ -329,7 +344,7 @@ export function renderIssue({
       errorText: firstError.excerpt,
     },),
     '',
-    '## First error',
+    buildFailed ? '## First error of the build' : '## First error',
     '',
     errorHeading,
     '',
@@ -342,6 +357,7 @@ export function renderIssue({
     'From the repository root, on the update commit:',
     '',
     '```sh',
+    ...(buildFailed ? [reproduceBuildCommand(check,),] : []),
     reproduceCommand(check,),
     '```',
     '',
@@ -354,7 +370,9 @@ export function renderIssue({
    Text of the comment for an open issue with the same marker.
    */
   const comment = [
-    `The same check (\`${check.task}\`) broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`,
+    buildFailed
+      ? `The same build before \`${check.task}\` broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`
+      : `The same check (\`${check.task}\`) broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`,
     '',
     `- Update commits: ${commits}.`,
     `- The repository was at \`${baselineCommit}\` when the check last passed.`,
@@ -363,11 +381,15 @@ export function renderIssue({
     firstError.excerpt,
     '```',
     '',
-    `Reproduce: \`${reproduceCommand(check,)}\``,
+    buildFailed
+      ? `Reproduce: \`${reproduceBuildCommand(check,)}\`, then \`${reproduceCommand(check,)}\``
+      : `Reproduce: \`${reproduceCommand(check,)}\``,
   ].join('\n',);
   return {
     marker,
-    title: `${check.package}: ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`,
+    title: buildFailed
+      ? `${check.package}: the build before ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`
+      : `${check.package}: ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`,
     body,
     comment,
     labels: [REPORT_LABEL,],
