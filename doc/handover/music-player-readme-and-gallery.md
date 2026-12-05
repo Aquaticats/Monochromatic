@@ -103,8 +103,3 @@ measurements and tool behaviour to the package docs and `doc/troubleshooting/`.
     `root-task-shared-shapes.unit.test.ts` flags the root `lint:monochromatic-lint` body
     (its `runWorkspaceNode` call for `lint-monochromatic-lint` reads `forwardedArgumentWords()`),
     and `daily-update-peer-hold` with three other `daily-update-*` suites fail too.
-5.  The musl release moves to the newest Alpine stable release
-    (the owner's answers of 2026-12-05T02:34:51-05:00,
-    recorded in `doc/decision/music-player-alpine.md`).
-    The branch `build/music-player-desktop-app-the-musl-release-builds-on-the-newest-alpine-stable` carries the change
-    and merges once its dry run is green.

@@ -1,0 +1,13 @@
+// /etc/polkit-1/rules.d/50-aquati.cat-sysupdate-webhook.rules
+// Lets the webhook receiver's user start the site update and do nothing else with systemd (owner, 2026-12-05:
+// "Webhook through Caddy"). systemd hands polkit the unit and the verb of every manage-units request
+// (systemd v255, src/core/dbus-util.c, lines 160 to 176).
+polkit.addRule(function (action, subject) {
+  if (action.id === "org.freedesktop.systemd1.manage-units"
+    && action.lookup("unit") === "aquati.cat-sysupdate.service"
+    && action.lookup("verb") === "start"
+    && subject.user === "aquati-cat-webhook") {
+    return polkit.Result.YES;
+  }
+  return polkit.Result.NOT_HANDLED;
+});

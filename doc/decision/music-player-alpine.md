@@ -498,8 +498,7 @@ The report of the 0.1.15 release said Alpine's rustc had no margin
 (`parlance` 0.1.2 asks for 1.96),
 and the owner asked "I believe there is Alpine edge?".
 That claim held only for the pinned image.
-On 2026-12-04T19:48:09-05:00 `apk search --exact rust` printed
-`rust-1.96.1-r0` in `alpine:3.24.4`,
+On 2026-12-04T19:48:09-05:00 `apk search --exact rust` printed `rust-1.96.1-r0` in `alpine:3.24.4`,
 the newest 3.24,
 `rust-1.100.1-r0` in `alpine:3.25.0`,
 the stable branch Alpine cut on 2026-12-03 ([Alpine release branches](https://alpinelinux.org/releases/)),
@@ -527,7 +526,8 @@ and only the start.
 ### The owner's answers
 
 - Base:
-  "Newest stable, now 3.25.0 (Recommended)".
+  "Newest stable,
+  now 3.25.0 (Recommended)".
   `Containerfile.alpine` pins `alpine:3.25.0` by its multi-arch index digest.
 - Promise:
   "Promise the build's release",
@@ -541,14 +541,16 @@ and only the start.
   when Alpine has cut a newer stable release,
   so the release's dry run proves the move.
 
-The change is built on the branch `build/music-player-desktop-app-the-musl-release-builds-on-the-newest-alpine-stable`
-and merges once its dry run is green.
+The change merged as `ee99e9b4dc` (2026-12-05T03:21:33-05:00)
+after dry run 47495773618 passed all 18 jobs on its branch,
+both `test-alpine` jobs and both musl builds among them.
+The x64 musl archive of that run says `Needs Alpine 3.25 or newer`,
+and its printed release notes say `for Alpine 3.25 or newer`.
 
 ### Rejected
 
 - Edge:
-  Alpine's wiki says
-  "Do not use the edge branch in production nor if you desire deterministic,
+  Alpine's wiki says "Do not use the edge branch in production nor if you desire deterministic,
   repeatable package installation (such as with containerized environments)"
   ([Alpine repositories](https://wiki.alpinelinux.org/wiki/Repositories#:~:text=Do%20not%20use%20the%20edge%20branch%20in%20production)),
   and on 2026-12-04 its rustc equalled that of 3.25.0.

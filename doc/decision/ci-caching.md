@@ -476,6 +476,19 @@ Run 38672732092 and its re-run:
 Restoring costs as much as the whole install,
 so the cache is reverted on the branch (`git log` shows the pair).
 
+Amended 2026-12-05:
+the site publish (`site-publish.yml`) trims its install instead of caching it,
+at the owner's choice ("Trim the install (Recommended)",
+`d030bd82e8`).
+Its jobs install the site package alone,
+with this runner's native binaries alone,
+through the `native-binaries` input of `.github/actions/task-cli-setup`.
+Setup steps took 25 s (build),
+24 s (sweep) and 43 s (aws) in run 47500505935,
+and 5 s,
+6 to 8 s and 8 s in runs 47502680080 and 47503543569,
+one sample each.
+
 ### mise-action cache
 
 - Restore attempt 2 s and a miss in every run;

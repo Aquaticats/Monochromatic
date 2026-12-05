@@ -72,6 +72,9 @@ use super::what_every_verb_prints::{
     warn_older_locks,
 };
 
+/// Imports the write that leaves the marker a finished install announces itself by.
+use super::super::the_marker_an_install_leaves::leave_the_marker;
+
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -199,6 +202,21 @@ pub(super) fn install_verb(
                 shown_in_a_sentence(&scope.exposure_dir)
             ));
             crate::notices::report(&format_sync_report(&sync_report));
+            // What: the marker an install leaves in its store once the install step has ended.
+            // Why: the owner chose on 2026-12-04 that a path unit starts the cleanup pass when an install leaves this
+            //  file, and that `install` starts nothing itself
+            //  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+            //  lines 8312 to 8315), so this write is the whole of what install owes that unit;
+            //  a store that cannot take the file is said in one sentence and ends the command non-zero, because a
+            //  miss in silence would hide that no pass will run on that account.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { leaveTheMarker(scope) } catch (error) { return report(error) }
+            // ```
+            if let Err(error) = leave_the_marker(scope) {
+                return report(&error);
+            }
             i32::from(!sync_report.failed.is_empty())
         }
         Err(error) => report(&error),

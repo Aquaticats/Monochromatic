@@ -183,6 +183,98 @@ the peer ranges and dependency lists of deck.gl 9.4.2,
 and luma.gl's package table,
 both cited above.
 
+## The forced install measured at 2026-12-05T03:14:06-05:00
+
+The owner's words were "Try forcing 10.",
+on the night's notice of 2026-12-05.
+The trial ran in a worktree of its own,
+on the branch `chore/dependency-catalog-cli-cube-luma-gl-10-forced-under-deck-gl-9-4-2-a-trial`,
+under pnpm 12.26.0;
+`main` holds none of it.
+Its logs,
+reports and screenshots are kept with the session and are not in the repository.
+
+### The control and a defect it found
+
+The control is the consumer's report generated on the unchanged tree,
+`mise run //package/dependency-catalog/cli-cube:run`,
+opened in `agent-browser`.
+The first control run ended with `[UNRESOLVED_ENTRY] Cannot resolve entry module src/scripts/controller.ts`:
+`package/dependency-catalog/cli-cube/src/render-html.ts` still built its entry from `scripts`,
+a folder the commit `592d78b143` (2026-10-29T06:03:18-04:00) renamed to `script`,
+and the renderer's unit test hands in a bundler of its own,
+so no test builds the real entry.
+The branch's first commit,
+`f59e974003`,
+mends the path;
+`main` does not hold it.
+With the path mended the control draws:
+no page error,
+a canvas of 895 by 577,
+and the axis labels.
+
+### What was forced and what each check answered
+
+The force:
+the catalog floors of `@luma.gl/core`,
+`@luma.gl/engine` and `@luma.gl/shaders` at `>=10.0.0`;
+overrides moving `@luma.gl/core` and `@luma.gl/engine` to `10.0.0` for every dependent;
+`allowedVersions` accepting `10` for both;
+and `@luma.gl/core` and `@luma.gl/shaders` listed by the consumer,
+because `autoInstallPeers` is off.
+
+- `pnpm install` exits 0.
+  The lock holds one `@luma.gl/core` and one `@luma.gl/engine`,
+  both 10.0.0,
+  and `@luma.gl/webgl`,
+  `@luma.gl/shadertools`,
+  `@luma.gl/gltf` and `@luma.gl/gpgpu` at 9.4.2,
+  wired to core 10.0.0,
+  because the registry publishes no 10.0.0 of them.
+- The consumer's `lint:types`,
+  `build` and `test:unit` exit 0,
+  and the report is generated.
+- In the browser the report does not render.
+  The console holds `deck: this.destroyResource is not a function` and,
+  for every pipeline,
+  `Vertex shader is not compiled`;
+  the page shows luma.gl's shader error,
+  `'DECKGL_FILTER_COLOR' : no matching overloaded function found`;
+  and the canvas keeps its default 300 by 150.
+
+So the conflict pnpm reports is real at run time,
+and nothing the repository runs would have caught a forced install:
+only opening the page did.
+
+### A second arm the owner did not ask for
+
+deck.gl `10.0.0-alpha.3` with luma.gl 10,
+the pairing that the workaround "move the other side first" of "Verified workarounds" names.
+With the three `@deck.gl/*` rows at `10.0.0-alpha.3` and no override or allowed version,
+`pnpm install` exits 0 and the lock holds one generation:
+deck.gl 10.0.0-alpha.3,
+luma.gl 10.0.0 and loaders.gl 5.0.4.
+The consumer's `lint:types`,
+`build` and `test:unit` exit 0.
+The report is 2,050,234 bytes against the control's 1,043,728,
+and the bundler reports `apache-arrow` unresolved in `@deck.gl/layers`.
+In the browser there is no page error,
+the canvas is 895 by 577,
+and the picture equals the control's.
+
+### What the render check cannot say
+
+On the control,
+as on the second arm,
+only the axis labels draw,
+bunched at the centre of the canvas,
+before and after the size dimension is switched and the view zoomed;
+the point meshes show on neither.
+The check therefore shows the forced install broken and the second arm no worse than luma.gl 9.4.2.
+It shows the meshes drawing under no arm,
+and why the control's scene looks that way was not looked into:
+the run's download probes were refused 111 times with HTTP 429.
+
 ## Verified workarounds
 
 1.  The daily update puts the family back and lands the rest (built by this round).
@@ -239,6 +331,9 @@ both cited above.
     an alpha renderer in the dependency-catalog report,
     which is not a trade this repository should make for a nightly job;
     the hold ends by itself once deck.gl ships a stable release that accepts luma.gl 10.
+    It was measured as a second arm of the forced install:
+    it installs with no override and draws what the control draws,
+    and the section "A second arm the owner did not ask for" holds the run.
 
 ## What does not work
 
@@ -254,12 +349,16 @@ both cited above.
   and installing peers cannot settle a *conflict*:
   `@deck.gl/layers` would still want `@luma.gl/core` `~9.4.0` while the engine wants `~10.0.0`.
   The run stays fatal and the tree grows packages nothing loads.
-- `peerDependencyRules.allowedVersions`,
-  the idiom this file uses for other packages (`pnpm-workspace.yaml:551-560`).
-  It marks a peer as accepted without changing what was resolved,
-  so the tree keeps luma.gl 9.4.2 under deck.gl and luma.gl 10.0.0 under the engine:
-  two copies of the same classes in one renderer,
-  and no entry point agrees with the other generation.
+- Forcing luma.gl 10 under deck.gl 9.4.2,
+  with `peerDependencyRules.allowedVersions` and overrides.
+  It was measured after the owner asked to try it,
+  and the section "The forced install measured at 2026-12-05T03:14:06-05:00" holds the run:
+  the install passes,
+  every check of the consumer passes,
+  and the report does not render in a browser.
+  This entry's first text predicted two copies of the same classes in one renderer.
+  The overrides leave one copy,
+  and what fails is deck.gl 9.4.2 calling a luma.gl it was not built against.
 - Pinning the family for one command through `PNPM_CONFIG_OVERRIDES` or `--config.overrides`.
   pnpm's config layers replace a whole map rather than merging into it ([`pnpm/crates/config/src/workspace_yaml.rs:203-207`](https://raw.githubusercontent.com/pnpm/pnpm/2939f3827a5cfc0de8d1c4b678c7fae58a04cb9e/pnpm/crates/config/src/workspace_yaml.rs#:~:text=*target%20%3D%20value):
   `fn overlay` assigns `*target = value`),
@@ -323,3 +422,27 @@ offline.
 What was not:
 a network-free reproduction of the crossing itself,
 and a night that ran the built hold against the real registry.
+
+Added by the coordinating session at 2026-12-05T03:22:43-05:00,
+unapproved and non-final:
+the forced install and its second arm,
+as the section "The forced install measured at 2026-12-05T03:14:06-05:00" says.
+What was not verified:
+the point meshes under any arm,
+and the report opened by a person in a desktop browser.
+
+The owner's answer,
+recorded at 2026-12-05T03:34:41-05:00.
+Asked what happens with the standing hold now that forcing is shown not to work,
+with four ways put to them (the notice names a hold once and again when it changes;
+leave it as it is;
+move both families to deck.gl's 10 alpha;
+pin the engine at 9.4.2 by hand),
+the owner chose "Leave it as it is".
+So the hold stands as built:
+each night the update tries luma.gl 10,
+puts `@luma.gl/engine` back to 9.4.2,
+lands the rest and says so in that night's notice,
+until a stable deck.gl accepts luma.gl 10.
+Nothing of the trial lands,
+and its branch stays as the record of the run.

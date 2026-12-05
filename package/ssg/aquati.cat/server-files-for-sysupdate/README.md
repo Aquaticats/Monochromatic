@@ -38,6 +38,24 @@ steps 3 and 5.
   which reads no armored file
   (measured 2026-12-03:
   an armored export answers `Can't check signature: No public key`).
+- `aquati.cat-sysupdate-webhook.json`,
+  `aquati.cat-sysupdate-webhook.service` and `50-aquati.cat-sysupdate-webhook.rules`:
+  the release webhook that starts the update at once instead of at the timer's next tick
+  (the owner,
+  2026-12-05:
+  "Webhook through Caddy").
+  The first is the hooks file of Ubuntu's `webhook` program (2.8.0 on Ubuntu 24.04),
+  installed as `/etc/webhook/aquati.cat-sysupdate.json`:
+  it needs a valid `X-Hub-Signature-256`,
+  the event `release` and the action `published`,
+  and reads its secret from the environment through `-template`.
+  The second runs it as `aquati-cat-webhook` on `127.0.0.1:9741`;
+  the third is the polkit rule that lets that user start `aquati.cat-sysupdate.service` and nothing else.
+  Under Ubuntu 24.04's `webhook` this hooks file answered an unsigned request and a signed `ping` with `403`,
+  a wrong signature with `500`,
+  a signed published release with `200` and `fetch requested`,
+  and a `GET` with `405` (measured 2026-12-05 in an `ubuntu:24.04` container).
+  The runbook that installs them is `../HANDOVER.origin-webhook-setup.md`.
 - `signature-check/`:
   one file signed with that key,
   its `SHA256SUMS` and the detached signature,

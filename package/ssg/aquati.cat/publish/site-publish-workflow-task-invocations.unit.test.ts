@@ -1138,6 +1138,11 @@ const REPO_TOOLS_ACTION = './.github/actions/repo-tools-setup';
 const TASK_CLI_ACTION = './.github/actions/task-cli-setup';
 
 /**
+ The dots a pnpm filter selector carries before or after a package name to take in its dependents or dependencies.
+ */
+const DEPENDENCY_DOTS = '...';
+
+/**
  The programs each task's own code starts, keyed by the task whose body runs it.
 
  `task-run` runs a task with the package as its working directory and puts no other program on `PATH`, so a job that
@@ -1569,6 +1574,80 @@ await describe({
     describe({
       name: 'the programs the workflow\'s jobs install',
       children: [
+        it({
+          name: 'installing the Fastly app in every job that publishes to Fastly',
+          fn: async () => {
+            /**
+             The Fastly app's own package name: publish:fastly starts fastly-serve/node_modules/.bin/compute-js-static-publish,
+             which only an install that includes this workspace package links (run 47503543569 failed with ENOENT on a
+             filtered install of the site package alone).
+             */
+            const fastlyApp = (JSON.parse(
+              await readFile(
+                join(
+                  PACKAGE_FOLDER,
+                  'fastly-serve',
+                  'package.json',
+                ),
+                'utf8',
+              ),
+            ) as { readonly name: string; }).name;
+            /**
+             Every job that calls publish:fastly.
+             */
+            const fastlyJobs = invocations
+              .filter(function isFastlyPublish(invocation,) {
+                return invocation.task === 'publish:fastly';
+              },)
+              .map(function jobOf(invocation,) {
+                return invocation.job;
+              },);
+            requireTrue({
+              condition: fastlyJobs.length > 0,
+              message: 'the workflow must call publish:fastly, which is a task of this package',
+            },);
+            for (const job of fastlyJobs) {
+              /**
+               The job's Node and pnpm setup step, whose inputs choose what pnpm installs.
+               */
+              const setup = steps.find(function isSetupOfTheJob(step,) {
+                return (step.job === job) && step.lines.some(function usesSetup(line,) {
+                  return line.trim() === `uses: ${TASK_CLI_ACTION}`;
+                },);
+              },);
+              requireTrue({
+                condition: setup !== undefined,
+                message: `the ${job} job runs publish:fastly, so it must set up Node and pnpm with ${TASK_CLI_ACTION}`,
+              },);
+              /**
+               That step's inputs.
+               */
+              const fields = setup === undefined ? new Map<string, string>() : withFieldsOf({ step: setup, },);
+              /**
+               Whether the step installs the whole workspace, which links every workspace package.
+               */
+              const installsEverything = (fields.get('install-dependencies',) ?? 'true') !== 'false';
+              /**
+               The package names its filtered install selects, each selector's dependency dots taken off.
+               */
+              const selected = wordsOf({ text: fields.get('install-filter',) ?? '', },).map(function packageOf(selector,) {
+                /**
+                 The selector without the dots that ask for its dependents.
+                 */
+                const withoutLeading = selector.startsWith(DEPENDENCY_DOTS,)
+                  ? selector.slice(DEPENDENCY_DOTS.length,)
+                  : selector;
+                return withoutLeading.endsWith(DEPENDENCY_DOTS,)
+                  ? withoutLeading.slice(0, -DEPENDENCY_DOTS.length,)
+                  : withoutLeading;
+              },);
+              requireTrue({
+                condition: installsEverything || selected.includes(fastlyApp,),
+                message: `the ${job} job runs publish:fastly, which starts fastly-serve/node_modules/.bin/compute-js-static-publish, so its install must include ${fastlyApp}`,
+              },);
+            }
+          },
+        },),
         it({
           name: 'holding each program a task runs to the code that still starts it, and to a name the install step accepts',
           fn: async () => {

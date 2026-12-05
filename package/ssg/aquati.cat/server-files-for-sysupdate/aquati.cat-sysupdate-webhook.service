@@ -1,0 +1,35 @@
+# /etc/systemd/system/aquati.cat-sysupdate-webhook.service
+# Receives the release webhook of Aquaticats/aquati.cat-builds and starts aquati.cat-sysupdate.service at once, so the
+# origin fetches a new build without waiting for the timer (owner, 2026-12-05: "Webhook through Caddy").
+# Caddy proxies /hooks/aquati-cat-sysupdate here only from GitHub's webhook ranges; the hooks file checks the signature,
+# the event and the action; the polkit rule lets this user start that one unit and nothing else.
+[Unit]
+Description=Start the aquati.cat update when GitHub reports a published build release
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=aquati-cat-webhook
+Group=aquati-cat-webhook
+# Holds AQUATI_CAT_WEBHOOK_SECRET=<the webhook's secret>, mode 0600, owned by root; systemd reads it before
+# dropping to the user above.
+EnvironmentFile=/etc/aquati.cat-sysupdate-webhook.env
+ExecStart=/usr/bin/webhook -hooks /etc/webhook/aquati.cat-sysupdate.json -template -ip 127.0.0.1 -port 9741 -verbose
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# AF_UNIX reaches the system bus, which is how systemctl asks systemd to start the update.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
