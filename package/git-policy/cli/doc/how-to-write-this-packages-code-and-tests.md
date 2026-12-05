@@ -1826,11 +1826,44 @@ and `bin/native-rented-machine-command.unit.test.ts` holds each of them to its `
 
 - `check` runs `cargo check --locked --offline --all-targets`;
 - `clippy` runs `cargo clippy --locked --offline --all-targets -- -D warnings`;
-- `test` runs `cargo nextest run --locked --offline --lib --features test-only-switches`,
+- `test` runs `cargo nextest run --locked --offline --lib --features test-only-switches --no-fail-fast`,
   and then whatever filter words the call gave,
   each of which reaches `cargo` as one word whatever it holds;
-- `test:binary` runs `cargo nextest run --locked --offline --test native_binary --features test-only-switches`,
+- `test:binary` runs
+  `cargo nextest run --locked --offline --test native_binary --features test-only-switches --no-fail-fast`,
   and then whatever filter words the call gave.
+
+The fail-mode word stands in both test lines because nextest stops at the first failure without it,
+and a person who wants the stop gives `--fail-fast` after the machine's name,
+which stands in that word's place (the section "A whole run of the executable's target" gives the control that holds
+it).
+
+A `check` call runs one line more than `native:check` does,
+and it is the only task a round runs that compiles the fuzz
+sidecar beside this package (`package/git-policy/cli.fuzz`):
+`cargo check --all-targets --locked --offline` in the sidecar's own folder,
+which is the first command of the sidecar's
+`lint:types` task,
+after a `cargo fetch --locked` of the sidecar's own lock so that line reaches no network.
+The sidecar links this crate by path,
+so a trait item or a record this crate moves is a compile error there;
+no other check of this package compiles it,
+and the sidecar did not compile from 2026-12-02 to 2026-12-04 while every
+check of this crate stayed green.
+`bin/native-rented-machine-command.ts` holds those words beside the four action lines,
+`bin/native-rented-machine-worktree-snapshot.ts` puts the sidecar's manifest,
+lock,
+sources,
+targets,
+example and seeds
+into the snapshot the machine unpacks,
+and `bin/native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops naming the sidecar,
+when its words drift from the sidecar's own task,
+or when the snapshot stops carrying what its compile reads.
+Measured on one `c3-16-flex` machine on 2026-12-04,
+the line adds the sidecar's cold compile to the first `check` call
+there and a few seconds to the calls after it;
+the round's report holds both figures.
 
 The output is the machine's own,
 streamed to the call's output while it is written,
@@ -2519,14 +2552,35 @@ one on the path `/usr/bin/git` answers with,
 one on the absence of `pnpm`,
 and one that alternates under a suite this size.
 
-Beware of one thing nextest does not tell you in a summary alone:
-without `--no-fail-fast` the run ends at the first failures,
-so a whole run that must show every refusal takes that word after the machine's name:
+Nextest stops at the first failure unless it is told not to,
+and a run that stops early reports a whole that is not one:
+on 2026-12-04 a whole run of the library on `main`'s tip stopped at its 2,643rd test of 12,346,
+and four rounds of that day each reported such a run as a whole.
+So both test tasks of this package give the word themselves,
+and so do the two rented actions built from their lines
+(`native:test:host` and `native:test:binary:host` in `mise.toml`,
+held word for word to `RENTED_ACTION_WORDS` in `bin/native-rented-machine-command.ts`
+by `bin/native-rented-machine-command.unit.test.ts`).
+A round names no word and gets every failure:
 
 ```sh
 # package/git-policy/cli: every control of the executable's target, and every refusal
-mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1 --no-fail-fast
+mise run //package/git-policy/cli:native:rented:test:binary -- zh-r1
 ```
+
+A person who wants the stop gives the word for it after the machine's name,
+and it stands where the default stood rather than beside it:
+
+```sh
+# package/git-policy/cli: stop at the first failure, as nextest does when told nothing
+mise run //package/git-policy/cli:native:rented:test -- zh-r1 --fail-fast
+```
+
+`cargoWordsOf` (`bin/native-rented-machine-command.ts`) swaps the one word for the other,
+because the runner reads an option among the line's own words and never after a positional filter.
+Every other word after the machine's name stays a test-name filter,
+in the order given,
+and a caller's own `--no-fail-fast` stands once.
 
 The five of those seventeen that were faults each take a route an add reaches only on some roots,
 and a second round on 2026-12-01 mended each

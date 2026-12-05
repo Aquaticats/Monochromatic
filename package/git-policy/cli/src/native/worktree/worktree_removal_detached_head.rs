@@ -103,6 +103,64 @@ use std::path::Path;
 const A_LINKED_WORKTREES_HEAD_IN_A_REFTABLE_REPOSITORY: &str = "ref: refs/heads/.invalid";
 
 /// What:
+///  Whether this worktree's own Git directory belongs to a repository whose ref store keeps its state in reftable tables,
+///  told by the line that worktree keeps in `HEAD`.
+/// Why:
+///  A repository that keeps its state in those tables writes no file for a record another store keeps as one,
+///  and the line is the sign this file's own reading of `HEAD` already uses,
+///  so no second way of knowing a ref store is written.
+///  Measured with Git 2.56.1:
+///  a linked worktree of such a repository keeps `ref: refs/heads/.invalid` in its `HEAD` whatever state it is in,
+///  while a files repository keeps the branch's reference or the commit's object name there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const elsewhere: boolean = aLinkedWorktreeOfAReftableRepository(admin); // throws the reason HEAD cannot be read
+/// ```
+pub(super) fn a_linked_worktree_of_a_reftable_repository(admin: &Path) -> Result<bool, String> {
+    // What:     the bytes of this worktree's own `HEAD` record, under the bound every record of a worktree is read under.
+    // Why:      the line it holds is the one sign this folder knows a ref store by, and a record that cannot be read proves
+    //           nothing about where the state of an operation stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes: Uint8Array = readRegularFile(join(admin, 'HEAD'), NAME_RECORD_LIMIT);
+    // ```
+    let bytes: Vec<u8> = crate::private_storage::read_regular_file(
+        admin.join("HEAD").as_path(),
+        NAME_RECORD_LIMIT,
+    )
+    .map_err(|refusal| {
+        return format!(
+            "the record HEAD at {} cannot be read ({}), so nothing proves where this worktree keeps the records of an operation",
+            admin.display(),
+            refusal_words(&refusal)
+        );
+    })?;
+    // What:     the record's bytes as text, with `?` turning a byte that is no UTF-8 into this reading's refusal.
+    // Why:      the line is compared with the one a reftable repository writes, and a record this cannot read may belong to
+    //           such a repository.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text: string = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    // ```
+    let text: String = String::from_utf8(bytes).map_err(|_| {
+        return String::from(
+            "a HEAD this program cannot read may belong to a repository that keeps its state in reftable tables",
+        );
+    })?;
+    // What:     whether the record's one line is the line a reftable repository writes in a linked worktree.
+    // Why:      that is the sign, and the line's own end is not part of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return text.trimEnd() === A_LINKED_WORKTREES_HEAD_IN_A_REFTABLE_REPOSITORY;
+    // ```
+    return Ok(text.trim_end() == A_LINKED_WORKTREES_HEAD_IN_A_REFTABLE_REPOSITORY);
+}
+
+/// What:
 ///  The commit a worktree's `HEAD` names when it names a commit,
 ///  nothing when it names a branch,
 ///  and the reason nothing may be removed when it names neither.

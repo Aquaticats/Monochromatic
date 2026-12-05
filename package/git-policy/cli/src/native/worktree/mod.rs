@@ -507,10 +507,18 @@
 //! - `worktree_removal_what_a_record_holds.rs`:
 //!   the bound one record of a worktree is read under,
 //!   the words a refused read is said in,
-//!   and the shape an object name has.
+//!   the shape an object name has,
+//!   the read of one record that may not be there,
+//!   and the object names one record's text holds.
 //! - `worktree_removal_detached_head.rs`:
 //!   the commit a worktree's `HEAD` names,
 //!   read from the record in a files repository and asked of Git where a reftable repository writes its placeholder.
+//! - `worktree_removal_a_notes_merge_that_stopped.rs`:
+//!   the records a `git notes merge` that stopped leaves in a worktree's own Git directory,
+//!   and the sentence a person reads about the commit one of them names.
+//! - `worktree_removal_the_sentence_a_person_reads.rs`:
+//!   one object the worktree's own state names,
+//!   and the sentence a person reads about it.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -534,6 +542,9 @@
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
+//! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
+//!   whether another worktree this repository registers stands inside the one a removal names,
+//!   and the sentence a person reads when one does.
 //! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
 //!   the records a removal writes beside a worktree's registration,
 //!   which say which worktree a record was written for.
@@ -855,13 +866,23 @@ pub mod worktree_removal_keeps_git_work;
 /// The pieces every reading of a worktree's own records stands on:
 /// the bound one record is read under,
 /// the words a refused read is said in,
-/// and the shape an object name has.
+/// the shape an object name has,
+/// the read of one record that may not be there,
+/// and the object names one record's text holds.
 pub mod worktree_removal_what_a_record_holds;
 
 /// The commit a worktree's `HEAD` names:
 /// read from the record in a files repository,
 /// and asked of Git where a reftable repository writes its placeholder.
 pub mod worktree_removal_detached_head;
+
+/// The records a `git notes merge` that stopped leaves in a worktree's own Git directory,
+/// and the sentence a person reads about the commit one of them names.
+pub mod worktree_removal_a_notes_merge_that_stopped;
+
+/// One object the worktree's own state names,
+/// and the sentence a person reads about it.
+pub mod worktree_removal_the_sentence_a_person_reads;
 
 /// The edits a tracked file holds under an `assume-unchanged` or `skip-worktree` mark,
 /// which keep the worktree a removal would otherwise take.
@@ -1073,6 +1094,10 @@ pub mod worktree_kept_notices;
 /// The proof that a removal may go,
 /// made again immediately before the destruction.
 pub mod worktree_removal_second_look;
+
+/// Whether another worktree this repository registers stands inside the one a removal names,
+/// and the sentence a person reads when one does.
+pub mod worktree_removal_a_worktree_inside_keeps_the_outer_one;
 
 /// The three reports a removal can end with.
 /// The words of a removal refused because a process is working in the worktree.

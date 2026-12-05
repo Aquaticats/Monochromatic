@@ -67,6 +67,10 @@ use git_policy_cli::policy_registry::{
     PolicyId,
 };
 use git_policy_cli::repository_facts::RepositoryFacts;
+/// Which index marks a form writes over,
+///  which the question about the work no status names is asked with,
+///  re-exported by the module that publishes that question so a provider outside the crate can name it.
+use git_policy_cli::repository_facts::MarksTheFormWritesOver;
 /// What one abort form would discard besides the operation's own state.
 use git_policy_cli::repository_facts_abort_discard::{
     AbortDiscard,
@@ -89,8 +93,13 @@ use git_policy_cli::rule_commit_sequencer::SequencerState;
 use git_policy_cli::rule_linked_worktree::GuardedCommand;
 use git_policy_cli::rule_worktree_dirty::DirtyScope;
 /// The subject's record of the directory a command was started in,
-///  which its shipped checks take as their fifth argument.
+///  which its shipped checks take as its fifth argument.
 use git_policy_cli::start_directory::StartDirectory;
+/// The two shapes the questions about the work no status names answer with.
+use git_policy_cli::the_facts_a_repository_reads::{
+    SubmoduleWork,
+    WorkNoStatusNames,
+};
 use git_policy_cli::transaction_git::GitContext;
 use git_policy_cli::worktree_identity::{
     WorktreeIdentity,
@@ -584,6 +593,104 @@ impl RepositoryFacts for FixedFacts {
         _revision: &OsStr,
     ) -> Result<Vec<String>, String> {
         return Ok(self.untracked_and_tracked.clone());
+    }
+
+    /// What:
+    ///  Answer that no untracked file stands at a path the tree a forced form writes.
+    /// Why:
+    ///   The fake repository holds no file a mode did not name,
+    ///   and the guard asks this only after the index listing this provider cannot make,
+    ///   so no mode of these answers reaches this question,
+    ///   and an empty list says only what the fake holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// untrackedFilesTheTreeWrites(revision) { return []; }
+    /// ```
+    fn untracked_files_the_tree_writes(
+        &mut self,
+        _revision: Option<&OsStr>,
+    ) -> Result<Vec<String>, String> {
+        return Ok(Vec::<String>::new());
+    }
+
+    /// What:
+    ///  Answer that no entry stands at a path a forced `git mv` or `git checkout-index` writes over.
+    /// Why:
+    ///   This is asked behind the same index listing,
+    ///   so an empty answer is all a fake can say and no mode reaches it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// entriesThoseFormsWriteOver(command, region) { return []; }
+    /// ```
+    fn entries_those_forms_write_over(
+        &mut self,
+        _command: GuardedCommand,
+        _region: &[OsString],
+    ) -> Result<Vec<String>, String> {
+        return Ok(Vec::<String>::new());
+    }
+
+    /// What:
+    ///  Refuse to list the index:
+    ///  the work an index mark hides and the paths this repository records as submodules.
+    /// Why:
+    ///  The fuzz lifecycle starts no Git,
+    ///  so no index listing exists here,
+    ///  and the guard must stop a form that would write over work it cannot see rather than forward it.
+    ///  The subject's own answer type holds its fields crate-private,
+    ///  so a provider outside the crate cannot spell "nothing is hidden",
+    ///  and this is the only answer it can give.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// indexWorkNoStatusNames(marks) { throw new Error('the fuzz facts start no Git'); }
+    /// ```
+    fn index_work_no_status_names(
+        &mut self,
+        _marks: MarksTheFormWritesOver,
+    ) -> Result<WorkNoStatusNames, String> {
+        return Err(String::from(
+            "the fuzz facts start no Git, so no index listing says what work no status names",
+        ));
+    }
+
+    /// What:
+    ///  Refuse to read any submodule's own status.
+    /// Why:
+    ///  A submodule's status needs that submodule's repository read,
+    ///  which this fake starts no Git for,
+    ///  and a submodule it cannot ask is never read as clean.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// submodulesHoldingChanges(recorded) { throw new Error('the fuzz facts start no Git'); }
+    /// ```
+    fn submodules_holding_changes(
+        &mut self,
+        _recorded: &[String],
+    ) -> Result<Vec<SubmoduleWork>, String> {
+        return Err(String::from(
+            "the fuzz facts start no Git, so no submodule's own status can be read",
+        ));
+    }
+
+    /// What:
+    ///  Answer that this repository's configuration turns a recursive form's recursion off.
+    /// Why:
+    ///  Neither location exists on disk,
+    ///  so no configuration is found and Git's own default,
+    ///  off,
+    ///  applies;
+    ///  the built-in content policy being on is the same reading of the same absent file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// submoduleRecursionIsOn() { return false; }
+    /// ```
+    fn submodule_recursion_is_on(&mut self) -> Result<bool, String> {
+        return Ok(false);
     }
 
     /// The answer to `repository_holds_a_stash`,

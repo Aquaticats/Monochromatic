@@ -94,6 +94,13 @@ use crate::rule_worktree_dirty::{
     dirty_from_output,
     dirty_query_arguments,
 };
+/// Which index marks a form writes over,
+///  which is the one question of that interface whose answer is taken as a value of this type.
+/// A provider outside this crate writes that question's signature,
+///  so the type must be nameable from outside;
+///  its own module stays crate-visible,
+///  since nothing else of it is a caller's to read.
+pub use crate::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 use crate::sequencer_marker::head_file_exists;
 /// The interface every repository-fact provider answers,
 ///  which lives in a file of its own so that the readings it names can use it in turn.

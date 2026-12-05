@@ -321,7 +321,12 @@ pub(crate) fn check_linked_worktree(
             notices,
         });
     };
-    let tree: Option<TargetTree> = target_tree(command, region);
+    // What: the tree a forced form writes, read from the words of the form Git actually runs.
+    // Why: behind a `!` alias the caller's words after the alias name begin with the nested command's own word, and
+    //  `switch` read as a revision is a word `git ls-tree` refuses, so a command Git runs was refused. The reading of
+    //  the tree a forced form writes came with `874f4a832b` (2026-12-04), which is what made the three controls of
+    //  `entry_shell_alias_judged_where_its_words_point` red on `main`'s tip.
+    let tree: Option<TargetTree> = target_tree(command, decided_region);
     // What: the two places a dirty refusal names, read from the identity the facts answered with.
     // Why: the index a nested Git keeps and the files its own `-C` moves can be two worktrees', and only a text that
     //  names both tells a person which of them to clean (the alpha.52 read's L2).

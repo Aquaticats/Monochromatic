@@ -1213,3 +1213,7 @@ and a files repository keeps the branch's reference or the commit's object name 
 So the line is not a spelling of a detached `HEAD`:
 it says the record alone cannot answer,
 and the removal's reader (`worktree_removal_detached_head.rs`) puts the commit to `git rev-parse HEAD` for it.
+A record of a stopped `git notes merge` stands in that same store as no file at all,
+while a files repository keeps it as one,
+and the measurement of both stores is in
+`a-stopped-notes-merge-keeps-two-files-in-a-files-repository-and-no-file-in-a-reftable-one.md`.

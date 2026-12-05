@@ -4183,6 +4183,8 @@ Both routes above delete the worktree's own Git directory,
  `BISECT_EXPECTED_REV`,
  `BISECT_START`,
  `FETCH_HEAD`,
+ `NOTES_MERGE_PARTIAL` and `NOTES_MERGE_REF`,
+ which a `git notes merge` that stopped keeps,
  and the sixteen files of `rebase-merge/`,
  `rebase-apply/` and `sequencer/`).
  A detached `HEAD` is read in both stores:
@@ -4190,6 +4192,11 @@ Both routes above delete the worktree's own Git directory,
  and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
  a reference name no branch can carry,
  so the commit is asked of Git.
+ The two records of a stopped `git notes merge` are read the same way:
+ a repository whose references are files keeps them as files of the worktree's own Git directory,
+ and a reftable repository keeps neither as a file,
+ so its partial record is asked of Git in that worktree,
+ where a status of 1 that printed nothing is a worktree with no such record.
  What outlives the removal is read beside them:
  every reference outside those namespaces,
  and every object a reflog under the common `logs` directory names in an entry Git's own expiry keeps,
@@ -4221,8 +4228,14 @@ Both routes above delete the worktree's own Git directory,
  and a registration whose `gitdir` cannot be read or is not text
  are each the reason nothing is removed,
  because each may name Git work this reading cannot see.
- The reason names the object and the one command that gives it a name that outlives the worktree,
- and nothing here writes a reference of its own:
+ The reason names the object and the command that keeps it:
+ `git branch` for a commit a record holds,
+ and for one a stopped `git notes merge` holds,
+ `git notes merge --commit`,
+ which writes the notes reference the merge carries,
+ or `git notes merge --abort`,
+ which ends the merge.
+ Nothing here writes a reference of its own:
  a keep nobody can find is a loss while one that never ends is a leak.
  The edit half is `src/native/worktree/worktree_removal_hidden_edits.rs`:
  a tracked file whose index entry carries `assume-unchanged` or `skip-worktree` is compared by its bytes with the blob
@@ -4249,6 +4262,9 @@ Both routes above delete the worktree's own Git directory,
  and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
  names no branch,
  which is the state issue 6428 reproduced.
+ A typed unforced removal asks the same question through the same reading
+ (`src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`),
+ and keeps the worktree it names when a registered worktree stands inside it.
  A nested repository that goes is not guarded:
  the decision says it goes with the worktree,
  and the record the removal writes names its path and the tips of its branches,
