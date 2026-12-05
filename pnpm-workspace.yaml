@@ -22,9 +22,9 @@ catalog:
   '@changesets/cli': '>=3.1.0'
   '@clack/prompts': '>=1.9.0'
   '@csstools/css-tokenizer': '>=4.0.3'
-  '@deck.gl/core': '>=9.4.2'
-  '@deck.gl/layers': '>=9.4.2'
-  '@deck.gl/mesh-layers': '>=9.4.2'
+  '@deck.gl/core': '10.0.0-alpha.3'
+  '@deck.gl/layers': '10.0.0-alpha.3'
+  '@deck.gl/mesh-layers': '10.0.0-alpha.3'
   # DeepSeek Harness plugin APIs match the installed dsh 0.2.2-rc.3 runtime.
   # Exact prerelease pins keep workspace declarations and host contracts aligned.
   '@deepseek-ai/cordis': '4.1.0'
@@ -265,11 +265,6 @@ minimumReleaseAgeStrict: true
 nodeLinker: isolated
 
 overrides:
-  # TRIAL of 2026-12-05, luma.gl 10 forced under deck.gl 9.4.2: the two members of the family that deck.gl 9.4.2
-  # lists as dependencies of its own move to 10 everywhere, so the tree holds one generation of each.
-  # `@luma.gl/webgl`, `shadertools`, `gltf`, `gpgpu` and `constants` publish no 10.0.0 and stay at 9.4.2.
-  '@luma.gl/core': '10.0.0'
-  '@luma.gl/engine': '10.0.0'
   '@anthropic-ai/sdk': 'catalog:'
   # Clear the node-tar advisories Dependabot opened on tar@7.5.24 (19 alerts,
   # 18 high and 1 medium; GHSA-xm6h-2993-3ch9 and its siblings, whose first
@@ -594,9 +589,6 @@ packages:
   - 'package/ssg/aquati.cat/fastly-serve'
 peerDependencyRules:
   allowedVersions:
-    # TRIAL of 2026-12-05: deck.gl 9.4.2 and the luma.gl 9.4.2 packages declare `~9.4.0` of these two as peers.
-    '@luma.gl/core': '10'
-    '@luma.gl/engine': '10'
     # rolldown-plugin-dts 0.28.8 declares `typescript: ~7.0.0`, but it only
     # requires the version-only package root and type-imports the root; dts
     # generation runs on the Oxc generator (doc/philosophy/tool-choices.md)
