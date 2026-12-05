@@ -41,16 +41,23 @@ which is where the sentence comes from.
 The identifier comes from the running instance's own body.
 `instanceImageUser` (`package/mvm/cli/src/backend/ovh/instances.ts:491`) reads
 `instance.image ?? await getImage({ imageId: instance.imageId })`,
-and `provisioning.ts:304` asks it right after `waitUntilRunning`,
+and `provisioning.ts:304` asks `instanceLoginUser`,
+which asks `instanceImageUser` at `instances.ts:525`,
+right after `waitUntilRunning`
+(corrected 2026-12-05T01:25:01-05:00:
+this line first said line 304 asks `instanceImageUser` itself),
 to learn which account an SSH client logs in as.
 
 **What is not proven here:**
 the round could read no instance body,
 because a read of the provider's API from this workstation is not a run's to make,
 and the instance was deleted before anything else could look.
-So the reading that the answer carried neither `image` nor `imageId` is an inference from the empty identifier in the
-path,
-not a capture.
+So the reading that the answer carried no `image` and an `imageId` that was the empty string is an inference from the
+empty identifier in the path,
+not a capture
+(reworded 2026-12-05T01:25:01-05:00:
+a missing `imageId` would have made the path end `/image/undefined`,
+and the recorded path ends `/image/`).
 What a person can check in one call is the body of `GET /v1/cloud/project/<project>/instance` for a machine the account
 still holds.
 

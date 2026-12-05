@@ -10,6 +10,20 @@
  The page's commands are run as the guest's root without `sudo`: the page's own first line says every step runs as root, and
  `sudo` is not installed in the guest.
 
+ Between the step that records the migrated checkout and the page's rollback, one step reads what a person would read
+ next: the report the installed program's own `doctor` prints with the migrated checkout as its working directory, the
+ section's marker line, one line per check in the design's order, the boot setup's line and the checkout's own dataset
+ line. Each claim is printed as one `STEP19-MIGRATION-DOCTOR` line, and the driver refuses a log that lacks one, so a
+ section that printed less is a failed run rather than a green one whose lines nobody counted
+ (`package/git-policy/cli/SPEC.md`, "The ZFS route's checks"; rule `TRV`).
+
+ That reading is the one arm this page's migration had left unshown, and it is a reading no run had taken. Three planted
+ faults take it red, each named by `STEP19_MIGRATION_DOCTOR_FAULT` in the driver's own environment and each put back before
+ the step ends: a configuration naming the boot layout's checkout instead of the migrated one, the checkout record taken
+ away before `doctor` runs, and one check's line dropped from the section by a build of this crate with that line removed.
+ The faults exist so the reading is shown able to fail, and they change nothing a release run does: a run that names no
+ fault plants none.
+
  @example
  ```ts
  await migrateAndRollBack({ chosen });
@@ -19,61 +33,67 @@
 import type {
   GuestFacts,
 } from '../../bin/mvm-guest-guest-facts.ts';
+import { requireMarkers, } from '../../bin/mvm-guest-arm-log.ts';
 import { guest, } from '../../bin/mvm-guest-script.ts';
 
 import { installThePlan, } from './boot.ts';
 
 import {
+  installedProgram,
   migrationImage,
   openZfsLibrary,
   openZfsPath,
 } from './fixture.ts';
+import {
+  checkoutRecord,
+  configurationPath,
+} from './layout.ts';
+import { theDoctorReportStep, } from './migration-doctor-report.ts';
+import {
+  migrationCheckout,
+  migrationCheckoutDataset,
+  migrationHomeDataset,
+  migrationHomePath,
+  migrationNested,
+  migrationPool,
+  migrationStaging,
+} from './migration-layout-names.ts';
 
 /**
- The migration arm's own pool.
+ What:
+  The command that writes the route's root-owned configuration naming the checkout this page's own acts migrated.
+ Why:
+  the file is the one the report's gather reads the route's layout from, and the page's root-owned-files step and the one
+  fault that names another checkout both write it, so its text is stated once
+  (`machine_route_facts/the_route_layout.rs`, `the_routes_layout`).
+
+ In TS you'd write (pseudocode):
+ ```ts
+ const writeTheMigratedConfiguration = `printf '{...}' > ${configurationPath}`;
+ ```
  */
-export const migrationPool: string = 'zfsstep19mig';
+const writeTheMigratedConfiguration: string = `printf '{\\n  "cloneMounts": {\\n    "checkout": "${migrationCheckout}",\\n    "checkoutDataset": "${migrationCheckoutDataset}",\\n    "parent": "${migrationHomeDataset}/monochromatic-git-worktree-clone-datasets"\\n  }\\n}\\n' > ${configurationPath}`;
 
 /**
- The file-backed image the migration's pool stands on.
- */
+ What:
+  The command that writes the configuration naming the boot layout's own checkout, which the page's rollback step writes.
+ Why:
+  one machine serves one checkout, and the guest's own served checkout is the boot arms', so the page puts that layout's
+  configuration back and this text is the one spelling of it beside the boot layout's own paths
+  (`fixture.ts`, `checkoutPath` and `checkoutDataset`).
 
-
-/**
- The home dataset the checkout's tree lives on before the migration.
+ In TS you'd write (pseudocode):
+ ```ts
+ const writeTheBootLayoutConfiguration = `printf '%s\\n' '{' ... > ${configurationPath}`;
+ ```
  */
-export const migrationHomeDataset: string = `${migrationPool}/ROOT/cos/home`;
-
-/**
- The folder the home dataset is mounted at, which holds the checkout path.
- */
-export const migrationHomePath: string = '/home/zfs-step19-migration';
-
-/**
- The checkout path the migration moves onto its own dataset.
- */
-export const migrationCheckout: string = `${migrationHomePath}/Monochromatic`;
-
-/**
- The folder the checkout dataset is filled and verified at before its mountpoint moves, which the page leaves to the
- operator.
- */
-export const migrationStaging: string = '/mnt/checkout-migration';
-
-/**
- The nested dataset inside the checkout, which stands for this machine's `zfsstep19` builder output.
- */
-export const migrationNested: string = `${migrationPool}/nosnap-vm-builder-output`;
-
-/**
- The checkout dataset the migration makes.
- */
-export const migrationCheckoutDataset: string = `${migrationHomeDataset}/monochromatic-git-checkout`;
+const writeTheBootLayoutConfiguration: string = `printf '%s\\n' '{' '  "cloneMounts": {' '    "checkout": "/home/zfs-step19-fixture/home/monochromatic-git-checkout",' '    "checkoutDataset": "zfsstep19/ROOT/home/monochromatic-git-checkout",' '    "parent": "zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets"' '  }' '}' > ${configurationPath}`;
 
 /**
  One step of the page, as the guest runs it.
 
- The header names the page's own section, so a reader of the logs follows the page rather than this file.
+ The header names the page's own section, so a reader of the logs follows the page rather than this file, and the reading
+ between the page's steps prints lines this type carries so the driver requires each of them.
  */
 type MigrationStep = {
   /**
@@ -88,6 +108,18 @@ type MigrationStep = {
    The commands, run with `set -eu -x`.
    */
   readonly commands: readonly string[];
+  /**
+   The lines this step's log must carry, one per claim it makes, absent for a page step that claims nothing of its own.
+   */
+  readonly markers?: readonly string[];
+  /**
+   The log this step writes, absent for a step whose log is named after the step.
+   */
+  readonly log?: string;
+  /**
+   The bound this step's guest command gets, absent for the bound every page command takes.
+   */
+  readonly timeoutMilliseconds?: number;
 };
 
 /**
@@ -212,25 +244,23 @@ const steps: readonly MigrationStep[] = [
     section: "Write the route's root-owned files",
     commands: [
       'mkdir --parents /etc/monochromatic-git-policy-cli',
-      String.raw`printf '{\n  "cloneMounts": {\n    "checkout": "` + migrationCheckout
-        + String.raw`",\n    "checkoutDataset": "`
-        + migrationCheckoutDataset
-        + String.raw`",\n    "parent": "`
-        + migrationHomeDataset
-        + String.raw`/monochromatic-git-worktree-clone-datasets"\n  }\n}\n' > /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`,
-      'chmod 0644 /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc',
-      'chown root:root /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc',
+      writeTheMigratedConfiguration,
+      `chmod 0644 ${configurationPath}`,
+      `chown root:root ${configurationPath}`,
       // One machine serves one checkout, and this guest's own served checkout is the boot arm's:
       // the record is taken away so this step can record the migrated one, and the last step puts the boot layout's
       // back.
-      'rm --force /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json',
-      `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root record-checkout --checkout ${migrationCheckout}`,
-      'cat /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json',
+      `rm --force ${checkoutRecord}`,
+      `${installedProgram} monochromatic-git-policy-cli zfs-root record-checkout --checkout ${migrationCheckout}`,
+      `cat ${checkoutRecord}`,
       `zfs set canmount=noauto ${migrationNested}`,
       `zfs get -H -o property,value canmount,mountpoint ${migrationNested}`,
       'echo "STEP19-MIGRATION root-files=written"',
     ],
   },
+  // The reading this page's migration had left unshown, with the bound and the log a planted fault needs
+  // (`migration-doctor-report.ts`).
+  theDoctorReportStep,
   {
     name: 'read-what-the-manager-loaded',
     section: 'Write the units',
@@ -259,10 +289,10 @@ const steps: readonly MigrationStep[] = [
       `lsattr -d ${migrationCheckout}`,
       `zfs list -H -o name -r ${migrationPool}`,
       // The guest's own served checkout is the boot arms', so their configuration and record come back.
-      `printf '%s\\n' '{' '  "cloneMounts": {' '    "checkout": "/home/zfs-step19-fixture/home/monochromatic-git-checkout",' '    "checkoutDataset": "zfsstep19/ROOT/home/monochromatic-git-checkout",' '    "parent": "zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets"' '  }' '}' > /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`,
-      'chmod 0644 /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc',
-      'rm --force /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json',
-      '/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/zfs-step19-fixture/home/monochromatic-git-checkout || true',
+      writeTheBootLayoutConfiguration,
+      `chmod 0644 ${configurationPath}`,
+      `rm --force ${checkoutRecord}`,
+      `${installedProgram} monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/zfs-step19-fixture/home/monochromatic-git-checkout || true`,
       'echo "STEP19-MIGRATION rolled-back=yes"'
     ],
   },
@@ -304,6 +334,12 @@ export async function migrateAndRollBack({
     ],
   },);
 }
+
+/**
+ Milliseconds one of the page's own steps may take inside the guest, which is the bound every step but the one that
+ rebuilds the release executable runs under.
+ */
+const migrationStepTimeoutMilliseconds: number = 900_000;
 
 /**
  Run the page's steps one after another, each in its own guest command with `set -x`.
@@ -354,9 +390,20 @@ async function runTheSteps({
       'set -x',
       ...step.commands,
     ].join('\n',),
-    log: `guest-step19-migration-${step.name}.log`,
-    timeoutMilliseconds: 900_000,
+    log: step.log ?? `guest-step19-migration-${step.name}.log`,
+    timeoutMilliseconds: step.timeoutMilliseconds ?? migrationStepTimeoutMilliseconds,
   },);
+  // What:     the markers this step's log must hold, one per claim the step makes.
+  // Why:      a step that returned without its own lines proved nothing, and the guest's exit status says nothing of the
+  //           lines it was asked for.
+  if (step.markers !== undefined) {
+    requireMarkers({
+      text: wrote,
+      markers: step.markers,
+      subject: `the pulled log of the migration's ${step.name} step`,
+      because: 'the guest ran the step without printing every line the step is named for',
+    },);
+  }
   return await runTheSteps({
     chosen,
     remaining: rest,
