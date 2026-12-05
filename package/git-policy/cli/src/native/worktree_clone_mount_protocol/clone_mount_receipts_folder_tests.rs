@@ -672,6 +672,14 @@ fn every_refusal_carries_the_way_forward() {
         "the doctor is named as a person types it: {message}"
     );
     assert!(
+        message.contains("git monochromatic-git-policy-cli doctor: zfs route:"),
+        "the report's own marker is the line the sentence sends a person to: {message}"
+    );
+    assert!(
+        message.contains("zfs: store-entries:"),
+        "the check the store's entries answer under is named: {message}"
+    );
+    assert!(
         message.contains("installs no handler unit"),
         "the sentence says this release installs the unit nowhere: {message}"
     );

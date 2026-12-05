@@ -24,12 +24,14 @@
 //!  and how the modes are reached is
 //!  `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`).
 //!  Each mode refuses until the plan step that builds it lands,
-//!  except the modes whose steps are in:
+//!  and every mode the build lists has its step in now:
 //!  the default sweep,
 //!  `boot-reconcile`,
 //!  `start-probe`,
 //!  `holder-scan` and the administrator's adoption,
-//!  whose decision table is step 4's and whose end-to-end arm is step 5's.
+//!  whose decision table is step 4's and whose end-to-end arm is step 5's,
+//!  `write-boot-units` and `shutdown-unmount`,
+//!  whose boot and shutdown unit files plan step 19 builds.
 //!
 //! Files in this folder,
 //! each using only files listed before it:

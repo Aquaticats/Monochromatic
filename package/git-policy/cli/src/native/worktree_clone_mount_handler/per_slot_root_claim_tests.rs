@@ -399,16 +399,17 @@ fn a_foreign_claim_record_or_a_linked_directory_is_refused() {
 }
 
 /// What:
-///  The refusal's way forward names the typed `doctor` command and says this
-///  release prints no line for a claim and installs no handler unit.
+///  The refusal's way forward names the typed `doctor` command,
+///  the marker line of the report it prints,
+///  and the check a slot's claim answers under,
+///  and says this release installs no handler unit.
 /// Why:
-///  The sentence said the `doctor` command reports a claim once plan step 10
-///  adds it:
-///  step 10 built the claim,
-///  `doctor` reaches none of the route's checks,
-///  and a person who typed the bare words got Git's own refusal instead of a line.
+///  A person who typed the bare words once got Git's own refusal instead of a line,
+///  and the sentence claimed a claim's line only a later step would add;
+///  `doctor` now prints the route's report,
+///  so the refusal has to send a person to that report's own words.
 #[test]
-fn the_refusal_names_the_typed_doctor_and_no_claim_line() {
+fn the_refusal_names_the_doctor_lines_to_read() {
     let refusal: ClaimRefusal = ClaimRefusal::Held {
         slot: String::from("one"),
     };
@@ -416,6 +417,14 @@ fn the_refusal_names_the_typed_doctor_and_no_claim_line() {
     assert!(
         message.contains("`git monochromatic-git-policy-cli doctor`"),
         "the doctor is named as a person types it: {message}"
+    );
+    assert!(
+        message.contains("git monochromatic-git-policy-cli doctor: zfs route:"),
+        "the report's own marker is the line the sentence sends a person to: {message}"
+    );
+    assert!(
+        message.contains("zfs: slot-identity:"),
+        "the check a slot's claim answers under is named: {message}"
     );
     assert!(
         message.contains("installs no handler unit"),
