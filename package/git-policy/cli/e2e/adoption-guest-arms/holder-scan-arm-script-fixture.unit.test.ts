@@ -273,7 +273,7 @@ await describe({
             /**
              The arm's first marker, which the script greps for first of all its markers.
              */
-            const firstMarker = expectedScanMarkers[0];
+            const [firstMarker,] = expectedScanMarkers;
             if (firstMarker === undefined)
               throw new Error('the arm marks no line at all, so this guard has no marker to look for',);
             /**

@@ -102,16 +102,6 @@ const forwardedMarkerSnippet = '{{vars.forwarded_arguments_marker}}';
 const forwardedMarkerDeclaration = 'forwarded_arguments_marker = "';
 
 /**
- Text that a parser call ends with when it reads a named usage variable and the appended fallback.
- */
-const namedArgumentRecovery = '?? forwardedArgumentWords()';
-
-/**
- Text that a parser call ends with when it recovers `usage_args` or the appended words.
- */
-const unnamedArgumentRecovery = 'parseUsageArgs(usageArgWords())';
-
-/**
  The repository root, which holds the root task file and the package task files.
  */
 const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
@@ -208,6 +198,18 @@ function variableBody(name: string,): string {
   const end = body.indexOf('\n"""',);
   return end === (-1) ? '' : body.slice(0, end,).replaceAll(`${tomlBackslash}${tomlBackslash}`, tomlBackslash,);
 }
+
+/**
+ The functions the shared parser snippet declares to answer the words a body parses: `usageArgWords`, mise's
+ `usage_args` or the words mise appended, and `forwardedArgumentWords`, the appended words alone. Read from the snippet,
+ so a word source added there is accepted without a second list to keep in step.
+ */
+const argumentWordSources: readonly string[] = [...variableBody('parse_usage_args',).matchAll(
+  /^const (\w+) = \(\) =>/gmu,
+),].flatMap(function nameOf(match,) {
+  const name = match[1];
+  return name === undefined ? [] : [name];
+},);
 
 /**
  The raw TOML declaration of one `[vars]` entry, as a task file would carry it.
@@ -316,6 +318,23 @@ function parserDeclarationRange(lines: readonly string[],): {
   if (first === (-1)) return { first: (-1), last: (-1), };
   const last = lines.findIndex((line, index) => (index > first) && (line === '"""'),);
   return { first, last, };
+}
+
+/**
+ Whether a line that calls the shared parser hands it the words through one of the snippet's own word sources, which are
+ the only places a body's arguments can come from.
+
+ @param line - one line that calls the parser
+
+ @returns true when the call recovers its words
+
+ @example
+ ```ts
+ recoversItsWords("const args = parseUsageArgs(usageArgWords())"); // true
+ ```
+ */
+function recoversItsWords(line: string,): boolean {
+  return argumentWordSources.some((source,) => line.includes(source,),);
 }
 
 /**
@@ -804,10 +823,7 @@ await describe({
       name: 'declares the forwarded-arguments marker once and recovers the appended words at every parser call',
       fn: async function oneMarker() {
         expect(countOf(sharedSnippets, forwardedMarkerDeclaration,),).toBe(1,);
-        const unrecovered = parserCalls(taskFile,).filter((line) => {
-          if (line.includes(unnamedArgumentRecovery,)) return false;
-          return !line.includes(namedArgumentRecovery,);
-        },);
+        const unrecovered = parserCalls(taskFile,).filter((line) => !recoversItsWords(line,),);
         expect(parserCalls(taskFile,).length,).toBeGreaterThan(0,);
         expect(unrecovered,).toEqual([],);
       },
@@ -834,10 +850,7 @@ await describe({
       fn: async function everyPackageParserCallRecovers() {
         const calls = parserPackageFiles.flatMap((file) => parserCalls(file.text,),);
         expect(calls.length,).toBeGreaterThan(0,);
-        const unrecovered = calls.filter((line) => {
-          if (line.includes(unnamedArgumentRecovery,)) return false;
-          return !line.includes(namedArgumentRecovery,);
-        },);
+        const unrecovered = calls.filter((line) => !recoversItsWords(line,),);
         expect(unrecovered,).toEqual([],);
       },
     },),

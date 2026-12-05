@@ -12,6 +12,7 @@ import type { Readable, } from 'node:stream';
 
 import {
   endOf,
+  SIGNAL_EXIT_CODE,
   stopGroupAfter,
 } from './daily-update-command.ts';
 import {
@@ -19,8 +20,12 @@ import {
   firstErrorScan,
   NO_ERROR_IN_OUTPUT,
 } from './daily-update-first-error.ts';
-import { reproduceCommand, } from './daily-update-package-check-discovery.ts';
+import {
+  reproduceBuildCommand,
+  reproduceCommand,
+} from './daily-update-package-check-discovery.ts';
 import type {
+  CheckBuild,
   CheckOutcome,
   PackageCheck,
 } from './daily-update-package-check-types.ts';
@@ -144,41 +149,44 @@ export async function keepFirstError({
 }
 
 /**
- Runs one package check in the repository.
+ Runs one command line in the repository, bounded in time, and reports how it ended.
 
  @param repository - absolute repository path, the working directory
 
- @param check - the check
+ @param command - the command line
 
- @param environment - extra environment for the check
+ @param environment - extra environment for the command
+
+ @param timeoutMs - longest the command may run
 
  @returns how it ended
 
  @example
  ```ts
- const outcome = await runCheckBounded({ repository: '/r', check, environment: {}, },);
+ const outcome = await runOneCommandBounded({ repository: '/r', command: 'mise run //package/a/b:build', environment: {}, timeoutMs: 600_000, },);
  ```
  */
-export async function runCheckBounded({
+export async function runOneCommandBounded({
   repository,
-  check,
+  command,
   environment,
+  timeoutMs,
 }: {
   readonly repository: string;
-  readonly check: PackageCheck;
+  readonly command: string;
   readonly environment: Readonly<Record<string, string>>;
+  readonly timeoutMs: number;
 },): Promise<CheckOutcome> {
   /**
-   When the check started.
+   When the command started.
    */
   const startedAt = Date.now();
   /**
    Program and arguments, the package's own `mise` task.
    */
-  const [program = 'mise', ...args] = reproduceCommand(check,)
-    .split(' ',);
+  const [program = 'mise', ...args] = command.split(' ',);
   /**
-   The check in its own process group, so one signal reaches everything it started.
+   The command in its own process group, so one signal reaches everything it started.
    */
   const child = spawn(
     program,
@@ -198,11 +206,11 @@ export async function runCheckBounded({
     },
   );
   /**
-   Where the check's first error is read as its output arrives.
+   Where the command's first error is read as its output arrives.
    */
   const scan = firstErrorScan();
   /**
-   The reading of the check's output, resolved once both streams ended.
+   The reading of the command's output, resolved once both streams ended.
    */
   const reading = keepFirstError({
     streams: [
@@ -212,21 +220,21 @@ export async function runCheckBounded({
     scan,
   },);
   /**
-   The pending stop of the check's process group, cancelled when this function ends.
+   The pending stop of the command's process group, cancelled when this function ends.
    */
   using stopper = stopGroupAfter({
     pid: child.pid ?? 0,
-    timeoutMs: check.timeoutMs,
+    timeoutMs,
   },);
   /**
-   How the check ended, read together with its output because neither waits for the other.
+   How the command ended, read together with its output because neither waits for the other.
    */
   const [end,] = await Promise.all([
     endOf(child,),
     reading,
   ],);
   /**
-   The first error the check printed, or nothing when no line of its output starts one.
+   The first error the command printed, or nothing when no line of its output starts one.
    */
   const found = scan.error();
   return {
@@ -234,5 +242,186 @@ export async function runCheckBounded({
     timedOut: stopper.fired(),
     seconds: Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,) / TENTHS_PER_SECOND,
     ...(found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, }),
+  };
+}
+
+/**
+ Runs one command line of a check: the seam a control replaces, so a build and a check are shown in order with no build
+ run and no wall-clock wait.
+
+ @param repository - absolute repository path, the working directory
+
+ @param command - the command line
+
+ @param environment - extra environment for the command
+
+ @param timeoutMs - longest the command may run
+
+ @returns how the command ended
+
+ @example
+ ```ts
+ const runner: CommandRunner = async function records({ command, }) { return { exitCode: 0, timedOut: false, seconds: 1, }; };
+ ```
+ */
+export type CommandRunner = (request: {
+  readonly repository: string;
+  readonly command: string;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly timeoutMs: number;
+},) => Promise<CheckOutcome>;
+
+/**
+ Seconds since a start, rounded to one decimal.
+
+ @param startedAt - clock time the run started
+
+ @returns the seconds
+
+ @example
+ ```ts
+ const startedAt = Date.now();
+ const seconds = roundedSeconds(startedAt,);
+ ```
+ */
+function roundedSeconds(startedAt: number,): number {
+  return Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,) / TENTHS_PER_SECOND;
+}
+
+/**
+ Runs the build a check runs before itself.
+
+ @param repository - absolute repository path
+
+ @param check - the check, which names the package and the bound
+
+ @param environment - extra environment
+
+ @param runCommand - how one command line is run
+
+ @returns how the build went
+
+ @example
+ ```ts
+ const built = await runBuildBounded({ repository: '/r', check, environment: {}, runCommand, },);
+ ```
+ */
+async function runBuildBounded({
+  repository,
+  check,
+  environment,
+  runCommand,
+}: {
+  readonly repository: string;
+  readonly check: PackageCheck;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly runCommand: CommandRunner;
+},): Promise<CheckBuild> {
+  /**
+   The command that builds what the check reads.
+   */
+  const command = reproduceBuildCommand(check,);
+  /**
+   How it ended, bounded by the check's own bound.
+   */
+  const outcome = await runCommand({
+    repository,
+    command,
+    environment,
+    timeoutMs: check.timeoutMs,
+  },);
+  return {
+    command,
+    outcome: outcome.timedOut ? 'timed-out' : outcome.exitCode === 0 ? 'built' : 'failed',
+    seconds: outcome.seconds,
+    ...(outcome.firstError === undefined ? {} : { firstError: outcome.firstError, }),
+  };
+}
+
+/**
+ Runs one package check in the repository, after the build it needs.
+
+ A check whose package's type check reads a file only a build writes runs that build first, inside the same bound: a
+ build that fails, or that runs past the bound, is reported as what it did, and the check does not run behind it, so a
+ stale or missing built file can never read as a type error of the package. A build that used the whole bound leaves none
+ for the check, which is then reported as stopped at the bound without starting.
+
+ @param repository - absolute repository path, the working directory
+
+ @param check - the check
+
+ @param environment - extra environment for the check
+
+ @param runCommand - how one command line is run, which a control replaces
+
+ @returns how it ended
+
+ @example
+ ```ts
+ const outcome = await runCheckBounded({ repository: '/r', check, environment: {}, },);
+ ```
+ */
+export async function runCheckBounded({
+  repository,
+  check,
+  environment,
+  runCommand = runOneCommandBounded,
+}: {
+  readonly repository: string;
+  readonly check: PackageCheck;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly runCommand?: CommandRunner;
+},): Promise<CheckOutcome> {
+  /**
+   When the check started, which its build's time counts against.
+   */
+  const startedAt = Date.now();
+  /**
+   The build this check runs first, absent when it reads no file its package builds.
+   */
+  const { build, } = check;
+  /**
+   How the build went, absent when the check runs none.
+   */
+  const built = build === undefined ? undefined : await runBuildBounded({
+    repository,
+    check,
+    environment,
+    runCommand,
+  },);
+  if ((built !== undefined) && (built.outcome !== 'built')) {
+    return {
+      exitCode: built.outcome === 'timed-out' ? SIGNAL_EXIT_CODE : 1,
+      timedOut: built.outcome === 'timed-out',
+      seconds: roundedSeconds(startedAt,),
+      build: built,
+      ...(built.firstError === undefined ? {} : { firstError: built.firstError, }),
+    };
+  }
+  /**
+   Milliseconds of the check's bound its build left.
+   */
+  const remaining = check.timeoutMs - (Date.now() - startedAt);
+  if (remaining <= 0) {
+    return {
+      exitCode: SIGNAL_EXIT_CODE,
+      timedOut: true,
+      seconds: roundedSeconds(startedAt,),
+      ...(built === undefined ? {} : { build: built, }),
+    };
+  }
+  /**
+   How the check ended.
+   */
+  const outcome = await runCommand({
+    repository,
+    command: reproduceCommand(check,),
+    environment,
+    timeoutMs: remaining,
+  },);
+  return {
+    ...outcome,
+    seconds: roundedSeconds(startedAt,),
+    ...(built === undefined ? {} : { build: built, }),
   };
 }
