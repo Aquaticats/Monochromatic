@@ -61,8 +61,11 @@ fn an_unfinished_version(
 /// Two finished versions newer than any version a control stages,
 /// so the version a control stages is one the keep rule leaves for the pass to remove.
 /// Why:
-/// The owner's answer keeps the two newest version names of a tool
-/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`, lines 25 to 29),
+/// The rule keeps a tool's two newest finished versions and every pinned one,
+/// the owner's answer of 2026-11-15 read as a limit
+/// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
+/// lines 25 to 29),
+/// and it keeps a crate this repository publishes on what is not older than its newest finished copy,
 /// so a fixture holding one or two versions keeps them all and a control of a removal would see nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,8 +127,8 @@ fn named(entries: &[(&str, &[&str])]) -> BTreeMap<String, BTreeSet<String>> {
 /// An unfinished name is not a version of a tool:
 /// it is the leftover of a killed install or one still writing,
 /// and letting it count toward the names that stay would plan the working copy for deletion while nothing
-/// between the rule and the removal rescues it (`the_names_that_stay`'s own doc, and the arm `main` has for a
-/// crate this repository publishes).
+/// between the rule and the removal rescues it (`the_names_that_stay`'s own doc,
+/// and the arm `main` has for a crate this repository publishes).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,7 +162,8 @@ fn a_finished_copy_of_a_third_party_crate_stays_beneath_two_unfinished_names() {
 /// What:
 /// The same state for a crate this repository publishes.
 /// Why:
-/// Its rule is stricter still, `main`'s own arm,
+/// Its rule is stricter still,
+/// `main`'s own arm,
 /// and an unfinished name must not take the working copy with it there either.
 ///
 /// In TS you'd write (pseudocode):
@@ -217,7 +221,7 @@ fn a_third_party_crate_keeps_its_two_newest_versions_and_every_version_a_lock_na
     assert_eq!(
         unnamed,
         vec![("fd-find".to_string(), "1.1.0".to_string())],
-        "with no lock naming the crate the two newest names stay and the older one goes"
+        "with no lock naming the crate the two newest finished versions stay and the older one goes"
     );
 }
 
@@ -673,11 +677,11 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
     );
     assert!(
         root.join("cargo").join("cargo-nextest").is_dir(),
-        "and the crate keeps its two newest names, so its directory stays"
+        "and the crate keeps its two newest finished versions, so its directory stays"
     );
     assert!(
         !version_directory(&root, "monochromatic-lint", "0.3.0").exists(),
-        "of a repository crate the two newest names stay, so the third goes"
+        "of a repository crate only the newest finished copy stays, so the older ones go"
     );
     assert!(
         !version_directory(&root, "monochromatic-lint", "0.4.0").exists(),
@@ -747,7 +751,7 @@ fn a_repository_published_crate_keeps_the_longer_alpha_number_as_its_newest_vers
     );
 }
 
-/// A crate directory keeps the two newest versions of its crate,
+/// A crate directory keeps the two newest finished versions of its crate,
 /// so it is not removed with what another run left in it:
 /// a name the scan does not count as a version stays in the directory.
 #[test]
@@ -1058,8 +1062,8 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
 fn a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    // What: one finished copy of a crate no lock names, beside the two names the keep rule keeps by count.
-    // Why: the two newer finished names stay whatever any lock says, so this older copy is the one version the plan
+    // What: one finished copy of a crate no lock names, beside the two newest finished versions the keep rule keeps.
+    // Why: the two newer finished versions stay whatever any lock says, so this older copy is the one version the plan
     //  deletes and the row the control adds is the one thing that can keep it.
     //
     // In TS you'd write (pseudocode):
@@ -1150,7 +1154,7 @@ fn a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
 fn a_version_a_lock_cannot_be_read_for_when_the_deletion_comes_stays() {
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
-    // What: one finished copy of a crate no lock names, beside the two names the keep rule keeps by count.
+    // What: one finished copy of a crate no lock names, beside the two newest finished versions the keep rule keeps.
     // Why: this older copy is the one version the plan deletes, so the state of the lock is the only thing that can
     //  keep it.
     //
@@ -1355,15 +1359,16 @@ fn the_link_is_settled_when_the_version_the_plan_keeps_has_vanished() {
     std::os::unix::fs::symlink("0.9.0", current_link(&root, crate_name))
         .expect("current at the older version");
     two_newer_versions(&root, crate_name);
-    // The owner's answer keeps the two newest names, so 0.9.0 goes and `current` must move off it.
+    // The rule keeps this repository's crate on what is not older than its newest finished copy, so 0.9.0 goes and
+    //  `current` must move off it.
     fs::write(
         rig.scope.root.join("toolchain.lock.json"),
         "{\"tools\":{\"cargo:monochromatic-lint\":{\"request\":\"cargo:monochromatic-lint@latest\",\"version\":\"1.0.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
     // What: another command retires every version this run keeps, while it lists worktrees.
-    // Why: the owner's answer keeps the two newest names beside the pinned one, so the version the link must be
-    //  repointed to has to be gone for the link to have nowhere to go.
+    // Why: the rule keeps this repository's crate on its newest finished copy alone, so the version the link must be
+    //  repointed to is the newest and has to be gone for the link to have nowhere to go.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1408,7 +1413,7 @@ fn a_repointing_failure_after_another_link_says_what_was_removed() {
     an_unfinished_version(&root, "monochromatic-a", "1.0.0");
     std::os::unix::fs::symlink("0.0.9", current_link(&root, "monochromatic-a"))
         .expect("a link whose version is gone");
-    // The two newest names of `monochromatic-b` stay, and the link is on an older one it must be moved off.
+    // The newest finished version of `monochromatic-b` stays, and the link is on an older one it must be moved off.
     for version in ["0.9.0", "1.0.0"] {
         finish_install(
             &version_directory(&root, "monochromatic-b", version),

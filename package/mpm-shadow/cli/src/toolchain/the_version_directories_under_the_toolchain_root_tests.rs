@@ -1617,9 +1617,13 @@ const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY: &str = "{\"tools\":{\"mpm-shad
 /// The oldest stays as the pin and the two newest stay,
 /// and the pass removes nothing.
 /// Why:
-/// The owner's answer keeps "the two newest version names of the tool and every version a known lock pins"
+/// The owner's answer keeps the tool's two newest finished versions and every version a known lock pins,
+/// read as a limit
 /// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
-/// lines 25 to 29);
+/// lines 25 to 29),
+/// and only a finished copy counts toward the two
+/// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+/// lines 8214 to 8218);
 /// a pass that deletes every copy no lock names takes the second-newest one with it,
 /// which is the version a tree asks for and no lock pins.
 ///
