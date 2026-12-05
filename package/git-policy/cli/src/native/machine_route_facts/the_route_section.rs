@@ -29,8 +29,10 @@
 //! ```
 
 /// The gather of every machine fact the checks read,
-/// and the value it answers.
+/// the value it answers,
+/// and the sentence it answers instead when the layout cannot be named.
 use super::the_machines_route_facts::{
+    MachineFactsRefusal,
     MachineRouteFacts,
     gather_the_machine_route_facts,
 };

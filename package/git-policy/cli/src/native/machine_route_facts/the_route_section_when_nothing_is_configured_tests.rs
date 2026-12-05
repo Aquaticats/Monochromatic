@@ -66,6 +66,23 @@ use crate::worktree_clone_mount::{
 /// One dataset's facts,
 /// which the entry of that table carries.
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
+/// A borrowed path,
+/// which the fixture's own root is handed in as.
+use std::path::Path;
+
+/// What:
+///  The one word this control writes where the fixture's own folder stands,
+///  because that folder's name holds this test process's number.
+/// Why:
+///  The section names every place it read,
+///  and a folder whose name moves between runs cannot be written into a text
+///  a control compares whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIXTURE = '<the fixture>';
+/// ```
+const THE_FIXTURE: &str = "<the fixture>";
 
 /// What:
 ///  The whole section a person reads on a ZFS host where nothing of the route
@@ -76,15 +93,52 @@ use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;
 ///  The lines are the report,
 ///  so a sentence that changed under a person's eyes,
 ///  a check dropped from the list,
-///  or a line reordered is a change this control refuses;
-///  the text was taken from a run of this control on a rented machine,
-///  and every value in it is the fixture's own.
+///  or a line reordered is a change this control refuses.
+///  The text was taken from a run of this control on a rented machine and
+///  copied here by a script that read the run's own failure,
+///  with the fixture's own folder replaced by `THE_FIXTURE`;
+///  every other value in it is the fixture's or the design's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_SECTION = 'git monochromatic-git-policy-cli doctor: zfs route: …\nzfs: device: finding: …\n…';
 /// ```
-const THE_SECTION: &str = "";
+const THE_SECTION: &str = concat!(
+    "git monochromatic-git-policy-cli doctor: zfs route: the checks below were answered from one gather of this machine's facts\n",
+    "zfs: device: finding: device: <the fixture>/dev/zfs is not there, so no pool read can run on this machine\n",
+    "zfs: abi: unknown: the layout gate ran no comparison (the layout gate compared nothing, because this machine's ZFS module is not loaded), so the module's declaration is unproved\n",
+    "zfs: pool: pass: pool zpcachyos answers with GUID 7\n",
+    "zfs: checkout-dataset: finding: mountpoint: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`: `mountpoint` is `/home/user/Monochromatic`, and the checkout is mounted at <the fixture>/checkout\n",
+    "zfs: checkout-snapdir: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`'s `snapdir` is `disabled`, so the kernel refuses a snapshot directory's name on the checkout dataset, whose `.zfs/snapshot` an account browsing the checkout meets\n",
+    "zfs: container-dataset: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` carries the properties its role requires\n",
+    "zfs: container-snapdir: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets`'s `snapdir` is `disabled`, so the kernel refuses a snapshot directory's name on the clone container, whose value every clone below it inherits, so this one setting is what hides each clone's `.zfs/snapshot` as well\n",
+    "zfs: key: pass: every key is loaded (0 encrypted dataset(s) read)\n",
+    "zfs: clone-properties: pass: 0 clone(s) carry `mountpoint=legacy`, `setuid=off` and `devices=off`\n",
+    "zfs: checkout-mount: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout` is mounted at <the fixture>/checkout (mount id 40) and this caller's table holds it\n",
+    "zfs: checkout-propagation: pass: the checkout's mount (id 40) is private\n",
+    "zfs: nested-reachability: pass: 0 dataset(s) mounted under the checkout path are reachable through its mount\n",
+    "zfs: parent-identity: pass: the live `.claude/worktrees` folder is the one the store recorded\n",
+    "zfs: slot-identity: unknown: slot `one`'s record could not be read: the store folder at <the fixture>/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities is not under root control: its owner is user 1000 and not root, so the account that owns it could rewrite the identities this route compares against. Nothing is attached or adopted on an identity this account could rewrite. Ways forward: run the repository's setup as root, which makes the store folder and its records root's own with no group or other write bit; or restore the administrator's copy of the folder and of its permissions.\n",
+    "zfs: store-entries: pass: the store lists 2 entries: 2 record(s) (1 slot(s) and the parent's record)\n",
+    "zfs: staging-forms: pass: no known staging form is in the store\n",
+    "zfs: unknown-dot-entry: pass: every dot entry is `.parent` or one of the two known staging forms\n",
+    "zfs: delegation: finding: grant: 9 decided permission(s) are not granted to the account: `snapshot` on `zpcachyos/ROOT/cos/home/monochromatic-git-checkout` (zfs allow -l -u 1000 snapshot zpcachyos/ROOT/cos/home/monochromatic-git-checkout); `clone` on `zpcachyos/ROOT/cos/home/monochromatic-git-checkout` (zfs allow -d -u 1000 clone zpcachyos/ROOT/cos/home/monochromatic-git-checkout); `mount` on `zpcachyos/ROOT/cos/home/monochromatic-git-checkout` (zfs allow -d -u 1000 mount zpcachyos/ROOT/cos/home/monochromatic-git-checkout); `destroy` on `zpcachyos/ROOT/cos/home/monochromatic-git-checkout` (zfs allow -d -u 1000 destroy zpcachyos/ROOT/cos/home/monochromatic-git-checkout); `create` on `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` (zfs allow -l -u 1000 create zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets); `mount` on `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` (zfs allow -l -u 1000 mount zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets); `mount` on `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` (zfs allow -d -u 1000 mount zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets); `userprop` on `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` (zfs allow -d -u 1000 userprop zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets); `destroy` on `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` (zfs allow -d -u 1000 destroy zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets)\n",
+    "zfs: handler-installation: finding: installation: <the fixture>/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets is not installed, and the route attaches nothing without it\n",
+    "zfs: root-modes: pass: the one executable answers all 5 root modes this route needs\n",
+    "zfs: handler-configuration: finding: owner: <the fixture>/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc is owned by user 1000, and a configuration only root writes steers a root program\n",
+    "zfs: handler-folders: finding: owner: <the fixture>/run/git-worktree-clone-mount-readiness is owned by user 1000, and only root writes the state a waiting caller reads\n",
+    "zfs: zed-wiring: finding: unit: <the fixture>/lib/systemd/system/zfs-zed.service is not installed, so no ZFS event reaches the handler's zedlet\n",
+    "zfs: readiness: finding: readiness: no readiness record answers this boot (no readiness record is filed at <the fixture>/run/git-worktree-clone-mount-readiness/result, so no boot's readiness is proved), so a caller waits for nothing; the handler writes it on its first qualifying run\n",
+    "zfs: unresolved-requests: pass: 0 clone request(s) are each answered by a receipt of this boot\n",
+    "zfs: staging-folder: pass: no staging folder stands under <the fixture>/home/.cache\n",
+    "zfs: staging-bind-propagation: pass: no staging bind is live\n",
+    "zfs: cancel-command: pass: the cancel command is built: `usage: git monochromatic-git-policy-cli cancel-worktree-removal <slot>`. `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` proves the slot, the clone and the removal's records under the clone's removal claim, settles what the removal's destruction plan already destroyed, and asks the handler for one `mount` request that puts the clone back at its slot; it destroys nothing, forces no unmount, ends no holder, and refuses where the clone's head is gone or a destroy outcome is unknown\n",
+    "zfs: boot-protection: unknown: the checkout's covered entry was not read, so whether its underlay is protected is unproved: the entry of `/etc/systemd/system/reconcile-git-worktree-clone-mounts.service` could not be read (this gather reads the machine's own route facts, and the checkout's covered entry is plan step 19's to read), so whether the checkout's underlay is protected is unknown. Nothing was attached, mounted or changed. Ways forward: read the path by hand as root with `stat --format='%d %i %u %a %A'` and confirm it exists and is reachable; a path that is gone needs the migration or a restore before it is served.\n",
+    "zfs: service-unit: unknown: the boot setup's answer is unproved because /etc/systemd/system/reconcile-git-worktree-clone-mounts.service (this gather reads the machine's own route facts, and the boot setup's files are plan step 19's to install and read) could not be read\n",
+    "zfs: backup-coverage: unknown: step 19's backup coverage arm is not built, so which paths the configured backup job can see, whether it crosses the ZFS boundary at the checkout, and whether the checkout and its configuration restore with origins still pinned are all unread, and no value this build holds answers them\n",
+    "zfs: sanoid: unknown: this gather reads the machine's own route facts, and Sanoid's coverage is plan step 20's to compare\n",
+    "git monochromatic-git-policy-cli doctor: zfs route: this build gathers no managed clone's facts, so no clone's state, registration, managed lock, binding record, removal plan, snapshots, origin, retention, blocked removal or holders is printed here\n",
+);
 
 /// What:
 ///  One scripted pool of a machine where nothing of the route is configured:
@@ -136,9 +190,9 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
 }
 
 /// What:
-///  The facts of a ZFS host where nothing of the route is configured,
+///  One fixture's facts of a ZFS host where nothing of the route is configured,
 ///  gathered the way `doctor` gathers them,
-///  from a fixture's places and the scripted pool above.
+///  from the fixture's places and the scripted pool above.
 /// Why:
 ///  The section is built from a gathered value,
 ///  so a control hands the gather the same shape the release hands it and
@@ -148,8 +202,7 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
 /// ```ts
 /// const facts = gather({ places, pool, store, readiness, receipts });
 /// ```
-fn the_gather_of_a_machine_nothing_configures() -> MachineRouteFacts {
-    let fixture: TheFixturesReaders = TheFixturesReaders::made("unconfigured-route-section");
+fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> MachineRouteFacts {
     let pool: AScriptedPool = a_machine_where_the_route_is_not_configured();
     // What:     `store` is the fixture's own store folder, opened the way the grammar opens one a control reads.
     // Why:      The route opens the live store under root control, and a fixture's folder is this account's.
@@ -176,23 +229,31 @@ fn the_gather_of_a_machine_nothing_configures() -> MachineRouteFacts {
 ///  and a line that changed without this control changing would reach a person
 ///  first.
 ///  On reading it a person sets the route up:
-///  install the root-owned file and the zedlet,
-///  write the mount and the handler configuration,
-///  enable ZED's unit,
-///  load the pool's key and mount the checkout,
+///  install the root-owned executable and the zedlet,
+///  write the handler's configuration and make it root's,
+///  load the pool's key,
+///  grant the account the delegation the lines name,
+///  install and enable ZED's unit,
 ///  and add a clone;
-///  every line that says a finding or an unknown names the file or the read
-///  that stands in the way.
+///  every line that says a finding or an unknown names the file, the grant or
+///  the read that stands in the way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theRouteSection(theGatherOfAMachineNothingConfigures())).toBe(THE_SECTION);
+/// expect(theRouteSection(theGatherOfAMachineNothingConfigures(fixture)).replace(root, THE_FIXTURE)).toBe(THE_SECTION);
 /// ```
 #[test]
 fn the_section_says_what_a_machine_where_nothing_of_the_route_is_configured_has() {
-    let facts: MachineRouteFacts = the_gather_of_a_machine_nothing_configures();
+    let fixture: TheFixturesReaders = TheFixturesReaders::made("unconfigured-route-section");
+    let facts: MachineRouteFacts = the_gather_of_a_machine_nothing_configures(&fixture);
     let section: String = the_route_section(&facts);
-    assert_eq!(section, THE_SECTION);
+    // What:     the fixture's own folder, which is where every place the section names hangs.
+    // Why:      A line names the file it read, and this control compares the rest of the words.
+    let root: &Path = fixture.checkout.parent().expect("the fixture's own root");
+    // What:     `replace` puts the one word where the folder that moves between runs stood.
+    // Why:      The comparison is the words, not this run's process number.
+    let stated: String = section.replace(root.to_string_lossy().as_ref(), THE_FIXTURE);
+    assert_eq!(stated, THE_SECTION);
 }
 
 /// What:
