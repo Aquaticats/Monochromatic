@@ -247,7 +247,8 @@ const MAY_HOLD: &[MayHold] = &[
 /// Why:
 ///  The one rule an excuse is read by,
 ///  so a control can plant a swapped use and ask the question the guard asks.
-///  The list is a parameter and not `MAY_HOLD` alone, because the two guards keep two lists
+///  The list is a parameter and not `MAY_HOLD` alone,
+///  because the two guards keep two lists,
 ///  and an index counted in one list read into the other's `taken` ran off its end.
 fn the_entry_a_line_takes(
     entries: &[MayHold],
