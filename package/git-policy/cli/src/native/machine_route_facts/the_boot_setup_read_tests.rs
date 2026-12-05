@@ -155,9 +155,12 @@ fn the_service_unit_line(
     // Why:      A control drives the same entry `doctor` drives, so a fact read two ways would show here.
     let gathered: MachineRouteFacts =
         the_machines_route_facts(reads).expect("the fixture names the route's layout");
+    // What:     the whole section the gather answers, which the line is taken from.
+    // Why:      The line borrows the text, and a temporary would be freed before this control reads it.
+    let section: String = the_route_section(&gathered);
     // What:     the one line of the section that answers this check, found by its own name.
     // Why:      The section prints one line per check, and this control judges this one.
-    let line: Option<&str> = the_route_section(&gathered)
+    let line: Option<&str> = section
         .lines()
         .find(|one| return one.starts_with(THE_CHECK_LINE));
     return String::from(line.unwrap_or("<the section printed no service-unit line>"));
