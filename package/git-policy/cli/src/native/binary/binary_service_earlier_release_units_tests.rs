@@ -20,30 +20,31 @@
 //! it ends the program that unit started.
 //!  No real unit and no real runtime directory is touched.
 
-use super::commit::{
-    git_text,
-    wrapped_commit,
-};
-use super::service_provision::{
+use super::binary_support_an_edited_repository_with_a_short_runtime_directory::{
     PATIENCE,
     finish,
     prepared,
     subject,
+};
+use super::commit::{
+    git_text,
+    wrapped_commit,
 };
 use super::support::{
     Fixture,
     git,
     spawn_owned,
 };
+use super::the_unit_files_an_earlier_release_left::{
+    THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN,
+    THE_SHARED_SERVICE_UNIT_NAME,
+    THE_SHARED_SOCKET_UNIT_NAME,
+};
 use git_policy_cli::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,
     instance_of,
     socket_unit_instance,
-};
-use git_policy_cli::service_provision::{
-    LEGACY_SERVICE_UNIT_NAME,
-    LEGACY_SOCKET_UNIT_NAME,
 };
 use std::os::unix::net::UnixStream;
 use std::path::{
@@ -62,15 +63,20 @@ use std::time::{
 };
 
 /// What:
-///  The text an earlier release wrote on its unit files,
-///  copied from the file the retirement reads it from.
+///  The text an earlier release wrote on its unit files:
+///  the marker that says the file is this program's own,
+///  and an `ExecStart=` line naming the program the upgrade deleted.
 /// Why:
 ///  A file of one of those names that carries no marker is somebody else's and is never removed,
 ///  so the state this control is about is a file this program wrote.
+/// Gotcha:
+///  this is a stand-in for the whole text of a 0.5.4 unit file and not a copy of one:
+///  the retirement reads the marker and the file's name alone,
+///  and no other line of this text is read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MARKED = '# Written by the git wrapper for its commit service (cli-git-unit)\n[Unit]\nExecStart=/nonexistent/cli-git-native\n';
+/// const A_UNIT_FILE_OF_THE_EARLIER_RELEASE = '# Written by the git wrapper for its commit service (cli-git-unit)\n[Unit]\nExecStart=/nonexistent/cli-git-native\n';
 /// ```
 const A_UNIT_FILE_OF_THE_EARLIER_RELEASE: &str = "# Written by the git wrapper for its commit service (cli-git-unit)\n[Unit]\nExecStart=/nonexistent/cli-git-native\n";
 
@@ -286,9 +292,9 @@ fn a_signed_commit_replaces_a_running_0_5_4_service_whose_program_was_deleted() 
     }
     let instance: String = instance_of(repo.join(".git").as_path());
     // The two units the earlier release installed, whose program the upgrade deleted.
-    let units: PathBuf = runtime.join("systemd/user");
+    let units: PathBuf = runtime.join(THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN);
     std::fs::create_dir_all(units.as_path()).expect("unit directory");
-    for name in [LEGACY_SOCKET_UNIT_NAME, LEGACY_SERVICE_UNIT_NAME] {
+    for name in [THE_SHARED_SOCKET_UNIT_NAME, THE_SHARED_SERVICE_UNIT_NAME] {
         std::fs::write(units.join(name), A_UNIT_FILE_OF_THE_EARLIER_RELEASE).expect("old unit");
     }
     let mut old: Child = the_earlier_releases_running_service(
@@ -359,8 +365,8 @@ fn a_signed_commit_replaces_a_running_0_5_4_service_whose_program_was_deleted() 
         "the earlier release's program was ended by the stop the wrapper asked for"
     );
     for gone in [
-        units.join(LEGACY_SOCKET_UNIT_NAME),
-        units.join(LEGACY_SERVICE_UNIT_NAME),
+        units.join(THE_SHARED_SOCKET_UNIT_NAME),
+        units.join(THE_SHARED_SERVICE_UNIT_NAME),
         socket.clone(),
     ] {
         assert!(!gone.exists(), "{} is gone", gone.display());
