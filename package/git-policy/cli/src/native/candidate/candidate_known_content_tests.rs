@@ -132,7 +132,7 @@ fn the_basis_follows_the_kind_of_request() {
     assert_eq!(
         ContentBasis::of(&CandidateRequest::StagedAtBase {
             base: None,
-            pathspecs: Vec::new(),
+            paths: Vec::new(),
         }),
         ContentBasis::Baseline
     );
