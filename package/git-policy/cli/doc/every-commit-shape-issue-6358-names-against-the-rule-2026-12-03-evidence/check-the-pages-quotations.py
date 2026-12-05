@@ -25,13 +25,13 @@ import sys
 # Every quotation the page makes, with the file and line it names. A quote is checked against that line and the four
 # lines after it, because a quoted sentence may wrap in the file.
 QUOTATIONS = (
-    ("package/git-policy/cli/SPEC.md", 29663, "at most the larger of"),
-    ("package/git-policy/cli/SPEC.md", 29664, "`5,000 ms` and twice native Git's own time for it"),
-    ("package/git-policy/cli/SPEC.md", 29665, "a commit real Git takes 50 ms to make may gain five seconds"),
-    ("package/git-policy/cli/SPEC.md", 29666, "one it takes 30 s to make under disk pressure may gain 60 s"),
-    ("package/git-policy/cli/SPEC.md", 29667, "The bound holds for each commit"),
-    ("package/git-policy/cli/SPEC.md", 29668, "not for a percentile of them"),
-    ("package/git-policy/cli/SPEC.md", 29686, "each paired round's added time against `max(5,000 ms, 2 x that round's native time)`"),
+    ("package/git-policy/cli/SPEC.md", 29672, "at most the larger of"),
+    ("package/git-policy/cli/SPEC.md", 29673, "`5,000 ms` and twice native Git's own time for it"),
+    ("package/git-policy/cli/SPEC.md", 29674, "a commit real Git takes 50 ms to make may gain five seconds"),
+    ("package/git-policy/cli/SPEC.md", 29675, "one it takes 30 s to make under disk pressure may gain 60 s"),
+    ("package/git-policy/cli/SPEC.md", 29676, "The bound holds for each commit"),
+    ("package/git-policy/cli/SPEC.md", 29677, "not for a percentile of them"),
+    ("package/git-policy/cli/SPEC.md", 29695, "each paired round's added time against `max(5,000 ms, 2 x that round's native time)`"),
     ("package/git-policy/cli/mise.toml", 252, "every paired round's added time under the larger of 5,000 ms and twice that round's native time"),
     ("package/git-policy/cli/bin/native-perf-judge.ts", 26, "COMMIT_DELTA_BOUND_MILLISECONDS = 5_000"),
     ("package/git-policy/cli/bin/native-perf-judge.ts", 32, "COMMIT_DELTA_NATIVE_FACTOR = 2"),
