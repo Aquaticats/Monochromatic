@@ -143,18 +143,37 @@ pub(crate) fn the_machines_route_section() -> String {
     let places: TheRoutePlaces = TheRoutePlaces::live();
     let mut section: String = match gather_the_machine_route_facts() {
         Ok(gathered) => the_route_section(&gathered),
-        // What:     `format!` puts the gather's own sentence after the marker, which already names the file and the cause.
-        // Why:      A person learns the one read that stopped the report and what settles it.
-        Err(refusal) => format!(
-            "{ROUTE_SECTION_MARKER} no check could be answered: {}\n",
-            refusal.why
-        ),
+        Err(refusal) => the_one_line_of_a_refused_gather(&refusal),
     };
     // What:     the two known staging forms a killed writer left, removed after every line above was read.
     // Why:      The step's one write comes after the count and age are reported, so a person reads what was there before it went.
     let removal: Result<StagingRemoval, StagingRemovalRefusal> = the_staging_forms_removed(&places);
     section.push_str(the_staging_forms_line(&removal).as_str());
     return section;
+}
+
+/// What:
+///  The one line a gather that refused answers:
+///  the section's marker,
+///  and the gather's own sentence about the file and the cause.
+/// Why:
+///  A person learns the one read that stopped the report and what settles it,
+///  and the line is built here rather than inside the report's own call,
+///  so a control reads the line this build prints for a refusal without this
+///  machine's configuration file,
+///  its pool or its `/run` folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theOneLineOfARefusedGather(refusal); // 'git … doctor: zfs route: no check could be answered: <why>\n'
+/// ```
+pub(crate) fn the_one_line_of_a_refused_gather(refusal: &MachineFactsRefusal) -> String {
+    // What:     `format!` puts the gather's own sentence after the marker, which already names the file and the cause.
+    // Why:      A person learns the one read that stopped the report and what settles it.
+    return format!(
+        "{ROUTE_SECTION_MARKER} no check could be answered: {}\n",
+        refusal.why
+    );
 }
 
 /// What:
@@ -293,3 +312,11 @@ fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
 #[cfg(test)]
 #[path = "the_route_section_tests.rs"]
 mod tests;
+
+/// The section's two arms on a machine where nothing of the route is
+/// configured,
+/// and on a gather that could not name the layout,
+/// which no control read before this one.
+#[cfg(test)]
+#[path = "the_route_section_when_nothing_is_configured_tests.rs"]
+mod when_nothing_is_configured;
