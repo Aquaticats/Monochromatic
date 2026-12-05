@@ -4228,8 +4228,12 @@ Both routes above delete the worktree's own Git directory,
  and a registration whose `gitdir` cannot be read or is not text
  are each the reason nothing is removed,
  because each may name Git work this reading cannot see.
- The reason names the object and the one command that gives it a name that outlives the worktree,
- and nothing here writes a reference of its own:
+ The reason names the object and the command that keeps it:
+ `git branch` for a commit a record holds,
+ and for one a stopped `git notes merge` holds,
+ `git notes merge --commit`, which writes the notes reference the merge carries,
+ or `git notes merge --abort`, which ends the merge.
+ Nothing here writes a reference of its own:
  a keep nobody can find is a loss while one that never ends is a leak.
  The edit half is `src/native/worktree/worktree_removal_hidden_edits.rs`:
  a tracked file whose index entry carries `assume-unchanged` or `skip-worktree` is compared by its bytes with the blob
