@@ -250,7 +250,7 @@ fn a_line_a_reftable_repository_writes_that_git_names_no_commit_for_keeps_the_wo
         fixture.admin().as_path(),
     );
     let said: String =
-        refused.expect_err("a placeholder Git names no commit for keeps the worktree");
+        refused.expect_err("a line Git names no commit for keeps the worktree");
     assert!(
         said.contains("could not name the commit it stands for"),
         "{said}"
