@@ -34,6 +34,15 @@ inputs:
     required: false
     default: ''
 
+  native-binaries:
+    description: >
+      Which platforms' native binaries either install fetches. `all` keeps the `supportedArchitectures` of
+      `pnpm-workspace.yaml`, every operating system, CPU and libc it lists. `runner` passes pnpm install's own
+      override flags `--os`, `--cpu` and `--libc` (https://pnpm.io/cli/install) for this runner alone, so a Linux x64
+      job skips the macOS, arm64 and musl binaries it never loads; the lockfile is read the same either way.
+    required: false
+    default: 'all'
+
 runs:
   using: composite
   steps:
@@ -128,14 +137,54 @@ runs:
         printf '@echo off\r\nnode "%s" %%*\r\n' "$run_ts" > "$bin_dir/task-run.cmd"
         echo "$bin_dir" >> "$GITHUB_PATH"
 
+    - name: Choose the native binaries the install fetches
+      id: platform
+      if: inputs.install-dependencies == 'true' || inputs.install-filter != ''
+      shell: node {0}
+      env:
+        NATIVE_BINARIES: ${{ inputs.native-binaries }}
+        RUNNER_PLATFORM: ${{ runner.os }}-${{ runner.arch }}
+      run: |
+        import { appendFileSync } from 'node:fs';
+        const FLAGS_BY_RUNNER = {
+          'Linux-X64': '--os=linux --cpu=x64 --libc=glibc',
+          'Linux-ARM64': '--os=linux --cpu=arm64 --libc=glibc',
+          'macOS-ARM64': '--os=darwin --cpu=arm64',
+          'macOS-X64': '--os=darwin --cpu=x64',
+          'Windows-X64': '--os=win32 --cpu=x64',
+          'Windows-ARM64': '--os=win32 --cpu=arm64',
+        };
+        const choice = process.env.NATIVE_BINARIES ?? '';
+        const runner = process.env.RUNNER_PLATFORM ?? '';
+        if ((choice !== 'all') && (choice !== 'runner')) {
+          console.error(`::error::task-cli-setup: native-binaries is all or runner, not ${choice}`);
+          process.exit(1);
+        }
+        const flags = choice === 'runner' ? FLAGS_BY_RUNNER[runner] : '';
+        if (flags === undefined) {
+          console.error(`::error::task-cli-setup: no native-binaries mapping for ${runner}`);
+          process.exit(1);
+        }
+        appendFileSync(process.env.GITHUB_OUTPUT, `flags=${flags}\n`);
+        console.log(`task-cli-setup: native binaries ${choice} ${flags}`);
+
     - name: Install dependencies
       if: inputs.install-dependencies == 'true'
       shell: bash
-      run: pnpm install --frozen-lockfile
+      env:
+        NATIVE_FLAGS: ${{ steps.platform.outputs.flags }}
+      run: |
+        set -euo pipefail
+        read -r -a native_flags <<< "$NATIVE_FLAGS"
+        pnpm install --frozen-lockfile "${native_flags[@]}"
 
     - name: Install the filtered part of the workspace
       if: inputs.install-dependencies != 'true' && inputs.install-filter != ''
       shell: bash
       env:
         INSTALL_FILTER: ${{ inputs.install-filter }}
-      run: pnpm install --frozen-lockfile --filter "$INSTALL_FILTER"
+        NATIVE_FLAGS: ${{ steps.platform.outputs.flags }}
+      run: |
+        set -euo pipefail
+        read -r -a native_flags <<< "$NATIVE_FLAGS"
+        pnpm install --frozen-lockfile --filter "$INSTALL_FILTER" "${native_flags[@]}"

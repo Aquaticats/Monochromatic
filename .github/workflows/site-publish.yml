@@ -153,6 +153,12 @@ jobs:
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
+      with:
+        # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
+        # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/ssg-aquati.cat...'
+        native-binaries: 'runner'
 
     - name: Install the tools the build runs
       uses: ./.github/actions/repo-tools-setup
@@ -204,6 +210,12 @@ jobs:
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
+      with:
+        # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
+        # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/ssg-aquati.cat...'
+        native-binaries: 'runner'
 
     - name: Install the tools the sweep runs
       uses: ./.github/actions/repo-tools-setup
@@ -416,6 +428,12 @@ jobs:
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
+      with:
+        # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
+        # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/ssg-aquati.cat...'
+        native-binaries: 'runner'
 
     - name: Download the build
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -465,6 +483,12 @@ jobs:
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
+      with:
+        # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
+        # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/ssg-aquati.cat...'
+        native-binaries: 'runner'
 
     - name: Download the build
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -495,6 +519,12 @@ jobs:
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
+      with:
+        # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
+        # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/ssg-aquati.cat...'
+        native-binaries: 'runner'
 
     - name: Ask all four names which build they serve
       env:
