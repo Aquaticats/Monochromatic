@@ -6,19 +6,18 @@
 //! Why:
 //!  The reading of one record decides whether a worktree is kept or destroyed,
 //!  so each shape it accepts or refuses is stated by a control of its own:
-//!  a `HEAD` on a branch is no stranded commit,
-//!  a `HEAD` naming a commit is read in the case Git prints,
-//!  a `HEAD` naming neither stops the removal,
-//!  and a reflog line or a lock file Git would not read names nothing.
+//!  a reflog line or a lock file Git would not read names nothing,
+//!  and the sentence a person reads names the object and the command that keeps it.
+//!  A worktree's own `HEAD` record has its controls beside its reading:
+//!  `worktree_removal_detached_head_tests.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(detachedHead(admin)).toBe('0f1af2e0f295'); // and the refusals beside it
+//! expect(reflogLineNames(line)).toBeUndefined(); // and the sentence beside it
 //! ```
 
 use super::{
     Held,
-    detached_head,
     is_a_reflog_file_name,
     reflog_line_names,
     sentence,
@@ -27,83 +26,10 @@ use super::{
     the_same_object_name,
     the_worktrees_it_takes,
 };
-use crate::test_support::fixture;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  A directory that stands for one worktree's own Git directory,
-///  with the one record a control writes in it.
-/// Why:
-///  The reading takes a Git directory and asks it for `HEAD`,
-///  so a control writes that one file and nothing else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const admin = anAdminWithHead('detached-head', `${'a'.repeat(40)}\n`);
-/// ```
-fn an_admin_with_head(
-    name: &str,
-    recorded: &str,
-) -> PathBuf {
-    let admin: PathBuf = fixture(name);
-    std::fs::write(admin.join("HEAD").as_path(), recorded.as_bytes())
-        .expect("the record a worktree's HEAD names");
-    return admin;
-}
-
-/// What:
-///  A `HEAD` that names a branch is no commit only the worktree names.
-/// Why:
-///  The branch outlives the removal and holds whatever that worktree was on,
-///  so a question that kept a worktree for such a `HEAD` would keep every linked worktree of every repository.
-#[test]
-fn a_head_that_names_a_branch_is_no_detached_commit() {
-    let admin: PathBuf =
-        an_admin_with_head("keeps-git-work-branch-head", "ref: refs/heads/feature\n");
-    assert_eq!(detached_head(admin.as_path()), Ok(None));
-}
-
-/// What:
-///  A `HEAD` that names a commit is read as Git prints object names,
-///  whichever case its record was written in.
-/// Why:
-///  Git reads both cases as the same object,
-///  and a text comparison dropped a commit whose record was written in capitals,
-///  which a collection then took.
-#[test]
-fn a_head_that_names_a_commit_is_read_in_the_case_git_prints_it() {
-    // Forty hexadecimal digits, which is the length one object name has in a SHA-1 repository, written in capitals as a
-    // record a person or a tool may hold it.
-    let written: String = format!("{}0F1A", String::from("0F1AF2E0F295").repeat(3));
-    let admin: PathBuf = an_admin_with_head(
-        "keeps-git-work-capital-head",
-        format!("{written}\n").as_str(),
-    );
-    assert_eq!(
-        detached_head(admin.as_path()),
-        Ok(Some(written.to_ascii_lowercase()))
-    );
-}
-
-/// What:
-///  A `HEAD` that names neither a branch nor a commit is the reason nothing is removed.
-/// Why:
-///  A killed writer can leave a torn record,
-///  and it may name a commit this program cannot see:
-///  answering "not detached" there would delete the only name it has.
-#[test]
-fn a_head_that_names_neither_is_the_reason_nothing_is_removed() {
-    let admin: PathBuf = an_admin_with_head("keeps-git-work-torn-head", "0f1af2\n");
-    let refused: Result<Option<String>, String> = detached_head(admin.as_path());
-    let said: String = refused.expect_err("a record that names neither keeps the worktree");
-    assert!(
-        said.contains("names neither a branch nor a commit"),
-        "{said}"
-    );
-}
 
 /// What:
 ///  A lock file a killed Git left below `logs` is no reflog.

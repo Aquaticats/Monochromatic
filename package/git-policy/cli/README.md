@@ -1917,6 +1917,11 @@ and the records an operation leaves
 `FETCH_HEAD`,
 and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
+A detached `HEAD` is read in both stores:
+a repository whose references are files keeps the object name in that record,
+and a reftable repository keeps Git's own placeholder for it in that record,
+`ref: refs/heads/.invalid`,
+a reference name no branch can carry.
 What outlives the removal is read beside them:
 every reference outside those three namespaces,
 and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
