@@ -857,6 +857,9 @@ export async function errorFrom({
  
  @param id - instance identifier
  
+ @param imageId - identifier of the image the instance booted from, which
+ OVHcloud answers empty beside a body that names no image at all
+ 
  @param imageUser - login account the carried image names
  
  @param ip - public IPv4 the instance holds, `''` for none
@@ -879,6 +882,7 @@ export async function errorFrom({
 export function instanceAnswer({
   flavorId = 'd2-2',
   id = 'instance-1',
+  imageId = 'image-ubuntu',
   imageUser = 'ubuntu',
   ip = '192.0.2.10',
   name = 'mvm-dev',
@@ -888,6 +892,7 @@ export function instanceAnswer({
 }: {
   readonly flavorId?: string;
   readonly id?: string;
+  readonly imageId?: string;
   readonly imageUser?: string;
   readonly ip?: string;
   readonly name?: string;
@@ -901,7 +906,7 @@ export function instanceAnswer({
     region,
     status,
     flavorId,
-    imageId: 'image-ubuntu',
+    imageId,
     ...(withImage ? { image: imageAnswer({ user: imageUser, },), } : {}),
     ipAddresses: (ip === '')
       ? []

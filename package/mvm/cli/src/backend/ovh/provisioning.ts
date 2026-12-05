@@ -52,6 +52,7 @@ import {
 } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
 import type {
+  OvhImage,
   OvhInstance,
 } from './types.ts';
 
@@ -99,7 +100,9 @@ export type SshTarget = {
  
  @param serverType - per-invocation flavor name or identifier, or omitted
  
- @returns the instance as OVHcloud answers the create, the region it stands in, and the line naming the size it was made with
+ @returns the instance as OVHcloud answers the create, the region it stands in,
+ the image it asked OVHcloud to boot, and the line naming the size it was made
+ with
  
  @throws Error when a size is named beside a floor, when no region has room for what was asked, a flavor in stock or a size that fits, or when the image matches nothing
  
@@ -125,6 +128,7 @@ export async function provisionInstance({
   readonly request: SizeRequest;
   readonly serverType?: string;
 },): Promise<{
+  readonly image: OvhImage;
   readonly instance: OvhInstance;
   readonly region: string;
   readonly sizeLine: string;
@@ -209,6 +213,7 @@ export async function provisionInstance({
         sshKeyId: key.id,
       },);
       return {
+        image: taken.image,
         instance,
         region: plan.region,
         sizeLine,
@@ -263,6 +268,13 @@ export async function provisionInstance({
 /**
  Waits until an instance runs, then until SSH answers on it.
  
+ The account is the one the image mvm asked OVHcloud to boot names, which the
+ create holds before it makes anything, and never the running body's own: an
+ instance body that names no image sends a reader to the project's image list,
+ which is the state issue 6889 records.
+ 
+ @param image - image the create asked OVHcloud to boot, whose `user` is the account
+ 
  @param instance - instance just created
  
  @param name - VM name without the mvm- prefix, for messages
@@ -271,22 +283,34 @@ export async function provisionInstance({
  
  @returns where the instance answers and as whom
  
- @throws Error when the instance fails, never runs, or never answers SSH
+ @throws Error when the image names no login account, before any wait, or when
+ the instance fails, never runs, or never answers SSH
  
  @example
  ```ts
- const target = await awaitReachable({ instance, name: 'dev-01', rl });
+ const target = await awaitReachable({ image, instance, name: 'dev-01', rl });
  ```
  */
 async function awaitReachable({
+  image,
   instance,
   name,
   rl,
 }: {
+  readonly image: OvhImage;
   readonly instance: OvhInstance;
   readonly name: string;
   readonly rl: Logger;
 },): Promise<SshTarget> {
+  /**
+   Account the image mvm asked for names, never assumed to be `root`.
+   */
+  const { user } = image;
+  if (user === '') {
+    throw new Error(
+      `the image ${image.name} that mvm asked OVHcloud to boot on instance ${instance.name} names no login account to connect with, so mvm cannot know who to connect as; set --image to another image`,
+    );
+  }
   /**
    Instance as it stands once OVHcloud reports it running.
    */
@@ -298,10 +322,6 @@ async function awaitReachable({
    Public IPv4 an SSH client reaches it on.
    */
   const ip = publicIpv4({ instance: running, },);
-  /**
-   Account the image itself names, never assumed to be `root`.
-   */
-  const user = await instanceLoginUser({ instance: running, },);
   rl.info(`instance ${name} is running at ${ip}; waiting for SSH as ${user}`,);
   await waitForSsh({
     ip,
@@ -316,6 +336,8 @@ async function awaitReachable({
 /**
  Reaches a freshly created instance, deleting it when that fails.
  
+ @param image - image the create asked OVHcloud to boot, whose `user` is the account
+ 
  @param instance - instance just created
  
  @param name - VM name without the mvm- prefix
@@ -328,20 +350,23 @@ async function awaitReachable({
  
  @example
  ```ts
- const target = await reachOrDiscard({ instance, name: 'dev-01', rl });
+ const target = await reachOrDiscard({ image, instance, name: 'dev-01', rl });
  ```
  */
 export async function reachOrDiscard({
+  image,
   instance,
   name,
   rl,
 }: {
+  readonly image: OvhImage;
   readonly instance: OvhInstance;
   readonly name: string;
   readonly rl: Logger;
 },): Promise<SshTarget> {
   try {
     return await awaitReachable({
+      image,
       instance,
       name,
       rl,

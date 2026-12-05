@@ -479,9 +479,15 @@ export function publicIpv4({
 /**
  The account an SSH client logs in as on an instance, read from its image.
  
+ An instance whose body names no image and no identifier at all names no image:
+ asking for that empty identifier would ask for the project's whole image list,
+ so this answers `''` without a request, which is the same answer a carried image
+ with no `user` gives.
+ 
  @param instance - instance whose image is read
  
- @returns the image's `user`, `''` when the image names none
+ @returns the image's `user`, `''` when the image names none or the instance
+ names no image
  
  @example
  ```ts
@@ -494,10 +500,21 @@ export async function instanceImageUser({
   readonly instance: OvhInstance;
 },): Promise<string> {
   /**
-   The image as the instance carries it, or as the project reports it.
+   The image as the instance carries it, which a body naming no identifier does
+   not have.
    */
-  const image: OvhImage = instance.image ?? await getImage({ imageId: instance.imageId, },);
-  return image.user;
+  const { image } = instance;
+  if (image !== undefined) {
+    return image.user;
+  }
+  if (instance.imageId === '') {
+    return '';
+  }
+  /**
+   The image as the project reports it for the identifier the body named.
+   */
+  const reported = await getImage({ imageId: instance.imageId, },);
+  return reported.user;
 }
 
 /**
