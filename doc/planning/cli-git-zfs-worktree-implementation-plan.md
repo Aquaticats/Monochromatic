@@ -44,6 +44,21 @@ The checkout still lives on the home dataset,
 and no pool,
 dataset or unit on this host was changed while this plan was written.
 
+Note added 2026-12-04T19:19:00-05:00:
+that is 2026-11-27's state.
+The removal command path is not cut
+(`0bb79636df`,
+2026-11-27T22:25:06-05:00,
+first carried by alpha.53),
+and the code of steps 18, 19 and 21 is reached by a person's command now:
+`doctor` prints the route's checks (merge `2a0a2933ec`),
+`zfs-root write-boot-units` and `zfs-root shutdown-unmount` run (merges
+`1c060d6a13` and `efe6496e4f`),
+the sweep checks the checkout's covered entry before its first attach (merge
+`6b957824ed`) and sets the checkout private first (merge `0902097df3`),
+and an add's finish compares the watches after the fill (merge `2c049fcbce`).
+Step 20's Sanoid coverage is still reached by no command.
+
 - The decision:
   `doc/decision/cli-git-zfs-worktree-design.md`,
   headings "Status",
@@ -1631,6 +1646,12 @@ this round added `holder_scan_mode.rs` and the handler folder's two `uses/`
 links,
 and changed the mode grammar by adding one word and two options,
 and the merge kept both guest modules and both arms in the guest driver.
+
+Note added 2026-12-04T19:19:00-05:00:
+that is 2026-11-22's state;
+the mode runs the pass now
+(merge `efe6496e4f`,
+`worktree_clone_mount_handler/shutdown_unmount_mode.rs:123`).
 
 What the steps that read this result will find:
 

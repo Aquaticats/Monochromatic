@@ -4368,6 +4368,14 @@ None of them is a test for an option the project did not select.
   again.
   Nothing re-applies the setting yet ([Open items the decisions leave](#open-items-the-decisions-leave)),
   so this test waits on that design.
+  Note added 2026-12-04T19:22:00-05:00:
+  the design is `doc/decision/cli-git-zfs-checkout-propagation-repair.md`,
+  the step is built in `src/native/checkout_propagation/`,
+  `boot-reconcile` and the default sweep run it at their head (merge
+  `0902097df3`),
+  and the arm that replaces a mount and asserts the setting is
+  `propagation_guest_arms_tests.rs`,
+  driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`.
 - The caller and its session spared when `--force` ends other holders.
   Hold the clone from the caller's session and
   assert the removal refuses,
