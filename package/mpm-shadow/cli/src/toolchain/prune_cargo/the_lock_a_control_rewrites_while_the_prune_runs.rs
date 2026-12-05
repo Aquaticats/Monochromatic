@@ -20,17 +20,17 @@
 //! export function theRewriteAControlArmed(): (() => void) | undefined;
 //! ```
 
-/// What:
-/// The rewrite this test thread's next read of the known locks makes before it opens a lock,
-/// or nothing when no control armed one.
-/// Why:
-/// The write has to happen after the read the plan was made from and before the read taken again at a deletion site,
-/// and a hook the deletion site runs first is the only moment in the pass that is certainly inside that window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theRewriteAControlArmed: (() => void) | undefined = undefined;
-/// ```
+// What:
+// The rewrite this test thread's next read of the known locks makes before it opens a lock,
+// or nothing when no control armed one.
+// Why:
+// The write has to happen after the read the plan was made from and before the read taken again at a deletion site,
+// and a hook the deletion site runs first is the only moment in the pass that is certainly inside that window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const theRewriteAControlArmed: (() => void) | undefined = undefined;
+// ```
 #[cfg(test)]
 thread_local! {
     // The rewrite of the test thread reading now, when a control armed one.
