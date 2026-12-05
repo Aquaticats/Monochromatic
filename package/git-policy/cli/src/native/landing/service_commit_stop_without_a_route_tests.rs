@@ -82,7 +82,7 @@ fn a_program_that_is_not_a_file_is_named() {
     let root: PathBuf = fixture("route-refusal-no-program");
     let git_dir: PathBuf = root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
-    let absent: Path = Path::new("/gone/monochromatic-git-policy-cli");
+    let absent: &Path = Path::new("/gone/monochromatic-git-policy-cli");
     let TransactionStop::Message(words) =
         refusal_without_route(NoRoute::ProgramIsNoFile, git_dir.as_path(), Some(absent))
     else {

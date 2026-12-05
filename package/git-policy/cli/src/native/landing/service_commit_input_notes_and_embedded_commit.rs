@@ -65,10 +65,7 @@ use std::io::{
     Read,
     Write,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// What:
 ///  The words of the command line after the subcommand:
 /// the options and the paths of the command itself.

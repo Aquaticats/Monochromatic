@@ -7149,7 +7149,6 @@ service::service_client_listen_and_ask_to_retire fn ask_to_retire
 service::service_client_listen_and_ask_to_retire fn reach
 service::service_client_send_and_wait fn submit
 service::service_client_send_and_wait fn submit_traced
-service::service_client_settings_and_watches const MANAGER_ASK_EVERY
 service::service_client_settings_and_watches const RECONNECTS
 service::service_client_settings_and_watches const START_NOTICE_GRACE
 service::service_client_settings_and_watches enum Activation
