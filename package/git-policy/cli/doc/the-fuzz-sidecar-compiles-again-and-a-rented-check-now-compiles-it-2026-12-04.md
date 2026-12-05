@@ -12,6 +12,30 @@ Every log this report names is a file the round kept,
 named by what it holds.
 Nothing here cites a path under `~/temp`.
 
+## What the second run did
+
+The round was held unmerged because `main` took `c28f6df8a2`,
+which changed the guide's passage after the `test:binary` bullet where this round adds its own lines,
+and changed the rented command file and `mise.toml` too.
+This run merged `origin/main` once,
+kept both guide passages whole with the fail-mode paragraph first and the sidecar paragraph after it,
+split the one comment the merge glued onto a line of `bin/native-rented-machine-command.ts`,
+and read that merged file whole:
+the suite round's fail-mode words and this round's sidecar compile both stand,
+at the lines named under "The eighth merge" and "Step 4".
+It then ran,
+on one machine rented for them and since destroyed,
+the rented check,
+the crate's Clippy,
+the sidecar's own check,
+its Clippy and its generator controls,
+and the whole `source_guard` module,
+and the package's Rust layout check on this machine;
+the results are under "Step 5".
+It verified no whole gate,
+no executable target,
+and no campaign beyond the sidecar's own controls.
+
 ## What was asked, and what was delivered
 
 The wrapper's fuzz sidecar (`package/git-policy/cli.fuzz`) does not compile against the crate it fuzzes,
@@ -288,15 +312,15 @@ in this order
 (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
 "One round's check,
 clippy and tests run on a rented machine"):
-`native:rented:check` (`package/git-policy/cli/mise.toml:203`),
-`native:rented:clippy` (`:207`),
-`native:rented:test` (`:211`) and `native:rented:test:binary` (`:215`),
-then `native:rented:destroy` (`:219`).
+`native:rented:check` (`package/git-policy/cli/mise.toml:208`),
+`native:rented:clippy` (`:212`),
+`native:rented:test` (`:216`) and `native:rented:test:binary` (`:220`),
+then `native:rented:destroy` (`:224`).
 Each runs `node bin/native-rented-machine.ts <action>`,
 and the action's own cargo words are `bin/native-rented-machine-command.ts`'s `RENTED_ACTION_WORDS`,
 which are `native:check` (`mise.toml:116`),
 `native:clippy` (`:136`),
-`native:test:host` (`:161`) and `native:test:binary:host` (`:178`) word for word.
+`native:test:host` (`:161`) and `native:test:binary:host` (`:183`) word for word.
 
 None of them compiled the sidecar before this round:
 
@@ -309,25 +333,43 @@ None of them compiled the sidecar before this round:
 - the gate's checks script starts this package's three TypeScript tasks and no cargo at all
   (`bin/native-rented-gate-script.ts:125`,
   `RENTED_GATE_CHECK_TASKS`,
-  each started at `:272`),
+  each started at `:278`),
   and a wrapper round does not run the gate.
 
 What did compile the sidecar was reachable but never run by a round:
 the root `lint` fan-out into `package/git-policy/cli.fuzz`'s own `lint` (`package/git-policy/cli.fuzz/mise.toml`),
-the crate's `lint:sidecar-compiles` (`package/git-policy/cli/mise.toml:273`),
+the crate's `lint:sidecar-compiles` (`package/git-policy/cli/mise.toml:278`),
 and `.github/workflows/git-policy-cli-fuzz.yml`.
 That is why the sidecar could not compile for two days while every check a round ran stayed green.
 
-### What compiles it now
+### What compiles it now, and what the suite round's fail mode does beside it
+
+The merged `bin/native-rented-machine-command.ts` holds both rounds' work,
+each at its own lines:
+the suite round's fail mode at `NO_FAIL_FAST_WORD` (line 56),
+`FAIL_FAST_WORD` (line 62),
+the two test actions at `TEST_ACTIONS` (line 70),
+the pair one line may give at `FAIL_MODE_WORDS` (line 81),
+the `--no-fail-fast` each test line ends with in `RENTED_ACTION_WORDS` (lines 118 and 129),
+and the swap in `cargoWordsOf` (lines 286 and 298,
+with the two words taken out of the filter words before the rest are read as filters);
+and this round's sidecar compile at `RENTED_SIDECAR_DIR` (line 190),
+`SIDECAR_CHECK_WORDS` (line 199),
+`sidecarCheckLinesOf` (line 343) and the one line `afterTheActionsWordsLinesOf` (line 363) that the check action's
+script spreads at line 662.
+Neither contradicts the other:
+the fail mode decides what a `test` or `test-binary` line hands the runner,
+and the sidecar's line is a second `cargo` line the `check` action runs after its own,
+where no fail mode exists.
 
 `native:rented:check` does.
 The check action's script runs,
 after the crate's own cargo line ends zero,
 `cargo fetch --locked` in the sidecar's own folder and then `cargo check --all-targets --locked --offline` there
-(`bin/native-rented-machine-command.ts:149` names the folder,
-`:158` holds the words,
-`:255` builds the lines,
-and `:574` inserts them into the check action only),
+(`bin/native-rented-machine-command.ts:190` names the folder,
+`:199` holds the words,
+`:343` builds the lines,
+and `:662` inserts them into the check action only),
 and the snapshot the machine unpacks now carries the sidecar's manifest,
 lock,
 sources,
@@ -400,7 +442,7 @@ and the two rented-machine test files together are `keep/logs/20-the-two-rented-
 
 ## Step 5: the green runs
 
-Every run below was taken after the sixth and last merge of `origin/main`,
+Every run below was taken after the eighth and last merge of `origin/main`,
 on the merged tree,
 and each is whole in the sense the brief asks for:
 the tests took `--no-fail-fast`,
@@ -411,17 +453,19 @@ and those logs are named where they differ by nothing but their counts.
 
 - **The crate's check and the sidecar's compile,
   by the one rented check call a round runs every time**
-  (`keep/logs/78-the-rented-check-after-the-seventh-merge.log`,
+  (`keep/logs/84-the-rented-check-on-the-second-runs-merge.log`,
   and the same call's logs on the trees of the merges before it):
   exit 0.
-  Its crate line ended `Finished` in 1m 56s and its sidecar line `Finished` in 51.02 seconds:
+  Its crate line ended `Finished` in 1m 52s and its sidecar line `Finished` in 49.65 seconds:
   the machine was cold,
   because it was made by that call.
 - **The whole `source_guard` module**,
   filter `source_guard::`
-  (`keep/logs/79-the-source-guard-after-the-seventh-merge.log`):
+  (`keep/logs/85-the-source-guard-on-the-second-runs-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  21.549s] 271 tests run: 271 passed, 12317 skipped`.
+  and its own summary line read `Summary [  20.978s] 271 tests run: 271 passed, 12325 skipped`.
+  The same module read 271 of 271 on the tree of the seventh merge too,
+  in `keep/logs/79-the-source-guard-after-the-seventh-merge.log`.
   The same module read 271 of 271 on the tree of the sixth merge too,
   in `keep/logs/68-the-source-guard-after-the-sixth-merge.log`.
   The same run on the trees of the fifth,
@@ -448,10 +492,15 @@ and those logs are named where they differ by nothing but their counts.
   the test file beside the file this round changed there.
 - **The sidecar's own Clippy**,
   `cargo clippy --all-targets --locked --offline -- -D warnings`,
-  as its `lint:types` task runs it (`keep/logs/73-the-sidecars-clippy-on-the-last-tree.log`):
+  as its `lint:types` task runs it (`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`):
   exit 0,
-  its last line read `Finished` in 1m 24s,
   and no `error` line stands in the log.
+  In that log the sidecar's own check ended `Finished` in 1m 21s and its Clippy `Finished` in 0.79 seconds,
+  which is what a Clippy step costs when the check has just built the same tree:
+  the dependency units are shared,
+  and only this package's own targets are linted again.
+  On the tree of the eighth merge's predecessor the same Clippy read `Finished` in 1m 24s
+  (`keep/logs/73-the-sidecars-clippy-on-the-last-tree.log`).
   It does meet the crate's deprecation through the crate:
   the log holds the crate's warning about the deprecated
   `rustls` default provider and the line that the crate's library generated one warning.
@@ -461,9 +510,11 @@ and those logs are named where they differ by nothing but their counts.
 - **The sidecar's own generator controls**,
   `cargo nextest run --lib --no-fail-fast`,
   as its `test` task runs them
-  (`keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`):
+  (`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  37.413s] 47 tests run: 47 passed, 0 skipped`.
+  and its own summary line read `Summary [  36.580s] 47 tests run: 47 passed, 0 skipped`.
+  The same task read 47 of 47 on the tree of the eighth merge's predecessor too,
+  in `keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`.
   By a search of that log,
   the PASS lines are seven under `controls::tests::` and five under `owner_claim_record::tests::`,
   the two test files beside the files this round changed,
@@ -476,17 +527,25 @@ and those logs are named where they differ by nothing but their counts.
   exit 0.
 - **The two rented-machine unit files**,
   `bin/native-rented-machine-command.unit.test.ts` and the new control
-  (`keep/logs/31-the-two-rented-machine-unit-test-files-after-the-merge.log`):
+  (`keep/logs/83-the-two-rented-machine-unit-test-files-on-the-second-runs-merge.log`):
   exit 0,
-  13 PASS lines by a search of the log,
-  no FAIL line.
+  14 PASS lines by a search of the log,
+  and no FAIL line.
+  They hold the suite round's own `[a test run's fail mode]` case (its six assertions:
+  the default,
+  the caller's `--fail-fast` for either test action,
+  its own `--no-fail-fast` standing once,
+  and a `check` or `clippy` line carrying no fail mode) and this round's `[the words the machine runs]`,
+  `[the check action's script]`,
+  `[the rented machine's snapshot]` and `[the sidecar's manifest]`.
 - **The crate's Clippy** is red by the two `rustls` deprecation errors named under "Anything seen and not changed";
   it is not held.
 - **The package's Rust layout**,
   `mise run //package/git-policy/cli:format:rust -- --check`
-  (`keep/logs/46-the-subjects-rust-format-check-before-the-last-commit.log`):
+  (`keep/logs/88-the-format-check-after-the-second-runs-merge.log`):
   exit 0,
-  printing nothing.
+  printing nothing,
+  on the tree of the eighth merge.
   The writing run before it (`keep/logs/45-the-subjects-rust-layout-written-before-the-last-commit.log`) left no file
   of this round changed,
   so the layout this round wrote was already the root `rustfmt.toml`'s.
@@ -560,10 +619,39 @@ and those logs are named where they differ by nothing but their counts.
   and that round's own work in `source_guard/` and `repair/`.
   No conflict stood.
 
+- The eighth,
+  in this round's second run,
+  after the round had been held unmerged:
+  `origin/main` was twenty-nine commits on and the merge `7be7b54893` brought them in.
+  It changed three of this round's places and needed one hand:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` conflicted in the passage after the
+  `test:binary` bullet,
+  where this round adds the sidecar's lines and `c28f6df8a2` adds the fail-mode paragraph;
+  both passages stand whole,
+  the fail-mode paragraph first and this round's paragraph after it,
+  so each keeps every
+  sentence it had (`keep/logs/83-the-two-rented-machine-unit-test-files-on-the-second-runs-merge.log` is the unit run
+  that reads the merged words).
+  `package/git-policy/cli/bin/native-rented-machine-command.ts` and `package/git-policy/cli/mise.toml` merged by
+  themselves,
+  and the merged command file glued one comment onto the `cargo fetch --locked` line where both rounds
+  inserted at the same place;
+  this run split it again and put each comment above the line it explains.
+  Into the crate it also brought the suite round's `--no-fail-fast` in both test tasks,
+  the two `--fail-fast` words a caller may give instead,
+  and that round's own work under `package/mpm-shadow/`.
+  No other conflict stood.
+
 The crate moved under this round after the first check,
 and every check this round reports was taken again on the tree of the last merge,
 on machines rented for those runs alone
-(`keep/logs/78-the-rented-check-after-the-seventh-merge.log`,
+(`keep/logs/84-the-rented-check-on-the-second-runs-merge.log`,
+`keep/logs/85-the-source-guard-on-the-second-runs-merge.log`,
+`keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log` and
+`keep/logs/87-the-sidecars-own-checks-on-the-second-runs-merge.log`,
+and,
+on the seventh merge before them,
+`keep/logs/78-the-rented-check-after-the-seventh-merge.log`,
 `keep/logs/79-the-source-guard-after-the-seventh-merge.log`,
 `keep/logs/67-the-rented-check-after-the-sixth-merge.log`,
 `keep/logs/68-the-source-guard-after-the-sixth-merge.log`,
@@ -571,12 +659,13 @@ on machines rented for those runs alone
 `keep/logs/72-the-rented-check-on-the-last-tree-for-the-sidecars-clippy-and-controls.log`,
 `keep/logs/73-the-sidecars-clippy-on-the-last-tree.log` and
 `keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`),
-and the five machines rented after the first are destroyed
+and the six machines rented after the first are destroyed
 (`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`,
 `keep/logs/64-the-destroy-of-the-rounds-third-machine.log`,
 `keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log`,
-`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log` and
-`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log`).
+`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`,
+`keep/logs/80-the-destroy-of-the-rounds-sixth-machine.log` and
+`keep/logs/89-the-destroy-of-the-second-runs-machine.log`).
 
 The runs after the fifth merge were late.
 Three calls to rent the machine for them failed at the provider's image listing,
@@ -678,10 +767,13 @@ and the prefix answered `no VM begins this round's prefix` at the very end
 
 ## Anything seen and not changed
 
-- The crate's Clippy was red on this branch by exactly the two `rustls` deprecation errors the brief named,
-  until another round's mend arrived in the seventh merge;
-  this round did not re-run the crate's Clippy on that tree,
-  so it neither claims nor refuses that green.
+- The crate's Clippy was red on this branch by exactly the two `rustls` deprecation errors the first brief named,
+  until another round's mend arrived in the seventh merge.
+  This round's second run took it once on the tree of the
+  eighth merge and it ended 0 (`keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log`,
+  its last line `Finished` in 1m 32s),
+  with no error line,
+  so those two are over.
   `src/native/standards_review/standards_review_client.rs:366` and
   `src/native/standards_review/standards_review_client_tests.rs:555`,
   on the tree before the last merge
