@@ -400,31 +400,31 @@ and the two rented-machine test files together are `keep/logs/20-the-two-rented-
 
 ## Step 5: the green runs
 
-Every run below was taken after the fifth and last merge of `origin/main`,
+Every run below was taken after the sixth and last merge of `origin/main`,
 on the merged tree,
 and each is whole in the sense the brief asks for:
 the tests took `--no-fail-fast`,
 and the filters are module paths,
 never a file's stem.
-The same runs on the trees of the second and third merges gave the same answers,
+The same runs on the trees of the earlier merges gave the same answers,
 and those logs are named where they differ by nothing but their counts.
 
 - **The crate's check and the sidecar's compile,
   by the one rented check call a round runs every time**
-  (`keep/logs/61-the-rented-check-after-the-fifth-merge-fourth-attempt.log`,
-  and the same call's logs on the trees of the fourth and third merges before it):
+  (`keep/logs/67-the-rented-check-after-the-sixth-merge.log`,
+  and the same call's logs on the trees of the merges before it):
   exit 0.
-  Its crate line ended `Finished` in 1m 55s and its sidecar line `Finished` in 50.44 seconds:
+  Its crate line ended `Finished` in 1m 56s and its sidecar line `Finished` in 51.30 seconds:
   the machine was cold,
   because it was made by that call.
 - **The whole `source_guard` module**,
   filter `source_guard::`
-  (`keep/logs/62-the-source-guard-after-the-fifth-merge.log`):
+  (`keep/logs/68-the-source-guard-after-the-sixth-merge.log`):
   exit 0,
-  and its own summary line read `Summary [  21.898s] 271 tests run: 271 passed, 12307 skipped` on the last merge,
-  `Summary [  21.587s] 271 tests run: 271 passed, 12303 skipped` on the one before,
-  and `Summary [  25.700s] 271 tests run: 271 passed, 12290 skipped` on the one before that.
-  The logs are `keep/logs/62-the-source-guard-after-the-fifth-merge.log`,
+  and its own summary line read `Summary [  20.481s] 271 tests run: 271 passed, 12317 skipped`.
+  The same run on the trees of the fifth,
+  fourth and third merges read 271 of 271 each time,
+  and their logs are `keep/logs/62-the-source-guard-after-the-fifth-merge.log`,
   `keep/logs/51-the-source-guard-after-the-fourth-merge.log` and
   `keep/logs/38-the-whole-source-guard-module-on-the-third-merge.log`.
   This is the run that holds the surface ledger to the crate's published names,
@@ -433,12 +433,12 @@ and those logs are named where they differ by nothing but their counts.
   the three ledger lines this round published are exactly the names the crate now publishes.
 - **The `repo_read` module**,
   whose file this round changed,
-  filter `repo_read::` (`keep/logs/63-the-repo-read-after-the-fifth-merge.log`):
+  filter `repo_read::` (`keep/logs/69-the-repo-read-after-the-sixth-merge.log`):
   exit 0,
-  and its summary line read `Summary [  14.577s] 258 tests run: 258 passed, 12320 skipped` on the last merge,
-  `Summary [  14.258s] 258 tests run: 258 passed, 12316 skipped` on the one before,
-  and `Summary [  16.114s] 258 tests run: 258 passed, 12303 skipped` on the one before that.
-  The logs are `keep/logs/63-the-repo-read-after-the-fifth-merge.log`,
+  and its summary line read `Summary [  13.601s] 258 tests run: 258 passed, 12330 skipped`.
+  The same run on the trees of the fifth,
+  fourth and third merges read 258 of 258 each time,
+  and their logs are `keep/logs/63-the-repo-read-after-the-fifth-merge.log`,
   `keep/logs/52-the-repo-read-after-the-fourth-merge.log` and
   `keep/logs/39-the-repo-read-module-on-the-third-merge.log`.
   By a search of that log,
@@ -446,9 +446,9 @@ and those logs are named where they differ by nothing but their counts.
   the test file beside the file this round changed there.
 - **The sidecar's own Clippy**,
   `cargo clippy --all-targets --locked --offline -- -D warnings`,
-  as its `lint:types` task runs it (`keep/logs/40-the-sidecars-clippy-on-the-third-merge.log`):
+  as its `lint:types` task runs it (`keep/logs/73-the-sidecars-clippy-on-the-last-tree.log`):
   exit 0,
-  its last line read `Finished` in 1m 36s,
+  its last line read `Finished` in 1m 24s,
   and no `error` line stands in the log.
   It does meet the crate's deprecation through the crate:
   the log holds the crate's warning about the deprecated
@@ -459,9 +459,9 @@ and those logs are named where they differ by nothing but their counts.
 - **The sidecar's own generator controls**,
   `cargo nextest run --lib --no-fail-fast`,
   as its `test` task runs them
-  (`keep/logs/41-the-sidecars-generator-controls-on-the-third-merge.log`):
+  (`keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`):
   exit 0,
-  and its own summary line read `Summary [  44.718s] 47 tests run: 47 passed, 0 skipped`.
+  and its own summary line read `Summary [  37.413s] 47 tests run: 47 passed, 0 skipped`.
   By a search of that log,
   the PASS lines are seven under `controls::tests::` and five under `owner_claim_record::tests::`,
   the two test files beside the files this round changed,
@@ -537,14 +537,32 @@ and those logs are named where they differ by nothing but their counts.
   and SPEC text.
   No conflict stood.
 
+- The sixth,
+  after the fifth merge's runs and before the round ended:
+  `origin/main` was thirty-three commits on and the merge `4d95d8bfc9` brought them in.
+  Into this round's places it brought four lines of the surface ledger,
+  three of them another round's renamed names leaving and one joining;
+  into the crate it brought another round's work in `candidate/`,
+  `commit/`,
+  `landing/`,
+  `worktree/` and `binary/`,
+  and its own pages.
+  No conflict stood.
+
 The crate moved under this round after the first check,
 and every check this round reports was taken again on the tree of the last merge,
-on a machine rented for those runs alone
-(`keep/logs/61-the-rented-check-after-the-fifth-merge-fourth-attempt.log`,
-`keep/logs/62-the-source-guard-after-the-fifth-merge.log` and `keep/logs/63-the-repo-read-after-the-fifth-merge.log`),
-and both machines rented after the first are destroyed as well
-(`keep/logs/53-the-destroy-of-the-rounds-second-machine.log` and
-`keep/logs/64-the-destroy-of-the-rounds-third-machine.log`).
+on machines rented for those runs alone
+(`keep/logs/67-the-rented-check-after-the-sixth-merge.log`,
+`keep/logs/68-the-source-guard-after-the-sixth-merge.log`,
+`keep/logs/69-the-repo-read-after-the-sixth-merge.log`,
+`keep/logs/72-the-rented-check-on-the-last-tree-for-the-sidecars-clippy-and-controls.log`,
+`keep/logs/73-the-sidecars-clippy-on-the-last-tree.log` and
+`keep/logs/74-the-sidecars-generator-controls-on-the-last-tree.log`),
+and the four machines rented after the first are destroyed
+(`keep/logs/53-the-destroy-of-the-rounds-second-machine.log`,
+`keep/logs/64-the-destroy-of-the-rounds-third-machine.log`,
+`keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log` and
+`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log`).
 
 The runs after the fifth merge were late.
 Three calls to rent the machine for them failed at the provider's image listing,
@@ -575,6 +593,17 @@ on that machine and no other:
 That machine is destroyed too (`keep/logs/64-the-destroy-of-the-rounds-third-machine.log`),
 and a listing of this round's prefix answered `no VM begins this round's prefix` afterwards
 (`keep/logs/65-the-rounds-own-machines-at-the-very-end.log`).
+A fourth machine,
+rented for the runs on the tree of the sixth merge,
+is destroyed too,
+and the prefix listed no machine
+after it either (`keep/logs/70-the-destroy-of-the-rounds-fourth-machine.log` and
+`keep/logs/71-the-rounds-own-machines-after-the-fourth-destroy.log`).
+A fifth,
+rented for the sidecar's Clippy and its generator controls on that same tree,
+is destroyed as well,
+and the prefix answered `no VM begins this round's prefix` at the very end
+(`keep/logs/75-the-destroy-of-the-rounds-fifth-machine.log` and `keep/logs/76-the-rounds-own-machines-at-the-end.log`).
 
 ## Files this round touched, and why
 
