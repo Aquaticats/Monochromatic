@@ -1896,13 +1896,11 @@ Git work is a commit no name that outlives the worktree reaches,
 and an edit to a tracked file,
 however it is hidden.
 So every one of those removals keeps the worktree when it would leave a commit named by nothing,
-and the reason names the object and the command that keeps it,
-which is `git -C <worktree> branch <a name you choose> <the commit>`
-for a commit a record holds,
-and `git notes merge --commit` in the worktree
-(or `git notes merge --abort`,
-which ends the merge)
-for one a stopped `git notes merge` holds.
+and the reason names the object and the command that keeps it.
+For a commit a record holds that command is `git -C <worktree> branch <a name you choose> <the commit>`,
+and for one a stopped `git notes merge` holds it is `git notes merge --commit` in the worktree,
+or `git notes merge --abort`,
+which ends the merge.
 The names a removal deletes with a worktree's own Git directory are the ones it asks about:
 a detached `HEAD`,
 the references Git keeps per worktree (`refs/worktree/`,
@@ -1928,6 +1926,11 @@ a repository whose references are files keeps the object name in that record,
 and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
 a reference name no branch can carry,
 so the commit is asked of Git.
+The two records of a stopped `git notes merge` are read the same way:
+a repository whose references are files keeps them as files of the worktree's own Git directory,
+and a reftable repository keeps neither as a file,
+so the partial record is asked of Git there,
+and a status of 1 that printed nothing is a worktree with no such record.
 What outlives the removal is read beside them:
 every reference outside those three namespaces,
 and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,

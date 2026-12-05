@@ -4192,6 +4192,11 @@ Both routes above delete the worktree's own Git directory,
  and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
  a reference name no branch can carry,
  so the commit is asked of Git.
+ The two records of a stopped `git notes merge` are read the same way:
+ a repository whose references are files keeps them as files of the worktree's own Git directory,
+ and a reftable repository keeps neither as a file,
+ so its partial record is asked of Git in that worktree,
+ where a status of 1 that printed nothing is a worktree with no such record.
  What outlives the removal is read beside them:
  every reference outside those namespaces,
  and every object a reflog under the common `logs` directory names in an entry Git's own expiry keeps,
