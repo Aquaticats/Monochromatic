@@ -121,6 +121,11 @@ export async function guestLayout({
     // `canmount=noauto` already kept it unmounted, and an unmount of a dataset that is not mounted is a refusal.
     `zfs unmount ${nestedDataset} || true`,
     `zfs create -o mountpoint=/var/lib/monochromatic-git-policy-cli ${pool}/store`,
+    // The store the root-run setup, sweep and adoption modes write their records in, which
+    // `publish_parent_identity_under_root_control` refuses as `Missing { path: ... }` when it is not there. Its owner and
+    // mode are the release's own terms (`slot_identity_store_control.rs`, `STORE_OWNER` and `STORE_FOLDER_MODE`): root's,
+    // and writable by root alone.
+    `install --directory --owner=root --group=root --mode=0755 ${storeFolder}`,
     // The start probe's own source, which the probe refuses the whole route without: it answers `blocked` and names this
     // dataset when the pool holds none (`this release carries no setup that creates it`), and a blocked record refuses
     // every managed attach.
