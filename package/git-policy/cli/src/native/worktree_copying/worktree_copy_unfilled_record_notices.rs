@@ -3,7 +3,7 @@
 //! and the sentence that says whether anything of this release tries that copy again.
 //! Why:
 //! One copy can leave records named after its journal and after its claim,
-//! and every command that runs the recovery prints one line about the worktree rather than one per file;
+//! and each command that runs the recovery there prints one line about the worktree rather than one per file;
 //! the words of that line belong to the record's meaning and to nothing else,
 //! so they live beside the record and are written once.
 //!
@@ -27,7 +27,7 @@ use std::path::Path;
 /// the source that still holds what is missing,
 /// and what ended the copy;
 /// a worktree Git moved stands at a path the record never wrote,
-/// and every command must name the path it stands at now.
+/// and every command run in that worktree must name the path it stands at now.
 /// Reading the files back from the source changes nothing in either worktree,
 /// so it comes before any removal:
 /// `git worktree remove --force` discards every change not committed there and every file it does not track,
@@ -60,10 +60,10 @@ pub(crate) fn unfilled_notice(
     // patience.
     return match copy.ended {
         Ended::TheNextCommandTriesIt => format!(
-            "{head} The next command run in {shown} tries that copy again, so nothing has to be removed: copying what is missing from {source} into {shown} by hand loses nothing either, and this program never replaces a file you put there. This line comes again from every command in this repository until that worktree holds its ignored state or is removed."
+            "{head} The next command run in {shown} tries that copy again, so nothing has to be removed: copying what is missing from {source} into {shown} by hand loses nothing either, and this program never replaces a file you put there. This line comes again from every command run in that worktree until it holds that ignored state or is removed."
         ),
         Ended::NothingTriesItAgain | Ended::AnEarlierReleaseWroteIt => format!(
-            "{head} Copying what is missing from {source} into {shown} by hand loses nothing, and this program never replaces a file you put there. {hand_off} `git worktree remove --force {commands_destination}` removes that worktree together with every change you have not committed there and every file it does not track, so copy anything you want to keep out of it first: the branch it was on is not removed, so add a worktree for that branch again with the same `git worktree add` line minus `-b`, which copies the ignored state afresh. This line comes again from every command in this repository until that worktree is removed or replaced.",
+            "{head} Copying what is missing from {source} into {shown} by hand loses nothing, and this program never replaces a file you put there. {hand_off} `git worktree remove --force {commands_destination}` removes that worktree together with every change you have not committed there and every file it does not track, so copy anything you want to keep out of it first: the branch it was on is not removed, so add a worktree for that branch again with the same `git worktree add` line minus `-b`, which copies the ignored state afresh. This line comes again from every command run in that worktree until it is removed or replaced.",
             hand_off = hand_off_sentence(copy.ended)
         ),
     };
