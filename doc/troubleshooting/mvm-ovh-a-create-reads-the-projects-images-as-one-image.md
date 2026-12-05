@@ -78,11 +78,11 @@ still holds.
   and `instanceImageUser` should not ask for an image at all when the instance named no identifier.
   A control beside `instances.unit.test.ts` would hold it.
 
-## The state is met, 2026-12-05
+## The state is met
 
 Unapproved and non-final:
 the owner declares completion.
-Written by the round of 2026-12-05,
+Written by the round that began 2026-12-05T01:27:25-05:00,
 which handed the backend stand-in answers and ran no real create.
 
 Commit `766286ade74c95df58dc996fa7867ff7e5ba5a15` meets it:
