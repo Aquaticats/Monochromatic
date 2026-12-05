@@ -554,6 +554,11 @@ and each log is kept:
 `keep/logs/55-the-rented-check-after-the-fifth-merge.log`,
 `keep/logs/56-the-rented-check-after-the-fifth-merge-second-attempt.log` and
 `keep/logs/57-the-rented-check-after-the-fifth-merge-third-attempt.log`.
+That refusal is diagnosed in `doc/troubleshooting/mvm-ovh-a-create-reads-the-projects-images-as-one-image.md`,
+which names the two source lines that
+ask the project's image collection with an empty identifier and refuse the array it answers,
+the two calls of the same evening that worked,
+and what a person would have to read to prove the inference.
 So the green checks this report names are the fourth merge's.
 What the fifth merge brought is other rounds' work in `worktree/`,
 `doc/` and SPEC,
