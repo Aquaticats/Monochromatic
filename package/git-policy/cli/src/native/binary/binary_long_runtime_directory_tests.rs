@@ -348,7 +348,10 @@ fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_a
             started.lock().expect("the started services").push(child);
         })
     };
-    let bus = super::service_provision::fake_bus(bus_directory.as_path(), false, start);
+    let bus = super::binary_support_a_session_bus_that_answers_for_a_manager::fake_bus(
+        bus_directory.as_path(),
+        start,
+    );
     let mut command = wrapped_commit(
         &fixture,
         &repo,

@@ -1,6 +1,6 @@
 ---
 title: "Monochromatic: sistema de disseny i monorepo de codi obert"
-description: "Mantenidor principal d'un ecosistema monorepo de TypeScript: sistema de disseny CSS, biblioteca d'utilitats funcionals, predefinits de configuració i eines per a desenvolupadors."
+description: "Un monorepo de codi obert de TypeScript i Rust amb 148 paquets d'espai de treball i 18 crates de Rust, que mantinc dirigint agents de codi amb IA sota regles, barreres i proves que dissenyo jo."
 tags:
   - "portfolio"
   - "development"
@@ -8,109 +8,111 @@ tags:
   - "open-source"
 ---
 
-## Visió general
+## El problema
 
-Monochromatic és un monorepo de TypeScript i Rust de codi obert
-que mantinc des del 2023.
-Comprèn un sistema de disseny CSS,
- una biblioteca d'utilitats funcionals,
-les aplicacions natives d'aquí sota
-i el generador de llocs estàtics que impulsa aquest mateix lloc web,
-repartits en 148 paquets de l'espai de treball i 18 crates de Rust.
+Monochromatic és un sol repositori de 148 paquets d'espai de treball i 18 crates de Rust,
+i és el codi que hi ha darrere d'aquest lloc i de la majoria dels projectes que s'hi mostren:
+un sistema de disseny CSS,
+una biblioteca d'utilitats funcionals,
+linters propis,
+un reproductor de música,
+un gestor de fitxers,
+el generador de llocs estàtics que construeix aquestes pàgines
+i les eines que fan funcionar els meus agents de codi amb IA.
+
+El repositori creix més de pressa del que una sola persona el pot llegir,
+perquè els agents de codi amb IA en produeixen els canvis sota la meva direcció.
+Per això les regles han de ser programes,
+on un canvi o les compleix o no.
 
 [Veure a GitHub](https://github.com/Aquaticats/Monochromatic)
 
-## El meu paper i les meves contribucions
+## El meu paper
 
-Sóc el **mantenidor principal i únic arquitecte**,
- responsable de:
+Mantinc el repositori des del 2023,
+i en soc l'arquitecte a més del mantenidor.
+La meva feina és la part que no cap en un fitxer:
+les especificacions i els passos de revisió,
+els límits entre paquets,
+i la decisió de quines dependències i eines hi poden entrar.
 
-- **Arquitectura**:
-   disseny de l'estructura del monorepo,
-   els límits dels paquets
-  i el graf de dependències entre desenes de paquets
-- **Eines per a agents**:
-   construcció dels connectors de Claude Code,
-   Pi i Codex i de l'impulsor de subagents
-  que executa un agent sense supervisió,
-   amb barreres de seguretat,
-   filtratge de sortida i creació de sessions
-- **Wrapper de polítiques**:
-   escriptura d'un wrapper de Git en Rust que fa complir les polítiques del propi repositori,
-  encara en progrés i marcat com a inacabat al seu README
-- **Aplicacions natives**:
-   un reproductor de música local-first amb aplicació d'escriptori en Slint
-  i aplicació Android en Jetpack Compose que comparteixen el mesurament de pic real,
-   i un gestor de fitxers en Rust i GTK4 sobre columnes de panells
-- **Eines de disseny**:
-   un convertidor de fitxers d'exportació de Figma a fitxers de Penpot,
-  i la tipografia de display geomètrica Aquaticat Regular
-- **Sistema de disseny CSS**:
-   construcció d'un sistema de disseny basat en tokens amb colors OKLCH,
-  propietats lògiques i suport per als modes clar i fosc
-- **Biblioteca d'utilitats**:
-   utilitats funcionals de TypeScript per a patrons comuns
-- **Predefinits de configuració**:
-   configuracions compartibles per a Dprint,
-   Oxlint i TypeScript
-- **Documentació**:
-   escriptura de documentació amb Astro
-- **Tests**:
-   aplicació d'estàndards mitjançant proves automatitzades
-- **Generador de llocs estàtics**:
-   construcció de l'SSG que impulsa aquati.cat,
-  amb compilacions incrementals,
-   processament d'MDX,
-   i18n i ressaltat de sintaxi
-  en temps de compilació amb la CSS Custom Highlight API
+Eines:
+TypeScript,
+Rust,
+Kotlin amb Jetpack Compose,
+Slint,
+GTK4,
+pnpm i mise.
 
-## Aspectes tècnics destacats
+## Procés
 
-- **Eines de monorepo**:
-   pnpm workspaces,
-   executor de tasques mise,
-  dependències amb protocol workspace
-- **Ressaltat de sintaxi en temps de compilació**:
-   els analitzadors Lezer s'executen en temps de compilació;
-  només es lliuren al navegador desplaçaments de caràcters precomputats,
-  amb una reducció del 99,4 % del JavaScript del client
-- **Compilacions incrementals**:
-   hashing de contingut SHA-256 amb una memòria cau basada en manifest
-  per saltar el reprocessament dels fitxers no modificats
-- **i18n amb seguretat de tipus**:
-   una biblioteca pròpia,
-   verificada en temps de compilació i sense cap pas de generació de codi
-- **Sistema de colors OKLCH**:
-   propietats personalitzades de CSS amb espais de color
-  uniformes des del punt de vista perceptiu per a temes clar i fosc consistents
-- **Allotjament propi**:
-   el lloc el serveix Caddy en un servidor Hetzner amb Coolify,
-   al costat d'un registre npm privat,
-  amb còpies del lloc publicades a CloudFront i Fastly
+### Una regla es converteix en un programa
 
-## Feina des que em vaig graduar
+`monochromatic-lint` és un sol executable de Rust que revisa Rust,
+Markdown i MDX,
+inclòs el Rust de la documentació i el Markdown dels comentaris de rustdoc.
+Fa complir al repositori els seus propis límits,
+com ara el nombre màxim de línies d'un fitxer font,
+de manera que una regla que altrament repetiria a cada revisió fa fallar la tasca de lint.
 
-Des de l'abril del 2026 el monorepo ha guanyat les aplicacions natives d'aquí dalt,
-la tipografia i el convertidor de Figma a Penpot,
-i 13 versions prèvies del reproductor de música van sortir l'octubre del 2026.
+### Els commits passen per barreres
 
-Les seves eines per a agents van construir el lloc de portafolis de [Xinyan Chen](https://chen1054.github.io),
-dissenyadora de producte,
-entre l'octubre i el novembre del 2026:
-els seus dibuixos en HTML,
-CSS i JavaScript,
-amb cada pàgina comprovada a Chromium i Safari de 320 a 1920 px.
+`monochromatic-git-policy-cli` s'interposa davant de `git` al `PATH`.
+Passa cada ordre al Git real i rebutja les que trenquen una política que he declarat com a dades,
+com ara preparar tots els fitxers alhora o fer un commit sense indicar cap camí.
+És feina en progrés i el seu README diu que encara no s'ha de fer servir.
 
-## Habilitats i eines demostrades
+### Una dependència es llegeix abans de fer-la servir
 
-- TypeScript i JavaScript
-- Rust,
-   Slint i GTK4
-- Kotlin i Jetpack Compose
-- Arquitectura de monorepo (pnpm workspaces)
-- Sistemes de disseny CSS i propietats personalitzades
-- Generació de llocs estàtics
-- Vite i Astro
-- ESLint i eines de qualitat de codi
-- Documentació tècnica
-- Manteniment de projectes de codi obert
+`doc/audit/` guarda un veredicte datat per a cada dependència no trivial.
+Elysia es va rebutjar com a framework HTTP d'aquest repositori
+després que una auditoria hi trobés una cadena de generació de codi que permetia l'execució remota de codi.
+El servidor MCP de `package/mcp/stdio` té tres dependències en temps d'execució,
+mentre que l'SDK oficial n'arrossegava 17 i 5,8 MB.
+
+### Les proves decideixen quan un canvi està fet
+
+Els crates de Rust s'executen amb nextest,
+i els paquets de TypeScript executen les seves pròpies proves amb les tasques del repositori.
+L'escàner que busca tokens prohibits i credencials filtrades hi afegeix un arnès de fuzzing guiat per cobertura.
+Un canvi entra quan totes passen,
+no quan es llegeix bé.
+
+## Resultat
+
+- Un generador de llocs estàtics que ressalta el codi durant la construcció:
+  els analitzadors de Lezer s'executen al servidor,
+  només s'envien els desplaçaments de caràcters,
+  i el paquet del client fa uns 1,8 KB davant dels 313 KB de quan els analitzadors anaven al navegador.
+  Comptant els desplaçaments de caràcters que afegeixen les pàgines,
+  és una reducció del 99,4% de la mida de transferència del ressaltat de sintaxi.
+- Un reproductor de música amb una aplicació d'escriptori en Slint
+  i una aplicació Android en Jetpack Compose sobre un sol nucli de Rust,
+  que llegeixen l'arbre de carpetes com a biblioteca i reprodueixen amb un sostre de pic real de `-1 dBTP`.
+- Aquaticat Regular,
+  una tipografia de display geomètrica dibuixada com a camins SVG
+  i convertida en un tipus de lletra OpenType i un fitxer WOFF2.
+- Un convertidor que llegeix una exportació de Figma descodificada
+  i escriu un fitxer de Penpot que s'importa sense haver-lo de redibuixar.
+- Les eines per a agents:
+  els connectors de Claude Code,
+  Pi i Codex,
+  un impulsor de subagents que executa un agent sense supervisió,
+  i les barreres de seguretat,
+  el filtratge de sortida i la creació de sessions al seu voltant.
+- Aquest lloc i un registre npm privat,
+  servits per Caddy en un servidor Hetzner amb Coolify,
+  amb còpies del lloc publicades a CloudFront i Fastly.
+
+## On és ara
+
+Des de l'abril del 2026 el repositori ha afegit el convertidor de Figma a Penpot,
+ha fet avançar el reproductor de música i la tipografia,
+i ha publicat 13 versions prèvies del reproductor l'octubre del 2026.
+
+Dues coses d'aquesta pàgina estan per acabar i ho diuen:
+de moment la tipografia té les majúscules de la A a la Q i de la X a la Z,
+i falten per dibuixar de la R a la W,
+les minúscules,
+les xifres i la puntuació;
+i el README del wrapper de Git encara diu als altres repositoris que no el facin servir.

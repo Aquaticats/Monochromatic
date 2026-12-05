@@ -73,10 +73,12 @@ type StopRemindersOutput = StopOutput;
     one detector that re-arms, and it reads none of the response text.
     Claude Code does not reliably end the resulting chain, so the caller is
     responsible for bounding it; see `continuation-depth.ts`.
- 6. **Open question tool**: when `questionToolOpen` is true, a Code Mode
-    script is still showing a question to the user, so the trailing-question
-    and parked-decision reminders, which both say to ask through
-    `AskUserQuestion`, are not raised; see `open-question.ts`.
+ 6. **Question already asked**: when `questionAlreadyAsked` is true, a Code
+    Mode script is still showing a question to the user (`open-question.ts`),
+    or the limit of the script that asked closed it unanswered since the user
+    last typed a turn, or the user declined it (`question-closed-unanswered.ts`), so the trailing-question and
+    parked-decision reminders, which both say to ask through
+    `AskUserQuestion`, are not raised.
  7. **Result**: if any reasons accumulated, returns
     `\{ decision: 'block', reason: [reasons joined by space] \}`;
     otherwise `\{\}`.
@@ -91,7 +93,7 @@ type StopRemindersOutput = StopOutput;
 
  @param forcedContinuationAllowed - whether to append the continuation reason
 
- @param questionToolOpen - whether a Code Mode script still shows a question tool call, so asking is already done
+ @param questionAlreadyAsked - whether the question tool already asked (its call is open, or the script limit just closed it)
 
  @returns blocking output when reminders apply, otherwise `{}`
 
@@ -107,11 +109,11 @@ function stopRemindersDecision(
     situation,
     notice,
     transcriptLines = [],
-    questionToolOpen = false,
+    questionAlreadyAsked = false,
   }: {
     readonly event: ReadonlyDeep<StopInput>;
     readonly forcedContinuationAllowed: boolean;
-    readonly questionToolOpen?: boolean;
+    readonly questionAlreadyAsked?: boolean;
     readonly situation?: SituationAction;
     readonly notice?: string;
     readonly transcriptLines?: readonly string[];
@@ -166,10 +168,10 @@ function stopRemindersDecision(
    */
   const asked = findTrailingQuestion(prose,);
   /**
-   Question hit to remind about, or `NO_MATCH` when absent, already raised in this turn, or already
-   in front of the user through an open question tool call.
+   Question hit to remind about, or `NO_MATCH` when absent, already raised in this turn, or
+   already asked through the question tool.
    */
-  const question = (questionToolOpen || ((asked !== NO_MATCH) && toldBefore(questionLead(asked.sentence,),)))
+  const question = (questionAlreadyAsked || ((asked !== NO_MATCH) && toldBefore(questionLead(asked.sentence,),)))
     ? NO_MATCH
     : asked;
   /**
@@ -178,9 +180,9 @@ function stopRemindersDecision(
   const offered = findParkedDecision(prose,);
   /**
    Parked-decision hit to remind about, or `NO_MATCH` when absent, already raised in this turn, or
-   already in front of the user through an open question tool call.
+   already asked through the question tool.
    */
-  const parked = (questionToolOpen || ((offered !== NO_MATCH) && toldBefore(parkedDecisionLead(offered.phrase,),)))
+  const parked = (questionAlreadyAsked || ((offered !== NO_MATCH) && toldBefore(parkedDecisionLead(offered.phrase,),)))
     ? NO_MATCH
     : offered;
 

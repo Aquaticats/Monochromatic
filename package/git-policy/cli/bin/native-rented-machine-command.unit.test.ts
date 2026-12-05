@@ -554,7 +554,10 @@ const FAIL_FAST_WORD = '--fail-fast';
  Every word that decides whether a test run stops at its first failure, which no line may hold twice and no line may
  hold both of.
  */
-const FAIL_MODE_WORDS: readonly string[] = [NO_FAIL_FAST_WORD, FAIL_FAST_WORD,];
+const FAIL_MODE_WORDS: ReadonlySet<string> = new Set([
+  NO_FAIL_FAST_WORD,
+  FAIL_FAST_WORD,
+],);
 
 /**
  The actions whose line runs the test runner, which are the crate's two test targets; a check or a clippy line carries no
@@ -576,7 +579,7 @@ const TEST_ACTIONS: readonly RentedAction[] = ['test', 'test-binary',];
  */
 function failModeWordsOf({ words, }: { readonly words: readonly string[]; },): readonly string[] {
   return words.filter(function isAFailMode(word: string,): boolean {
-    return FAIL_MODE_WORDS.includes(word,);
+    return FAIL_MODE_WORDS.has(word,);
   },);
 }
 

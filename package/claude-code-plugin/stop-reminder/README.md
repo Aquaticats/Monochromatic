@@ -216,6 +216,42 @@ A question the script started without awaiting reads as closed once the script e
 Evidence and limits:
 [`claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md`](../../../doc/troubleshooting/claude-code-code-mode-ends-the-turn-while-a-repl-script-holds-a-question-open.md).
 
+## Question closed unanswered
+
+Claude Code stops a `REPL` script at a fixed wall-clock limit.
+A script still waiting on `AskUserQuestion` then ends with an error naming that call,
+and its question leaves the screen unanswered.
+Asking through the tool again only waits out the limit again,
+so the owner chose on 2026-12-05T02:41:56-05:00 that this hook stop saying to
+("No rule.
+Change the stop hook with Luna for Luna to avoid blocking stop with the instruction to use ask user question tool
+when the ask user question tool just timed out.",
+[issue 6924](https://github.com/Aquaticats/Monochromatic/issues/6924)).
+
+A question the user declined ends the same way:
+the script stops with an error naming the call,
+and `CLAUDE.md` reads a declined question as unanswered,
+so the user replies in plain text.
+Asking again would only put a prompt in the way of that reply,
+so on 2026-12-05 the owner chose that the hook stand down for it too
+("You extend it (Recommended)").
+
+The hook reads the close from the delivered end of the script:
+a `poll_events` envelope whose own first `<error>` element either starts with
+`Error: REPL execution exceeded its wall-clock limit` and names the waiting `AskUserQuestion` call,
+or starts with `The user doesn't want to proceed with this tool use.`
+and names `AskUserQuestion` as the call whose permission prompt the user declined
+(`question-closed-unanswered.ts`).
+The close counts until the user types a turn or a message while a turn runs
+(a `queued_command` attachment whose origin is `human`),
+or until a later question tool call ends without either close.
+Until then the hook acts as for an open question:
+a `waits_on_user` verdict releases and leaves the split-verdict mass,
+the trailing-question and choice-left-in-prose reminders are not raised,
+and the verdict log records `questionClosedUnanswered`.
+A final message that asks in prose makes the hook read the transcript for this,
+even with forced continuation off.
+
 ## Releases
 
 The hook lets a stop through in four situations,

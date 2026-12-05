@@ -377,6 +377,22 @@ const QUESTION_SCRIPT_ENDED = JSON.stringify({
 const CODE_RUNNING = [{ id: 'code-1', type: 'code', status: 'running', },];
 
 /**
+ Transcript line delivering that script's end at its wall-clock limit while its question waited, shaped as Claude Code
+ 2.1.336 wrote it on 2026-12-05.
+ */
+const QUESTION_TIMED_OUT = JSON.stringify({
+  type: 'attachment',
+  attachment: {
+    type: 'poll_events',
+    envelopes: [
+      `<event nonce="n" kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="7200160" status="settled">\n`
+        + '<error>Error: REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run.'
+        + '</error>\n</event>',
+    ],
+  },
+},);
+
+/**
  Transcript of a repeated stop: an earlier stop was blocked, the agent worked, and the final message is the newest record.
  */
 const HISTORY = [
@@ -390,7 +406,7 @@ const HISTORY = [
 /**
  Stop-event state both generated suites assume: no task is running and no question tool call is open.
  */
-const NO_RUNNING_BACKGROUND_TASK = { backgroundTasks: [], questionToolOpen: false, } as const;
+const NO_RUNNING_BACKGROUND_TASK = { backgroundTasks: [], questionAlreadyAsked: false, } as const;
 
 /**
  Situations whose table entry blocks while no background task runs.
@@ -1127,7 +1143,41 @@ await describe({
             const [record,] = await records(h.logPath,);
             expect(record?.action,).toBe('release',);
             expect(record?.questionToolOpen,).toBe(true,);
-            expect(String(record?.detail,),).toContain('question tool call is open',);
+            expect(String(record?.detail,),).toContain('question tool already asked',);
+          },
+        },),
+        it({
+          name: 'releases a wait on the user once the limit of the script that asked closed the question',
+          fn: async () => {
+            const h = await harness({
+              lines: [...OPEN, ...QUESTION_ASKED, QUESTION_TIMED_OUT,],
+              reply: verdictReply('waits_on_user',),
+            },);
+
+            const output = await h.run({ stop_hook_active: false, background_tasks: [], },);
+
+            expect(output.decision,).toBe(undefined,);
+            const [record,] = await records(h.logPath,);
+            expect(record?.action,).toBe('release',);
+            expect(record?.questionToolOpen,).toBe(false,);
+            expect(record?.questionClosedUnanswered,).toBe(true,);
+            expect(String(record?.detail,),).toContain('question tool already asked',);
+          },
+        },),
+        it({
+          name: 'blocks a wait on the user once the user typed a turn after the limit closed the question',
+          fn: async () => {
+            const h = await harness({
+              lines: [...QUESTION_ASKED, QUESTION_TIMED_OUT, ...OPEN,],
+              reply: verdictReply('waits_on_user',),
+            },);
+
+            const output = await h.run({ stop_hook_active: false, background_tasks: [], },);
+
+            expect(output.decision,).toBe('block',);
+            expect(output.reason,).toContain('AskUserQuestion',);
+            const [record,] = await records(h.logPath,);
+            expect(record?.questionClosedUnanswered,).toBe(false,);
           },
         },),
         it({

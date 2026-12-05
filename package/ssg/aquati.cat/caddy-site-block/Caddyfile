@@ -6,6 +6,18 @@ aquati.cat {
 	root * /srv/aquati.cat/releases/current
 	try_files {path} {path}.html {path}/index.html
 
+	# GitHub's release webhook asks the origin to fetch a new build now (owner, 2026-12-05: "Webhook through Caddy").
+	# Only GitHub's webhook ranges (api.github.com/meta, "hooks", read 2026-12-05) reach the receiver; from anywhere
+	# else the path is a missing page. If GitHub changes those ranges, deliveries fail and the five-minute timer still
+	# brings the build.
+	@sysupdate_webhook {
+		path /hooks/aquati-cat-sysupdate
+		remote_ip 192.30.252.0/22 185.199.108.0/22 140.82.112.0/20 143.55.64.0/20 2a0a:a440::/29 2606:50c0::/32 9.234.106.48/28 9.234.98.160/28 9.234.98.176/28
+	}
+	handle @sysupdate_webhook {
+		reverse_proxy 127.0.0.1:9741
+	}
+
 	# Written order is load bearing: an unfiltered header route sorts after a
 	# matcher-bearing one, so without route the immutable value loses to no-cache.
 	route {

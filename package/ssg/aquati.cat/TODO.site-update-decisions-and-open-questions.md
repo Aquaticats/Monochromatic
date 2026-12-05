@@ -858,35 +858,82 @@ Fastly or the server.
   so the session renders the drafts itself.
 
 - Where the work stands,
-  2026-12-04T16:40:00-05:00:
-  the session has published nothing since build `2026.12.04.144236-ed76c9991c1d` went live on all five names.
-  The case-study drafts,
-  with the session's corrections (`229f65945f`,
-  `cda86b713f`),
-  are on `feat/ssg-aquati-cat-case-study-drafts`,
-  served for the owner by the user unit `aquati-cat-case-study-drafts-preview` at `http://127.0.0.1:8781/en/`.
-  Four questions wait for the owner:
-  how the ten `[check: ...]` facts get filled;
-  how plainly the pages say AI coding agents wrote the code;
-  whether the run's removal of the skills lists and its client mention on all five pages stay;
-  and whether root chooser pages head in English or,
-  as built in `b214110824`,
-  in Catalan.
-  They were asked at 2026-12-04T12:36-05:00 and again at 2026-12-04T14:37:40-05:00,
-  and each prompt reached the question tool's two-hour limit unanswered;
-  the session asked them a third time at 2026-12-04T16:38:33-05:00,
-  and that prompt also closed at the limit unanswered,
-  so they wait for the owner's reply in plain text.
-  On the branch at `cda86b713f`,
-  `monochromatic-lint --max-warnings 0` finds nothing in the English portfolio pages or the English about page,
-  which already carries the diploma as a heading;
-  its only findings there are `markdown/semantic-line-breaks-at-no-boundary` warnings in the Catalan portfolio pages,
-  whose text the retranslation replaces.
-  The branch merges only once no `[check:` is left in `src/content`.
-  Then:
-  the Catalan copies,
-  translated from the corrected English and linted;
-  a publish;
+  2026-12-05T04:27:00-05:00:
+  the case studies and the root language pages are live on all five names as build `2026.12.05.084345-3f4ed4c739a3`
+  (squash merge `3f4ed4c739`,
+  publish run 47500505935,
+  every job green);
+  the branch,
+  its worktree and its preview unit are gone,
+  as the owner chose ("Squash at merge,
+  delete branch").
+  The facts came from the owner's Figma exports of the two team projects
+  (`DONE project presentation.deck`,
+  `Todo app - Personas and creative brief.fig`,
+  `Team 6 Maze usability report.fig`,
+  `Morph presentation.deck`,
+  `Branding style guide draft 2 (wip).deck`),
+  from the code of `package/done/app` and `package/typeface/aquaticat`,
+  and from the owner's answers of 2026-12-05,
+  recorded in the squash commit's message.
+  Agent wording follows the owner's resume ("directing AI coding agents"),
+  adopted and open to the owner's veto.
+- The publish's speed,
+  2026-12-05T04:27:00-05:00.
+  The owner asked "Can we fix the slowness?
+  Surely pnpm supports caching with gh actions?".
+  Measured in run 47500505935:
+  `wait-origin` 7 min 38 s,
+  the mirror write over 3 min,
+  setup with the whole-workspace install 25 to 43 s per job.
+  A pnpm store cache lost on Linux when measured in October (`doc/decision/ci-caching.md`),
+  so the owner chose "Trim the install (Recommended)":
+  `d030bd82e8` installs only the site package with this runner's native binaries,
+  through a new `native-binaries` input of `.github/actions/task-cli-setup`;
+  setup then took 5 s (build),
+  6 to 8 s (sweep) and 8 s (aws) in runs 47502680080 and 47503543569.
+  Run 47503543569 then failed in `fastly`:
+  the filtered install left out the separate workspace package `@monochromatic-dev/ssg-aquati.cat-fastly-serve`,
+  whose `compute-js-static-publish` `publish:fastly` starts (spawn ENOENT),
+  so the Fastly names kept the previous build while the origin and the AWS names took the new one,
+  with the same content.
+  `1cf8a053cb` adds a guard to the workflow test,
+  shown red on that workflow,
+  and `2ae136aca0` lets `install-filter` take several selectors and gives the `fastly` job the Fastly app too.
+  Run 47505051987 then lost its sweep to an EPIPE nothing listened for:
+  `runBrowserCommand` wrote standard input to an `agent-browser` that had already exited.
+  `310b57c30f` and `05b51f7d3b` handle that error,
+  with a test shown red without the listener,
+  and the run's failed jobs were re-run:
+  every job passed,
+  and all five names serve build `2026.12.05.093636-2ae136aca0ee`.
+  `9a9de6a80a` adds `mirror.fastly.aquati.cat` to the `verify` job,
+  which had asked four names,
+  after a local `publish:verify` of that build passed on all five.
+  The owner then chose "Drop the wait" over keeping it:
+  `4cdf229d2c` writes the mirrors right after the release while `wait-origin` polls beside them,
+  and `verify` waits for both;
+  a failed origin install now leaves the mirrors ahead of the origin until fixed (review finding M6,
+  accepted).
+  For the origin's five-minute timer the owner chose a GitHub release webhook
+  ("Webhook through Caddy (Recommended)",
+  receiver "Ubuntu's webhook package (Recommended)",
+  timer "Keep 5 minutes" as the backstop),
+  after an SSH trigger proved unworkable:
+  `package/config/tofu/hetzner.tf` admits SSH only from the home ISP and Coolify ranges,
+  and GitHub-hosted runners come from 8,350 ranges.
+  `fd192efc36` and `4fdff9463d` hold the Caddy route
+  (GitHub's nine hook ranges only,
+  with a test shown red without the range line),
+  the hooks file,
+  unit and polkit rule,
+  and `HANDOVER.origin-webhook-setup.md`,
+  which the owner runs on the server and in GitHub's webhook form;
+  no firewall rule is needed,
+  because 443 is already open and the receiver listens on loopback.
+- Next:
+  the owner runs `HANDOVER.origin-webhook-setup.md`;
+  the first publish after it shows whether `wait-origin` ends in the download's time;
   and the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building

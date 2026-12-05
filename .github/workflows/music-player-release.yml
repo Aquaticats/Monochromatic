@@ -956,7 +956,7 @@ jobs:
           cp share/applications/monochromatic.music-player.desktop ~/.local/share/applications/
           cp share/icons/hicolor/scalable/apps/music-player.svg ~/.local/share/icons/hicolor/scalable/apps/
 
-        Needs Alpine 3.24 or newer (musl libc) on x86_64 or aarch64, and a Wayland compositor.
+        Needs Alpine @ALPINE_BRANCH@ or newer (musl libc) on x86_64 or aarch64, and a Wayland compositor.
         The X11 path is untested.
         Sound uses PipeWire when a daemon runs (apk add pipewire wireplumber) and the default ALSA device otherwise.
         The folder chooser needs a desktop portal or zenity; without either, pass the folder on the command line.
@@ -964,6 +964,17 @@ jobs:
         Licenses: LICENSE is the program's license. THIRD-PARTY-LICENSES.txt lists the licenses of everything built
         into the program (bin/music-player --licenses prints the same text).
         INSTALL
+        # INSTALL.txt promises the Alpine release this archive was built on, as the owner chose on 2026-12-05
+        # (doc/decision/music-player-alpine.md): the runtime image is that release, and the step "Smoke test the binary in the
+        # runtime image (--version)" started the binary in it. A release that is not a plain stable number stops the job
+        # (an edge image reads like 3.25.0_alpha20261128).
+        alpine_release=$(podman run --rm --memory=1g --cpus=1 $CONTAINER_EXTRA_OPTIONS music-player-alpine-runtime cat /etc/alpine-release)
+        if [[ ! "$alpine_release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::The runtime image's /etc/alpine-release reads '${alpine_release}', not a stable release number such as 3.25.0."
+          exit 1
+        fi
+        sed --in-place "s|@ALPINE_BRANCH@|${alpine_release%.*}|g" "${stage}/INSTALL.txt"
+        grep --fixed-strings "Needs Alpine ${alpine_release%.*} or newer" "${stage}/INSTALL.txt"
         asset="${stage_name}.tar.gz"
         # Fixed order, owner and timestamps so the same inputs give the same tar stream.
         epoch=$(git log -1 --format=%ct)
@@ -2748,7 +2759,7 @@ jobs:
         - Windows without Microsoft's toolchain: `music-player-@VERSION@-windows-x64-gnu.exe` (x64 only), built with MinGW-w64 and GNU ld, one standalone program that needs no Visual C++ runtime. It is built from the same source as `windows-x64.exe`; pick either one.
         - macOS: `music-player-@VERSION@-macos-arm64.dmg`, for Apple silicon Macs only. There is no Intel Mac build; build from source instead.
         - Linux: `music-player-@VERSION@-linux-x64.tar.gz` and `music-player-@VERSION@-linux-arm64.tar.gz`, with the program, a launcher file and an icon.
-        - Alpine Linux: `music-player-@VERSION@-linux-musl-x64.tar.gz` (x86_64) and `music-player-@VERSION@-linux-musl-arm64.tar.gz` (aarch64), for Alpine 3.24 or newer (musl libc), with the same contents as the Linux archives. The Linux archives above do not run on Alpine.
+        - Alpine Linux: `music-player-@VERSION@-linux-musl-x64.tar.gz` (x86_64) and `music-player-@VERSION@-linux-musl-arm64.tar.gz` (aarch64), for Alpine @ALPINE_BRANCH@ or newer (musl libc), with the same contents as the Linux archives. The Linux archives above do not run on Alpine.
         - Android: `music-player-@VERSION@-android-arm64-v8a.apk` for phones, tablets and foldables (64-bit ARM), and `music-player-@VERSION@-android-x86_64.apk` for x86_64 emulators and Chromebooks (Android 8.0 or newer). Install the one that matches the device; each carries only its own native library.
         - `music-player-@VERSION@-desktop-third-party-licenses.txt` and `music-player-@VERSION@-android-third-party-licenses.txt`: the license notices of the desktop programs and of the Android app (see "Licenses").
         - `SHA256SUMS`: the SHA-256 of every file above.
@@ -2792,8 +2803,21 @@ jobs:
         sha256sum --check --ignore-missing SHA256SUMS
         ```
         NOTES
+        # The Alpine release the musl archives promise, read from their INSTALL.txt; both archives must name the same one.
+        alpine_branch=''
+        for arch in x64 arm64; do
+          stage="music-player-${VERSION}-linux-musl-${arch}"
+          install_text=$(tar --extract --gzip --to-stdout --file "assets/${stage}.tar.gz" "${stage}/INSTALL.txt")
+          branch=$(sed --quiet --regexp-extended 's/^Needs Alpine ([0-9]+\.[0-9]+) or newer .*/\1/p' <<< "$install_text")
+          if [ -z "$branch" ] || { [ -n "$alpine_branch" ] && [ "$branch" != "$alpine_branch" ]; }; then
+            echo "::error::The INSTALL.txt of ${stage}.tar.gz names Alpine '${branch}'; both musl archives must name one stable release."
+            exit 1
+          fi
+          alpine_branch="$branch"
+        done
         sed --in-place \
           --expression="s|@VERSION@|${VERSION}|g" \
+          --expression="s|@ALPINE_BRANCH@|${alpine_branch}|g" \
           --expression="s|@SHA@|${SHA}|g" \
           --expression="s|@RUN_URL@|${RUN_URL}|g" \
           --expression="s|@TAG@|${TAG}|g" \

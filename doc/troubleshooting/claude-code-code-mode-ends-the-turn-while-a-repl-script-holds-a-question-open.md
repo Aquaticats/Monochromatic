@@ -152,6 +152,92 @@ on 2026-12-03T04:59:21-05:00:
 "Write this down as a known limitation and do nothing concrete."
 A question left open past 2 hours closes unanswered when its script stops.
 
+### The hook then told the agent to ask again
+
+Session `85326c97` lost four questions to the limit:
+on 2026-12-04 at 09:13:09Z (script #926),
+and on 2026-12-05 at 03:08:28Z,
+05:09:05Z and 07:09:45Z (scripts #1745,
+#1754 and #1756,
+each asking the owner about the music player's Alpine base).
+A fifth ask,
+#1757,
+was answered after 24 min 32 s.
+Each close reached the agent as a delivered end whose own error element reads
+(Claude Code 2.1.336,
+transcript line 68778):
+
+```text
+<error>Error: REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run. It may have been waiting for the user to answer a permission prompt, which is now closed. If so, running it again will ask the user again. Otherwise it may be hung in a hook or in a check of its directories.
+```
+
+The queued end of the same script holds no body
+(`<event kind="repl-eval" ... eval="1745" ms="7200160" status="settled"></event>`,
+line 68775),
+so only the `poll_events` envelope says the limit stopped it.
+After each close the agent ended its turn with the questions in prose,
+and the stop-reminder blocked the stop with the reason quoted in "Symptom",
+so the agent asked again and waited out the limit again.
+
+The owner first asked for a rule in the `CLAUDE.md` preamble to ask without `REPL`.
+No agent can follow that while Code Mode is on:
+`~/.claude/settings.json` sets `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` to `"1"`,
+and the 2.1.336 binary names the mode "Code Mode (experimental)".
+Told so,
+the owner answered on 2026-12-05T02:41:56-05:00:
+"No rule.
+Change the stop hook with Luna for Luna to avoid blocking stop with the instruction to use ask user question tool
+when the ask user question tool just timed out."
+[Issue 6924](https://github.com/Aquaticats/Monochromatic/issues/6924) tracks the better way the owner wants to find.
+
+`package/claude-code-plugin/source/src/handler/stop-reminder/timed-out-question.ts`
+(renamed `question-closed-unanswered.ts` on 2026-12-05) reads that envelope:
+its own error element must start with the limit's message and name the `AskUserQuestion` call,
+and script output in the body is escaped,
+so quoted text never counts.
+The close counts until the user types a turn or a message while a turn runs,
+or until a later question tool call ends without the limit.
+A message typed while a turn runs is written as a `queued_command` attachment whose `origin.kind` is `human`,
+not as a user record:
+the owner's reply of 2026-12-05T07:36:24Z arrived that way (transcript line 69042),
+where task notifications carry `task-notification` and other sessions' messages `peer`.
+On copies of the session's transcript cut after each of the four closes the detector read `true`,
+and cut after the answered fifth ask or after the owner's queued reply it read `false`.
+The handler joins it with the open-question detector,
+so the reminders that say to ask stand down as for an open question,
+and the verdict log records `questionToolTimedOut`
+(named `questionClosedUnanswered` since 2026-12-05).
+With the detector forced to report nothing,
+three detection cases and the Luna case that expects a release failed;
+restored,
+all pass.
+
+Tradeoffs:
+it matches Claude Code's error wording,
+so a release that rewords the limit's message silently brings the nudge back;
+the stand-down ends once the close leaves the transcript tail the hook reads;
+and while it holds,
+a final message that also asks something unrelated in prose is not nudged either.
+
+### A declined question,
+2026-12-05
+
+Session `a6dfb206` put a question to the owner at 05:39:48Z (script 921),
+while the owner was changing this hook,
+and at 07:37:08Z the script ended with an error that starts
+`The user doesn't want to proceed with this tool use.`
+and names `AskUserQuestion` as the call whose permission prompt the user declined.
+The stand-down above read only the limit's error,
+so the hook kept blocking a prose stop with "Ask it with the AskUserQuestion tool",
+although `CLAUDE.md` reads a declined question as unanswered.
+The owner chose that the hook stand down for it too
+("You extend it (Recommended)"),
+and `question-closed-unanswered.ts` now reads either error:
+the first `<error>` element of the delivered end must start with the limit's message and name the waiting call,
+or start with the declined call's message and name `AskUserQuestion` as the declined call.
+A declined call of any other tool does not count.
+Its test fails on the detector that read only the limit's error and passes on the new one.
+
 ## Verification
 
 Claude Code 2.1.335,

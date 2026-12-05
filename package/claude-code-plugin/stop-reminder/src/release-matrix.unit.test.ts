@@ -204,6 +204,22 @@ const QUESTION_SCRIPT_ENDED = JSON.stringify({
 },);
 
 /**
+ Transcript line delivering the end of that script at its wall-clock limit while its question waited, as Claude Code
+ 2.1.336 wrote it on 2026-12-05.
+ */
+const QUESTION_TIMED_OUT = JSON.stringify({
+  type: 'attachment',
+  attachment: {
+    type: 'poll_events',
+    envelopes: [
+      `<event nonce="n" kind="repl-eval" at="t" eval="${String(QUESTION_EVAL,)}" ms="7200160" status="settled">\n`
+        + '<error>Error: REPL execution exceeded its wall-clock limit of 2h while its AskUserQuestion call was waiting to run.'
+        + '</error>\n</event>',
+    ],
+  },
+},);
+
+/**
  Final message ending in a question, which the trailing-question detector reminds about.
  */
 const ASKING_MESSAGE = 'The plan is ready. Which of the three options do you want?';
@@ -400,6 +416,28 @@ await describe({
           backgroundTasks: [{ id: 'code-1', type: 'code', status: 'running', },],
           message: ASKING_MESSAGE,
         },).decision,).toBe(undefined,);
+      },
+    },),
+    it({
+      name: 'leaves a trailing question alone after the limit of the script that asked closed the question tool call',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-timed-out',
+          lines: [HUMAN, ...QUESTION_ASKED, QUESTION_TIMED_OUT,],
+          backgroundTasks: [],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe(undefined,);
+      },
+    },),
+    it({
+      name: 'reminds about a trailing question once the user typed a turn after the limit closed the question tool call',
+      fn: async () => {
+        expect(firstStopOutput({
+          name: 'question-timed-out-then-human',
+          lines: [...QUESTION_ASKED, QUESTION_TIMED_OUT, HUMAN,],
+          backgroundTasks: [],
+          message: ASKING_MESSAGE,
+        },).decision,).toBe('block',);
       },
     },),
     it({

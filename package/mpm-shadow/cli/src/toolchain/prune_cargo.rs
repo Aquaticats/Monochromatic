@@ -86,6 +86,9 @@ mod the_known_locks_read_again_tests;
 /// in the window between the read the plan was made from and the deletion.
 #[cfg(test)]
 mod the_lock_a_control_rewrites_while_the_prune_runs;
+/// The marker an install left in the store,
+/// taken away before the pass deletes anything.
+mod the_marker_the_pass_removes;
 /// The `prune --toolchain` command itself.
 mod the_prune_command;
 /// The deletion of the versions no lock names.
