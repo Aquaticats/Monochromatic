@@ -44,6 +44,74 @@ use std::time::{
     SystemTime,
 };
 
+/// What:
+///  One query of real Git that reads the private index at `index`,
+///  ended at the fixture's own bound,
+///  and the answer it gave.
+/// Why:
+///   A control of this test binary never waits on a Git query without a bound:
+///  a Git that never answers must fail here inside the bound rather than hold the suite for ever.
+///  `real_git_within` is the helper this crate's controls use for a query of real Git,
+///  and it starts the query with an environment of its own,
+///  so every variable the query needs is named here.
+///  `&Path` borrows the repository directory,
+///  and `&[OsString]` the word list,
+///  their owned siblings being `PathBuf` and `Vec<OsString>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const boundedGitQuery = (repo, index, words) => realGitWithin(REAL_GIT, { cwd: repo, env: { GIT_INDEX_FILE: index }, args: words, bound: FIXTURE_GIT_BOUND });
+/// ```
+fn bounded_git_query(
+    repo: &Path,
+    index: &Path,
+    words: &[OsString],
+) -> std::process::Output {
+    // What:  the variables the query is given, which is where the index it must read is named.
+    // Why:  `real_git_within` starts the query with an empty environment, so no system or global configuration of this
+    //  account reaches it and every variable it does need stands in this list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = [['GIT_INDEX_FILE', index], ['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', '/nonexistent-global-config']];
+    // ```
+    let environment: Vec<(OsString, OsString)> = vec![
+        (
+            OsString::from("GIT_INDEX_FILE"),
+            index.as_os_str().to_os_string(),
+        ),
+        (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
+        (
+            OsString::from("GIT_CONFIG_GLOBAL"),
+            OsString::from("/nonexistent-global-config"),
+        ),
+    ];
+    // What:  the answer of that one query, which the helper ends at `FIXTURE_GIT_BOUND`.
+    // Why:  the bytes and the status are what the control asserts on, and the bound is what makes a Git that never
+    //  answers a failure of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = realGitWithin(REAL_GIT, { cwd: repo, env: environment, args: words, bound: FIXTURE_GIT_BOUND });
+    // ```
+    let answer: crate::test_support::QueryAnswer = crate::test_support::real_git_within(
+        std::path::Path::new(crate::test_support::REAL_GIT),
+        Some(repo),
+        environment.as_slice(),
+        words,
+        None,
+        crate::test_support::FIXTURE_GIT_BOUND,
+    );
+    // What:  the status that says the query ended on its own rather than at the bound.
+    // Why:  a query the bound ended is this helper's answer and never a Git answer, so it is named here.
+    assert_eq!(
+        answer.ending,
+        crate::test_support::QueryEnding::Itself,
+        "the Git query {words:?} did not answer within its bound"
+    );
+    return answer.output;
+}
+
 /// A repository with `a.txt` and `b.txt` committed,
 /// and the private indexes beside the real index.
 fn committed_repository(root: &Path) -> (PathBuf, CaptureIndexes, String) {
@@ -1509,12 +1577,11 @@ fn a_sha256_repository_carries_a_staged_addition_into_an_index_git_reads() {
     // ```ts
     // const read = spawnSync('/usr/bin/git', ['ls-files', '--stage'], { cwd: repo, env: { GIT_INDEX_FILE: commitIndex } });
     // ```
-    let read: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(repo.as_path())
-        .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
-        .args(["ls-files", "--stage"])
-        .output()
-        .expect("ls-files runs");
+    let read: std::process::Output = bounded_git_query(
+        repo.as_path(),
+        indexes.commit_index.as_path(),
+        &[OsString::from("ls-files"), OsString::from("--stage")],
+    );
     assert!(
         read.status.success(),
         "real Git reads the SHA-256 index the carry wrote without complaint: {}",
@@ -1659,12 +1726,11 @@ fn a_sha256_repositorys_carried_index_ends_with_the_digest_of_its_own_format() {
     // ```ts
     // spawnSync('/usr/bin/git', ['read-tree', base], { cwd: repo, env: { GIT_INDEX_FILE: commitIndex } });
     // ```
-    let read_tree: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(repo.as_path())
-        .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
-        .args(["read-tree", base.as_str()])
-        .output()
-        .expect("read-tree runs");
+    let read_tree: std::process::Output = bounded_git_query(
+        repo.as_path(),
+        indexes.commit_index.as_path(),
+        &[OsString::from("read-tree"), OsString::from(base.as_str())],
+    );
     assert!(
         read_tree.status.success(),
         "the private index is reset to the base: {}",
@@ -1716,12 +1782,11 @@ fn a_sha256_repositorys_carried_index_ends_with_the_digest_of_its_own_format() {
     // ```ts
     // const listed = spawnSync('/usr/bin/git', ['ls-files', '--stage'], { cwd: repo, env: { GIT_INDEX_FILE: commitIndex } });
     // ```
-    let listed: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(repo.as_path())
-        .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
-        .args(["ls-files", "--stage"])
-        .output()
-        .expect("ls-files runs");
+    let listed: std::process::Output = bounded_git_query(
+        repo.as_path(),
+        indexes.commit_index.as_path(),
+        &[OsString::from("ls-files"), OsString::from("--stage")],
+    );
     assert!(
         listed.status.success(),
         "real Git reads the carried index: {}",
