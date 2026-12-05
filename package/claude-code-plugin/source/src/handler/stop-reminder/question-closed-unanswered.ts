@@ -1,5 +1,6 @@
 /**
- Detection of a question tool call that the wall-clock limit of its Code Mode script closed before the user answered.
+ Detection of a question tool call closed before the user answered: by the wall-clock limit of its Code Mode script, or
+ by the user declining its permission prompt.
 
  Claude Code stops every `REPL` script that runs past the reply at a fixed wall-clock limit. A script still waiting
  on `AskUserQuestion` then ends with an error, and its question leaves the screen unanswered. Session `85326c97` lost
@@ -8,8 +9,14 @@
  the limit again. The owner answered on 2026-12-05T02:41:56-05:00: "No rule. Change the stop hook with Luna for Luna to
  avoid blocking stop with the instruction to use ask user question tool when the ask user question tool just timed out."
 
+ A declined question ends the same way for this hook: the script stops with an error that names the question tool call,
+ the question leaves the screen, and `CLAUDE.md` reads it as unanswered, so the user replies in plain text and asking
+ again through the tool only puts a prompt in the way of that reply. Session `a6dfb206` met it on 2026-12-05 (script
+ 921), and the owner chose that this hook stand down for it too ("You extend it (Recommended)").
+
  The close is read from the delivered event of the script's end: a `poll_events` envelope whose own `<error>` element
- starts with the limit's message and names the question tool call it stopped. Script output inside an envelope is
+ starts with the limit's message and names the question tool call it stopped, or starts with the declined call's message
+ and names the question tool as the call the user declined. Script output inside an envelope is
  escaped, so a `<error>` tag there is Claude Code's markup, never quoted text. The limit's length is not typed here:
  Claude Code owns it, and its own message says when it was reached.
 
@@ -41,9 +48,20 @@ import {
 //region Record shapes
 
 /**
+ Opening of an error element.
+ */
+const ERROR_START = '<error>' as const;
+
+/**
  Start of the error element Claude Code writes into a script's end when the script reached its wall-clock limit.
  */
 const LIMIT_ERROR_START = '<error>Error: REPL execution exceeded its wall-clock limit' as const;
+
+/**
+ Start of the error element Claude Code writes into a script's end when the user declined a tool call's permission
+ prompt.
+ */
+const DECLINED_ERROR_START = '<error>The user doesn\'t want to proceed with this tool use.' as const;
 
 /**
  End of an error element.
@@ -54,6 +72,11 @@ const ERROR_END = '</error>' as const;
  Words of that error naming a question tool call the limit stopped before the user answered.
  */
 const QUESTION_CALL_WAITING = `while its ${QUESTION_TOOL_NAME} call was waiting to run` as const;
+
+/**
+ Words of the declined call's error naming the question tool as the call the user declined.
+ */
+const QUESTION_CALL_DECLINED = `declined the permission prompt for ${QUESTION_TOOL_NAME}(` as const;
 
 /**
  Position of a record kind the transcript does not hold.
@@ -80,14 +103,14 @@ const HUMAN_ORIGIN = `"${HUMAN_KIND}"` as const;
 //region Record readers
 
 /**
- Reports whether an envelope's body holds the limit's error naming a question tool call.
+ Reports whether an envelope's body holds an error that closed a question tool call unanswered.
 
- Only the first error element is read, from its opening to its end, so words of the error quoted in escaped script
+ Only the first error element is read, from its opening to its end, so words of an error quoted in escaped script
  output elsewhere in the body never count.
 
  @param body - envelope text after its opening tag
 
- @returns whether the script ended at its limit while its question tool call waited for the user
+ @returns whether the script ended at its limit while its question tool call waited, or because the user declined it
 
  @example
  ```ts
@@ -95,12 +118,12 @@ const HUMAN_ORIGIN = `"${HUMAN_KIND}"` as const;
  ```
  */
 function closesAQuestion(body: string,): boolean {
-  if (!body.includes(LIMIT_ERROR_START,))
+  if (!body.includes(ERROR_START,))
     return false;
   /**
-   Body from the error's opening onward.
+   Body from the first error's opening onward.
    */
-  const fromError = body.slice(body.indexOf(LIMIT_ERROR_START,),);
+  const fromError = body.slice(body.indexOf(ERROR_START,),);
   /**
    The error element alone, or the rest of the body when Claude Code wrote no end for it.
    */
@@ -110,11 +133,15 @@ function closesAQuestion(body: string,): boolean {
       fromError.indexOf(ERROR_END,),
     )
     : fromError;
-  return error.includes(QUESTION_CALL_WAITING,);
+  if (error.startsWith(LIMIT_ERROR_START,))
+    return error.includes(QUESTION_CALL_WAITING,);
+  if (error.startsWith(DECLINED_ERROR_START,))
+    return error.includes(QUESTION_CALL_DECLINED,);
+  return false;
 }
 
 /**
- Eval numbers of the scripts one record reports as stopped at their limit while a question tool call waited.
+ Eval numbers of the scripts one record reports as closing a question tool call unanswered.
 
  @param record - parsed transcript record
 
@@ -122,10 +149,10 @@ function closesAQuestion(body: string,): boolean {
 
  @example
  ```ts
- limitClosedEvalNumbers({ type: 'attachment', attachment: { type: 'poll_events', envelopes: [envelope] } }); // [1745]
+ unansweredCloseEvalNumbers({ type: 'attachment', attachment: { type: 'poll_events', envelopes: [envelope] } }); // [1745]
  ```
  */
-function limitClosedEvalNumbers(record: TranscriptRecord,): readonly number[] {
+function unansweredCloseEvalNumbers(record: TranscriptRecord,): readonly number[] {
   /**
    Attachment payload, absent on every other record kind.
    */
@@ -188,15 +215,16 @@ function isTypedTurn(record: TranscriptRecord,): boolean {
 //region Detection
 
 /**
- Reports whether the limit of a Code Mode script closed a question tool call since the user last typed a turn.
+ Reports whether a question tool call was closed unanswered since the user last typed a turn: its Code Mode script
+ reached its limit, or the user declined its permission prompt.
 
  Reads the transcript oldest first in one pass. The newest close counts unless a typed turn follows it, or a question
- tool call whose script ended without the limit does: the user has then spoken, or answered a later question, and the
+ tool call whose script ended without such a close does: the user has then spoken, or answered a later question, and the
  reminders that say to ask apply again. No running task is required, because the script has already ended.
 
  @param transcriptLines - transcript tail, oldest first
 
- @returns whether the question tool just timed out, so asking through it again only waits out the limit again
+ @returns whether the question tool just closed unanswered, so asking through it again only gets in the way of a reply
 
  @example
  ```ts
@@ -219,7 +247,7 @@ function hasQuestionClosedUnanswered(
    */
   const humanTurnPositions: number[] = [];
   /**
-   Eval numbers of the scripts the limit stopped while their question waited.
+   Eval numbers of the scripts that closed their question unanswered.
    */
   const closedEvals = new Set<number>();
   /**
@@ -264,7 +292,7 @@ function hasQuestionClosedUnanswered(
         position,
       );
     }
-    for (const evalNumber of limitClosedEvalNumbers(record,)) {
+    for (const evalNumber of unansweredCloseEvalNumbers(record,)) {
       closedEvals.add(evalNumber,);
       closePositions.push(position,);
     }

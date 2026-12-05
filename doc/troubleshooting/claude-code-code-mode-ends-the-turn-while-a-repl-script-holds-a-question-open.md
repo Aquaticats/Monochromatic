@@ -190,7 +190,8 @@ Change the stop hook with Luna for Luna to avoid blocking stop with the instruct
 when the ask user question tool just timed out."
 [Issue 6924](https://github.com/Aquaticats/Monochromatic/issues/6924) tracks the better way the owner wants to find.
 
-`package/claude-code-plugin/source/src/handler/stop-reminder/timed-out-question.ts` reads that envelope:
+`package/claude-code-plugin/source/src/handler/stop-reminder/timed-out-question.ts`
+(renamed `question-closed-unanswered.ts` on 2026-12-05) reads that envelope:
 its own error element must start with the limit's message and name the `AskUserQuestion` call,
 and script output in the body is escaped,
 so quoted text never counts.
@@ -204,7 +205,8 @@ On copies of the session's transcript cut after each of the four closes the dete
 and cut after the answered fifth ask or after the owner's queued reply it read `false`.
 The handler joins it with the open-question detector,
 so the reminders that say to ask stand down as for an open question,
-and the verdict log records `questionToolTimedOut`.
+and the verdict log records `questionToolTimedOut`
+(named `questionClosedUnanswered` since 2026-12-05).
 With the detector forced to report nothing,
 three detection cases and the Luna case that expects a release failed;
 restored,
@@ -216,6 +218,25 @@ so a release that rewords the limit's message silently brings the nudge back;
 the stand-down ends once the close leaves the transcript tail the hook reads;
 and while it holds,
 a final message that also asks something unrelated in prose is not nudged either.
+
+### A declined question,
+2026-12-05
+
+Session `a6dfb206` put a question to the owner at 05:39:48Z (script 921),
+while the owner was changing this hook,
+and at 07:37:08Z the script ended with an error that starts
+`The user doesn't want to proceed with this tool use.`
+and names `AskUserQuestion` as the call whose permission prompt the user declined.
+The stand-down above read only the limit's error,
+so the hook kept blocking a prose stop with "Ask it with the AskUserQuestion tool",
+although `CLAUDE.md` reads a declined question as unanswered.
+The owner chose that the hook stand down for it too
+("You extend it (Recommended)"),
+and `question-closed-unanswered.ts` now reads either error:
+the first `<error>` element of the delivered end must start with the limit's message and name the waiting call,
+or start with the declined call's message and name `AskUserQuestion` as the declined call.
+A declined call of any other tool does not count.
+Its test fails on the detector that read only the limit's error and passes on the new one.
 
 ## Verification
 

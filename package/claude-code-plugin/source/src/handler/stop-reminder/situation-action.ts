@@ -11,7 +11,7 @@
 
  A wait on the user is released, and leaves the split-verdict mass, when the question tool already asked:
  a Code Mode script still shows a question tool call (`open-question.ts`), or the limit of the script that asked
- closed it unanswered since the user last typed a turn (`timed-out-question.ts`). Routing the question through
+ closed it unanswered or the user declined it since the user last typed a turn (`question-closed-unanswered.ts`). Routing the question through
  `AskUserQuestion` again is wrong in both: the first repeats what is on screen, the second waits out the limit again.
 
  Pure by construction; the handler supplies every input.
@@ -108,7 +108,7 @@ type SituationState = {
 
   /**
    Whether the question tool already asked: a Code Mode script still shows its call (`open-question.ts`), or the
-   script's limit closed it unanswered since the user last typed a turn (`timed-out-question.ts`).
+   script's limit closed it unanswered or the user declined it since the user last typed a turn (`question-closed-unanswered.ts`).
    */
   readonly questionAlreadyAsked: boolean;
 };

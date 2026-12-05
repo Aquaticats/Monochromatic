@@ -76,7 +76,7 @@ type VerdictRecord = {
 
    Absent from records written before 2026-12-05.
    */
-  readonly questionToolTimedOut?: boolean;
+  readonly questionClosedUnanswered?: boolean;
 };
 
 /**
