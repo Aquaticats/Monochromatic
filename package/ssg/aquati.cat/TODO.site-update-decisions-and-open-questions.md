@@ -904,7 +904,12 @@ Fastly or the server.
   `runBrowserCommand` wrote standard input to an `agent-browser` that had already exited.
   `310b57c30f` and `05b51f7d3b` handle that error,
   with a test shown red without the listener,
-  and the run's failed jobs were re-run.
+  and the run's failed jobs were re-run:
+  every job passed,
+  and all five names serve build `2026.12.05.093636-2ae136aca0ee`.
+  `9a9de6a80a` adds `mirror.fastly.aquati.cat` to the `verify` job,
+  which had asked four names,
+  after a local `publish:verify` of that build passed on all five.
   The owner then chose "Drop the wait" over keeping it:
   `4cdf229d2c` writes the mirrors right after the release while `wait-origin` polls beside them,
   and `verify` waits for both;
