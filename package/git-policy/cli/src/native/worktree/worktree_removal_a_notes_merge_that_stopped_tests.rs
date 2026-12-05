@@ -120,16 +120,23 @@ fn a_notes_merge_that_stopped(fixture: &Fixture) -> String {
         fixture.main.as_path(),
         &["notes", "add", "--message=the main note", "HEAD"],
     );
-    let stopped: Output = git_output(fixture.worktree.as_path(), &["notes", "merge", "refs/notes/other"]);
+    let stopped: Output = git_output(
+        fixture.worktree.as_path(),
+        &["notes", "merge", "refs/notes/other"],
+    );
     assert!(
         !stopped.status.success(),
         "the two notes of one commit conflict, so the merge stops: {}",
         String::from_utf8_lossy(stopped.stderr.as_slice())
     );
-    return std::fs::read_to_string(the_registration(fixture).join("NOTES_MERGE_PARTIAL").as_path())
-        .expect("the record of the merge that stopped")
-        .trim()
-        .to_owned();
+    return std::fs::read_to_string(
+        the_registration(fixture)
+            .join("NOTES_MERGE_PARTIAL")
+            .as_path(),
+    )
+    .expect("the record of the merge that stopped")
+    .trim()
+    .to_owned();
 }
 
 /// What:
@@ -191,7 +198,9 @@ fn a_worktree_a_stopped_notes_merge_stands_in_is_kept() {
 fn a_worktree_with_no_notes_merge_record_still_lets_the_removal_go() {
     let fixture: Fixture = a_repository_with_a_worktree("notes-merge-absent");
     assert!(
-        !the_registration(&fixture).join("NOTES_MERGE_PARTIAL").exists(),
+        !the_registration(&fixture)
+            .join("NOTES_MERGE_PARTIAL")
+            .exists(),
         "the fixture's Git wrote no notes merge record"
     );
     let context: GitContext = git_context();

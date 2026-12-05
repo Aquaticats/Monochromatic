@@ -58,7 +58,9 @@ fn the_sentence_for_a_stopped_notes_merge_names_the_record_and_the_two_commands(
     let held: Held = Held {
         object: object.clone(),
         kind: String::from("commit"),
-        holder: String::from("the record `NOTES_MERGE_PARTIAL` of a `git notes merge` that stopped"),
+        holder: String::from(
+            "the record `NOTES_MERGE_PARTIAL` of a `git notes merge` that stopped",
+        ),
     };
     let said: String = sentence(Path::new("/repo/topic"), &held);
     assert!(said.contains("NOTES_MERGE_PARTIAL"), "{said}");

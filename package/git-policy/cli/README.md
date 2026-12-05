@@ -1896,8 +1896,13 @@ Git work is a commit no name that outlives the worktree reaches,
 and an edit to a tracked file,
 however it is hidden.
 So every one of those removals keeps the worktree when it would leave a commit named by nothing,
-and the reason names the object and the one command that keeps it,
-which is `git -C <worktree> branch <a name you choose> <the commit>`.
+and the reason names the object and the command that keeps it,
+which is `git -C <worktree> branch <a name you choose> <the commit>`
+for a commit a record holds,
+and `git notes merge --commit` in the worktree
+(or `git notes merge --abort`,
+which ends the merge)
+for one a stopped `git notes merge` holds.
 The names a removal deletes with a worktree's own Git directory are the ones it asks about:
 a detached `HEAD`,
 the references Git keeps per worktree (`refs/worktree/`,
@@ -1915,6 +1920,7 @@ and the records an operation leaves
 `BISECT_EXPECTED_REV`,
 `BISECT_START`,
 `FETCH_HEAD`,
+`NOTES_MERGE_PARTIAL` and `NOTES_MERGE_REF` of a `git notes merge` that stopped,
 and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
 A detached `HEAD` is read in both stores:

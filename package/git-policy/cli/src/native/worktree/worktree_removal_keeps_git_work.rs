@@ -86,6 +86,16 @@ use crate::worktree_removal_the_sentence_a_person_reads::{
     Held,
     sentence,
 };
+// What:     `use crate::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;` imports the objects the records
+//           of a `git notes merge` that stopped name.
+// Why:      Those records sit in the worktree's own Git directory like the others, and the reading of them lives beside the
+//           words they are kept by.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { notesMergeNames } from './worktree_removal_a_notes_merge_that_stopped';
+// ```
+use crate::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;
 // What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};`
 //           imports how a Git is started and what it answers.
 // Why:      The question is Git's own reachability reading, so it asks Git rather than walking objects itself.
@@ -581,6 +591,15 @@ fn names_that_die_with_the_worktree(admin: &Path) -> Result<Vec<(String, String)
             read_a_record_or_nothing(admin.join(directory).join(name).as_path(), holder.as_str())?;
         push_object_names(&mut held, text.as_slice(), holder);
     }
+    // What:     the objects the records of a `git notes merge` that stopped name, which is the merged notes commit so far.
+    // Why:      a worktree in that state is clean, so nothing else of the proof refuses, and the record that names the
+    //           commit goes with the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // held.push(...notesMergeNames(admin));
+    // ```
+    held.append(&mut notes_merge_names(admin)?);
     return Ok(held);
 }
 

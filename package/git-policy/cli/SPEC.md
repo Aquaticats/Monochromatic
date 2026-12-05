@@ -4183,6 +4183,8 @@ Both routes above delete the worktree's own Git directory,
  `BISECT_EXPECTED_REV`,
  `BISECT_START`,
  `FETCH_HEAD`,
+ `NOTES_MERGE_PARTIAL` and `NOTES_MERGE_REF`,
+ which a `git notes merge` that stopped keeps,
  and the sixteen files of `rebase-merge/`,
  `rebase-apply/` and `sequencer/`).
  A detached `HEAD` is read in both stores:
