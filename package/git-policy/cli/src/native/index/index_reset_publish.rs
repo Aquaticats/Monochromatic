@@ -134,11 +134,32 @@ fn rename_file(
     return std::fs::rename(from, to);
 }
 
+/// The flush that is not made.
+/// Why:
+///  a publication that hands its caller a scratch file of one command flushes nothing,
+///  as native Git's own write of the same file does not (`SPEC.md`,
+///  "A plain `git commit` here therefore makes no sync").
+fn no_flush(_file: &std::fs::File) -> std::io::Result<()> {
+    return Ok(());
+}
+
 /// The operating system's own calls.
 pub const SYSTEM: Steps<'static> = Steps {
     write: &write_some,
     chmod: &set_mode,
     sync: &sync_all,
+    rename: &rename_file,
+    mode: &mode_of_file,
+};
+
+/// The operating system's own calls of a publication that flushes nothing:
+/// the same write beside the target,
+/// the same mode,
+/// and the same one rename over it.
+const UNSYNCED: Steps<'static> = Steps {
+    write: &write_some,
+    chmod: &set_mode,
+    sync: &no_flush,
     rename: &rename_file,
     mode: &mode_of_file,
 };
@@ -302,6 +323,46 @@ pub fn publish(
     times: Option<(std::time::SystemTime, std::time::SystemTime)>,
 ) -> std::io::Result<()> {
     return publish_with(&SYSTEM, target, bytes, shared, times);
+}
+
+/// What:
+///  Write `bytes` to a new file beside `target` and rename it over `target`,
+///  flushing nothing,
+///  for a file that is a command's own scratch copy rather than a record anything outlives the command on.
+/// Why:
+///   The commit's private index is that kind of file:
+///  the selection is staged in it,
+///  the landing installs it over the live index and flushes that install itself when `core.fsync` names the index
+///  (`service_index_hold.rs`, `release_with`;
+///  `service_durable.rs`, `flush_index`),
+///  and native Git's commit flushes no index at all
+///  (`SPEC.md`,
+///  "A plain `git commit` here therefore makes no sync,
+///  and the wrapper's answer to a commit waits on no sync of its own").
+///  A flush here was one sync of the person's own path per commit that carried a selection's additions,
+///  which the budgets of `binary_budget_tests.rs` name `wrapper_syncs` and allow none of.
+///  Whole-or-nothing holds on the disk without it:
+///  the bytes are written to a file no other run can share and renamed over the target,
+///  so a kill leaves either the copy that was there or the whole new one
+///  (`commit_carried_additions_tests.rs`,
+///  `an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted`).
+///  What a power cut can do to either copy is what it does to any write the page cache held,
+///  and the command it belonged to is lost with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await publishUnsynced(privateIndex, bytes, shared); // write beside the name, one rename, no fsync
+/// ```
+///
+/// # Errors
+///
+/// As `publish_with`.
+pub(crate) fn publish_unsynced(
+    target: &Path,
+    bytes: &[u8],
+    shared: i32,
+) -> std::io::Result<()> {
+    return publish_with(&UNSYNCED, target, bytes, shared, None);
 }
 
 /// Controls for the publication step stay out of the release executable.
