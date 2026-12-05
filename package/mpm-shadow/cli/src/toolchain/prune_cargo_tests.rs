@@ -66,7 +66,9 @@ fn an_unfinished_version(
 /// (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
 /// lines 25 to 29),
 /// and it keeps a crate this repository publishes on what is not older than its newest finished copy,
-/// so a fixture holding one or two versions keeps them all and a control of a removal would see nothing.
+/// so a fixture holding one or two versions keeps them all for a crate this repository does not publish,
+/// while for one it does publish the older of two finished versions goes,
+/// and two finished versions newer than the staged one are what a control of a removal needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

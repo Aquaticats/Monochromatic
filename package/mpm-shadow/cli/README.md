@@ -2056,7 +2056,11 @@ whichever route installed them.
   the layout an earlier release wrote is `<tool id>-<version>-<file>`,
   and this build writes the wheel `install` hands `uv` and the Android command-line tools archive there too,
   so a flat download is not only a name an earlier release left.
-  `prune --toolchain` deletes every flat file that no process of this account holds
+  `prune --toolchain` deletes every flat file that no process of this account holds,
+  that no process whose record this account may not read can have opened
+  (such a process counts when it started in the second the file was born or later,
+  and the file stays when its birth,
+  that process's start or the machine's boot moment cannot be read),
   and whose name does not end `<file>.download`,
   the name an install writes before it renames the file into place,
   and names each one it deletes in its own report (`deleted <path>`,
@@ -2979,9 +2983,14 @@ and they are not one rule:
   "Newest two plus pinned",
   at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 25 to 29.
-- **A crate this repository publishes keeps only its newest finished copy,
+- **A crate this repository publishes,
+  while a known lock names it,
+  keeps every version that is not older than its newest finished copy,
+  an unfinished one among them,
   and every older one goes,
-  pinned or not.**
+  pinned or not;
+  it keeps every version when none of them finished,
+  and none when no known lock names it.**
   "stale versions are deleted immediately after a new version is provisioned",
   at `doc/decision/mpm-toolchain-adoption.md`,
   lines 366 to 370;
@@ -3569,10 +3578,12 @@ from one list in the code.
 - What it reads is a snapshot:
   the plan is made from the known locks as this run reads them once,
   so a lock another command writes after that read changes no part of the plan.
-  Every deletion asks those locks again first,
+  Every deletion of a version asks those locks again first,
   which keeps a version no lock named when the plan was made and one names now,
   with one line on standard error naming the lock,
   and leaves a version a lock already named then to the rule that read the name.
+  The removal of flat files inside `downloads` asks no lock,
+  since no lock names a flat download.
   What is left is the instant between that read and the unlink:
   a lock written inside it can name a version this run deletes,
   and the next `install` puts the version back.
