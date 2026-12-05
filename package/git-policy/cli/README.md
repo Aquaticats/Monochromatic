@@ -1976,6 +1976,9 @@ A `git worktree remove` you type without `--force` prints real Git's own
 which runs as real Git runs it.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
 and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
+A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
+as the two automatic routes do,
+so no route takes a nested worktree's tracked edit and its own record with the outer one.
 A name that differs from the registered path only by case is Git's own to resolve:
 this repository does not set `core.ignorecase`,
 and where a checkout's file system sets it,

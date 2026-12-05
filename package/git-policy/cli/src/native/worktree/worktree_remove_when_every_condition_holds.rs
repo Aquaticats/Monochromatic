@@ -357,6 +357,24 @@ pub fn remove_with(
         warn(TAG, report.as_str());
         return RemoveOutcome::Refused(report);
     }
+    // A worktree this repository registers inside the one the person named goes with it: the destroy takes that
+    // worktree's checkout and its own Git directory, so its tracked edit and the record that names it are then named by
+    // nothing. Both landed routes ask this of the registrations they read as the destroy comes, and this route asks the
+    // same reading (`worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`). A forced removal is the person's own
+    // instruction and asks nothing, as it asks nothing about the Git work above.
+    if !request.plan.force
+        && let Some(reason) = crate::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
+            request.common_dir,
+            target,
+        )
+    {
+        let report: String = crate::worktree_removal_git_work_it_would_destroy::typed_refusal(
+            target,
+            reason.as_str(),
+        );
+        warn(TAG, report.as_str());
+        return RemoveOutcome::Refused(report);
+    }
     if !operations.is_subvolume_root(target) {
         debug(TAG, format!("{} is not a subvolume; Git removes it file by file unless a volume it did not make stands below it", target.display()).as_str());
     }
@@ -536,6 +554,18 @@ pub fn remove_with(
                 target,
                 registration.admin.as_path(),
             )
+    {
+        return RemoveOutcome::Refused(reason);
+    }
+    // The registrations were read before the proof of cleanliness started Git and walked every tracked file, and a
+    // worktree a command added inside this one in that window goes with the destroy exactly as one that stood there when
+    // the person's command began. Asking it again here is what keeps it, as it is on the sweep's own last look
+    // (`worktree_landed_removal_last_look.rs`).
+    if !request.plan.force
+        && let Some(reason) = crate::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
+            request.common_dir,
+            target,
+        )
     {
         return RemoveOutcome::Refused(reason);
     }
