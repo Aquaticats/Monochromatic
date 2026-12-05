@@ -3,7 +3,7 @@
 //! which the `archive`,
 //! `cargo-git`,
 //! `go-install` and `android-sdk` routes install into,
-//! and the removal of every one of them no known lock names.
+//! and the removal of every copy no rule keeps.
 //! Why:
 //! Each of those routes installs one copy per version into `<toolchain root>/<tool id>/<version>`,
 //! and a tree whose lock stops naming a version never removed the directory:
@@ -11,10 +11,20 @@
 //! and the walk over `<toolchain root>/cargo` and the newest-only rule for this repository's own release archives
 //! never looked here,
 //! so a tool a row left kept its bytes and its program for ever (issue 6695).
-//! The rule is the one this command already owns:
-//! a version any known lock names stays,
-//! and the rest goes,
-//! which is why no per-scope record is kept anywhere.
+//! What stays in one of those tool directories is the rule the `cargo` route keeps by,
+//! the one function `the_names_that_stay`:
+//! the tool's two newest finished versions and every version a known lock pins,
+//! which is the owner's answer of 2026-11-15 read for every tool,
+//! "for every other tool the two newest finished versions and every pinned one",
+//! at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//! lines 8214 to 8218.
+//! Before that reading reached this file the walk kept a copy only when a known lock named it,
+//! so a tool's second-newest finished version went for want of a lock naming it.
+//! Only a finished copy takes one of the two places,
+//! so an unfinished name neither counts against a finished copy nor is kept for being newer.
+//! A tool directory this repository publishes is judged by its own stricter rule and never here:
+//! the newest finished copy alone stays,
+//! which no older record lets the count loosen.
 //! A copy is judged only when its own finish shows:
 //! a copy still being written is another command's install,
 //! and this walk would otherwise remove it before that install publishes it.
@@ -94,6 +104,13 @@ use super::super::published_archive::{
     is_finished,
     version_names,
 };
+/// Imports one version directory of a tool,
+/// with whether its install finished,
+/// which is the shape the keep rule reads a tool's copies in.
+use super::the_rule_that_decides_what_goes::PresentVersion;
+/// Imports the keep rule the `cargo` route already keeps by:
+/// a tool's two newest finished versions and every version a known lock pins.
+use super::the_versions_the_pass_keeps::the_names_that_stay;
 /// Imports what a failed run says it removed,
 /// and the sentence a removal that cannot finish leaves about the name it holds the copy at,
 /// chosen by what this run can say about itself.
@@ -468,6 +485,73 @@ pub(super) struct ACopyTheWalkJudges {
 }
 
 /// What:
+/// The version names of one tool directory that stay:
+/// its two newest finished versions and every version a known lock pins.
+/// Why:
+/// This is the whole keep rule of one tool directory,
+/// and it is the one function the `cargo` route already keeps by,
+/// so two kinds of version directory cannot come to keep different amounts of a tool.
+/// The count is over the finished copies alone,
+/// because a name an install is still writing is no version of the tool yet:
+/// counting it would let one leftover of a killed install take a place from the copy a tree runs.
+/// The answer is read once per directory,
+/// so the copies the walk judges are exactly the names this set does not hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNamesThatStayInOneToolDirectory(tool: ListedVersionDirectories, bins: string[], pinned: Set<string> | undefined): Set<string> {
+///   const present = tool.versions.map((version) => ({ version: version.name, finished: theCopyFinished(join(tool.directory, version.name), version.finish, bins) }));
+///   return theNamesThatStay(present, pinned);
+/// }
+/// ```
+fn the_names_that_stay_in_one_tool_directory(
+    tool: &ListedVersionDirectories,
+    bins: &[String],
+    pinned: Option<&BTreeSet<String>>,
+) -> BTreeSet<String> {
+    // What: one entry per version directory the listing found, with whether its install finished.
+    // Why: the keep rule counts finished copies and keeps pinned ones, so it reads exactly these two facts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const present: PresentVersion[] = [];
+    // ```
+    let mut present: Vec<PresentVersion> = Vec::new();
+    for version in &tool.versions {
+        // What: the version directory itself, which is the path the finish question stands at.
+        // Why: the programs a lock declares are found below it, so the question is asked of the directory and not of
+        //  the name alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const path = join(tool.directory, version.name);
+        // ```
+        let path: PathBuf = tool.directory.join(&version.name);
+        // What: whether this copy is one an install finished, read the way the removal reads it.
+        // Why: a copy whose finish does not show is no version of the tool, so it takes no place and is judged below
+        //  exactly as it was before this rule.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const finished = theCopyFinished(path, version.finish, bins);
+        // ```
+        let finished: bool = the_copy_finished(&path, &version.finish, bins);
+        present.push(PresentVersion {
+            version: version.name.clone(),
+            finished,
+        });
+    }
+    // What: the names those copies keep, which is the answer this whole directory is judged by.
+    // Why: the caller judges every name this set does not hold, and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theNamesThatStay(present, pinned);
+    // ```
+    return the_names_that_stay(&present, pinned);
+}
+
+/// What:
 /// Every version directory under the toolchain root that this walk judges,
 /// in the order the walk takes them:
 /// tool directories in name order,
@@ -476,8 +560,10 @@ pub(super) struct ACopyTheWalkJudges {
 /// The tool-level questions below are asked once, here,
 /// so the deletions and the line about a copy kept for want of a marker cannot come to disagree about which
 /// copies they are about;
-/// and a copy no known lock names is the only kind either of them is about,
-/// because a version a lock names stays.
+/// and a copy the tool's keep rule leaves out is the only kind either of them is about:
+/// a version a known lock pins,
+/// and one of the tool's two newest finished versions,
+/// stay.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -572,21 +658,51 @@ pub(super) fn the_copies_the_walk_judges(
         if install_dir_name(name) != name {
             continue;
         }
+        // What: the programs a known lock declares for this tool, which the finish question reads.
+        // Why: a copy that no longer holds one of them is not finished, so it takes no place among the two newest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bins = copies?.bins ?? [];
+        // ```
+        let bins: &[String] = match copies {
+            Some(found) => found.bins.as_slice(),
+            None => &[],
+        };
+        // What: the versions a known lock pins for this tool, or nothing when no lock names the tool at all.
+        // Why: a pinned version stays whatever its age, so the set is read from the same lock read the walk already
+        //  made and handed to the rule beside the finished copies. A tool no lock names passes nothing rather than an
+        //  empty set, which keeps the same two names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pinned = copies?.versions;
+        // ```
+        let pinned: Option<&BTreeSet<String>> = match copies {
+            Some(found) => Some(&found.versions),
+            None => None,
+        };
+        // What: the version names of this tool that stay, decided once for the whole directory.
+        // Why: the copies judged below are exactly the names this set does not hold, so one answer here is the whole
+        //  keep rule of the directory and the deletions cannot disagree with it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stay = theNamesThatStayInOneToolDirectory(tool, bins, pinned);
+        // ```
+        let stay: BTreeSet<String> = the_names_that_stay_in_one_tool_directory(tool, bins, pinned);
         for version in &tool.versions {
-            // What: whether some known lock names this version of this tool.
-            // Why: another tree may run it, and this command deletes what no lock names, never what one does.
+            // What: whether this version is one of the names the tool keeps.
+            // Why: a version another tree pins, and one of the tool's two newest finished versions,
+            //  are both outside this walk's judgement; only a copy that is neither is judged.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (copies?.versions.has(version.name)) continue;
+            // if (stay.has(version.name)) continue;
             // ```
-            if copies.is_some_and(|found| return found.versions.contains(&version.name)) {
+            if stay.contains(&version.name) {
                 continue;
             }
-            let bins: &[String] = match copies {
-                Some(found) => found.bins.as_slice(),
-                None => &[],
-            };
             // What: the version directory itself, which is what the removal takes and what a line names.
             // Why: a copy whose install did not finish is kept, because it may be an install running now.
             //

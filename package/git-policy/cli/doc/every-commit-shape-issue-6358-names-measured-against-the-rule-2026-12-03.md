@@ -1531,7 +1531,199 @@ its pass reads 10,000 candidates in 157 windows of 64,
 and every wrapped round of it reports its 10,000-path correction pass,
 where `edits-20000` and `new-files-20000` cross 313 windows each.
 
-## 13. The corrected bytes installed from the pass that holds them, measured on 2026-12-04T17:43:46-05:00
+## 13. The carried additions' stat data, measured on 2026-12-04T22:08:46+00:00
+
+Unapproved and non-final:
+the owner declares completion.
+
+This section reports one round's measurement and changes no line of the crate.
+
+The change it measures is the branch's,
+and that branch's own report holds the detail.
+
+What changed:
+ an explicit-path commit carried its selected staged additions with `git update-index --add --cacheinfo`,
+which records no stat data at all.
+
+So the `git add` that stages the selection read and hashed every carried file again,
+although the real index had hashed each of them when it staged them.
+
+`src/native/commit/commit_carried_additions.rs` writes those entries in process now,
+each with the stat data the real index recorded.
+
+`git update-index` is left for a selection Git alone matches.
+
+### The machine, the build, and the one call
+
+One machine rented on OVHcloud for this round,
+ flavour `c3-16-flex`,
+destroyed at the end.
+
+The measured binary is one release build of the branch inside it,
+ `sha256 e54779eacebd039f4f764345489ae2a6e90f8b59421b4b66db7efc4e4dd1a886`,
+ `monochromatic-git-policy-cli 0.6.1-alpha.61`,
+from the tree of the branch's commit `cea7486e87`.
+
+The one call the machine ran is `run-the-carried-additions-measurement-on-the-rented-machine.sh` beside this page,
+and its whole transcript is that round's own kept log.
+
+### The spread on unchanged input
+
+One binary in both control arms of each shape,
+ four rounds,
+alternating which arm goes first.
+
+Each figure is the pair ratio of the two arms,
+and then each arm's own range as a fraction of its middle.
+
+- `edits-20000`:
+  1.0021 / 0.9996 / 1.0026 / 0.9929;
+  ranges 0.0089 and 0.0089.
+- `new-files-20000`:
+  0.9894 / 0.9986 / 0.9993 / 1.0083;
+  ranges 0.0027 and 0.0162.
+- `corrections-10000`:
+  0.9869 / 0.9842 / 1.0001 / 0.9991;
+  ranges 0.0105 and 0.0056.
+- `commit-a-4096`:
+  0.9462 / 0.9996 / 0.9794 / 1.0311;
+  ranges 0.0802 and 0.1404.
+
+The positive control plants 6,000 ms inside a wrapped 200-file `commit-a-4096`.
+
+It is outside the rule in 2 of 2 rounds,
+ with deltas of 6,056.7 and 6,051.4 against 5,000.0,
+so the judge path works on this build.
+
+### Each shape against the rule, six paired rounds each
+
+Every figure is one round's own.
+
+`added/limit` is the rule's comparison,
+and it is outside when it reaches 1.
+
+- `edits-20000`:
+  wrapped over native 4.0813 (3.9436 to 4.1766);
+  added 10,559.0 ms (10,436.1 to 10,951.6) against 6,813.0 to 7,090.6;
+  1.5407 of the limit (1.4718 to 1.5883);
+  0 of 6 inside;
+  one tree in 6 of 6.
+- `new-files-20000`:
+  wrapped over native 4.3626 (4.3434 to 4.5364);
+  added 16,607.7 ms (16,437.3 to 17,063.2) against 9,650.0 to 9,894.8;
+  1.6813 of the limit (1.6717 to 1.7682);
+  0 of 6 inside;
+  one tree in 6 of 6.
+- `corrections-10000`:
+  wrapped over native 7.1853 (7.0363 to 7.3137);
+  added 11,049.9 ms (10,991.7 to 11,144.6) against 5,000.0;
+  2.2100 of the limit (2.1983 to 2.2289);
+  0 of 6 inside;
+  one tree in 6 of 6.
+- `commit-a-4096`:
+  wrapped over native 3.5346 (2.8832 to 3.6252);
+  added 1,474.8 ms (1,433.5 to 1,529.0) against 5,000.0;
+  0.2949 of the limit (0.2867 to 0.3058);
+  6 of 6 inside;
+  one tree in 6 of 6.
+
+`new-files-20000` is the shape the change aims at.
+
+Section 12's own six rounds read 1.7914 of the limit at their middle,
+with 4.5827 wrapped over native.
+
+This round reads 1.6813 and 4.3626.
+
+Those two rounds ran on different machines,
+ so the pair of ratios compares two visits and never one round's two arms,
+which section 12's closing note already says of any such comparison.
+
+### What the split attributes now
+
+Each figure is the middle of the shape's six wrapped rounds,
+from the round's kept `steps-dropped` file.
+
+That file keeps each round's `prepareParts` verbatim,
+ with its `ms` and its `childrenMs`,
+and its `steps` with their own durations.
+
+- The record drops no step run in any round of any shape now,
+  where section 12's record dropped 58 of the 100 `update-index` starts.
+- So `git add` is named for `new-files-20000`:
+  9,236.5 ms at the middle.
+- The `index` part is 254.0 ms of its own work (235 to 261),
+  and 9,284.0 ms of children.
+- Those children are one `git add` of 9,236.5 ms,
+  one `git update-index` of 15.5 ms,
+  one `git read-tree` of 30,
+  and `rev-parse` calls under 25 each.
+- No `update-index` start carries an entry now,
+  because the carry starts no Git at all.
+- Section 12 read 8,667.0 ms in the same part,
+  with 615.0 ms of `update-index` starts named and no `git add`.
+- The `policies` part is 688.5 ms of its own work and 9,557.5 ms of children,
+  which are `git ls-files` and `git diff-index` over the same 20,000 names.
+
+### The read count, on one machine and one binary
+
+The shape's timings above cannot separate this change from the machine it ran on.
+
+So the mechanism was measured directly on the same machine and the same release build,
+over 20,000 new `*.txt` files staged before the timer.
+
+Each of those files goes through a clean filter that appends one line per content read.
+
+- The 20,000 exact names,
+  which the in-process reader answers,
+  so every carried entry keeps the real index's stat data:
+  0 of 20,000 contents read,
+  the commit 6,755 ms,
+  the carry 11 ms,
+  the `index` part 92 ms of own work and 3,175 ms of children,
+  and no step dropped.
+- One `*.txt` element,
+  which the reader declines,
+  so the carry is Git's own listing followed by `update-index --cacheinfo`,
+  which records no stat data:
+  20,000 of 20,000 contents read,
+  the commit 43,317 ms,
+  the `index` part 39,690 ms of its own figure and 256 ms of children,
+  and 45 step runs dropped.
+- Both arms landed the same tree,
+  `74b94be931c7cfc2bc1d3926e05f9970a9fc86a1`.
+
+The filter is a shell per file,
+ so those two times show direction and not magnitude for ordinary files,
+and the read count is the finding.
+
+Real Git's own `git commit --pathspec-from-file` over the same fixture reads all 20,000,
+because a partial commit in real Git re-stages the paths it names.
+
+### What this leaves open
+
+- The change was not measured as a same-machine A/B of the two builds,
+  so no figure here is a paired measurement of it,
+  and the read count stands in its place.
+- `git add`'s 9,236.5 ms in `new-files-20000` is not divided inside itself.
+- The smaller fixture above holds 20,001 entries in its index against this shape's 40,001,
+  and it pays 3,175 ms for the same step over the same 20,000 paths on the same machine.
+- The candidate listing's two starts,
+  9,557.5 ms,
+  are not this change's to touch.
+
+### The samples
+
+The figures above come from three files beside this page.
+
+`kept-samples-2026-12-04-the-carried-additions-stat-data-four-shapes.json` holds every round's times,
+its verdict and its phase split.
+
+`kept-samples-2026-12-04-the-carried-additions-stat-data-planted-control.json` holds the positive control.
+
+`steps-dropped-2026-12-04-the-carried-additions-stat-data-four-shapes.json` holds each wrapped round's `prepareParts` and `steps` verbatim.
+
+The two probes' logs are that round's own kept files and are not committed.
+## 14. The corrected bytes installed from the pass that holds them, measured on 2026-12-04T17:43:46-05:00
 
 Unapproved and non-final:
 the owner declares completion.

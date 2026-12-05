@@ -16,6 +16,11 @@
 //! readerAnswer(['diff-index', '--cached', '--name-only', '-z', '--no-renames', base], privateIndex)?.stdout.length === 0
 //! ```
 
+/// The one in-process write that carries them with the stat data the real index recorded.
+use crate::commit_carried_additions::{
+    CarriedAdditions,
+    write_carried_additions,
+};
 /// The selection a commit names,
 ///  whose pathspec file this step reads.
 use crate::commit_index_selection::IndexSelection;
@@ -158,24 +163,36 @@ pub(crate) fn carry_selected_staged_additions(
     //  same names is what the staged-deletion question already pays; a selection that names anything but single files
     //  is Git's to match, and then the start below answers exactly as before.
     let named: Vec<&OsString> = pathspecs.iter().collect();
-    if !named.is_empty()
-        && let Some(additions) =
-            crate::commit_index_entries_at_named_paths::additions_at_named_paths(
-                context,
-                cwd,
-                indexes.captured_index.as_path(),
-                indexes.commit_index.as_path(),
-                named.as_slice(),
-            )
-    {
-        return carry_additions(
+    // What: the answer the in-process reader gives, or nothing when a selection of anything but single files is Git's
+    //  own to match.
+    // Why:  one reading of the real index and the base index answers the whole selection without a Git start.
+    let carried: Option<CarriedAdditions> = if named.is_empty() {
+        None
+    } else {
+        crate::commit_index_entries_at_named_paths::additions_at_named_paths(
             context,
             cwd,
+            indexes.captured_index.as_path(),
             indexes.commit_index.as_path(),
-            indexes.object_directory.as_path(),
-            additions.as_slice(),
-        );
+            named.as_slice(),
+        )
+    };
+    if let Some(additions) = carried.as_ref() {
+        // An answer with no entry in it carries nothing, so no index is read, written or started for it.
+        if additions.entries.is_empty() {
+            return Ok(());
+        }
+        // What: the carry written in process, with the stat data the real index recorded for every carried file.
+        // Why:  `git update-index --cacheinfo` records no stat data, so the staging that follows reads and hashes each
+        //  carried file again although the real index already hashed it when it staged it; an entry written with that
+        //  record makes the staging find every unchanged file current.
+        if write_carried_additions(indexes.commit_index.as_path(), additions) {
+            return Ok(());
+        }
     }
+    // What: the answer Git's own listing gives, and the `update-index` that writes it without stat data.
+    // Why:  this is the path for a selection of anything but single files, and for a private index this process could
+    //  not read or write in Git's shape; it is the carry exactly as it stood before the in-process write.
     let additions: Vec<StagedAddition> = staged_additions_selected(
         context,
         cwd,
