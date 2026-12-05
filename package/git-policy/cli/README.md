@@ -4838,6 +4838,51 @@ The rule is:
   or where one of those paths needs a directory,
   and the rejection names the path.
   The tracked state of the worktree is still what makes the worktree clean or dirty.
+- A form that writes worktree files is also rejected while the worktree holds an edit an index mark hides:
+   `git status` does not compare the worktree copy of an entry the index marks `assume-unchanged` or `skip-worktree`,
+   so the tracked state above reports a clean worktree while the person's bytes stand at a tracked path.
+  The guard compares those entries itself,
+   hashing each worktree file the way Git hashes it when it fills the index,
+   so the repository's own filters and line-ending rules decide,
+   and so a modification time that was put back proves nothing.
+  A link is compared by its own object,
+   because `git hash-object` follows a link instead of reading the text Git stored.
+  A path whose file is not in the worktree holds nothing to lose,
+   which is exactly what a sparse checkout's entries are.
+  Which forms are asked follows Git's own behaviour (measured with Git 2.56.1):
+   `git reset --hard`,
+  `git checkout -f`,
+  `git checkout -- <path>`,
+  `git switch --discard-changes`,
+  `git restore`,
+  `git read-tree -u`,
+  `git checkout-index -f` in the worktree,
+  `git rm -f` and `git mv -f` write an `assume-unchanged` entry,
+   while `git reset --keep`,
+  `git reset --merge`,
+  `git read-tree -m -u` and the forms that only move `HEAD` leave it.
+  A `skip-worktree` entry is written only by the spellings that name it,
+   `--ignore-skip-worktree-bits` on `git checkout`,
+  `git restore` and `git checkout-index`.
+  The rejection names the paths and the mark,
+   and `git ls-files -v` prints the mark of each entry.
+- A recursive form is rejected while a submodule's own worktree holds uncommitted tracked changes:
+   `git checkout -f --recurse-submodules <tree>`,
+  `git switch --discard-changes --recurse-submodules <tree>`,
+  `git reset --hard --recurse-submodules`,
+  `git read-tree --reset -u --recurse-submodules <tree>`,
+  and `git restore --recurse-submodules -- <submodule>`,
+   move each submodule to the commit the target tree records,
+   writing that submodule's own worktree.
+  The outer status names nothing there while the repository sets `submodule.<name>.ignore`,
+   which `git help config` documents,
+   so the guard asks each submodule that is checked out in its own repository.
+  It asks for tracked changes alone,
+   because a recursive form leaves a submodule's untracked and ignored files where they are (measured with Git 2.56.1),
+   and a submodule the guard cannot ask stops the command.
+  A region that spells no `--recurse-submodules` is answered by `submodule.recurse`,
+   which Git honours for all five forms.
+  The rejection names each submodule and the paths its own status lists.
 - A form that only moves `HEAD` also runs where the Git directory has no `index` file,
   the state `git clone --no-checkout` leaves:
    Git sees an initial checkout there (`is_index_unborn` in `read-cache.c`,

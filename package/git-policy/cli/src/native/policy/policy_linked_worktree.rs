@@ -73,6 +73,11 @@ use crate::policy_linked_worktree_work_a_form_would_discard::{
     clean_deletes_a_path_only_its_exclusions_ignore,
     ends_an_operation,
 };
+/// The refusal of a form that would write over work an index mark or a submodule hides from the status.
+use crate::policy_linked_worktree_work_the_status_cannot_name::{
+    WorkTheStatusCannotName,
+    refuse_work_the_status_cannot_name,
+};
 /// The facts interface every check asks.
 use crate::repository_facts::RepositoryFacts;
 /// Where a command runs.
@@ -206,6 +211,19 @@ pub(crate) fn check_linked_worktree(
                 //  stands anywhere, so no entry Git did not put there waits at a path this form writes either, and the
                 //  form runs as typed with the line that says what was measured.
                 Ok(false) => {
+                    // Nothing the status names still leaves the work it cannot name: an entry an index mark hides,
+                    //  and a submodule's own tracked changes a recursive form would replace.
+                    if let Some(outcome) =
+                        refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
+                            facts,
+                            command,
+                            region: forwarded.decided_region.as_slice(),
+                            location: &location,
+                            seen,
+                        })
+                    {
+                        return outcome;
+                    }
                     return allow_a_discarding_form(AllowedForm {
                         facts,
                         command,
@@ -351,6 +369,18 @@ pub(crate) fn check_linked_worktree(
             return rejected(LINKED_WORKTREE_REQUIRED_CODE, rejection);
         }
         Ok(false) => {
+            // The tracked state being clean says nothing about the work no status names: an entry an index mark
+            //  hides, and a submodule's own tracked changes a recursive form would replace, are both lost without
+            //  a copy, so each is asked before the form runs.
+            if let Some(outcome) = refuse_work_the_status_cannot_name(WorkTheStatusCannotName {
+                facts,
+                command,
+                region: decided_region,
+                location: &location,
+                seen,
+            }) {
+                return outcome;
+            }
             // The tracked state being clean says nothing about the entries the form would replace: an ignored file
             //  the target tree tracks, an untracked file at one of its paths, and the path a forced `mv` or
             //  `checkout-index` writes are all lost without a copy, so each is asked before the form runs.
