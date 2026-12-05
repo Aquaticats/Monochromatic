@@ -4,12 +4,28 @@
 
 A container is started detached from a capped scope,
 runs for minutes,
-and then dies at the second the scope's `RuntimeMaxSec` runs out,
-with nothing in any log:
+and then dies at the second the scope's `RuntimeMaxSec` runs out.
+Its own logs are empty,
+and the one record that names the cause is the host user manager's own journal
+(read with `--no-hostname`,
+window 23:19:00 to 23:27:00 on 2026-12-04;
+the first line is shortened here):
+
+```text
+Dec 04 23:20:16.760455 systemd[2588]: Started [systemd-run] /usr/bin/podman run --detach --name mpm-shadow-prune-path-proof-1796444409 ...
+Dec 04 23:25:17.009560 systemd[2588]: run-p1752303-i60435106.scope: Scope reached runtime time limit. Stopping.
+Dec 04 23:25:17.089140 systemd[2588]: libpod-1ab434f5....scope: Consumed 1.684s CPU time over 4min 59.718s wall clock time, 142.4M memory peak, 56K read from disk.
+Dec 04 23:25:17.152894 systemd[2588]: run-p1752303-i60435106.scope: Failed with result 'timeout'.
+```
+
+Those lines are the whole of the cause:
+the scope reached its runtime limit at 23:25:17.009560,
+`podman` logged `container died` for the container at 23:25:17.108101,
+and the scope failed with the result `timeout` at 23:25:17.152894.
 
 ```sh
 # the scope that starts the container, as every run of this repository starts one
-systemd-run --user --scope --slice=agent-work.slice --expandproperty=no --quiet --collect \
+systemd-run --user --scope --slice=agent-work.slice --expand-environment=no --quiet --collect \
   --property=RuntimeMaxSec=300 -- podman run --detach --name <name> ... <image>
 ```
 
@@ -23,14 +39,19 @@ exited exit=255 oom=false error= finished=2026-12-04 23:25:17.087148546 -0500 ES
 `podman logs` was empty,
 because a container whose init is a system manager writes to the journal its own `systemd-journald` keeps,
 and that journal goes with the container.
-Nothing in the host's journal names the container.
 
 ## Root cause
 
 `podman run --detach` leaves the container's **monitor** (`conmon`) in the cgroup it was started in,
 while the container's own init moves to a scope podman creates for it.
-Read directly from the running container,
-not inferred:
+Read from the running container,
+not inferred.
+This read is of the **second** container of the round that found this,
+named `mpm-shadow-prune-path-proof-1796444800`;
+the cgroups of the first container,
+the one that died,
+were never read,
+and no kept log of that round reads them.
 
 ```text
 container init pid: 1768178, its parent pid: 1768066
@@ -51,14 +72,38 @@ and `systemd.scope(5)` says what happens to it
 	 tive for longer than the specified time it is terminated and put  into	 a  failure  state.
 ```
 
-The scope was `ActiveState=inactive` and still held the monitor,
-so the timer's kill reached it.
+The scope was still `active (running)` with the monitor in its cgroup,
+so the timer that ran out belonged to a live scope and the kill reached what that scope held.
+Measured on a container started for this question and removed after it
+(named `mpm-shadow-prune-scope-state-proof-1796447119`,
+`--cpus=1 --memory=512m --pids-limit=256`,
+in a scope of the same name with `RuntimeMaxSec=10min`):
+
+```text
+Id=mpm-shadow-prune-scope-state-proof-1796447119.scope
+ActiveState=active
+SubState=running
+RuntimeMaxUSec=10min
+ControlGroup=/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/mpm-shadow-prune-scope-state-proof-1796447119.scope
+container init pid 1867276 cgroup: 0::/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-9d17d9f3....scope/container
+monitor pid 1867273 command conmon cgroup: 0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/mpm-shadow-prune-scope-state-proof-1796447119.scope
+  pid 1867271 fuse-overlayfs
+  pid 1867273 conmon
+```
+
+and after `podman rm --force` the same scope answered `ActiveState=inactive`,
+`SubState=dead`.
+The scope stays active while the monitor and the container's `fuse-overlayfs` stand in it,
+even though the `systemd-run` command itself has long exited;
+those two processes are what the timer's stop then ends.
 Which signal podman's monitor gets,
 and how the container's init then ends with 255 rather than 137,
 was **not** measured:
 `podman inspect` on 6.2.1 reports no `ConmonPid`,
 and the container was gone.
-What is measured is the placement above and the timing below.
+What is measured is the placement above,
+the scope's state,
+and the timing below.
 
 ## Verification
 
@@ -69,19 +114,22 @@ container image `localhost/git-policy-native-test-base:b46f4fc3ea37-f3e4511027e0
 
 The failing case is the one above:
 a scope with `RuntimeMaxSec=300` and a detached container.
-The container's own start,
-`podman ps` two seconds later,
-and the exit at 301 s:
+The first container's own start,
+from `step-3-start-container.log`:
 
 ```text
-== start of the container, inside the scope
-aaadef869f849744f2555194ed4f3d6922ebb979ae16c01c4a787850742eece2
+# the start of the first container (...409) inside its scope
+1ab434f53cde67932ad516e8708a704d77b5c88ea5fb1274d2a3eca781168e8e
 start status: 0
+```
+
+```text
+# step-3-container-ready.log, two seconds later, of the same container
 mpm-shadow-prune-path-proof-1796444409 Up 3 seconds
 ```
 
 ```text
-== 301 s later, and the second start with a longer-lived scope
+# step-4b-diagnose-the-killed-exec.log, that container after it died
 mpm-shadow-prune-path-proof-1796444409 Exited (255) 4 seconds ago
 ```
 
@@ -89,8 +137,8 @@ The passing case is the same command with the scope's own limit outlasting the c
 `--property=RuntimeMaxSec=1800` held a container for the whole of a round's measurements,
 and it was still running
 when `podman rm --force` removed it.
-The monitor's cgroup was read from `/proc/<ppid of the container init>/cgroup`,
-and the init's from `/proc/<pid>/cgroup`.
+The monitor's cgroup and the init's were read from `/proc/<pid>/cgroup`,
+on that round's second container.
 
 ## Verified workarounds
 

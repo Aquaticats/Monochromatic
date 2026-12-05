@@ -72,11 +72,17 @@ MESSAGE=stand-in mpm-shadow: removed the marker, ...
 
 `_SYSTEMD_USER_UNIT` is not among them,
 and `journalctl --field _SYSTEMD_USER_UNIT` in that container prints nothing.
-`--user-unit=` selects on exactly that field,
-which is why it answers nothing;
-`--user` selects on the user,
-and user 0 in a container is also the system manager's user,
-which is why it answers the wrong manager's lines.
+`--user-unit=` selects on exactly that field:
+`journalctl(1)` says it adds "a match for messages from the unit (`_SYSTEMD_USER_UNIT=` and `_UID=`)" (host pages,
+`/usr/share/man/man1/journalctl.1.gz`),
+so a record with no such field answers nothing.
+That `--user` answers the wrong manager's lines is a **reading**,
+not a measurement:
+`journalctl(1)` says `--user` shows "messages from service of current user",
+and the current user in that container is 0,
+which is also the user its system manager runs as;
+what was measured is the log line above,
+and nothing tells the two apart in it.
 
 **The answers that write.**
 In `systemd 262`,
@@ -183,8 +189,12 @@ Nothing is filed,
 and this is a walk of the six constraints for the record:
 
 1. **Is it really upstream's fault?**
-   No. `_SYSTEMD_USER_UNIT` is set from the manager's own identity,
-   and a manager started by hand has none;
+   No. `systemd.journal-fields(7)` calls `_SYSTEMD_USER_UNIT` "the unit name in the systemd user manager (if any)"
+   (host pages,
+   `/usr/share/man/man7/systemd.journal-fields.7.gz`),
+   so a record may carry none.
+   That a manager started by hand has no such unit of its own is a **reading** of the record quoted above,
+   not a separate measurement;
    `--user-unit=` selecting on that field is the field working as defined.
 2. **Can upstream fix it?**
    Not without inventing an identity for a manager that has no unit of its own.

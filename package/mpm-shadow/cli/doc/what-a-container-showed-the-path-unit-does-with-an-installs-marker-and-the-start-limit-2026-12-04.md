@@ -76,9 +76,10 @@ No shipped line of the crate asks a manager for anything:
 - `rg --line-number --fixed-strings 'WantedBy' package/mpm-shadow` prints no line and ends 1.
 - `rg --line-number 'systemd' package/mpm-shadow/cli/src` prints one line,
   the text of a start failure at `package/mpm-shadow/cli/src/start_failure/cause_and_remedy.rs:340`:
-  `raise the limit (\`ulimit -u\` for the user,
-  \`TasksMax\` for a systemd unit,
-  \`--pids-limit\` for a container)`.
+
+  ```text
+  wait for other work under the same user, service or container to finish, or raise the limit (`ulimit -u` for the user, `TasksMax` for a systemd unit, `--pids-limit` for a container), then run the command again; nothing was started, so there is nothing to clean up
+  ```
 
 ## The container
 
@@ -148,8 +149,22 @@ and the manager,
 the bus,
 the units and arms 5 and 4a of the measurements below had all run in it.
 It exited with status 255 at 23:25:17,
-which is 301 s after the scope that started it began at 23:20:16.
-Its monitor lived in that scope's cgroup while its init lived in a scope of podman's own:
+which is 301 s after the scope that started it began at 23:20:16,
+and the host user manager's own journal says why:
+
+```text
+Dec 04 23:25:17.009560 systemd[2588]: run-p1752303-i60435106.scope: Scope reached runtime time limit. Stopping.
+Dec 04 23:25:17.152894 systemd[2588]: run-p1752303-i60435106.scope: Failed with result 'timeout'.
+```
+
+The placement below was read on the **second** container of the round,
+named `mpm-shadow-prune-path-proof-1796444800`;
+no kept log of the round reads the cgroups of the container that died,
+and nothing below is a reading of them.
+The same placement was measured again for the question later on a container of its own,
+with the scope's own state beside it,
+in `doc/troubleshooting/a-detached-container-ends-when-the-scope-that-started-it-hits-runtimemaxsec.md`.
+Read on that second container:
 
 ```text
 container init pid: 1768178, its parent pid: 1768066
@@ -441,6 +456,16 @@ after five attempts in 10 s.
 
 ### One pass leaves one journal line with its final status
 
+What this shows is one journal line and,
+beside it,
+the manager's answer about the unit.
+The line is the stand-in's own print;
+the final status comes from `systemctl show` and `systemctl status`,
+not from a journal line.
+What a user manager at its default log level writes into the journal for one pass was **not measured**:
+the manager here was started with `--log-target=console`,
+so its own start and finish lines went to a file.
+
 Command,
 one pass started on its own with the stand-in in `clean` mode:
 
@@ -685,7 +710,7 @@ not about what happens if the manager refuses.
   `[Install] WantedBy=` is the added line;
   a `Type=oneshot` service needs no `TimeoutStartSec=`.
 - **The path unit starts the pass from a marker that exists at enable time,
-  and again as soon as a pass that found the marker in place ends** (8.225 ms in this container).
+  and again as soon as a pass that found the marker in place ends** (8.227 ms in this container).
 - **A pass that fails without removing the marker stops at the service's start limit** and leaves the path unit
   `failed` with `Result=unit-start-limit-hit`;
   the manager's default is 5 starts in 10 s,
