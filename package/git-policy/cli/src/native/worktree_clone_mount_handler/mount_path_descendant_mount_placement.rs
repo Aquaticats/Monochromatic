@@ -2,6 +2,7 @@
 //!  The walk from the checkout's opened mount to the mountpoint and the mount
 //!  placed on the folder that walk opened:
 //!  one component's creation when it is missing,
+//!  the checkout's own descriptor as the parent when nothing stands between,
 //!  the names the walk takes,
 //!  and the two lines a run answers.
 //! Why:
@@ -31,6 +32,7 @@ use std::path::Path;
 ///  and the mount placed on the folder the walk opened.
 /// Why:
 ///   The mount lands on the descriptor the walk held,
+///  or on the checkout's own descriptor when nothing stood between,
 ///  never on a path,
 ///  so a folder an account renamed onto the path receives nothing,
 ///  and a missing last component is created while a missing intermediate one
@@ -71,13 +73,18 @@ pub(super) fn place_the_mount(plan: &MountPlan) -> Result<String, MountPathDesce
             because: describe_chain_refusal(&refusal),
         };
     })?;
-    let Some(parent) = held.last() else {
-        return Err(MountPathDescendantFailure::MountpointUnusable {
-            dataset: plan.dataset.clone(),
-            mountpoint: plan.mountpoint.clone(),
-            because: String::from("the walk held no descriptor"),
-        });
-    };
+    // What: the folder the mount is placed on,
+    //  the last folder the walk held,
+    //  or the checkout's own descriptor when nothing stood between.
+    // Why: a mountpoint whose whole relative path is its last component stands directly under the checkout,
+    //  so the walk to it holds nothing,
+    //  and the descriptor that walk started from is the parent the mount lands on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parent = held.at(-1) ?? root;
+    // ```
+    let parent: &std::fs::File = held.last().unwrap_or(&root);
     let folder: std::fs::File =
         match crate::subvolume::fs_beneath_walk_chain::open_directory_at_a_mount(
             parent,
