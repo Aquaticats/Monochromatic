@@ -64,8 +64,6 @@ use crate::service_messages::{
     ClientFailure,
     render,
 };
-/// Import the one step that makes a service of a session's own.
-use crate::service_provision::provision;
 /// Import the route a session's environment names.
 use crate::service_route::route_from_environment;
 /// Import the address a wake is sent to.
@@ -90,7 +88,7 @@ use crate::work_item::{
 };
 /// Import what a hand-over may reach:
 /// the route finder,
-/// the provisioner,
+/// the starter,
 /// and the bound the greeting is waited with.
 use crate::worktree_trash_hand_over::Reach;
 /// Import the borrowed and owned filesystem paths a record names.
@@ -147,7 +145,7 @@ pub fn hand_over_to_the_service(
         entry,
         &Reach {
             router: &route_from_environment,
-            provisioner: &provision,
+            starter: &crate::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
         start,
@@ -155,7 +153,7 @@ pub fn hand_over_to_the_service(
 }
 
 /// What:
-///  `hand_over_to_the_service` with the route finder and the provisioner injected,
+///  `hand_over_to_the_service` with the route finder and the starter injected,
 /// so a control reaches no service and no session bus.
 /// Why:
 ///   The same reach a prewarm is handed over with,
@@ -212,17 +210,14 @@ pub fn hand_over_with(
         Some(route) => {
             let crate::service_route::Route {
                 address,
-                provision: host,
-                ..
+                host,
             } = route;
             let reached: Result<(), String> = match host.as_ref() {
-                Some(setup) => match (reach.provisioner)(setup) {
-                    Ok(()) => {
-                        wake_the_service(address, host.as_ref(), common_dir, reach.start_wait)
-                    }
+                Some(setup) => match (reach.starter)(setup) {
+                    Ok(()) => wake_the_service(address, common_dir, reach.start_wait),
                     Err(failure) => Err(render(&failure)),
                 },
-                None => wake_the_service(address, host.as_ref(), common_dir, reach.start_wait),
+                None => wake_the_service(address, common_dir, reach.start_wait),
             };
             match reached {
                 Ok(()) => {
@@ -281,18 +276,17 @@ fn not_written(reason: String) -> NotTaken {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const wakeTheService = (address, host, commonDir, startWait) => { const config = { ...managedClientConfig(address, host), startWait, startCeiling: startWait }; wake(config, commonDir, undefined, silent) };
+/// const wakeTheService = (address, commonDir, startWait) => { const config = { ...managedClientConfig(address), startWait, startCeiling: startWait }; wake(config, commonDir, undefined, silent) };
 /// ```
 fn wake_the_service(
     address: Bind,
-    host: Option<&crate::service_provision::ProvisionHost>,
     common_dir: &Path,
     start_wait: std::time::Duration,
 ) -> Result<(), String> {
     let config: ClientConfig = ClientConfig {
         start_wait,
         start_ceiling: start_wait,
-        ..managed_client_config(address, host)
+        ..managed_client_config(address)
     };
     let mut silent: std::io::Sink = std::io::sink();
     return wake(&config, common_dir, None, &[], &mut silent).map_err(render_failure);

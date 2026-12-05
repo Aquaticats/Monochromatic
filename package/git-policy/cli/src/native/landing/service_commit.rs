@@ -306,14 +306,9 @@ pub fn service_commit<F: RepositoryFacts>(
         reach_service_phase(Phase::ServicePrepared)?;
         // What: The first commit that reaches the service makes it exist, and only then.
         // Why:  A commit that was declined, blocked by a policy, or abandoned in the editor never needs the service, so it
-        //       starts nothing. Where a manager may be asked, that manager provisions the units; where none may, the wrapper
-        //       starts the server itself (`service_commit_starts_the_server.rs`).
-        the.provisioned = make_the_service_exist(
-            the.host.as_ref(),
-            the.provisioning.as_ref(),
-            the.provisioned,
-            &mut timing.provision,
-        )?;
+        //       starts nothing, and the start is the wrapper's own (`service_commit_starts_the_server.rs`).
+        the.provisioned =
+            make_the_service_exist(the.host.as_ref(), the.provisioned, &mut timing.provision)?;
         // The commit's scratch directory is renewed while the commit waits, however long: the sweep of a later command, and the
         //  removal of an abandoned tree, would otherwise take it from under a wait that outlasts its age.
         //  Both bounds of that wait, the renewed directory and the notices a terminal which stopped draining cannot hold, are

@@ -41,7 +41,6 @@ use crate::service_commit_input_notes_and_embedded_commit::{
     standard_input_for,
 };
 use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_provision::ProvisionHost;
 use crate::service_replay::Captured;
 use crate::service_server::Bind;
 use crate::service_server_start_what_a_start_needs::ServerToStart;
@@ -53,13 +52,8 @@ use std::time::Instant;
 pub(crate) struct TheAttempt {
     /// The address this command reaches the service at.
     pub(crate) address: Bind,
-    /// The host this command is to provision the service on,
-    /// when none answers.
-    pub(crate) provisioning: Option<ProvisionHost>,
-    /// What starting the service's server itself needs,
-    /// where no service manager may be asked;
-    /// absent where a manager provisions,
-    /// and where an address another program made is used as it is.
+    /// What starting the service's server itself needs;
+    /// absent where an address another program made is used as it is.
     pub(crate) host: Option<ServiceHost>,
     /// The arguments after the subcommand,
     /// which every reader of the person's line asks for.
@@ -163,12 +157,8 @@ pub(crate) fn the_attempt(
     invocation: &CommitInvocation<'_>,
     timing: &mut CommitTiming,
 ) -> Result<TheAttempt, TransactionStop> {
-    let (address, provisioning, host, server): (
-        Bind,
-        Option<ProvisionHost>,
-        Option<ServiceHost>,
-        Option<ServerToStart>,
-    ) = route_for_this_worktree(invocation, timing)?;
+    let (address, host, server): (Bind, Option<ServiceHost>, Option<ServerToStart>) =
+        route_for_this_worktree(invocation, timing)?;
     // The line's own arguments are copied once here, so every later step reads them from the record this command carries
     //  instead of borrowing them from the invocation.
     let after: Vec<OsString> =
@@ -185,7 +175,7 @@ pub(crate) fn the_attempt(
     timing.request = Some(id.clone());
     let standard_input: Option<Vec<u8>> = standard_input_for(invocation)?;
     // The address is kept for the build, which asks the service for a finished shadow before anything is created.
-    let config: ClientConfig = managed_client_config(address.clone(), provisioning.as_ref());
+    let config: ClientConfig = managed_client_config(address.clone());
     let editor_possible: bool = opens_editor(after.as_slice());
     let rewords: bool = crate::service_commit_line_reissued::rewords_a_commit(
         invocation.arguments,
@@ -193,7 +183,6 @@ pub(crate) fn the_attempt(
     );
     return Ok(TheAttempt {
         address,
-        provisioning,
         host,
         after,
         id,

@@ -286,6 +286,8 @@
 //!   or the earlier path.
 //! - `held_push_release_wakes_the_service.rs`:
 //!   the wake a command gives the service when it releases a held push by itself.
+//! - `service_commit_stop_without_a_route.rs`:
+//!   the stop a commit gives when its worktree has no route to the commit service.
 //! - `service_commit_input_notes_and_embedded_commit.rs`:
 //!   the small steps of a service commit and the commit the service builds itself.
 //! - `service_rules_precompile.rs`:
@@ -1374,6 +1376,9 @@ pub mod service_commit_looking_for_what_landed;
 /// What a landed commit leaves the command to do:
 /// its result and the work after it.
 pub mod service_landed_aftermath;
+
+/// The stop a commit gives when its worktree has no route to the commit service.
+pub mod service_commit_stop_without_a_route;
 
 /// The small steps of a service commit and the commit the service builds itself.
 pub mod service_commit_input_notes_and_embedded_commit;

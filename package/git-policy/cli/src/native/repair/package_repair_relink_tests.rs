@@ -26,6 +26,7 @@ use crate::package_repair_report::{
     Tool,
     render,
 };
+use crate::service_host_of_a_worktree::ServiceHost;
 use crate::service_route::Route;
 use crate::service_server::Bind;
 use crate::service_work::work_directory;
@@ -47,6 +48,7 @@ use crate::work_item::{
     state_directory,
 };
 use std::os::unix::fs::PermissionsExt as _;
+use std::cell::RefCell;
 use std::path::{
     Path,
     PathBuf,
@@ -75,20 +77,20 @@ fn no_service(
     return None;
 }
 
-/// A provisioner that has nothing to set up.
+/// A starter that starts nothing.
 fn nothing_to_set_up(
-    _host: &crate::service_provision::ProvisionHost
+    _host: &crate::service_host_of_a_worktree::ServiceHost
 ) -> Result<(), crate::service_messages::ClientFailure> {
     return Ok(());
 }
 
 /// The reach of a control:
-/// a route finder that finds nothing and a provisioner that sets nothing up,
+/// a route finder that finds nothing and a starter that starts nothing,
 /// so no service and no session bus is reached.
 fn no_reach() -> Reach<'static> {
     return Reach {
         router: &no_service,
-        provisioner: &nothing_to_set_up,
+        starter: &nothing_to_set_up,
         start_wait: std::time::Duration::from_millis(200),
     };
 }
@@ -318,6 +320,70 @@ fn a_second_worktree_at_a_settled_path_gets_its_own_record() {
 }
 
 /// What:
+///  A relink hand-over starts this worktree's service itself before it wakes it,
+///  with no service manager and with no unit file written.
+/// Why:
+///   The record is written before the service is told and the start is the command's own
+///  (`service_server_start_by_the_wrapper.rs`),
+///  so a machine with no service manager relinks the new worktree instead of leaving the record for a service
+///  that nothing ever starts.
+///  What this control reads is that the hand-over asked for that start once and asked no manager.
+#[test]
+fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
+    let root: PathBuf = fixture("relink-starts");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    let runtime: PathBuf = root.join("runtime");
+    std::fs::create_dir_all(runtime.as_path()).expect("a runtime directory of this control's own");
+    let program: PathBuf = root.join("programs/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(program.parent().expect("the program's folder"))
+        .expect("the program's folder");
+    std::fs::write(program.as_path(), b"program").expect("the wrapper's own executable");
+    let host: ServiceHost = ServiceHost {
+        runtime_dir: runtime.clone(),
+        state_dir: root.join("state"),
+        service_binary: program.clone(),
+        git: PathBuf::from("/usr/bin/git"),
+        instance: String::from("9876543210fedcba9876543210fedcba"),
+        git_dir: common.clone(),
+        named_runtime_dir: Some(runtime.clone()),
+        bus_address: None,
+    };
+    let route: Route = Route {
+        address: Bind::Abstract(format!("relink-starts-{}", std::process::id())),
+        host: Some(host),
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
+    let recording = |asked_host: &ServiceHost| -> Result<(), crate::service_messages::ClientFailure> {
+        asked.borrow_mut().push(asked_host.service_binary.clone());
+        return Ok(());
+    };
+    let written: RelinkEntry = entry(destination.as_path());
+    let _not_taken: NotTaken = hand_over_with(
+        &git_context(),
+        common.as_path(),
+        destination.as_path(),
+        &written,
+        &reach(&router, &recording),
+        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+    )
+    .expect_err("nothing listens at this address, so the wake says the relink is the add's own");
+    assert_eq!(
+        asked.borrow().clone(),
+        vec![program],
+        "the hand-over asks for this worktree's own start, once"
+    );
+    assert!(
+        !runtime.join("systemd").exists(),
+        "no unit file is written under the runtime directory"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A hand-over a service answers leaves its record queued and the relinking is that service's work.
 /// Why:
 ///   The add never waits for the relink,
@@ -333,7 +399,6 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
     let service: FixtureService = serve_this_release(address.as_str());
     let route: Route = Route {
         address: Bind::Abstract(address),
-        provision: None,
         host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
@@ -425,7 +490,6 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
     let service: FixtureService = serve_this_release(address.as_str());
     let route: Route = Route {
         address: Bind::Abstract(address),
-        provision: None,
         host: None,
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
@@ -490,13 +554,12 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
     let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
     let route: Route = Route {
         address: Bind::Abstract(format!("relink-never-bound-{}", std::process::id())),
-        provision: Some(unreachable_host()),
-        host: None,
+        host: Some(unreachable_host()),
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     // The claim a service makes: the record leaves `pending` before the add takes it back.
     let claimed_from: PathBuf = pending.clone();
-    let claiming_pending = move |_host: &crate::service_provision::ProvisionHost| {
+    let claiming_pending = move |_host: &crate::service_host_of_a_worktree::ServiceHost| {
         for name in pending_names(claimed_from.as_path()) {
             std::fs::remove_file(claimed_from.join(name)).expect("the record leaves pending");
         }
@@ -570,30 +633,30 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
     remove(root.as_path());
 }
 
-/// A reach of a control whose provisioner sets nothing up but records what it saw.
+/// A reach of a control whose starter starts nothing but records what it saw.
 fn reach<'a>(
     router: crate::worktree_trash_hand_over::Router<'a>,
-    provisioner: crate::worktree_trash_hand_over::Provisioner<'a>,
+    starter: crate::worktree_trash_hand_over::Starter<'a>,
 ) -> Reach<'a> {
     return Reach {
         router,
-        provisioner,
+        starter,
         start_wait: std::time::Duration::from_millis(400),
     };
 }
 
-/// A host a control never reaches,
+/// A host nothing listens at,
 /// so a route that names one still fails its start.
-fn unreachable_host() -> crate::service_provision::ProvisionHost {
-    return crate::service_provision::ProvisionHost {
+fn unreachable_host() -> crate::service_host_of_a_worktree::ServiceHost {
+    return crate::service_host_of_a_worktree::ServiceHost {
         runtime_dir: PathBuf::from("/nonexistent-runtime"),
-        user_unit_dir: None,
-        bus: PathBuf::from("/nonexistent-bus"),
+        state_dir: PathBuf::from("/nonexistent-state"),
         service_binary: PathBuf::from("/nonexistent-service"),
         git: PathBuf::from("/nonexistent-git"),
         instance: String::from("fixture-instance"),
         git_dir: PathBuf::new(),
-        retirement_wait: std::time::Duration::from_millis(10),
+        named_runtime_dir: None,
+        bus_address: None,
     };
 }
 
