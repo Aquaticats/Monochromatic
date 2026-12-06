@@ -847,8 +847,11 @@ no reviewer from another vendor has read it.
 
 - `quick`:
   one checkout of `main`'s history alone,
-  a partial clone filtered to `blob:none` and then one `git fetch` of `main`,
+  a partial clone filtered to `blob:none` and one commit deep,
+  then one `git fetch` of `main`,
   then the plan (`ci-push-checks.ts`),
+  which deepens that one-commit history as far as the oldest run it may read
+  (see "The history the plan deepens"),
   then the scan,
   then the lint of the changed static files,
   the four drift checks,
@@ -924,6 +927,104 @@ no reviewer from another vendor has read it.
   resolving the job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
 
+### The history the plan deepens
+
+Status:
+unapproved and non-final.
+
+The quick job's checkout is a partial clone filtered to `blob:none` and one commit deep,
+and the `git fetch` after it refreshes `origin/main` without deepening anything:
+measured on 2026-12-06,
+the clone stayed one commit deep after it.
+`git merge-base --is-ancestor` answers a commit behind that boundary with the same quiet "no"
+it answers a commit on another line,
+so every earlier run was skipped without a word,
+every push ran all 30 checks,
+and every run before 2026-12-06 printed "0 run(s) read" even when its record steps fired
+(run 47677233709 fired all fourteen heavy ones).
+
+`src/ci-push-checks-history.ts` deepens the one ref the store reads,
+and no further:
+
+- the record store reads the run list first,
+  as the record contract says,
+  and hands the moment of the oldest run it may read to `deepenHistoryTo`;
+- that function runs one
+  `git fetch --no-tags --prune --shallow-since=<the oldest run less a day> origin +refs/heads/main:refs/remotes/origin/main`,
+  and only when `git rev-parse --is-shallow-repository` says the checkout holds less than the whole history.
+  A checkout that already holds it is left alone,
+  and a fetch Git refuses leaves the checkout as it was and says so in the run's log.
+- the margin is a day because a run's `created_at` is GitHub's moment and a commit's date is Git's:
+  measured over the twenty newest push-checks runs on 2026-12-06,
+  each head commit was 4 to 8 seconds older than the run that pushed it,
+  so a day is three orders of magnitude more slack than an ordinary push needs.
+- a recorded commit is then one of three things to this head:
+  `ancestor` (Git reaches it),
+  `elsewhere` (this checkout holds it and this head does not descend from it,
+  which a replaced or reverted push leaves behind),
+  or `missing` (its own date is older than the cut the deepening used,
+  or this checkout cannot read it at all on a shallow clone).
+  A `missing` run is counted,
+  and the line the run's log carries says "`<n>` run(s) skipped:
+  head not in the fetched history",
+  so the run is named instead of vanishing.
+- the daily run deepens to its own day before it looks for the commit the day starts at.
+  A depth-one clone holds no commit older than its head,
+  so that lookup answered nothing and the daily run read every macOS and Windows check whole;
+  with the day's history it starts such a job only where something it reads changed.
+- a pull request and a merge group read no record and compare against the base the workflow gives them,
+  so they deepen nothing,
+  and a manual dispatch runs every check and deepens nothing either.
+
+What it costs,
+measured at 2026-12-06T17:52Z against GitHub's copy of `main`
+(twenty runs of this workflow,
+oldest created at 2026-12-06T15:43:42Z,
+so the proposed cut is 2026-12-05T15:43:42Z,
+and every arm is its own depth-one,
+blobless,
+no-checkout clone with one fetch,
+two rounds interleaved):
+
+- the step's own fetch as it stands now:
+  204 ms and 209 ms,
+  one commit,
+  1,323,580 bytes of `.git`;
+- the deepening this plan does:
+  738 ms and 745 ms,
+  618 commits,
+  2,539,265 bytes of `.git`;
+- a two-day margin instead of one:
+  1,020 ms,
+  1,574 commits,
+  4,137,806 bytes (one round);
+- the `--shallow-since='3 days ago'` the plan measured before:
+  1,157 ms and 1,243 ms,
+  2,283 commits,
+  5,189,721 bytes;
+- `--unshallow`,
+  the arm that costs:
+  12,514 ms and 17,693 ms,
+  61,884 commits,
+  79,254,695 bytes.
+
+So the deepening adds about half a second and 1.2 MiB to a step that already takes 0.2 s,
+and the whole history costs 17 to 24 times as long and 31 times the bytes.
+Two days would cost 0.3 s and 1.6 MiB more than the day the measurements justify.
+
+`src/ci-push-checks-history.unit.test.ts` guards it on a real shallow fixture:
+a source repository with dated commits,
+`git clone --depth=1 --filter=blob:none` over `file://`,
+the workflow's own fetch step read out of `.github/workflows/push-checks.yml` and run as written,
+and then the plan run as the workflow runs it.
+Its three cases are the record behind the depth (found,
+and the check not rerun),
+the run the deepened history cannot reach (named as skipped,
+and the check reading its whole tree),
+and the daily run (the day's commit found,
+one macOS job started and one left alone).
+Each Git command there runs in the fixture's own `HOME` and `XDG_RUNTIME_DIR`.
+
 ### What the step is given
 
 The step that runs the program sets these,
@@ -980,7 +1081,11 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
   `records`:
   the event,
   the commit,
-  and one line saying how many runs of the record store were read and how many checks they settled.
+  and one line saying how many runs of the record store were read,
+  how many checks they settled,
+  what deepening the checkout's history did,
+  how many runs the fetched history could not reach,
+  and what a read could not look for.
 - `checks-run`,
   `checks-failed`:
   the checks to run and the checks reported as failed without running,
@@ -1055,6 +1160,12 @@ and its own `if:` tests the check's outcome
 (`success() && steps.<id>.outcome == 'success'`,
 or the outcome of the loop that ran the heavy job's tasks),
 so a run of a check that failed writes nothing at all.
+
+The store also needs the checkout's history,
+and the depth-one clone the workflow checks out does not hold it:
+the oldest run the store may read sets how far back one `git fetch --shallow-since` reaches,
+and a run whose head is still behind that boundary is counted and named in the line the run's log carries
+(see "The history the plan deepens").
 
 A read that fails is retried three times and told apart from an empty read:
 
