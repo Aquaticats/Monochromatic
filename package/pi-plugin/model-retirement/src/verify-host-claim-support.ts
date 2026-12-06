@@ -49,7 +49,7 @@ export type Checks = {
 
  @example
  ```typescript
- modelKey({ provider: 'azure', api: 'azure-openai-responses', id: 'gpt-4.1' });
+ modelKey({ provider: 'hyper', api: 'openai-completions', id: 'glm-5.3' });
  ```
  */
 export function modelKey(
@@ -133,7 +133,7 @@ export function modelsOf(
 
  @example
  ```typescript
- firstNamed({ keys: ['azure/azure-openai-responses/gpt-4.1'] });
+ firstNamed({ keys: ['hyper/openai-completions/glm-5.3'] });
  ```
  */
 export function firstNamed({ keys, }: { readonly keys: readonly string[]; },): string {

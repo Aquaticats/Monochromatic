@@ -187,7 +187,7 @@ function providersWithRetirements(
 
  @example
  ```typescript
- modelsOfProvider({ catalog, provider: 'azure' });
+ modelsOfProvider({ catalog, provider: 'hyper' });
  ```
  */
 function modelsOfProvider(
@@ -214,7 +214,7 @@ function modelsOfProvider(
 
  @example
  ```typescript
- isEndpointless({ models }); // true for the azure provider of the 2026-12-03 catalog
+ isEndpointless({ models }); // true when no model of that provider carries a baseUrl
  ```
  */
 function isEndpointless(

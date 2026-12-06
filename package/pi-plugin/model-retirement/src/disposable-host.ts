@@ -146,7 +146,7 @@ export type HostRun = {
 
  @example
  ```typescript
- modelsJsonFixture({ provider: 'openai-codex', modelId: 'gpt-6-luna', contextWindow: 750_000 });
+ modelsJsonFixture({ provider: 'hyper', modelId: 'glm-5.3', contextWindow: 750_000 });
  ```
  */
 export function modelsJsonFixture(
@@ -335,7 +335,7 @@ function parseJsonLine({ line, }: { readonly line: string; },): LineParse {
 
  @example
  ```typescript
- isProbedModel({ provider: 'azure', api: 'azure-openai-responses', id: 'gpt-4.1' }); // false
+ isProbedModel({ provider: 'hyper', api: 'openai-completions', id: 'glm-5.3' }); // false
  ```
  */
 function isProbedModel(value: unknown,): value is ProbedModel {

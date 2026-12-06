@@ -121,7 +121,7 @@ function emit(record: Record<string, unknown>,): void {
 
  @example
  ```typescript
- providerNames([{ provider: 'azure' } as ProbeModel]); // ['azure']
+ providerNames([{ provider: 'hyper' } as ProbeModel]); // ['hyper']
  ```
  */
 function providerNames(models: readonly ProbeModel[],): string[] {
@@ -144,7 +144,7 @@ function providerNames(models: readonly ProbeModel[],): string[] {
 
  @example
  ```typescript
- providersWithConfig(registry, ['azure']); // []
+ providersWithConfig({ registry, names: ['hyper'] }); // []
  ```
  */
 function providersWithConfig(
