@@ -953,6 +953,22 @@ none is approved by the owner yet.
   The quick job also lacks the locked Rust toolchain with `rust-src` that the closure rule's `cargo dylint` needs,
   so a range holding a `.rs` file fails on `core/processing-failure`.
   Both went to the owner at 18:07Z.
+- Owner decisions,
+  2026-12-06T18:22Z,
+  asked at 18:07Z:
+  to "What should happen?"
+  about the lint debt,
+  "Clear the debt (Recommended)":
+  one commit runs the whitespace-only `monochromatic-lint --fix` over the affected prose pages,
+  skipping any file with someone's uncommitted edits,
+  then Pi rounds fix the rest by package,
+  and the check stays red until they land;
+  and to "Where should the toolchain come from?",
+  "Quick job,
+  when needed (Recommended)":
+  the quick job runs the repository's `rust-toolchain-setup` step with `rust-src`
+  only when the plan says the lint range holds a `.rs` file,
+  which amends the plan's line that only heavy jobs set up toolchains.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
