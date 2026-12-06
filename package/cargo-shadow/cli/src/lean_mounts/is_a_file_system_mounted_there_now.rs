@@ -20,7 +20,8 @@
 //! so a state this file cannot read is the state the pass had before it and never a removal of its own.
 //! Each of those three arms is held by a control of this file's own tests,
 //! which hand the decision one whole return value of `statx`:
-//! the two that no kernel of an ordinary age gives, and the real folder this account may not search.
+//! the two that no kernel of an ordinary age gives,
+//! and the real folder this account may not search.
 //! The lookup's `AT_NO_AUTOMOUNT` is held by a control too,
 //! because it is the whole of what this file says about an automount point.
 //!
@@ -371,7 +372,8 @@ fn the_flags_the_lookup_is_made_with() -> AtFlags {
 /// to the decision.
 /// Why:
 /// This is the only call into the kernel this file makes:
-/// the answer, the folder that is not there and the refusals are all decided in `the_answer_about_what_the_kernel_answered`,
+/// the answer,
+/// the folder that is not there and the refusals are all decided in `the_answer_about_what_the_kernel_answered`,
 /// which a control reaches without a kernel of another age.
 /// The path's links are followed,
 /// because the folder is one a reading of the table names and that spelling is the kernel's own.

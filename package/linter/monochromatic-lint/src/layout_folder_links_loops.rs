@@ -232,9 +232,11 @@ pub(crate) fn own_loop_search(
 ///  The index is the same table for every group of one package,
 ///  and building it inside the walk that reads it cloned every use of the graph once per group:
 ///  on a package of 300 folders that each use every later one,
-///  with a hundred groups whose own files close a loop, that read the graph a hundred times
+///  with a hundred groups whose own files close a loop,
+///  that read the graph a hundred times
 ///  and cost 3.67 to 4.03 times alpha.16's CPU time (measured 2026-11-27).
-///  A caller builds it once for the package, and only when some group closes a loop at all.
+///  A caller builds it once for the package,
+///  and only when some group closes a loop at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -261,15 +263,18 @@ pub(crate) fn uses_leading_in(search: &FolderUses) -> BTreeMap<PathBuf, BTreeMap
 }
 
 /// What:
-///  How many uses lead from each entry to one entry, the entry itself at zero,
+///  How many uses lead from each entry to one entry,
+///  the entry itself at zero,
 ///  for every entry the walk reached before each entry it was asked about had its distance.
 /// Why:
 ///  A finding about a group's own file names the use that closes the loop
-///  and every use that leads back, the way a loop finding does.
+///  and every use that leads back,
+///  the way a loop finding does.
 ///  One table answers every own-file use that closes a loop through the same group,
 ///  where a walk per use read the graph once for each of them:
 ///  on a package of 2,000 folders whose one group's own file uses all of them,
-///  each use closing a loop, a walk per use cost 14 to 16 times alpha.15's time (measured 2026-11-26).
+///  each use closing a loop,
+///  a walk per use cost 14 to 16 times alpha.15's time (measured 2026-11-26).
 ///  The walk reads the uses backwards from the group over the index it is given,
 ///  so it visits only what reaches the group,
 ///  and it stops as soon as every entry it was asked about has its distance:
@@ -277,9 +282,12 @@ pub(crate) fn uses_leading_in(search: &FolderUses) -> BTreeMap<PathBuf, BTreeMap
 ///  and the graph behind it is never read.
 ///  The caller runs it only for a group whose own file closes a loop at all;
 ///  a package whose own files close none walks nothing.
-///  It is breadth first, so each message spells the fewest uses that lead back,
-///  and the distance is what decides a tie: a step takes the first of an entry's successors,
-///  read in ascending path order, that sits one use closer to the group,
+///  It is breadth first,
+///  so each message spells the fewest uses that lead back,
+///  and the distance is what decides a tie:
+///  a step takes the first of an entry's successors,
+///  read in ascending path order,
+///  that sits one use closer to the group,
 ///  so two routes of one length spell the one whose entries sort first,
 ///  on every machine and after every edit above the finding.
 ///

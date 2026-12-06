@@ -96,7 +96,13 @@ pub(crate) enum Liveness {
     Gone,
     /// The system did not answer,
     /// so nothing may be concluded and nothing may be removed.
-    Unknown(WhyItCannotBeJudged),
+    Unknown(
+        /// Why no conclusion may be drawn:
+        /// no place of its own,
+        /// another namespace,
+        /// or a later boot.
+        WhyItCannotBeJudged,
+    ),
 }
 
 /// What:

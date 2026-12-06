@@ -27,8 +27,11 @@
 ///  and rewriting those bytes would corrupt the script.
 ///  `title` and `textarea` are RCDATA,
 ///  where a reader sees the bytes as text too,
-///  and `iframe`, `noembed`, `noframes` and `xmp` are raw text for the same reason.
-///  `plaintext` is handled apart, because everything after it to the end of the input is text.
+///  and `iframe`,
+///  `noembed`,
+///  `noframes` and `xmp` are raw text for the same reason.
+///  `plaintext` is handled apart,
+///  because everything after it to the end of the input is text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,7 +74,8 @@ pub(crate) struct HtmlAttributeValue {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct HtmlAttribute {
-    /// ASCII-lowercased name, as a browser compares it.
+    /// ASCII-lowercased name,
+    /// as a browser compares it.
     pub(crate) name: String,
     /// The written value,
     ///  or nothing for an attribute written without `=`.
@@ -85,7 +89,8 @@ pub(crate) struct HtmlAttribute {
 ///  and its attributes in written order.
 /// Why:
 ///  The rule reads `<img>` and `<source>` and anchors its finding at the tag,
-///  so the element name, the tag range and one value per name are all it needs.
+///  so the element name,
+///  the tag range and one value per name are all it needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

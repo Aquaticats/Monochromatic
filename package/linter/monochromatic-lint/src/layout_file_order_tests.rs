@@ -548,7 +548,9 @@ fn the_missing_list_help_shows_the_wrapped_marker() {
 }
 
 /// A top doc that spells the marker nearly is a finding of its own:
-///  it names the doc, the line, the words found and the marker expected,
+///  it names the doc,
+///  the line,
+///  the words found and the marker expected,
 ///  so the reader sees the cause and not only the missing list and every file it holds.
 #[test]
 fn a_near_miss_marker_is_a_finding_of_its_own() {

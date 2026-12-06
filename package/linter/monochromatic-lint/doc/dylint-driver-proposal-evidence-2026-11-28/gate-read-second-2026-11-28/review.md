@@ -155,11 +155,11 @@ I did not investigate them,
 and a few of them sit at the top of
 `probe-citation-spot-check-output.txt`.
 
-# Findings
+## Findings
 
-## High
+### High
 
-### High 1: the pin question is framed on a misreading, and the owner's own words on it are not cited
+#### High 1: the pin question is framed on a misreading, and the owner's own words on it are not cited
 
 Passages:
 Option K (`:1058-1070`),
@@ -247,7 +247,7 @@ each with how it works,
 quote the owner's words,
 and drop "declined" and "the owner adopted".
 
-### High 2: K was never measured alone, "delivers whatever the floating channel is" is contradicted by the linter's own probe, and I's disqualification is a snapshot of another machine
+#### High 2: K was never measured alone, "delivers whatever the floating channel is" is contradicted by the linter's own probe, and I's disqualification is a snapshot of another machine
 
 Passages:
 Option K "What it delivers" and "Disqualifying problem:
@@ -356,7 +356,7 @@ and I on the nightly that matches this host's floating build (`5df8c02af`),
 reporting the linter's records.
 Or drop the "whatever the floating channel is" sentence and the "none" label.
 
-### High 3: the sets are not separable as the owner is asked to pick from them
+#### High 3: the sets are not separable as the owner is asked to pick from them
 
 The rule:
 "Never bundle separable decisions into one option set or offer complements as alternatives;
@@ -430,7 +430,7 @@ pull-request surface;
 skip behaviour as combinable parts;
 L as its own question) and drop F from the ranking.
 
-### High 4: option F's last place rests on a reason that applies to every option, and the repository's own record shows F working
+#### High 4: option F's last place rests on a reason that applies to every option, and the repository's own record shows F working
 
 Passages:
 Option F (`:1356-1379`),
@@ -486,9 +486,9 @@ one container run of Arm E's shape with the proxy,
 the floating name and the components;
 then state F's result per Decision 1 answer.
 
-## Medium
+### Medium
 
-### Medium 1: what changed since the rule last ran on this project's host is not said, and two of the first read's requests are answered in words only
+#### Medium 1: what changed since the rule last ran on this project's host is not said, and two of the first read's requests are answered in words only
 
 The first read asked (F2,
 last paragraph;
@@ -531,7 +531,7 @@ What would settle it:
 one sentence from the coordinating session on whether the host was reinstalled,
 and what `~/.cargo/bin` and the floating default held on 2026-11-07.
 
-### Medium 2: several statements have no line in any kept log, and one conclusion is contradicted by the log
+#### Medium 2: several statements have no line in any kept log, and one conclusion is contradicted by the log
 
 Check against `probe-measurement-claims-vs-kept-logs.txt`.
 The folder README says "What is kept is every line a claim rests on."
@@ -604,7 +604,7 @@ put the container's `run.txt` of M2b,
 M3 and M5 and the untruncated failure and skip lines in the folder,
 or soften the claims.
 
-### Medium 3: the first `cargo` on this host is not what M1 modelled, and question 2 omits the repository's own owner of that seam
+#### Medium 3: the first `cargo` on this host is not what M1 modelled, and question 2 omits the repository's own owner of that seam
 
 The proposal says `type -a cargo` lists the shadow first and then "so on this host the first `cargo` and the first
 `rustc` are both non-proxy programs of the dated toolchain" (`:526-528`).
@@ -640,7 +640,7 @@ What would settle it:
 M1 with the shadow launcher first (the first read asked for it),
 and a sentence on what a proxy-first tree skips.
 
-### Medium 4: options named or half-described, and one upstream behaviour that changes two of them
+#### Medium 4: options named or half-described, and one upstream behaviour that changes two of them
 
 Reader's test:
 what program runs when and writes which file where;
@@ -761,7 +761,7 @@ and one package's result;
 for E,
 say what a failed `-V` does.
 
-### Medium 5: several adjacent pairs of the ranking lean on state or effort, or follow from nothing measured
+#### Medium 5: several adjacent pairs of the ranking lean on state or effort, or follow from nothing measured
 
 Rule:
 rank by what each delivers for the target workload;
@@ -871,7 +871,7 @@ What would settle it:
 re-argue each pair from a delivery measurement;
 state the pause and the build cost as costs.
 
-### Medium 6: the seven questions, each tested for whose it is, clarity alone and what a yes leaves undecided
+#### Medium 6: the seven questions, each tested for whose it is, clarity alone and what a yes leaves undecided
 
 1.  Toolchain (K or I).
     The owner's,
@@ -966,7 +966,7 @@ high for 2,
 7 (text and record);
 medium for 1 and 6.
 
-### Medium 7: records that bear on the decision and are not cited
+#### Medium 7: records that bear on the decision and are not cited
 
 Beyond the owner words of High 1:
 
@@ -1010,7 +1010,7 @@ and the decision record is cited but not at `:177-178`).
 What would settle it:
 cite each at the passage named and say what it changes.
 
-### Medium 8: M3 holds facts the owner needs that the proposal does not state
+#### Medium 8: M3 holds facts the owner needs that the proposal does not state
 
 From `results.tsv` and `closure-findings.txt` (recounted in `probe-measurement-claims-vs-kept-logs.txt`):
 
@@ -1046,9 +1046,9 @@ state the counts and the per-package seconds next to J,
 D1 and B,
 and say which of the four named packages the 1674 includes.
 
-## Low
+### Low
 
-### Low 1: line citations that were right on the proposal's branch and are off at the merged commit
+#### Low 1: line citations that were right on the proposal's branch and are off at the merged commit
 
 The linter `README.md` lines the proposal cites (`:384`,
 `:430-466`,
@@ -1076,7 +1076,7 @@ What would settle it:
 cite headings,
 or re-point the numbers at the merged commit.
 
-### Low 2: file names, order and unlabelled files in the evidence
+#### Low 2: file names, order and unlabelled files in the evidence
 
 The proposal cites `m1-run.txt` and `m6-run.txt`;
 the files are `run.txt` in each folder.
@@ -1103,7 +1103,7 @@ rename the two citations,
 label the `execve` file,
 annotate or trim the M2a script bugs.
 
-### Low 3: text defects in the options
+#### Low 3: text defects in the options
 
 D1 repeats a line ("and red in CI for the same packages;"
 twice,
@@ -1119,7 +1119,7 @@ What would settle it:
 delete the duplicate line,
 and state the stream D3 would use.
 
-### Low 4: M1's "reproduced" and the cold registry
+#### Low 4: M1's "reproduced" and the cold registry
 
 M1 says the skip is "the issue's line,
 reproduced".
@@ -1140,7 +1140,7 @@ What would settle it:
 say "same words,
 a different cause of the missing crate" and call M6 an illustration.
 
-### Low 5: small statements of tool behaviour that overreach
+#### Low 5: small statements of tool behaviour that overreach
 
 "The clone belongs to the dated name" omits the date floor:
 `extra_symbols.rs:63-65` returns `None` for a dated channel before `EXTRA_SYMBOLS_SINCE` as well.
@@ -1168,7 +1168,7 @@ What would settle it:
 restate each as the source says;
 run K on a machine without the dated toolchain if the consequence matters.
 
-### Low 6: letters reused, and the K guard against the lean cleaner
+#### Low 6: letters reused, and the K guard against the lean cleaner
 
 The proposal's A,
 B,
@@ -1192,12 +1192,12 @@ What would settle it:
 rename the options or add a mapping line;
 read `lean_rustup_toolchains.rs` for the file names it recognises.
 
-# The measurements, M1 to M6, against the logs
+## The measurements, M1 to M6, against the logs
 
 Each says whether the logs print what the proposal says;
 the places where it claims more are in Medium 2 and High 2.
 
-## M1
+### M1
 
 Prints:
 the skip's words and toolchain name `nightly-x86_64-unknown-linux-gnu` at `/root/.dylint_drivers/...`
@@ -1219,7 +1219,7 @@ which is right);
 "the shape this host's PATH has" (the shadow launcher was left out,
 Medium 3).
 
-## M2a
+### M2a
 
 Prints:
 E0463 for `rustc_driver` and five more crates (`log/warm.err.e0463.txt`),
@@ -1232,7 +1232,7 @@ so the same graph compiles first,
 which is plausible.
 Nothing is claimed beyond the log.
 
-## M2b
+### M2b
 
 Prints:
 the components added (`floating-components-after.txt`),
@@ -1252,14 +1252,14 @@ The library and driver steps in this folder are direct `cargo build` emulations 
 (`m2-in-container.sh:37, 46, 97, 113`),
 not runs of `cargo dylint`.
 
-## M3
+### M3
 
 Counts recount (Medium 2);
 causes for the four prerequisite skips are in the kept lines;
 causes for the two cache skips and the two failures are not (Medium 2);
 `still-failed` contradicts "a network fetch would close".
 
-## M4
+### M4
 
 Prints every claim:
 control exit 0 with the builder's path present,
@@ -1269,7 +1269,7 @@ exit 0 with `LD_LIBRARY_PATH`.
 What it settles is bare execution of the driver,
 which is also how `cargo dylint` probes it (Medium 4).
 
-## M5
+### M5
 
 Prints:
 the dated full name from the toolchain file,
@@ -1294,7 +1294,7 @@ Confounded:
 the components were added to the floating channel before the K run and `RUSTUP_TOOLCHAIN` was not exported
 (High 2).
 
-## M6
+### M6
 
 Prints:
 no `RUNPATH` and the load error for the driver built by a bare `cargo build` (75 s,
@@ -1308,7 +1308,7 @@ both runs.
 That the probe answered `Ready` is inferred from the absence of a skip;
 the cause of the failure is a cold container registry (Low 4).
 
-# External tools, statement by statement
+## External tools, statement by statement
 
 Read at `v6.4.0` (commit `703f588`) unless noted;
 the lines are in `probe-upstream-dylint-lines-at-v6.4.0.txt`.
@@ -1373,7 +1373,7 @@ the lines are in `probe-upstream-dylint-lines-at-v6.4.0.txt`.
   the proposal does not claim it,
   and its E reasoning rests on bare execution.
 
-# The first read's sixteen findings
+## The first read's sixteen findings
 
 For each:
 is the revision's answer true in the text and in the evidence.
@@ -1452,7 +1452,7 @@ F13,
 the F2 reconcile request,
 and the F1 shadow request.
 
-# The records
+## The records
 
 - The decision record says what the proposal says in these places:
   the owner's words "Fetch then warn."
@@ -1469,7 +1469,7 @@ and the F1 shadow request.
   and incorrectly for no-pin (a record's default presented as an owner decision).
 - Records bearing on the decision and not cited are listed in High 1 and Medium 7.
 
-# Verdict
+## Verdict
 
 The proposal is not ready to put to the owner.
 The measurements are mostly honest and the corrections to the first version are real (the proxy,
@@ -1522,7 +1522,7 @@ The fewest changes that would make it ready:
     E and J works in the four-part test (Medium 4),
     and state the findings volume and the per-package times from M3 (Medium 8).
 
-# What I did not review, and why
+## What I did not review, and why
 
 - The proposal's claims about the linter's source beyond the lines in the spot-check output
   (`probe-citation-spot-check-output.txt`):
@@ -1553,7 +1553,7 @@ The fewest changes that would make it ready:
 - Why the daily-update timer is disabled:
   no record I read says.
 
-# Rules of the brief I broke, and how
+## Rules of the brief I broke, and how
 
 - I used short options in many commands (`-n`,
   `-E`,

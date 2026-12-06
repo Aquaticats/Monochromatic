@@ -774,10 +774,11 @@ mod the_parser_of_0_1_5_alpha_30 {
     use std::path::PathBuf;
 
     /// What:
-    /// `const MOUNT_LINE_PREFIX: &str = "mount ";` is the first field of a line that names a mount point, as the
-    /// release has it.
+    /// `const MOUNT_LINE_PREFIX: &str = "mount ";` is the first field of a line that names a mount point,
+    /// as the release has it.
     /// Why:
-    /// Everything after this prefix is the rest of the line, which is a second and a folder or just a folder.
+    /// Everything after this prefix is the rest of the line,
+    /// which is a second and a folder or just a folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -788,7 +789,8 @@ mod the_parser_of_0_1_5_alpha_30 {
     /// What:
     /// `const STAMP_DIGITS: usize = 10;` is the number of digits a second has in front of a folder.
     /// Why:
-    /// A second of the Unix epoch has ten digits from 2001 to 2286, and no absolute path opens with digits.
+    /// A second of the Unix epoch has ten digits from 2001 to 2286,
+    /// and no absolute path opens with digits.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -800,7 +802,8 @@ mod the_parser_of_0_1_5_alpha_30 {
     /// `fn folder_after_a_second(rest: &str) -> Option<&str>` is the folder a line of the withdrawn shape names,
     /// and nothing when the line carries no second.
     /// Why:
-    /// That shape wrote one line as `mount <ten digits> <path>`, and a line of the record's own shape is
+    /// That shape wrote one line as `mount <ten digits> <path>`,
+    /// and a line of the record's own shape is
     /// `mount <path>`.
     ///
     /// In TS you'd write (pseudocode):
@@ -826,7 +829,8 @@ mod the_parser_of_0_1_5_alpha_30 {
 
     /// What:
     /// `pub(super) fn mount_points_named(text: &str) -> (BTreeSet<PathBuf>, bool)` is every mount point the release
-    /// reads out of a record's text, and whether a line carried a second.
+    /// reads out of a record's text,
+    /// and whether a line carried a second.
     /// Why:
     /// The control asks this reader about the text this crate's writer wrote,
     /// and the answer has to be every folder the writer meant.

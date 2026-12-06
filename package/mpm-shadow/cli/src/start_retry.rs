@@ -276,8 +276,10 @@ pub const BUSY_FILE_TERMS: RetryTerms = RetryTerms {
 /// and it has to say that for the cause it is about and no other,
 /// because one start can be refused for both causes in turn.
 /// The two figures are kept apart because they are two different facts:
-/// the pauses are what the budget rules on, and each of them promises at least the time it asks for
-/// (`std::thread::sleep`), so their sum is a floor of the wait and never the wait itself.
+/// the pauses are what the budget rules on,
+/// and each of them promises at least the time it asks for
+/// (`std::thread::sleep`),
+/// so their sum is a floor of the wait and never the wait itself.
 /// A message that reported the sum as the wait claimed a figure it had not measured.
 ///
 /// In TS you'd write (pseudocode):
@@ -291,13 +293,15 @@ pub struct RetryTally {
     /// What:
     /// The total time the pauses this cause took asked for.
     /// Why:
-    /// This is what the budget holds, so it is the figure the stopping rule is stated in.
+    /// This is what the budget holds,
+    /// so it is the figure the stopping rule is stated in.
     pub paused: Duration,
     /// What:
     /// How long it was from this cause's first refusal to the answer,
     /// measured with `Instant` as the tries and the pauses went by.
     /// Why:
-    /// This is the wait a person had, and a sentence that gives the asked pauses as the wait would be
+    /// This is the wait a person had,
+    /// and a sentence that gives the asked pauses as the wait would be
     /// understating it by however late each pause woke.
     pub waited: Duration,
 }

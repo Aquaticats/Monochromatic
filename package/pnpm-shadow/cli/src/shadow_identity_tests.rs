@@ -22,6 +22,12 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Imports the length-of-time type the bound of a start is built from,
+/// whose sibling `Instant` is a reading of the clock rather than a length.
+/// Why:
+/// Two tests below build their bound once,
+/// and a name for it keeps the count of looks and the pause between two of them from being written out twice.
+use std::time::Duration;
 
 use crate::shadow_identity::StartName;
 use crate::shadow_identity::start_name_directory::RootChoice;
@@ -641,6 +647,41 @@ fn a_compiled_program_is_started_through_the_file_that_was_checked_even_when_its
 }
 
 /// What:
+/// `const THE_LOOKS_A_START_IS_GIVEN: u32` is the count of looks a test of this file gives a start it has made,
+/// before it decides the start is waiting rather than slow.
+/// `u32` is the width a count has here;
+/// its siblings are `usize`,
+/// which the loop's range wants on this platform,
+/// and `u64`.
+/// Why:
+/// A start answers in microseconds,
+/// so this many looks,
+/// each one `A_PAUSE_BETWEEN_TWO_LOOKS` after the one before it,
+/// is far longer than any start that answers needs,
+/// and the same bound then serves a start that waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LOOKS_A_START_IS_GIVEN = 600
+/// ```
+const THE_LOOKS_A_START_IS_GIVEN: u32 = 600;
+
+/// What:
+/// `const A_PAUSE_BETWEEN_TWO_LOOKS: Duration` is how long a test of this file waits between two looks
+/// at a start it has just made.
+/// `Duration` is the length of time type,
+/// and its sibling `Instant` is a reading of the clock.
+/// Why:
+/// The pause is what turns a count of looks into a stretch of time,
+/// and five milliseconds keeps the loop cheap while it is far shorter than the bound it builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PAUSE_BETWEEN_TWO_LOOKS = 5
+/// ```
+const A_PAUSE_BETWEEN_TWO_LOOKS: Duration = Duration::from_millis(5);
+
+/// What:
 /// `#[test]` marks the next function as a test case.
 /// Why:
 /// This is the mechanism of finding M1:
@@ -674,7 +715,7 @@ fn a_started_program_shows_the_tools_name_where_the_kernel_names_a_process() {
     // What: the name is read until the start has replaced the process image, which is when
     // `/proc/<pid>/cmdline` answers again.
     let mut name: String = String::new();
-    for _attempt in 0..600 {
+    for _attempt in 0..THE_LOOKS_A_START_IS_GIVEN {
         let read_back: Option<String> = fs::read_to_string(format!("/proc/{}/cmdline", child.id()))
             .ok()
             .filter(|found| return !found.is_empty());
@@ -684,7 +725,7 @@ fn a_started_program_shows_the_tools_name_where_the_kernel_names_a_process() {
                 .unwrap_or_default();
             break;
         }
-        std::thread::sleep(std::time::Duration::from_millis(5));
+        std::thread::sleep(A_PAUSE_BETWEEN_TWO_LOOKS);
     }
     let fields: String =
         fs::read_to_string(format!("/proc/{}/cmdline", child.id())).unwrap_or_default();
@@ -731,7 +772,7 @@ fn a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors
         .spawn()
         .expect("start the program even without a name");
     let mut name: String = String::new();
-    for _attempt in 0..600 {
+    for _attempt in 0..THE_LOOKS_A_START_IS_GIVEN {
         let read_back: Option<String> = fs::read_to_string(format!("/proc/{}/cmdline", child.id()))
             .ok()
             .filter(|found| return !found.is_empty());
@@ -741,7 +782,7 @@ fn a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors
                 .unwrap_or_default();
             break;
         }
-        std::thread::sleep(std::time::Duration::from_millis(5));
+        std::thread::sleep(A_PAUSE_BETWEEN_TWO_LOOKS);
     }
     let _ = child.kill();
     let _ = child.wait();
@@ -906,6 +947,235 @@ fn the_sweep_leaves_a_name_that_is_a_link_alone() {
         !abandoned.exists(),
         "the sweep left a folder a replaced start left behind: {}",
         abandoned.display()
+    );
+}
+
+/// What:
+/// `const SWEEP_ONCE_VARIABLE: &str` names the environment variable that asks this test program,
+/// started as a child,
+/// to run one sweep of the folder the variable holds.
+/// `&str` is the borrowed text type,
+/// and its sibling `String` owns a copy of the same bytes.
+/// Why:
+/// The sweep is reached only through a start,
+/// so a test of whether a start ends has to make one,
+/// and only a separate process can be given a bound and be ended when the bound runs out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SWEEP_ONCE_VARIABLE = 'MONOCHROMATIC_SHADOW_TEST_SWEEP_ONCE_ROOT'
+/// ```
+const SWEEP_ONCE_VARIABLE: &str = "MONOCHROMATIC_SHADOW_TEST_SWEEP_ONCE_ROOT";
+
+/// What:
+/// `const THE_SWEEP_ONCE_TEST: &str` is the name of the helper test a child runs,
+/// which is the name a child's own filter is given.
+/// Why:
+/// The child has to run that one test and no other,
+/// and a failing run prints the name,
+/// so a reader meets the same words in the helper and in the control that starts it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SWEEP_ONCE_TEST = 'the_sweep_a_pipe_could_hold_is_the_one_a_parent_asks_for'
+/// ```
+const THE_SWEEP_ONCE_TEST: &str = "the_sweep_a_pipe_could_hold_is_the_one_a_parent_asks_for";
+
+/// What:
+/// `fn the_sweep_a_pipe_could_hold_is_the_one_a_parent_asks_for()` is the helper a child runs:
+/// it states the folder the parent named,
+/// runs one start there,
+/// and ends.
+/// Why:
+/// The sweep is reached only inside a start,
+/// and a start that waits can only be given a bound from outside its own process.
+/// `#[ignore]` keeps the helper out of the suite's own run:
+/// it is a mechanism a test starts,
+/// never a case the suite runs.
+/// Taking the check of an entry's own type out of `open_start_folder` turns this red,
+/// because the start then never ends and the caller's bound runs out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the sweep a pipe could hold is the one a parent asks for', () => {
+///   const root = process.env[SWEEP_ONCE_VARIABLE]
+///   if (root === undefined) return
+///   useRootForTest({ kind: 'use', folder: root })
+///   const checked = fs.openSync('/usr/bin/true', 'r')
+///   expect(startNameMake('rg', checked)).toBeDefined()
+/// })
+/// ```
+#[ignore = "started as a child by the control beside it, which gives it a bound from outside"]
+#[test]
+fn the_sweep_a_pipe_could_hold_is_the_one_a_parent_asks_for() {
+    // What: `stated` is the folder the parent named, or nothing when the suite runs the helper itself.
+    // Why: the helper is a mechanism, so its own run in the suite must do nothing at all.
+    let stated: Option<std::ffi::OsString> = std::env::var_os(SWEEP_ONCE_VARIABLE);
+    let root: PathBuf = match stated {
+        Some(found) => PathBuf::from(found),
+        None => {
+            return;
+        }
+    };
+    // What: `use_root_for_test(Some(RootChoice::Use(root)))` tells this thread's start which folder to name itself in.
+    // Why: the sweep runs inside the start, and the parent made the pipe in this folder.
+    use_root_for_test(Some(RootChoice::Use(root)));
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    // What: `made` is the start's own name, or nothing when the folder gave it none.
+    // Why: reaching the line after it is what the parent measures, and the start sweeps the folder before it answers.
+    let made: Option<StartName> = StartName::make(OsStr::new("rg"), &checked);
+    let named: bool = made.is_some();
+    drop(made);
+    use_root_for_test(None);
+    assert!(
+        named,
+        "the start was given no name in the folder the parent named"
+    );
+}
+
+/// What:
+/// `fn the_sweep_leaves_a_name_that_is_a_named_pipe_alone()` is the control for the sweep and a named pipe:
+/// a pipe named like a start folder,
+/// older than the age bar,
+/// is left where it is,
+/// and the start that sweeps the folder ends.
+/// Why:
+/// Opening a named pipe for reading waits until a writer comes,
+/// and no writer ever comes,
+/// so a sweep that opened the name before it looked at what the entry is would wait without end,
+/// and every command of the account that reaches a compiled real tool would stop and print nothing.
+/// The pipe has to be made by hand in a folder only this account or root can write,
+/// which is why a real run has not met the state.
+/// Taking the check of an entry's own type out of `open_start_folder` turns this red:
+/// the child never ends,
+/// and the bound this file gives a start runs out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the sweep leaves a name that is a named pipe alone', () => {
+///   const roots = mkdirWithMode('start-names', 0o700)
+///   const pipe = join(roots, 'start-444-0')
+///   run('/usr/bin/mkfifo', pipe)
+///   run('/usr/bin/touch', '--date', `@${anHourAgo()}`, '--no-dereference', pipe)
+///   const child = spawn(testProgram(), ['--ignored', THE_SWEEP_ONCE_TEST], {
+///     env: { [SWEEP_ONCE_VARIABLE]: roots },
+///   })
+///   expect(endsByItself(child)).toBe(true)   // THE_LOOKS_A_START_IS_GIVEN looks, A_PAUSE_BETWEEN_TWO_LOOKS apart
+///   expect(lstatSync(pipe).isFIFO()).toBe(true)
+/// })
+/// ```
+#[test]
+fn the_sweep_leaves_a_name_that_is_a_named_pipe_alone() {
+    let folder = scratch();
+    let roots: PathBuf = folder.path().join("start-names");
+    // What: the folder the starts name themselves in, with the mode the code makes it with.
+    // Why: a folder another account may write in is refused as a root before the sweep is reached at all.
+    use std::os::unix::fs::DirBuilderExt;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&roots)
+        .expect("make the folder the starts name themselves in");
+    // What: `pipe` is the name the sweep reads as a start folder's, standing for a pipe a process of this account made.
+    // Why: a pipe is the one entry an open waits on, so it is the entry this control stages.
+    let pipe: PathBuf = roots.join("start-444-0");
+    // What: `Command::new("/usr/bin/mkfifo")` runs the system program that makes a named pipe.
+    // Why: this crate has no call that makes one, because neither the C library nor `rustix` is a dependency of all
+    // four shadow crates that carry this file.
+    let made: bool = Command::new("/usr/bin/mkfifo")
+        .arg(&pipe)
+        .status()
+        .expect("start the program that makes a named pipe")
+        .success();
+    assert!(made, "the named pipe was not made: {}", pipe.display());
+    // What: `long_ago` is an hour before the clock, which is past the minute the sweep waits for.
+    // Why: the sweep looks only at a name older than that, so the pipe has to carry an old reading.
+    let long_ago: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    // What: `seconds` is that reading as the whole seconds since 1970, which is the form `touch` takes.
+    // Why: the aging program reads a number, not a `SystemTime`.
+    let seconds: u64 = long_ago
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock reading after 1970")
+        .as_secs();
+    // What: `Command::new("/usr/bin/touch")` is the system program that sets a name's time without opening it.
+    // Why: this process must never open the pipe, because that open is exactly the wait this control is about.
+    let aged: bool = Command::new("/usr/bin/touch")
+        .arg("--date")
+        .arg(format!("@{seconds}"))
+        .arg("--no-dereference")
+        .arg(&pipe)
+        .status()
+        .expect("start the program that sets a time")
+        .success();
+    assert!(aged, "the named pipe was not aged: {}", pipe.display());
+    // What: `child` is this very test program, run for the helper test with the folder to sweep in its environment.
+    // Why: the sweep has no entry point of its own, and a start that waits can only be ended and collected from outside
+    // its own process.
+    // Gotcha: the filter names the helper without `--exact`, and the child's output is kept rather than dropped,
+    // because a child that ran nothing at all answers `0` and would read as a sweep that ended.
+    let mut child: Child = Command::new(test_program())
+        .arg("--ignored")
+        .arg(THE_SWEEP_ONCE_TEST)
+        .env(SWEEP_ONCE_VARIABLE, &roots)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start the child that runs one sweep");
+    // What: `ended` is how the child ended, or nothing when the bound below runs out first.
+    // Why: the start must end by itself, and a sweep that opened the pipe would end only when this control ended it.
+    let mut ended: Option<std::process::ExitStatus> = None;
+    // What: the bound is the one the other tests of this file already give a start:
+    // `THE_LOOKS_A_START_IS_GIVEN` looks, `A_PAUSE_BETWEEN_TWO_LOOKS` apart.
+    // Why: a start that answers answers in microseconds, so a look that is still unanswered after this bound means the
+    // start is waiting rather than slow.
+    for _look in 0..THE_LOOKS_A_START_IS_GIVEN {
+        if let Ok(Some(status)) = child.try_wait() {
+            ended = Some(status);
+            break;
+        }
+        std::thread::sleep(A_PAUSE_BETWEEN_TWO_LOOKS);
+    }
+    let ended_by_itself: bool = ended.is_some();
+    if !ended_by_itself {
+        let _ = child.kill();
+    }
+    // What: `said` is everything the child wrote on its standard output, read once it has ended.
+    // Why: the child's own run line names the helper it ran, which is how this control tells a sweep that ended from a
+    // child that ran no test at all.
+    let said: String = match child.wait_with_output() {
+        Ok(seen) => String::from_utf8_lossy(&seen.stdout).to_string(),
+        Err(_) => String::new(),
+    };
+    let ran_the_helper: bool = said.contains(THE_SWEEP_ONCE_TEST);
+    // What: `FileTypeExt` is the platform trait that adds the file-type questions the standard library
+    // leaves out, `is_fifo` beside its own `is_dir` and `is_file`.
+    // Why: the pipe is a fifo, and only this trait's method answers that.
+    use std::os::unix::fs::FileTypeExt;
+    // What: `still_a_pipe` is whether the name is a named pipe still, read without opening it.
+    // Why: the sweep is meant to leave a name it never opened exactly where it is.
+    let still_a_pipe: bool = pipe
+        .symlink_metadata()
+        .map(|found| return found.file_type().is_fifo())
+        .unwrap_or(false);
+    assert!(
+        ended_by_itself,
+        "the sweep did not end within the bound the tests of this file give a start: {} is still a named pipe",
+        pipe.display()
+    );
+    assert!(
+        ended.expect("the child's own ending").success(),
+        "the start in the child failed: {said}",
+    );
+    assert!(
+        ran_the_helper,
+        "the child ran no sweep of the folder this control staged: {said}"
+    );
+    assert!(
+        still_a_pipe,
+        "the sweep removed or replaced a name that is a named pipe: {}",
+        pipe.display()
     );
 }
 
@@ -1492,7 +1762,8 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 /// and does not say that a search chose the copy.
 /// Why:
 /// This is the case a lookup leaves behind when it meets a candidate it cannot read:
-/// no verdict, so the copy is started and stops,
+/// no verdict,
+/// so the copy is started and stops,
 /// and until this sentence existed the line gave a person no reason for it (issues 6767 and 6778).
 /// The sentence is the hedged one,
 /// because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop without any search

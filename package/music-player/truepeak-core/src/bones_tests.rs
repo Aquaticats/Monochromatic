@@ -2,6 +2,11 @@
 //!  driven by a synthetic in-memory FLAC stream.
 
 use super::*;
+// The frame reader's own items, named by the controls below.
+use super::reading_the_frames::{
+    CRC8_TABLE,
+    decode_coded_number,
+};
 
 // Independent bitwise CRC-8 (poly 0x07, init 0), so the table in the module is not
 // checking itself.

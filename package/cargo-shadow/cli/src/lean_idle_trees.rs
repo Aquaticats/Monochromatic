@@ -53,6 +53,7 @@ use crate::lean_build_trees::{
 use crate::lean_guard::GuardEnvironment;
 /// The run's deadline.
 use crate::lean_identity::Deadline;
+/// The reading of an entry the operating system says is not there.
 use crate::lean_identity::missing;
 /// The check that an entry's absence is confirmed,
 /// both as the operating system answers it and as the mount table qualifies it.

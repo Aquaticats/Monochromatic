@@ -6,7 +6,8 @@
 //! A copy of a shadow at mode 0100 can be started and cannot be read,
 //! so a lookup that meets it sees no identity,
 //! which is no verdict,
-//! and chooses it (issue 6767, measured for `pnpm-shadow` in merge `51115b0ce9`).
+//! and chooses it (issue 6767,
+//! measured for `pnpm-shadow` in merge `51115b0ce9`).
 //! `search-shadow` is the crate whose own README and own control state that rule
 //! (`keeps_a_candidate_the_caller_may_execute_but_may_not_read`),
 //! so its arms read the same line under the tool name the test starts.
@@ -65,7 +66,10 @@ const CANNOT_BE_READ: &str = "cannot be read by the account that ran it";
 
 /// What:
 /// `fn fixture(copy_mode: u32) -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf, PathBuf)` builds one world and
-/// answers its folder, the link named `rg`, the copy's folder, the copy's program and the stand-in's folder.
+/// answers its folder,
+/// the link named `rg`,
+/// the copy's folder,
+/// the copy's program and the stand-in's folder.
 /// Why:
 /// Every arm here differs only in the copy's mode and in the route,
 /// so the arrangement is written once and no two arms can drift apart.
@@ -219,8 +223,11 @@ fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so() {
 }
 
 /// What:
-/// The twin of the arm above, and the control that says the stop is caused by the copy being unreadable rather
-/// than by the fixture: the same `PATH`, with the same copy at mode 0755.
+/// The twin of the arm above,
+/// and the control that says the stop is caused by the copy being unreadable rather
+/// than by the fixture:
+/// the same `PATH`,
+/// with the same copy at mode 0755.
 /// Why:
 /// A run that stopped for any other reason would satisfy the arm above;
 /// with the copy readable the lookup sees what the file is,
@@ -296,7 +303,9 @@ fn wrapper_route(copy_mode: u32) -> (Output, String) {
 }
 
 /// What:
-/// A copy this account cannot read, reached through the wrapper, stops with the line and with the sentence,
+/// A copy this account cannot read,
+/// reached through the wrapper,
+/// stops with the line and with the sentence,
 /// and the line still does not say that a search chose the copy.
 /// Why:
 /// The wrapper state has no lookup between the person and the copy,
@@ -342,7 +351,8 @@ fn an_unreadable_copy_reached_through_a_wrapper_stops_with_the_sentence_and_no_s
 /// The same wrapper route with the copy readable stops with the line and without the sentence.
 /// Why:
 /// This is the twin of the arm above:
-/// the route, the wrapper and the arguments are the same,
+/// the route,
+/// the wrapper and the arguments are the same,
 /// and the one difference is the read bit,
 /// so a sentence that appeared for any other reason would show up here.
 ///

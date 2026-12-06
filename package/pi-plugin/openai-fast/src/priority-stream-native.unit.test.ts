@@ -59,14 +59,28 @@ await describe({
                 receivedModel: ForeignBorrowed<Model<Api>>,
               ) {
                 expect(receivedModel,).toBe(model,);
+                /**
+                 Plugin-owned request fields carry the original identity and the priority tier.
+                 */
                 expect(payload,).toMatchObject({
                   model: model.id,
                   service_tier: 'priority',
                   stream: true,
                   store: false,
-                  instructions: 'Stream fixture instructions.',
                   tool_choice: 'none',
                 },);
+                /**
+                 Native request keeps the system prompt in a leading developer input item,
+                 never in top-level instructions: pi-ai 1.8.0
+                 `dist/api/openai-codex-responses.js:398-402` builds the body through
+                 `prepareResponsesPrompt`, and `dist/api/openai-responses-shared.js:189,213`
+                 emits that item with role developer for a reasoning model.
+                 */
+                const requestInput = (payload as { readonly input?: unknown; }).input;
+                expect(requestInput,).toStrictEqual([
+                  { role: 'developer', content: 'Stream fixture instructions.', },
+                  { role: 'user', content: [{ type: 'input_text', text: 'Stream fixture input.', },], },
+                ],);
                 throw stop;
               },);
               /**

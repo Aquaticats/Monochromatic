@@ -80,9 +80,11 @@ pub(crate) fn file_name(file: &Path) -> String {
 pub(crate) enum UnlistableName {
     /// The name ends in a character the list reader trims away.
     EndsInTrimmedWhitespace,
-    /// The name holds a line break, which ends a list line.
+    /// The name holds a line break,
+    /// which ends a list line.
     HoldsLineBreak,
-    /// The name holds a backslash, which a `uses` line writes as a folder separator.
+    /// The name holds a backslash,
+    /// which a `uses` line writes as a folder separator.
     HoldsBackslash,
     /// The name would leave a `uses` line unable to say which folder is the one used.
     HoldsArrowWords,
@@ -98,7 +100,8 @@ pub(crate) enum UnlistableName {
 ///  A key also never holds a newline,
 ///  because a list line ends at one,
 ///  so a name that holds a line break is refused for the same reason.
-///  The escape spells the character a reader cannot see, so the message names the file exactly.
+///  The escape spells the character a reader cannot see,
+///  so the message names the file exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +139,8 @@ pub(crate) fn unlistable_name_part(name: &str) -> Option<(String, UnlistableName
 ///  A `uses` line is read from the two sides of the arrow it holds,
 ///  so a folder name that leaves the line unable to say where one folder ends is refused too,
 ///  while the caller that selects no rule reading a `uses` line passes `arrow_words_are_refused` false:
-///  the file rule names such a folder in a key, and a key holds the name as written.
+///  the file rule names such a folder in a key,
+///  and a key holds the name as written.
 ///  Everything a key cannot write of any name is refused here as well.
 ///
 /// In TS you'd write (pseudocode):
@@ -164,11 +168,13 @@ pub(crate) fn unlistable_folder_name_part(
 ///  and the reader takes the first `->` that whitespace sets off as the arrow.
 ///  A name that closes such an arrow word with the whitespace the line sets its words off with
 ///  makes the reader split inside the name and read another pair of folders.
-///  The line's own shape is the guard: a name is refused only when the line that would name it on the side before the arrow
+///  The line's own shape is the guard:
+///  a name is refused only when the line that would name it on the side before the arrow
 ///  really does hold a second arrow,
 ///  so the check cannot drift from what the printer writes and the reader reads,
 ///  and a tab or a no-break space beside the arrow is refused as a space there is.
-///  The sentence that shape earns names exactly one cause and the one rename it needs, never a list of four,
+///  The sentence that shape earns names exactly one cause and the one rename it needs,
+///  never a list of four,
 ///  because a reader who is told four reasons has to check which one is theirs,
 ///  and a fix written for the middle shape reads as if a name with the arrow at its end already complied.
 ///
@@ -252,13 +258,15 @@ pub(crate) fn files_by_folder(
 ///  because a file of that name beside a root is another executable and not an index.
 ///  The layout rules read what `mod` lines reach and nothing else,
 ///  so a `mod.rs` that no `mod` line declares is not its folder's index:
-///  a leftover file moves no key, hides no code check of the folder's real index,
+///  a leftover file moves no key,
+///  hides no code check of the folder's real index,
 ///  and makes no group of the folder around it.
 ///  The one such file that is read is the one that cannot be read at all:
 ///  the module tree found the folder's files without reading that index
 ///  (a `#[path]` declaration in another folder named them),
 ///  so the folder does hold an index and saying that it cannot be read,
-///  with one missing entry per file it holds, is the honest answer
+///  with one missing entry per file it holds,
+///  is the honest answer
 ///  rather than a folder with no top doc at all.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,7 +304,8 @@ pub(crate) fn index_file(
 ///  A `file-uses` line separates its words by spaces,
 ///  so such a name cannot be written in one,
 ///  and a use through that file can never be tolerated.
-///  A `#[path]` attribute can declare such a file, so the rule must answer it.
+///  A `#[path]` attribute can declare such a file,
+///  so the rule must answer it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -310,12 +319,14 @@ pub(crate) fn name_holds_space(file: &Path) -> bool {
 ///  The finding for a module file whose name holds a space.
 /// Why:
 ///  A key line is read as its whole text,
-///  so it names the file exactly, spaces and all,
+///  so it names the file exactly,
+///  spaces and all,
 ///  and renaming the file kills the line rather than passing it to another file.
 ///  What such a name does forbid is a `file-uses` line,
 ///  which separates its words by spaces,
 ///  so a loop through this file is reported and cannot be tolerated:
-///  the file is renamed, or the loop is untangled.
+///  the file is renamed,
+///  or the loop is untangled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

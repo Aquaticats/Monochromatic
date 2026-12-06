@@ -109,9 +109,10 @@ const CRATE_BUILD_TIMEOUT_MS = 2_400_000;
 /**
  Milliseconds the guest's selected arms may take.
 
- Eleven arms each make a pool, a checkout, a registration, a clone and its records, and several drive the wrapper's
- removal against a real handler: the guest arm of the sweep took 34 s for its own scene, and this bound carries that
- scene eleven times over beside the handler's own polls.
+ Every arm `REMOVAL_FORCE_ARMS` holds makes a pool, a checkout, a registration, a clone and its records, and several
+ drive the wrapper's removal against a real handler: the guest arm of the sweep took 34 s for its own scene, and this
+ bound carries that scene once for each of the catalog's eighteen arms beside the handler's own polls
+ (`rg --count-matches "^    only: '" e2e/removal-force-guest-arms.ts` counts them).
  */
 const ARM_TIMEOUT_MS = 1_800_000;
 

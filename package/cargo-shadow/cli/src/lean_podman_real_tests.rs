@@ -2,10 +2,13 @@
 //! the id a reference names,
 //! and the words that say it names none.
 //! Why:
-//! The reader behind `PodmanApi` was the one part the cleanup's controls never reached, so its placement of `sha256:`, its truncation
-//! to the twelve characters the listing holds and its list of "no such image" words were a guess
+//! The reader behind `PodmanApi` was the one part the cleanup's controls never reached,
+//! so its placement of `sha256:`,
+//! its truncation to the twelve characters the listing holds and its list of "no such image" words were a guess
 //! (Low 8 of the alpha.21 read).
-//! Each control runs a stand-in `podman` program, which is a stand-in and not a capture: no claim about this machine's Podman rests on
+//! Each control runs a stand-in `podman` program,
+//! which is a stand-in and not a capture:
+//! no claim about this machine's Podman rests on
 //! one.
 
 use std::{
@@ -25,7 +28,8 @@ use crate::test_scratch::scratch;
 /// `fn stand_in(directory: &Path, name: &str, stdout: &str, stderr: &str, status: i32) -> PathBuf` writes a program that answers as
 /// the case needs and answers where it is.
 /// Why:
-/// The reader starts the program it is given, so a control gives it this one instead of this machine's Podman.
+/// The reader starts the program it is given,
+/// so a control gives it this one instead of this machine's Podman.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

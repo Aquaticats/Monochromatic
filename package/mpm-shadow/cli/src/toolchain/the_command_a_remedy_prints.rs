@@ -149,13 +149,17 @@ pub fn the_command_in_a_checkout(
 /// the command that run was,
 /// run again.
 /// Why:
-/// A record that cannot be read or written is mended by a hand, not by a verb of this tool,
+/// A record that cannot be read or written is mended by a hand,
+/// not by a verb of this tool,
 /// and every verb that reaches the record writes the machine-wide lock's line in it when its own step runs:
-/// `install` and `update` as their lock step ends, and a prune when it records the lock it read.
-/// So the command that records the lock a person still needs is the command they were running, and the sentence
+/// `install` and `update` as their lock step ends,
+/// and a prune when it records the lock it read.
+/// So the command that records the lock a person still needs is the command they were running,
+/// and the sentence
 /// names it rather than the words "the command again" that left them nothing to paste.
-/// A caller that knows no command line (a test, a caller that is not a verb of this tool) passes an empty text, and
-/// the sentence keeps the older words rather than printing a command nobody ran.
+/// A caller that knows no command line (a test,
+/// a caller that is not a verb of this tool) passes an empty text,
+/// and the sentence keeps the older words rather than printing a command nobody ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

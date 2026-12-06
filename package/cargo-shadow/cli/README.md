@@ -82,6 +82,9 @@ and the next start removes a folder older than a minute.
 A name in that folder that is a symbolic link is left alone,
 and nothing in the folder it leads to is removed:
 the sweep removes only a real folder this account owns and names like a start folder.
+It reads a name's own record before it opens anything,
+and it never opens a name whose own record is not a folder,
+so a named pipe there is left alone rather than waited on.
 
 What the route gives up against the release before it:
 the link is a name in a folder this account owns,
@@ -2401,7 +2404,8 @@ Six mechanisms
   every profile directory yields its build locks;
   and no process uses anything under it.
   A directory below a shard of the base that holds no profile directory,
-  none of the files Cargo writes at a build directory's top and no ledger is not a build tree:
+  no `.rustc_info.json`,
+  no ledger and no `CACHEDIR.TAG` that begins with the Cache Directory Tagging signature is not a build tree:
   the pass names it as one it left alone,
   and neither judges nor removes it.
   A lead is a prerequisite that a rule of a dependency-information file lists after its colon,
