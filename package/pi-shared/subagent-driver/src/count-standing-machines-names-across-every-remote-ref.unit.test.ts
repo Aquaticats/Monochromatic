@@ -106,6 +106,12 @@ const THE_BRANCH_HOLDING_THE_NAME = 'the-round-s-branch';
 const THE_OTHER_BRANCH = 'a-branch-carrying-nearer-spellings';
 
 /**
+ A third ref of the remote, standing at the commit of `THE_BRANCH_HOLDING_THE_NAME`: two refs of one remote may point at one
+ commit, which is what this file's shared-object case counts.
+ */
+const THE_SECOND_BRANCH_ON_THE_NAME_COMMIT = 'a-second-branch-at-the-same-commit';
+
+/**
  What a fixture's git is asked for, as the words it is given and the folder it runs in.
  */
 type GitWords = readonly string[];
@@ -877,6 +883,47 @@ await describe({
         expect(ran.stdout,).toContain('prefix zz: refs holding its name: 1 | files holding it: 1',);
         expect(ran.stdout,).not.toContain('COUNT FAILED',);
         expect(ran.status,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'counts a name one commit holds under two refs once for each ref, in two files',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         The fixture repository, whose remote gets a third ref at the commit holding the made-up name.
+         */
+        const checkout = await makeFixtureRepository({ folder: folder.path, },);
+        /**
+         The commit the branch holding the made-up name stands at.
+         */
+        const nameCommit = await theOnlyAnswerOf({
+          folder: checkout,
+          words: ['rev-parse', `refs/remotes/origin/${THE_BRANCH_HOLDING_THE_NAME}`,],
+        },);
+        // Two refs of the remote now point at that one commit. The two numbers are per ref, so the one file holding the name is
+        // counted once for each of them, which a read that counted the object once would undercount.
+        await theOnlyAnswerOf({
+          folder: checkout,
+          words: ['update-ref', `refs/remotes/origin/${THE_SECOND_BRANCH_ON_THE_NAME_COMMIT}`, nameCommit,],
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${checkout}`,],
+          folder,
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('remote refs read: 3',);
+        expect(ran.stdout,).toContain('prefix zz: refs holding its name: 2 | files holding it: 2',);
       },
     },),
     it({
