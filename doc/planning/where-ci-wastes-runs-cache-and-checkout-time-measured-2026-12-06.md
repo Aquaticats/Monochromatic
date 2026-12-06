@@ -1245,10 +1245,13 @@ printed the linter's 135,380 findings,
 absorbed 28 and then 52 in the two families,
 counted the 866 outside them in its failure line and named the first five,
 and ended with status 1.
-Run twice on this checkout it took 29 s and then 75 s,
-the second while other rounds were building,
+Run three times on this checkout,
+as the code changed and again at the branch's tip,
+it took 29 s, 75 s and 57 s,
+while other rounds were building,
 so the time is what this machine gave and not a claim about the step's cost.
-The counted numbers were the same in both runs.
+The counted numbers were the same in all three,
+and so was its status.
 
 Red first:
 before the wiring,
