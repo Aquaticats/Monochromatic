@@ -2,6 +2,7 @@
 
 Diagnosis recorded on `2026-12-06T04:44:00-05:00`.
 The local workaround is applied on this host;
+the reproduction repository is public;
 nothing was posted upstream.
 This record is unapproved.
 
@@ -623,11 +624,10 @@ and the draft leaves that choice to the maintainer.
   failed the same way but printed Ubuntu's Python error hook noise,
   which the final commit replaces with one line;
   a manual run of that commit was cancelled.
-  It stays private until the owner allows making it public,
-  and a maintainer can read nothing in it until then.
+  On the owner's choice it was made public at 2026-12-06T05:03:02-05:00;
+  the repository page and run 47634193777 then returned HTTP 200 to an anonymous `curl`.
 - Still open:
-  making the repository public,
-  and the day-of-posting recheck of the tracker.
+  the day-of-posting recheck of the tracker.
 
 Verdict:
 every item the agent can close is closed,
@@ -641,6 +641,10 @@ Whether to file is the owner's decision.
 If filed,
 the patch goes as a pull request together with the issue,
 since the contribution docs ask for nothing first.
+On 2026-12-06 the owner chose not to file for now;
+the draft stays here,
+and a later filing reruns the duplicate,
+work-in-progress and trust-system searches on its day.
 
 Issue title:
 `qbittorrent: SQLite resume storage cannot lock torrents.db, and saving rss/feeds.json is denied`.
@@ -736,10 +740,9 @@ Every link outside the draft and inside it was opened in `agent-browser` on 2026
 (page text checked for the quote,
 line anchors kept,
 and each line range checked against the raw file at the same commit),
-except the links into the reproduction repository,
-which is private:
-`gh api` confirmed its two files at `2591cb6788` and both runs.
-Open those in a browser once the repository is public.
+including the links into the reproduction repository,
+which `gh api` checked while it was private
+and `agent-browser` opened after it went public.
 `lint:monochromatic-lint` on `# <title>` plus the draft body reports only `markdown/semantic-line-breaks` (34 findings),
 which the one-paragraph-per-line form GitHub needs produces;
 it reports no heading finding.
