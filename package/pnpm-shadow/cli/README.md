@@ -311,12 +311,15 @@ The same `PATH` without the stand-in ended `127` (measured 2026-12-06T07:56:49-0
 and the entry it passed over is named with what stands there and what ends it:
 
 ```text
-pnpm-shadow: "<the masked file>" is a file this account may not execute, although its mode sets an execute bit for another class of user: run `chmod +x` on it if this account owns it, or put the real pnpm behind it on PATH
+pnpm-shadow: "<the masked file>" is a file this account may not execute, although its mode holds an execute bit: run `chmod +x` on it if this account owns the file, and if that changes nothing put the real pnpm behind it on PATH
 ```
 
 `chmod +x` is named because it is the repair for a file this account owns,
-and the second repair is there for a file it does not own,
-where no `chmod` of the person's would help.
+and the second repair is there for the two states where that `chmod` changes nothing:
+a file this account does not own,
+and a file on a folder whose file system records no execution at all.
+The sentence says the mode holds an execute bit rather than whose bit it is,
+because the system's refusal covers both states and names neither.
 
 The answer can go stale between the question and the start,
 because the system decides again when the program is started.
@@ -362,9 +365,9 @@ The reasons come from `src/lookup_skip.rs` and their words from `src/passed_over
 - a file with no execute bit,
   with `chmod +x` named as the repair;
 - a file this account may not execute,
-  although its mode sets an execute bit for another class of user,
-  with `chmod +x` named as the repair when this account owns the file
-  and the real `pnpm` behind it named for a file it does not own;
+  although its mode holds an execute bit,
+  with `chmod +x` named for an account that owns the file
+  and the real `pnpm` behind it named for the case where that changes nothing;
 - a socket,
   a pipe or a device,
   which no shell can run;

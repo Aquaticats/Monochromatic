@@ -116,7 +116,7 @@ fn a_file_this_account_may_not_execute_says_the_bit_is_there_and_the_account_may
         "{block}"
     );
     assert!(
-        block.contains("sets an execute bit for another class of user"),
+        block.contains("although its mode holds an execute bit"),
         "the line does not say the bit is there: {block}"
     );
     // What:     `!block.contains("is a file with no execute bit")` asks that the sentence for a file that has none is
@@ -133,12 +133,12 @@ fn a_file_this_account_may_not_execute_says_the_bit_is_there_and_the_account_may
         "the line for a missing bit is printed for a file that has one: {block}"
     );
     assert!(
-        block.contains("if this account owns it"),
+        block.contains("if this account owns the file"),
         "the line does not say when `chmod +x` helps: {block}"
     );
     assert!(
-        block.contains("put the real pnpm behind it on PATH"),
-        "the line names no repair that works for a file this account does not own: {block}"
+        block.contains("if that changes nothing put the real pnpm behind it on PATH"),
+        "the line names no repair for a file whose mode already allows execution: {block}"
     );
 }
 
