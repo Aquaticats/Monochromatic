@@ -1038,6 +1038,12 @@ so the reading the other arms make is one that can see a write.
 With the home taken out of one check the first two arms fail for every driver,
 naming the folder the write did not reach.
 
+The six `stand-in-…` folders issue 6716 records were not there when this section was written.
+`~/.local/share/mvm/vms` held no folder at all on 2026-12-06T14:07:30-05:00,
+and its own last change was 2026-11-30T10:13:45-05:00,
+four days before this round started.
+This round removed and wrote nothing under that store.
+
 This section is unapproved and non-final.
 
 ### What a round must do so that no machine is left behind
