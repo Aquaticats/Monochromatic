@@ -183,7 +183,7 @@ fn the_kept_copies(
 ) -> Vec<PathBuf> {
     let listed = listed_version_directories(root).expect("list the toolchain root");
     let judged = the_copies_the_walk_judges(&listed, locks);
-    return the_copies_kept_for_want_of_a_marker(&judged);
+    return the_copies_kept_for_want_of_a_marker(&judged.copies);
 }
 
 #[test]

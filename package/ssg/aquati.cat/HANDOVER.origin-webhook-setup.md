@@ -26,7 +26,8 @@ then starts `aquati.cat-sysupdate-release@<build>.service`,
 which runs the update and tries again every 15 seconds until the build is installed,
 eight runs at most,
 because GitHub's `releases/latest` can still name the previous release for some seconds after a publish
-(the owner, 2026-12-06:
+(the owner,
+2026-12-06:
 "Retry until it lands (Recommended)");
 a polkit rule lets its user start that unit's instances and nothing else.
 The server still downloads the release itself and checks its GPG signature,
@@ -201,6 +202,101 @@ At the next publish:
 - In the publish run,
   the `wait-origin` job's step **Wait for the origin to answer the new build** ends in about the download's time,
   not up to five minutes after the release.
+
+## The update that retries until the release lands
+
+Status:
+TODO
+
+This section is for a server that already ran the Steps section.
+The owner chose on 2026-12-06 that the webhook retry until the release lands
+("Retry until it lands (Recommended)"):
+in publish run 47641525550 the `published` delivery answered `200`,
+yet the origin waited for its timer,
+because GitHub's `releases/latest` can still name the previous release for some seconds after a publish.
+The webhook now starts `aquati.cat-sysupdate-release@<build>.service`,
+which starts the update and succeeds only once `/srv/aquati.cat/releases` holds that build,
+and otherwise runs again 15 seconds later,
+eight runs at most.
+The hooks file also refuses a tag that is not a build id,
+and the polkit rule lets the receiver's user start only that unit's instances.
+
+Measured before handing over,
+2026-12-06,
+in an `ubuntu:24.04` container with systemd 255.4-1ubuntu8.19,
+the four files below and a stand-in for the update:
+a release that landed on the third update run made its instance fail twice and then succeed,
+a release that never landed stopped its instance as `failed` after eight runs,
+and the receiver answered `403` to an unsigned request,
+to a tag that is not a build id and to an `edited` release.
+In that container the receiver unit and `polkit.service` could not start under rootless podman,
+so the receiver ran by hand as `aquati-cat-webhook` and `polkitd` by hand;
+the units' own sandboxes were not part of the test.
+
+On the server,
+with `B` set as in the Setup section:
+
+1.  Fetch the new unit,
+    the changed hooks file and polkit rule,
+    and the receiver's unit,
+    whose comments changed:
+
+    ```sh
+    sudo curl --fail --location --output '/etc/systemd/system/aquati.cat-sysupdate-release@.service' "$B/server-files-for-sysupdate/aquati.cat-sysupdate-release@.service"
+    sudo curl --fail --location --output /etc/webhook/aquati.cat-sysupdate.json $B/server-files-for-sysupdate/aquati.cat-sysupdate-webhook.json
+    sudo curl --fail --location --output /etc/polkit-1/rules.d/50-aquati.cat-sysupdate-webhook.rules $B/server-files-for-sysupdate/50-aquati.cat-sysupdate-webhook.rules
+    sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate-webhook.service $B/server-files-for-sysupdate/aquati.cat-sysupdate-webhook.service
+    ```
+
+    **Expect** no output.
+
+2.  Reload systemd and restart the receiver:
+
+    ```sh
+    sudo systemctl daemon-reload
+    sudo systemctl restart aquati.cat-sysupdate-webhook.service
+    systemctl is-active aquati.cat-sysupdate-webhook.service
+    curl --silent --request POST http://127.0.0.1:9741/hooks/aquati-cat-sysupdate; echo
+    ```
+
+    **Expect** `active`,
+    then `Hook rules were not satisfied.`.
+
+3.  Check that the receiver's user may start the unit for the build already installed,
+    and not the update itself:
+
+    ```sh
+    build=$(basename "$(readlink /srv/aquati.cat/releases/current)"); build=${build#aquati.cat_}; echo "$build"
+    sudo -u aquati-cat-webhook systemctl start --no-ask-password "aquati.cat-sysupdate-release@$build.service"; echo "exit=$?"
+    systemctl show --property=Result "aquati.cat-sysupdate-release@$build.service"
+    sudo -u aquati-cat-webhook systemctl start --no-ask-password aquati.cat-sysupdate.service; echo "exit=$?"
+    ```
+
+    **Expect** the build id the site serves now,
+    then `exit=0` and `Result=success`
+    (that build is installed,
+    so one run of the update succeeds),
+    then `Failed to start aquati.cat-sysupdate.service: Interactive authentication required.` and `exit=1`.
+
+At the next publish,
+besides the What to check section:
+
+- `systemctl list-units --all --no-legend 'aquati.cat-sysupdate-release@*'` lists the new build's instance,
+  and `systemctl show --property=Result,NRestarts "aquati.cat-sysupdate-release@<build>.service"` shows `Result=success`;
+  `NRestarts` counts the runs that came before the release reached `releases/latest`.
+- `wait-origin` in the publish run ends within about the time those runs took.
+
+To undo this update alone,
+fetch the previous hooks file and polkit rule and remove the new unit:
+
+```sh
+P=https://raw.githubusercontent.com/Aquaticats/Monochromatic/10475103b3/package/ssg/aquati.cat
+sudo curl --fail --location --output /etc/webhook/aquati.cat-sysupdate.json $P/server-files-for-sysupdate/aquati.cat-sysupdate-webhook.json
+sudo curl --fail --location --output /etc/polkit-1/rules.d/50-aquati.cat-sysupdate-webhook.rules $P/server-files-for-sysupdate/50-aquati.cat-sysupdate-webhook.rules
+sudo rm '/etc/systemd/system/aquati.cat-sysupdate-release@.service'
+sudo systemctl daemon-reload
+sudo systemctl restart aquati.cat-sysupdate-webhook.service
+```
 
 ## Restore
 

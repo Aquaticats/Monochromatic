@@ -6860,18 +6860,16 @@ none is waited out or retried on the moved head yet:
   "Where the service listens").
   An account without user services is still told `loginctl enable-linger`,
   which is also what a session bus with no user manager behind it says.
-  A session that names a runtime directory and a program,
-  where nothing listened and no manager answered,
-  is not told that:
-  a user service manager this command could not reach can have started the service and seen it fail,
-  because the program a service manager would start can be one that cannot load under the limit on open files it is
-  given,
-  and such a refusal leaves an address nothing listens at and no answer about any unit.
-  That message names the account's own way to a manager first,
-  then the program,
-  says that a program which cannot open the files it needs to load never starts,
-  names `ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service,
-  and keeps `loginctl enable-linger` among the ways forward.
+  A command that starts the worktree's commit service itself and is sent no greeting
+  ends with one sentence about that start:
+  it names the program it starts for the worktree's service,
+  says that a program which cannot open the files it needs to load never reaches its first line,
+  says that a limit on open files is what refuses it,
+  and names `ulimit -n`,
+  which prints and raises the number this account gives a program,
+  with the number this command itself holds.
+  That sentence also names the file the service's output went to and the address beside it,
+  and the commit command says beside it that nothing in the repository changed.
   The commit service remains the only writer of a commit,
   so a command that cannot reach it changes nothing and stops.
 - The service does not answer within `ANSWER_CEILING` (20 minutes,
