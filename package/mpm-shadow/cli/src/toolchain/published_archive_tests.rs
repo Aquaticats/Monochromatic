@@ -927,6 +927,16 @@ fn the_archive_prune_rule_keeps_the_newest_finished_version_and_never_judges_by_
 /// the report is the only place a person learns what is gone from the tree.
 #[test]
 fn a_failure_after_the_crate_deletions_names_what_was_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: one crate version that the rule removes, with two newer finished versions beside it.
@@ -981,6 +991,16 @@ fn a_failure_after_the_crate_deletions_names_what_was_removed() {
 
 #[test]
 fn an_archive_prune_that_cannot_repoint_current_deletes_no_version() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     for version in ["0.2.0", "0.2.1"] {
@@ -1023,6 +1043,16 @@ fn an_archive_prune_that_cannot_repoint_current_deletes_no_version() {
 #[test]
 fn the_prune_command_removes_older_release_archives_a_lock_names_and_leaves_other_archive_tools_alone()
  {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     for version in ["0.2.0", "0.2.1"] {
