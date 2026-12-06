@@ -518,7 +518,13 @@ export async function lintChangedFiles({
   },);
   if (files.length === 0) {
     say('No changed static files',);
-    return 0;
+    // Every run names the two families and what each absorbed, and a range that starts no linter absorbed nothing.
+    return saidStatusOf({
+      judgement: judgementOf({
+        linterStatus: 0,
+        findings: [],
+      },),
+    },);
   }
   say(`Linting ${String(files.length,)} changed file(s)`,);
   /**
@@ -633,13 +639,27 @@ async function lintedProgram(request: {
  ```
  */
 function judgedStatusOf({ outcome, }: { readonly outcome: LintAnswer; },): number {
-  /**
-   What the check decides, and the lines that say why.
-   */
-  const judgement: LintJudgement = judgementOf({
-    linterStatus: outcome.status,
-    findings: findingsOf({ text: outcome.stdout, },),
+  return saidStatusOf({
+    judgement: judgementOf({
+      linterStatus: outcome.status,
+      findings: findingsOf({ text: outcome.stdout, },),
+    },),
   },);
+}
+
+/**
+ Says what the check decided, line by line, and answers its status.
+
+ @param judgement - what the check decided, from the linter's findings or from a range that started no linter
+
+ @returns the status the step ends with
+
+ @example
+ ```ts
+ const status = saidStatusOf({ judgement });
+ ```
+ */
+function saidStatusOf({ judgement, }: { readonly judgement: LintJudgement; },): number {
   for (const line of judgement.lines) say(line,);
   for (const line of judgement.errorLines) sayOnStandardError(line,);
   return judgement.status;
