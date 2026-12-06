@@ -81,7 +81,10 @@ impl Arm {
                 format!("{}:{}", bin.display(), self.search_path()),
             ),
             (String::from("HOME"), home.display().to_string()),
-            (String::from("XDG_RUNTIME_DIR"), runtime.display().to_string()),
+            (
+                String::from("XDG_RUNTIME_DIR"),
+                runtime.display().to_string(),
+            ),
             (String::from("GIT_CONFIG_NOSYSTEM"), String::from("1")),
             (
                 String::from("GIT_CONFIG_GLOBAL"),
@@ -147,7 +150,8 @@ impl Arm {
         arguments: &[&str],
     ) -> Output {
         let link: PathBuf = self.the_git_a_person_types();
-        let mut command: Command = self.a_command_of_the_persons(self.checkout.as_path(), link.as_path());
+        let mut command: Command =
+            self.a_command_of_the_persons(self.checkout.as_path(), link.as_path());
         command.args(arguments);
         return command.output().unwrap_or_else(|error| {
             panic!("the wrapper `git {arguments:?}` could not start: {error}")

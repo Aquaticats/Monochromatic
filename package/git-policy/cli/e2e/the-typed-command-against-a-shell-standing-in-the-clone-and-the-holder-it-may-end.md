@@ -2,10 +2,14 @@
 
 Unapproved and non-final:
 the owner declares completion.
-This is round D1's guest run
-(`doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`,
-"Round D1:
-the typed command meets a handed-on removal"),
+This is round D1's guest run,
+stamped at 2026-12-06T09:30:09-05:00 by the clock of the commit that wrote it,
+which is `c9d3220bab`,
+and the runs below are the ones its log folder holds.
+The plan is the page
+[the build of the read before the first unmount](../../../../doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md),
+its section "Round D1:
+the typed command meets a handed-on removal",
 read against that page's Status note of 2026-12-02T03:38:54-05:00:
 the refusal the owner chose on 2026-12-02 replaced the hand-over before the plan,
 so this run reads the refusal and the line it names,
@@ -258,20 +262,62 @@ and the slot folder gone.
 
 ## The red this round kept, and the green after the restore
 
-The arm is committed first.
+The arm is committed first,
+which is `4afbf5255c`.
 Then the one release statement it asserts is taken out on the rented machine:
 the entry's call to the endings in place,
 `end_the_holders_the_read_passed`,
 at `removal_entry.rs:395`,
 and the line that folds its lines into the report's.
 That edit is never committed,
-and the tree is restored from a copy taken before it.
+and the tree is restored from a copy taken before it,
+which a checksum proves is the file the commit holds.
 
-The red run:
+The red run,
 `arm --arms 7e`,
-and the failing line the log keeps.
-The green run after the restore:
-`arm --arms 7d,7e,7f`.
+gave this reading line:
+
+```text
+REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own holder-word=sleep holder-after=alive-when-read bystander-word=sleep bystander-after=alive-when-read exit=1 clone-after=stands mounted-at-the-slot-after=yes plan-after=0 act-line=none
+```
+
+and failed at an assertion:
+
+```text
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm' panicked at src/native/binary/binary_zfs_sweep_guest_tests.rs:327:5:
+the control's own cleanup could not unmount /root/removal-force-arm-17/checkout/.claude/worktrees/fix-flaky-test
+```
+
+That failure names the wrong place.
+The removal did not end the holder,
+so the clone stood mounted at its slot,
+and the arm's own cleanup could not take a mount down that a task of the clone still held.
+The arm now ends the unit its own manager gave it before it takes its fixture away,
+so a later red of this arm prints its own assertion's sentence.
+The red above is kept as it was read,
+because it shows what the arm was worth without the endings,
+which its reading line says with `exit=1` and `holder-after=alive-when-read`.
+
+The green run after the restore,
+`arm --arms 7d,7e,7f`,
+ran three tests and passed all three:
+
+```text
+PASS [   3.102s] (1/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm
+PASS [   2.251s] (2/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_shell_standing_in_the_clones_arm
+PASS [   1.895s] (3/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_slot_nothing_holds_arm
+Summary [   7.250s] 3 tests run: 3 passed, 1549 skipped
+```
+
+The three arms of `012c437ae4`'s reading,
+`arm --arms 7a,7b,7c`,
+ran in three seconds of the suite's own time:
+
+```text
+Summary [   3.474s] 3 tests run: 3 passed, 1549 skipped
+```
+
+and the build before each arm run took ten minutes at the crate's one job on this machine.
 
 ## What these runs do not show
 

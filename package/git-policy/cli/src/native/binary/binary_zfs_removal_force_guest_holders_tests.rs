@@ -36,6 +36,10 @@
 //! expect(held.ended).toBe(false); // two forces did not reach it: the unmount came first
 //! ```
 
+use super::support::{
+    own_group,
+    spawn_owned,
+};
 use super::zfs_removal_force_guest_fixture::{
     Arm,
     in_the_guest,
@@ -742,16 +746,8 @@ fn the_line_of_one_reading(facts: &TheReadFacts<'_>) -> String {
         .as_str(),
     );
     line.push_str(format!(" clone-after={}", facts.presence).as_str());
-    line.push_str(
-        format!(" mounted-at-the-slot-after={}", facts.mount_state).as_str(),
-    );
-    line.push_str(
-        format!(
-            " plan-after={} act-line={}",
-            facts.plans, facts.act_line
-        )
-        .as_str(),
-    );
+    line.push_str(format!(" mounted-at-the-slot-after={}", facts.mount_state).as_str());
+    line.push_str(format!(" plan-after={} act-line={}", facts.plans, facts.act_line).as_str());
     return line;
 }
 
@@ -966,10 +962,9 @@ fn a_shell_whose_working_directory_is(scene: &TheSceneOfAShell<'_>) -> Child {
     let script: String = String::from(
         "cd \"$1\"; \"$0\" worktree remove --force --force \"$1\" >\"$2\" 2>&1; printf '%s' \"$?\" >\"$3\"; read -r the_end",
     );
-    let mut command: Command =
-        scene
-            .arm
-            .a_command_of_the_persons(slot.as_path(), Path::new(THE_SESSION_MAKER));
+    let mut command: Command = scene
+        .arm
+        .a_command_of_the_persons(slot.as_path(), Path::new(THE_SESSION_MAKER));
     command.args([
         "sh",
         "-c",
@@ -983,9 +978,21 @@ fn a_shell_whose_working_directory_is(scene: &TheSceneOfAShell<'_>) -> Child {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return command.spawn().unwrap_or_else(|error| {
+    // What: the shell itself, whose process group the test then owns.
+    // Why:  `spawn_owned` would make the child lead a process group of its own, and `setsid` cannot lead a session when it
+    //  already leads a group: it would fork a second process, and the session would belong to that one rather than to the
+    //  shell this arm reads and ends. `setsid` makes the shell lead a session and a group at once, so the group is
+    //  handed to `own_group` the moment the child starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shell = command.spawn()!; ownGroup(shell);
+    // ```
+    let shell: Child = command.spawn().unwrap_or_else(|error| {
         panic!("the shell whose working directory is the clone starts: {error}")
     });
+    own_group(&shell);
+    return shell;
 }
 
 /// What:
@@ -1066,7 +1073,11 @@ fn the_command_from_a_shell_standing_in_the_clone(arm: &Arm) -> TheCommandsAnswe
         "the shell finished the command within {} s: {said}",
         THE_COMMANDS_OWN_DEADLINE.as_secs_f64()
     );
-    return TheCommandsAnswer { shell, exit, said };
+    return TheCommandsAnswer {
+        shell,
+        exit,
+        said,
+    };
 }
 
 /// What:
@@ -1512,7 +1523,10 @@ fn zfs_removal_force_guest_a_shell_standing_in_the_clones_arm() {
         !clone_after,
         "the clone's dataset is gone by the pool's own list: {words}"
     );
-    assert!(!slot_after, "the slot folder went with the removal: {words}");
+    assert!(
+        !slot_after,
+        "the slot folder went with the removal: {words}"
+    );
     if mount_row(arm.place.slot.as_path()).is_some() {
         unmount_at(arm.place.slot.as_path());
     }
@@ -1612,8 +1626,7 @@ fn zfs_removal_force_guest_a_slot_nothing_holds_arm() {
         reading.line
     );
     assert!(
-        reading.said.contains(THE_DESTROYED_CLAUSE)
-            && reading.said.contains(arm.clone.as_str()),
+        reading.said.contains(THE_DESTROYED_CLAUSE) && reading.said.contains(arm.clone.as_str()),
         "the report names the dataset two forces destroyed ({}): {}",
         arm.clone,
         reading.line
@@ -1777,7 +1790,7 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let mut started: Child = command.spawn().unwrap_or_else(|error| {
+    let mut started: Child = spawn_owned(&mut command).unwrap_or_else(|error| {
         panic!("the guest's own manager is asked for a unit of its own: {error}")
     });
     let deadline: Instant = Instant::now() + THE_UNITS_OWN_DEADLINE;
@@ -1828,10 +1841,12 @@ fn end_the_unit_the_arm_started() {
         "--signal=SIGKILL",
         format!("{THE_ENDABLE_HOLDERS_UNIT}.service").as_str(),
     ]);
-    kill.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    let mut ended: Child = kill
-        .spawn()
-        .unwrap_or_else(|error| panic!("the guest's manager is asked to end the arm's own unit: {error}"));
+    kill.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut ended: Child = spawn_owned(&mut kill).unwrap_or_else(|error| {
+        panic!("the guest's manager is asked to end the arm's own unit: {error}")
+    });
     let (_said, _gone): (String, bool) = what_became_of(&mut ended);
     let deadline: Instant = Instant::now() + THE_UNITS_OWN_DEADLINE;
     while Instant::now() < deadline {
