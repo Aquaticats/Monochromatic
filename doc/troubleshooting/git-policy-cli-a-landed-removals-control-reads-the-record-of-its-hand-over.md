@@ -2,8 +2,15 @@
 
 UNAPPROVED AND NON-FINAL.
 This page records a measurement,
-a change and two controls of issue 6345,
+the change and the control of issue 6345,
 and it says at its end what it does not show.
+The first round of this work made the control hand a standing hand-over over a second time,
+which hid a product failure;
+a merge owner held that round,
+and the section "The change" is the shape that stands:
+the wait reads the record,
+names it in its failure,
+and finishes nothing itself.
 
 ## The failure the gate saw
 
@@ -44,7 +51,8 @@ and both are 60 s:
   which reads the queue's `pending`,
   `recovering` and `claimed` folders and needs three empty samples;
 - the wait this control added for itself,
-  which reads the worktree and its registration only.
+  which read the worktree and its registration only
+  and was changed by this page to read the record as well.
 
 The second wait is the one that panicked.
 
