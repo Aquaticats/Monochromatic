@@ -282,7 +282,8 @@ The search asks the system whether this account may execute a candidate,
 never whether any of the file's three execute bits is set
 (`euidaccess` with `X_OK` in `src/lookup_skip.rs`,
 which is the system's `faccessat` with `X_OK` and its "use the effective account" flag).
-A mode names three classes of user, and the kernel reads only the one the account asking belongs to:
+A mode names three classes of user,
+and the kernel reads only the class the account asking belongs to:
 a file of mode `0010` sets the execute bit for its group,
 so a test of "any execute bit is set" accepts it where the kernel refuses it to the file's owner.
 When this account may not execute the candidate,
@@ -316,6 +317,13 @@ pnpm-shadow: "<the masked file>" is a file this account may not execute, althoug
 `chmod +x` is named because it is the repair for a file this account owns,
 and the second repair is there for a file it does not own,
 where no `chmod` of the person's would help.
+
+The answer can go stale between the question and the start,
+because the system decides again when the program is started.
+A start the system then refuses is reported the way it always was,
+as `pnpm-shadow: could not start <the file>: <the system's sentence>` with status `126`,
+and `src/lookup_skip.rs` asks about the file only,
+never by starting it.
 
 The identity and loop rules still win over every entry:
 a candidate that resolves to this binary,
