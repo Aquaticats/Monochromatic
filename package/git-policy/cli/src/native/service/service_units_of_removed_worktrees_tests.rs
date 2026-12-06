@@ -81,12 +81,20 @@ fn an_instance_a_killed_service_left_is_ended_already() {
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
     machine.a_killed_services_socket_of(instance.as_str());
-    // The note of a service killed at any instruction: its number with another birth identity.
+    // The note of a service killed at any instruction: its number with another birth identity, in this boot,
+    // which is the shape this release writes and the one the sweep proves before it ends anything.
     let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
         machine.runtime.join(SOCKET_DIRECTORY).as_path(),
         instance.as_str(),
     );
-    std::fs::write(note.as_path(), "1 linux:000000\n").expect("a killed service's note");
+    std::fs::write(
+        note.as_path(),
+        format!(
+            "1 {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000000")
+        ),
+    )
+    .expect("a killed service's note");
     assert_eq!(
         stop_units(&machine.folders(), instance.as_str()),
         Ok(()),

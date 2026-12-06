@@ -88,7 +88,7 @@ fn a_process_to_end() -> Child {
 }
 
 /// What:
-///  The note one process's own number and birth identity make,
+///  The note one process's own number and identity make,
 ///  beside `directory`.
 /// Why:
 ///   The control writes the note the service would write,
@@ -96,7 +96,7 @@ fn a_process_to_end() -> Child {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const noteFor = (directory, instance, pid) => writeFileSync(notePath(directory, instance), `${pid} ${processBirthIdentity(pid)}\n`);
+/// const noteFor = (directory, instance, pid) => writeFileSync(notePath(directory, instance), `${pid} ${identityOfBirth(birthOf(pid))}\n`);
 /// ```
 fn note_for(
     directory: &Path,
@@ -121,14 +121,23 @@ fn note_for(
     let identity: String = crate::process_identity::process_birth_identity(i64::from(pid))
         .expect("the birth identity is readable")
         .expect("the process is there");
+    // What: `identity_of_birth` spells that birth the way the note and a lock's record both spell it:
+    //       the birth, then this boot, the PID namespace and the machine.
+    // Why: the door proves that boot before it makes any handle, so a note of the birth alone would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = identityOfBirth(identity);
+    // ```
+    let written: String = crate::lock_holder_records::identity_of_birth(identity.as_str());
     // What: `format!` builds the note's text and `write` makes the file.
     // Why: the door reads a note's text, so the control writes the text the service writes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(note, `${pid} ${identity}\n`);
+    // writeFileSync(note, `${pid} ${written}\n`);
     // ```
-    std::fs::write(note.as_path(), format!("{pid} {identity}\n")).expect("the note");
+    std::fs::write(note.as_path(), format!("{pid} {written}\n")).expect("the note");
     return note;
 }
 
@@ -339,10 +348,13 @@ fn a_service_without_a_handle_is_not_signalled() {
 ///  and a number it names can belong to another process.
 ///  The kernel's answer for a member that is not there is `Gone`,
 ///  and the successor is untouched.
+///  The note carries this boot,
+///  so the birth is the fact that decides the process,
+///  which is the state a killed service leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeFileSync(note, `${successor.pid} linux:000000\n`); expect(endTheService(folder, instance, successor.pid)).toBe('gone'); expect(stillRunningAfter(successor, A_SIGNAL_WOULD_HAVE_LANDED)).toBe(true);
+/// writeFileSync(note, `${successor.pid} ${identityOfBirth('linux:000000')}\n`); expect(endTheService(folder, instance, successor.pid)).toBe('gone'); expect(stillRunningAfter(successor, A_SIGNAL_WOULD_HAVE_LANDED)).toBe(true);
 /// ```
 #[test]
 #[cfg(target_os = "linux")]
@@ -353,14 +365,21 @@ fn a_note_that_names_no_living_process_is_gone() {
     let note: std::path::PathBuf = pid_note(root.as_path(), INSTANCE);
     // What: `linux:000000` is a birth no living process has: the kernel's start ticks count from boot, and zero is no tick.
     // Why: the number must be one that a process really holds while its birth is another, which is the state a killed
-    //     service leaves behind.
+    //     service leaves behind; `identity_of_birth` adds this boot, the PID namespace and the machine, so the note is
+    //     the one this release writes and the birth is what the door then compares.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(note, `${pid} linux:000000\n`);
+    // writeFileSync(note, `${pid} ${identityOfBirth('linux:000000')}\n`);
     // ```
-    std::fs::write(note.as_path(), format!("{pid} linux:000000\n"))
-        .expect("a note of a birth that is not this process's");
+    std::fs::write(
+        note.as_path(),
+        format!(
+            "{pid} {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000000")
+        ),
+    )
+    .expect("a note of a birth that is not this process's");
     assert_eq!(
         end_the_service(root.as_path(), INSTANCE, Some(pid)),
         Ended::Gone,
