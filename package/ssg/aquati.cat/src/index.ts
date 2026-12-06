@@ -351,6 +351,31 @@ export { indexPage, } from './page/index.ts';
 export { notFoundPage, } from './page/not-found.ts';
 
 /**
+ The page of other people's sites, the list it renders, and the refusal of a post
+ named like it.
+
+ @internal
+ */
+export {
+  INTERESTING_SITES,
+  INTERESTING_SITES_PAGE_NAME,
+  interestingSitesPage,
+  PostNamedLikeTheSitesPageError,
+  refusePostNamedLikeTheSitesPage,
+} from './page/interesting-sites.ts';
+
+/**
+ The site list's markup and styles.
+
+ @internal
+ */
+export {
+  css as siteLinkListCss,
+  html as siteLinkListHtml,
+  type LinkedSite,
+} from './component/site-link-list.ts';
+
+/**
  Post language chooser page.
 
  @internal
