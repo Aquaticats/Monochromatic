@@ -244,6 +244,31 @@ A run may plant one fault there:
 the flag is cleared with `chattr -i` before the reading and set back with `chattr +i` in the same step,
 and the line must answer `finding: immutable:`.
 
+## The lines the guests answered
+
+The migration's doctor reading on the mounted checkout its own acts migrated:
+
+```text
+zfs: boot-protection: finding: mount: the checkout path is a mount of its own, so this read saw the dataset and not the underlay entry the flag protects. Nothing was attached or changed. Ways forward: verify the entry while the checkout is unmounted, which is what the boot does before it attaches anything; `findmnt --target <checkout path>` says whether it is mounted now.. The reading was: device 49 inode 34 owner 0 mode 040755 immutable false attributes-reported true same-device-as-parent false.
+```
+
+The unmounted reading the new step takes:
+
+```text
+zfs: boot-protection: pass: the checkout's covered entry is protected: it is the unmounted underlay entry on its parent's device and carries the immutable attribute (device 47 inode 2 owner 0 mode 040755 immutable true attributes-reported true same-device-as-parent true).
+```
+
+The planted fault that clears the flag before that same reading:
+
+```text
+zfs: boot-protection: finding: immutable: the checkout's covered entry does not carry the immutable attribute, so the account can rename or remove the path while it is unmounted. Nothing was attached or changed. Ways forward: re-run the setup's protection step (`chattr +i <checkout path>` as root on the home dataset) and verify again; a rollback to a snapshot taken before the flag loses it, which is why the check runs after every reimport and rollback.. The reading was: device 47 inode 2 owner 0 mode 040755 immutable false attributes-reported true same-device-as-parent true.
+```
+
+Each is quoted whole from its log in this round's own folder.
+The verdict's sentence names the numbers it read and no path,
+so each log prints the checkout path the route names on the line beside the verdict,
+`STEP19-MIGRATION unmounted-entry=pass-immutable-true checkout=/home/zfs-step19-migration/Monochromatic`.
+
 ## What this round did not run
 
 The boot gate's own modes on a checkout record,
