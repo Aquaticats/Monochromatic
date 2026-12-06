@@ -749,6 +749,21 @@ none is approved by the owner yet.
   the nine old workflows run as before.
   The wiring round resumed from its own session at 16:26Z as `ci-push-checks-workflow-first-runs-on-github-are-made-green`,
   on a branch from `main` that leaves the deletions out.
+- The logger and toml-edit fuzz steps of run 47671949236 failed in their coverage gates,
+  not their fuzz tests:
+  both logs read "Coverage regressed in 2 file(s)".
+  The old workflows carried the same red
+  (`logger-fuzz` last passed 2026-09-08,
+  `toml-edit-fuzz` 2026-11-09),
+  so these are reds of `main` the new workflow ran,
+  not defects of its wiring.
+  Two Pi rounds started at 16:28Z,
+  one per package,
+  each to find which lines stopped being reached and why,
+  and to refreeze a baseline only for a drop shown to be intended.
+  The first resume of the wiring round failed before it began,
+  because the session's stored worktree had been removed;
+  it was started fresh at 16:28Z with the earlier round's report as its first reading.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
