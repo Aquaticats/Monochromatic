@@ -1046,6 +1046,100 @@ This round removed and wrote nothing under that store.
 
 This section is unapproved and non-final.
 
+### The home a run starts every check with
+
+`e2e/a-check-that-reaches-a-stand-in-mvm-writes-under-no-watched-home.unit.test.ts`
+starts every check of this package that reaches a stand-in `mvm`
+with a home of its own and reads the machine store under it.
+
+A check is covered where its file ends `.unit.test.ts`
+and its text imports a module whose specifier names `stand-in-mvm`,
+read from the tree through `bin/source-tree-files.ts`,
+so a check written beside these is covered the day it lands.
+The reading enters two folders,
+`bin/` and `e2e/`,
+and it finds six files on 2026-12-06:
+`bin/mvm-guest-step-command.unit.test.ts`,
+`bin/native-rented-gate.unit.test.ts`,
+`bin/native-rented-machine-log-names.unit.test.ts`,
+`bin/native-rented-machine.unit.test.ts`,
+`e2e/a-check-gives-its-children-a-home.unit.test.ts`
+and `e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts`.
+A check that reaches `mvm` through some other route,
+or a unit test file in a third folder of this package,
+is not covered by it.
+
+Each check is started as the package's `test:unit` task starts it,
+by this process's own Node with the package folder as the working folder,
+and is given a home of the control's own:
+`HOME`,
+`TMPDIR`,
+`TMP`
+and the four `XDG_` folders inside one folder,
+with no session bus address,
+which is the record `bin/fixture-git-environment-for-tests.ts` answers.
+It is also handed a folder of its own in `CHECK_HOME`,
+which is the folder its own children are given in turn.
+Two things are read of it:
+that it ended 0,
+and that the store under the home it was started with gained no path.
+That store is `~/.local/share/mvm/vms` under the home,
+which is the one a local `mvm create` writes
+(`DATA_DIR` and `VMS_DIR` in `package/mvm/cli/src/config.ts`).
+A check that writes there fails by its own path from the package folder,
+which names it.
+
+The two arms that prove the reading can see a machine are there because a reading that never sees one
+would pass every tree.
+A stand-in subject that makes the two folders a local `create` makes
+lands them under the home it was started with when no folder is handed to it,
+and under the folder it is handed when one is,
+with nothing under the home it was started with.
+
+What the reading does not hold:
+a check whose subjects write no machine at all can lose its own hand-over of the run's folder,
+and the reading stays green because nothing of its own writes there.
+`a-check-gives-its-children-a-home.unit.test.ts` is what holds that hand-over
+for the three drivers a host-side check starts.
+No folder of the home beyond the machine store is read,
+the images `mvm` keeps under `$XDG_CACHE_HOME/mvm` included
+(`CACHE_DIR` in `package/mvm/cli/src/config.ts`).
+
+The control runs with the unit tests,
+because the package's `test:unit` task runs every `*.unit.test.ts` file of the package
+and no task was added for it.
+Each of the six checks is started once,
+one after another,
+and each took 0.4 s to 2.5 s on 2026-12-06,
+so that task now starts those six files twice in one run:
+once itself,
+and once from this control.
+
+The four `bin/` unit tests the reopened issue names were read for a home on 2026-12-06,
+and none of them writes a machine under the home it is started with,
+which the control reads of each.
+Each hands its child drivers `environmentAFixtureChildMayInherit()`
+(`runAStandInDriver` in `bin/stand-in-mvm-for-tests.ts`),
+so a driver inherits the home the check was started with,
+and its own guest steps are given the folder the run named in `CHECK_HOME`
+(`environmentAGuestDriversChildIsGiven`,
+called by `bin/mvm-guest-step-command.ts`
+and `bin/mvm-guest-detached-script.ts`).
+`bin/mvm-guest-step-command.unit.test.ts` gives the drivers of its interrupt cases a folder of its own as `HOME`
+(`startDriver`,
+`HOME: scratch`),
+and the drivers of its required-step cases inherit the check's home like the other three files' drivers.
+
+This control's first run found one defect in `a-check-gives-its-children-a-home.unit.test.ts`:
+the arm that hands its subject no check home inherited one from the run,
+because the stand-in's own environment is this process's,
+so that arm read the wrong store whenever a run named `CHECK_HOME`.
+The arm writes `CHECK_HOME` itself now,
+and a value that is undefined is left out of a child's environment,
+so the arm hands none when it means none.
+
+This section is unapproved and non-final.
+
 ### What a round must do so that no machine is left behind
 
 An OVHcloud instance bills by the second until it is deleted,
