@@ -963,6 +963,27 @@ and the log says which one ran:
   the refusal is the owner's own answer,
   so a runner with other limits needs no change here.
 
+One thing the step still needs from the job,
+recorded here because it is a red
+the check cannot mend by itself:
+the linter's closure rule `rust/avoidable-closure` runs `cargo dylint`,
+which needs the compiler `toolchain.lock.json` names in `RUSTUP_TOOLCHAIN`,
+plus the `rust-src` component.
+`advisory-core.yml` gave both,
+through `./.github/actions/rust-toolchain-setup` with `components: rust-src`,
+and the `quick` job of `push-checks.yml` installs neither.
+Measured 2026-12-06 on this checkout with the locked toolchain unset,
+on one Rust file and on the whole tree:
+`rust/avoidable-closure could not check this package: cargo dylint exited with 1`,
+`core/processing-failure` at error severity,
+and the linter ends with status 2,
+so a range holding a `.rs` file is red for the missing toolchain and not for its own change.
+A range of Markdown and workflow files alone never loads the Rust rules and passes.
+The two ways to close it:
+give the `quick` job that setup step,
+which the plan's "setup only where heavy jobs need it" line then has to be amended for,
+or run this check where the toolchain already is.
+
 ### What the step is given
 
 The step that runs the program sets these,
