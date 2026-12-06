@@ -10,10 +10,13 @@ on this machine,
 and the logs are named where a claim rests on one.
 
 Issue 621 stays open:
-this round answers three of its criteria and writes no closing line,
-because the eighth,
+this round answers three of its criteria and writes no closing line.
+Its eighth,
 a re-run of `slopo:analyze`,
-is another round's.
+belongs to another round,
+which ran it on `main` at `e79018cac0` and found four clusters whose units are two plugins' fake-host members,
+so no closing line follows from any round yet
+([that round's report](the-slopo-report-of-2026-12-06-still-pairs-two-plugins-fake-hosts.md)).
 
 ## What the three criteria asked, and what stood before this round
 
