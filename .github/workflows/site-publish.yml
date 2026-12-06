@@ -63,6 +63,10 @@ on:
         description: 'Build and sweep only, no release, no mirror write'
         type: boolean
         default: true
+      rewrite-all:
+        description: 'Upload every file to the AWS bucket, not only those its manifest does not already record'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -566,10 +570,21 @@ jobs:
         role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
         aws-region: ${{ vars.AWS_SITE_REGION }}
 
+    # Since 2026-12-06 publish:aws uploads only the files the bucket's own site-build.json does not already record with
+    # the same digest, type and cache class (the owner: "Skip unchanged, rewrite on request (Recommended)"); two
+    # publishes with no content change had all 237 files identical. The rewrite-all input sends every file, to repair an
+    # object changed outside a publish.
     - name: Write the mirror's own copy
+      if: ${{ ! inputs.rewrite-all }}
       env:
         BUILD: ${{ needs.version.outputs.build }}
       run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
+
+    - name: Write the mirror's own copy, every file
+      if: ${{ inputs.rewrite-all }}
+      env:
+        BUILD: ${{ needs.version.outputs.build }}
+      run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" --rewrite-all
 
   fastly:
     # Publishes a new named collection through the static publisher, points the service's `live` collection at it, and
