@@ -577,6 +577,17 @@ none is approved by the owner yet.
 - 2026-12-06T13:25:30Z:
   step zero dispatched,
   `advisory-core.yml` run 47654892146 from `main`.
+- 2026-12-06T13:35:00Z:
+  step zero ended red.
+  The builds and the drift checks passed;
+  2 of the 6 unit tasks failed:
+  `//package/container-limit/core:test:unit`
+  (its ledger does not list 12 tracked files that name podman or docker)
+  and `//package/linter/monochromatic-lint:test`
+  (`run_directive_tests::semantic_findings_follow_the_same_directive_rules`).
+  Two Pi fix rounds started at 13:37Z and 13:39Z,
+  `fix-container-limit-ledger-lists-every-file-that-names-a-container-program`
+  and `fix-monochromatic-lint-semantic-findings-follow-directive-rules-test`.
 - 2026-12-06T13:25:52Z:
   the 11 entries of the merged music player branch deleted by their ids;
   the cache listing for that ref answers 0 entries after.
