@@ -223,15 +223,15 @@ function createExtensionContext(
 /**
  Discards a level this package's delivery decision never branches on.
 
- @param message - message the recording logger deliberately leaves unobserved
+ @param _message - message the recording logger deliberately leaves unobserved
 
  @example
  ```ts
  discardMessage('ignored');
  ```
  */
-function discardMessage(message: string,): void {
-  void message;
+function discardMessage(_message: string,): void {
+  // The recording logger observes nothing, so the message a caller hands it is left unread.
 }
 
 /**

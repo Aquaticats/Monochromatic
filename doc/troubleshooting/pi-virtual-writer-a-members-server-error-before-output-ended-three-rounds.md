@@ -595,13 +595,17 @@ and the owner declares it done.
 
 ## A member's backend failure after output ended a fourth run, 2026-12-03
 
-Recorded 2026-12-03T04:41:00-05:00 by the session that resumed the run; filed as issue 6906.
+Recorded 2026-12-03T04:41:00-05:00 by the session that resumed the run;
+filed as issue 6906.
 The writer run `pi-ssg-aquati-cat-design-corrections-folded-into-its-text-2026-12-03` ended `model-error` after 39 turns
 on `"Error from inference backend: engine-core error: engine core reported fatal failure"`,
 from `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
 with no HTTP status in front of it and after the member had written 38 output tokens
-(`feed.jsonl`, last assistant record, `"stop":"error"`).
-`summary.json` read `"retries":0`, `"modelErrorAttempts":1` and `"piRetryGaveUp":null`.
+(`feed.jsonl`,
+last assistant record,
+`"stop":"error"`).
+`summary.json` read `"retries":0`,
+`"modelErrorAttempts":1` and `"piRetryGaveUp":null`.
 
 The sentence is the same provider's,
 but the end of the run is ours:

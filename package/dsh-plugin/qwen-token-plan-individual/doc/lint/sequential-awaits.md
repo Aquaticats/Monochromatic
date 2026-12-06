@@ -42,7 +42,8 @@ attempt repeating an unchanged lookup at once.
 ## Where the wait is for something outside the process
 
 All three waits are for state another part of the same host process
-(the writer lock holder, the loader's service registry) changes while the
+(the writer lock holder,
+the loader's service registry) changes while the
 loop runs.
 Each read is of the whole current state,
 so a later attempt supersedes an earlier one and attempting them together

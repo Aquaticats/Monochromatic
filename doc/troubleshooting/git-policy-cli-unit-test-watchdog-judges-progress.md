@@ -828,7 +828,8 @@ and the control needed both removed.
   so the figure moved more often the more loaded the box was,
   and a sleeping run looked like it kept moving.
   `look` now reads the caller's own `io` before anything else it reads
-  (`run_progress.rs:381`, through `look`'s first call at `run_progress.rs:573`).
+  (`run_progress.rs:381`,
+  through `look`'s first call at `run_progress.rs:573`).
   `add_the_callers_own_work` sat at `run_progress.rs:319` on this branch;
   the merge of this branch with the one-reader-per-thread fix left the same accounting in
   `add_the_readers_own_counters` (`run_progress.rs:380`).
@@ -919,7 +920,8 @@ in a worktree of its own and confirmed the read order:
 everything before the caller's `io` read is memory work.
 `the_readers` clones the mutex-protected vector (`run_progress.rs:216`),
 and `look` formats paths and copies reader identifiers (`run_progress.rs:561` to `572`)
-before the first filesystem read (`run_progress.rs:381`, through `look`'s call at `run_progress.rs:573`).
+before the first filesystem read (`run_progress.rs:381`,
+through `look`'s call at `run_progress.rs:573`).
 It found two gaps on read-error paths,
 and both held.
 
@@ -928,7 +930,8 @@ and both held.
 A read whose text cannot be decoded delivered bytes that the decode threw away,
 so those bytes were never taken off the next look.
 The caller's stat read was written this way (`run_progress.rs:349` as it stood before this fix,
-which is the commit the audit read; the file has moved since):
+which is the commit the audit read;
+the file has moved since):
 
 ```rust
 let Ok(stat) = std::fs::read_to_string(task.join("stat")) else { return };
@@ -1418,7 +1421,8 @@ A guard made while another owns the handlers relays nothing,
 and the owner's drop restores the default disposition,
 so wherever no guard was installed at the instant the signal arrived,
 its default action ended every thread of the test binary.
-The control's stand-in, `exec /usr/bin/sleep 3000`,
+The control's stand-in,
+`exec /usr/bin/sleep 3000`,
 was in the same process group and outlived the binary,
 because nothing that survives the process reaps it.
 
@@ -1458,7 +1462,8 @@ for the same reason.
 and no `sleep 3000` of this worktree's fixtures is alive afterwards.
 - A planted panic after the stand-in recorded its number fails the control and leaves no stand-in behind,
 so the group kill was shown to work rather than assumed.
-- `native:check`, `native:clippy` and the whole `source_guard` module pass on the changed tree.
+- `native:check`,
+  `native:clippy` and the whole `source_guard` module pass on the changed tree.
 - Issue 6463 records the symptom and the cause.
 
 ### What is not claimed
@@ -1483,8 +1488,10 @@ not after the whole process is gone.
 
 ### Symptom
 
-`cargo test --locked --offline --lib process::signal_relay` in `package/git-policy/cli`, run as threads of one process
-(the way these worktrees run without `cargo-nextest`), reported
+`cargo test --locked --offline --lib process::signal_relay` in `package/git-policy/cli`,
+run as threads of one process
+(the way these worktrees run without `cargo-nextest`),
+reported
 
 ```text
 test result: FAILED. 11 passed; 9 failed; 0 ignored; 0 measured; 10106 filtered out; finished in 0.35s
@@ -1522,12 +1529,18 @@ not one signal.
 
 ### What was measured
 
-- Threaded, before the change: 9 of 20 failed in 0.35 s,
-  with `EndedByStop` in three tests, `PoisonError` in six,
+- Threaded,
+  before the change:
+  9 of 20 failed in 0.35 s,
+  with `EndedByStop` in three tests,
+  `PoisonError` in six,
   and three tests still running after 60 s.
 - `--test-threads=1` still failed 7 of them:
-  the poison is what serial order removes, and the stop record outlives every test of the process.
-- After the change: `test result: ok. 20 passed; 0 failed` in 1.08 s, three runs in a row.
+  the poison is what serial order removes,
+  and the stop record outlives every test of the process.
+- After the change:
+  `test result: ok. 20 passed; 0 failed` in 1.08 s,
+  three runs in a row.
 
 ### The controls now
 
@@ -1536,7 +1549,8 @@ a fresh fixture,
 this test binary re-started on exactly that control with a variable naming the fixture,
 a verdict file the helper writes the sentences it failed with,
 and a 60 s step timeout on both the verdict and the helper's own end.
-`spawn_owned` owns the helper's group, so a control that fails kills it with the test thread.
+`spawn_owned` owns the helper's group,
+so a control that fails kills it with the test thread.
 `process/signal_relay_tests.rs` runs seven bodies that way,
 and `service/service_client_interrupted_tests.rs` runs five,
 including the one that used to signal the test binary itself.
@@ -1546,9 +1560,13 @@ taken through the poison.
 ### What is not claimed
 
 - A threaded pass does not prove the container gate's one-process-per-test run still passes;
-  it passes module by module here, and the gate stays the authority.
-- The 31 minute hang is attributed to a relay handler left installed, from the shape of the failure and the swallowed
-  `SIGTERM`; no run of this round reproduced the hang itself, because every run after the change ends in about a second.
+  it passes module by module here,
+  and the gate stays the authority.
+- The 31 minute hang is attributed to a relay handler left installed,
+  from the shape of the failure and the swallowed
+  `SIGTERM`;
+  no run of this round reproduced the hang itself,
+  because every run after the change ends in about a second.
 
 ## `PR_SET_PDEATHSIG` ended a helper but not `/bin/sleep` here (2026-11-25T23:00:00-05:00)
 
@@ -1559,8 +1577,8 @@ the way the binary target's copy does,
 so that a child ends when the test process is killed outright,
 which no `Drop` can arrange.
 A control that kills the process which started such a child and waits for the child to go
-(`testing/test_support_tests.rs`, `a_child_dies_with_the_test_process_that_started_it`)
-passes with the `pre_exec` and fails without it,
+(`testing/test_support_tests.rs`,
+`a_child_dies_with_the_test_process_that_started_it`) passes with the `pre_exec` and fails without it,
 so the mechanism works for a child that runs this crate's own test binary,
 which is the shape of every helper a control starts.
 
@@ -1570,10 +1588,16 @@ Probes in the round's scratch folder,
 each starting a middle process that starts one child with the `pre_exec`,
 then ending the middle with `SIGKILL` and asking whether the child is still running:
 
-- a child that runs this crate's test binary: gone within 10 ms;
-- `/usr/bin/tail -f /dev/null`: gone within 100 ms;
-- `/bin/sleep 600`: still running two seconds later, in state `S`, reparented;
-- `/bin/sh -c 'exec /bin/sleep 600'` and `/bin/sh -c '/bin/sleep 600'`: still running two seconds later.
+- a child that runs this crate's test binary:
+  gone within 10 ms;
+- `/usr/bin/tail -f /dev/null`:
+  gone within 100 ms;
+- `/bin/sleep 600`:
+  still running two seconds later,
+  in state `S`,
+  reparented;
+- `/bin/sh -c 'exec /bin/sleep 600'` and `/bin/sh -c '/bin/sleep 600'`:
+  still running two seconds later.
 
 A file written from the `pre_exec` proves the closure ran in every case,
 so the difference is not the start path.

@@ -600,6 +600,8 @@ and the frames under `package/ide/app/design/screenshots/2026-10-06-ui-batch-3b/
 
 ## Owner answer on plural folder names
 
-Asked about plural folder names (issue 1676), the owner answered at 2026-11-10T08:13:03-05:00:
-"Rename all (Recommended)". So every plural folder name in this scope is renamed to its singular form, and
-this decision is amended to match.
+Asked about plural folder names (issue 1676),
+the owner answered at 2026-11-10T08:13:03-05:00:
+"Rename all (Recommended)".
+So every plural folder name in this scope is renamed to its singular form,
+and this decision is amended to match.

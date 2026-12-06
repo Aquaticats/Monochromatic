@@ -62,13 +62,15 @@ the language's coding skill
 and the package's own guide to its code and tests where one exists,
 named by its path on `main`,
 since a worktree made before the guide landed does not hold it
-(for the git wrapper, `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
+(for the git wrapper,
+`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
 Pi lists the skills but loads one only when told:
 rounds briefed with only the task and the safety rules on 2026-11-25
 left two tests sharing one fixture folder,
 a stand-in child that outlived its test,
 and a test that signalled its own test binary.
-The owner, on that debt:
+The owner,
+on that debt:
 "So pay the debt."
 Name the worktree in the prompt of an agent given one,
 and tell it to run every command and make every edit inside it:
@@ -147,11 +149,14 @@ until the owner closed standard Neuralwatt on 2026-11-11 and put `opencode-go` f
 the order now is under "Who writes and who reviews".
 On 2026-11-11 from 01:19Z,
 16 runs ended on Neuralwatt's 429
-"Concurrent limit reached for deepseek-ai/DeepSeek-V4.1-Flash: 6/6 slots in use. ...
+"Concurrent limit reached for deepseek-ai/DeepSeek-V4.1-Flash:
+6/6 slots in use.
+...
 Your subscription is in overage with auto-renew off,
 so pay-as-you-go limits apply until it renews."
 The rate-limit endpoint still answered `effective_concurrency` 20 then;
-the owner, 2026-11-18:
+the owner,
+2026-11-18:
 "that was probably an undocumented bug.
 The bug happens if my auto renew for Neuralwatt isn't turned on."
 So the endpoint's number holds while auto-renew is on,
@@ -163,7 +168,8 @@ The owner's `retry` group was read again on 2026-11-11 at 22:33Z and holds
 `baseDelayMs` 1000,
 so Pi's own retry makes its attempts at a 429 before the run ends,
 and the driver leaves every 429 to it
-(`package/pi-shared/subagent-driver/README.md`, section "Which layer retries what").
+(`package/pi-shared/subagent-driver/README.md`,
+section "Which layer retries what").
 The same night 20 of 28 Kimi reviews on Kimi flex ended on
 "You've hit your concurrent flex request limit for moonshotai/Kimi-K3.1-Pro (max 7 in flight at once).
 Flex requests have a separate per-account concurrency limit from standard requests."
@@ -171,7 +177,8 @@ For a few hours the launcher held standard DeepSeek at 6 and both flex pools at 
 the DeepSeek flex 7 an assumption never measured.
 The owner then wrote,
 2026-11-11T05:40-05:00:
-"I've re-enabled auto-renew. Treat the prev Neuralwatt 429s void."
+"I've re-enabled auto-renew.
+Treat the prev Neuralwatt 429s void."
 So the pools are back to standard DeepSeek 20,
 DeepSeek flex 22 and Kimi flex 22,
 and only a 429 seen after that sets a lower number;
@@ -190,7 +197,8 @@ it is now a default run,
 and the chosen pool's provider and model are passed on.
 And `--run` defaulted to 1,
 so each restart wrote over the first run's `summary.json`
-(16 reports, 11 recovered from `~/.pi/agent/sessions/`);
+(16 reports,
+11 recovered from `~/.pi/agent/sessions/`);
 a run with no `--run` now takes the next free number.
 The owner on 2026-11-10:
 "And you should almost always keep all slots filled."
@@ -247,14 +255,22 @@ Writers and reviewers both run through Pi and this driver,
 both on DeepSeek V4.1 Flash.
 The owner,
 2026-11-17:
-"Once again, /pi-as-subagent . GPT and deepseek should both be in it now. And don't use the deepseek official provider.",
+"Once again,
+/pi-as-subagent .
+GPT and deepseek should both be in it now.
+And don't use the deepseek official provider.",
 and of the driver package,
 "We already have a package about pi as subagents in the workspace."
 GPT 6.2 Sol wrote from 2026-11-17 to 2026-11-19 and was dropped under the owner's delegation
-("if you think GPT is giving us too much trouble, cull it entirely"; the owner: "I tried using GPT as a writer because
-6.2 models were released and I have a 100USD/month GPT plan, so I thought I'd use the quota.
+("if you think GPT is giving us too much trouble,
+cull it entirely";
+the owner:
+"I tried using GPT as a writer because
+6.2 models were released and I have a 100USD/month GPT plan,
+so I thought I'd use the quota.
 Apparently not a good decision.").
-The grounds, from the audit kept at
+The grounds,
+from the audit kept at
 `~/temp/agent/writer-reliability-by-model-across-topics-2026-11-19/keep/report.md`:
 OpenAI's content filter ended GPT runs and no DeepSeek run on record,
 one GPT run declined a decision the project had made,
@@ -286,7 +302,8 @@ Pi has no Claude provider
 (`pi auth check --provider anthropic` answered `not_ready` on 2026-12-01),
 and the owner,
 asked on 2026-12-01 whether Sonnet also becomes the last member of Pi's virtual writer,
-wrote "No, I don't plan to sign in..".
+wrote "No,
+I don't plan to sign in..".
 So an overflow writer is a Claude Code subagent on Sonnet that the coordinating session starts:
 in a worktree made for it under `.claude/worktrees/`,
 with the round's own brief and `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
@@ -316,15 +333,21 @@ with what the pools were doing that evening:
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 section "Two instructions of 2026-12-01T21:22:10-05:00".
 
-- **A writer**, a run that changes code or documents,
+- **A writer**,
+  a run that changes code or documents,
   runs on Pi's virtual writer,
   `--provider=rate-limit-fallback --model=writer`,
-  whose router asks the reviewer's members, in the reviewer's order
+  whose router asks the reviewer's members,
+  in the reviewer's order
   (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
   "The writer's members become the reviewer's":
-  the owner, 2026-11-27, typed "Change writer's list to match the reviewer's list.",
+  the owner,
+  2026-11-27,
+  typed "Change writer's list to match the reviewer's list.",
   which supersedes for the writer the order of 2026-11-26,
-  "Qwen, opencode-go, flex (Recommended)"):
+  "Qwen,
+  opencode-go,
+  flex (Recommended)"):
   `qwen-token-plan-individual/deepseek-v4.1-flash-1017`,
   then `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
   then `opencode-go/deepseek-v4.1-flash`,
@@ -332,7 +355,8 @@ section "Two instructions of 2026-12-01T21:22:10-05:00".
   The same record has the owner answer "Use the virtual writer (Recommended)" to whether rounds start on it,
   so a launcher names the virtual writer rather than one pool.
   A `429` before any output moves the request on to the next member with the same transcript
-  (`package/pi-plugin/rate-limit-fallback/README.md`, "Order and refusal policy").
+  (`package/pi-plugin/rate-limit-fallback/README.md`,
+  "Order and refusal policy").
   A member whose own window cannot hold the request is passed over for that request alone,
   and the next member that can hold it answers,
   so Synthetic's member takes the requests its 524,288-token window holds and no others.
@@ -362,29 +386,53 @@ section "Two instructions of 2026-12-01T21:22:10-05:00".
   2026-11-23:
   "I'm seeing a lot of deepseek-v4.1-flash (standard) calls in neuralwatt which has drained a lot of my quota.
   This shouldn't happen."
-- **A reviewer**, a run that reviews a change outside a gate (the short, frequent kind),
+- **A reviewer**,
+  a run that reviews a change outside a gate (the short,
+  frequent kind),
   is DeepSeek V4.1 Flash from one pool in the owner's order:
   `--provider=qwen-token-plan-individual --model=deepseek-v4.1-flash-1017` first
-  (the owner, 2026-11-18: "Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool."
-  and "Orderings: qwen individual token plan first."; how many runs it takes at once is unmeasured;
-  its terms fit these runs, the owner, 2026-11-19: "our traffic shape is approved and it is indeed agentic coding
-  and you're monitoring them", so the session that starts a run on it watches that run until it ends),
-  then the earlier order ("Synthetic and C and B, as a pool with preference."):
+  (the owner,
+  2026-11-18:
+  "Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool."
+  and "Orderings:
+  qwen individual token plan first.";
+  how many runs it takes at once is unmeasured;
+  its terms fit these runs,
+  the owner,
+  2026-11-19:
+  "our traffic shape is approved and it is indeed agentic coding
+  and you're monitoring them",
+  so the session that starts a run on it watches that run until it ends),
+  then the earlier order ("Synthetic and C and B,
+  as a pool with preference."):
   `--provider=synthetic --model=hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
   then `--provider=opencode-go --model=deepseek-v4.1-flash`,
   then `--provider=neuralwatt --model=deepseek-v4.1-flash-flex` with the doubled wall clock flex runs get.
-- **The provider `deepseek` is never used**, for any run.
+- **The provider `deepseek` is never used**,
+  for any run.
 - **Gate reviews and long-horizon audits** stay on Claude Sonnet,
-  by whatever route the harness offers, outside Pi
-  (rule `LHZ`; the owner, 2026-11-17: "Rewrite, audits stay sonnet", and 2026-11-18:
-  "Short reviews are supposed to be frequent. Long reviews and audits are supposed to have Sonnet and be rare.",
-  with long meaning a review at a gate: an integration pass before main, a release, or a design put to the owner).
+  by whatever route the harness offers,
+  outside Pi (rule `LHZ`;
+  the owner,
+  2026-11-17:
+  "Rewrite,
+  audits stay sonnet",
+  and 2026-11-18:
+  "Short reviews are supposed to be frequent.
+  Long reviews and audits are supposed to have Sonnet and be rare.",
+  with long meaning a review at a gate:
+  an integration pass before main,
+  a release,
+  or a design put to the owner).
 
 A writer and its short reviewer are the same vendor,
-so a short review is a second pass, labelled so (rule `IRW`),
+so a short review is a second pass,
+labelled so (rule `IRW`),
 and independence comes from the gate reviews and audits on Sonnet.
-The owner, 2026-11-19:
-"Short reviews don't, because we're running long reviews and audits (with other vendor(s)) anyway."
+The owner,
+2026-11-19:
+"Short reviews don't,
+because we're running long reviews and audits (with other vendor(s)) anyway."
 This replaces reviews on Claude Sonnet subagents and GPT runs through `codex`
 (rules `KRV` and `XVW` in `AGENTS.md`).
 The provider order belongs in the driver package:
@@ -392,10 +440,13 @@ once its pool table holds these pools,
 this list shrinks to a pointer there.
 
 Synthetic now refuses on concurrency too:
-on 2026-11-17, with about ten DeepSeek runs going, it answered `429 "Too many concurrent requests"`;
+on 2026-11-17,
+with about ten DeepSeek runs going,
+it answered `429 "Too many concurrent requests"`;
 two of six bench reviews ended on it after 93 and 127 turns,
 and the four that finished met it 31 to 74 times each
-(the owner had written earlier "Synthetic doesn't have a concurrent limit. The Synthetic quota got blown once again.").
+(the owner had written earlier "Synthetic doesn't have a concurrent limit.
+The Synthetic quota got blown once again.").
 So a review that ends on a Synthetic 429 moves to the next pool and resumes its session there
 with `--session=<session file>`,
 and how many runs Synthetic takes at once is still to be measured.
@@ -405,7 +456,9 @@ plus the virtual writer and reviewer,
 whose routers ask those pools' members and Synthetic's DeepSeek model beside them,
 and which both advertise their head member's 1,000,000-token window
 while passing over a member whose own window cannot hold the request.
-A run that names Synthetic itself, which belongs to no pool, is counted nowhere:
+A run that names Synthetic itself,
+which belongs to no pool,
+is counted nowhere:
 count such runs before starting more.
 The DeepSeek pool order in the paragraphs on the 20-run limit is for runs that name no model;
 a writer names the virtual writer,
@@ -423,7 +476,8 @@ so `command -v pi` finds nothing there,
 and `mise exec -- pi` run from `~/Monochromatic` works.
 A systemd user unit does not inherit the shell's `PATH` either;
 launches without `--setenv=PATH` failed in seconds with `spawn pi ENOENT`.
-The driver also asks the `git` that `PATH` resolves, in the folder the run works in,
+The driver also asks the `git` that `PATH` resolves,
+in the folder the run works in,
 whether it is this repository's Git policy wrapper,
 and refuses before Pi starts when it is not (issue 1768),
 naming the program it found and the folder to put on `PATH`:
@@ -442,7 +496,8 @@ which `mise run toolchain:install` makes.
     and that it deletes only inside its scratch folder,
     with every `rm` path written literally:
     on 2026-11-22 a run cleaned up with `find $S -maxdepth 1 -mindepth 1 ! -name keep -exec rm -rf {} +`
-    on the folder that held its scratch, its run folder and its prompt,
+    on the folder that held its scratch,
+    its run folder and its prompt,
     which deleted the live run folder,
     so the driver exited 1 with no `summary.json`
     and the run's report was never written.
@@ -492,7 +547,8 @@ which `mise run toolchain:install` makes.
 
     The driver gives each run's Pi its own temporary folder,
     `temporary-files-pi-wrote` inside the run folder (mode `0700`),
-    and starts Pi with `TMPDIR`, `TMP` and `TEMP` naming it,
+    and starts Pi with `TMPDIR`,
+    `TMP` and `TEMP` naming it,
     so Pi's spilled tool output stays out of `/tmp` with nothing passed here
     (`package/pi-shared/subagent-driver/README.md`).
 
@@ -541,7 +597,9 @@ which `mise run toolchain:install` makes.
     because the driver reads any other name at once.
     Pi gets it as a steer while it runs and as a new prompt while it is idle,
     and `--idle-seconds` is how long the driver stays up for one after Pi settles.
-    It defaults to 0, by the owner's "And shouldn't it be defaulted to 0?" of 2026-11-18:
+    It defaults to 0,
+    by the owner's "And shouldn't it be defaulted to 0?"
+    of 2026-11-18:
     a coordinator woken by the run's end could never steer inside a window,
     and a message already in `inbox/` when Pi settles is still delivered.
     Pass a positive value only when you will steer a settled run.
@@ -598,7 +656,8 @@ which `mise run toolchain:install` makes.
     fix anything wrong with further commits,
     regenerate anything `file-enforcer` owns,
     and merge a worktree's branch into `main`.
-    The owner wrote "I don't think you'd need to rerun the same lints or tests another agent did, do you?":
+    The owner wrote "I don't think you'd need to rerun the same lints or tests another agent did,
+    do you?":
     read which suites the agent's report names instead of running them again.
     After merging `main` into the branch,
     run only the compile or type check,
@@ -679,12 +738,20 @@ which `mise run toolchain:install` makes.
 - A Pi agent may end its turn while work it started keeps running (a build or a reproduction in its own scope);
   whoever drives it resumes the session when that work ends.
   Never brief a Pi agent to wait for long commands in one tool call:
-  that rule exists only for Claude Code native subagents, whose turn end returns to the main agent.
-  The owner, 2026-11-11:
-  "Ending its turn is good. We don't want unnecessary waste of tokens."
-  and "Claude Code native subagents, when they end their turn, will directly return to the main agent, which is annoying and wasteful. Pi agents don't have this quirk because we drive pi ourselves."
+  that rule exists only for Claude Code native subagents,
+  whose turn end returns to the main agent.
+  The owner,
+  2026-11-11:
+  "Ending its turn is good.
+  We don't want unnecessary waste of tokens."
+  and "Claude Code native subagents,
+  when they end their turn,
+  will directly return to the main agent,
+  which is annoying and wasteful.
+  Pi agents don't have this quirk because we drive pi ourselves."
   The coordinator's launcher waits for such work and resumes the session with a short note
-  (`${HOME}/temp/agent/pi-runs/start-pi-run-in-worktree.ts`, region "Wake an agent whose own work outlived its turn").
+  (`${HOME}/temp/agent/pi-runs/start-pi-run-in-worktree.ts`,
+  region "Wake an agent whose own work outlived its turn").
 - A round a restart ended goes on from its own session,
   not from a fresh one:
   `resume-a-build-round.ts` in the round's launch folder takes the round folder,
@@ -715,7 +782,10 @@ which `mise run toolchain:install` makes.
   and `high` when it does not (it never picks `max`).
   So a run's reported level differs by provider for the same model family:
   Neuralwatt's DeepSeek reports `xhigh`,
-  and `qwen-token-plan-individual`'s DeepSeek, whose efforts are low, high and max, reports `high`.
+  and `qwen-token-plan-individual`'s DeepSeek,
+  whose efforts are low,
+  high and max,
+  reports `high`.
   Leave the thinking level alone:
   pass no `--thinking` and send no `set_thinking_level`.
 - In a throwaway folder,
@@ -729,11 +799,15 @@ which `mise run toolchain:install` makes.
 
 The owner rates it at about a low-level Sonnet 5.5 at its middle thinking level,
 and finds it works poorly at any other.
-The owner, 2026-11-11, correcting an earlier wording here that named `xhigh`:
+The owner,
+2026-11-11,
+correcting an earlier wording here that named `xhigh`:
 "I meant DeepSeek is poor on anything but the thinking level between none/low and max.
-Actually, I also just checked AA and found out its official (proper) configs only supports none high and max,
+Actually,
+I also just checked AA and found out its official (proper) configs only supports none high and max,
 which means neuralwatt's xhigh is mapped to high internally anyway."
-So `high` is the level to run it at, and a provider that reports `xhigh` for it is sending the same effort.
+So `high` is the level to run it at,
+and a provider that reports `xhigh` for it is sending the same effort.
 The owner also said:
 "Expensive models are also not necessarily more trustworthy than cheap models."
 It implemented and checked a multi-file change from a problem statement and evidence,

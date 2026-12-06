@@ -469,19 +469,19 @@ export function fixture({
       },);
     },
     streamSimple(
-      model,
-      context,
-      options,
+      model: Model<Api>,
+      // Pi normalizes the transcript before it reaches a provider, so the boundary
+      // hands a member the branded transcript and never a raw context.
+      context: TranscriptContext,
+      options?: SimpleStreamOptions,
     ) {
       /**
        Captured physical request delivered to the scripted member.
        */
       const call: MemberCall = {
         model,
-        // Pi normalizes the transcript before it reaches a provider, so the context a member receives
-        // is the branded one the pool's own estimator reads.
-        context: context as TranscriptContext,
         ...(options === undefined ? {} : { options, }),
+        context,
       };
       calls.push(call,);
       return play(call,);

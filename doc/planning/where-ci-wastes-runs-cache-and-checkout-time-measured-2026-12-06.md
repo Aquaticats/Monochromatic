@@ -953,6 +953,54 @@ none is approved by the owner yet.
   The quick job also lacks the locked Rust toolchain with `rust-src` that the closure rule's `cargo dylint` needs,
   so a range holding a `.rs` file fails on `core/processing-failure`.
   Both went to the owner at 18:07Z.
+- Owner decisions,
+  2026-12-06T18:22Z,
+  asked at 18:07Z:
+  to "What should happen?"
+  about the lint debt,
+  "Clear the debt (Recommended)":
+  one commit runs the whitespace-only `monochromatic-lint --fix` over the affected prose pages,
+  skipping any file with someone's uncommitted edits,
+  then Pi rounds fix the rest by package,
+  and the check stays red until they land;
+  and to "Where should the toolchain come from?",
+  "Quick job,
+  when needed (Recommended)":
+  the quick job runs the repository's `rust-toolchain-setup` step with `rust-src`
+  only when the plan says the lint range holds a `.rs` file,
+  which amends the plan's line that only heavy jobs set up toolchains.
+- Run 47684643483 (2026-12-06T18:20:29Z,
+  head `edc27681de`),
+  the first with the three merged fixes,
+  shows them on GitHub:
+  the plan printed "16 run(s) read,
+  28 of 30 checks hold a record;
+  the checkout was deepened to commits since 2026-12-05T16:07:40.000Z";
+  all ten build and unit tasks and the logger and toml-edit fuzz checks were "not-needed:
+  nothing it reads changed since fe438ff";
+  its waiting heavy job was replaced,
+  and `rust-frozen-lockfile` and `git-policy-cli-fuzz` printed "moved" with the annotation read word for word;
+  the `env-local-json` container check passed in this workflow too.
+  The one red was `lint`,
+  reading the whole tree for want of a record.
+- `68a152c679` is the mechanical part of clearing the lint debt:
+  `monochromatic-lint --fix` (whitespace-only) over the 79 tracked pages that carried
+  `markdown/semantic-line-breaks` errors (11,603),
+  none with uncommitted edits.
+  A re-lint finds none of those left;
+  a word diff changes no word but 32 `>` markers that keep a broken line inside its blockquote;
+  and pandoc renders every page to the same HTML before and after once whitespace is collapsed,
+  with a control (one appended word) shown to move the comparison.
+  The first control tried,
+  a replaced first word,
+  did not move it and was discarded as unable to show a difference.
+- Four Pi rounds started at 18:28Z for the rest of the debt,
+  one per area:
+  Markdown outside the wrapper and the linter,
+  `package/git-policy/cli`,
+  `package/linter/monochromatic-lint`,
+  and the Rust of the other crates.
+  The lint toolchain round (`ci-push-checks-quick-job-sets-up-the-lint-toolchain-only-when-its-range-holds-rust`) started at 18:23Z.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

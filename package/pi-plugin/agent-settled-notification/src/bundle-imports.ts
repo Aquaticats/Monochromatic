@@ -88,7 +88,9 @@ export function lodgedImportsIn({ bundle, }: { readonly bundle: string },): read
       /**
        What this statement asks for.
        */
-      const specifier = match.groups?.specifier ?? '';
+      const specifier = match.groups
+        ?.specifier
+        ?? '';
       if ((specifier !== '') && asksForAPackage(specifier,)) {
         found.push({
           at: match.index,

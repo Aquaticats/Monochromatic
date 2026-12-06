@@ -21,7 +21,7 @@ import {
   styleBySeverity,
   type RateLimitSnapshot,
   type RateLimitStyle,
-} from './index.ts';
+} from '../dist/final/neutral/index.mjs';
 
 /**
  Stable sample time used by rate-limit projection tests.
