@@ -11624,6 +11624,14 @@ or on no ref at all when the landing made none,
 and the client that saw the stop is told only that the service stopped before it could confirm the commit.
 `git monochromatic-git-policy-cli service stop` is the word that ends this worktree's service,
 and it waits the same bound before it ends a service that does not leave.
+The stop,
+the replacement of a service and the removal sweep end only a process whose note names this boot
+(since `f6ab443d08`,
+2026-12-06):
+a note of another boot ends no process,
+and neither does a note an earlier release wrote,
+which names no boot,
+so a service an earlier release started keeps serving until it ends by itself or a person ends its process.
 Commits queue in arrival order,
 a batch of whatever is queued lands with one
 durable write,

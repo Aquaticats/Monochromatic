@@ -327,10 +327,11 @@
 //!   asked before the loop takes the next batch.
 //! - `service_server_pid_note_of_an_instance.rs`:
 //!   the note that names the process of a worktree's service,
-//!   the birth identity that proves the number still names it,
+//!   the birth identity and the boot that prove the number still names it,
 //!   and the removal of the note whichever way the service ends.
 //! - `service_ended_through_a_pinned_handle.rs`:
 //!   the ending of a service through the kernel's own handle for the process its note names,
+//!   the boot a note names that proves nothing here,
 //!   and the service another command started that is left alone.
 //! - `service_server.rs`:
 //!   the commit service's loop,

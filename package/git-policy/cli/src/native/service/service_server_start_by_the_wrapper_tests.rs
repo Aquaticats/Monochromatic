@@ -387,20 +387,17 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
     // const servicePid = service.pid;
     // ```
     let service_pid: i32 = i32::try_from(service.id()).expect("a process number");
-    // What: the note the service writes when it binds: its number, one space, and the birth identity of that process.
-    // Why: the note's writer takes the identity of the process that calls it, which is this control, so the text is built here
-    //      from the service's own identity, which is what proves the number still names that process.
+    // What: the note the service writes when it binds, written by the note's own writer for that process's number.
+    // Why: the writer spells the identity exactly as the door proves it (the birth, this boot, the PID namespace and the
+    //      machine), so a control that typed the text here could drift from the spelling the door reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(pidNote(root, '3f9a'), `${servicePid} ${processBirthIdentity(servicePid)}\n`);
+    // write(pidNote(root, '3f9a'), servicePid);
     // ```
-    let service_identity: String = process_birth_identity(i64::from(service_pid))
-        .expect("the birth identity is readable")
-        .expect("the service is there");
-    std::fs::write(
+    crate::service_server_pid_note_of_an_instance::write(
         pid_note(root.as_path(), "3f9a").as_path(),
-        format!("{service_pid} {service_identity}\n"),
+        service_pid,
     )
     .expect("the service's own note");
     assert!(
