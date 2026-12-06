@@ -107,13 +107,35 @@ function groupCommands(): readonly { command: UpdateCommand; step: UpdateGroup['
 
  @returns true for `mise exec -- pnpm install --lockfile-only ...`
  */
+/** The words every lockfile regeneration starts with, which `miseExec` builds. */
+const REGENERATION_PREFIX = 'mise exec -- pnpm install --lockfile-only';
+
 function isLockfileRegeneration(command: UpdateCommand,): boolean {
-  return command.argv[0] === 'mise'
-    && command.argv[1] === 'exec'
-    && command.argv[2] === '--'
-    && command.argv[3] === 'pnpm'
-    && command.argv[4] === 'install'
-    && command.argv[5] === '--lockfile-only';
+  return command.argv.slice(0, 6,).join(' ',) === REGENERATION_PREFIX;
+}
+
+/**
+ Whether a command is the offline form: the regeneration a merge owner runs, which reads the mirror and never fetches.
+
+ @param command - the command
+
+ @returns true for the regeneration with `--offline`
+ */
+function isOfflineRegeneration(command: UpdateCommand,): boolean {
+  if (!isLockfileRegeneration(command,)) return false;
+  return command.argv.includes('--offline',);
+}
+
+/**
+ Whether a command is the online form: the regeneration that fetches what the mirror lacks.
+
+ @param command - the command
+
+ @returns true for the regeneration without `--offline`
+ */
+function isOnlineRegeneration(command: UpdateCommand,): boolean {
+  if (!isLockfileRegeneration(command,)) return false;
+  return !command.argv.includes('--offline',);
 }
 
 /**
@@ -271,11 +293,13 @@ function scriptedEffects({ world, }: { readonly world: World; },): DailyUpdateEf
       }
       // The proof this round adds is the only command that reads the mirror offline, and on the night this test stands in
       // for, the metadata file a moved version is missing from is behind the lock: the captured refusal is its answer.
+      // The whole block fits the 1,500 characters a command's tail keeps (`OUTPUT_TAIL_CHARACTERS`), which is where the
+      // owner's sentence about it is read from.
       if (command.argv.includes('--offline',)) {
         return {
           exitCode: 1,
           timedOut: false,
-          outputTail: 'ERR_PNPM_TARBALL_URL_MISMATCH',
+          outputTail: RECORDED_REFUSAL,
           outputScan: RECORDED_REFUSAL,
           outputScanStandardOutput: '',
         };
@@ -315,7 +339,7 @@ await describe({
       children: [
         it({
           name: 'runs the offline lockfile regeneration a merge owner runs, as its own last word',
-          fn: () => {
+          fn: async () => {
             /**
              Every command of the group, in order.
              */
@@ -324,8 +348,7 @@ await describe({
              The offline regeneration's place, or -1 when the group runs none.
              */
             const offline = commands.findIndex(function isProof(entry,) {
-              return isLockfileRegeneration(entry.command,)
-                && entry.command.argv.includes('--offline',);
+              return isOfflineRegeneration(entry.command,);
             },);
             expect(offline,).toBeGreaterThan(-1,);
             // Nothing after it: the proof is the group's last word, so a mirror that is behind for the lock the group is
@@ -336,7 +359,7 @@ await describe({
         },),
         it({
           name: 'fills the two mirror namespaces the offline read uses with an online regeneration, before the proof',
-          fn: () => {
+          fn: async () => {
             /**
              Every command of the group, in order.
              */
@@ -345,16 +368,14 @@ await describe({
              The online regeneration's place, or -1 when the group runs none.
              */
             const online = commands.findIndex(function isWriter(entry,) {
-              return isLockfileRegeneration(entry.command,)
-                && !entry.command.argv.includes('--offline',);
+              return isOnlineRegeneration(entry.command,);
             },);
             expect(online,).toBeGreaterThan(-1,);
             /**
              The proof's place, or -1 when the group runs none.
              */
             const offline = commands.findIndex(function isProof(entry,) {
-              return isLockfileRegeneration(entry.command,)
-                && entry.command.argv.includes('--offline',);
+              return isOfflineRegeneration(entry.command,);
             },);
             expect(offline,).toBeGreaterThan(online,);
             // Both are forced past pnpm's repeat-install shortcut: an install that finds nothing changed returns before it
@@ -368,7 +389,7 @@ await describe({
         },),
         it({
           name: 'gives the proof a reference time no record of the writer\'s can answer for',
-          fn: () => {
+          fn: async () => {
             /**
              Every command of the group, in order.
              */
@@ -377,15 +398,13 @@ await describe({
              The online regeneration.
              */
             const online = commands.find(function isWriter(entry,) {
-              return isLockfileRegeneration(entry.command,)
-                && !entry.command.argv.includes('--offline',);
+              return isOnlineRegeneration(entry.command,);
             },);
             /**
              The proof.
              */
             const offline = commands.find(function isProof(entry,) {
-              return isLockfileRegeneration(entry.command,)
-                && entry.command.argv.includes('--offline',);
+              return isOfflineRegeneration(entry.command,);
             },);
             expect(online,).toBeDefined();
             expect(offline,).toBeDefined();
@@ -409,7 +428,7 @@ await describe({
         },),
         it({
           name: 'keeps both commands in a hard step, so a refused proof puts the group\'s files back',
-          fn: () => {
+          fn: async () => {
             /**
              Every command of the group, in order.
              */
