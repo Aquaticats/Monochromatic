@@ -940,8 +940,7 @@ the clone stayed one commit deep after it.
 it answers a commit on another line,
 so every earlier run was skipped without a word,
 every push ran all 30 checks,
-and every run before 2026-12-06 printed "0 run(s) read"
-even when its record steps fired
+and every run before 2026-12-06 printed "0 run(s) read" even when its record steps fired
 (run 47677233709 fired all fourteen heavy ones).
 
 `src/ci-push-checks-history.ts` deepens the one ref the store reads,
@@ -966,8 +965,7 @@ and no further:
   or `missing` (its own date is older than the cut the deepening used,
   or this checkout cannot read it at all on a shallow clone).
   A `missing` run is counted,
-  and the line the run's log carries says
-  "`<n>` run(s) skipped:
+  and the line the run's log carries says "`<n>` run(s) skipped:
   head not in the fetched history",
   so the run is named instead of vanishing.
 - the daily run deepens to its own day before it looks for the commit the day starts at.

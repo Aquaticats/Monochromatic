@@ -926,8 +926,7 @@ none is approved by the owner yet.
   by giving the quick job's one-commit history the run it has to reach.
   - `19cad13928` moves the stand-in `gh`,
     the two reduced API answers,
-    one Git command in a fixture repository and the
-    reader of a run's output into
+    one Git command in a fixture repository and the reader of a run's output into
     `package/monorepo-task/core-exec/src/ci-push-checks-plan-fixture.ts`,
     so the entry suite and the new history suite run one fixture instead of two copies of it.
   - `05cd358608` adds `src/ci-push-checks-history.unit.test.ts`,
@@ -950,8 +949,7 @@ none is approved by the owner yet.
     A recorded commit is then `ancestor`,
     `elsewhere`,
     or `missing`;
-    a missing run is counted and named as
-    "k run(s) skipped:
+    a missing run is counted and named as "k run(s) skipped:
     head not in the fetched history",
     and the checks read what they would read with no record at all.
     The margin is a day because,
