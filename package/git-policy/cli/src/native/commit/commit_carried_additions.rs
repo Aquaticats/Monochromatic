@@ -14,8 +14,10 @@
 //!  so it is published whole and flushed by nobody:
 //!  `publish_unsynced` in `index_reset_publish.rs` is that publication.
 //!  A record can equal the file it names while the file holds other bytes:
-//!  a file staged, its index written and the file rewritten to the same size inside one timestamp tick
-//!  leaves every stat field Git compares equal,
+//!  a file staged,
+//!  its index written,
+//!  and the file rewritten to the same size inside one timestamp tick:
+//!  every stat field Git compares then equals the record,
 //!  and Git's own answer to that is the racy rule,
 //!  which reads an entry whose modification time is not older than the index file's own as one to hash
 //!  (`is_racy_stat` in Git's `read-cache.c`).

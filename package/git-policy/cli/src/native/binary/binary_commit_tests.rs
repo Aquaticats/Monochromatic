@@ -1498,7 +1498,9 @@ fn stamp_with_the_one_tick(path: &Path) {
 }
 
 /// What:
-///  A file staged, its index written and the file rewritten to the same size inside one timestamp tick,
+///  A file staged,
+///  its index written,
+///  and the file rewritten to the same size inside one timestamp tick,
 ///  then committed by its explicit path:
 ///  the commit holds the bytes the file has now.
 /// Why:
