@@ -271,6 +271,43 @@ export function deleteArguments(
 }
 
 /**
+ The command that writes one key's contents to standard output.
+
+ @internal
+
+ @param bucket - bucket the key lives in
+
+ @param key - key to read
+
+ @returns the argument vector, whose `-` target is standard output
+
+ @example
+ ```ts
+ readArguments({ bucket: 'aquaticats-aquati-cat-site', key: 'site-build.json' });
+ ```
+ */
+export function readArguments(
+  {
+    bucket,
+    key,
+  }: {
+    readonly bucket: string;
+    readonly key: string;
+  },
+): readonly string[] {
+  return [
+    CLI_PROGRAM,
+    's3',
+    'cp',
+    objectAddress({
+      bucket,
+      key,
+    },),
+    '-',
+  ];
+}
+
+/**
  The command that reads one key's own headers back without downloading it.
 
  @internal

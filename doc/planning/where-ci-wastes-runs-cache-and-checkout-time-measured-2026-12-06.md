@@ -383,6 +383,8 @@ and 2026-12-06T12:43Z by the owner's round five answers.
 
 ### One workflow for every push check (owner, round five, "Quick + heavy job (Recommended)")
 
+Amended 2026-12-06T13:11Z by the second gate read under "The second gate read".
+
 - One workflow runs on a push to `main`,
   on pull requests and merge groups for `main`,
   on a daily schedule and on a manual dispatch.
@@ -397,64 +399,113 @@ and 2026-12-06T12:43Z by the owner's round five answers.
   the shape rust-lang/rust and the other prior art under "Prior art" use.
 - A quick job makes the one checkout a push needs
   (`main`'s history alone,
-  a partial clone where its steps allow)
+  a partial clone where its steps allow,
+  and a whole working tree for a check that scans the whole tree)
   and runs a tested Node program of this repository that decides,
   for each check,
   the range since that check's own last passing commit
   and which heavy jobs the push needs.
-  Each check keeps its own last passing commit (the `nx-set-shas` idea),
-  so one check's red never makes another re-check more;
-  this amends the watermark decision's "a successful `push` run of this exact workflow"
+- Each check keeps its own last passing commit (the `nx-set-shas` idea),
+  amending the watermark decision's "a successful `push` run of this exact workflow"
   (owner,
-  round five).
-  A failed check stays selected until it passes,
-  and a check with no passing commit on record checks everything.
-- The quick job runs the `forbidden-strings` scan,
-  the lint of changed files,
+  round five):
+  - Each check is its own step that runs unless the run was cancelled,
+    and the program reads past steps' conclusions through the jobs API with `actions: read`,
+    the read-only kind the watermark decision accepts;
+    statuses and tags stay rejected,
+    as that decision rejects them.
+    One control run with a deliberately failing step proves what the API reports before anything relies on it.
+  - Only a push run on `main` writes a record;
+    a candidate must be an ancestor of the head
+    and carry the check's own semantics marker,
+    bumped in the same commit as any change to what the check covers,
+    as `validated-tree-watermark-v1` is today.
+  - A record is written after the result is known,
+    never from the selection.
+    A check the push did not need is recorded as passing at that head,
+    because nothing it reads changed since its last pass,
+    so an unselected check never ages out of the window read.
+  - A failed check stays selected until it passes.
+    A check with no record checks everything.
+    A failed read of the records is retried,
+    and if it still fails the quick checks check everything
+    while each heavy check reports the unreadable record as its own failure
+    rather than running on another operating system's minutes.
+- The quick job runs the `forbidden-strings` scan first,
+  before any dependency install or task code runs in the job,
+  and deletes its rules file after it;
+  then the lint of changed files,
   the four drift checks,
-  and `catalog-specifiers` when a file it reads changed
+  `catalog-specifiers` when a file it reads changed
   (owner,
   round four,
   "Inputs + daily (Recommended)"),
-  each continuing past the others' failures,
-  with a last step that fails the job when any failed.
-- Heavy jobs start only when the quick job says so:
-  Linux builds and unit tasks of the changed packages and everything that depends on them
-  (`workspace:*` and Cargo `path =` entries followed);
-  the Rust frozen-lockfile check when a Cargo file or `toolchain.lock.json` changed;
+  and `container-limit/core:test:unit`,
+  which reads every tracked file.
+  The quick job never fails on a check's result:
+  it hands every result to the last job,
+  so a red quick check never skips a heavy job.
+- Heavy jobs start only when the quick job says so,
+  each under `if:` that does not depend on the quick checks' results:
+  one Linux job that loops over the selected build and unit tasks of the fast subsets
+  (a loop bills one rounded minute where a matrix bills one per leg),
+  the Rust frozen-lockfile check when a Cargo file,
+  `rust-catalog.toml` or `toolchain.lock.json` changed,
   the Linux fuzz and conformance checks of `logger`,
-  `toml-edit` and the Git wrapper when their packages changed;
-  and the jobs on other operating systems when their paths changed.
-  A change to a shared input
+  `toml-edit` and the Git wrapper,
+  `env-local-json`'s host and container jobs,
+  and the jobs on other operating systems.
+  Each starts when anything it depends on changed
+  (`workspace:*` and Cargo `path =` entries followed),
+  when anything in the replaced workflow's own `paths:` list changed,
+  which a test pins path by path,
+  or when a shared input changed
   (root configs,
   lock files,
   the workflow,
   the composite actions,
-  `package/monorepo-task`) starts every heavy job.
-  `container-limit/core:test:unit` reads every tracked file,
-  so it runs on every push.
+  `package/monorepo-task`).
 - Setup that only heavy jobs need (`pkg-config`,
   the Rust toolchain,
-  the trust cache) runs only in them,
-  so a push that changes only documents bills one job,
-  about one minute.
-- A last job that needs every other job gives one status per commit (the `alls-green` shape).
-- The daily scheduled run starts everything:
-  the full `catalog-specifiers` check,
-  the whole advisory profile,
-  and every heavy job.
-- A push run keeps one running and one waiting per ref;
-  pull request runs cancel their stale runs.
+  the trust cache) runs only in them.
+  Whether a push that changes only documents bills one minute or two is measured once the quick job exists:
+  setup alone took about 50 s in run 46328522201.
+- A last job that needs every other job and runs whatever they concluded
+  compares the planned jobs with their results and gives one status per commit
+  (the `alls-green` shape).
+- The daily scheduled run starts the full `catalog-specifiers` check and the whole Linux advisory profile,
+  and each macOS or Windows job whose package,
+  dependencies or shared inputs changed during the day
+  (owner,
+  round six,
+  "Include other OSes only where relevant.",
+  as read under "Round six,
+  answered").
+- The four `forbidden-strings` scan steps become a tested Node program,
+  with every case of `package/forbidden-strings/cli/tests/ci_scan_scope.rs` ported to its tests
+  (owner,
+  round six,
+  "Port to Node (Recommended)").
+- The quick job takes no concurrency limit.
+  Push runs' heavy jobs keep one running and one waiting,
+  and a replaced one loses nothing because the next run covers its range;
+  scheduled and dispatched runs take a group of their own,
+  so a push never replaces them.
+  The CI provider decision's per-push `cancel-in-progress: true` rule is amended to name this workflow.
 - The decision and selection logic is a tested Node program,
   not workflow shell (the repository's shell line cap)
   and not `ci-scope.ts`,
-  whose decision keeps push events unscoped;
-  the unit tests that pin today's workflows change with them,
-  and the records that name the old workflows are amended
-  (the watermark decision,
+  whose decision keeps push events unscoped.
+  The unit tests that pin today's workflows change with it.
+  Records that name the old workflows are amended:
+  the watermark decision,
+  the CI provider decision,
   the toml-edit CI scope decision,
   the two fuzzing decisions,
-  the catalog-specifier handover).
+  the catalog-specifier handover,
+  `package/forbidden-strings/cli/README.md`,
+  `doc/troubleshooting/forbidden-strings-scan-step-treats-tracked-folder-links-as-files.md`
+  and `doc/runbook/forbidden-strings-out-of-band-rules.md`.
 
 ### Scorecard (taken, veto open)
 
@@ -486,14 +537,27 @@ and 2026-12-06T12:43Z by the owner's round five answers.
 
 ### Release workflows
 
-- `cargo-publish.yml`:
+- `cargo-publish.yml` (owner,
+  round five,
+  "Merge now (Recommended)"):
   one detect job,
   as in `music-player-release.yml` and `ide-release.yml`,
-  computes every crate's state and feeds the existing publish jobs,
-  tested with a dry-run dispatch
-  (owner,
-  round five,
-  "Merge now (Recommended)").
+  replaces the 17 per-crate detect jobs every run starts (17 in each of the four newest runs).
+  It is a Node program that reads `package/crate-release/cli/releasable-crates.json`,
+  the registry the dispatch choices and the push paths already match,
+  and emits every crate's state as outputs;
+  one crate's error fails that crate's chain and the last job,
+  not every chain.
+  `crates-io-label-gate-workflow.unit.test.ts`,
+  which pins the per-crate shape,
+  is ported first and seen red,
+  and a structural test checks that every `needs.detect.outputs` name the jobs read is declared.
+  It is tested with a dry-run dispatch sent only when no run of the workflow is queued,
+  because the workflow's single concurrency group lets a dispatch replace a pending version-bump run
+  (`doc/decision/ci-caching.md`).
+  `doc/runbook/publish-crate-first-time.md` and `doc/decision/nested-wayland-session-releases.md`,
+  which name per-crate detect jobs,
+  are amended.
   The rest of its restructure is a separate proposal after this work (taken,
   veto open).
 - `music-player-release.yml` (owner,
@@ -670,6 +734,108 @@ Each quotation was found in the fetched page and again in the page rendered by `
   with its stated amendment of the watermark decision.
 - One detect job in `cargo-publish.yml`:
   "Merge now (Recommended)".
+
+
+## The second gate read
+
+A fresh Claude Sonnet subagent read the round five amendments and every file they touch,
+finishing 2026-12-06T13:11Z after 373 tool calls:
+a same-vendor second pass,
+not an independent review.
+
+- High,
+  the per-check record had no store,
+  and the obvious ones fail or are rejected by the watermark decision.
+  Taken:
+  step conclusions through the jobs API,
+  push-on-`main`-only writes,
+  ancestry,
+  a semantics marker per check,
+  recording after the result,
+  re-stamping unselected checks,
+  and a control run first.
+- High,
+  a red quick check would skip every heavy job.
+  Taken:
+  the quick job never fails on a result;
+  the last job turns results into the status.
+- Medium,
+  one concurrency group lets pushes cancel the daily run,
+  and contradicts the CI provider decision.
+  Taken.
+- Medium,
+  a failed record read would start full runs on other operating systems.
+  Taken.
+- Medium,
+  the daily run "starting everything",
+  and builds and tests for every changed package,
+  went past the owner's words.
+  The daily run is narrowed to the full `catalog-specifiers` check and the Linux advisory profile,
+  and the builds and tests to the fast subsets' tasks;
+  both wider forms are put to the owner in round six.
+  The "one billed minute" for a documents push is now a figure to measure.
+- Medium,
+  the heavy selection dropped paths the replaced workflows watch today.
+  Taken:
+  their `paths:` lists carry over,
+  pinned by a test.
+- Medium,
+  the `cargo-publish.yml` merge:
+  a pinned unit test,
+  output names that fail silent,
+  failure isolation,
+  the shell ratchet,
+  the registry as one source,
+  and the shared concurrency group.
+  Taken.
+- Medium,
+  the new workflow file starts at the shell cap's default budget,
+  while the scan's steps are 58 lines of shell that a 2,996-line Rust suite runs by step name
+  (`package/forbidden-strings/cli/tests/ci_scan_scope.rs`).
+  Put to the owner in round six.
+  The scan's rules file readable by later steps:
+  taken (the scan runs first and its file is deleted).
+- Low,
+  a whole working tree for the whole-tree arm,
+  `rust-catalog.toml` as a frozen-lockfile input,
+  one looping heavy Linux job instead of a matrix,
+  and the records to amend.
+  Taken.
+  A record keyed by the hash of a check's inputs and kept in the cache was offered as another store;
+  it is not taken,
+  because cache entries leave after seven idle days and under the cap.
+- Corrected:
+  the detect jobs number 17 in each of the four newest runs,
+  not "17 or 18".
+
+### Round six, asked 2026-12-06
+
+- Whether the scan's shell steps are ported to Node with their Rust suite,
+  or keep their shell budget under the new file's name.
+- Whether the daily run also starts the jobs on other operating systems.
+- Whether the push workflow builds and tests every package a push touches,
+  beyond the fast subsets.
+
+### Round six, answered 2026-12-06T13:15:22Z
+
+- The scan's shell steps:
+  "Port to Node (Recommended)":
+  the four scan steps become a tested Node program,
+  the cases of `package/forbidden-strings/cli/tests/ci_scan_scope.rs` are ported to test it,
+  and the Rust suite is deleted once every case is shown to live in the new tests.
+- The daily run and the jobs on other operating systems:
+  "Include other OSes only where relevant."
+  Read here,
+  for the owner's confirmation,
+  as:
+  the daily run starts a macOS or Windows job when anything it depends on changed during the day
+  (its package,
+  the packages it depends on,
+  or a shared input),
+  and skips it on a day when nothing of that changed.
+- Builds and tests of every touched package:
+  "Later proposal (Recommended)":
+  this work selects among the 11 tasks the fast subsets run today.
 
 ### Not in this work
 
