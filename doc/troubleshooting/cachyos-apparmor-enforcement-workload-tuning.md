@@ -39,7 +39,8 @@ Default enforcement exposed independent workload failures:
   its file picker later could not enter `/home/user/Plain` itself.
 - qBittorrent 5.3.1 stopped at every start from 2026-12-06T04:09:42-05:00 with
   `An unrecoverable error occurred.` and `database is locked Unable to execute statement.`
-  It had also been unable to save `rss/feeds.json` at every start since 2026-11-26T01:41:33-05:00.
+  It had also been unable to save `rss/feeds.json` at both starts that reached that save,
+  2026-11-26T01:41:33-05:00 and 2026-12-06T04:19:30-05:00.
 
 These are separate AVCs and workloads.
 A successful parent unit,
@@ -461,6 +462,8 @@ its native-messaging JSON in `google-chrome/NativeMessagingHosts`.
 qBittorrent 5.3.1 keeps its torrent list either as one `.fastresume` file per torrent in `BT_backup`
 (the default, `ResumeDataStorageType::Legacy` at `src/base/bittorrent/sessionimpl.cpp:631` of `release-5.3.1`)
 or in the SQLite database `~/.local/share/qBittorrent/torrents.db`.
+The settings dialog labels the second choice `SQLite database (experimental)`
+(`src/gui/advancedsettings.cpp:526`).
 This host's settings chose SQLite at 2026-11-26T02:27:20-05:00
 (the `Options saved.` log line and the mtime of `qBittorrent.conf` in the hourly ZFS snapshots),
 and the choice first took effect at the restart of 2026-12-06T04:09:42-05:00.
@@ -491,6 +494,7 @@ not by a run,
 that file would have broken the next start even with locks allowed:
 the constructor creates the schema only when the file is missing (`dbresumedatastorage.cpp:261-277`),
 an empty database lacks the `download_path` column and so reads as schema version 1,
+`updateDB` then runs `ALTER TABLE` on a `torrents` table that does not exist (`dbresumedatastorage.cpp:511-540`),
 and `sessionimpl.cpp:1469-1482` imports `BT_backup` only when no database file existed.
 
 The configuration folder rule allows link targets only directly inside `qBittorrent/`:
