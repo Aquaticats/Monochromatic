@@ -3,23 +3,34 @@
 //! on `zbus` 6 and the process's runtime:
 //! connect,
 //! authenticate as the current user,
-//! say
-//!  `Hello`,
-//! and call methods of `org.freedesktop.systemd1.Manager`,
-//! each bounded by one deadline for the whole exchange.
+//! and ask `org.freedesktop.systemd1.Manager` to stop one unit and to answer a unit's state,
+//! each call bounded by one deadline for the whole exchange.
 //! Why:
-//!  The wrapper provisions socket activation itself,
-//! and may start no program to do it (`systemctl` would be one).
-//! The
-//!  supported surface of the user manager is its D-Bus API (`org.freedesktop.systemd1(5)`),
-//! reached through the session
-//!  bus;
+//!  The wrapper is whole on a machine with no service manager,
+//! and on one that has it,
+//! no commit depends on it:
+//! the commit service is started,
+//!  found,
+//!  replaced and stopped by the wrapper itself,
+//!  as Bazel's client does with its server
+//! (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+//! `:94` to `:100`).
+//! The one act left to ask a manager for is the forced removal's stop of a locked holder's unit,
+//! which the owner's answer of 2026-11-23 lets the wrapper ask for
+//! (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
+//! "A holder whose copy is locked (V10)"),
+//! and the state read that says whether that unit is at rest afterwards.
+//! The supported surface of the manager is its D-Bus API (`org.freedesktop.systemd1(5)`),
+//! reached through the session bus;
 //! the manager's own private socket is documented as private to systemd.
-//! Only `ResetFailedUnit`,
-//!  `RestartUnit`,
-//! `StartUnit`,
-//! `StopUnit` and the state query (`GetUnit`,
-//! then a property read) are needed.
+//! So this client asks for `StopUnit`,
+//!  for `GetUnit`,
+//! and for one property read of the object that answers;
+//! no start,
+//! restart or reset of a unit is asked here,
+//! because no enhancement writes a unit file or asks for a reload
+//! (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+//! `:134` to `:143`).
 //! `Reload` is deliberately absent:
 //! it makes the manager re-read every unit it holds,
 //! so its cost grows with
@@ -39,15 +50,15 @@
 //!  connection kept between calls keeps its reading tasks on the runtime's workers,
 //! so a `Bus` is usable across the waits of a
 //!  caller.
-//! The hand-written wire format (`systemd_dbus_wire_format.rs`) is used by the controls' fake bus and the fuzz target
-//!  until step T13 removes them.
+//! The hand-written wire format (`systemd_dbus_wire_format.rs`) is read from outside this crate by the fuzz target,
+//! which the format's own file names, so it stays until step T13 removes it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const bus = await connect(address, 5000); await bus.startUnit('cli-git.socket', 'replace'); // throws with the error name
+//! const bus = await connect(address, 5000); await bus.stopUnit('cli-git.socket'); // throws with the error name
 //! ```
 //!
-//! The names it calls them by are `systemd_dbus_manager_calls_and_error_names.rs`,
+//! The names it calls the manager by are `systemd_dbus_manager_calls_and_error_names.rs`,
 //! what a failed exchange means is `systemd_dbus_failures.rs`,
 //! and where the bus listens is `systemd_dbus_session_address.rs`.
 //!
@@ -59,26 +70,18 @@ use super::systemd_dbus_failures::{
 };
 pub use super::systemd_dbus_manager_calls_and_error_names::{
     EXCHANGE_WAIT,
-    GET_UNIT,
-    HELLO,
     MANAGER_INTERFACE,
     MANAGER_NAME,
     MANAGER_PATH,
-    NO_MANAGER_ON_THE_BUS,
     NO_SUCH_UNIT,
-    RESET_FAILED_UNIT,
-    RESTART_UNIT,
-    START_UNIT,
     STOP_ALONE_MODE,
-    STOP_UNIT,
-    manager_is_absent,
 };
 use super::systemd_dbus_manager_calls_and_error_names::{
     PROPERTIES_INTERFACE,
-    SOCKET_INTERFACE,
     UNIT_INTERFACE,
     UNKNOWN_OBJECT,
 };
+
 /// What:
 ///  The socket-telling the tests of this bus read beside the path: whether one socket is the machine's
 ///  system manager's.
@@ -106,7 +109,13 @@ use std::time::{
     Instant,
 };
 
-/// past `Hello`.
+/// What:
+///  A connected bus: the connection has authenticated and said `Hello`,
+///  and every call that follows shares what is left of its deadline.
+/// Why:
+///  `zbus`'s connection builder performs the handshake and `Hello`,
+///  so a caller holding a `Bus` holds a bus that has answered,
+///  and the reading tasks of the connection live as long as this value does.
 pub struct Bus {
     /// The connection;
     /// its reading tasks run on the process's runtime for as long as this value lives.
@@ -205,13 +214,13 @@ impl Bus {
     ///  One method call of the user manager with `body` as its arguments,
     /// answered by the reply that belongs to it.
     /// Why:
-    ///   A return is the receiver's confirmation (a start returns once the job is queued);
+    ///   A return is the receiver's confirmation (a stop returns once the job is queued);
     /// an error reply comes back
     ///  with its name and text so the caller can say what to do.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// await manager.call('StartUnit', [name, 'replace'])
+    /// await manager.call('StopUnit', [name, 'ignore-dependencies'])
     /// ```
     fn call_manager<B>(
         &self,
@@ -234,17 +243,6 @@ impl Bus {
                 .await
                 .map_err(zbus_failure);
         });
-    }
-
-    /// Clears a unit's failed state and its start-rate counter,
-    /// so a start is not refused as "repeated too quickly".
-    pub fn reset_failed(
-        &mut self,
-        name: &str,
-    ) -> Result<(), CallError> {
-        return self
-            .call_manager("ResetFailedUnit", (name.to_string(),))
-            .map(drop);
     }
 
     /// Stops a unit,
@@ -281,45 +279,6 @@ impl Bus {
                 "StopUnit",
                 (name.to_string(), String::from(STOP_ALONE_MODE)),
             )
-            .map(drop);
-    }
-
-    /// Starts a unit,
-    /// replacing a queued job for it.
-    pub fn start_unit(
-        &mut self,
-        name: &str,
-    ) -> Result<(), CallError> {
-        return self
-            .call_manager("StartUnit", (name.to_string(), String::from("replace")))
-            .map(drop);
-    }
-
-    /// What:
-    ///  Stops a unit and starts it again,
-    /// whether it runs or not,
-    /// leaving the socket that activates it running.
-    /// Why:
-    ///  A unit the manager reports `active` whose program has stopped inside its own process is not repaired by a
-    /// start
-    /// (`systemctl` and the manager both leave a running unit alone),
-    /// and the socket keeps its file either
-    ///  way,
-    /// so a connection waits in its backlog and nothing ever greets it.
-    /// The service survives a kill by design (its journal,
-    ///  its held commits and its work records are durable),
-    /// so ending it is how a command that needs its answer gets one.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// await manager.call('RestartUnit', [name, 'replace'])
-    /// ```
-    pub fn restart_unit(
-        &mut self,
-        name: &str,
-    ) -> Result<(), CallError> {
-        return self
-            .call_manager("RestartUnit", (name.to_string(), String::from("replace")))
             .map(drop);
     }
 
@@ -388,74 +347,6 @@ impl Bus {
             }) if error == NO_SUCH_UNIT || error == UNKNOWN_OBJECT => Ok(None),
             Err(error) => Err(error),
         };
-    }
-
-    /// What:
-    ///  The addresses the manager made one unit listen at (its `Listen`),
-    /// or nothing when the manager holds no such unit.
-    /// Why:
-    ///   The unit names its address with `%t`,
-    /// which the manager reads as its own runtime directory,
-    /// and this client connects to a path under the runtime directory it was given.
-    /// The manager's answer is the only fact that says the two agree;
-    /// a command whose runtime directory the manager does not use waits for a service that answers somewhere else,
-    /// and this answer names where.
-    /// An answer that does not read as a list of address pairs says nothing rather than guessing,
-    /// and a caller then has no proof either way.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// await bus.listenAddresses('cli-git@3f9a.socket') // ['/run/user/1000/cli-git/3f9a.sock']
-    /// ```
-    pub fn listen_addresses(
-        &mut self,
-        name: &str,
-    ) -> Result<Option<Vec<String>>, CallError> {
-        let path: String = match self.call_manager("GetUnit", (name.to_string(),)) {
-            Ok(reply) => reply
-                .body()
-                .deserialize::<zbus::OwnedObjectPath>()
-                .map_err(malformed)?
-                .to_string(),
-            Err(CallError::Manager {
-                name: error,
-                ..
-            }) if error == NO_SUCH_UNIT => return Ok(None),
-            Err(error) => return Err(error),
-        };
-        let connection: zbus::Connection = self.connection.clone();
-        let reply = bounded(self.deadline, async move {
-            return connection
-                .call_method(
-                    Some(MANAGER_NAME),
-                    path.as_str(),
-                    Some(PROPERTIES_INTERFACE),
-                    "Get",
-                    &(SOCKET_INTERFACE, "Listen"),
-                )
-                .await
-                .map_err(zbus_failure);
-        });
-        let message = match reply {
-            Ok(answered) => answered,
-            Err(CallError::Manager {
-                name: error,
-                ..
-            }) if error == NO_SUCH_UNIT || error == UNKNOWN_OBJECT => return Ok(None),
-            Err(error) => return Err(error),
-        };
-        let value: zbus::OwnedVariant = message.body().deserialize().map_err(malformed)?;
-        // `Listen` is one entry per address, each a kind (`Stream`, `Datagram`, ...) and the address text.
-        let pairs: Vec<(String, String)> =
-            match Vec::<(String, String)>::try_from(zbus::Variant::from(value)) {
-                Ok(read) => read,
-                Err(error) => return Err(CallError::Malformed(error.to_string())),
-            };
-        let mut addresses: Vec<String> = Vec::new();
-        for (_kind, address) in pairs {
-            addresses.push(address);
-        }
-        return Ok(Some(addresses));
     }
 }
 
