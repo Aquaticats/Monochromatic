@@ -93,7 +93,15 @@ function paragraphOf({ rules, }: { readonly rules: string; },): string {
     opens,
     ends,
   )).join('\n',);
-  return rule.replaceAll(/\s+/gu, ' ',).trim();
+  return rule
+    .split('\n',)
+    .flatMap(function wordsOfALine(line,) {
+      return line.split(' ',);
+    },)
+    .filter(function notEmpty(word,) {
+      return word !== '';
+    },)
+    .join(' ',);
 }
 
 /**
