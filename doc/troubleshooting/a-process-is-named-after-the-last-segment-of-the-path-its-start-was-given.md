@@ -151,6 +151,8 @@ A start that returns (a child the shadow waits for) removes both at once;
 a start that replaces the process cannot,
 and the next start removes a folder older than a minute,
 so the number of folders left behind falls by one per start while any are left.
+Since 2026-12-06 (`686c3e7891`) the sweep leaves alone a name in that folder that is a symbolic link,
+and removes nothing in the folder it leads to.
 Both crates that walk this path
 (`package/search-shadow/cli` and `package/cargo-shadow/cli`,
 and the same file in `mpm-shadow` and `pnpm-shadow`) hold the code as `src/shadow_identity/start_name_directory.rs`.

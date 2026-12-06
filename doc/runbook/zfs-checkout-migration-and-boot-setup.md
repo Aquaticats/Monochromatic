@@ -324,7 +324,9 @@ a mounted checkout makes the path another filesystem,
 and the flag read there is the dataset's,
 not the underlay's.
 The wrapper's `checkout_underlay_entry` verdict does this read in code and names the difference;
-`doctor` reports it once plan step 18's wiring adds the line.
+`doctor` prints it as the `boot-protection` line of its `zfs route` section,
+which reads the entry at the checkout path and compares it with the account the folder above the checkout is on,
+a read the gather hands the check since `c0f49c2575` (merged 2026-12-06T10:19:46-05:00).
 
 ## The key provider the boot needs
 

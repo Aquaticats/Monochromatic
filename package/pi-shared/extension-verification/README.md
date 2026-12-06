@@ -122,10 +122,18 @@ mise run //package/pi-shared/extension-verification:test:unit
 
 - The subject names the extension in the answer and in every failure, and it also names the
   throwaway folder.
-- `expectedRegistrations` is compared without order, as every fake but `search-fetch` did;
-  a plugin that wants an exact list states `unexpectedRegistrations: 'refused'`.
+- `expectedRegistrations` is compared without order,
+  as every fake but `search-fetch` did,
+  and as counts:
+  a name stated once and registered twice fails with `repeated <name>`,
+  which is the registration a comparison over the names would miss.
+  A plugin that means to register a name twice states that name twice,
+  and a plugin that wants an exact list states `unexpectedRegistrations: 'refused'`.
 - A plugin that refuses an unexpected registration states `unexpectedRegistrations: 'refused'`;
-  leaving it `'accepted'` is a choice, not a default.
+  leaving it `'accepted'` is a choice,
+  not a default.
+  `'accepted'` still refuses a name the expectation states once and the extension registers twice,
+  because the expectation states the count.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   `search-fetch` states `'home-and-directory-left-changed'` and `guardrail` states
   `'home-restored'`.
@@ -143,8 +151,17 @@ mise run //package/pi-shared/extension-verification:test:unit
 The report of the round that built this package and moved the first two plugins:
 [the first two plugins' verification on the shared host](doc/first-two-plugins-verification-on-the-shared-host-2026-12-01.md).
 
+The report of the round that moved the next four,
+whose fakes each sat beside a unit test that keeps reading the same harness:
+[four plugin verifications after the shared host](doc/the-four-plugin-verifications-after-the-shared-host-2026-12-06.md).
+
 ## What is open
 
 - The four defects issue 621 lists stay as each plugin's own answer, which is what `policy.ts` keeps.
-- The other plugins' verifications move in later rounds, in sets that share no file.
+- The other plugins' verifications move in later rounds,
+  in sets that share no file:
+  `agent-settled-notification`,
+  `current-time-context`,
+  `statusline` and `terminal-title` moved on 2026-12-06,
+  and eight verifications still fake Pi's interface in their own file.
 - A scripted `exec` is not offered, because no verification of 2026-12-01 needed one.

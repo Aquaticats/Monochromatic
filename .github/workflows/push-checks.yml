@@ -219,6 +219,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
       - name: Install the pinned forbidden-strings scanner
+# `gh attestation verify` needs the token as GH_TOKEN, and this step is one check's own prerequisite: `continue-on-error`
+# keeps its failure out of the job, and the scan below runs anyway and fails by itself, so the last job names that one
+# check as red instead of every check behind this step being skipped (run 47671949236).
+        id: scanner-install
+        if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-runs == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts
       - name: Scan for forbidden strings
 # The plan gives the scan the commit its own record last passed at, so the scan reads the delta instead of asking
@@ -228,6 +236,7 @@ jobs:
 # alone can never stand as a baseline (doc/decision/forbidden-strings-ci-scan-watermark.md).
 # validated-tree-watermark-v1
         id: forbidden-strings
+        if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-runs == 'true' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -245,6 +254,7 @@ jobs:
           tools: file-enforcer mpm-shadow monochromatic-lint
       - name: Committed file drift
         id: committed-file-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-runs == 'true' }}
         continue-on-error: true
         env:
           DRIFT_CHECK: committed-file-outputs
@@ -254,6 +264,7 @@ jobs:
         run: echo The committed file-enforcer outputs passed at this commit
       - name: Toolchain lock drift
         id: toolchain-lock-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-runs == 'true' }}
         continue-on-error: true
         env:
           DRIFT_CHECK: toolchain-plan-and-lock
@@ -263,6 +274,7 @@ jobs:
         run: echo The toolchain plan and lock passed at this commit
       - name: Lint the changed Markdown, Rust and workflow files
         id: lint
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-runs == 'true' }}
         continue-on-error: true
         env:
           SINCE: ${{ steps.plan.outputs.check-lint-since }}
@@ -274,6 +286,7 @@ jobs:
         run: task-run prepare:pnpm
       - name: Local file drift
         id: local-file-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-runs == 'true' }}
         continue-on-error: true
         env:
           DRIFT_CHECK: local-file-outputs
@@ -283,6 +296,7 @@ jobs:
         run: echo The local file-enforcer outputs passed at this commit
       - name: pnpr config drift
         id: pnpr-config-drift
+        if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-runs == 'true' }}
         continue-on-error: true
         env:
           DRIFT_CHECK: pnpr-server-config
@@ -292,6 +306,7 @@ jobs:
         run: echo The pnpr server configuration passed at this commit
       - name: Run the container-limit ledger test, which reads every tracked file
         id: unit-container-limit-core
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-runs == 'true' }}
         continue-on-error: true
         run: task-run //package/container-limit/core:test:unit
       - name: record unit-container-limit-core ci-push-checks-task-v1
@@ -399,20 +414,20 @@ jobs:
       group: ${{ github.workflow }}-heavy-linux-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: false
     outputs:
-      build-forbidden-strings-cli-outcome: ${{ steps.build-forbidden-strings-cli.outcome }}
-      build-logger-core-outcome: ${{ steps.build-logger-core.outcome }}
-      build-monochromatic-lint-outcome: ${{ steps.build-monochromatic-lint.outcome }}
-      build-p-map-outcome: ${{ steps.build-p-map.outcome }}
-      build-toml-edit-core-outcome: ${{ steps.build-toml-edit-core.outcome }}
+      build-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.build-forbidden-strings-cli-outcome }}
+      build-logger-core-outcome: ${{ steps.tasks.outputs.build-logger-core-outcome }}
+      build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
+      build-p-map-outcome: ${{ steps.tasks.outputs.build-p-map-outcome }}
+      build-toml-edit-core-outcome: ${{ steps.tasks.outputs.build-toml-edit-core-outcome }}
       git-policy-cli-fuzz-outcome: ${{ steps.git-policy-cli-fuzz.outcome }}
       logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
-      unit-forbidden-strings-cli-outcome: ${{ steps.unit-forbidden-strings-cli.outcome }}
-      unit-logger-core-outcome: ${{ steps.unit-logger-core.outcome }}
-      unit-monochromatic-lint-outcome: ${{ steps.unit-monochromatic-lint.outcome }}
-      unit-p-map-outcome: ${{ steps.unit-p-map.outcome }}
-      unit-toml-edit-core-outcome: ${{ steps.unit-toml-edit-core.outcome }}
+      unit-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.unit-forbidden-strings-cli-outcome }}
+      unit-logger-core-outcome: ${{ steps.tasks.outputs.unit-logger-core-outcome }}
+      unit-monochromatic-lint-outcome: ${{ steps.tasks.outputs.unit-monochromatic-lint-outcome }}
+      unit-p-map-outcome: ${{ steps.tasks.outputs.unit-p-map-outcome }}
+      unit-toml-edit-core-outcome: ${{ steps.tasks.outputs.unit-toml-edit-core-outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -422,12 +437,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config
-      - name: Install the pinned Rust toolchain and the linter's rust-src
+      - name: Install the pinned Rust toolchain and the components its checks read
 # The linter's semantic rule reads the standard library source and refuses to install the component itself, so the
-# toolchain the job compiles with carries it (doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md).
+# toolchain the job compiles with carries `rust-src`
+# (doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md). The wrapper fuzz
+# sidecar's type check is a Clippy run, which the replaced git-policy-cli-fuzz.yml installed with
+# `--component clippy`, and the minimal profile carries no component: run 47671949236 ended that check with
+# "'cargo-clippy' is not installed for the toolchain".
         uses: ./.github/actions/rust-toolchain-setup
         with:
-          components: rust-src
+          components: rust-src clippy
       - name: Restore Rust trust cache
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -449,44 +468,44 @@ jobs:
         id: tasks
         continue-on-error: true
         env:
-          CHECKS_RUN: needs.quick.outputs.checks-run
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
       - name: record build-forbidden-strings-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-build-forbidden-strings-cli-record == 'on-success' && needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' build-forbidden-strings-cli ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-forbidden-strings-cli-record == 'on-success' && needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' && steps.tasks.outputs.build-forbidden-strings-cli-outcome == 'success' }}
         run: echo build-forbidden-strings-cli passed at this commit
       - name: record build-logger-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-build-logger-core-record == 'on-success' && needs.quick.outputs.check-build-logger-core-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' build-logger-core ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-logger-core-record == 'on-success' && needs.quick.outputs.check-build-logger-core-runs == 'true' && steps.tasks.outputs.build-logger-core-outcome == 'success' }}
         run: echo build-logger-core passed at this commit
       - name: record build-monochromatic-lint ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' build-monochromatic-lint ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' && steps.tasks.outputs.build-monochromatic-lint-outcome == 'success' }}
         run: echo build-monochromatic-lint passed at this commit
       - name: record build-p-map ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-build-p-map-record == 'on-success' && needs.quick.outputs.check-build-p-map-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' build-p-map ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-p-map-record == 'on-success' && needs.quick.outputs.check-build-p-map-runs == 'true' && steps.tasks.outputs.build-p-map-outcome == 'success' }}
         run: echo build-p-map passed at this commit
       - name: record build-toml-edit-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-build-toml-edit-core-record == 'on-success' && needs.quick.outputs.check-build-toml-edit-core-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' build-toml-edit-core ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-build-toml-edit-core-record == 'on-success' && needs.quick.outputs.check-build-toml-edit-core-runs == 'true' && steps.tasks.outputs.build-toml-edit-core-outcome == 'success' }}
         run: echo build-toml-edit-core passed at this commit
       - name: record unit-forbidden-strings-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-unit-forbidden-strings-cli-record == 'on-success' && needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' unit-forbidden-strings-cli ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-forbidden-strings-cli-record == 'on-success' && needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' && steps.tasks.outputs.unit-forbidden-strings-cli-outcome == 'success' }}
         run: echo unit-forbidden-strings-cli passed at this commit
       - name: record unit-logger-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-unit-logger-core-record == 'on-success' && needs.quick.outputs.check-unit-logger-core-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' unit-logger-core ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-logger-core-record == 'on-success' && needs.quick.outputs.check-unit-logger-core-runs == 'true' && steps.tasks.outputs.unit-logger-core-outcome == 'success' }}
         run: echo unit-logger-core passed at this commit
       - name: record unit-monochromatic-lint ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-unit-monochromatic-lint-record == 'on-success' && needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' unit-monochromatic-lint ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-monochromatic-lint-record == 'on-success' && needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' && steps.tasks.outputs.unit-monochromatic-lint-outcome == 'success' }}
         run: echo unit-monochromatic-lint passed at this commit
       - name: record unit-p-map ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-unit-p-map-record == 'on-success' && needs.quick.outputs.check-unit-p-map-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' unit-p-map ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-p-map-record == 'on-success' && needs.quick.outputs.check-unit-p-map-runs == 'true' && steps.tasks.outputs.unit-p-map-outcome == 'success' }}
         run: echo unit-p-map passed at this commit
       - name: record unit-toml-edit-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-unit-toml-edit-core-record == 'on-success' && needs.quick.outputs.check-unit-toml-edit-core-runs == 'true' && contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' unit-toml-edit-core ') }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-unit-toml-edit-core-record == 'on-success' && needs.quick.outputs.check-unit-toml-edit-core-runs == 'true' && steps.tasks.outputs.unit-toml-edit-core-outcome == 'success' }}
         run: echo unit-toml-edit-core passed at this commit
       - name: Fetch the commit the frozen-lockfile check starts at
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' && needs.quick.outputs.check-rust-frozen-lockfile-since != 'whole-tree' }}
 # The trust base is the commit the check's own record last passed at, so only the registry versions no lock held there
 # are checked. A run whose record was absent starts from the whole tree and validates every locked entry.
         env:
-          SINCE: needs.quick.outputs.check-rust-frozen-lockfile-since
+          SINCE: ${{ needs.quick.outputs.check-rust-frozen-lockfile-since }}
         run: git fetch --no-tags --depth=1 origin $SINCE
       - name: Rust lockfile frozen install
         id: rust-frozen-lockfile
@@ -831,9 +850,10 @@ jobs:
           persist-credentials: false
       - name: Compare what was planned with what concluded
         env:
-# One value per job, each exactly as the workflow above names it: the plan's own answers from the quick job, and every
-# other job's conclusion and its checks' own outcomes.
+# One value per job, each exactly as the workflow above names it: the plan's own answers from the quick job, that job's
+# own conclusion, and every other job's conclusion and its checks' own outcomes.
           PLAN: ${{ toJSON(needs.quick.outputs) }}
+          QUICK_RESULT: ${{ needs.quick.result }}
           ENV_LOCAL_JSON_CONTAINER_RESULT: ${{ needs.env-local-json-container.result }}
           ENV_LOCAL_JSON_CONTAINER_OUTPUTS: ${{ toJSON(needs.env-local-json-container.outputs) }}
           ENV_LOCAL_JSON_HOST_RESULT: ${{ needs.env-local-json-host.result }}
