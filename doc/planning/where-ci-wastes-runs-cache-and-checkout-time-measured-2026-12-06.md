@@ -900,7 +900,8 @@ none is approved by the owner yet.
   It covers every job that carries a concurrency group,
   not the heavy Linux job alone.
   Measured against the real API with run 47677572586's plan and job results:
-  `14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`, exit 0;
+  `14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`,
+  exit 0;
   a run id the API refuses and a ref that makes another group both exit 1.
   The line names "a later run",
   never a commit,

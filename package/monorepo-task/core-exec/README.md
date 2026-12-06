@@ -920,7 +920,8 @@ no reviewer from another vendor has read it.
   each heavy job's `if`,
   the status job's own inputs,
   the job names the annotation read matches a cancelled job by,
-  and each job's concurrency group, word for word as the status program composes it.
+  and each job's concurrency group,
+  word for word as the status program composes it.
 - `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
   on one set of outputs,
   resolving the job's `outputs:` block the way the runner does,

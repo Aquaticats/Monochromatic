@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  allJobs,
   JOB_NAMES,
   withAnnotations,
   type JobAnswer,
@@ -355,6 +356,70 @@ await describe({
           annotationsPathOf({ checkRun: CANCELLED_CHECK_RUN, },),
           annotationsPathOf({ checkRun: CANCELLED_CHECK_RUN + 1, },),
         ],);
+      },
+    },),
+    it({
+      name: 'reads one annotation per cancelled job for every job that takes a concurrency group, and nothing for the quick job',
+      fn: async () => {
+        /**
+         Every job of the workflow that takes a concurrency group, which is every one but the quick job.
+         */
+        const grouped = allJobs();
+        /**
+         The listing and the annotations the scripted `gh` answers, one check run per grouped job.
+         */
+        const answers: Record<string, ProgramRun> = {
+          [JOBS_PATH]: {
+            code: 0,
+            stdout: listingOf({
+              jobs: grouped.map(function jobAt(job: string, at: number,) {
+                return listedJobOf({
+                  name: JOB_NAMES[job] ?? '',
+                  checkRun: CANCELLED_CHECK_RUN + at,
+                },);
+              },),
+            },),
+            stderr: '',
+          },
+        };
+        for (const [at, job,] of grouped.entries()) {
+          expect(job,).not.toBe('quick',);
+          answers[annotationsPathOf({ checkRun: CANCELLED_CHECK_RUN + at, },)] = {
+            code: 0,
+            stdout: annotationsAnswerOf({ messages: [REPLACEMENT_MESSAGE,], },),
+            stderr: '',
+          };
+        }
+        /**
+         The scripted `gh`.
+         */
+        const scripted = scriptedRun({ answers, },);
+        /**
+         The input, where every job of the workflow was cancelled, the quick job included.
+         */
+        const jobs = [
+          ...grouped.map(function cancelled(job: string,): JobAnswer {
+            return jobOf({
+              job,
+              result: CANCELLED,
+            },);
+          },),
+          jobOf({
+            job: 'quick',
+            result: CANCELLED,
+          },),
+        ];
+        /**
+         The input with its annotation reads filled in.
+         */
+        const read = await withAnnotations({
+          input: inputOf({ jobs, },),
+          runner: scripted.runner,
+        },);
+        expect(Object.keys(read.annotations,).toSorted(),).toStrictEqual(grouped.toSorted(),);
+        // The quick job takes no group, so its cancel is never something an annotation could explain.
+        expect(read.annotations['quick'],).toBeUndefined();
+        expect(scripted.asked.length,).toBe(1 + grouped.length,);
       },
     },),
     it({
