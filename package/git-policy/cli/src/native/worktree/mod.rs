@@ -667,6 +667,10 @@
 //!   the operations of one removal that touch the kernel or start Git,
 //!   behind one trait,
 //!   and the kernel and Git as they are.
+//! - `worktree_remove_the_conditions_before_the_destroy.rs`:
+//!   the conditions a removal answers before anything is destroyed,
+//!   one function each,
+//!   and the ending each of them answers.
 //! - `worktree_remove_when_every_condition_holds.rs`:
 //!   the checks one removal makes before anything is destroyed,
 //!   in order,
@@ -1077,6 +1081,12 @@ pub mod worktree_removal_holds_the_worktree;
 /// and the kernel and Git as they are.
 #[cfg(target_os = "linux")]
 pub mod worktree_remove_operations;
+
+/// The conditions a removal answers before anything is destroyed,
+/// one function each,
+/// and the ending each of them answers.
+#[cfg(target_os = "linux")]
+pub mod worktree_remove_the_conditions_before_the_destroy;
 
 /// The checks one removal makes before anything is destroyed,
 /// in order,

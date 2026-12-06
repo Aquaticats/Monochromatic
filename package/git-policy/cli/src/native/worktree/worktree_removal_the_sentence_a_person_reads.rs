@@ -10,8 +10,14 @@
 //!  so the reason a kept worktree prints has to say which object it is and what to run,
 //!  and a stopped `git notes merge` is kept by a command of its own rather than by a branch
 //!  (`worktree_removal_a_notes_merge_that_stopped.rs`).
-//!  The reading that finds these objects is `worktree_removal_keeps_git_work.rs`,
-//!  which asks this file for the words of one of them.
+//!  The reading that finds these objects is
+//!  `worktree_removal_keeps_git_work.rs` and the five siblings it was split into:
+//!  `worktree_removal_the_lines_of_a_reflog.rs`,
+//!  `worktree_removal_the_entries_gits_own_expiry_keeps.rs`,
+//!  `worktree_removal_the_names_that_die_with_the_worktree.rs`,
+//!  `worktree_removal_the_names_that_survive_it.rs`,
+//!  and `worktree_removal_what_no_surviving_name_reaches.rs`,
+//!  which ask this file for the words of one of them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
