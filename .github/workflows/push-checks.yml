@@ -554,6 +554,20 @@ jobs:
       - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-toml-edit-fuzz-record == 'on-success' && needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' && steps.toml-edit-fuzz.outcome == 'success' }}
         run: echo toml-edit-fuzz passed at this commit
+      - name: Restore the wrapper fuzz sidecar's build folder
+        id: fuzz-cache
+        if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
+# The sidecar's compile is the longest step of this job that nothing caches: 230 s uncached in run 47699111456, and 79 s
+# with this folder restored. One entry of 272 MiB compressed pays for its own 5 s restore, so `doc/decision/ci-caching.md`
+# carries the measurement of 2026-12-06 as its `cargo-v2-cli-git-fuzz` family. The toolchain stands in the key as the
+# hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts; the restore prefix ends before
+# the lock hashes, so a push that moved one recompiles only what changed.
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/git-policy/cli.fuzz/target
+          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('toolchain.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
+          restore-keys: |
+            cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('toolchain.lock.json') }}-
       - name: Fetch the locked crates the sidecar compiles against
         if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
 # The sidecar's own type check runs offline and locked, so every crate both manifests lock must be in the registry
@@ -572,6 +586,15 @@ jobs:
       - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-record == 'on-success' && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' && steps.git-policy-cli-fuzz.outcome == 'success' }}
         run: echo git-policy-cli-fuzz passed at this commit
+      - name: Save the wrapper fuzz sidecar's build folder
+# A cache entry is saved only from main, and only when the restored entry was no exact hit: an exact hit has nothing to
+# add, a half-built folder from a failed compile is what nothing wants, and every entry costs its share of the cache
+# limit (doc/decision/ci-caching.md).
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' && steps.git-policy-cli-fuzz.outcome == 'success' && steps.fuzz-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/git-policy/cli.fuzz/target
+          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('toolchain.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
       - name: Save Rust trust cache
 # A cache entry is saved only from main: a branch's entry would restore into work `main` never proved, and every
 # entry costs its share of the cache limit.
