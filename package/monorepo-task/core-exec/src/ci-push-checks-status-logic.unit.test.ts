@@ -18,8 +18,10 @@ import {
 import {
   allJobs,
   CHECK_CATALOGUE,
+  concurrencyGroupOf,
   jobVariableOf,
   recordOf,
+  replacementMessageOf,
   reportOf,
   verdictOf,
   type JobAnswer,
@@ -50,6 +52,87 @@ const FAILED = 'failure';
  The word the plan writes for a check it runs.
  */
 const PLANNED = 'true';
+
+/**
+ The job result GitHub reports for a job a higher-priority waiting request took the runner of.
+ */
+const CANCELLED = 'cancelled';
+
+/**
+ The workflow's name, the event and the ref a fixture's run was started by, which are the three GitHub variables the
+ workflow's concurrency group expression reads.
+ */
+const WORKFLOW_NAME = 'push-checks';
+const EVENT_NAME = 'push';
+const REF_NAME = 'refs/heads/main';
+
+/**
+ The words GitHub puts around one job's concurrency group in the annotation it writes on the job a higher-priority waiting
+ request replaced, and nothing else.
+
+ Copied from a real capture: run 47677572586's heavy Linux check run 146172162060 answers exactly one annotation, whose
+ message is `Canceling since a higher priority waiting request for push-checks-heavy-linux-push-refs/heads/main exists`
+ (`gh api repos/Aquaticats/Monochromatic/check-runs/146172162060/annotations`, read 2026-12-06).
+ */
+const REPLACEMENT_LEAD = 'Canceling since a higher priority waiting request for ';
+const REPLACEMENT_TAIL = ' exists';
+
+/**
+ The run's own names, as the last job's `runOf` reads them from GitHub's variables.
+ */
+const RUN_OF_FIXTURE = {
+  workflow: WORKFLOW_NAME,
+  event: EVENT_NAME,
+  ref: REF_NAME,
+  repository: 'Example/Repository',
+  runId: '47677572586',
+};
+
+/**
+ The replacement message GitHub would write on one job of this fixture's run, built here from the parts as the workflow's
+ own group expression builds them, so a case never asks the code under test what the message is.
+
+ @param options - the job whose group the message names, and the event and ref this fixture's run was started by
+
+ @returns the exact message
+
+ @example
+ ```ts
+ replacementMessageFor({ job: 'heavy-linux' });
+ ```
+ */
+function replacementMessageFor({
+  job,
+  event = EVENT_NAME,
+  ref = REF_NAME,
+}: {
+  readonly job: string;
+  readonly event?: string;
+  readonly ref?: string;
+},): string {
+  return `${REPLACEMENT_LEAD}${WORKFLOW_NAME}-${job}-${event}-${ref}${REPLACEMENT_TAIL}`;
+}
+
+/**
+ The job one check of the catalogue runs in.
+
+ @param id - the check's id
+
+ @returns the job's id
+
+ @throws {@link Error} When the catalogue holds no such check
+
+ @example
+ ```ts
+ jobOfCheck({ id: 'logger-fuzz' }); // 'heavy-linux'
+ ```
+ */
+function jobOfCheck({ id, }: { readonly id: string; },): string {
+  for (const check of CHECK_CATALOGUE) {
+    if (check.id === id) return check.job;
+  }
+  throw new Error(`the catalogue holds no check named ${id}`,);
+}
 
 /**
  What a case says when the catalogue it reads holds no check at all, which would make every fixture below empty.
@@ -208,13 +291,19 @@ function otherJobsOf(named: readonly JobAnswer[],): readonly JobAnswer[] {
 function inputOf2({
   plan,
   named,
+  annotations = {},
+  run = RUN_OF_FIXTURE,
 }: {
   readonly plan: Readonly<Record<string, string>>;
   readonly named: readonly JobAnswer[];
+  readonly annotations?: StatusInput['annotations'];
+  readonly run?: StatusInput['run'];
 },): StatusInput {
   return {
     plan,
     jobs: [...named, ...otherJobsOf(named,),],
+    run,
+    annotations,
   };
 }
 
@@ -530,5 +619,245 @@ await describe({
       ],
     },),
     //endregion Which jobs it reads
+    //region A job GitHub replaced while it waited
+    describe({
+      name: 'a replaced waiting job',
+      children: [
+        it({
+          name: 'answers green, and prints a cancelled job\'s planned checks as moved, when GitHub\'s own replacement message is that job\'s annotation',
+          fn: async () => {
+            /**
+             The job the heavy check runs in, which is the one this case has GitHub replace.
+             */
+            const job = jobOfCheck({ id: LOGGER_FUZZ, },);
+            /**
+             The run's answer for a push whose heavy job a later run took the runner of.
+             */
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LOGGER_FUZZ,],
+                  reported: [],
+                  outcomes: {},
+                },),
+                named: [jobOf2({
+                  job,
+                  result: CANCELLED,
+                },),],
+                annotations: {
+                  [job]: {
+                    kind: 'read',
+                    messages: [replacementMessageFor({ job, },),],
+                  },
+                },
+              },),
+            },);
+            expect(report.passed,).toBe(true,);
+            expect(report.problem,).toBe('',);
+            expect(report.failedJobs,).toStrictEqual([],);
+            // The check was planned and is covered by a later run, so the summary line counts it as planned and as moved.
+            expect(report.planned,).toBe(1,);
+            expect(report.moved,).toBe(1,);
+            expect(report.notNeeded,).toBe(CHECK_CATALOGUE.length - 1,);
+            /**
+             The check's own line, which must say where it ran instead of that it failed.
+             */
+            const moved = verdictOfCheck({
+              report,
+              id: LOGGER_FUZZ,
+            },);
+            expect(moved.verdict,).toBe('moved',);
+            expect(moved.detail,).toContain(job,);
+            expect(moved.detail,).toContain('a later run',);
+          },
+        },),
+        it({
+          name: 'stays red for a cancelled job whose annotations say something else, that carries none, or that nobody read',
+          fn: async () => {
+            /**
+             The job the heavy check runs in.
+             */
+            const job = jobOfCheck({ id: LOGGER_FUZZ, },);
+            /**
+             One run's answer for the annotations a fixture gives that job.
+             */
+            const reportOfAnnotations = function reportOfAnnotations(
+              annotations: StatusInput['annotations'],
+            ): ReturnType<typeof verdictOf> {
+              return verdictOf({
+                input: inputOf2({
+                  plan: planOf2({
+                    planned: [LOGGER_FUZZ,],
+                    reported: [],
+                    outcomes: {},
+                  },),
+                  named: [jobOf2({
+                    job,
+                    result: CANCELLED,
+                  },),],
+                  annotations,
+                },),
+              },);
+            };
+            /**
+             Any annotation that is not the replacement message. The words are made up for the boundary this case needs:
+             nothing here claims GitHub writes them for a cancel a person asked for.
+             */
+            const byHand = reportOfAnnotations({
+              [job]: {
+                kind: 'read',
+                messages: ['The job was canceled by a person.',],
+              },
+            },);
+            expect(byHand.passed,).toBe(false,);
+            expect(verdictOfCheck({
+              report: byHand,
+              id: LOGGER_FUZZ,
+            },).verdict,).toBe('failed',);
+            expect(byHand.failedJobs.join('\n',),).toContain('are not GitHub\'s replacement message',);
+            // A job GitHub ended with no annotation at all, which is what a timeout leaves behind.
+            const unannotated = reportOfAnnotations({
+              [job]: {
+                kind: 'read',
+                messages: [],
+              },
+            },);
+            expect(unannotated.passed,).toBe(false,);
+            expect(unannotated.failedJobs.join('\n',),).toContain('no annotation at all',);
+            // A job nobody read the annotations of, which must never be read as replaced.
+            const unread = reportOfAnnotations({},);
+            expect(unread.passed,).toBe(false,);
+            expect(unread.failedJobs.join('\n',),).toContain('nothing read its annotations',);
+          },
+        },),
+        it({
+          name: 'stays red for a cancelled job whose annotation is the replacement message of another job\'s group',
+          fn: async () => {
+            /**
+             The job the heavy check runs in, and the other job whose group the annotation names.
+             */
+            const job = jobOfCheck({ id: LOGGER_FUZZ, },);
+            const otherJob = jobOfCheck({ id: FSD, },);
+            expect(otherJob,).not.toBe(job,);
+            /**
+             The run's answer, with the other job's message on this job.
+             */
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LOGGER_FUZZ,],
+                  reported: [],
+                  outcomes: {},
+                },),
+                named: [jobOf2({
+                  job,
+                  result: CANCELLED,
+                },),],
+                annotations: {
+                  [job]: {
+                    kind: 'read',
+                    messages: [replacementMessageFor({ job: otherJob, },),],
+                  },
+                },
+              },),
+            },);
+            expect(report.passed,).toBe(false,);
+            expect(report.moved,).toBe(0,);
+            expect(report.failedJobs.join('\n',),).toContain(`concurrency group ${WORKFLOW_NAME}-${job}-${EVENT_NAME}-${REF_NAME}`,);
+          },
+        },),
+        it({
+          name: 'stays red, and prints the reason, when a cancelled job\'s annotations could not be read',
+          fn: async () => {
+            /**
+             The job the heavy check runs in.
+             */
+            const job = jobOfCheck({ id: LOGGER_FUZZ, },);
+            /**
+             What the refused read said.
+             */
+            const refusal = 'the Actions API read repos/Example/Repository/check-runs/7/annotations could not be read (exit 1): gh: Not Found (HTTP 404)';
+            /**
+             The run's answer for a read that failed.
+             */
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LOGGER_FUZZ,],
+                  reported: [],
+                  outcomes: {},
+                },),
+                named: [jobOf2({
+                  job,
+                  result: CANCELLED,
+                },),],
+                annotations: {
+                  [job]: {
+                    kind: 'unread',
+                    message: refusal,
+                  },
+                },
+              },),
+            },);
+            expect(report.passed,).toBe(false,);
+            expect(verdictOfCheck({
+              report,
+              id: LOGGER_FUZZ,
+            },).verdict,).toBe('failed',);
+            expect(report.failedJobs.join('\n',),).toContain('could not be read',);
+            expect(report.failedJobs.join('\n',),).toContain(refusal,);
+          },
+        },),
+        it({
+          name: 'stays red for a cancelled quick job, which takes no concurrency group and so is never replaced',
+          fn: async () => {
+            /**
+             The run's answer for a quick job that was cancelled, with every other job skipped.
+             */
+            const report = verdictOf({
+              input: {
+                plan: planOf2({
+                  planned: [LINT,],
+                  reported: [],
+                  outcomes: {},
+                },),
+                jobs: [jobOf2({
+                  job: 'quick',
+                  result: CANCELLED,
+                },),],
+                run: RUN_OF_FIXTURE,
+                annotations: {},
+              },
+            },);
+            expect(report.passed,).toBe(false,);
+            expect(report.failedJobs.join('\n',),).toContain('no concurrency group',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: concurrencyGroupOf.name,
+      children: [
+        it({
+          name: 'builds a job\'s group from the workflow name, the job, the event and the ref, and the message GitHub writes around it',
+          fn: async () => {
+            /**
+             The group of the heavy job of the run this suite's capture came from.
+             */
+            const group = concurrencyGroupOf({
+              ...RUN_OF_FIXTURE,
+              job: 'heavy-linux',
+            },);
+            expect(group,).toBe('push-checks-heavy-linux-push-refs/heads/main',);
+            // The message the real check run carries, word for word, so the program matches the API's own text.
+            expect(replacementMessageOf({ group, },),).toBe(replacementMessageFor({ job: 'heavy-linux', },),);
+            expect(replacementMessageOf({ group, },),).toBe(
+              'Canceling since a higher priority waiting request for push-checks-heavy-linux-push-refs/heads/main exists',
+            );
+          },
+        },),
+      ],
+    },),
+    //endregion A job GitHub replaced while it waited
   ],
 },);

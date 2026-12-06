@@ -25,6 +25,7 @@ import {
 import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
+  JOB_NAMES,
   jobVariableOf,
   recordStepNameOf,
   type PushCheck,
@@ -733,7 +734,7 @@ await describe({
           },
         },),
         it({
-          name: 'read the Actions API and attestations and write nothing, which is what the record store and the scan need',
+          name: 'read the Actions API, attestations and the check runs of a replaced job\'s annotations, and write nothing',
           fn: async () => {
             /**
              The `permissions:` block.
@@ -744,11 +745,24 @@ await describe({
             },);
             expect(permissions,).toContain('  actions: read',);
             expect(permissions,).toContain('  attestations: read',);
+            // The last job reads a cancelled job's check run annotations, which `checks: read` is what a token needs for.
+            expect(permissions,).toContain('  checks: read',);
             expect(permissions,).toContain('  contents: read',);
             expect(permissions.some(function isWrite(line: string,): boolean {
               return line.trim()
                 .endsWith('write',);
             },),).toBe(false,);
+            // Each permission says why it is there, and the reply to a replaced job cites the annotation it reads.
+            /**
+             The comment that stands beside the check runs permission.
+             */
+            const comments = permissions.filter(function isComment(line: string,): boolean {
+              return line.trim()
+                .startsWith('#',);
+            },);
+            expect(comments.some(function isAboutAnnotations(line: string,): boolean {
+              return line.includes('annotation',);
+            },),).toBe(true,);
           },
         },),
       ],
@@ -803,7 +817,27 @@ await describe({
               },);
               expect(group,).toContain(`-${id}-`,);
               expect(group,).toContain('github.event_name',);
+              // The group is exactly what the last job composes from GITHUB_WORKFLOW, the job, GITHUB_EVENT_NAME and
+              // GITHUB_REF, which is how it recognises GitHub's replacement message for this job's own group.
+              expect(group,).toBe(
+                '${{ github.workflow }}-' + id + '-${{ github.event_name }}-${{ github.ref }}',
+              );
             }
+          },
+        },),
+        it({
+          name: 'carries in the program the job names the Actions API matches a cancelled job by',
+          fn: async () => {
+            for (const job of JOBS) {
+              expect(valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'name',
+              },),).toBe(JOB_NAMES[job.id],);
+            }
+            // A name the file does not carry would be a listing entry no cancel could ever match.
+            expect(Object.keys(JOB_NAMES,).toSorted(),).toStrictEqual(JOBS.map(function idOf(job: WorkflowJob,): string {
+              return job.id;
+            },).toSorted(),);
           },
         },),
       ],
@@ -1256,6 +1290,8 @@ await describe({
              */
             const text = (step?.lines ?? []).join('\n',);
             expect(text,).toContain('PLAN: ${{ toJSON(needs.quick.outputs) }}',);
+            // The annotation read of a replaced job goes through `gh api`, which takes its token in GH_TOKEN.
+            expect(text,).toContain('GH_TOKEN: ${{ github.token }}',);
             // The quick job's checks report through its outputs, so its own conclusion is the only line that says a
             // step of that job failed.
             expect(text,).toContain('QUICK_RESULT: ${{ needs.quick.result }}',);
