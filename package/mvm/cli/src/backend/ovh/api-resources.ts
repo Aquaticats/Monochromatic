@@ -407,6 +407,27 @@ export function listImages({
 }
 
 /**
+ Whether an image identifier names no image.
+
+ A body that names no image carries the empty string, which is the answer of
+ 2026-12-02, and a body that carries no identifier at all decodes to
+ `undefined`. Either one builds the address of the project's whole image list,
+ so both name no image here, and neither is asked for.
+ 
+ @param imageId - identifier a body carries, absent from a body that names none
+ 
+ @returns whether the identifier names no image
+ 
+ @example
+ ```ts
+ namesNoImage(); // true
+ ```
+ */
+export function namesNoImage(imageId?: string,): boolean {
+  return (imageId === undefined) || (imageId === '');
+}
+
+/**
  Reads one image, from `GET /cloud/project/{serviceName}/image/{imageId}`.
  Used when an instance's own copy of its image carries no login user, and by the
  clone's wait for its snapshot.
@@ -415,8 +436,8 @@ export function listImages({
  
  @returns the image
  
- @throws Error when the identifier is empty, which names no image, before any
- request: the address it builds is the project's whole image list
+ @throws Error when the identifier is empty or absent, which names no image,
+ before any request: the address it builds is the project's whole image list
  
  @throws {@link OvhUnreadableAnswerError} when the answer is not the image this
  backend reads, so a wait never follows a status out of a body that holds none
@@ -431,7 +452,7 @@ export async function getImage({
 }: {
   readonly imageId: string;
 },): Promise<OvhImage> {
-  if (imageId === '') {
+  if (namesNoImage(imageId,)) {
     throw new Error(
       'mvm was given an empty image identifier, which names no image: the address such an identifier builds holds every image of the project, so mvm sent no request rather than read that list as one image',
     );

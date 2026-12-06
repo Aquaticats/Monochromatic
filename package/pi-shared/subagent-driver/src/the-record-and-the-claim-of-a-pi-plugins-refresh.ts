@@ -78,6 +78,8 @@ export const CLAIM_WAIT_SECONDS = 60;
 
  @param mainCheckout - the checkout the record belongs to
 
+ @param file - the record's own file name, which a second record of the same checkout keeps under one of its own
+
  @returns the file's path
 
  @example
@@ -85,11 +87,17 @@ export const CLAIM_WAIT_SECONDS = 60;
  const path = stampFileIn({ mainCheckout: '/repo', },);
  ```
  */
-export function stampFileIn({ mainCheckout, }: { readonly mainCheckout: string },): string {
+export function stampFileIn({
+  mainCheckout,
+  file = STAMP_FILE_NAME,
+}: {
+  readonly mainCheckout: string
+  readonly file?: string
+},): string {
   return join(
     mainCheckout,
     REFRESH_FOLDER_NAME,
-    STAMP_FILE_NAME,
+    file,
   );
 }
 
@@ -98,6 +106,8 @@ export function stampFileIn({ mainCheckout, }: { readonly mainCheckout: string }
 
  @param mainCheckout - the checkout the record belongs to
 
+ @param file - the record's own file name, which a second record of the same checkout keeps under one of its own
+
  @returns the record, or the complaint of a record that is there and cannot be read
 
  @example
@@ -105,7 +115,13 @@ export function stampFileIn({ mainCheckout, }: { readonly mainCheckout: string }
  const answer = await stampIn({ mainCheckout: '/repo', },);
  ```
  */
-export async function stampIn({ mainCheckout, }: { readonly mainCheckout: string },): Promise<{
+export async function stampIn({
+  mainCheckout,
+  file = STAMP_FILE_NAME,
+}: {
+  readonly mainCheckout: string
+  readonly file?: string
+},): Promise<{
   readonly stamp?: BuiltFilesStamp;
   readonly unreadable?: string;
 }> {
@@ -115,7 +131,10 @@ export async function stampIn({ mainCheckout, }: { readonly mainCheckout: string
      */
     const read = readsAsBuiltFilesStamp({
       text: await readFile(
-        stampFileIn({ mainCheckout, },),
+        stampFileIn({
+          mainCheckout,
+          file,
+        },),
         'utf8',
       ),
     },);
@@ -137,6 +156,8 @@ export async function stampIn({ mainCheckout, }: { readonly mainCheckout: string
 
  @param stamp - the record to keep
 
+ @param file - the record's own file name, which a second record of the same checkout keeps under one of its own
+
  @example
  ```ts
  await keepTheStamp({ mainCheckout: '/repo', stamp: { head, refreshedAt, files: {}, },);
@@ -145,9 +166,11 @@ export async function stampIn({ mainCheckout, }: { readonly mainCheckout: string
 export async function keepTheStamp({
   mainCheckout,
   stamp,
+  file = STAMP_FILE_NAME,
 }: {
   readonly mainCheckout: string;
   readonly stamp: BuiltFilesStamp;
+  readonly file?: string;
 },): Promise<void> {
   /**
    The folder the record and the claim live in.
@@ -165,7 +188,7 @@ export async function keepTheStamp({
    */
   const temporary = join(
     folder,
-    `${STAMP_FILE_NAME}.${randomBytes(TEMPORARY_NAME_BYTES,)
+    `${file}.${randomBytes(TEMPORARY_NAME_BYTES,)
       .toString('hex',)}`,
   );
   await writeFile(
@@ -179,7 +202,10 @@ export async function keepTheStamp({
   );
   await rename(
     temporary,
-    stampFileIn({ mainCheckout, },),
+    stampFileIn({
+      mainCheckout,
+      file,
+    },),
   );
 }
 
