@@ -308,6 +308,11 @@ the run's download probes were refused 111 times with HTTP 429.
     so the repository stays on luma.gl 9.4 for as long as the hold stands;
     a conflict whose package the lock records no catalog version for is not held at all and the group fails as it did before;
     and each hold night costs one extra resolution of the failed command.
+    Since 2026-12-06T09:20:31-05:00,
+    with commit `43bc9d8e4e`,
+    a night that held a family reports that step as one that went through,
+    and says the hold's sentence alone,
+    where before it also said the step had failed and its files had been put back.
 
 2.  By hand,
     the same hold written into the catalog.
