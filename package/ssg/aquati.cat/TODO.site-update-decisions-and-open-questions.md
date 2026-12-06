@@ -931,10 +931,17 @@ Fastly or the server.
   which the owner runs on the server and in GitHub's webhook form;
   no firewall rule is needed,
   because 443 is already open and the receiver listens on loopback.
+- The owner ran `HANDOVER.origin-webhook-setup.md` on 2026-12-06
+  (GitHub's ping reached the hook at 10:42:12Z).
+  Publish run 47640041787 (`5d15ee363a`) passed every job:
+  the `published` delivery answered `200` at 10:50:49Z,
+  `wait-origin`'s wait step took one second,
+  because the origin answered the new build on its first poll,
+  and `verify` passed on all five names.
+  `ccbf5039ec` corrects the wait's failure message,
+  which still said no mirror was written.
 - Next:
-  the owner runs `HANDOVER.origin-webhook-setup.md`;
-  the first publish after it shows whether `wait-origin` ends in the download's time;
-  and the owner retires the seed a week after the first publish (runbook step 20).
+  the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building
 
