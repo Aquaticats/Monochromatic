@@ -14,6 +14,8 @@ const zh: Record<Label, string> = {
   postNotInLangBody: '这篇文章有以下语言的版本，请选择一种阅读：',
   notFoundTitle: '找不到页面',
   notFoundBody: '这个站点上没有该页面。它可能已经改名或被删除。',
+  interestingSitesTitle: '有趣的网站',
+  interestingSitesIntro: '其他值得一看的网站。',
   themeToggle: '反转主题',
   langSwitcher: '切换语言',
   published: '发布',
