@@ -117,7 +117,8 @@ pub const RUSTC_INFORMATION_FILE: &str = ".rustc_info.json";
 /// directory to mark it as a cache a person's own tools may skip.
 /// Why:
 /// A tree Cargo has made and a build has not yet written a profile directory into holds this file,
-/// so it is a tree and not a directory of a person's.
+/// and the file counts only when it begins with `CACHE_DIRECTORY_TAG_SIGNATURE` and is no link,
+/// so the name alone never makes a directory a tree.
 /// It is a capture,
 /// not a guess:
 /// the same throwaway build the constant above names left this file at the top of its build directory,

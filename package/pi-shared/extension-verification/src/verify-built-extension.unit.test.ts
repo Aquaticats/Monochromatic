@@ -16,7 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  installProcessState,
+  PROCESS_STATE_HANDLINGS,
   UnexpectedRegistrationError,
   verifyBuiltExtension,
   type VerifyBuiltExtensionOptions,
@@ -428,36 +428,54 @@ await describe({
     },),
 
     it({
-      name: 'leaves HOME and the working folder in the throwaway folder when the plugin states so',
-      fn: async function leavesHomeChanged() {
+      name: 'leaves HOME and the working folder as it found them whatever state the plugin states',
+      fn: async function leavesProcessStateAsFound() {
         /**
-         `HOME` as this case found it, put back once the assertions ran.
+         `HOME` as this case found it, put back after every run.
          */
         const homeBefore = process.env.HOME;
         /**
-         Working folder as this case found it, put back once the assertions ran.
+         Working folder as this case found it, put back after every run.
          */
         const folderBefore = process.cwd();
-        /**
-         State the verification installed.
-         */
-        const state = await installProcessState({
-          prefix: 'pi-search-fetch-verify-',
-          processState: 'home-and-directory-left-changed',
-        },);
 
-        expect(process.env.HOME,).toBe(state.home,);
-        expect(process.cwd(),).toBe(state.home,);
+        for (const processState of PROCESS_STATE_HANDLINGS) {
+          // A run that fails must leave this suite where it found it: a value that
+          // leaves the working folder in the throwaway folder would otherwise hand
+          // every later case a folder this one made.
+          using _putBack = {
+            [Symbol.dispose]: function putBackProcessState(): void {
+              process.chdir(folderBefore,);
+              if (homeBefore === undefined)
+                Reflect.deleteProperty(
+                  process.env,
+                  'HOME',
+                );
+              else
+                process.env.HOME = homeBefore;
+            },
+          };
 
-        state[Symbol.dispose]();
-        process.chdir(folderBefore,);
-        if (homeBefore === undefined)
-          Reflect.deleteProperty(
-            process.env,
-            'HOME',
-          );
-        else
-          process.env.HOME = homeBefore;
+          // oxlint-disable-next-line no-await-in-loop -- Each run puts back the HOME it found, so a run started beside another would restore the other's state; `lint-boundaries.md` says why.
+          await verifyBuiltExtension({
+            ...ONE_TOOL_VERIFICATION,
+            processState,
+          },);
+
+          /**
+           `HOME` this run left, named by the state the run stated.
+           */
+          const homeLeft = `${processState}: HOME ${process.env.HOME ?? 'was unset'}`;
+          /**
+           Working folder this run left, named by the state the run stated.
+           */
+          const folderLeft = `${processState}: folder ${process.cwd()}`;
+
+          // The state is part of each line, so a run that leaves the process
+          // changed fails naming the value it stated.
+          expect(homeLeft,).toBe(`${processState}: HOME ${homeBefore ?? 'was unset'}`,);
+          expect(folderLeft,).toBe(`${processState}: folder ${folderBefore}`,);
+        }
       },
     },),
 

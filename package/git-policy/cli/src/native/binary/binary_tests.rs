@@ -1355,6 +1355,15 @@ mod commit_when_the_service_stops;
 #[path = "binary_service_earlier_release_units_tests.rs"]
 mod service_earlier_release_units;
 
+/// What a toolchain update leaves between two releases:
+/// the manager holds the units an earlier release wrote,
+/// their `ExecStart=` names the per-user program link,
+/// and the link names the release folder the update deleted.
+/// The commit that needs the service there lands on its first attempt,
+/// served by the program the link is pointed at.
+#[path = "binary_service_program_link_of_a_leftover_unit_tests.rs"]
+mod service_program_link_of_a_leftover_unit;
+
 /// The resident commit service as a real process:
 /// kills at each point of a batch,
 /// requests sent again,

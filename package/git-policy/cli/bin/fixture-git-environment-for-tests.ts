@@ -18,8 +18,16 @@
  The Rust controls reach the same two places through `foundation/session_runtime_directory_and_bus_address.rs`, which
  reads them only from what a control hands in (`doc/how-to-write-this-packages-code-and-tests.md`, "Nothing a test changes
  may be process-wide").
+
+ `environmentACheckChildIsGiven` is the same answer for the child of a check rather than of a `git` command: the home, the
+ four `XDG_` folders and the `TMPDIR` of a folder of the check's own, and no session place of this account. It is one
+ function here because this file is the one place that answers what a fixture's child is given, and the folders it names
+ are made by `bin/the-home-a-check-gives-its-children-for-tests.ts`.
  */
-import { dirname } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 /**
  The standing Git, by its own path rather than as a word a search order is asked for.
@@ -75,6 +83,70 @@ export function environmentAFixtureChildMayInherit(): NodeJS.ProcessEnv {
     if (!sessionPlaceNames.includes(name))
       kept[name] = process.env[name];
   return kept;
+}
+
+/**
+ The environment a fixture's child is given when the fixture is a check of a guest driver: the home and the four `XDG_`
+ folders of the check's own, and the check's own `TMPDIR`, with no session place of this account among them.
+
+ A check that starts a guest driver hands it this rather than this process's own environment, because a local `mvm create`
+ makes a machine's folder and the folder its share is mounted from under `homedir()`
+ (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and `mkdir(sharedDir)`), so a driver handed the account's home makes the
+ account's store (issue 6716). The four `XDG_` folders are here as well as the home because a program keeps its cache, its
+ settings and its sockets under them, and a check that names only a home still lets those reach the account's.
+
+ The folders are made by the caller, which is the one place that decides where a check may write
+ (`the-home-a-check-gives-its-children-for-tests.ts`); this function only names them.
+
+ @param folder - the folder holding every other one, which is the whole of what a child may write to
+
+ @param home - the folder the child is given as `HOME`
+
+ @param runtime - the folder the child is given as `XDG_RUNTIME_DIR`, which must belong to the account alone
+
+ @param temporary - the folder the child is given as `TMPDIR`
+
+ @returns the variables of the child, with no session place of this account among them
+
+ @example
+ ```ts
+ environmentACheckChildIsGiven({ folder: '/a/check', home: '/a/check/home', runtime: '/a/check/runtime', temporary: '/a/check/tmp' });
+ ```
+ */
+export function environmentACheckChildIsGiven({
+  folder,
+  home,
+  runtime,
+  temporary,
+}: {
+  readonly folder: string;
+  readonly home: string;
+  readonly runtime: string;
+  readonly temporary: string;
+},): NodeJS.ProcessEnv {
+  return {
+    ...environmentAFixtureChildMayInherit(),
+    HOME: home,
+    TMPDIR: temporary,
+    TMP: temporary,
+    XDG_CACHE_HOME: join(
+      folder,
+      'cache',
+    ),
+    XDG_CONFIG_HOME: join(
+      folder,
+      'config',
+    ),
+    XDG_DATA_HOME: join(
+      folder,
+      'data',
+    ),
+    XDG_RUNTIME_DIR: runtime,
+    XDG_STATE_HOME: join(
+      folder,
+      'state',
+    ),
+  };
 }
 
 /**

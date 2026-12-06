@@ -243,6 +243,55 @@ The newest release is still 6.4.0 of 2026-11-10 on crates.io and on the reposito
 and the repository's default branch is 54 commits past `v6.4.0` at 2026-11-29T21:00:31-05:00,
 so no release holds the fix on the day this was written.
 
+Re-read 2026-12-06T20:10Z (dated note;
+the paragraph above is the 2026-11-29 reading):
+the newest release is still 6.4.0 on crates.io and on the release page,
+`master` stands 62 commits past `v6.4.0` at `e028f6a` (2026-12-05T16:59:16Z),
+and no issue on `trailofbits/dylint` asks for a release
+(searched:
+titles holding "release",
+every open issue,
+and "release ErrorOutputType").
+`toolchain.lock.json` now names `nightly-2026-12-06` (`rustc 1.102.0-nightly (522d96a57 2026-12-05)`),
+and the same harness built both on it:
+`dylint_linting` from `master` at `e028f6a` in `utils/linting`
+ended `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 8.42s`, exit 0,
+and the registry's 6.4.0 control ended `error[E0603]:
+enum \`ErrorOutputType\` is private`, exit 101.
+So the break is still only the release's:
+a release cut from `master` today would build on the lock's nightly.
+Among `master`'s commits since the tag are two more moves of rustc internals the source follows
+("Move rustc attribute APIs to rustc_attr_ir" and "Move lint declaration macros to rustc_lint"),
+so a nightly past the next release can break it again in the same way.
+
+Why patching the library alone does not make the rule run,
+read 2026-12-06T20:12Z from the tagged source:
+`cargo dylint` builds its driver as a package of its own that it generates,
+whose manifest pins `dylint_driver = { version = "=6.4.0" }` from crates.io
+(`dylint/src/driver_builder/mod.rs`,
+lines 193 to 232 at `v6.4.0`),
+so a `[patch.crates-io]` entry in the closure package never reaches it,
+and the driver's 6.4.0 source holds the same construct (`driver/src/lib.rs:185`).
+The driver comes from other source only when `cargo-dylint` itself was compiled from a Dylint clone outside the cargo home:
+its build script then writes that clone's `driver` folder into the binary as `DYLINT_DRIVER_MANIFEST_DIR`
+(`dylint/build.rs` at `v6.4.0`,
+`write_dylint_driver_manifest_dir`).
+`cargo install --git` checks out under the cargo home,
+so it gets no such path.
+`master`'s `dylint` crate still reads `version = "6.4.0"`,
+so its driver would pass the version check.
+
+Owner decisions of 2026-12-06T20:13Z,
+asked after that reading:
+to whether to keep such a clone,
+build `cargo-dylint` and `dylint-link` from it off the lock,
+and point the catalog's `dylint_linting` and `dylint_testing` at the fixed commit,
+"No (Recommended)";
+and to whether to open an issue on `trailofbits/dylint` asking for a release that includes pull request 2203,
+"Don't".
+So the repository waits for upstream's own release,
+and the closure rule stays unrun until then.
+
 ## Verification
 
 ### Versions under test

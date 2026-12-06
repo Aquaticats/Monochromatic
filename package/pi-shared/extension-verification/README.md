@@ -98,8 +98,8 @@ the thinking level a host reports before an extension sets one:
 - `processState` is what a verification does with the process-wide state it runs under:
   `unchanged`,
   which twelve of the fourteen verifications that faked the host did,
-  `home-restored` (`guardrail`),
-  or `home-and-directory-left-changed` (`search-fetch`).
+  or `home-restored` (`guardrail` and `search-fetch`),
+  which puts back the `HOME` it found.
 - the handler lookup is `exactly-one` (`agent-settled-notification`)
   or `first`,
   which `current-time-context`,
@@ -168,8 +168,8 @@ mise run //package/pi-shared/extension-verification:test:unit
   `'accepted'` still refuses a name the expectation states once and the extension registers twice,
   because the expectation states the count.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
-  `search-fetch` states `'home-and-directory-left-changed'` and `guardrail` states
-  `'home-restored'`.
+  `guardrail` and `search-fetch` state `'home-restored'`,
+  and no value leaves `HOME` changed.
 - A plugin registers a provider object,
   a name or neither,
   and the host records the object's own `id`,
