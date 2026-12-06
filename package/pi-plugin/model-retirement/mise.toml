@@ -43,7 +43,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 const { decideRetirements } = await import('./dist/final/node/index.mjs')
 const { readInstalledCatalog, toCatalogEntries } = await import('./src/installed-catalog.ts')
-const catalog = readInstalledCatalog()
+const catalog = await readInstalledCatalog()
 const entries = toCatalogEntries({ models: catalog.chatModels })
 const decision = decideRetirements({ entries })
 const providers = new Set(decision.retirements.map(function onProvider(retirement) {
