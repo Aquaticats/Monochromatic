@@ -17636,7 +17636,11 @@ The invocations the pass skips are the answers that take no lock of the reposito
 listed with the evidence for each word in `doc/which-forwarded-commands-take-no-lock.md`:
 Git's own global queries,
 which Git answers before it reads a repository,
-and a read-only subcommand that writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list,
+and a read-only subcommand that writes no index,
+reference,
+`HEAD`,
+`packed-refs`,
+shallow file or reftable list,
 beside the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag.
 That question's whole answer is a constant that touches no lock and no repository,
@@ -20746,7 +20750,8 @@ Where this session has a service manager of its own the server is started as a t
 so it gets a cgroup of its own and is neither killed with,
 nor charged to,
 the command that started it;
-that is an enhancement, and a machine with no manager commits as well as any other.
+that is an enhancement,
+and a machine with no manager commits as well as any other.
 No unit file is written and the release sets no resource limits of its own
 (no `MemoryMax`,
 `CPUQuota`,
@@ -22788,7 +22793,9 @@ and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the i
   the service's own bind fails with the kernel's error,
   the command that started it stops with the words for a service that never greeted,
   and the commit is not made.
-  Neither the length, nor the longest runtime directory that works, nor the setting that decides it is named.
+  Neither the length,
+  nor the longest runtime directory that works,
+  nor the setting that decides it is named.
 
 ### Stopping this worktree's service
 

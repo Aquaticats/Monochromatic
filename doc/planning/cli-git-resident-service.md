@@ -956,15 +956,15 @@ each is checked by tests against the denylist below):
   which means most
   minimal containers,
   WSL 1 and distributions with another init):
-  "This computer cannot start the commit service on demand,
+  "This computer cannot start the commit service,
   so this commit was not made.
   [Platform remediation.]"
   with the platform's own remediation:
   Windows and BSD,
   the supported remediation named in the install guide;
   Linux
-  without a user systemd,
-  "turn on user services (`loginctl enable-linger`) or use a distribution with systemd".
+  without a user systemd needs nothing turned on,
+  because the command that needs the service starts it itself.
   Never a second writer,
   never a silent bypass.
 - Service owned by another user (peer credential mismatch):
@@ -1223,7 +1223,8 @@ Each slice ships and passes the container gate.
     FIFO,
     request
     id,
-    the service's own address (a socket file under the runtime directory, or an abstract name) and no unit file,
+    the service's own address (a socket file under the runtime directory,
+    or an abstract name) and no unit file,
     the failure messages
     with their tests,
     the kill tests.
@@ -2887,7 +2888,8 @@ the lock of
 the polling loop of `index_lock_wait*`,
 `run_commit_transaction`
 and `conclude_commit_transaction`,
-and the earlier route in `commit_command.rs`, which the service's own start replaced on every
+and the earlier route in `commit_command.rs`,
+which the service's own start replaced on every
 machine.
 
 Keep or move (used by the service route):
@@ -3257,7 +3259,8 @@ Choices open to the owner's veto (the coordinator's brief called the mode form a
   inside the wrapper's existing `cli-git` namespace and apart from `status`.
   Not `--service`
   or a name-based dispatch (the self-invocation rules ban dispatch on `argv[0]`,
-  except the installed ZED history event's own name, which the owner answered on
+  except the installed ZED history event's own name,
+  which the owner answered on
   2026-11-24 selects the ZFS route's root modes and nothing the service answers:
   `doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`).
 - The mode words count only first.

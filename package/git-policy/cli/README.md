@@ -11365,7 +11365,8 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   server,
   client,
   journal,
-  and the start, address and note of the service in `service/`.
+  and the start,
+  address and note of the service in `service/`.
 - `push/`,
   `lfs/`,
   `merge/`,

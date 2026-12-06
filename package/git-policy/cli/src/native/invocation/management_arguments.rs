@@ -210,7 +210,7 @@ pub enum ManagementAction {
     ///  helper runs or can start.
     SettleEarlierBatches,
     /// `service stop-units-of-removed-worktrees`:
-    /// stop the commit service units of worktrees that no longer exist.
+    /// end the commit services of worktrees that no longer exist.
     StopUnitsOfRemovedWorktrees,
     /// `kept-references`:
     /// list what is kept and what the next pruning would take,
