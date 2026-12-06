@@ -68,7 +68,7 @@ fn entries(directory: &Path) -> Vec<String> {
 /// 8.0 s,
 ///  on this host,
 ///  which is why the watchdog's window is fifteen times it
-///  (`QUIET_WINDOW` in `testing/test_support.rs`).
+///  (`QUIET_WINDOW` in `testing/disposable_test_folders.rs`).
 ///  The ten seconds this control bet before was 1.25 times that figure,
 ///  which is inside the spread it describes.
 ///  The owner's own "3x worst case" is what `ANNOUNCEMENT_HOLD` allows a holder that is only slow,

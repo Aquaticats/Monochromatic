@@ -49,6 +49,27 @@ export {
   startedTheHeldBatchesOfOnePass,
 } from './starting-the-held-batches-of-one-pass.ts';
 export {
+  type DriverBuildRequest,
+  type DriversBuiltFiles,
+  bringTheDriversBuiltFilesUpToDate,
+} from './bringing-the-drivers-built-files-up-to-date.ts';
+export {
+  type BuiltFilePrint,
+  type DriversBuiltFilesRecord,
+  BUILT_ENTRY_NAME,
+  BUILT_FOLDER_PARTS,
+  DRIVER_PACKAGE_NAME,
+  DRIVERS_BUILT_FILES_CLAIM_NAME,
+  DRIVERS_BUILT_FILES_STAMP_FILE_NAME,
+  builtFolderIn,
+  changedCount,
+  filesOfTheBuild,
+  isCurrent,
+  printsIn,
+  recordsFolderIn,
+  sameAsTheRecord,
+} from './the-drivers-built-files.ts';
+export {
   type HeldBatch,
   batchNameOfHeldFile,
   heldBatchesIn,

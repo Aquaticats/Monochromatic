@@ -1087,10 +1087,20 @@ The two ways to close it:
 give the `quick` job that setup step,
 which the plan's "setup only where heavy jobs need it" line then has to be amended for,
 or run this check where the toolchain already is.
-The first of those two families is exempted below,
-so the missing toolchain no longer fails the step through that finding;
-a runner that has no `cargo-dylint` at all still fails it,
-because the linter then leaves the rule out and ends with status 3.
+The first of those two families is exempted below.
+What the paragraph above measured holds on a machine that has `cargo-dylint`,
+such as the workstation it was measured on.
+A runner has none,
+because no job installs it,
+and there the linter skips the rule with a warning,
+"rust/avoidable-closure skipped … because cargo-dylint is not installed",
+and ends with status 0 when nothing else is wrong
+(measured 2026-12-06 on `package/mpm-shadow/cli/src/toolchain/error.rs` with `cargo-dylint` absent:
+`EXIT=0`).
+Status 3 is the linter's `DRIVER_GAP_STATUS`,
+a rule left out because its Dylint driver is missing where `cargo-dylint` exists
+(`package/linter/monochromatic-lint/src/run_output.rs`),
+and the step treats it as a run it cannot judge.
 
 ### The two families this check stops counting
 
