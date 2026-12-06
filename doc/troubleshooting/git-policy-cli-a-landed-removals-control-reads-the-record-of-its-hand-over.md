@@ -100,75 +100,69 @@ so the queue held no removal record in flight at that moment:
 
 Nothing in the queue moves again in either state,
 and a wait that polls the directory alone can only spend its whole bound and fail.
-That is what the gate met.
+None of this shows that either gate met one of them:
+neither gate kept the queue when its wait gave up.
+What is shown is that a record in flight would have failed the other 60 s wait first,
+and that the gate's panic is this wait's,
+so one of those two states is the only reading of that panic the two waits allow.
 
 ## The change
 
-The wait measures the record it waits for.
+The wait reads the record it waits for and names it in its failure.
 It reads the queue's five folders in the order a record moves through them,
 so a record a claim moves forward during the reading lands in a folder the reading has not read yet,
 and it keeps only the records whose reference is `refs/worktree/cli-git-service/worktree-remove`,
 which is the whole-worktree removal the sweep hands over and never a trash's record.
 
-A hand-over that stands still is handed over once more,
-with the product's own `hand_over_worktree_removal`
-and the same wake the merge sends:
+A record that settled moves nothing again,
+so the wait names that state at once instead of spending its bound on it:
+`done` with the worktree standing,
+`failed` with the worktree standing,
+or no removal's record at all,
+which a second reading has to confirm,
+because one reading can miss a record moving between two folders.
+A record still in flight is waited for to the 60 s bound,
+as before.
 
-- a record in `pending` that has not moved for `HANDOVER_LOOK_AGAIN`,
-  2 s,
-  which is a record nobody was told about;
-- a record that settled in `done` or `failed` while the worktree stands;
-- a queue with no removal's record at all,
-  confirmed by a second reading.
-
-The second hand-over is the act a later merge of the repository makes,
-and every proof that decides the removal is asked again by the service before it destroys anything
-(`remove_the_worktree_of`,
-`package/git-policy/cli/src/native/worktree/worktree_remove_hand_over_service_removal.rs:197`),
-so asking twice can lose nothing a person wrote.
-A wait that has asked once watches the worktree alone,
-because the record it replaced still stands in the queue.
-
-The 60 s bound,
-the 10 ms pause and the failure's sentence are unchanged.
-`HANDOVER_LOOK_AGAIN` is 2 s,
-nearly nine times the 232 ms the whole hand-over took in the measured run.
-The trace stays:
-the sweep's own sentence,
+Both ends fail with one sentence,
+and that sentence carries what a reader of a whole run needs to name the step:
+the state the record came to,
+the queue's five folders,
+the repository's kept-worktree notices,
+every moment the wait measured (the sweep's own sentence,
 the merge's length,
-the moment the record left `pending`,
-the moment it settled,
-the moment the worktree went and the moment its registration followed,
-the service's own log in a failure,
-and a line when the wait asks again.
+the record leaving `pending`,
+the record settling,
+the worktree going,
+the registration following),
+the service's own log,
+and the merge's own words.
+No second hand-over is made:
+the control waits for the product's hand-over and fails when it does not finish,
+so a merge that leaves its worktree standing passes nothing.
+
+The 60 s bound and the 10 ms pause are unchanged.
 
 ## The controls
 
-Two controls stage the two decided states,
-and both are red on the wait `main` had:
+One control stages a state the product really can be in and the gate's panic is consistent with,
+a removal whose record settled in `failed` while the worktree stands
+(a service that kept the removal,
+issues 6353,
+6354 and 6355):
 
-- `a_removal_that_was_recorded_and_not_woken_is_finished_by_the_wait`
-  writes the record with the product's own hand-over and a wake that fails,
-  which is the state the merge's own warning names;
-- `a_removal_that_settled_without_removing_the_worktree_is_handed_over_again`
-  writes the product's own record into the folder a claim settles in.
+- `a_removal_that_settled_without_removing_the_worktree_fails_naming_the_record`
+  writes the product's own record into the folder a claim settles in,
+  calls the same wait the merge's control calls,
+  and requires the failure to name the folder the record settled in,
+  the moments the wait measured and the service's own log.
 
-Red,
-on the commit that holds the controls and the wait `main` has (`f4a5e6a3ea`):
+It is red on the wait `main` had,
+whose failure carries the queue's listing and none of that,
+and green with the change.
 
-```text
-Summary [  60.499s] 6 tests run: 4 passed, 2 failed, 1529 skipped
-FAIL worktree_removal_held_commit::a_removal_that_settled_without_removing_the_worktree_is_handed_over_again
-FAIL worktree_removal_held_commit::a_removal_that_was_recorded_and_not_woken_is_finished_by_the_wait
-```
-
-Each failed with the wait's own sentence and the queue it read,
-the first naming `failed=["subvolume-delete-..."]` and the second `pending=["subvolume-delete-..."]`.
-
-Green with the change (`d3ada79344`):
-the whole module runs and passes.
-The trace of the settled state says the wait asked again,
-in the form `the removal was handed over again 1 times`.
+The two controls of the first run are gone,
+because each staged a state whose only way to pass was the second hand-over this change removes.
 
 ## What this page does not show
 
@@ -176,13 +170,13 @@ in the form `the removal was handed over again 1 times`.
   neither gate kept the queue when its wait gave up.
   What is shown is that the wait can read only the two states the measurement rules out for a quiet run,
   and that a record in flight would have failed the other wait first.
-- That a second hand-over is a thing a person meets:
-  the product's own way out of a kept worktree is `git worktree remove`,
-  which the merge's line gives,
-  and no command hands a landed removal over twice.
-  A control does,
-  because its subject is that the hand-over finishes,
-  and the service's own proofs decide the removal either way.
+- That the order the reading walks the five folders is pinned by a control:
+  no control of this round moves a record between two reads,
+  so the order is the one `binary_support_observation_waiting_for_the_after_commit_work.rs` documents
+  and no control of this page holds it.
+- That a removal which settles is the only state a gate meets:
+  the `done` arm (`A removal that skipped the worktree`) is read from the code
+  (`remove_the_worktree_of`) and staged by no control.
 - The whole gate:
   the library's target and the executable's were not run together for this change,
   and the gate's own container was not built.
