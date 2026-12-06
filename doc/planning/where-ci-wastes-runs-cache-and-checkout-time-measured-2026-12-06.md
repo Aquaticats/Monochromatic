@@ -594,6 +594,45 @@ and each job here makes its own checkout and its own setup.
 - Whether the per-push checks share one workflow and one checkout.
 - Whether `cargo-publish.yml`'s per-crate detect jobs become one in this work.
 
+### Round five, answered 2026-12-06T12:40:12Z
+
+"Prior art?"
+to both questions.
+
+### Prior art, read 2026-12-06T12:41Z
+
+Each quotation was found in the fetched page and again in the page rendered by `agent-browser`.
+
+- rust-lang/rust runs "a single workflow defined in .github/workflows/ci.yml",
+  whose first step runs `citool`,
+  which "dynamically generates the specific CI jobs that should be executed"
+  ([rustc dev guide, "CI workflow"](https://rustc-dev-guide.rust-lang.org/tests/ci.html#:~:text=with%20a%20single%20workflow%20defined%20in)).
+- `dorny/paths-filter` sets one output per path filter,
+  and later steps and jobs read them:
+  "run only if some file in 'src' folder was changed"
+  ([its README](https://github.com/dorny/paths-filter#:~:text=run%20only%20if%20some%20file)).
+- Nx's `nx-set-shas` takes the base of an affected-only run from
+  "the last successful workflow run on the main branch"
+  ([its README](https://github.com/nrwl/nx-set-shas#:~:text=How%20to%20find%20the%20last%20successful%20workflow%20run%20on%20the%20main%20branch)),
+  the same idea as this repository's `forbidden-strings` watermark.
+- `re-actors/alls-green`:
+  "you can make a single `check` job listing all of the other jobs in its `needs` list"
+  ([its README](https://github.com/re-actors/alls-green#:~:text=you%20can%20make%20a%20single)).
+- cargo-dist starts every release with one `plan` job:
+  "dist calculates which builds to run,
+  and which platforms to build for"
+  ([its CI chapter](https://axodotdev.github.io/cargo-dist/book/ci/index.html#:~:text=dist%20calculates%20which%20builds%20to%20run)).
+- release-plz releases a whole Cargo workspace from one job that "publishes the unpublished packages"
+  ([its quickstart](https://release-plz.dev/docs/github/quickstart#:~:text=publishes%20the%20unpublished%20packages)).
+- In this repository:
+  `advisory-core.yml` already runs many checks in one job with `continue-on-error` and a final step that fails it;
+  `music-player-release.yml` and `ide-release.yml` each start with one `detect` job.
+- The owner's correction of 2026-10-26,
+  recorded in `doc/handover/mise-free-ci-migration.md` as "avoid third-party actions where possible",
+  points these patterns at a tested Node program of this repository rather than at the actions above.
+
+### Round five, asked again 2026-12-06 with the prior art
+
 ### Not in this work
 
 - Checks inside the commit through the Git wrapper (round three).
