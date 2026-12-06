@@ -344,6 +344,8 @@ puts the package it names as standing at a version back to the version the lock'
 retries that command once,
 and writes the declared value back,
 so the packages that can move land and the lock keeps the family where it was.
+Since 2026-12-06 a step whose retried command went through is reported as a step that went through,
+and the hold's sentence is the night's only word about it.
 The hold is a retry and never a landed pin:
 the next night's update tries the move again with nothing to delete.
 What it held is said once in the journal,
