@@ -107,23 +107,32 @@ pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
 ///  each under the `--prefix` it carries,
 ///  or nothing when its paths come from its standard input.
 ///  `index_paths` borrows the paths the index holds,
-///  which `--all` writes.
+///  which `--all` writes,
+///  and `caller_prefix` borrows the directory the command runs in,
+///  from the top of the worktree and with a trailing `/`.
 /// Why:
 ///   A prefix makes the command write beside the checkout
 ///  (`--prefix=out/ --all` writes `out/a.txt`),
 ///  where a file Git did not put there is exactly as lost as one in the worktree,
 ///  and the names are the ones the command writes only when the prefix is applied to them.
+///  Git joins `--prefix` to the top of the worktree and reads a positional path from the caller's
+///  directory,
+///  so a positional name is resolved there first and the prefix is applied to that answer:
+///  `--prefix=out/ -- ../a.txt` typed in `sub/` writes `out/a.txt`.
+///  The index's own paths are already read from the top (`--full-name`),
+///  and `--all` writes the entries below the caller's directory, so they are written as they came.
 ///  `--stdin` names its paths on the standard input,
 ///  which the guard never reads,
 ///  so the answer says nothing rather than guessing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkoutIndexWrittenPaths(region: string[], indexPaths: Buffer[]): Buffer[] | undefined;
+/// function checkoutIndexWrittenPaths(region: string[], indexPaths: Buffer[], callerPrefix: Buffer): Buffer[] | undefined;
 /// ```
 pub(crate) fn checkout_index_written_paths(
     region: &[OsString],
     index_paths: &[Vec<u8>],
+    caller_prefix: &[u8],
 ) -> Option<Vec<Vec<u8>>> {
     let parsed: ParsedOptions =
         parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[]).ok()?;
@@ -144,7 +153,10 @@ pub(crate) fn checkout_index_written_paths(
         names.extend(index_paths.iter().cloned());
     }
     for index in positional_tokens(&parsed, region.len()) {
-        names.push(region[index].as_encoded_bytes().to_vec());
+        names.push(resolved_below(
+            caller_prefix,
+            region[index].as_encoded_bytes(),
+        ));
     }
     let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(names.len());
     for name in names {
@@ -159,20 +171,28 @@ pub(crate) fn checkout_index_written_paths(
 ///  Every path a forced `git mv` region writes,
 ///  which is its destination for one source,
 ///  and the destination joined with each source's own name for several.
-///  `region` borrows the tokens after `mv`.
+///  `region` borrows the tokens after `mv`,
+///  and `caller_prefix` borrows the directory the command runs in,
+///  from the top of the worktree and with a trailing `/`.
 /// Why:
 ///   `git mv a b` writes `b`,
 ///  and `git mv a c dir` writes `dir/a` and `dir/c`;
 ///  Git replaces an existing entry at any of those paths when it is forced,
 ///  and no copy of it exists anywhere.
+///  Git reads a path word from the directory the command runs in,
+///  and every question this guard asks is anchored at the top of the worktree,
+///  so `../outside.txt` typed in `sub/` is `outside.txt` there.
 ///  `mv` has no option that takes a separate value,
 ///  so a token after `--` is a path and the last path is the destination.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function moveWrittenPaths(region: string[]): Buffer[];
+/// function moveWrittenPaths(region: string[], callerPrefix: Buffer): Buffer[];
 /// ```
-pub(crate) fn move_written_paths(region: &[OsString]) -> Vec<Vec<u8>> {
+pub(crate) fn move_written_paths(
+    region: &[OsString],
+    caller_prefix: &[u8],
+) -> Vec<Vec<u8>> {
     let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     let mut positional: bool = false;
     for token in region {
@@ -191,12 +211,13 @@ pub(crate) fn move_written_paths(region: &[OsString]) -> Vec<Vec<u8>> {
     let Some((destination, sources)) = paths.split_last() else {
         return Vec::<Vec<u8>>::new();
     };
+    let resolved: Vec<u8> = resolved_below(caller_prefix, destination.as_slice());
     if sources.len() <= 1 {
-        return vec![destination.clone()];
+        return vec![resolved];
     }
     let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(sources.len());
     for source in sources {
-        let mut path: Vec<u8> = destination.clone();
+        let mut path: Vec<u8> = resolved.clone();
         if path.last() != Some(&b'/') {
             path.push(b'/');
         }
@@ -204,6 +225,54 @@ pub(crate) fn move_written_paths(region: &[OsString]) -> Vec<Vec<u8>> {
         written.push(path);
     }
     return written;
+}
+
+/// What:
+///  One path word the command names,
+///  read from the top of the worktree:
+///  the directory the command runs in followed by the word,
+///  with every `.` dropped and every `..` taken back.
+/// Why:
+///   Git reads a path word from the directory the command runs in,
+///  and every question this guard asks is anchored at the top of the worktree
+///  (`:(top,literal)`,
+///  `rule_worktree_dirty.rs`),
+///  so `../outside.txt` typed in `sub/` must be asked as `outside.txt`.
+///  An absolute word names a place outside the worktree,
+///  which no top-anchored question reaches,
+///  and a word that leaves the worktree is Git's own refusal,
+///  so both are kept as they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolvedBelow(prefix: Buffer, word: Buffer): Buffer;
+/// ```
+fn resolved_below(
+    prefix: &[u8],
+    word: &[u8],
+) -> Vec<u8> {
+    if word.first() == Some(&b'/') {
+        return word.to_vec();
+    }
+    let mut joined: Vec<u8> = Vec::<u8>::with_capacity(prefix.len() + word.len());
+    joined.extend_from_slice(prefix);
+    joined.extend_from_slice(word);
+    let mut parts: Vec<&[u8]> = Vec::<&[u8]>::new();
+    for part in joined.split(|byte| return *byte == b'/') {
+        if part.is_empty() || part == b"." {
+            continue;
+        }
+        if part == b".." {
+            // `parts.last()` is the component this one takes back, and a `..` before it is none to take back.
+            let takes_back: bool = matches!(parts.last(), Some(name) if *name != b"..");
+            if takes_back {
+                parts.pop();
+                continue;
+            }
+        }
+        parts.push(part);
+    }
+    return parts.join(&b'/');
 }
 
 /// What:

@@ -43,6 +43,9 @@ use crate::rule_worktree_dirty::{
     untracked_paths_queries,
     with_ancestors,
 };
+/// The facts interface,
+///  whose location answer names the directory the command runs in.
+use crate::the_facts_a_repository_reads::RepositoryFacts;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -99,6 +102,11 @@ pub(super) fn untracked_files_the_tree_writes(
 /// Why:
 ///  These two forms write paths their own command line names rather than a tree's,
 ///  so no tree is compared and both kinds of entry Git did not put there are lost the same way.
+///  Git reads those words from the directory the command runs in,
+///  and every question below names its path anchored at the top of the worktree,
+///  so the words are read from the top first:
+///  `../outside.txt` typed in `sub/` is `outside.txt` there,
+///  and a word left as Git typed it asks the top about a path it does not hold.
 ///  A `checkout-index --stdin` names its paths on a stream the guard never reads,
 ///  which is a failure of the reading and never "nothing is in the way".
 ///
@@ -111,10 +119,18 @@ pub(super) fn entries_those_forms_write_over(
     command: GuardedCommand,
     region: &[OsString],
 ) -> Result<Vec<String>, String> {
+    // What: the directory the command runs in, as the path from the worktree's top with Git's trailing slash.
+    // Why: Git reads the words of these two forms there, and a location Git cannot read is a failure.
+    let prefix: Vec<u8> = facts.location()?.prefix;
     if command == GuardedCommand::Move {
-        return Ok(entries_at(facts, move_written_paths(region).as_slice())?);
+        return Ok(entries_at(
+            facts,
+            move_written_paths(region, prefix.as_slice()).as_slice(),
+        )?);
     }
-    let Some(written) = checkout_index_written_paths(region, index_paths(facts)?.as_slice()) else {
+    let Some(written) =
+        checkout_index_written_paths(region, index_paths(facts)?.as_slice(), prefix.as_slice())
+    else {
         return Err(String::from(
             "monochromatic-git-policy-cli cannot read the paths a `git checkout-index --stdin` writes, so it \
              cannot tell whether one of them is an entry no repository holds.",
