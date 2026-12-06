@@ -230,6 +230,14 @@ The report of the round that added the check holding the move finished,
 with a row for each of the twelve verifications the earlier rounds moved:
 [every plugin's verification calls the shared host](doc/every-plugin-verification-calls-the-shared-host-2026-12-06.md).
 
+The report of the round that answered issue 621's eighth criterion,
+which was one `mise run slopo:analyze` on `main` at `e79018cac0`,
+with the run's three steps and their times,
+every cluster of the new report that holds a unit from a plugin's verification files,
+or from this package,
+and the four clusters whose units are two plugins' fake-host members:
+[the report of 2026-12-06 still pairs two plugins' fake hosts](doc/the-slopo-report-of-2026-12-06-still-pairs-two-plugins-fake-hosts.md).
+
 ## What is open
 
 - Two of the four defects issue 621 lists stay as each plugin's own answer,
@@ -256,5 +264,23 @@ with a row for each of the twelve verifications the earlier rounds moved:
   so that task failed with `MODULE_NOT_FOUND` on every run;
   its verification calls this package now,
   and the check walks it like every other one.
+- Issue 621's eighth criterion does not hold on `main` at `e79018cac0`:
+  the report of 2026-12-06T17:54:28 has four clusters whose units are,
+  in the issue's words,
+  two plugins' fake-host members,
+  and their hashes are `e9bc3353c26f`,
+  `25408171fbca`,
+  `55452bb92cf6` and `374751ad7603`.
+  All four pair members of the fakes that four plugin files still hand-write,
+  for their own unit tests:
+  `agent-settled-notification`'s `test-fixtures.ts`,
+  `current-time-context`'s `test-support.ts`,
+  `spawn`'s `test-fixtures.ts` and `statusline`'s `test-fixtures.ts`.
+  A fifth file holds a fake too,
+  `bash-poke`'s `test-fixtures.ts`,
+  and it sits in no cluster of that report.
+  The page named here lists every cluster that holds such a unit,
+  and says why the rest are not pairs:
+  [the report of 2026-12-06](doc/the-slopo-report-of-2026-12-06-still-pairs-two-plugins-fake-hosts.md).
 - A scripted `exec` is not offered,
   because no verification of 2026-12-01 needed one.
