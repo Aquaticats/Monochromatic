@@ -681,9 +681,9 @@ fn lock_taking_starts_trace(
 ///  what follows it is the opening of the records it read and the sweep of the ones that explain nothing,
 ///  and neither lists the folder again.
 ///  Measured on a rented machine's btrfs at 4,000 and at 20,000 records of the same names,
-///  one start's trace holds two such runs:
-///  the walk's, of 9 and of 16 calls,
-///  and the reading's, of two.
+///  one start's trace holds two such runs.
+///  The walk's own made 9 calls at the small folder and 16 at the large one.
+///  The reading's made two at either size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
