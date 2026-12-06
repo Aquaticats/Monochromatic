@@ -78,8 +78,7 @@ It never falls back to ending every task of the namespace.
   two forces changed this sentence,
   by the owner's answer of 2026-11-28,
   `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1106-1107`,
-  the answer's section on what the question stated as taken from "Two force does everything.",
-  which records the processes of such a namespace as ended and names what that frees:
+  which records the processes of such a namespace as ended:
   "the processes of a locked mount namespace that is not the person's own service are ended,
   which frees the copy;".
   The build does that,
@@ -120,7 +119,8 @@ telling the person to run the removal as a child of the process that wants it.
   two forces changed this,
   by the owner's answer of 2026-11-28,
   `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:306-307`,
-  section "How far force reaches":
+  the answer's section on how far force reaches,
+  which says:
   "Two force does everything.
   One force - you pick."
   The text of the option that answer was offered says what two forces do,
