@@ -16,6 +16,7 @@
 //! ```
 
 use crate::lock_holder_record_reads::{
+    MOST_ENTRIES_READ,
     identities_recorded,
     sweep,
 };
@@ -29,11 +30,21 @@ use crate::lock_holder_records::{
     record_line,
     record_text,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::test_support::{
     fixture,
     remove,
+    spawn_owned_quiet,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+};
+use std::time::Duration;
 
 /// How long the helper of the record sweep control waits before it would end on its own.
 /// Why:
@@ -48,6 +59,64 @@ use std::path::PathBuf;
 /// const HELPER_HOLD_SECONDS = '600';
 /// ```
 const HELPER_HOLD_SECONDS: &str = "600";
+
+/// How many records of processes that have ended the shrinking control's folder holds:
+/// one more than one reading of the folder lists,
+/// which is the smallest folder a single reading cannot empty,
+/// so the count moves only through later readings and the control shows the passes walking the folder.
+/// Why not a folder of one reading or fewer:
+///  one pass would empty it,
+///  and a pass that read the folder whole and removed the same litter would pass here too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RECORDS_ONE_READING_LEAVES = MOST_ENTRIES_READ + 1;
+/// ```
+const RECORDS_ONE_READING_LEAVES: usize = MOST_ENTRIES_READ + 1;
+
+/// How many sweeps the shrinking control runs at most,
+/// in passes over the folder.
+/// Why:
+///  One sweep removes at most one reading of the folder,
+///  so a folder of one reading past the bound is emptied by two sweeps,
+///  and this ceiling is what ends a folder that stops shrinking instead of looping on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PASSES_AT_MOST = 4;
+/// ```
+const PASSES_AT_MOST: usize = 4;
+
+/// How long the shrinking control waits for the helper it ended to be collected,
+/// in seconds,
+/// which is the backstop a loaded host needs for a collect that is immediate once the helper is killed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_THE_HELPERS_COLLECT = 30;
+/// ```
+const THE_CEILING_OF_THE_HELPERS_COLLECT: u64 = 30;
+
+/// What:
+///  How many files the folder holds now.
+/// Why:
+///  The shrinking control's claim is a count of the folder before and after a series of sweeps,
+///  and this is the one measurement both ends of it take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordsIn = (folder) => readdirSync(folder).filter((name) => statSync(join(folder, name)).isFile()).length;
+/// ```
+fn records_in(folder: &Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return 0;
+    };
+    // A subfolder is no record, so an entry whose own file type cannot be read is not counted either.
+    return entries
+        .flatten()
+        .filter(|entry| matches!(entry.file_type(), Ok(kind) if kind.is_file()))
+        .count();
+}
 
 /// What:
 ///  A record's own line is written in one spelling,
@@ -219,5 +288,97 @@ fn a_record_of_a_finished_command_is_swept_and_one_a_lock_needs_is_kept() {
         !folder.join("needed").exists(),
         "and so does the other, once no lock names the number"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A folder holding one record more than one reading lists shrinks with each sweep,
+///  and the record of a helper the control keeps alive stands at the end of them.
+/// Why:
+///  One reading lists `MOST_ENTRIES_READ` entries of the folder and the sweep removes the records of the gone holders
+///  among them,
+///  so the next reading begins with the names that stood behind those,
+///  and a folder of 1,756,015 records shrinks where a listing of the whole folder per pass never let it
+///  (issue 6923).
+///  The smallest folder that shows this is the first the bound cannot empty in one reading:
+///  one entry past it,
+///  so a count that moves is a later reading's work and not the only reading a small folder takes.
+///  The live record is what the sweep must never remove:
+///  a record of a holder that still runs is the proof its own lock needs,
+///  and a sweep that emptied the folder whole would pass a count and fail this line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = recordsIn(folder); for (let i = 0; i < PASSES_AT_MOST; i++) sweep(root, []); expect(recordsIn(folder)).toBeLessThan(before); expect(existsSync(live)).toBe(true);
+/// ```
+#[test]
+fn a_folder_one_reading_cannot_empty_shrinks_with_each_pass_and_keeps_the_live_holders_record() {
+    let root: PathBuf = fixture("record-folder-shrinks");
+    let folder: PathBuf = folder_of(root.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the folder");
+    // A helper this control holds alive for the whole folder's shrinking, so its record names a holder the sweep reads
+    //  as running and must keep. Quiet, because nothing reads its output.
+    let mut helper: Child =
+        spawn_owned_quiet(Command::new("sleep").arg(HELPER_HOLD_SECONDS)).expect("a helper starts");
+    // The number and the identity the helper's record stands on, read while it waits.
+    let alive: i64 = i64::from(helper.id());
+    let living: String = identity_of_process(alive).expect("the helper's identity while it waits");
+    let live_record: PathBuf = folder.join("the-helper-that-runs");
+    std::fs::write(
+        live_record.as_path(),
+        record_text(&[(SELF_KIND, alive, living)]).as_bytes(),
+    )
+    .expect("the record of the helper that runs");
+    // A helper whose end gives the control the identity of a process that ended, which the folder's other records name.
+    let mut ended: Child =
+        spawn_owned_quiet(Command::new("sleep").arg(HELPER_HOLD_SECONDS)).expect("a helper starts");
+    let gone: i64 = i64::from(ended.id());
+    let dead: String = identity_of_process(gone).expect("its identity while it waits");
+    ended.kill().expect("the helper is ended");
+    wait_within(
+        ended,
+        Duration::from_secs(THE_CEILING_OF_THE_HELPERS_COLLECT),
+    )
+    .expect("the helper is collected once it ended");
+    // The records of gone holders, one more than one reading of the folder lists.
+    for number in 0..RECORDS_ONE_READING_LEAVES {
+        // The name the writer gives a record: its process number and a digest, which no two of these share.
+        let name: String = format!("{gone}-{number}.{:032x}", number + 1);
+        std::fs::write(
+            folder.join(name.as_str()),
+            record_text(&[(SELF_KIND, gone, dead.clone())]).as_bytes(),
+        )
+        .expect("a record of a process that ended");
+    }
+    let before: usize = records_in(folder.as_path());
+    assert_eq!(
+        before,
+        RECORDS_ONE_READING_LEAVES + 1,
+        "the folder holds the gone holders' records and the live holder's one"
+    );
+    // Each pass's own reading, kept so a folder that stopped shrinking is reported with the count it stopped at.
+    let mut counts: Vec<usize> = Vec::new();
+    for _pass in 0..PASSES_AT_MOST {
+        sweep(root.as_path(), &[]);
+        counts.push(records_in(folder.as_path()));
+    }
+    assert!(
+        counts.iter().any(|count| *count < before),
+        "a series of passes must leave fewer records than the folder began with, and the counts were {counts:?}"
+    );
+    assert!(
+        counts.last() == Some(&1),
+        "the passes must walk the whole folder and leave only the live holder's record, and the counts were {counts:?}"
+    );
+    assert!(
+        live_record.exists(),
+        "the record of a holder that still runs stands after every pass"
+    );
+    helper.kill().expect("the helper is ended");
+    wait_within(
+        helper,
+        Duration::from_secs(THE_CEILING_OF_THE_HELPERS_COLLECT),
+    )
+    .expect("the helper is collected once it ended");
     remove(root.as_path());
 }
