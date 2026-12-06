@@ -220,7 +220,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     assert!(
         entries
             .iter()
-            .any(|entry| entry.message.contains("another boot")),
+            .any(|entry| return entry.message.contains("another boot")),
         "the command says which boot the note names: {entries:?}"
     );
     // What: the process the note named, read from the kernel after the replacement answered.

@@ -521,25 +521,27 @@ pub(crate) fn parse(text: &str) -> Option<ServerProcess> {
 ///  so a note that does not name this boot proves nothing here and may end nothing.
 ///  The parts are the ones a lock's record carries and one splitter reads,
 ///  so a note and a lock are told from another boot the same way.
+///  Each variant says what the note's boot part is, and the variant names carry no common ending
+///  so a reader at a match arm reads the answer rather than a repeated word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheBootANoteNames = 'this-boot' | 'another-boot' | 'no-comparable-boot';
+/// type TheBootANoteNames = 'here' | 'elsewhere' | 'unreadable';
 /// ```
 pub(crate) enum TheBootANoteNames {
-    /// The note names this boot, so its birth identity decides the process.
-    ThisBoot,
-    /// The note names a boot this machine is not in, so no process it names is there now.
-    AnotherBoot,
+    /// This machine's boot, so the note's birth identity decides the process.
+    Here,
+    /// A boot this machine is not in, so no process the note names is there now.
+    Elsewhere,
     /// What:
-    ///  The note names no boot this reader can compare with its own.
+    ///  No boot this reader can compare with its own.
     /// Why:
     ///  An identity of the birth alone (what every release before this one wrote),
     ///  a boot part that is not the kernel's spelling of one,
     ///  and a host that cannot read its own boot are one answer here:
     ///  none of them is evidence of another boot,
     ///  so the note proves nothing and nothing may be ended.
-    NoComparableBoot,
+    Unreadable,
 }
 
 /// What:
@@ -552,7 +554,7 @@ pub(crate) enum TheBootANoteNames {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theBootANoteNames = (identity) => { const parts = splitIdentity(identity); if (!parts.boot || !isBootId(parts.boot)) return 'no-comparable-boot'; const boot = currentBootId(); if (boot === '') return 'no-comparable-boot'; return parts.boot === boot ? 'this-boot' : 'another-boot'; };
+/// const theBootANoteNames = (identity) => { const parts = splitIdentity(identity); if (!parts.boot || !isBootId(parts.boot)) return 'unreadable'; const boot = currentBootId(); if (boot === '') return 'unreadable'; return parts.boot === boot ? 'here' : 'elsewhere'; };
 /// ```
 pub(crate) fn the_boot_a_note_names(identity: &str) -> TheBootANoteNames {
     // What: `split_identity` cuts the text at its separators into the birth, the boot, the namespace and the machine.
@@ -568,20 +570,20 @@ pub(crate) fn the_boot_a_note_names(identity: &str) -> TheBootANoteNames {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (parts.boot === undefined) return 'no-comparable-boot';
+    // if (parts.boot === undefined) return 'unreadable';
     // ```
     let Some(recorded) = parts.boot else {
-        return TheBootANoteNames::NoComparableBoot;
+        return TheBootANoteNames::Unreadable;
     };
     // What: `is_boot_id` asks whether that part is thirty-two lowercase hexadecimal digits.
     // Why: a part written another way is no boot this reader can compare, and reading it as another boot would refuse a live one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!isBootId(parts.boot)) return 'no-comparable-boot';
+    // if (!isBootId(parts.boot)) return 'unreadable';
     // ```
     if !is_boot_id(recorded) {
-        return TheBootANoteNames::NoComparableBoot;
+        return TheBootANoteNames::Unreadable;
     }
     // What: this host's boot identifier, or the empty text where it cannot be read.
     // Why: a boot this host cannot name is no boot to compare a note with.
@@ -592,19 +594,19 @@ pub(crate) fn the_boot_a_note_names(identity: &str) -> TheBootANoteNames {
     // ```
     let this_boot: &str = current_boot_id();
     if this_boot.is_empty() {
-        return TheBootANoteNames::NoComparableBoot;
+        return TheBootANoteNames::Unreadable;
     }
     // What: the equality says whether that note was written in this boot; with no `;` the `if` is the return.
     // Why: a note of another boot names a process that ended with that boot.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return parts.boot === thisBoot ? 'this-boot' : 'another-boot';
+    // return parts.boot === thisBoot ? 'here' : 'elsewhere';
     // ```
     return if recorded == this_boot {
-        TheBootANoteNames::ThisBoot
+        TheBootANoteNames::Here
     } else {
-        TheBootANoteNames::AnotherBoot
+        TheBootANoteNames::Elsewhere
     };
 }
 

@@ -197,14 +197,14 @@ pub(crate) fn end_the_service(
     // In TS you'd write (pseudocode):
     // ```ts
     // const boot = theBootANoteNames(service.identity);
-    // const refusal = boot === 'this-boot' ? undefined : boot === 'another-boot' ? 'another-boot' : 'unproven';
+    // const refusal = boot === 'here' ? undefined : boot === 'elsewhere' ? 'another-boot' : 'unproven';
     // if (refusal !== undefined) return refusal;
     // ```
     let boot: TheBootANoteNames = the_boot_a_note_names(service.identity.as_str());
     let refusal: Option<Ended> = match boot {
-        TheBootANoteNames::ThisBoot => None,
-        TheBootANoteNames::AnotherBoot => Some(Ended::AnotherBoot),
-        TheBootANoteNames::NoComparableBoot => Some(Ended::Unproven),
+        TheBootANoteNames::Here => None,
+        TheBootANoteNames::Elsewhere => Some(Ended::AnotherBoot),
+        TheBootANoteNames::Unreadable => Some(Ended::Unproven),
     };
     if let Some(answered) = refusal {
         return answered;

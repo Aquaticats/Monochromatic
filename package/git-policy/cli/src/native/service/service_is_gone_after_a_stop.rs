@@ -182,11 +182,11 @@ fn a_note_names_a_living_process(
         return false;
     };
     // What: The birth identity the kernel holds for that number now, `None` when no process has that number.
-    // Why:  it is compared with the note's own reading, and a reused number carries another one.
+    // Why:  it is compared with the birth the note holds, and a reused number carries another one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const birth = processBirthIdentity(note.pid); birth !== undefined && birth === note.identity
+    // const birth = processBirthIdentity(note.pid); birth !== undefined && birth === splitIdentity(note.identity).birth
     // ```
     let born: Option<String> =
         crate::process_identity::process_birth_identity(i64::from(service.pid))
@@ -200,8 +200,8 @@ fn a_note_names_a_living_process(
     // ```ts
     // const birthOfTheNote = splitIdentity(service.identity).birth;
     // ```
-    let named: HolderParts<'_> = split_identity(service.identity.as_str());
-    return born.as_deref() == Some(named.birth);
+    let parts: HolderParts<'_> = split_identity(service.identity.as_str());
+    return born.as_deref() == Some(parts.birth);
 }
 
 /// What:

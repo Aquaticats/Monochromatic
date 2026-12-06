@@ -440,7 +440,7 @@ fn the_note_stands_beside_the_address_and_goes_when_the_run_ends() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const named = splitIdentity(text(process.pid)); expect(theBootANoteNames(named.identity)).toBe('this-boot'); expect(theBootANoteNames(`${named.birth}#${ANOTHER_BOOT}`)).toBe('another-boot'); expect(theBootANoteNames(named.birth)).toBe('no-comparable-boot');
+/// const named = splitIdentity(text(process.pid)); expect(theBootANoteNames(named.identity)).toBe('here'); expect(theBootANoteNames(`${named.birth}#${ANOTHER_BOOT}`)).toBe('elsewhere'); expect(theBootANoteNames(named.birth)).toBe('unreadable');
 /// ```
 #[test]
 fn the_boot_a_note_names_is_this_boots_anothers_or_none_it_can_compare() {
@@ -458,7 +458,7 @@ fn the_boot_a_note_names_is_this_boots_anothers_or_none_it_can_compare() {
     assert!(
         matches!(
             the_boot_a_note_names(named.identity.as_str()),
-            TheBootANoteNames::ThisBoot
+            TheBootANoteNames::Here
         ),
         "the note this process writes names this boot: {}",
         named.identity
@@ -474,7 +474,7 @@ fn the_boot_a_note_names_is_this_boots_anothers_or_none_it_can_compare() {
     assert!(
         matches!(
             the_boot_a_note_names(elsewhere.as_str()),
-            TheBootANoteNames::AnotherBoot
+            TheBootANoteNames::Elsewhere
         ),
         "a note of another boot names a boot this machine is not in"
     );
@@ -483,12 +483,12 @@ fn the_boot_a_note_names_is_this_boots_anothers_or_none_it_can_compare() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theBootANoteNames(parts.birth)).toBe('no-comparable-boot');
+    // expect(theBootANoteNames(parts.birth)).toBe('unreadable');
     // ```
     assert!(
         matches!(
             the_boot_a_note_names(parts.birth),
-            TheBootANoteNames::NoComparableBoot
+            TheBootANoteNames::Unreadable
         ),
         "a note with no boot part proves nothing"
     );
@@ -497,13 +497,13 @@ fn the_boot_a_note_names_is_this_boots_anothers_or_none_it_can_compare() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theBootANoteNames(`${parts.birth}#not-a-boot`)).toBe('no-comparable-boot');
+    // expect(theBootANoteNames(`${parts.birth}#not-a-boot`)).toBe('unreadable');
     // ```
     let misspelled: String = format!("{}#{ANOTHER_BOOT}0", parts.birth);
     assert!(
         matches!(
             the_boot_a_note_names(misspelled.as_str()),
-            TheBootANoteNames::NoComparableBoot
+            TheBootANoteNames::Unreadable
         ),
         "a boot part of thirty-three digits is no boot this reader can compare"
     );
