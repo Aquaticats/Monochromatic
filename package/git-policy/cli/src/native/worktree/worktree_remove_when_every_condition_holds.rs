@@ -14,6 +14,9 @@
 //!   `LeftToGit` means Git has to do the removal and nothing was changed,
 //!  so every condition is answered before one file is deleted,
 //!  and each answer that leaves the removal to Git is a line in the journal.
+//!  Each condition is answered by one function of its own
+//!  (`worktree_remove_the_conditions_before_the_destroy.rs`),
+//!  so the order they are asked in is read here.
 //!  It is its own file because `worktree_remove.rs` reached the crate's length limit with it in,
 //!  and because the ordered steps of one removal are one subject.
 //!
@@ -76,22 +79,18 @@ use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_wo
 // import { volumesBelow } from './worktree_removal_goes_around_a_foreign_volume';
 // ```
 use crate::worktree_removal_goes_around_a_foreign_volume::volumes_below;
-// What:     `use crate::worktree_removal_holds_the_worktree::{Held, confirm, hold, lock_state};`
-//           imports the directories one removal holds open, the hold that opens them,
-//           the look that compares them with the registration again, and the question
-//           whether the registration is locked.
-// Why:      A locked worktree is left to Git, and the hold is what makes every later
-//           destroy and proof answer for the directories that were proved.
+// What:     `use crate::worktree_removal_holds_the_worktree::{Held, hold};` imports the
+//           directories one removal holds open, and the hold that opens them.
+// Why:      The hold is what makes every later destroy and proof answer for the directories
+//           that were proved.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { confirm, hold, lockState, type Held } from './worktree_removal_holds_the_worktree';
+// import { hold, type Held } from './worktree_removal_holds_the_worktree';
 // ```
 use crate::worktree_removal_holds_the_worktree::{
     Held,
-    confirm,
     hold,
-    lock_state,
 };
 // What:     `use crate::worktree_removal_interrupted_destroy::{forget_destroy, record_destroy, record_destroyed};`
 //           imports the record a destroy leaves before the kernel call, the line that
@@ -147,18 +146,35 @@ use crate::worktree_remove_operations::{
 // import type { RemoveOutcome } from './worktree_remove_outcome';
 // ```
 use crate::worktree_remove_outcome::RemoveOutcome;
-// What:     `use crate::worktree_remove_registry::{Registration, registration_of};`
-//           imports the record of which worktree registration a directory belongs to,
-//           and the lookup that answers it.
-// Why:      Everything this file does is done for one registration and no other.
+// What:     `use crate::worktree_remove_registry::Registration;` imports the record of which
+//           worktree registration a directory belongs to.
+// Why:      Everything this file does is done for one registration and no other, and the first
+//           condition below reads it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { registrationOf, type Registration } from './worktree_remove_registry';
+// import type { Registration } from './worktree_remove_registry';
 // ```
-use crate::worktree_remove_registry::{
-    Registration,
-    registration_of,
+use crate::worktree_remove_registry::Registration;
+// What:     `use crate::worktree_remove_the_conditions_before_the_destroy::{...};` imports the one
+//           function that answers each condition a removal asks before its destroy.
+// Why:      Each answer is a subject of its own, and this file reads the order they are asked in
+//           (`worktree_remove_the_conditions_before_the_destroy.rs`).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { aRegistrationThatIsServedAndUnlocked, noConversionRecordStandsBesideIt, noGitWorkIsLeftNamedByNothing, noGitWorkWasStrandedAfterTheProof, noProcessWorksInTheWorktree, noSubmoduleRepositoryStandsInTheRegistration, noWorktreeIsRegisteredInsideIt, noWorktreeWasAddedInsideItAfterTheProof, theNamesAndTheLockStillHold } from './worktree_remove_the_conditions_before_the_destroy';
+// ```
+use crate::worktree_remove_the_conditions_before_the_destroy::{
+    a_registration_that_is_served_and_unlocked,
+    no_conversion_record_stands_beside_it,
+    no_git_work_is_left_named_by_nothing,
+    no_git_work_was_stranded_after_the_proof,
+    no_process_works_in_the_worktree,
+    no_submodule_repository_stands_in_the_registration,
+    no_worktree_is_registered_inside_it,
+    no_worktree_was_added_inside_it_after_the_proof,
+    the_names_and_the_lock_still_hold,
 };
 // What:     `use crate::worktree_remove_clears_the_registration::finish;` imports the step
 //           that clears a registration once the subvolume is gone.
@@ -170,18 +186,6 @@ use crate::worktree_remove_registry::{
 // import { finish } from './worktree_remove_clears_the_registration';
 // ```
 use crate::worktree_remove_clears_the_registration::finish;
-// What:     `use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;`
-//           imports the one reading of the `modules` folder a worktree's own Git
-//           directory may hold.
-// Why:      Git refuses such a worktree before it reads any file, and the proof below
-//           reads files, so the folder is asked for on the pass that makes no proof,
-//           through the same reading the proof uses.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { theRegistrationHoldsASubmoduleRepository } from './worktree_clean_a_removals_proof';
-// ```
-use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
 // What:     `use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;`
 //           imports the ending a removal of a subvolume worktree reports once its registration is
 //           cleared.
@@ -193,34 +197,19 @@ use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_r
 // import { theEndingOfAFinishedRemoval } from './worktree_removal_the_folder_a_removal_left';
 // ```
 use crate::worktree_removal_the_folder_a_removal_left::the_ending_of_a_finished_removal;
-// What:     `use crate::worktree_remove_process_report::a_process_working_in_the_worktree_report;`
-//           imports the words a removal refused for a working process says.
-// Why:      The refusal a process keeps the worktree by is read by the person who asked for the
-//           removal, and its sentence lives beside its own reason.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { aProcessWorkingInTheWorktreeReport } from './worktree_remove_process_report';
-// ```
-use crate::worktree_remove_process_report::a_process_working_in_the_worktree_report;
-// What:     `use crate::worktree_remove_reports::{...};` imports the words a removal
-//           ends with: one report for a leftover conversion stage and its state, one for
-//           a volume the registration holds, one for the snapshots ahead of an add, one
-//           for the pending deletions, one for a registration that cannot be walked, and
-//           one for a submodule's own repository the registration holds.
+// What:     `use crate::worktree_remove_reports::{pending_deletion_report, snapshots_ahead_report};`
+//           imports the words a removal ends with for the pending deletions, and for the
+//           snapshots ahead of an add.
 // Why:      A refusal is read by the person who asked for the removal, so its words are
 //           one subject of their own and this file only chooses which to say.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { aSubmoduleRepositoryReport, leftoverStageReport, pendingDeletionReport, registrationVolumeReport, snapshotsAheadReport, stageState, unwalkableRegistrationReport } from './worktree_remove_reports';
+// import { pendingDeletionReport, snapshotsAheadReport } from './worktree_remove_reports';
 // ```
 use crate::worktree_remove_reports::{
-    a_submodule_repository_report,
-    leftover_stage_report,
     pending_deletion_report,
     snapshots_ahead_report,
-    stage_state,
 };
 // What:     `use crate::worktree_remove_request_and_last_look::{RemoveRequest, TAG};`
 //           imports what the removal was asked and the tag its log lines carry.
@@ -235,43 +224,16 @@ use crate::worktree_remove_request_and_last_look::{
     RemoveRequest,
     TAG,
 };
-// What:     `use crate::worktree_process_inside::process_seen_working_inside;` imports the walk of
-//           the process table that answers which process stands in a folder or holds a file open
-//           there.
-// Why:      A removal is the moment a running build, agent session or pager loses the folder it
-//           stands in, and Git's own removal deletes it just the same, so the question is asked by
-//           this route too and not only by the sweep that keeps a landed worktree.
+// What:     `use std::path::Path;` imports the borrowed path type. Its owned sibling is `PathBuf`,
+//           and its text siblings are `&str` and `String`, which cannot hold a path that is not
+//           UTF-8.
+// Why:      The target and the registration's directory are lent to every condition, never kept.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { processSeenWorkingInside } from '../worktree_process_inside';
+// import type { Path } from '../paths';
 // ```
-use crate::worktree_process_inside::process_seen_working_inside;
-// What:     `use crate::worktree_removal_second_look::worktree_age;` imports how long ago the
-//           worktree was made, as the record Git wrote when it added it says.
-// Why:      A process whose working folder the kernel hides is judged by that age, so the walk needs
-//           the same time the landed sweep gives it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { worktreeAge } from '../worktree_removal_second_look';
-// ```
-use crate::worktree_removal_second_look::worktree_age;
-// What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its
-//           owned sibling. Their text siblings are `&str` and `String`, which cannot
-//           hold a path that is not UTF-8.
-// Why:      The target and the registration's directory are borrowed, and the path of a
-//           conversion's copy beside the worktree is built here, which makes an owned
-//           path.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Path, PathBuf } from '../paths';
-// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// The last look before the destroy,
 /// asked of a request its caller handed in.
@@ -294,103 +256,52 @@ pub fn remove_with(
     request: &RemoveRequest<'_>,
 ) -> RemoveOutcome {
     let target: &Path = request.plan.target.as_path();
+    // What:     the registration the directory belongs to, or the ending that leaves the removal to
+    //           Git when no registration serves it or its lock stands.
+    // Why:      every condition below is answered for that registration and no other.
     let registration: Registration =
-        match registration_of(request.common_dir, target, request.plan.operand.as_os_str()) {
+        match a_registration_that_is_served_and_unlocked(request, target) {
+            // What:     `Ok(found)` is the registration the condition answered.
+            // Why:      the conditions below ask it for the registration's own Git directory.
             Ok(found) => found,
-            Err(reason) => {
-                debug(
-                    TAG,
-                    format!("{} is not served ({reason}); Git decides", target.display()).as_str(),
-                );
-                return RemoveOutcome::LeftToGit;
-            }
+            // What:     `Err(outcome)` is the ending the condition answered, returned here
+            //           unchanged.
+            // Why:      Git decides, so this sequence has nothing left to ask.
+            Err(outcome) => return outcome,
         };
-    match lock_state(registration.admin.as_path()) {
-        Ok(false) => {}
-        Ok(true) => {
-            debug(
-                TAG,
-                format!("{} is locked; Git decides", target.display()).as_str(),
-            );
-            return RemoveOutcome::LeftToGit;
-        }
-        Err(reason) => {
-            debug(TAG, format!("{reason}; Git decides").as_str());
-            return RemoveOutcome::LeftToGit;
-        }
+    // What:     whether a process works in the worktree. A build, an agent's session or a pager that
+    //           stood there loses the folder and every file it holds at once, and the program fails
+    //           the moment it opens a file.
+    // Why:      it is asked before anything is handed to Git or destroyed, because both of those
+    //           delete the tree, and a forced removal asks nothing.
+    if let Some(outcome) = no_process_works_in_the_worktree(request, target, &registration) {
+        return outcome;
     }
-    // A process standing in the worktree keeps it, on this route as on the sweep that keeps a landed one: a build, an
-    // agent's session or a pager that stood there loses the folder and every file it holds at once, and the program fails
-    // the moment it opens a file. The question is asked before anything is handed to Git or destroyed, because both of those
-    // delete the tree, and it is asked for the two answers the kernel showed (`process_seen_working_inside`). A forced
-    // removal is the person's own decision and asks nothing, exactly as it asks nothing about whether the worktree is clean.
-    if !request.plan.force
-        && let Some(working) = process_seen_working_inside(
-            target,
-            registration.admin.as_path(),
-            Path::new(crate::process_use::PROC_ROOT),
-            worktree_age(registration.admin.as_path()),
-        )
-    {
-        let report: String =
-            a_process_working_in_the_worktree_report(target, working.why().as_str());
-        warn(TAG, report.as_str());
-        return RemoveOutcome::Refused(report);
+    // What:     whether the destroy would leave Git work named by nothing. A form this removal does
+    //           not serve goes on to real Git, whose own removal deletes a commit only the
+    //           worktree's `HEAD` names and an edit a mark hides without a word.
+    // Why:      an unforced removal is refused here, and the forced one is the person's own
+    //           instruction, which deletes the same set Git's own does.
+    if let Some(outcome) = no_git_work_is_left_named_by_nothing(request, target, &registration) {
+        return outcome;
     }
-    // The Git work a removal would leave named by nothing is asked before anything is handed to Git: a form this
-    // removal does not serve goes on to real Git, whose own removal deletes a commit only the worktree's `HEAD` names
-    // and an edit a mark hides without a word. An unforced removal is refused here, and the forced one is the person's
-    // own instruction, which deletes the same set Git's own does.
-    if !request.plan.force
-        && let Some(reason) =
-            crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-                request.context,
-                request.common_dir,
-                target,
-                registration.admin.as_path(),
-            )
-    {
-        let report: String = crate::worktree_removal_git_work_it_would_destroy::typed_refusal(
-            target,
-            reason.as_str(),
-        );
-        warn(TAG, report.as_str());
-        return RemoveOutcome::Refused(report);
-    }
-    // A worktree this repository registers inside the one the person named goes with it: the destroy takes that
-    // worktree's checkout and its own Git directory, so its tracked edit and the record that names it are then named by
-    // nothing. Both landed routes ask this of the registrations they read as the destroy comes, and this route asks the
-    // same reading (`worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`). A forced removal is the person's own
-    // instruction and asks nothing, as it asks nothing about the Git work above.
-    if !request.plan.force
-        && let Some(reason) = crate::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
-            request.common_dir,
-            target,
-        )
-    {
-        let report: String = crate::worktree_removal_git_work_it_would_destroy::typed_refusal(
-            target,
-            reason.as_str(),
-        );
-        warn(TAG, report.as_str());
-        return RemoveOutcome::Refused(report);
+    // What:     whether a worktree this repository registers inside the one the person named goes
+    //           with the destroy. It takes that worktree's checkout and its own Git directory, so
+    //           its tracked edit and the record that names it are then named by nothing.
+    // Why:      both landed routes ask this as the destroy comes, and a forced removal is the
+    //           person's own instruction and asks nothing.
+    if let Some(outcome) = no_worktree_is_registered_inside_it(request, target) {
+        return outcome;
     }
     if !operations.is_subvolume_root(target) {
         debug(TAG, format!("{} is not a subvolume; Git removes it file by file unless a volume it did not make stands below it", target.display()).as_str());
     }
-    // A conversion's copy beside the worktree is named by the journal in the registration this removal deletes, so a removal
-    // now would leave it behind with nothing to find it by. The person finishes or discards it first. What proves the copy is
-    // a conversion's is the record the conversion writes beside the worktree: a directory at that name without one is the
-    // person's own, and refusing on the name alone would block the removal with nothing able to clear it.
-    let converting: PathBuf = crate::worktree_convert::converting_path(target);
-    if crate::worktree_convert_leftover_stage_record::recorded_stage_of(target).is_some() {
-        let report: String = leftover_stage_report(
-            target,
-            converting.as_path(),
-            stage_state(registration.admin.as_path(), target, converting.as_path()),
-        );
-        debug(TAG, report.as_str());
-        return RemoveOutcome::Refused(report);
+    // What:     whether a conversion left a record beside the worktree, which keeps it until the
+    //           person finishes or discards the copy.
+    // Why:      the copy is named by the journal in the registration this removal deletes, so a
+    //           removal now would leave it behind with nothing to find it by.
+    if let Some(outcome) = no_conversion_record_stands_beside_it(target, &registration) {
+        return outcome;
     }
     let subvolume: bool = operations.is_subvolume_root(target);
     let destroy: bool = subvolume && operations.removal_allowed(target);
@@ -460,22 +371,20 @@ pub fn remove_with(
             }
         }
     }
-    if let Err(reason) = confirm(&held, &registration) {
-        debug(TAG, format!("{reason}; Git decides").as_str());
-        return RemoveOutcome::LeftToGit;
+    // What:     whether the names this removal holds open and the registration's lock still hold.
+    // Why:      what the first look proved is what this destroy answers for.
+    if let Some(outcome) = the_names_and_the_lock_still_hold(&held, &registration) {
+        return outcome;
     }
     // Git's own removal refuses a worktree whose Git directory holds a `modules` folder before it reads any file
     // (`validate_no_submodules`, called from `check_clean_worktree` in `builtin/worktree.c` at Git `v2.56.1`), because that
     //  folder is where `git submodule update` puts each submodule's own repository. The proof above refuses that state on a
     //  fresh pass, and this route then leaves the removal to Git, whose own words refuse it; a pass that resumes one an
     //  earlier command cut short makes no proof, and nothing may be destroyed for a worktree Git would not have touched.
-    if !request.plan.force
-        && the_registration_holds_a_submodule_repository(registration.admin.as_path())
+    if let Some(outcome) =
+        no_submodule_repository_stands_in_the_registration(request, target, &registration)
     {
-        let report: String =
-            a_submodule_repository_report(target, registration.admin.join("modules").as_path());
-        warn(TAG, report.as_str());
-        return RemoveOutcome::Refused(report);
+        return outcome;
     }
     // The volumes below the tree are the removal's own decision, and this is where it is taken:
     // what this program left
@@ -532,9 +441,8 @@ pub fn remove_with(
     }
     // The walk and the clear above took time, and the destroy names the held subvolume, so the names and the lock are looked
     // at once more: what the first look proved is what this destroy answers for, and a lock or a swap since it is Git's.
-    if let Err(reason) = confirm(&held, &registration) {
-        debug(TAG, format!("{reason}; Git decides").as_str());
-        return RemoveOutcome::LeftToGit;
+    if let Some(outcome) = the_names_and_the_lock_still_hold(&held, &registration) {
+        return outcome;
     }
     // The caller's own last look comes after the proof of cleanliness and after every check above it: a worktree a command
     // added inside this one, or a record written into its Git directory, can arrive while that proof runs, and a caller
@@ -542,32 +450,21 @@ pub fn remove_with(
     if let Err(reason) = last_look::before_the_destroy(request, target) {
         return RemoveOutcome::Refused(reason);
     }
-    // The proof of cleanliness above starts Git and walks every tracked file, and the caller's own last look came after
-    // it: a commit made on a detached `HEAD`, or a file written behind an `assume-unchanged` mark, in that window is Git
-    // work this destroy would leave named by nothing. An unforced removal may not destroy it, and a forced one is the
-    // person's own `--force`, which deletes the same set Git's own does.
-    if !request.plan.force
-        && let Some(reason) =
-            crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-                request.context,
-                request.common_dir,
-                target,
-                registration.admin.as_path(),
-            )
+    // What:     whether the proof and the caller's last look left Git work this destroy would leave
+    //           named by nothing. A commit made on a detached `HEAD`, or a file written behind an
+    //           `assume-unchanged` mark, in that window is that Git work.
+    // Why:      an unforced removal may not destroy it, and a forced one is the person's own
+    //           `--force`, which deletes the same set Git's own does.
+    if let Some(outcome) = no_git_work_was_stranded_after_the_proof(request, target, &registration)
     {
-        return RemoveOutcome::Refused(reason);
+        return outcome;
     }
-    // The registrations were read before the proof of cleanliness started Git and walked every tracked file, and a
-    // worktree a command added inside this one in that window goes with the destroy exactly as one that stood there when
-    // the person's command began. Asking it again here is what keeps it, as it is on the sweep's own last look
-    // (`worktree_landed_removal_last_look.rs`).
-    if !request.plan.force
-        && let Some(reason) = crate::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
-            request.common_dir,
-            target,
-        )
-    {
-        return RemoveOutcome::Refused(reason);
+    // What:     whether a command added a worktree inside this one in that window. It goes with the
+    //           destroy exactly as one that stood there when the person's command began.
+    // Why:      the registrations were read before the proof started Git, and asking again here is
+    //           what keeps it, as it is on the sweep's own last look.
+    if let Some(outcome) = no_worktree_was_added_inside_it_after_the_proof(request, target) {
+        return outcome;
     }
     // The entries this removal is about to take from the worktree are named in the repository's own log before anything of
     // them goes: a person whose ignored directory went with a worktree is told what stood there, and no command after the

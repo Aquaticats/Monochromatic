@@ -1642,6 +1642,19 @@ fetched once per visitor and then cached as an immutable fingerprinted file.
 The generator now ends `manifest.webmanifest` with a newline,
 as the committed copy does.
 
+Published,
+with the new logo:
+run 47669131138 of `site-publish` built `d4134879c4` as `2026.12.06.154901-d4134879c434`
+and passed every job in 4 minutes 6 seconds.
+`release`'s checkout took 2 seconds,
+against 3 and 6 seconds in the two runs before the trim.
+GitHub recorded the `fastly` job's deployment under `site-publish-fastly`,
+so the environment applies;
+the token it read is still the repository secret until the owner runs the Fastly runbook.
+`https://aquati.cat/en` was then read in agent-browser:
+the header logo and every favicon link name the new fingerprinted files,
+and the SVG is served with zstd at 30,558 bytes.
+
 ## Open questions
 
 None for the owner now.
