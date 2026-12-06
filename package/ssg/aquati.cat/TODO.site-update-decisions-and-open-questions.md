@@ -1476,6 +1476,109 @@ the icon linking `/en/links`,
 the lines in English and in Chinese,
 no overflow and no page error.
 
+## Faster publishes by merging jobs, 2026-12-06T09:19:45-05:00
+
+Unapproved and non-final:
+built by the session from the owner's answers;
+the owner declares completion.
+
+The owner wrote on 2026-12-06:
+"You can make the gh actions much faster by merging and avoiding doing the same work multiple times."
+Run 47658896262 had taken 6 minutes 45 seconds across 8 jobs,
+most of which checked the repository out and installed Node,
+pnpm and the dependencies again.
+
+Answers of 2026-12-06T09:19:45-05:00:
+
+- `version`,
+  `build` and `sweep` as one job:
+  "Merge them (Recommended)".
+- The origin wait as a step of `verify`:
+  "Fold it in (Recommended)".
+- The two merges that would put a credential beside code that does not need it
+  (`release` into `build`,
+  and `aws` with `fastly`):
+  "Neither (Recommended)",
+  with "Neither now,
+  but start researching how we can merge even more while not exposing secrets to who don't need it,
+  and check prior arts."
+- Caching between runs:
+  "Look into caching (Recommended)".
+
+Built:
+`47a5320abe` merges the jobs and folds the wait;
+`37ce0f6507` makes the merged job read the build id from its own stamp step
+and adds `publish/site-publish-job-outputs.unit.test.ts`;
+`f3f5e49a40` widens that suite to step-output reads.
+The stamp checks the commit's shape and its ancestry before it checks the commit out,
+so the input is still never used before it is checked.
+
+Measured:
+
+- Dry run 47660682514 of `47a5320abe` stopped at the manifest step with "the build id is empty":
+  the step read `needs.build.outputs.build`,
+  which is empty inside the job that makes it.
+  The new suite fails on that read,
+  and on a `steps.stamp` read planted in `verify`,
+  each shown before the fix was kept.
+- Dry run 47661060157 of `37ce0f6507` passed;
+  its `build` job took 2 minutes 41 seconds.
+- Publish run 47661713872 of `f3f5e49a40` passed in 4 minutes 6 seconds,
+  every job green and `verify` reading all five names.
+  Its origin wait took 1 second,
+  because the origin served the build before the mirrors finished.
+- Step by step against run 47658896262,
+  the merge removed the `version` job's 11 seconds and its hand-off,
+  and the sweep job's hand-off,
+  checkout,
+  download and setup,
+  14 seconds;
+  the merged job adds a Node setup of 1 to 2 seconds.
+  That is about 25 seconds a run.
+- The fold saves the setup `verify` used to do after the wait only when the origin is the last name to take the build;
+  in run 47661713872 it was not.
+- Whole runs are not compared:
+  the sweep's tool install alone took 18,
+  37 and 40 seconds in the three runs of the merged job,
+  more than the merge saves.
+
+Caching,
+looked into:
+
+- No allow-list change would be needed:
+  the repository allows `actions/*`,
+  GitHub-owned and verified actions,
+  with SHA pinning required
+  (`gh api repos/Aquaticats/Monochromatic/actions/permissions/selected-actions`,
+  read 2026-12-06).
+- The sweep's tool install of run 47658896262 took 20.7 seconds:
+  `apt-get update` about 5.8,
+  `apt-get install` of the browser's system libraries about 10
+  (fetching about 5,
+  including `fonts-noto-cjk` at 61 MB),
+  the 198 MB Chrome download about 3,
+  and `caddy` with the `agent-browser` package about 2.
+  Each job's Node and pnpm setup took about 7 seconds:
+  Node 1.2,
+  pnpm 1.9,
+  the filtered dependency install 3.7.
+- `doc/decision/ci-caching.md` measured a pnpm store cache as a loss on Linux
+  (a restore of 7 seconds plus an install of 8,
+  against 8 to 9 without),
+  and its rules require each entry to pay for its restore and its share of the 10 GB cap.
+  By that measure neither the browser nor the apt packages would pay,
+  and `apt-get update` and the install itself would still run,
+  so no cache is proposed.
+  The apt work is the larger cost,
+  and the research below covers ways to need less of it.
+
+Research:
+the Pi run `research-merging-site-publish-jobs-without-shared-credentials`,
+on branch `docs/ssg-aquati-cat-research-merging-publish-jobs-without-shared-credentials`,
+is writing `RESEARCH.merging-site-publish-jobs-without-sharing-credentials-2026-12-06.md`;
+it was sent the caching policy and the CI plan of the same day
+(`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
+
 ## Open questions
 
 None for the owner now.
