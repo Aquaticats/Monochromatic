@@ -404,7 +404,9 @@ pub fn wait_for_service_hold_here(
     return wait_for_service_hold(
         real_index,
         command,
-        Cadence::from_environment(),
+        Cadence::from_environment(
+            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+        ),
         &mut std::io::stderr(),
     );
 }

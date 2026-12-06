@@ -335,7 +335,9 @@ fn a_tree_nothing_renewed_is_swept_and_a_fresh_one_is_left() {
 ///  `sweep_shadow_pools_of_gone_worktrees`),
 ///  so a sweep that runs between the hand-out and the commit's first write would remove the tree the commit was told to build in.
 ///  The stock is asked here as the service asks it,
-///  so the moment this control needs, the answer and then a sweep of the repository, is fixed and never raced.
+///  so the moment this control needs,
+///  the answer and then a sweep of the repository,
+///  is fixed and never raced.
 #[test]
 fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool() {
     let root: PathBuf = fixture("shadow-drawn-handed-then-swept");
@@ -628,7 +630,8 @@ fn a_tree_of_another_boot_on_a_host_with_no_machine_identity_goes_by_its_renewal
 ///  The draw marks the tree it drew as used,
 ///  and that mark is the only thing that keeps it,
 ///  so a control whose member is a whole bound older than the draw,
-///  and which then finds the tree gone a bound after the draw, proves the mark did not turn the bound into never.
+///  and which then finds the tree gone a bound after the draw,
+///  proves the mark did not turn the bound into never.
 ///  Without it the control above would pass for a wrapper that stopped sweeping drawn trees at all.
 #[test]
 fn a_drawn_tree_nobody_took_is_removed_once_its_bound_has_passed() {

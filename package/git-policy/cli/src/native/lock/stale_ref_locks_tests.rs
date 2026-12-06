@@ -1454,7 +1454,8 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
 /// Why:
 ///  A host that lets no unprivileged user namespace prints one line naming the control that did not run,
 ///  and it is this control's own path that is named;
-///  the name is held once in `pid_namespace_controls_that_ran_elsewhere`, so the statement and the line cannot drift.
+///  the name is held once in `pid_namespace_controls_that_ran_elsewhere`,
+/// so the statement and the line cannot drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

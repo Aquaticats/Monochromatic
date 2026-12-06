@@ -86,7 +86,7 @@ pub const SILENT_DENIAL_NOTE: &str =
 /// newest
 ///  process first,
 /// and the next look begins again.
-pub const SERVICE_SCAN_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
+pub const HOLDER_SCAN_TIME_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The scan for open holders that the commit service makes:
 /// the host's,
@@ -104,7 +104,7 @@ pub fn scan_platform_holders_bounded(
             device,
             inode,
             std::process::id(),
-            Some(std::time::Instant::now() + SERVICE_SCAN_BUDGET),
+            Some(std::time::Instant::now() + HOLDER_SCAN_TIME_BUDGET),
         );
     }
     #[cfg(not(target_os = "linux"))]

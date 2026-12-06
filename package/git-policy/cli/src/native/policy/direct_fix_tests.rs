@@ -376,7 +376,7 @@ fn a_fix_that_keeps_a_journal_still_installs_and_says_where_it_is() {
         matches!(
             notice,
             PolicyEvent::EngineFailure {
-                code: EngineFailureCode::PolicyIncomplete,
+                code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                 trigger: Some(Trigger::DirectFix),
                 ..
             }
@@ -618,7 +618,7 @@ fn a_fix_with_nothing_to_correct_still_reports_a_journal() {
     assert_eq!(
         reported.events,
         [PolicyEvent::EngineFailure {
-            code: EngineFailureCode::PolicyIncomplete,
+            code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             hint: crate::policy_events::EngineFailureHint::OfCode,
             message: crate::direct_fix_install_journal_sweep::reported_leftover(journal.as_path()),
             trigger: Some(Trigger::DirectFix),

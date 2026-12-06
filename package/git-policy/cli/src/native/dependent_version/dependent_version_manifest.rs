@@ -34,10 +34,10 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PolicyIncomplete, displayPath } from './dependent_version_content.ts';
+/// import { WhatMakesAPolicyCheckIncomplete, displayPath } from './dependent_version_content.ts';
 /// ```
 use crate::dependent_version_content::{
-    PolicyIncomplete,
+    WhatMakesAPolicyCheckIncomplete,
     display_path,
 };
 /// The crate's JSONC parser and its value model.
@@ -126,12 +126,12 @@ pub struct ManifestFacts {
 pub fn strict_text<'bytes>(
     path: &[u8],
     bytes: &'bytes [u8],
-) -> Result<&'bytes str, PolicyIncomplete> {
+) -> Result<&'bytes str, WhatMakesAPolicyCheckIncomplete> {
     // `match` on a `Result`: `Ok` holds the text, `Err` the decoding failure.
     let text: &str = match std::str::from_utf8(bytes) {
         Ok(decoded) => decoded,
         Err(_) => {
-            return Err(PolicyIncomplete::NotUtf8 {
+            return Err(WhatMakesAPolicyCheckIncomplete::NotUtf8 {
                 path: path.to_vec(),
             });
         }
@@ -203,8 +203,8 @@ fn jsonc_extension(text: &str) -> Option<&'static str> {
 fn manifest_syntax(
     path: &[u8],
     detail: String,
-) -> PolicyIncomplete {
-    return PolicyIncomplete::ManifestSyntax {
+) -> WhatMakesAPolicyCheckIncomplete {
+    return WhatMakesAPolicyCheckIncomplete::ManifestSyntax {
         path: path.to_vec(),
         detail,
     };
@@ -230,7 +230,7 @@ fn manifest_syntax(
 fn parse_json(
     path: &[u8],
     text: &str,
-) -> Result<JsoncValue, PolicyIncomplete> {
+) -> Result<JsoncValue, WhatMakesAPolicyCheckIncomplete> {
     // `if let Some(found) = ...` runs only when an extension was found.
     if let Some(extension) = jsonc_extension(text) {
         return Err(manifest_syntax(path, format!("JSON allows no {extension}")));
@@ -328,8 +328,8 @@ fn dependency_names(
 pub fn shape(
     path: &[u8],
     problem: &str,
-) -> PolicyIncomplete {
-    return PolicyIncomplete::ManifestShape {
+) -> WhatMakesAPolicyCheckIncomplete {
+    return WhatMakesAPolicyCheckIncomplete::ManifestShape {
         path: path.to_vec(),
         problem: format!("{} {problem}", display_path(path)),
     };
@@ -356,7 +356,7 @@ pub fn shape(
 pub fn read_manifest_facts(
     path: &[u8],
     text: &str,
-) -> Result<ManifestFacts, PolicyIncomplete> {
+) -> Result<ManifestFacts, WhatMakesAPolicyCheckIncomplete> {
     let value: JsoncValue = parse_json(path, text)?;
     let Some(entries) = value.entries() else {
         return Err(shape(path, "is not a JSON object"));

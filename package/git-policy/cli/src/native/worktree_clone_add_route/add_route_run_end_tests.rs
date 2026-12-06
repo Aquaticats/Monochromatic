@@ -249,7 +249,7 @@ fn the_code_of_a_file(text: &str) -> String {
 /// ```ts
 /// const code = theCodeOfAFile(read('add_route_run_end.rs'));
 /// const call = code.indexOf('=the_line_about_the_watches(');
-/// expect(code.indexOf('repair_worktree(')).toBeLessThan(call);
+/// expect(code.indexOf('repair_copied_folder(')).toBeLessThan(call);
 /// expect(call).toBeLessThan(code.indexOf('record.phase=Phase::Filled'));
 /// expect(code.slice(call, code.indexOf(';', call))).not.toContain('?');
 /// expect(code).toContain('->Option<String>');
@@ -261,7 +261,7 @@ fn the_finish_says_the_line_after_the_repair_and_never_fails_the_add_for_it() {
         .find("=the_line_about_the_watches(")
         .expect("the finish asks the comparison for its line");
     let repair: usize = code
-        .find("repair_worktree(")
+        .find("repair_copied_folder(")
         .expect("the finish repairs the new worktree");
     let phase: usize = code
         .find("record.phase=Phase::Filled")

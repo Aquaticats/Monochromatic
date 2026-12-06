@@ -17,7 +17,7 @@ FINDINGS:
 0 Medium,
 6 Low
 
-# Second-pass read of `monochromatic-git-policy-cli` 0.6.1-alpha.60: commits, pushes, merges and the rest
+## Second-pass read of `monochromatic-git-policy-cli` 0.6.1-alpha.60: commits, pushes, merges and the rest
 
 Reader:
 a Claude agent of the coordinating session's own vendor,

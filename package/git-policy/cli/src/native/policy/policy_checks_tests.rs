@@ -1604,12 +1604,17 @@ fn linked_worktree_refuses_the_shared_remote_settings_only_in_a_linked_worktree(
 /// What:
 ///  linked-worktree-only:
 ///  a clean with a second force whose own dry run failed for a reason that is not Git's refusal of that
-///  region stops, and is never run as though Git had refused the clean.
+///  region stops,
+///  and is never run as though Git had refused the clean.
 /// Why:
-///   Git refuses exactly one clean region itself, `-x` written with `-X`
-///  (measured with Git 2.56.1: `fatal: options '-x' and '-X' cannot be used together`, exit 128),
+///   Git refuses exactly one clean region itself,
+///  `-x` written with `-X`
+///  (measured with Git 2.56.1:
+///  `fatal: options '-x' and '-X' cannot be used together`,
+///  exit 128),
 ///  and every other failed dry run is a read that answered nothing:
-///  a nested repository can stand behind it, and Git then deletes that repository whole.
+///  a nested repository can stand behind it,
+///  and Git then deletes that repository whole.
 ///  `git clean -n -f -f -d -X` on the same machine exits 0 and names what it would remove,
 ///  which is the region this control fails the reading of.
 #[test]

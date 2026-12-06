@@ -274,7 +274,8 @@ fn a_path_the_kernel_calls_deleted_is_still_under_the_clone() {
 ///  and a namespace's threads are its processes.
 /// Why:
 ///  The scan names a namespace by its lowest thread,
-///  and a signal, a working directory and a control group are the process's,
+///  and a signal,
+///  a working directory and a control group are the process's,
 ///  so the folders the act reads are `/proc/<pid>` and never a thread's.
 #[test]
 fn a_process_folder_names_the_process_and_its_threads_are_that_process() {
@@ -390,12 +391,14 @@ fn a_tasks_control_group_line_is_read_whole() {
 
 /// What:
 ///  The live read of a task's mount-namespace link tells a task that ended from
-///  a read the kernel refused, and names the file and the answer for the
+///  a read the kernel refused,
+///  and names the file and the answer for the
 ///  second.
 /// Why:
 ///  A link that has gone is the churn the weighing skips without a word,
 ///  and a link that is there and cannot be read as a link is a task the removal
-///  did not weigh, whose line the report carries (issue 6821).
+///  did not weigh,
+///  whose line the report carries (issue 6821).
 ///  A folder where the link belongs is the one refusal this control can make
 ///  without a privilege it has not got:
 ///  `readlink(2)` answers `EINVAL` for a name that is not a link.
@@ -439,8 +442,8 @@ fn the_live_read_of_a_namespace_link_tells_churn_from_a_refusal() {
 }
 
 /// What:
-///  The live read of a task's control-group file tells churn from a refusal, and
-///  a file of no unified hierarchy is the refusal that names what the file
+///  The live read of a task's control-group file tells churn from a refusal,
+///  and a file of no unified hierarchy is the refusal that names what the file
 ///  answered.
 /// Why:
 ///  The control-group read is the second of the two reads that place a task,

@@ -205,8 +205,9 @@ fn abstract_name_prefix_of(runtime_dir: &Path) -> String {
 /// so every account whose runtime directory is short enough is served exactly as it was,
 /// and the abstract name is the one address left for the rest.
 /// A system without an abstract namespace has nothing to fall back to,
-/// so the path form is named there and the caller refuses it if it is too long
-/// (`service_provision_refusals_before_the_wait.rs`).
+/// so the path form is named there,
+/// and a path the kernel refuses for its length fails at the bind
+/// with the kernel's own error rather than at a check of ours.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

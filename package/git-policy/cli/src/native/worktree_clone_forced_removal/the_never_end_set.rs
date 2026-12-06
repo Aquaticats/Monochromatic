@@ -250,7 +250,8 @@ impl TheNeverEndSet {
     ///  and the unit's own name is what a manager and a person call the group,
     ///  so it is used where the line names one and the group's own path
     ///  otherwise;
-    ///  the sentence's word "unit" covers both, which its own module says.
+    ///  the sentence's word "unit" covers both,
+    ///  which its own module says.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -50,7 +50,7 @@ use std::time::{
 };
 
 /// The tag of this module's diagnostics.
-const TAG: &str = "monochromatic-git-policy-cli";
+const TAG: &str = "scratchEntryRemoval";
 
 /// The ceiling on removing one scratch entry,
 /// which is where a recursive removal could otherwise wait for as long as the device stalls.

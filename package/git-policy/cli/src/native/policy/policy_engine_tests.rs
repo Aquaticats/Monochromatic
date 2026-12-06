@@ -58,7 +58,7 @@ fn a_skipped_check_is_reported_and_does_not_block_the_command() {
     assert_eq!(
         result.events,
         [PolicyEvent::EngineFailure {
-            code: EngineFailureCode::PolicyIncomplete,
+            code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             hint: crate::policy_events::EngineFailureHint::OfCode,
             message: String::from("it declares more bytes than a check reads"),
             trigger: Some(Trigger::PreForward),
@@ -113,7 +113,7 @@ fn a_note_is_reported_and_does_not_block_the_command() {
     assert_eq!(
         result.events,
         [PolicyEvent::EngineFailure {
-            code: EngineFailureCode::PolicyIncomplete,
+            code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             hint: crate::policy_events::EngineFailureHint::Chosen(Some(
                 crate::policy_events::LEFT_ALONE_HINT
             )),
@@ -724,7 +724,7 @@ fn failed_check_ends_the_pass_with_an_engine_failure() {
     keep_going.keep_going = true;
     for code in [
         EngineFailureCode::ContentUnavailable,
-        EngineFailureCode::PolicyIncomplete,
+        EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
     ] {
         let (result, called) = run(
             Trigger::PreForward,
