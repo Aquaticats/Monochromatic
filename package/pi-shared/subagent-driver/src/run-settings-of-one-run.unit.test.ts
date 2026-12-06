@@ -365,6 +365,7 @@ await describe({
             expect(command.command,).toBe('systemd-run',);
             expect(command.words,).toEqual([
               '--user',
+              '--slice=agent-work.slice',
               '--wait',
               '--unit=pi-copy-route.service',
               '--collect',

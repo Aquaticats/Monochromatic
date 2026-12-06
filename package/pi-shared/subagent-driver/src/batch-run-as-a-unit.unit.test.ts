@@ -236,6 +236,7 @@ await describe({
             expect(command.command,).toBe('systemd-run',);
             expect(command.words,).toEqual([
               '--user',
+              '--slice=agent-work.slice',
               '--unit=launch-agents-batch-round-231',
               '--collect',
               '--expand-environment=no',
