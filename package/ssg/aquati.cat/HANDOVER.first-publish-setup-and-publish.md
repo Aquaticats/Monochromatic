@@ -1167,7 +1167,7 @@ whether an S3 origin accepts a forwarded viewer `Host`.
     # The archive, its checksum manifest, and a stand-in signature (the 2026-12-03 run signed it
     # with the real key instead, which the session then held).
     mise run //package/ssg/aquati.cat:build
-    # The id must have the shape the version job stamps: 2026.12.03.041500-4f3a1b2c9d0e.
+    # The id must have the shape the build job stamps (the version job until 2026-12-06): 2026.12.03.041500-4f3a1b2c9d0e.
     mise run //package/ssg/aquati.cat:publish:manifest -- --build <build id for this throwaway run>
     mkdir --parents throwaway-release-assets
     tar --create --file "throwaway-release-assets/aquati.cat_<build id>.tar" \
@@ -1415,17 +1415,24 @@ at the owner's request.
 4.  Select **Run workflow**.
     Expected:
     a new run appears at the top of the list,
-    and it starts with `version`.
+    and it starts with `build`
+    (with `version` until 2026-12-06).
 5.  Watch the run.
     Expected:
+    `build` finishes green
+    (three jobs until 2026-12-06:
     `version`,
-    `build` and `sweep` finish green,
+    `build` and `sweep`),
     then `release`,
-    `wait-origin`,
-    `aws`,
-    `fastly` and `verify` run in that order,
+    then `aws` and `fastly` side by side
+    (one after the other until 2026-12-05),
+    then `verify`,
+    which waits for the origin
+    (the `wait-origin` job until 2026-12-06),
     with no approval asked.
-6.  Read the `version` job's log and write the build id down as `<build id>`.
+6.  Read the log of the `build` job's step **Stamp the commit and the build id,
+    then check the commit out**
+    (the `version` job's log until 2026-12-06) and write the build id down as `<build id>`.
     Expected:
     one line shaped `build 2026.12.03.041500-4f3a1b2c9d0e`,
     and the same id on the `build` job's manifest step.
@@ -1470,12 +1477,14 @@ Do this once the `release` job has finished and its release answers.
     Expected:
     `enabled`,
     then a row naming the next activation within five minutes.
-4.  If `wait-origin` gave up before this step ran,
+4.  If the origin wait gave up before this step ran
+    (the `verify` job's step since 2026-12-06,
+    the `wait-origin` job before),
     its twenty minutes are gone and no tick can rescue that run:
     start the unit by hand with `sudo systemctl --no-ask-password start aquati.cat-sysupdate.service`,
     then re-dispatch the publish for the same commit.
     Expected:
-    the second run's `wait-origin` finds the build already installed,
+    the second run's origin wait finds the build already installed,
     and its `aws` and `fastly` jobs write the mirrors.
     Re-dispatching writes the same build a second time,
     which is harmless:
@@ -1487,7 +1496,8 @@ Do this once the `release` job has finished and its release answers.
 
 The server's two reads are needed only by a failure.
 
-1.  Wait for the `wait-origin` job.
+1.  Wait for the `verify` job's step **Wait for the origin to answer the new build**
+    (the `wait-origin` job until 2026-12-06).
     Expected:
     it succeeds within twenty minutes,
     and its log names the build.
