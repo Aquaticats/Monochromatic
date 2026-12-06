@@ -74,54 +74,71 @@ jobs:
       forbidden_strings_should_publish: ${{ steps.detect.outputs.forbidden_strings_should_publish }}
       forbidden_strings_version: ${{ steps.detect.outputs.forbidden_strings_version }}
       forbidden_strings_goes_to_crates_io: ${{ steps.detect.outputs.forbidden_strings_goes_to_crates_io }}
+      forbidden_strings_detected: ${{ steps.detect.outputs.forbidden_strings_detected }}
       monochromatic_cargo_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_cargo_shadow_should_publish }}
       monochromatic_cargo_shadow_version: ${{ steps.detect.outputs.monochromatic_cargo_shadow_version }}
       monochromatic_cargo_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io }}
+      monochromatic_cargo_shadow_detected: ${{ steps.detect.outputs.monochromatic_cargo_shadow_detected }}
       monochromatic_git_policy_cli_should_publish: ${{ steps.detect.outputs.monochromatic_git_policy_cli_should_publish }}
       monochromatic_git_policy_cli_version: ${{ steps.detect.outputs.monochromatic_git_policy_cli_version }}
       monochromatic_git_policy_cli_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io }}
+      monochromatic_git_policy_cli_detected: ${{ steps.detect.outputs.monochromatic_git_policy_cli_detected }}
       monochromatic_mpm_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_mpm_shadow_should_publish }}
       monochromatic_mpm_shadow_version: ${{ steps.detect.outputs.monochromatic_mpm_shadow_version }}
       monochromatic_mpm_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io }}
+      monochromatic_mpm_shadow_detected: ${{ steps.detect.outputs.monochromatic_mpm_shadow_detected }}
       monochromatic_jsonc_edit_should_publish: ${{ steps.detect.outputs.monochromatic_jsonc_edit_should_publish }}
       monochromatic_jsonc_edit_version: ${{ steps.detect.outputs.monochromatic_jsonc_edit_version }}
       monochromatic_jsonc_edit_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io }}
+      monochromatic_jsonc_edit_detected: ${{ steps.detect.outputs.monochromatic_jsonc_edit_detected }}
       monochromatic_dependency_catalog_should_publish: ${{ steps.detect.outputs.monochromatic_dependency_catalog_should_publish }}
       monochromatic_dependency_catalog_version: ${{ steps.detect.outputs.monochromatic_dependency_catalog_version }}
       monochromatic_dependency_catalog_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_dependency_catalog_goes_to_crates_io }}
+      monochromatic_dependency_catalog_detected: ${{ steps.detect.outputs.monochromatic_dependency_catalog_detected }}
       monochromatic_browserslist_should_publish: ${{ steps.detect.outputs.monochromatic_browserslist_should_publish }}
       monochromatic_browserslist_version: ${{ steps.detect.outputs.monochromatic_browserslist_version }}
       monochromatic_browserslist_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_browserslist_goes_to_crates_io }}
+      monochromatic_browserslist_detected: ${{ steps.detect.outputs.monochromatic_browserslist_detected }}
       monochromatic_xml_edit_should_publish: ${{ steps.detect.outputs.monochromatic_xml_edit_should_publish }}
       monochromatic_xml_edit_version: ${{ steps.detect.outputs.monochromatic_xml_edit_version }}
       monochromatic_xml_edit_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_xml_edit_goes_to_crates_io }}
+      monochromatic_xml_edit_detected: ${{ steps.detect.outputs.monochromatic_xml_edit_detected }}
       monochromatic_search_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_search_shadow_should_publish }}
       monochromatic_search_shadow_version: ${{ steps.detect.outputs.monochromatic_search_shadow_version }}
       monochromatic_search_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_search_shadow_goes_to_crates_io }}
+      monochromatic_search_shadow_detected: ${{ steps.detect.outputs.monochromatic_search_shadow_detected }}
       monochromatic_nested_wayland_session_should_publish: ${{ steps.detect.outputs.monochromatic_nested_wayland_session_should_publish }}
       monochromatic_nested_wayland_session_version: ${{ steps.detect.outputs.monochromatic_nested_wayland_session_version }}
       monochromatic_nested_wayland_session_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io }}
+      monochromatic_nested_wayland_session_detected: ${{ steps.detect.outputs.monochromatic_nested_wayland_session_detected }}
       forbidden_regex_should_publish: ${{ steps.detect.outputs.forbidden_regex_should_publish }}
       forbidden_regex_version: ${{ steps.detect.outputs.forbidden_regex_version }}
       forbidden_regex_goes_to_crates_io: ${{ steps.detect.outputs.forbidden_regex_goes_to_crates_io }}
+      forbidden_regex_detected: ${{ steps.detect.outputs.forbidden_regex_detected }}
       monochromatic_catalog_specifier_should_publish: ${{ steps.detect.outputs.monochromatic_catalog_specifier_should_publish }}
       monochromatic_catalog_specifier_version: ${{ steps.detect.outputs.monochromatic_catalog_specifier_version }}
       monochromatic_catalog_specifier_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_catalog_specifier_goes_to_crates_io }}
+      monochromatic_catalog_specifier_detected: ${{ steps.detect.outputs.monochromatic_catalog_specifier_detected }}
       monochromatic_file_enforcer_should_publish: ${{ steps.detect.outputs.monochromatic_file_enforcer_should_publish }}
       monochromatic_file_enforcer_version: ${{ steps.detect.outputs.monochromatic_file_enforcer_version }}
       monochromatic_file_enforcer_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_file_enforcer_goes_to_crates_io }}
+      monochromatic_file_enforcer_detected: ${{ steps.detect.outputs.monochromatic_file_enforcer_detected }}
       monochromatic_lint_should_publish: ${{ steps.detect.outputs.monochromatic_lint_should_publish }}
       monochromatic_lint_version: ${{ steps.detect.outputs.monochromatic_lint_version }}
       monochromatic_lint_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_lint_goes_to_crates_io }}
+      monochromatic_lint_detected: ${{ steps.detect.outputs.monochromatic_lint_detected }}
       monochromatic_pnpm_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_should_publish }}
       monochromatic_pnpm_shadow_version: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_version }}
       monochromatic_pnpm_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io }}
+      monochromatic_pnpm_shadow_detected: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_detected }}
       monochromatic_file_enforcer_cli_should_publish: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_should_publish }}
       monochromatic_file_enforcer_cli_version: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_version }}
       monochromatic_file_enforcer_cli_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io }}
+      monochromatic_file_enforcer_cli_detected: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_detected }}
       monochromatic_zfs_request_to_openzfs_kernel_device_should_publish: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_should_publish }}
       monochromatic_zfs_request_to_openzfs_kernel_device_version: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_version }}
       monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io }}
+      monochromatic_zfs_request_to_openzfs_kernel_device_detected: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_detected }}
       detection_failed: ${{ steps.detect.outputs.detection_failed }}
       detection_errors: ${{ steps.detect.outputs.detection_errors }}
     steps:
@@ -2619,7 +2636,7 @@ jobs:
 
   fe-publish-crate:
     needs: [detect, je-publish-crate]
-    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_should_publish == 'true' && needs.detect.outputs.monochromatic_jsonc_edit_should_publish == 'true' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_should_publish == 'true' && needs.detect.outputs.monochromatic_jsonc_edit_detected == 'true' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -2686,7 +2703,7 @@ jobs:
       bl-publish-crate,
       fe-publish-crate,
     ]
-    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_cli_should_publish == 'true' && needs.detect.outputs.monochromatic_jsonc_edit_should_publish == 'true' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_xml_edit_should_publish == 'true' && (needs.xe-publish-crate.result == 'success' || needs.xe-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_dependency_catalog_should_publish == 'true' && (needs.dc-publish-crate.result == 'success' || needs.dc-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_browserslist_should_publish == 'true' && (needs.bl-publish-crate.result == 'success' || needs.bl-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_file_enforcer_should_publish == 'true' && (needs.fe-publish-crate.result == 'success' || needs.fe-publish-crate.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_cli_should_publish == 'true' && needs.detect.outputs.monochromatic_jsonc_edit_detected == 'true' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_xml_edit_detected == 'true' && (needs.xe-publish-crate.result == 'success' || needs.xe-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_dependency_catalog_detected == 'true' && (needs.dc-publish-crate.result == 'success' || needs.dc-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_browserslist_detected == 'true' && (needs.bl-publish-crate.result == 'success' || needs.bl-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_file_enforcer_detected == 'true' && (needs.fe-publish-crate.result == 'success' || needs.fe-publish-crate.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -218,7 +218,7 @@ export function declaredOutputNames(registry: CrateRegistry): readonly string[] 
 }
 
 /**
- The three output names of one crate.
+ The output names of one crate.
 
  @param crate - crate name as crates.io spells it
 
@@ -234,6 +234,7 @@ function fieldsOfCrate(crate: string): readonly string[] {
     publishStateFields.shouldPublish,
     publishStateFields.version,
     publishStateFields.goesToCratesIo,
+    publishStateFields.detected,
   ].map(function named(field) {
     return outputName({
       crate,

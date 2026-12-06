@@ -652,6 +652,53 @@ await describe({
           },
         }),
         it({
+          name: 'waits for another crate\'s publish chain through that crate\'s detection, never through whether it publishes',
+          fn: async () => {
+            /**
+             One line per clause that reads another crate\'s publish decision where it means whether its chain ran.
+             */
+            const wrong: string[] = [];
+            /**
+             Jobs that wait for another crate\'s chain, so the check below ran on something.
+             */
+            let waiting = 0;
+            for (const job of publishJobs) {
+              /**
+               The crate this job publishes.
+               */
+              const own = crateOfWorkDirectory(job);
+              /**
+               The job's own text, which every clause of its condition sits in.
+               */
+              const text = job.lines.join('\n');
+              for (const crate of crateNames) {
+                if (crate === own)
+                  continue;
+                for (const field of [
+                  publishStateFields.shouldPublish,
+                  publishStateFields.version,
+                  publishStateFields.goesToCratesIo,
+                ]) {
+                  const name = outputName({
+                    crate,
+                    field
+                  });
+                  if (text.includes(`needs.detect.outputs.${name}`))
+                    wrong.push(`${job.id} reads ${name}, which is another crate's ${field}`);
+                }
+                if (text.includes(`needs.detect.outputs.${outputName({
+                  crate,
+                  field: publishStateFields.detected
+                })}`))
+                  waiting += 1;
+              }
+            }
+            expect(wrong).toEqual([]);
+            // The two publish jobs whose crate reads a library published in the same run wait on that chain.
+            expect(waiting).toBeGreaterThan(0);
+          },
+        }),
+        it({
           name: 'never gates a publish-crate job as a whole, because a skipped job would skip the GitHub release that needs it',
           fn: async () => {
             expect(publishJobs.filter(function gatesJob(job) {

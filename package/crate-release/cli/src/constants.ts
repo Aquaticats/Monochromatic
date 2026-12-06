@@ -287,7 +287,9 @@ export const maximumShaLength = 40;
 export const detectProgramPath = 'package/crate-release/cli/bin/detect-publish-state.ts';
 
 /**
- The three facts a publish chain reads about its crate, by the output name each one carries in the workflow.
+ The facts a publish chain reads about its crate, by the output name each one carries in the workflow: what to do,
+ which version, where it goes, and whether the answer could be computed at all, which a job that waits for another
+ crate's publish chain reads because that chain may be skipped for a reason that is not a failure.
 
  One output per fact per crate, so a job reads `needs.detect.outputs.<crate>_<field>` and a name the workflow reads
  but the detect job does not declare reads as an empty text, which is why a unit test compares the two sets.
@@ -296,6 +298,7 @@ export const publishStateFields = {
   shouldPublish: 'should_publish',
   version: 'version',
   goesToCratesIo: 'goes_to_crates_io',
+  detected: 'detected',
 } as const;
 
 /**

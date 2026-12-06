@@ -55,6 +55,13 @@ export function publishStateOutputs(detection: PublishStateDetection): readonly 
         }),
         String(state.goesToCratesIo),
       ],
+      [
+        outputName({
+          crate,
+          field: publishStateFields.detected,
+        }),
+        String(state.error === undefined),
+      ],
     );
   }
   pairs.push(

@@ -262,14 +262,15 @@ await describe({
              The declared names.
              */
             const declared = declaredOutputNames(registry);
-            expect(declared).toHaveLength((registry.size * 3) + 2);
+            expect(declared).toHaveLength((registry.size * 4) + 2);
             expect(declared.slice(
               0,
-              3
+              4
             )).toEqual([
               'forbidden_strings_should_publish',
               'forbidden_strings_version',
               'forbidden_strings_goes_to_crates_io',
+              'forbidden_strings_detected',
             ]);
             expect(declared.slice(-2)).toEqual([
               detectionOutputFields.failed,
@@ -965,6 +966,18 @@ await describe({
           crate,
           field: publishStateFields.version
         })]).toBe(plainVersion);
+        expect(outputs[outputName({
+          crate,
+          field: publishStateFields.detected
+        })]).toBe('true');
+        expect(outputs[outputName({
+          crate: 'monochromatic-xml-edit',
+          field: publishStateFields.detected
+        })]).toBe('false');
+        expect(outputs[outputName({
+          crate: 'monochromatic-xml-edit',
+          field: publishStateFields.shouldPublish
+        })]).toBe('false');
         expect(Object.keys(outputs).toSorted()).toEqual(declaredOutputNames(registry).toSorted());
       },
     }),
