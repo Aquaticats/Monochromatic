@@ -61,6 +61,10 @@
 //!   the form and file scope of a `git config` region.
 //! - `command_discard_written_paths.rs`:
 //!   the paths a forced `git checkout-index` and a forced `git mv` write.
+//! - `command_discard_written_paths_from_the_top.rs`:
+//!   the words those two forms name, read from the worktree's top.
+//! - `command_discard_written_paths_refusals.rs`:
+//!   the sentences those readings answer with when they have no paths to give.
 //! - `command_discard.rs`:
 //!   the commands that can overwrite or delete uncommitted state,
 //!   read as Git reads them.
@@ -243,6 +247,12 @@ pub mod command_stash;
 
 /// The paths a forced `git checkout-index` and a forced `git mv` write.
 pub mod command_discard_written_paths;
+
+/// The words those two forms name, read from the worktree's top.
+pub mod command_discard_written_paths_from_the_top;
+
+/// The sentences those readings answer with when they have no paths to give.
+pub mod command_discard_written_paths_refusals;
 
 /// The commands that can overwrite or delete uncommitted state,
 /// read as Git reads them.
