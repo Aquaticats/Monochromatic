@@ -225,7 +225,7 @@ The two later starts logged no WAL warning,
 which fits this branch:
 they never called `createDB`.
 qBittorrent's `master` still decides on `!dbPath.exists()` alone
-([constructor at `master`][qctormaster], checked 2026-12-06),
+(the [constructor at `master`][qctormaster] as checked on 2026-12-06),
 and searches of its tracker for `torrents.db`,
 `database is locked` and `SQLite resume` on 2026-12-06 found no report of the empty-file case.
 So the empty file has to go before the next start,
