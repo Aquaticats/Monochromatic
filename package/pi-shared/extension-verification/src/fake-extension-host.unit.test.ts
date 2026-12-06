@@ -393,7 +393,7 @@ await describe({
         /**
          Tool the host recorded, read the way a plugin's own check reads it.
          */
-        const recorded = host.tools()[0];
+        const [recorded,] = host.tools();
 
         expect(recorded?.parameters,).toBe(FIXTURE_TOOL.parameters,);
         expect(declaresParameter({
