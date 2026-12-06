@@ -54,6 +54,10 @@ mod the_preview;
 /// whether a row of this scope's lock still asks for an install,
 /// and the version that row names now.
 mod the_row_that_still_asks;
+/// What becomes of one entry neither a lock nor `cargo-shadow lean` answered for:
+/// the manager's own answer,
+/// and the list of the plan it fills.
+mod what_one_entry_no_lock_answered_becomes;
 /// What the plan is made of:
 /// why an entry is judged,
 /// the removal it plans,
@@ -78,8 +82,6 @@ pub use self::the_preview::{
     the_record_in,
     the_removal_of,
 };
-/// Re-exports the version comparison the plan asks of a listing.
-use self::the_row_that_still_asks::the_listing_is_the_recorded_one;
 /// Re-exports this run's installs,
 /// the row test,
 /// and the entry brought to the row's version,
@@ -89,6 +91,8 @@ pub use self::the_row_that_still_asks::{
     the_entry_brought_to,
     the_lock_still_asks,
 };
+/// Imports the step that asks a manager about one entry and files its answer.
+use self::what_one_entry_no_lock_answered_becomes::what_one_entry_no_lock_answered_becomes;
 
 /// Imports the sorted map the plan's records hold.
 use std::collections::BTreeMap;
@@ -118,11 +122,6 @@ use super::super::worktrees::{
 };
 /// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
-/// Imports what the plan asks a manager.
-use super::the_manager_answer::{
-    ManagerAnswer,
-    ask_the_manager,
-};
 /// Imports the entry and record types,
 /// the managers,
 /// and the scope test the records are read by.
@@ -136,8 +135,6 @@ use super::the_record::{
 };
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
-    the_changed_sentence,
-    the_forgotten_sentence,
     the_held_sentence,
     the_install_is_not_this_tools_sentence,
     the_install_the_row_asks_for,
@@ -147,7 +144,6 @@ use super::the_sentences::{
     the_record_waits_for_install_sentence,
     the_replacement_needs_install_sentence,
     the_row_moved_sentence,
-    the_unasked_sentence,
     the_unreadable_lock_sentence,
     the_unreadable_locks_sentences,
 };
@@ -474,50 +470,26 @@ pub fn plan_the_retirement(
                 .push(the_lean_retires_it_sentence(&one.entry));
             continue;
         }
-        // What: the line for a rustup entry no comparison could decide, or nothing when this entry is not one.
-        // Why: keeping an install the tool cannot judge costs a leftover toolchain, and removing one a lock names costs
-        //  what a checkout runs, so that decision is its own file's rule.
+        // What: the last decision about this entry, which only a manager's own answer can make:
+        //  the keep an unreadable host tuple costs,
+        //  the forgetting of an install the manager no longer lists,
+        //  the removal a listing at the recorded version proves,
+        //  and the sentence any other answer leaves the entry with.
+        // Why: every answer the locks could give was given above, so what is left is one question to one manager,
+        //  and it stands in its own file because the plan's list is filled here and decided there.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const held = theRustupEntryNoComparisonCanDecide(one.entry, host.whyNot); if (held) { plan.keep(one.entry, one.slot); plan.left.push(held); continue; }
+        // whatOneEntryNoLockAnsweredBecomes(plan, ctx, host.whyNot, one);
         // ```
-        if let Some(line) = self::the_notice_about_a_question_that_could_not_be_read::the_entry_no_comparison_can_decide(
-            &one.entry,
-            host.why_not.as_deref(),
-        ) {
-            plan.keep(&one.entry, one.slot);
-            plan.left.push(line);
-            continue;
-        }
-        match ask_the_manager(ctx, &one.entry) {
-            ManagerAnswer::Absent => {
-                plan.forgotten.push(the_forgotten_sentence(&one.entry));
-            }
-            ManagerAnswer::Listed {
-                version,
-            } => {
-                if the_listing_is_the_recorded_one(one.entry.manager, &version, &one.entry.version)
-                {
-                    plan.removals.push(PlannedRemoval {
-                        file: one.file,
-                        entry: one.entry,
-                        because: one.because,
-                    });
-                } else {
-                    plan.left.push(the_changed_sentence(&one.entry, &version));
-                }
-            }
-            ManagerAnswer::CannotAsk {
-                why,
-            } => {
-                // What: the entry stays in the record when the manager could not be asked.
-                // Why: a question that did not answer proves nothing about what is installed,
-                //  so the install is not removed and the next run asks the same question again.
-                plan.keep(&one.entry, one.slot);
-                plan.left.push(the_unasked_sentence(&one.entry, &why));
-            }
-        }
+        what_one_entry_no_lock_answered_becomes(&mut plan, ctx, host.why_not.as_deref(), one);
     }
+    // What: the plan, with every entry either in a record, named for removal, or left with its sentence.
+    // Why: the caller writes the records back and prints the removals, so the plan leaves here complete.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return plan;
+    // ```
     return Ok(plan);
 }
