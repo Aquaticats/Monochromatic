@@ -307,6 +307,50 @@ The machine was then destroyed (`last-6-the-destroy-of-de-r1-after-the-final-tip
 and the listing the round typed answers that no VM begins its prefix
 (`last-7-the-listing-of-this-round-s-machines-after-the-final-destroy.txt`).
 
+### The round's final tip, `bd557200e1`
+
+`main` moved twice more while those ran,
+bringing a policy change and a change to the removal's surviving names of this crate,
+and the round merged it once more.
+The five checks then ran on `bd557200e1`,
+which holds `origin/main`'s `49f4640aa5`:
+
+```text
+check, all targets                  exit 0   tip-1-the-check-on-the-round-s-final-tip.txt
+clippy, all targets, -D warnings    exit 0   tip-2-clippy-on-all-targets-on-the-round-s-final-tip.txt
+the whole source_guard module       exit 0   271 of 271 passed, no FAIL line
+                                             tip-3-the-whole-source-guard-module-on-the-round-s-final-tip.txt
+the module long_runtime_directory   exit 0   4 of 4 passed, 1527 skipped
+                                             tip-4-the-module-long-runtime-directory-on-the-round-s-final-tip.txt
+format check of the crate           exit 0   tip-5-the-format-check-on-the-round-s-final-tip.txt
+```
+
+Then the machine was destroyed (`tip-6-the-destroy-of-de-r1.txt`) and the listing typed afterwards answers that no
+VM begins this round's prefix (`tip-7-the-listing-of-this-round-s-machines-after-the-destroy.txt`).
+
+### The tip the round ended on, `5a0cffb785`
+
+`main` then moved again with a change to this crate's `systemd_dbus` files,
+and the round merged it as `5a0cffb785`.
+The five checks ran once more on that tip:
+
+```text
+check, all targets                  exit 0   end-1-the-check-on-the-tip-that-holds-the-last-merge-of-main.txt
+clippy, all targets, -D warnings    exit 0   end-2-clippy-on-all-targets-on-that-tip.txt
+the whole source_guard module       exit 0   272 of 272 passed, no FAIL line
+                                             end-3-the-whole-source-guard-module-on-that-tip.txt
+the module long_runtime_directory   exit 0   4 of 4 passed, 1527 skipped
+                                             end-4-the-module-long-runtime-directory-on-that-tip.txt
+format check of the crate           exit 0   end-5-the-format-check-on-that-tip.txt
+```
+
+Then the machine was destroyed (`end-6-the-destroy-of-de-r1.txt`),
+and the listing typed afterwards answers that no VM begins this round's prefix
+(`end-7-the-listing-of-this-round-s-machines-after-the-destroy.txt`).
+`main` moved once more while this page was written,
+so a later `main` is not what these logs ran against.
+The commit this page rests on is the one that holds `origin/main`'s `56c1836a61`.
+
 ## The other guard this rewrite met, and its fix
 
 `source_guard::test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own` refused the tree on the
