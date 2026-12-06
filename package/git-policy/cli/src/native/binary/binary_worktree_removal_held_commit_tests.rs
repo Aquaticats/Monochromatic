@@ -307,44 +307,6 @@ fn a_held_commit(label: &str) -> HeldScene {
 }
 
 /// What:
-///  The step a control runs before each of the queue's folders is read,
-///  so that it can move a record between two reads.
-/// Why:
-///   The window this reading closes is one record moving between two folders while the reading walks them,
-///  and only a step between the reads can move the record there
-///  (`run_before_each_folder_read` in `binary_support_observation_waiting_for_the_after_commit_work.rs`
-///  is the same step for the wait over the after-commit work).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type BeforeAFolderRead = (folder: string) => void
-/// ```
-type BeforeAFolderRead = fn(folder: &str);
-
-thread_local! {
-    /// The step the running control installed,
-    /// and nothing in an ordinary run.
-    static BEFORE_A_FOLDER_READ: std::cell::Cell<Option<BeforeAFolderRead>> = const { std::cell::Cell::new(None) };
-}
-
-/// What:
-///  Install the step a reading runs before it reads each folder,
-///  or take the step away with `None`.
-/// Why:
-///  A control that means to move a record between two folders of one reading has to move it between two reads,
-///  and this is the only point between them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// beforeEachFolderRead(step);
-/// ```
-fn run_before_each_folder_read(step: Option<BeforeAFolderRead>) {
-    BEFORE_A_FOLDER_READ.with(|installed| {
-        installed.set(step);
-    });
-}
-
-/// What:
 ///  Whether the file at `path` is the record of a whole-worktree removal,
 ///  which is the only kind this wait is about.
 /// Why:
@@ -420,10 +382,6 @@ impl WhereTheRecordStands {
     ///  and a reader counting those as this hand-over's would say the removal had not run.
     fn of(work: &Path) -> WhereTheRecordStands {
         let names_in = |state: &str| -> Vec<String> {
-            let installed = BEFORE_A_FOLDER_READ.with(std::cell::Cell::get);
-            if let Some(step) = installed {
-                step(state);
-            }
             let mut names: Vec<String> = std::fs::read_dir(work.join(state))
                 .map(|listing| {
                     return listing
