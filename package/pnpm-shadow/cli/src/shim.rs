@@ -111,13 +111,21 @@ use crate::real_binary::{
     Lookup,
     find_in_path,
 };
-/// Imports the line a refused start prints,
-/// the line a start the system itself refused prints,
-/// and the error a refusal hands a caller.
+/// Imports the shape a failed start carries,
+/// the call that builds the three parts from it,
+/// and the sentence builder the exec site uses for the check's own refusal.
+/// Why:
+/// The spawn site answers a `StartRefusal` and the exec site has already taken it apart,
+/// so both name the same two builders and neither prints a text chosen by anything else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StartRefusal, describeStartRefusal, describeRefusedStart, describeFailedStart } from './refused_start';
+/// ```
 use crate::refused_start::{
-    describe_failed_start,
+    StartRefusal,
     describe_refused_start,
-    into_error,
+    describe_start_refusal,
 };
 /// Imports the report renderer.
 use crate::report::render_report;
@@ -171,35 +179,44 @@ pub fn exit_code_of(status: ExitStatus) -> i32 {
 }
 
 /// What:
-/// `pub fn run_program(program: &Path, arguments: &[OsString]) -> std::io::Result<i32>` returns `Ok(code)` when the
-/// program ran to the end and `Err(error)` when it could not be started.
+/// `pub fn run_program(program: &Path, arguments: &[OsString], guard_value: Option<&str>) -> Result<i32, StartRefusal>`
+/// returns `Ok(code)` when the program ran to the end,
+/// `Err(StartRefusal::RefusedByTheCheck(..))` when the check refused it,
+/// and `Err(StartRefusal::RefusedByTheSystem(error))` when the system refused the start.
 /// Why:
-/// The caller reports a start failure with the right exit code.
+/// The caller reports a start failure with the right exit code and the sentences its own state needs:
+/// the two shapes are a value on the way,
+/// so a shadow's refusal is never read as a system answer,
+/// and a system error keeps its kind for the sentence that is chosen by it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function runProgram(program: string, args: string[]): number  // throws when the spawn fails
+/// export function runProgram(program: string, args: string[], guard?: string): number  // throws StartRefusal when the start did not happen
 /// ```
 pub fn run_program(
     program: &Path,
     arguments: &[OsString],
     guard_value: Option<&str>,
-) -> std::io::Result<i32> {
+) -> Result<i32, StartRefusal> {
     // `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its environment
     // only (this process's own environment is untouched). `.status()` starts it with the standard streams inherited from
     // this process and waits for it; `?` leaves the function with the `Err` when the start failed.
     // The program is checked while open and started through that file, under the name the caller used,
     // and the child carries the arrival marker (`shadow_identity.rs`).
     // What:     The check answers one of two things (the system could not open the program, or the program is or leads to a
-    //           shadow), and both become the error the caller reports.
-    // Why:      The caller prints one line for both, and `into_error` keeps the system's kind on the way there.
+    //           shadow), and both leave this function as the refusal shape a caller prints by.
+    // Why:      The caller prints three parts for the check's own state, and a shadow's sentence is no system answer.
     let vetted: Vetted = match vet(program, std::ffi::OsStr::new(SHADOWED_NAME)) {
         // What:     `Ok(checked)` takes the program the check handed back.
         // Why:      Nothing was refused, so the start goes ahead.
         Ok(checked) => checked,
-        // What:     `Err(refusal)` leaves this function with the refusal as the error the caller reports.
-        // Why:      The caller turns it into the message and the exit status the person sees.
-        Err(refusal) => return Err(into_error(refusal)),
+        // What:     `Err(refusal)` leaves this function with that refusal in the shape the caller prints by.
+        // Why:      The check's answer names the state it found and what a person does about it.
+        Err(refusal) => {
+            return Err(StartRefusal::RefusedByTheCheck {
+                refusal,
+            });
+        }
     };
     let mut command: Command = vetted.command();
     command.args(arguments);
@@ -207,7 +224,23 @@ pub fn run_program(
         command.env(GUARD_VARIABLE, value);
     }
     mark_start(&mut command, StartMode::Spawn, SHADOWED_NAME);
-    let status: ExitStatus = command.status()?;
+    // What:     `command.status()` starts the child and waits for it, and the `match` turns a start the system refused
+    //           into the other shape of `StartRefusal`.
+    // Why:      A start that never happened has no code, and the system's error keeps its kind for the sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let status: ExitStatus;
+    // try { status = command.status(); } catch (error) { return Err({ kind: 'the system refused', error }); }
+    // ```
+    let status: ExitStatus = match command.status() {
+        Ok(finished) => finished,
+        Err(error) => {
+            return Err(StartRefusal::RefusedByTheSystem {
+                error,
+            });
+        }
+    };
     return Ok(exit_code_of(status));
 }
 
@@ -491,10 +524,12 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     if request == TopLevelRequest::Other {
         let vetted: Vetted = match vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
             Ok(checked) => checked,
-            // What:     `Err(refusal)` is the start check's refusal, printed as the one line this crate prints for it.
-            // Why:      The shadow has not replaced itself yet, so it can still say what it found.
+            // What:     `Err(refusal)` is the start check's refusal, printed as the three parts this crate prints for
+            //           it, chosen by the refusal's own shape and kind.
+            // Why:      The shadow has not replaced itself yet, so it can still say what it found, what to do about it,
+            //           and what its exit status means (issue 6755).
             Err(refusal) => {
-                eprintln!("{}", describe_refused_start(&program, &refusal.to_string()));
+                eprintln!("{}", describe_refused_start(&program, &refusal));
                 return EXEC_FAILED_EXIT_CODE;
             }
         };
@@ -502,10 +537,20 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
         mark_start(&mut command, StartMode::Exec, SHADOWED_NAME);
         let error: std::io::Error = command.exec();
-        // What: the line a start the system itself refused prints, chosen by the error's kind (`describe_failed_start`).
+        // What: `describe_start_refusal` builds the three parts from the shape the failure carries, which here is the
+        //       system's own answer.
         // Why: this failure is the kernel's own answer, and a `NotFound` here covers a missing interpreter as well as
-        // a missing file, which the line has to tell apart (issue 6753).
-        eprintln!("{}", describe_failed_start(&program, &error));
+        // a missing file, which the message has to tell apart (issue 6753); every arm also says what to do and what
+        // the exit status means (issue 6755).
+        eprintln!(
+            "{}",
+            describe_start_refusal(
+                &program,
+                &StartRefusal::RefusedByTheSystem {
+                    error,
+                },
+            )
+        );
         return EXEC_FAILED_EXIT_CODE;
     }
 
@@ -542,11 +587,12 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             }
             return code;
         }
-        Err(error) => {
-            // What: the line a start the system itself refused prints, chosen by the error's kind (`describe_failed_start`).
-            // Why: `run_program` hands on either the check's refusal or the system's own error for the start, and a
-            // `NotFound` in the second covers a missing interpreter as well as a missing file (issue 6753).
-            eprintln!("{}", describe_failed_start(&program, &error));
+        Err(refusal) => {
+            // What: `describe_start_refusal` builds the three parts from the shape `run_program` answered with.
+            // Why: `run_program` hands on either the check's refusal or the system's own error, and a `NotFound` in the
+            // second covers a missing interpreter as well as a missing file (issue 6753); every arm also says what to
+            // do and what the exit status means (issue 6755), and a shadow's refusal is never read as a system answer.
+            eprintln!("{}", describe_start_refusal(&program, &refusal));
             return EXEC_FAILED_EXIT_CODE;
         }
     }

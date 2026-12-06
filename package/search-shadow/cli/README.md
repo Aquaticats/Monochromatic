@@ -335,6 +335,9 @@ under the first of `$XDG_RUNTIME_DIR`,
 A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+A name in that folder that is a symbolic link is left alone,
+and nothing in the folder it leads to is removed:
+the sweep removes only a real folder this account owns and names like a start folder.
 Only a folder this account owns is used:
 a folder that another account owns,
 with mode `0700` or any other,
