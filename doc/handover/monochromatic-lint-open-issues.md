@@ -134,6 +134,17 @@ The claim still holds:
   (`package/git-policy/cli/README.md:2226`:
   `"rules": ["lfs-image-url"]`).
 
+Note 2026-12-06T15:36:00-05:00:
+the workflow the first item names was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
+The claim holds for that workflow too:
+the `lint` check lints the static files of its range,
+which is Markdown,
+Rust,
+workflow YAML and composite-action YAML under
+`package/monorepo-task/core-exec/src/ci-push-checks-lint-files.ts`,
+and no check runs the whole tree.
+
 The issue lists four options (apply the fixer to staged Markdown,
 a CI job,
 a daily issue,

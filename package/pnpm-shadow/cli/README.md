@@ -16,6 +16,14 @@ pnpm's `catalogMode: strict` does not reject a literal version such as `"zod": "
 so such a manifest installs with no warning.
 The commit policy `mono/catalog-specifiers` in cli-git and the workflow `.github/workflows/catalog-specifiers.yml` refuse it
 at commit time and in CI;
+Note 2026-12-06T15:40:00-05:00:
+the workflow was deleted this day,
+and the `catalog-specifiers` check of `.github/workflows/push-checks.yml` refuses it in CI now,
+when a manifest,
+its settings file,
+the toolchain lock,
+its installer files or the workflow changed,
+and once a day;
 this shadow is the advice a person sees at the moment they run pnpm,
 before a commit exists.
 All three use the one rule in the `monochromatic-catalog-specifier` crate,

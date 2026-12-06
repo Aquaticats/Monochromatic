@@ -11,6 +11,24 @@ Adopted 2026-10-20 while fixing issue `#993`,
  and every case of that Rust suite now lives in
  `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`;
  the Rust suite is deleted (merge of `ci/forbidden-strings-scan-steps-become-a-tested-node-program`).
+Amended 2026-12-06:
+"a successful `push` run of this exact workflow" below is read as
+**the `forbidden-strings` check's own record**.
+The one workflow `.github/workflows/push-checks.yml` replaced
+`.github/workflows/forbidden-strings.yml` that day,
+and each check now keeps its own last passing commit in that workflow's past runs
+(`package/monorepo-task/core-exec/README.md`,
+"The record contract").
+The scan is handed the commit its own record settled.
+That answer arrives under the marker
+`ci-push-checks-changed-tree-v1`,
+and a scan started outside that workflow reads the same record through the run list of the workflow that writes it
+(owner's answer of 2026-12-06,
+the plan's round five,
+"Quick + heavy job (Recommended)").
+The `validated-tree-watermark-v1` marker below still stands:
+a candidate's own committed copy of the workflow must carry it,
+so a revision whose push runs scanned only their own range can never be a baseline.
 
 ## Problem
 
@@ -29,7 +47,10 @@ The push scan scope was the push event's own `before..after` range.
 Push runs scan the tree-to-tree delta from a validated-tree watermark:
 
 - The watermark is the head commit of the newest checked-out-history ancestor that is also
-  the head of a successful `push` run of this exact workflow on the same branch.
+  the head of a successful `push` run of this exact workflow on the same branch
+  (amended 2026-12-06,
+  by the head its own check's record names,
+  which is the same commit under the one push-checks workflow).
 - A run's own head becomes a watermark candidate only when that run completes successfully,
   so cancellation,
   failure,

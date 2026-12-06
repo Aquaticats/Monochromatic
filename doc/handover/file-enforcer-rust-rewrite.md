@@ -1547,7 +1547,13 @@ each finished branch is reviewed and merged into `main`):
   The git-wrapper session was told.
   forbidden-strings is not in the toolchain plan or lock:
   `.github/workflows/forbidden-strings.yml` downloads the release matching `Cargo.toml`,
-  so no lock bump;
+  so no lock bump
+  (Note 2026-12-06T15:38:00-05:00:
+  that workflow was deleted this day,
+   and the download is the `forbidden-strings` check's
+   scanner-install step in `.github/workflows/push-checks.yml`,
+   from the same release,
+   so nothing about the lock changes);
   the runs that failed started before the assets existed;
   run `41307405996` (12:37) is the first after,
   and it succeeded (`scan=success`):
