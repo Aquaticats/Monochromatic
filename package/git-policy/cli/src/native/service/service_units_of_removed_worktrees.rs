@@ -64,12 +64,10 @@
 //! removeJournalOfAStoppedInstance(folders, instance, serviceIsGone(folders, instance));
 //! ```
 
-pub use super::service_own_worktree_gone_and_the_stop_of_its_socket::{
+pub(crate) use super::service_own_worktree_gone_and_the_stop_of_its_socket::{
     OwnWorktree,
     journals_folder_in_words,
-    own_worktree_gone,
     own_worktree_state,
-    stop_own_socket_of_a_gone_worktree,
     stop_own_socket_when_the_worktree_is_gone,
 };
 use crate::diagnostic_log::warn;
@@ -143,9 +141,9 @@ pub use crate::service_files_a_gone_instance_left::forget_stopped_instance;
 
 /// The record of the unit texts the manager was told about for one instance,
 /// which goes with the instance once its service is ended
-/// (`service_provision_loaded_unit_texts.rs`;
+/// (`the_earlier_releases_unit_files_and_their_markers.rs`;
 /// round D2a of the commit service rebuild deletes it with the provisioning that writes it).
-use crate::service_provision_loaded_unit_texts::forget as forget_loaded_unit_texts;
+use crate::the_earlier_releases_unit_files_and_their_markers::forget_loaded_unit_texts;
 
 /// What a stop of the services of gone worktrees did.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -230,7 +228,7 @@ pub fn stop_units(
 /// and a worktree that is gone never
 ///  comes back at that Git directory,
 /// so nothing will ask the manager about it again
-/// (`service_provision_loaded_unit_texts.rs`).
+/// (`the_earlier_releases_unit_files_and_their_markers.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -191,15 +191,15 @@ fn the_shutdown_settles_at_once_with_nothing_in_flight() {
 /// which is why the unit must set one (15 s on this host).
 /// Both are constants,
 /// so this control reads nothing that belongs to a process.
+/// The settle ceiling a stop waits for is below the service's last-resort alarm,
+/// so a stop that settles in the ordinary time is never cut by the alarm that ends the process.
+/// Why:
+///  both are constants of the process's own stop (`stop_of_the_service_noticed_by_its_children.rs`),
+///  and a ceiling above the alarm would end every stop at the alarm,
+///  which is the bound the alarm exists to give only a stop that did not settle.
 #[test]
-fn the_bounds_end_before_the_units_own_stop_timeout() {
-    let unit_timeout: Duration =
-        Duration::from_secs(crate::service_provision_host_and_manager::STOP_TIMEOUT_SECONDS);
+fn the_settle_ceiling_is_below_the_last_resort_alarm() {
     assert!(SETTLE_CEILING < LAST_RESORT);
-    assert!(
-        LAST_RESORT < unit_timeout,
-        "{LAST_RESORT:?} against {unit_timeout:?}"
-    );
 }
 
 /// A handler wakes nothing in a process that did not prepare,

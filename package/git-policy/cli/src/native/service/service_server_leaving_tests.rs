@@ -7,9 +7,9 @@
 //!  (`service_durable::drain`,
 //!  with no deadline),
 //!  so a service asked to retire while a batch of those syncs still waited stayed until the queue emptied.
-//!  The client that asked gives the service `RETIREMENT_WAIT` and then goes on without it
-//!  (`service_provision_instance_unloaded.rs`,
-//!  `retire_service`),
+//!  The client that asked gives the service `START_WAIT` and then goes on without it
+//!  (`service_client_listen_and_ask_to_retire.rs`,
+//!  `ask_to_retire`),
 //!  and the owner's rule is "nothing should ever wait forever or indefinitely".
 //!
 //! In TS you'd write (pseudocode):
@@ -58,25 +58,18 @@ use std::time::{
 };
 
 /// What:
-///     `RETIREMENT_WAIT` is how long this control waits for a service it asked to retire,
+///     `START_WAIT` is the client's own wait for a service it asked to retire,
 ///     as a `Duration` of whole seconds.
-///     The siblings a reader might expect are `Instant` (a moment),
-///     and the system clock's `SystemTime` (a moment of the wall clock).
 /// Why:
-///      the client that asked a service to retire gave it ten seconds and then went on without it,
-///      and this control holds a service to that same wait,
-///      so a service that leaves only after its whole queue of syncs has landed fails here.
-/// Gotcha:
-///      no release code keeps this wait any more:
-///     it was the provisioning layer's constant,
-///      which the unit writer's own deletion takes,
-///      so the number is this control's fixture and not a promise of the code under test.
+///      this control holds a service to the same wait its client gives it,
+///      so a service that leaves only after its whole queue of syncs has landed fails here,
+///      and the number is the client's own rather than a figure of this control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RETIREMENT_WAIT: number = 10_000; // milliseconds
+/// const START_WAIT: number = 10_000; // milliseconds
 /// ```
-const RETIREMENT_WAIT: Duration = Duration::from_secs(10);
+const START_WAIT: Duration = crate::service_client_listen_and_ask_to_retire::START_WAIT;
 
 /// The longest a socket's path may be on this kernel:
 /// one byte under the 108 bytes a `sockaddr_un` holds for `sun_path`.
@@ -222,7 +215,7 @@ fn retire(socket: &Path) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const gone = await untilFinished(serving, RETIREMENT_WAIT);
+/// const gone = await untilFinished(serving, START_WAIT);
 /// ```
 fn ends_within(
     thread: std::thread::JoinHandle<()>,
@@ -242,7 +235,7 @@ fn ends_within(
 /// What:
 ///  A service asked to retire while a batch of its landings' syncs waits leaves inside the wait the client that asked gives it.
 /// Why:
-///   The client that asks a service to retire waits `RETIREMENT_WAIT` for the manager to report it at rest,
+///   The client that asks a service to retire waits `START_WAIT` for the manager to report it at rest,
 ///  and then goes on without it;
 ///  the exit's wait for its sync queue is not something that client can see,
 ///  so a queue that still holds a batch decided when the service left
@@ -289,8 +282,8 @@ fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting(
             );
             retire(socket.as_path());
             assert!(
-                ends_within(serving, RETIREMENT_WAIT),
-                "a service asked to retire did not leave within the {RETIREMENT_WAIT:?} its client waits, because its queue of syncs still held it"
+                ends_within(serving, START_WAIT),
+                "a service asked to retire did not leave within the {START_WAIT:?} its client waits, because its queue of syncs still held it"
             );
             // The batch goes on, so the child ends with nothing of the control's still waiting.
             let _released = let_go.send(());

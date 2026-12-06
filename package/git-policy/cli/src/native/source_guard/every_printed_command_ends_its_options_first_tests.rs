@@ -391,11 +391,6 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-name-in-another-grammar",
     ),
     (
-        "service/service_provision_earlier_service_retirement.rs",
-        2,
-        "unit-name",
-    ),
-    (
         "start_probe/probe_configuration_refusal.rs",
         2,
         "a-folder-the-layout-rule-closes",

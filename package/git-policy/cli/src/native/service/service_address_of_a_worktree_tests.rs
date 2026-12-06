@@ -356,7 +356,7 @@ fn the_boundary_between_the_two_forms_is_the_one_the_kernel_has() {
 ///  before anything is created,
 ///  and the socket unit's name is made a moment
 /// later,
-///  after provisioning has made the directory (`service_provision.rs`).
+///  after the service's own start has made the directory.
 /// A spelling whose name moved between those two moments gave the manager one address and the commit another,
 /// so nothing listened where the commit asked and the wait ran out:
 ///  this happened with a `..` part over a directory
@@ -426,8 +426,9 @@ fn one_spelling_names_one_place_before_and_after_the_directory_exists() {
 ///  stands in no place a service could listen at.
 /// The name is the spelling with its `..` and `.` parts folded,
 ///  and nothing else,
-/// so both ends of one commit make the same name and the commit stops where provisioning cannot make the directory
-/// (`a_runtime_directory_that_cannot_be_made_stops_at_once_and_names_it` in `service_provision_refusals_before_the_wait_tests.rs`).
+/// so both ends of one commit make the same name and the commit stops where the directory cannot be made
+/// (`a_runtime_directory_that_cannot_be_made_stops_at_once_and_names_it` in
+/// `service/service_address_of_a_worktree_tests.rs`).
 #[test]
 fn a_spelling_that_cannot_be_resolved_still_gives_one_name() {
     let root: PathBuf = fixture("address-unresolvable");
