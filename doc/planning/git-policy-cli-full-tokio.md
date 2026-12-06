@@ -10547,7 +10547,8 @@ and each shown to fail against the shape it replaces:
   `worktree_copy_journal`,
   `start_retry` and
   `bounded_query`.
-- What the suite says about the merged tree, measured 2026-11-11T04:05:31-05:00:
+- What the suite says about the merged tree,
+  measured 2026-11-11T04:05:31-05:00:
   twenty-one tests fail on it,
   and the same twenty-one fail with the integration parent's own sources,
   so the resolution added none of them.
@@ -10564,7 +10565,8 @@ and each shown to fail against the shape it replaces:
   110 passed and 21 failed on the parent's sources,
   which hold none of this branch's three guard files,
   so two of the filtered tests are absent there.
-- Where each red comes from, read against the branch that brought it:
+- Where each red comes from,
+  read against the branch that brought it:
   - the ten `invocation::entry` overlay controls expect the four-entry overlay,
     which `90991fa86e` widened with the never-prompt pair whenever the process has no
     controlling terminal (`process/control_terminal.rs` reads `/dev/tty`).
@@ -10588,7 +10590,8 @@ and each shown to fail against the shape it replaces:
     `worktree::worktree_convert_compare::tests::a_stage_container_of_another_command_is_not_a_difference`,
     `subvolume::subvolume_sync::tests::another_commands_stage_container_is_left_out_of_a_pass`
     and `service::wait_ceilings::tests::a_commit_that_moved_under_its_build_is_rebuilt_until_the_answer_ceiling`
-    read stage containers, `.claude` folders and the answer ceiling,
+    read stage containers,
+    `.claude` folders and the answer ceiling,
     which the integration branch changed under them.
   - `markdown::markdown_linter::tests::a_linter_that_keeps_working_is_abandoned_at_its_ceiling_naming_the_file`
     and `repair::package_repair_prewarm::tests::a_worktree_added_again_at_the_same_path_gets_its_own_filling`
@@ -10609,7 +10612,8 @@ and each shown to fail against the shape it replaces:
   `merge_isolation_editor`,
   `process_identity`,
   `package_repair_command` and
-  `worktree_copy_journal` ran 205 tests, 205 passed,
+  `worktree_copy_journal` ran 205 tests,
+  205 passed,
   the bounded query's own control among them
   (`lfs::lfs_interactive::tests::a_configuration_question_that_never_answers_is_stopped_and_reported`)
   and the guard whose list shrank
@@ -10671,7 +10675,8 @@ and each shown to fail against the shape it replaces:
   each entry naming what ends its wait and what removes it:
   the add path's own conversion to a task,
   where an awaited `tokio::time::sleep` ends the pause.
-- What changed, and what did not:
+- What changed,
+  and what did not:
   two `ALLOWED` entries in
   `source_guard/blocking_code_off_the_runtime_rules_tests.rs`,
   and one sentence in each wait's own doc saying why it pauses where it does.
@@ -10682,7 +10687,8 @@ and each shown to fail against the shape it replaces:
   with the entries removed it failed on exactly the two sleeps and nothing else,
   `wait_for_the_mount`'s in `worktree_clone_add_route/add_mount.rs` and
   `Stops::hold`'s in `worktree_clone_add_route/add_route_plan.rs`
-  (the gate named the same two sites at its own line numbers, 70 and 265,
+  (the gate named the same two sites at its own line numbers,
+  70 and 265,
   before the sentences added above each sleep moved them),
   so the entries cover the finding and nothing more.
   With the entries in place its twenty tests passed,

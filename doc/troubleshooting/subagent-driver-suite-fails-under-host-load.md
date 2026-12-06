@@ -543,7 +543,8 @@ so the figures below already have that one taken off.
 Since 2026-11-30 this is no longer one figure:
 the call is ended by 60,000 ms of showing no sign of work,
 and by a 120,000 ms ceiling whatever it prints,
-as the section "A fixture call that was slow but working, and the window that
+as the section "A fixture call that was slow but working,
+and the window that
 replaced its deadline" records.
 What follows is the reasoning of 2026-11-27 for the 15,000 ms it replaced,
 kept as it was written.
@@ -1977,33 +1978,54 @@ and every fixture call of each run wrote its own duration to a file
 (the fixture carried a temporary recorder for the round,
 removed before the change was committed;
 the logs and the timing records are in the round's scratch folder under `keep/`).
-Thirty-six tool calls per run, as in the earlier measurements:
+Thirty-six tool calls per run,
+as in the earlier measurements:
 eighteen `createSopsFixture` calls of two tools each.
 
-- `CPUQuota=300%`, the cap the failing round ran under,
+- `CPUQuota=300%`,
+  the cap the failing round ran under,
   three runs:
   - 2026-11-30T08:57:39-05:00 to 2026-11-30T09:01:43-05:00,
-    load average 18.77 rising to 96.40, 53 other Pi runs at the start:
-    median 200.5 ms, slowest 1618 ms, slowest whole `createSopsFixture` 2905 ms;
+    load average 18.77 rising to 96.40,
+    53 other Pi runs at the start:
+    median 200.5 ms,
+    slowest 1618 ms,
+    slowest whole `createSopsFixture` 2905 ms;
   - 2026-11-30T09:01:56-05:00 to 2026-11-30T09:06:14-05:00,
-    load average 78.90 rising to 227.00, 59 other Pi runs:
-    median 183.5 ms, slowest 3405 ms, slowest whole `createSopsFixture` 5500 ms;
+    load average 78.90 rising to 227.00,
+    59 other Pi runs:
+    median 183.5 ms,
+    slowest 3405 ms,
+    slowest whole `createSopsFixture` 5500 ms;
   - 2026-11-30T09:09:40-05:00 to 2026-11-30T09:13:52-05:00,
-    load average 213.82, 85 other Pi runs:
-    median 188.5 ms, slowest 2998 ms, slowest whole `createSopsFixture` 4418 ms;
-- `CPUQuota=1000%`, the cap a Pi round runs under,
+    load average 213.82,
+    85 other Pi runs:
+    median 188.5 ms,
+    slowest 2998 ms,
+    slowest whole `createSopsFixture` 4418 ms;
+- `CPUQuota=1000%`,
+  the cap a Pi round runs under,
   2026-11-30T09:06:14-05:00 to 2026-11-30T09:09:40-05:00,
-  load average 227.00 falling to 213.82, 61 other Pi runs:
-  median 67.0 ms, slowest 6509 ms, slowest whole `createSopsFixture` 6847 ms;
-- `CPUQuota=3200%`, the control arm, sized to this host's 32 processors,
+  load average 227.00 falling to 213.82,
+  61 other Pi runs:
+  median 67.0 ms,
+  slowest 6509 ms,
+  slowest whole `createSopsFixture` 6847 ms;
+- `CPUQuota=3200%`,
+  the control arm,
+  sized to this host's 32 processors,
   run at the same time in the same round,
   2026-11-30T09:13:53-05:00 to 2026-11-30T09:15:40-05:00,
-  load average 59.40, 84 other Pi runs:
-  median 43.5 ms, slowest 264 ms, slowest whole `createSopsFixture` 526 ms.
+  load average 59.40,
+  84 other Pi runs:
+  median 43.5 ms,
+  slowest 264 ms,
+  slowest whole `createSopsFixture` 526 ms.
 
 Against the control arm the capped arms are 1.5 to 4.6 times slower at the median
 and 6.1 to 24.7 times slower at the slowest call.
-The spread between two runs at one cap, 1618 ms to 3405 ms at 300 percent,
+The spread between two runs at one cap,
+1618 ms to 3405 ms at 300 percent,
 is as wide as the difference between the caps,
 so one run's slowest call does not tell the caps apart:
 the wall clock of a fixture call here is set by whatever else the host and the
@@ -2014,9 +2036,12 @@ The other-run counts are distinct `--run-folder` values from
 which does not match its own `grep`.
 
 The same recorder watched each tool's own process record while a call waited:
-its state letter, its processor ticks and its counters in `/proc`.
+its state letter,
+its processor ticks and its counters in `/proc`.
 Over the calls whose watch ran longer than a tenth of a second
-(7, 9, 18 and 19 of the 36 in the four arms),
+(7,
+9,
+18 and 19 of the 36 in the four arms),
 the longest stretch in which a working tool's record changed in no way at all was
 2,008 ms,
 in the 300 percent arm at load average 213.82,
@@ -2035,16 +2060,19 @@ and the reason is in the figures above,
 where no call came near the 15,000 ms the failing round reached.
 The nearest a call came was 6,509 ms,
 in the 1000 percent arm started at load average 227.00.
-After the change the same cases printed, in the 300 percent arm of
+After the change the same cases printed,
+in the 300 percent arm of
 2026-11-30T10:21:28-05:00 to 2026-11-30T10:31:18-05:00
-(load average 135.32 rising to 192.52, 62 to 76 other Pi runs):
+(load average 135.32 rising to 192.52,
+62 to 76 other Pi runs):
 
 - `[every name a store declares is armed from every place it holds a value] [PASS]`
   for `arms each declared name from the store, from the environment, or from both, in every combination`,
   in 48.7 s;
 - `[the values of this machine] [PASS]` for the three cases that build a store with the fixture,
   `reads the store, Pi own files, the shell start-up file and the environment, naming each source`,
-  `stops the run, naming the cause, when the store cannot be decrypted`, and
+  `stops the run, naming the cause, when the store cannot be decrypted`,
+  and
   `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a slash`,
   in 2.9 s.
 
@@ -2057,11 +2085,13 @@ ten `mise run <task> -- --help` calls reached
 and two cases of ending Pi reported `expected false to equal true`
 at `connection-to-pi.unit.test.ts:676` and `:689`,
 which are the two that wait for a stage of ending Pi
-(`SHUTDOWN_GRACE_MILLISECONDS` is 5,000 ms, `driver-constants.ts:155`).
+(`SHUTDOWN_GRACE_MILLISECONDS` is 5,000 ms,
+`driver-constants.ts:155`).
 One such `mise` task measured 23 s at load average 144.50 when run alone.
 Neither failure is a fixture call,
 and the control arm at 3200 percent passed every case of the suite
-(268 `[PASS]` lines, no `[FAIL]`).
+(268 `[PASS]` lines,
+no `[FAIL]`).
 
 ### The wait that replaced the deadline
 
@@ -2077,8 +2107,10 @@ both fixture tools print nothing while they work,
 so the measured 2,008 ms of a working call's record being still
 is the figure this sign replaces as the only evidence of work.
 A look reads `/proc/<pid>/stat` every 250 ms while a call waits,
-and every answer other than `R` (a process that ended, one this account may not
-read, a platform without `/proc`) leaves the window as the whole bound,
+and every answer other than `R` (a process that ended,
+one this account may not
+read,
+a platform without `/proc`) leaves the window as the whole bound,
 so nothing here depends on that reading being possible.
 
 `FIXTURE_COMMAND_CEILING_MS` is 120,000 ms,
@@ -2127,18 +2159,26 @@ so the file shows both in one run:
 - `ends a tool that keeps printing at the ceiling, so no test waits behind it forever`:
   a stand-in that prints a piece every 50 ms without end,
   given the wide 20,000 ms window so no chunk gap can end it,
-  and a 2,000 ms ceiling, which is what ends it;
+  and a 2,000 ms ceiling,
+  which is what ends it;
 - `waits out a tool that works without printing, where one wall clock of the window cuts it`:
   a stand-in that counts a million steps in its shell and prints once at the end,
   so it works with no byte on either stream.
-  The arm taking the shipped bounds waits it out, past the 500 ms window it was
-  given, and the arm given one wall clock of that 500 ms cuts the call.
+  The arm taking the shipped bounds waits it out,
+  past the 500 ms window it was
+  given,
+  and the arm given one wall clock of that 500 ms cuts the call.
 
-`reads the state R as a working tool`, and its siblings over `D`, `S`, `T`, `Z`
-and no record at all, pin what a look counts as work,
+`reads the state R as a working tool`,
+and its siblings over `D`,
+`S`,
+`T`,
+`Z` and no record at all,
+pin what a look counts as work,
 and each of those letters is the whole input to `showsWorkOfState`.
 
-Two things those figures are sized from, both measured on 2026-11-30.
+Two things those figures are sized from,
+both measured on 2026-11-30.
 A chunk of a shell loop arrives later than its own pause on a loaded host:
 with a 1,000 ms window the stand-in printing every 100 ms was ended by that window
 instead of its ceiling at load average near 100,
@@ -2174,7 +2214,8 @@ so every control is red there and green after it.
   (`ubuntu-latest`),
   and leaves unchanged elsewhere;
   no run of this round tried a non-Linux host.
-- A tool that waits on the disk answers `D`, not `R`,
+- A tool that waits on the disk answers `D`,
+  not `R`,
   so a disk-bound call is kept alive only while it prints.
   The fixture's stores are a few KiB in a temporary folder,
   and no call in these arms showed that.
@@ -2214,17 +2255,20 @@ All three exited 1 with 319 `[PASS]` lines and one failing file,
 `src/tasks-hand-every-word-to-their-command.unit.test.ts`,
 and the cases that failed were not the same two arms:
 
-- 2026-12-01T01:21:25Z to 2026-12-01T01:29:00Z, `Finished in 478.03s`:
+- 2026-12-01T01:21:25Z to 2026-12-01T01:29:00Z,
+  `Finished in 478.03s`:
   four cases reached `TASK_SECONDS` (120,000 ms),
   `start-pi-run-when-a-pool-has-room`,
   `retry-pi-run-start-until-a-pool-has-room`,
   `save-the-final-message-of-a-review-that-wrote-no-review-file`
   and `start-a-batch-in-its-own-unit`;
-- 2026-12-01T01:33:49Z to 2026-12-01T01:39:38Z, `Finished in 373.92s`:
+- 2026-12-01T01:33:49Z to 2026-12-01T01:39:38Z,
+  `Finished in 373.92s`:
   two cases reached it,
   `save-the-final-message-of-a-review-that-wrote-no-review-file`
   and `remove-finished-worktrees`;
-- 2026-12-01T01:42:15Z to 2026-12-01T01:47:46Z, `Finished in 356.65s`,
+- 2026-12-01T01:42:15Z to 2026-12-01T01:47:46Z,
+  `Finished in 356.65s`,
   the arm after `origin/main` was merged into the branch:
   nine cases reached it,
   `start-pi-run-when-a-pool-has-room`,
@@ -2237,7 +2281,8 @@ and the cases that failed were not the same two arms:
   `start-reviews-of-finished-branches`
   and `write-a-fix-brief-for-each-review`.
 
-The same file alone, in a scope of its own at `CPUQuota=200%`,
+The same file alone,
+in a scope of its own at `CPUQuota=200%`,
 started 2026-12-01T01:29:54Z and ended with `Finished in 75.76s`,
 every case green.
 

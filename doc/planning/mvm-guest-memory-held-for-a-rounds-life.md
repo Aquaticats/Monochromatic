@@ -132,7 +132,8 @@ and a compact form for a question dialog.
   yes,
   for every arm whose subject is not the build;
   on `b3-8-flex`,
-  which the round names now, and the outside round is billed 13.0 minutes and CA$0.0213
+  which the round names now,
+  and the outside round is billed 13.0 minutes and CA$0.0213
   against the inside route's 29.3 minutes and CA$0.0479,
   16.6 minutes less like for like,
   and it costs this host 754 to 834 s of compiling at 2.96 to 3.08 GiB for the lock driver
@@ -1822,13 +1823,16 @@ The container builds:
 
 - three in an Ubuntu 24.04 image,
   on this host:
-  and the lock driver's target twice on unchanged input, in 801 s and 736 s whole with 2.86 and 3.63 GiB at its peaks,
-  and the forced act's library test once, in 1,128 s whole with 7.48 GiB at its peak;
+  and the lock driver's target twice on unchanged input,
+  in 801 s and 736 s whole with 2.86 and 3.63 GiB at its peaks,
+  and the forced act's library test once,
+  in 1,128 s whole with 7.48 GiB at its peak;
 - one in the same Ubuntu image on `b3-8-flex`'s pair (754 s whole,
 peak of 3.08 GiB);
 - two in the newest CachyOS image this repository's resolver picks for this machine,
   the first alone on this host in 834.4 s with a 2.96 GiB peak,
-  and the second issued with `gb-r1`'s create, this revision's.
+  and the second issued with `gb-r1`'s create,
+  this revision's.
 
 A time from one machine is not a time from another,
 and the section says which machine each figure is when it uses one.
@@ -2373,7 +2377,8 @@ which are zig 0.17.1 and cargo-zigbuild 0.24.1,
 installed the recipe's pinned Rust 1.100.0 from the same `rustup-init` archive and the same sha256
 (`run-fixture.ts`,
 `RUSTUP_INIT_SHA256`),
-and built the driver's own target with `cargo zigbuild` at `--release`, on the `native_binary` test target,
+and built the driver's own target with `cargo zigbuild` at `--release`,
+on the `native_binary` test target,
 with `--locked --features test-only-switches --jobs 1 --target x86_64-unknown-linux-gnu.2.39`,
 at `/opt/git-policy-cli-lock`.
 
@@ -2393,8 +2398,10 @@ and `container-build-lock-cachyos-zigbuild-in-the-round-2026-11-29T00-44Z.log.tx
   exited 01:39:34.034Z),
   so `podman`'s own teardown is part of both and a build's run-to-run spread on unchanged input is 2 s;
 - its compiler:
-  and 777 s in the first, from 00:13:15Z to 00:26:17Z with `cargo`'s own line reading `Finished ... in 12m 57s`,
-  and 719 s in the second, from 01:26:18Z to 01:38:19Z with `cargo`'s own line reading `Finished ... in 11m 59s`,
+  and 777 s in the first,
+  from 00:13:15Z to 00:26:17Z with `cargo`'s own line reading `Finished ... in 12m 57s`,
+  and 719 s in the second,
+  from 01:26:18Z to 01:38:19Z with `cargo`'s own line reading `Finished ... in 11m 59s`,
   a spread of 58 s on unchanged input,
   which is 7.5 percent;
 - its `memory.peak`:
@@ -2728,7 +2735,8 @@ That is not quite right at this tree:
 fourteen of the eighteen share the feature flag,
 the lock and slot-state drivers differ only in `-j`,
 and what really differs is each driver's crate path,
-which its binaries bake (27 and 97 occurrences for the lock driver's pair, and 111 for the forced act's binary),
+which its binaries bake (27 and 97 occurrences for the lock driver's pair,
+and 111 for the forced act's binary),
 and which is a constant in each driver.
 The shape closest to the owner's words is therefore available and is not offered by the design:
 one build at one shared crate path,
@@ -2769,11 +2777,14 @@ and each is a departure from a recorded rule or is measured:
   It departs from `AGENTS.md` rule `BXD`,
   which sends every container to the newest CachyOS image the host runs,
   and no recorded exception covers a binary a guest runs;
-  and "by digest" departs from a second recorded rule, "Base images carry no version tag and no digest"
-  (`doc/decision/container-base-distro.md`, "Owner directives"),
+  and "by digest" departs from a second recorded rule,
+  "Base images carry no version tag and no digest"
+  (`doc/decision/container-base-distro.md`,
+  "Owner directives"),
   whose own near precedent is the `24.04` tag the release images keep,
   because "the tag is what fixes the glibc floor"
-  (the same record, "Shipped release binaries keep their glibc floor").
+  (the same record,
+  "Shipped release binaries keep their glibc floor").
 - `docker.io/library/ubuntu:24.04` on its `24.04` tag,
   with the same toolchain and the same measurement:
   the same binaries and the same floors,

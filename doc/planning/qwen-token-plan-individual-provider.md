@@ -43,7 +43,8 @@ a thin projection per harness.
   with a static 10-model catalog
   (`dist/providers/data/qwen-token-plan-individual.json`),
   auto-generated at release time from a hand-maintained allowlist
-  (comment: "verified 2026-11-01") plus models.dev facts.
+  (comment:
+  "verified 2026-11-01") plus models.dev facts.
   No runtime provider fetches a model list;
   `refreshModels` exists only for Radius
   (upstream `packages/ai/src/` confirms it).
@@ -67,13 +68,23 @@ a thin projection per harness.
   `wan3.0-video`.
   The builtin catalog holds nothing the listing lacks.
 - The listing is bare
-  (id, `created`, `owned_by`, `object`;
-  probes of `?detail=`, `?fields=`, `models/<id>` returned the same list
+  (id,
+  `created`,
+  `owned_by`,
+  `object`;
+  probes of `?detail=`,
+  `?fields=`,
+  `models/<id>` returned the same list
   or `InvalidParameter`),
   so per-model facts come from a facts table the shared core maintains.
 - Chat probes classified the 21 ids:
   13 chat ids plus the `auto` router alias answer chat completions;
-  the 7 image, video, audio, TTS, ASR, and realtime ids refuse them
+  the 7 image,
+  video,
+  audio,
+  TTS,
+  ASR,
+  and realtime ids refuse them
   (400 or 500),
   matching the research report
   [`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md`](../audit/qwen-token-plan-individual-model-facts-2026-11-11.md),
@@ -154,7 +165,8 @@ Recorded under the question ids.
 - `unknown-facts`:
   "Serve with fallback facts.
   For a newer model,
-  check its older siblings, newer to older,
+  check its older siblings,
+  newer to older,
   assume the newer model would always have better capabilities than older."
   An id the facts table does not know inherits the nearest older sibling's
   facts as an understating floor,
@@ -211,7 +223,10 @@ answers where they carry over.
   non-reasoning (`reasoningEfforts: false`),
   reasoning with selectable efforts (the efforts dict),
   and reasoning with no selectable efforts
-  (`qwen3.6-flash`, `qwen3.7-max`, `qwen3.7-plus`, `auto`).
+  (`qwen3.6-flash`,
+  `qwen3.7-max`,
+  `qwen3.7-plus`,
+  `auto`).
   The third state projects in pi as
   `reasoning: true` with no `thinkingLevelMap`
   (the builtin's own shape for those three),
@@ -269,8 +284,12 @@ answers where they carry over.
   a facts row whose kind is not chat is never served,
   and an id absent from both the facts table and the snapshot
   whose name marks it media
-  (`image`, `video`, `audio`, `tts`, `asr`, `realtime`)
-  is skipped rather than served as chat.
+  (`image`,
+  `video`,
+  `audio`,
+  `tts`,
+  `asr`,
+  `realtime`) is skipped rather than served as chat.
 - **DSH credential seam is structural** (decided 2026-11-11T06:05:00-05:00):
   the fetch module types the credentials service by its one `resolve` call,
   mirroring `NeuralWattSettingsTarget`,
@@ -286,7 +305,8 @@ answers where they carry over.
   the shipped constant matches the grammar,
   so the branded call and the raw string resolve identically.
   The package keeps `peerDependencies` plus `devDependencies`
-  for `@deepseek-ai/cordis`, `@deepseek-ai/dsh-llm-pi-ai`,
+  for `@deepseek-ai/cordis`,
+  `@deepseek-ai/dsh-llm-pi-ai`,
   and `@deepseek-ai/dsh-settings`,
   mirroring `package/dsh-plugin/neuralwatt/package.json`.
 
@@ -364,7 +384,11 @@ export function expandQwenTokenPlanThinkingLevelMap(options: {
 
 `QwenTokenPlanResolvedModelFacts` is `QwenTokenPlanModelFacts` with every
 fallback already applied
-(`contextWindow`, `maxTokens`, `input`, `efforts`, `name` all decided),
+(`contextWindow`,
+`maxTokens`,
+`input`,
+`efforts`,
+`name` all decided),
 so each projection is a straight copy.
 
 ## Model facts table
@@ -378,7 +402,9 @@ each reproducing the builtin catalog byte for byte unless noted:
   1,000,000 context,
   131,072 max output,
   text and image,
-  efforts `low`, `medium`, `xhigh`.
+  efforts `low`,
+  `medium`,
+  `xhigh`.
 - `qwen3.7-max`:
   1,000,000 / 131,072,
   text,
@@ -394,29 +420,35 @@ each reproducing the builtin catalog byte for byte unless noted:
 - `glm-5.2`:
   1,000,000 / 131,072,
   text,
-  efforts `high`, `max`.
+  efforts `high`,
+  `max`.
 - `glm-5.3`:
   1,000,000 / 131,072,
   text,
-  efforts `low`, `high`, `max`.
+  efforts `low`,
+  `high`,
+  `max`.
 - `deepseek-v4-flash-0731`,
   `deepseek-v4-pro`,
   `deepseek-v4-pro-0813`:
   1,000,000 / 384,000,
   text,
-  efforts `high`, `max`.
+  efforts `high`,
+  `max`.
 - `deepseek-v4.1-flash` and `deepseek-v4.1-flash-1017`:
   1,000,000 / 384,000,
   text and image,
-  efforts `low`, `high`, `max`
-  (pi-ai's sibling catalog row,
+  efforts `low`,
+  `high`,
+  `max` (pi-ai's sibling catalog row,
   which also supplies the display names
   "DeepSeek V4.1 Flash" and "DeepSeek V4.1 Flash 1017").
 - `qwen4-max-preview`:
   1,000,000 / 393,216,
   text and image,
-  efforts `low`, `medium`, `xhigh`
-  (documented;
+  efforts `low`,
+  `medium`,
+  `xhigh` (documented;
   no catalog row exists).
 - `auto`:
   no row;
@@ -428,8 +460,11 @@ each reproducing the builtin catalog byte for byte unless noted:
   display name from its id.
 
 The seven media ids carry kind rows
-(`image`, `video`, `tts`, `asr`, `realtime`)
-so the skip rule is data driven,
+(`image`,
+`video`,
+`tts`,
+`asr`,
+`realtime`) so the skip rule is data driven,
 and the name-pattern guard covers ids arriving between refreshes.
 
 ## Identity and behavior invariants
@@ -439,12 +474,20 @@ and the name-pattern guard covers ids arriving between refreshes.
 - Model ids and display names follow the mapping exactly.
 - For every model the builtin catalog also serves,
   the projected facts
-  (id, name, contextWindow, maxTokens, input, reasoning, thinkingLevelMap,
+  (id,
+  name,
+  contextWindow,
+  maxTokens,
+  input,
+  reasoning,
+  thinkingLevelMap,
   compat)
   equal the builtin row byte for byte.
 - Offline behavior:
   the checked-in snapshot of listing membership plus the facts table serve
-  whenever the fetch fails, times out, or maps to zero serviceable models.
+  whenever the fetch fails,
+  times out,
+  or maps to zero serviceable models.
 
 ## Install and credential seams
 
@@ -475,9 +518,14 @@ Named suites and gates,
 mirroring the NeuralWatt gate list.
 
 - Unit suites:
-  mapping (media skip, sibling fallback walk, defaults fallback,
-  golden builtin-row equality, thinking-level expansion),
-  fetch (bounded, auth header, failure keeps snapshot),
+  mapping (media skip,
+  sibling fallback walk,
+  defaults fallback,
+  golden builtin-row equality,
+  thinking-level expansion),
+  fetch (bounded,
+  auth header,
+  failure keeps snapshot),
   snapshot.
 - `verify:extension` against a fake `ExtensionAPI`.
 - Characterization fixture plus `verify:host`
@@ -487,8 +535,9 @@ mirroring the NeuralWatt gate list.
   (including `deepseek-v4.1-flash-1017` and `qwen4-max-preview`),
   and the builtin's stale-only ids are gone.
 - Never-persist guard:
-  `models-store.json`, `models.json`, and `enabledModels`
-  byte-identical before and after refresh.
+  `models-store.json`,
+  `models.json`,
+  and `enabledModels` byte-identical before and after refresh.
 - Offline gate:
   a network-denied run (with its positive control)
   serves the snapshot set and fails a completion gracefully.
@@ -497,7 +546,8 @@ mirroring the NeuralWatt gate list.
   spelling.
 - DSH:
   the settings-seam unit tests
-  (sameJsonShape skip, merge write),
+  (sameJsonShape skip,
+  merge write),
   then the live route check that the served model list is the full set.
 
 ## Live DSH mount writes: three root causes and their fixes
@@ -518,7 +568,8 @@ and measured against the live web profile.
    Commit `5eaa6f875d`.
 
 1. **Capture-once credentials**
-   (the credentials service was read at `apply`, before the loader
+   (the credentials service was read at `apply`,
+   before the loader
    registered it).
    Fixed with the lazy `getCredentials` thunk plus
    `lookupQwenTokenPlanIndividualCredentials`
@@ -527,13 +578,16 @@ and measured against the live web profile.
 
 1. **Nested reload transactions**
    (`HMR transactions cannot be nested`,
-   `@deepseek-ai/dsh-hmr` `runExclusive`, `lib/index.js:749`).
+   `@deepseek-ai/dsh-hmr` `runExclusive`,
+   `lib/index.js:749`).
    The plugin-manager composes this plugin inside its reload transaction
-   on every `set_plugin`, `install_bundle`, and `set_bundle`
-   (`dsh-plugin-manager` `configure` → `hmr.runExclusive`),
+   on every `set_plugin`,
+   `install_bundle`,
+   and `set_bundle` (`dsh-plugin-manager` `configure` → `hmr.runExclusive`),
    where every settings write is refused as nested
    and the refusing chain keeps that transaction's context for good
-   (measured 2026-11-11: forks made inside stay refused long after the
+   (measured 2026-11-11:
+   forks made inside stay refused long after the
    transaction settles),
    so an in-chain retry can never land.
    Fixed with the deferral seam
@@ -541,7 +595,8 @@ and measured against the live web profile.
    `isQwenTokenPlanIndividualSettingsWriteDeferral`,
    `onWriteDeferral` on `refreshQwenTokenPlanIndividualRoute`):
    a nested refusal hands a whole-mount retry to the caller instead of
-   failing, and `apply` re-runs it from `plugin-manager/changed`
+   failing,
+   and `apply` re-runs it from `plugin-manager/changed`
    (`dsh-plugin-manager` `lib/index.js:3185`,
    typed at `lib/types/types.d.ts:392`),
    which is emitted outside the reload transaction and whose listener body
@@ -550,10 +605,12 @@ and measured against the live web profile.
 
 Measured outcome,
 live web profile (`~/.dsh/profiles/web/cordis.patch.yml`):
-before the deferral fix, a `set_plugin` re-trigger left the route at 2
+before the deferral fix,
+a `set_plugin` re-trigger left the route at 2
 models with two `HMR transactions cannot be nested` warnings
 (2026-11-11T15:54:00Z);
-after it, the same re-trigger lands the full 14-id
+after it,
+the same re-trigger lands the full 14-id
 `MEASURED_SERVICEABLE_IDS` set with no warnings
 (2026-11-11T13:25:24-05:00),
 and `dsh --profile web --dump-config`
@@ -581,7 +638,8 @@ media ids absent.
 
 ## Measured gates
 
-Recorded 2026-11-11, live web profile and owner pi home.
+Recorded 2026-11-11,
+live web profile and owner pi home.
 
 - pi override probe (`pi --list-models`):
   serves exactly the 14 `MEASURED_SERVICEABLE_IDS`
@@ -604,8 +662,8 @@ Recorded 2026-11-11, live web profile and owner pi home.
   The store's `qwen-token-plan-individual` section holds exactly the
   builtin 10 rows,
   never the live 14;
-  its own conditional-fetch cache fields (`checkedAt`, `etag`)
-  mark it as pi's catalog cache,
+  its own conditional-fetch cache fields (`checkedAt`,
+  `etag`) mark it as pi's catalog cache,
   which self-refreshes independently of this extension
   (its baseline hash drifts that way,
   so the guard is read as "our refresh changes it not",
@@ -618,7 +676,8 @@ Recorded 2026-11-11, live web profile and owner pi home.
   with its positive control being the networked runs above:
   pi's listing serves exactly the 14 snapshot ids
   and a completion fails gracefully
-  (`Connection error.: AggregateError (ENETUNREACH)`, exit 1);
+  (`Connection error.: AggregateError (ENETUNREACH)`,
+  exit 1);
   the DSH side,
   booted from a stale two-model route block on a disposable profile,
   lands exactly the 14 snapshot ids
@@ -632,7 +691,9 @@ Recorded 2026-11-11, live web profile and owner pi home.
   share the endpoint shape and could take the same treatment later;
   this build covers `qwen-token-plan-individual` only.
 - Media generation dispatch
-  (image, video, audio endpoints);
+  (image,
+  video,
+  audio endpoints);
   those ids are skipped,
   not served.
 

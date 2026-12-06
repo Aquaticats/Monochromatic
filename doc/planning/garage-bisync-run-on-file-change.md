@@ -172,7 +172,8 @@ Then the decision record for directory-watcher is written.
   a conflict there renames both copies and this PC mirrors that within 5 minutes (round 8:
   this PC first).
 - A save that lands inside an upload or between the two passes still makes a `.conflictN` copy (measured);
-  cured on this PC at 2026-12-04T09:00:41-05:00 by `--compare size,checksum` (section "Owner answers, round 9");
+  cured on this PC at 2026-12-04T09:00:41-05:00 by `--compare size,checksum` (section "Owner answers,
+  round 9");
   five `main.kdbx.conflict` copies exist now,
   and removing one needs deleting it on both sides in one window.
 - The rclone root cause is drafted upstream and not posted (owner's decision).
@@ -766,7 +767,8 @@ with the owner's request to fix the conflicts permanently:
   sections "Candidate 4 proved on a throwaway Garage at 2026-12-04T08:45:35-05:00"
   and "Rolled out on this PC at 2026-12-04T09:00:41-05:00".
 - Where:
-  "Both, PC first (Recommended)":
+  "Both,
+  PC first (Recommended)":
   the Mac's agent switched at 2026-12-04T09:17:36-05:00,
   after this PC ran cleanly.
 

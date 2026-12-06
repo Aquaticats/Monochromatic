@@ -382,7 +382,8 @@ apply the same colors,
  selection fill,
  checkmark,
  and radio semantics.
-The `Shuffle` cell gives its name whatever width the segment's label holds: the rendered `Camellia`
+The `Shuffle` cell gives its name whatever width the segment's label holds:
+ the rendered `Camellia`
 width where the mode control shares a line with the transport buttons,
 the whole cell in the 2×2 and one-per-row arrangements (D135),
 and the width the other three segments leave in a one-row control that has a row of its own (D136).

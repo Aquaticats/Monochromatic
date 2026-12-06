@@ -124,8 +124,10 @@ quote the whole remote command once.
 Not filed.
 
 1. Upstream's fault:
-   unknown; the documentation may describe a later build than the one on this device.
-2. to 6. not evaluated,
+   unknown;
+   the documentation may describe a later build than the one on this device.
+2. to 6.
+   not evaluated,
    because constraint 1 is open and the source was not read.
 
 No draft is kept.
