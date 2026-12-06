@@ -38,8 +38,8 @@ const EXPECTED_REGISTRATIONS = [
 /**
  What the verification proved, naming every registration the built extension made.
 
- @throws when the built module is not an extension or an expected registration
- is missing
+ @throws when the built module is not an extension, an expected registration is
+ missing, or the extension registers one the list does not name
 
  @example
  ```sh
@@ -50,10 +50,9 @@ const { message, } = await verifyBuiltExtension({
   subject: 'thinking-default extension',
   builtExtensionUrl: BUILT_EXTENSION_URL,
   expectedRegistrations: EXPECTED_REGISTRATIONS,
-  // This package reported only the registrations it expected before 2026-12-01,
-  // so a registration it did not name passed. Which ones it refuses stays its
-  // own answer, which this round does not decide.
-  unexpectedRegistrations: 'accepted',
+  // The list names every registration the built extension makes, so a name
+  // nobody reviewed and a second handler on a listed event are both refused.
+  unexpectedRegistrations: 'refused',
   // This package's fake set no `HOME` and changed no working folder.
   processState: 'unchanged',
   host: {

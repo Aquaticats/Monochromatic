@@ -137,7 +137,8 @@ async function assertsTheMessage(
 
  @returns verification result text naming the registration and the message this package checks
 
- @throws when the built module is not an extension, the registration is missing, or the message fails a check
+ @throws when the built module is not an extension, a registration is missing,
+ the extension registers one the list does not name, or the message fails a check
 
  @example
  ```ts
@@ -152,8 +153,9 @@ async function verifyExtension(): Promise<string> {
     subject: SUBJECT,
     builtExtensionUrl: BUILT_EXTENSION_URL,
     expectedRegistrations: EXPECTED_REGISTRATIONS,
-    // This package named only the registration it expected before 2026-12-01.
-    unexpectedRegistrations: 'accepted',
+    // The list names every registration the built extension makes, so a name
+    // nobody reviewed and a second handler on a listed event are both refused.
+    unexpectedRegistrations: 'refused',
     // This verification sets no `HOME` and changes no working folder.
     processState: 'unchanged',
     host: HOST_OPTIONS,
