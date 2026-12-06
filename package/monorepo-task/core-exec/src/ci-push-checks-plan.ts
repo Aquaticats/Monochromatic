@@ -224,11 +224,35 @@ export async function planOf(input: PlanInput,): Promise<Plan> {
   /* oxlint-enable eslint/no-await-in-loop */
   return {
     decisions,
-    lintRangeHoldsRust: lintSeen.decision !== undefined && lintRangeHoldsRust({
-      decision: lintSeen.decision,
-      ...(lintSeen.changed === undefined ? {} : { changed: lintSeen.changed, }),
-    },),
+    lintRangeHoldsRust: lintRangeOfSeen({ seen: lintSeen, },),
   };
+}
+
+/**
+ Whether the lint check's range holds a Rust source file, read from what the plan kept of that check.
+
+ @param seen - the lint check's answer and the range it read, or neither when this run's checks name no lint check
+
+ @returns whether the range holds a Rust file; false for a run whose own checks name no lint check at all
+
+ @example
+ ```ts
+ lintRangeOfSeen({ seen: {} }); // false
+ ```
+ */
+function lintRangeOfSeen({
+  seen,
+}: {
+  readonly seen: {
+    readonly decision?: CheckDecision;
+    readonly changed?: ChangedPaths;
+  };
+},): boolean {
+  if (seen.decision === undefined) return false;
+  return lintRangeHoldsRust({
+    decision: seen.decision,
+    ...(seen.changed === undefined ? {} : { changed: seen.changed, }),
+  },);
 }
 
 /**

@@ -894,15 +894,15 @@ no reviewer from another vendor has read it.
   and the wrapper fuzz sidecar's type check is a Clippy run),
   and the Rust trust cache are installed in the heavy Linux job alone,
   and the trust cache is saved only from `main`.
-  Amended 2026-12-06T18:22Z by the owner's answer "Quick job, when needed":
+  Amended 2026-12-06T18:22Z by the owner's answer to the toolchain question
+  (the planning page's decision of that date):
   the `quick` job now also installs the pinned Rust toolchain with `rust-src`
   and no other toolchain setup,
   which amends this list's "only heavy jobs need setup" reading.
   It runs under `if: ${{ !cancelled() && steps.plan.outputs.check-lint-reads-rust == 'true' }}`
   and stands before the lint step,
   so a push whose lint range holds no `.rs` file pays nothing for a toolchain it never uses
-  (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
-  "Owner decisions, 2026-12-06T18:22Z").
+  (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
   `pkg-config` and the trust cache stay in the heavy job:
   neither is a program the closure rule runs.
   What the step still cannot do is written under "How the lint step reaches the linter".
@@ -1107,22 +1107,26 @@ each with the linter's own lines in the round's kept logs:
 - With the toolchain unset and `cargo-dylint` reachable,
   one Rust file ends at status 2 with
   `rust/avoidable-closure could not check this package: `cargo dylint` exited with 1`
-  and, at the end of cargo's messages,
-  dylint-link's `Error: environment variable not found: RUSTUP_TOOLCHAIN`.
+  and cargo's messages end with these words of dylint-link:
+  `Error: environment variable not found: RUSTUP_TOOLCHAIN`.
 - With `RUSTUP_TOOLCHAIN` set to the lock's nightly,
-  the rustup proxies first on `PATH`, and `cargo-dylint` and `dylint-link` reachable,
+  the rustup proxies first on `PATH`,
+  and `cargo-dylint` and `dylint-link` reachable,
   the same file still ends at status 2,
   because `dylint_linting` 6.4.0 does not compile on a nightly at or past 2026-11-24:
   the recorded defect and its unapproved workarounds are
   `doc/troubleshooting/dylint-linting-6-4-0-does-not-compile-on-a-nightly-where-erroroutputtype-is-private.md`.
-- With no `cargo-dylint` on `PATH`, which is every CI job today,
+- With no `cargo-dylint` on `PATH`,
+  which is every CI job today,
   the rule is skipped instead of failing:
   `rust/avoidable-closure skipped package/mpm-shadow/cli: cargo dylint --version failed (exit status: 101)`
-  as a warning, and the linter ends at status 0.
+  as a warning,
+  and the linter ends at status 0.
   So the toolchain alone does not make the rule run in CI either:
   `cargo-dylint` and `dylint-link` are two more tools no job installs,
   and `repo-tools-setup` knows no name for either.
-  This round left that out of the change: the owner's answer named the toolchain step,
+  This round left that out of the change:
+  the owner's answer named the toolchain step,
   and installing those two tools turns a Rust range red until upstream releases the fix above.
   The question and the numbers are in the round's report.
 

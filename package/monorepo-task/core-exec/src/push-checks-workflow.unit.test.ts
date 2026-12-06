@@ -27,6 +27,7 @@ import {
   fastSubsetTasksOf,
   JOB_NAMES,
   jobVariableOf,
+  LINT_READS_RUST_LINE,
   recordStepNameOf,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
@@ -1244,9 +1245,12 @@ await describe({
             expect((toolchain?.lines ?? []).join('\n',),).not.toContain('clippy',);
             // The guard is the plan's own answer for the lint check's range, and nothing else: a documents-only push
             // installs no toolchain (owner, 2026-12-06T18:22Z: "Quick job, when needed").
-            expect(toolchain?.fields.get('if',) ?? '',).toBe(
-              '${{ !cancelled() && steps.plan.outputs.check-lint-reads-rust == \'true\' }}',
-            );
+            /**
+             The guard the workflow must spell, written as the template the other guards of this file are read through.
+             */
+            const toolchainGuard
+              = `\${{ !cancelled() && steps.plan.outputs.${LINT_READS_RUST_LINE} == 'true' }}`;
+            expect(toolchain?.fields.get('if',) ?? '',).toBe(toolchainGuard,);
             // The lint step reads RUSTUP_TOOLCHAIN, which the action appends to GITHUB_ENV for the steps after it, so the
             // install stands before the lint and after the plan whose answer guards it.
             /**
@@ -1464,7 +1468,7 @@ await describe({
             }
             // The toolchain step's guard reads this one, so the job must publish it; the name is the plan's own line for
             // whether the lint check's range holds a Rust file.
-            expect(outputs,).toContain('      check-lint-reads-rust: ${{ steps.plan.outputs.check-lint-reads-rust }}',);
+            expect(outputs,).toContain(`      ${LINT_READS_RUST_LINE}: \${{ steps.plan.outputs.${LINT_READS_RUST_LINE} }}`,);
             for (const check of CHECK_CATALOGUE) {
               for (const part of ['runs', 'since', 'record', 'fail', 'reason',]) {
                 expect(outputs,).toContain(`      check-${check.id}-${part}: \${{ steps.plan.outputs.check-${check.id}-${part} }}`,);

@@ -690,7 +690,11 @@ export async function decideRun({
       .join('\n',)}\n`,
     'utf8',
   );
-  return `planned ${String(plan.decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`;
+  /**
+   Every check's answer, held here so the returned line counts them with one property and no member chain.
+   */
+  const { decisions, } = plan;
+  return `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`;
 }
 
 //endregion The plan
