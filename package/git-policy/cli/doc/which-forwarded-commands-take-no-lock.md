@@ -188,9 +188,13 @@ whatever the walk saw (`abandoned_locks.rs`,
 `clear_abandoned_locks`).
 
 What the removed condition bought was one state:
-a lock below the walk's depth or entry bound whose PID file names a dead number may lose the record that could
-explain it,
-because the walk never visited that lock and the sweep cannot tell it from litter.
+a lock the pass never saw,
+whose PID file names a dead number,
+may lose the record that could explain it.
+The pass does not see a lock where the walk stopped at its depth or entry bound,
+where it could not read a folder,
+and where one entry's own type could not be read,
+and the sweep cannot tell such a lock from litter.
 Such a lock keeps the bounded wait and the report it always had,
 which is what `SPEC.md` says happens for a lock no record explains
 (the section of `SPEC.md` that holds what cannot be proven).
