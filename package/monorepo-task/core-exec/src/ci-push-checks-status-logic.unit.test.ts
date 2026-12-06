@@ -511,6 +511,8 @@ await describe({
         it({
           name: 'names every job the catalogue\'s checks run in but the quick job, sorted, so the workflow env and this program agree',
           fn: async () => {
+            // The quick job is read outside this list, under `QUICK_RESULT`, because its checks report through `PLAN`
+            // and only its own conclusion tells the comparison that a step of that job failed.
             expect(allJobs(),).toStrictEqual([
               'env-local-json-container',
               'env-local-json-host',

@@ -9,9 +9,10 @@
  the loop: it runs every selected task, names each failure in the log and the step summary, and ends with status 1 once
  they have all run.
 
- The entry beside this module, `ci-push-checks-heavy-linux.ts`, reads the plan's own `CHECKS_RUN` list and writes the
- `tasks-passed` answer the job's record steps read. Everything the loop decides, and every line it prints, is here, so a
- case can drive it without a runner.
+ The entry beside this module, `ci-push-checks-heavy-linux.ts`, reads the plan's own `CHECKS_RUN` list and writes one
+ `<check id>-outcome` answer per task, which the job's `outputs:` block republishes and both the task's own record step and
+ the last job read. Everything the loop decides, and every line it prints, is here, so a case can drive it without a
+ runner.
 
  @module
  */
@@ -122,6 +123,22 @@ export function selectedTasksOf({
 //region Running the tasks, one after another
 
 /**
+ What a step and a job report when their own work carried through, which is the word the last job's comparison counts as
+ a pass.
+ */
+const SUCCEEDED = 'success';
+
+/**
+ The word a step reports when its own work did not carry through.
+ */
+const FAILED = 'failure';
+
+/**
+ What every line the loop appends ends with: the job's `outputs:` block reads `<check id>-outcome`.
+ */
+const OUTCOME_SUFFIX = '-outcome';
+
+/**
  What one task of the loop gave.
 
  The task's own output reaches the step's log as it runs, so a reader of a failed run sees the failing task's message
@@ -198,25 +215,27 @@ export async function runTasksInOrder({
 }
 
 /**
- The ids of the tasks that passed, space-separated, as the job's record steps read them.
+ The `name=value` lines one loop's outcomes give the job's outputs, one line per task.
+
+ The job's `outputs:` block republishes each line as `<id>-outcome`, and two readers take their answer from that one
+ name: the task's own record step, which runs only on `success`, and the last job's comparison, which judges the check by
+ it. Run 47671949236 of the workflow met what happens when the three disagree: the block published `steps.<id>.outcome`
+ for ten step ids no step of the job carried, so the comparison read every task that ran as "unreported".
 
  @param outcomes - what each task gave
 
- @returns the passed checks' ids
+ @returns one line per task, in the order the tasks ran
 
  @example
  ```ts
- passedIdsOf({ outcomes: [{ id: 'unit-logger-core', task: 't', status: 0 }] }); // 'unit-logger-core'
+ outcomeLinesOf({ outcomes: [{ id: 'unit-logger-core', task: 't', status: 0 }] }); // 'unit-logger-core-outcome=success\n'
  ```
  */
-export function passedIdsOf({ outcomes, }: { readonly outcomes: readonly TaskOutcome[]; },): string {
-  return outcomes.filter(function passed(outcome: TaskOutcome,): boolean {
-    return outcome.status === 0;
+export function outcomeLinesOf({ outcomes, }: { readonly outcomes: readonly TaskOutcome[]; },): string {
+  return outcomes.map(function lineOf(outcome: TaskOutcome,): string {
+    return `${outcome.id}${OUTCOME_SUFFIX}=${outcome.status === 0 ? SUCCEEDED : FAILED}\n`;
   },)
-    .map(function idOf(outcome: TaskOutcome,): string {
-      return outcome.id;
-    },)
-    .join(' ',);
+    .join('',);
 }
 
 //endregion Running the tasks, one after another
