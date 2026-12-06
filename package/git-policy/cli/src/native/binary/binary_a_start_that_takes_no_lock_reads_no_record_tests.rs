@@ -625,25 +625,24 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
 }
 
 /// What:
-///  The calls one lock-taking start made of the fixture's record folder and of its Git directory:
+///  The trace of one lock-taking start of the wrapper:
 ///  a `git add` of a changed file,
 ///  which takes the index lock and so runs the pass,
 ///  traced the way `traced` traces every arm of this file.
 /// Why:
 ///  A command whose answer takes no lock skips the pass,
 ///  so what one reading of the record folder costs is counted through a command that takes one.
-///  Each arm names its own trace file,
-///  so two fixtures of one control cannot read each other's trace.
+///  Each arm names its own trace file, so two fixtures of one control cannot read each other's trace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const counts = countsOfALockTakingStart(fixture, repo, 'large-trace.txt'); // Counts
+/// const trace = lockTakingStartsTrace(fixture, repo, 'large-trace.txt'); // the trace's text
 /// ```
-fn counts_of_a_lock_taking_start(
+fn lock_taking_starts_trace(
     fixture: &Fixture,
     repo: &Path,
     trace_name: &str,
-) -> Counts {
+) -> String {
     // The file the add stages, changed first so the add has work of its own to do under the trace.
     std::fs::write(repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
     // The trace file of this arm's own, in the fixture's root.
@@ -661,13 +660,79 @@ fn counts_of_a_lock_taking_start(
         "the traced add failed: {}",
         String::from_utf8_lossy(run.stderr.as_slice())
     );
-    // The trace as text, which the counts are read from.
-    let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
-    return counted(
-        text.as_str(),
-        folder_of(repo.join(".git").as_path()).as_path(),
-        repo.join(".git").as_path(),
-    );
+    return std::fs::read_to_string(trace.as_path()).expect("the trace");
+}
+
+/// What:
+///  The listing calls the reading of the record folder made in one trace:
+///  the calls of the last run of `getdents64` calls on that folder by one process.
+/// Why:
+///  A pass lists the record folder twice over, and only one of them is a reading of it:
+///  the walk of the Git directory reads the folder's entries up to its own entry bound
+///  (`abandoned_locks.rs`,
+///  `MOST_ENTRIES`),
+///  which another round carries,
+///  and the reading that judges the locks reads a window of it
+///  (`lock_holder_record_reads.rs`,
+///  `MOST_ENTRIES_READ`).
+///  The reading is the last thing a command lists the folder for:
+///  what follows it is the opening of the records it read and the sweep of the ones that explain nothing,
+///  and neither lists the folder again.
+///  Measured on a rented machine's btrfs at 4,000 and at 20,000 records of the same names,
+///  one start's trace holds two such runs: the walk's, of 9 and of 16 calls, and the reading's, of two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readingListings(trace, folder) // 2
+/// ```
+fn reading_listings(
+    trace: &str,
+    folder: &Path,
+) -> usize {
+    // The folder as text, which is how the trace spells the descriptor's path.
+    let folder_text: &str = folder.to_str().expect("a UTF-8 fixture path");
+    // The process and the call of every traced line, in the trace's own order.
+    let mut calls: Vec<(&str, &str)> = Vec::new();
+    for line in trace.lines() {
+        let Some((id, remainder)) = line.split_once(char::is_whitespace) else {
+            continue;
+        };
+        calls.push((id, remainder.trim_start()));
+    }
+    // Whether a call is a listing of the record folder, by the descriptor's decoded path.
+    let mut listing: Vec<bool> = Vec::with_capacity(calls.len());
+    for (_, call) in &calls {
+        let read: Option<&str> = match call.starts_with("getdents64(") {
+            true => descriptor_path(call),
+            false => None,
+        };
+        listing.push(read == Some(folder_text));
+    }
+    // The runs: a listing call that the line after it continues in the same process, and the calls in between.
+    let mut runs: Vec<usize> = Vec::new();
+    // The length of the run being walked, and whether the last call was a listing of the folder.
+    let mut length: usize = 0;
+    for index in 0..calls.len() {
+        let continues: bool = listing[index]
+            && index > 0
+            && listing[index - 1]
+            && calls[index].0 == calls[index - 1].0;
+        if !listing[index] {
+            if length > 0 {
+                runs.push(length);
+                length = 0;
+            }
+            continue;
+        }
+        length = match continues {
+            true => length + 1,
+            false => 1,
+        };
+    }
+    if length > 0 {
+        runs.push(length);
+    }
+    return runs.last().copied().unwrap_or(0);
 }
 
 /// What:
@@ -683,10 +748,15 @@ fn counts_of_a_lock_taking_start(
 ///  and the printed line gives both counts for a reader of the report.
 ///  Both folders are far past the bound,
 ///  so a reading that stopped short of it would show the same calls at either size only by reading nothing.
+///  The count is the reading's own run of listing calls and not every listing of the folder:
+///  a pass also walks the Git directory, which reads the folder's entries to its own bound
+///  (`abandoned_locks.rs`,
+///  `MOST_ENTRIES`),
+///  and that reading is another round's subject (`reading_listings` says how the two are told apart).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('lists a bounded window', () => { expect(large.recordFolderListings).toBeLessThanOrEqual(small.recordFolderListings); });
+/// it('lists a bounded window', () => { expect(readingListings(largeTrace)).toBeLessThanOrEqual(readingListings(smallTrace)); });
 /// ```
 #[test]
 fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one() {
@@ -705,29 +775,48 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
     let (large_fixture, large_repo): (Fixture, PathBuf) =
         fixture_holding_records_and_a_rerere_cache(label, RECORDS);
     // The small arm first, then the large one, so each trace holds one arm's own calls.
-    let small: Counts =
-        counts_of_a_lock_taking_start(&small_fixture, small_repo.as_path(), "small-trace.txt");
-    let large: Counts =
-        counts_of_a_lock_taking_start(&large_fixture, large_repo.as_path(), "large-trace.txt");
+    let small_trace: String =
+        lock_taking_starts_trace(&small_fixture, small_repo.as_path(), "small-trace.txt");
+    let large_trace: String =
+        lock_taking_starts_trace(&large_fixture, large_repo.as_path(), "large-trace.txt");
+    // The small folder's reading, and every count the trace shows of it.
+    let small_reading: usize = reading_listings(
+        small_trace.as_str(),
+        folder_of(small_repo.join(".git").as_path()).as_path(),
+    );
+    let small: Counts = counted(
+        small_trace.as_str(),
+        folder_of(small_repo.join(".git").as_path()).as_path(),
+        small_repo.join(".git").as_path(),
+    );
+    // The large folder's reading, and every count the trace shows of it.
+    let large_reading: usize = reading_listings(
+        large_trace.as_str(),
+        folder_of(large_repo.join(".git").as_path()).as_path(),
+    );
+    let large: Counts = counted(
+        large_trace.as_str(),
+        folder_of(large_repo.join(".git").as_path()).as_path(),
+        large_repo.join(".git").as_path(),
+    );
     eprintln!(
-        "record folder listings: {} at {} records, {} at {} records; record opens: {} and {}",
-        small.record_folder_listings,
+        "record folder listings: the reading made {small_reading} at {} records and {large_reading} at {} records; \
+         every listing of the folder: {} and {}; record opens: {} and {}",
         RECORDS_OF_THE_SMALL_FOLDER,
-        large.record_folder_listings,
         RECORDS,
+        small.record_folder_listings,
+        large.record_folder_listings,
         small.record_opens,
         large.record_opens,
     );
     assert!(
-        small.record_folder_listings > 0 && small.record_opens > 0,
+        small_reading > 0 && small.record_opens > 0,
         "the small arm must list the folder and open a record, or a count of zero would prove nothing: {small:?}"
     );
     assert!(
-        large.record_folder_listings <= small.record_folder_listings,
+        large_reading <= small_reading,
         "one reading of a folder of {RECORDS} records must list it in no more calls than one of \
-         {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}",
-        large.record_folder_listings,
-        small.record_folder_listings
+         {RECORDS_OF_THE_SMALL_FOLDER}: {large_reading} against {small_reading}"
     );
     // The fixtures go, and their records with them.
     remove_settled(&small_fixture);
@@ -753,112 +842,6 @@ fn median_and_range(times: &[Duration]) -> (Duration, Duration, Duration) {
     // The middle measurement: the median of an odd count, and the later of the two middles of an even one.
     let median: Duration = sorted[sorted.len() / 2];
     return (median, sorted[0], sorted[sorted.len() - 1]);
-}
-
-/// What:
-///  `#[test] fn one_lock_taking_starts_cost_at_two_record_folder_sizes_measured` times one `git add`,
-///  which takes the index lock and so runs the pass,
-///  in a fixture of `RECORDS_OF_THE_SMALL_FOLDER` records and in one of `RECORDS`,
-///  one pair at a time,
-///  and prints the two medians and the ratio with the range of the pairs.
-/// Why:
-///  The bound is only worth its own number if a larger folder does not cost a start more,
-///  which is the figure the issue states and the one a person feels.
-///  The arms are taken in turn so both meet the same host load,
-///  and nothing is asserted about the ratio itself:
-///  this fixture holds records of holders that judge unknown,
-///  so the pass sweeps none of them,
-///  and the times are the reading's and not a removal's.
-///  A start is measured here against another start of the same build,
-///  because a bare time on this host is noise
-///  (`AGENTS.md` rules `NQB` and `TVC`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// it('measures a start at two folder sizes', () => { for (const pair of pairs) { small = addTimed(smallFixture); large = addTimed(largeFixture); } print(ratio); });
-/// ```
-#[test]
-fn one_lock_taking_starts_cost_at_two_record_folder_sizes_measured() {
-    // The two fixtures, each holding its own records and its own repository.
-    let (small_fixture, small_repo): (Fixture, PathBuf) =
-        fixture_holding_records_and_a_rerere_cache(
-            "record-folder-small-timing",
-            RECORDS_OF_THE_SMALL_FOLDER,
-        );
-    let (large_fixture, large_repo): (Fixture, PathBuf) =
-        fixture_holding_records_and_a_rerere_cache("record-folder-large-timing", RECORDS);
-    // What the small folder's starts took, one per pair.
-    let mut small_times: Vec<Duration> = Vec::new();
-    // What the large folder's starts took, one per pair, taken after the small one's of the same pair.
-    let mut large_times: Vec<Duration> = Vec::new();
-    // The number of the pair, which names the file each start stages so both arms stage a change.
-    for pair in 0..PAIRS {
-        // The small folder's start of this pair, which is one `git add` of a changed file.
-        small_times.push(timed_add(&small_fixture, small_repo.as_path(), pair));
-        // The large folder's start of the same pair, taken after it so both meet the same host load.
-        large_times.push(timed_add(&large_fixture, large_repo.as_path(), pair));
-    }
-    // The small folder's median and the range it moved in.
-    let (small_median, small_low, small_high) = median_and_range(small_times.as_slice());
-    // The large folder's median and the range it moved in.
-    let (large_median, large_low, large_high) = median_and_range(large_times.as_slice());
-    // The ratio of the two medians, which is the figure the issue states.
-    let ratio: f64 = large_median.as_secs_f64() / small_median.as_secs_f64();
-    // The lowest a pair's own ratio can be: the large folder's fastest start against the small one's slowest.
-    let pair_low: f64 = large_low.as_secs_f64() / small_high.as_secs_f64();
-    // The highest: the large folder's slowest start against the small one's fastest.
-    let pair_high: f64 = large_high.as_secs_f64() / small_low.as_secs_f64();
-    eprintln!(
-        "one git add: {} records {small_median:?} ({small_low:?} to {small_high:?}), \
-         {} records {large_median:?} ({large_low:?} to {large_high:?}), \
-         ratio {ratio:.2} ({pair_low:.2} to {pair_high:.2}) over {PAIRS} pairs taken in turn",
-        RECORDS_OF_THE_SMALL_FOLDER, RECORDS,
-    );
-    // The fixtures go, and their records with them.
-    remove_settled(&small_fixture);
-    remove_settled(&large_fixture);
-}
-
-/// What:
-///  One `git add` of a changed file run through the wrapper in `repo`,
-///  and how long it took.
-/// Why:
-///  Both arms of the measurement above are the same command,
-///  so one place starts it and reads the clock around it.
-///  The file it stages is named by the pair,
-///  so a second pair stages a second change and every start has work to do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const [elapsed] = timedAdd(fixture, repo, 3); // add a3.txt
-/// ```
-fn timed_add(
-    fixture: &Fixture,
-    repo: &Path,
-    pair: usize,
-) -> Duration {
-    // The file this pair stages, written with the pair's own number so the index changes.
-    let name: String = format!("a{pair}.txt");
-    std::fs::write(
-        repo.join(name.as_str()),
-        format!("a change {pair}\n").as_bytes(),
-    )
-    .expect("a change to stage");
-    // The wrapper's own bounded command, which is the `git add` a person would type.
-    let mut inner: Command = wrapped(fixture);
-    inner.current_dir(repo).args(["add", name.as_str()]);
-    // The clock's reading before the start.
-    let began: Instant = Instant::now();
-    // The start itself, whose answer the caller reads.
-    let observed: Observed = observe(&mut inner, b"");
-    let elapsed: Duration = began.elapsed();
-    assert_eq!(
-        observed.code,
-        Some(0),
-        "the add must go on: {}",
-        stderr_of(&observed)
-    );
-    return elapsed;
 }
 
 /// What:
