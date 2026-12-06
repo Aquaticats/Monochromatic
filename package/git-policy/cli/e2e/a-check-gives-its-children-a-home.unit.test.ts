@@ -39,6 +39,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import {
+  GUEST_BACKEND_ENV_VAR,
+  GUEST_BACKENDS,
+  type GuestBackend,
+} from '../bin/mvm-guest-backend.ts';
 import { runGateCommand, } from '../bin/native-gate-run.ts';
 import { createGateScratchDirectory, } from '../bin/stand-in-gate-programs-for-tests.ts';
 import {
@@ -75,12 +80,22 @@ const LISTING_HOLDING_ANOTHER_GUEST: StandInAnswer = {
 };
 
 /**
- The backend word every arm gives the driver, which is the backend whose `create` keeps its machines under a home.
+ The backend every arm gives the driver, which is the one whose `create` keeps its machines under a home.
 
  A cloud backend keeps its instances at the provider and makes no machine folder under a home
- (`package/mvm/cli/src/backend/ovh/ssh-key.ts`), so the arms name the local one.
+ (`package/mvm/cli/src/backend/ovh/ssh-key.ts`), so the arms drive the local one. The record is the module's own
+ (`bin/mvm-guest-backend.ts`), which is where every guest step of this package takes its backend from: an arm that needs
+ one machine kind names the module's record for it rather than a word of its own.
  */
-const THE_LOCAL_BACKEND = 'libvirt';
+const THE_LOCAL_BACKEND: GuestBackend = GUEST_BACKENDS.libvirt;
+
+/**
+ The variable the stand-in for the recipe's `create` step reads the backend word it may accept from.
+
+ The word is handed in rather than written into the stand-in's text, so this file spells no backend at all and the guard
+ `bin/mvm-guest-backend.unit.test.ts` holds for that file keeps its meaning.
+ */
+const THE_BACKEND_THE_SUBJECT_MUST_DRIVE = 'MVM_STAND_IN_LOCAL_CREATE_BACKEND';
 
 /**
  Milliseconds one driver's `create` may run before the runner stops it, which is the bound the folder's listing check
@@ -116,8 +131,9 @@ if (!record) {
 }
 const backendAt = words.indexOf('--backend')
 const backend = backendAt === -1 ? '' : words[backendAt + 1]
-if (backend !== '${THE_LOCAL_BACKEND}') {
-  console.error('stand-in local create: this stands for a ${THE_LOCAL_BACKEND} create, and the words name ' + backend)
+const accepted = process.env.${THE_BACKEND_THE_SUBJECT_MUST_DRIVE}
+if (backend !== accepted) {
+  console.error('stand-in local create: this stands for a create on ' + accepted + ', and the words name ' + backend)
   process.exit(64)
 }
 const nameAt = words.indexOf('--name')
@@ -194,6 +210,35 @@ async function pathsUnder({ folder, }: { readonly folder: string },): Promise<re
   }
 }
 
+/**
+ The record the stand-in for the recipe's step wrote, or empty text when it wrote none.
+
+ A create that refused before the recipe's step is a case this reads as "no step ran", not as a failure of the reading.
+
+ @param record - the file the stand-in appends one line to per recipe step
+
+ @returns every line it wrote, and empty text when it wrote none
+
+ @example
+ ```ts
+ await recordedSteps({ record: '/a/fixture/recipe-steps.jsonl' });
+ ```
+ */
+async function recordedSteps({ record, }: { readonly record: string },): Promise<string> {
+  try {
+    return await readFile(
+      record,
+      'utf8',
+    );
+  }
+  catch (caught) {
+    // A record no step wrote is a file that is not there, which this arm reads as no step rather than as a failure.
+    if ((Error.isError(caught,)) && ('code' in caught) && (caught.code === 'ENOENT'))
+      return '';
+    throw caught;
+  }
+}
+
 //endregion Reading the machine store under a home
 
 //region The three folders each arm gives one run
@@ -205,7 +250,7 @@ async function pathsUnder({ folder, }: { readonly folder: string },): Promise<re
 type TheFoldersOfOneArm = {
   /**
    The folder the run names in `CHECK_HOME`, which is the whole of what a driver's children may write to.
-   *
+
    Nothing here makes the folders inside it: the driver does, from the variable, which is what an arm holds.
    */
   readonly checkHome: string;
@@ -367,7 +412,8 @@ async function runCreate({
     environment: {
       ...standIn.environment,
       PATH: `${programs}:${standIn.environment.PATH}`,
-      MVM_BACKEND: THE_LOCAL_BACKEND,
+      [GUEST_BACKEND_ENV_VAR]: THE_LOCAL_BACKEND.kind,
+      [THE_BACKEND_THE_SUBJECT_MUST_DRIVE]: THE_LOCAL_BACKEND.kind,
       HOME: (checkHome === undefined) ? folders.withoutACheckHome : folders.startedWith,
       [THE_RECORD_OF_THE_RECIPE_STEP]: record,
       ...((checkHome === undefined) ? {} : { CHECK_HOME: checkHome, }),
@@ -377,12 +423,7 @@ async function runCreate({
   /**
    The record the stand-in wrote, one line per recipe step, or empty text when no step ran.
    */
-  const recorded = await readFile(
-    record,
-    'utf8',
-  ).catch(function noStepRan(): string {
-    return '';
-  },);
+  const recorded = await recordedSteps({ record, },);
   return {
     status: outcome.status,
     stderr: outcome.stderr,
