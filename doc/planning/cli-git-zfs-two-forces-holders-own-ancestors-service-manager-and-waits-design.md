@@ -3982,7 +3982,8 @@ The phase's cleanup named `--kill-whom=cgroup`,
 which the call refuses,
 so a left-over task stayed in its unit's control group and a second run of the phase was
 refused over the name;
-`--kill-whom=all` ends the task, the manager collects the unit,
+`--kill-whom=all` ends the task,
+the manager collects the unit,
 and the name starts again.
 The stop's wait lost the verdict it held:
 its last look started after the deadline,
@@ -4066,7 +4067,8 @@ the source guard's published-name list,
 and this paragraph.
 
 Waits for:
-round 1's `T_stop`, which is on `main`,
+round 1's `T_stop`,
+which is on `main`,
 and round 5's split rows,
 which runs beside this round:
 the one `LockedHolder` row that stands is the account's own unit's already,
@@ -4300,7 +4302,8 @@ the time they took and the pool's words.
 and `removal_completion_head_present.rs` turns a head the pool still answers under
 `EBUSY` with every name settled into `RemovalStop::TheDestroyStillMetAHolder`,
 whose sentence says `holder-still-holds`,
-the pool's answer, the count and the time;
+the pool's answer,
+the count and the time;
 the self-cancelling stop point that was already there answers before it.
 The two numbers travel through the arm the crate root threads down,
 because the removal's folder may not name the forced folder,
@@ -4322,7 +4325,8 @@ and a pool that never takes it,
 read against a control's own bound and pause),
 one in `removal_completion_tests.rs` (the head answer becomes the new stop and its
 sentence),
-two in `forced_arm_numbers_tests.rs` (the bound has a value, the pause is shorter than it,
+two in `forced_arm_numbers_tests.rs` (the bound has a value,
+the pause is shorter than it,
 and the refusal names `T_release`),
 one in `removal_completion_forced_arm_tests.rs` (an arm that answers no bound stops the
 removal before its destroy),
@@ -4354,12 +4358,14 @@ which is round 9's file and the receipt's own grammar:
 the cost is that the word `holder-still-holds` lives in the removal's sentence today,
 and round 9 decides whether the receipt carries it too.
 The re-ask is made in the file that owns the destroy rather than in
-`removal_destruction.rs`, for the folder's file-order rule:
+`removal_destruction.rs`,
+for the folder's file-order rule:
 the cost is the disagreement with this paragraph's own touch list.
 
 What a command reaches after this round,
 and what still stops it.
-A removal with no force, with one force or with two reaches the same head destroy,
+A removal with no force,
+with one force or with two reaches the same head destroy,
 so the re-ask is reached by every removal of a clone that still stands:
 a destroy the pool refuses with `EBUSY` is asked again,
 and a pool that never takes it stops the removal with the sentence this round wrote.
@@ -4532,7 +4538,8 @@ the removal in the command's read and in the detached child's read alike.
 `README.md` and `SPEC.md`'s forced-arm section say what the set is,
 and the two printed sentences now give each half's own reason
 (`why_no_count_ends_it`),
-because the sentence that said the holder "is the caller, or is in the caller's
+because the sentence that said the holder "is the caller,
+or is in the caller's
 session or its ancestor chain" would send a person to a process the removal
 now may end.
 
@@ -4622,8 +4629,8 @@ though "the caller's protected set" is no longer what the set is called,
 because the words a receipt and a report print are round 9's;
 the cost is a word that says "caller" where the set is the requester's unit.
 Finally,
-`caller_chain_walk.rs` lost `SparedBy`, `CallerChain::spares` and
-`CallerChain::why_spared` rather than keeping them beside the new set,
+`caller_chain_walk.rs` lost `SparedBy`,
+`CallerChain::spares` and `CallerChain::why_spared` rather than keeping them beside the new set,
 because a set a removal never ends that two places answer is two sets;
 the cost is that anything holding the old names takes the new module's.
 
@@ -4678,9 +4685,12 @@ Unapproved and non-final.
 
 What stood,
 in the three built rounds' own words.
-Round 4: "the round that would ask the request from the removal's order is named by none of them."
-Round 3: "the act's own caller comes with the round that wires the removal's order."
-Round 7: "no round of this list calls the act from there",
+Round 4:
+"the round that would ask the request from the removal's order is named by none of them."
+Round 3:
+"the act's own caller comes with the round that wires the removal's order."
+Round 7:
+"no round of this list calls the act from there",
 and "`removal_command_path.rs` records where the fork belongs".
 A search of `src/native` for each of the four pieces found each one called by its own tests and by nothing else:
 `plan_the_forced_removal` is called by `holder_preflight_tests.rs` alone,
@@ -4691,8 +4701,8 @@ and `detach` by `the_detached_child_tests.rs`.
 What this round built,
 and what its controls hold.
 `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs` is the act's own caller.
-The removal's order asks it once, through
-`TheHoldersAForceEnds::before_the_removal_acts`,
+The removal's order asks it once,
+through `TheHoldersAForceEnds::before_the_removal_acts`,
 after the entry unmounted the clone and wrote the plan,
 and before this removal's first destroy
 (`src/native/worktree_clone_removal_proof_and_plan/removal_act_the_order_asks_for.rs`).
@@ -4732,22 +4742,30 @@ so no destroy is sent under a holder that took the clone afterwards.
 The order of the act,
 step by step,
 and who does each.
-The plan is the entry's (`removal_entry.rs`, `enter_the_removal_with_force`);
+The plan is the entry's (`removal_entry.rs`,
+`enter_the_removal_with_force`);
 the request is the act's own,
 made from the requester's record and the scan's holders;
 the fork happens where the protected set holds,
-in `the_childs_act.rs`, and nowhere else;
-the child's session, its directory and its ignored hang-up are `the_detached_child.rs`'s;
-the caller property is `caller_property.rs`'s, written by the child with its own identity;
+in `the_childs_act.rs`,
+and nowhere else;
+the child's session,
+its directory and its ignored hang-up are `the_detached_child.rs`'s;
+the caller property is `caller_property.rs`'s,
+written by the child with its own identity;
 the plan reread is the order's reader,
 handed through the seam as `ThePlanToReread` and `TheRestOfTheRemoval`;
 the preflight's decision (`plan_the_forced_removal`) is still reached by no release call,
-because the reads it decides over (every holder's mount table, its lock, its route) have no
+because the reads it decides over (every holder's mount table,
+its lock,
+its route) have no
 production reader either,
-and this round's read is the endability, kind and protected-set read the request needs;
+and this round's read is the endability,
+kind and protected-set read the request needs;
 the structural stage (`make_the_way_ready`) and the unmount stage (`take_the_copy_out`) are
 rounds beside this one's to reach;
-and the destroy is the removal's own, reached only after the act and the fresh scan.
+and the destroy is the removal's own,
+reached only after the act and the fresh scan.
 
 Where the call lives,
 and why.
@@ -4775,7 +4793,8 @@ read for this round,
 `podman run ... cat /proc/self/cgroup` in the gate's own image printed `0::/` alone,
 and `0::/` names no component at all,
 so an unconditional guard would refuse every forced removal the gate's controls run.
-What such a command is answered is therefore the record's: it keeps its removal,
+What such a command is answered is therefore the record's:
+it keeps its removal,
 spares no unit,
 and its ancestor set stands,
 which is the pick "Keeping the ancestor half beside the unit's tasks" that nobody has made,
@@ -4786,7 +4805,8 @@ and every control states its own reason for what it reads.
 
 Two answers no round wrote,
 and what this round chose.
-What a person sees: the command ends `0` with one line naming the child and the receipt's file,
+What a person sees:
+the command ends `0` with one line naming the child and the receipt's file,
 and the removal's own lines are in the receipt and the plan,
 which is the owner's answer read whole.
 The status this paragraph states is `1` since `0b1f8f0121` (2026-11-30T07:52:00-05:00),
@@ -4806,7 +4826,8 @@ which the locked holder is today and stays in this round;
 the three guards the owner kept still refuse,
 the eight states the act cannot read or finish still refuse,
 and each is held by a control that fails when its guard is taken out
-(`blocker_end_tests.rs`, `holder_preflight_tests.rs` and this round's own tests).
+(`blocker_end_tests.rs`,
+`holder_preflight_tests.rs` and this round's own tests).
 
 What a command reaches after this round,
 as `SPEC.md` says it.
@@ -4821,7 +4842,8 @@ a requester that went,
 a holder that takes the clone after the act,
 and every refusal the record keeps.
 
-What rounds 8, 9 and 10 can stand on.
+What rounds 8,
+9 and 10 can stand on.
 Round 8 stands on an act that has already ended the holders before the destroy,
 so its bounded re-ask has a holder-still-holds state to answer.
 Round 9 stands on the act's whole set of sentences,
@@ -4870,14 +4892,18 @@ the source guard's name list and its pin of the seven `dead_code` reasons,
 and this paragraph.
 
 Waits for:
-rounds 2, 3, 4 and 7,
+rounds 2,
+3,
+4 and 7,
 all on `main`.
 It meets no fix round.
 
 ## Revisions
 
 - The round that gave the forced act its caller
-  (`d87262453c`, `60d615bf84`, `7b5179e175` and `168507d865`):
+  (`d87262453c`,
+  `60d615bf84`,
+  `7b5179e175` and `168507d865`):
   the paragraph above,
   written from its touches to what was built,
   the searches that showed each of the four pieces had no caller,
@@ -4983,7 +5009,8 @@ It meets no fix round.
   the fourth value with this round's own guest measurement beside it,
   three runs of that measurement and the range they answered,
   the seven controls and the six plantings,
-  the re-ask's own seam file, named with the bound the folder's index reached,
+  the re-ask's own seam file,
+  named with the bound the folder's index reached,
   the guest phases' module declared beside the arm its phases continue,
   the picks this round made with their costs,
   and this entry.

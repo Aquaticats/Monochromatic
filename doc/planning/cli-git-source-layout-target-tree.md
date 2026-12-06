@@ -8026,7 +8026,8 @@ in order:
     Note of 2026-11-26T12:50-05:00:
     the reformat with the root `rustfmt.toml` (`00b6a940b4`) grew the crate's code lines 1.472 times,
     so the locked linter counts 281 files over 300 on `987635373a`;
-    19 of them were over before the reformat, and 262 are over only because of it
+    19 of them were over before the reformat,
+    and 262 are over only because of it
     (`~/temp/agent/wrapper-line-budget-after-the-reformat-2026-11-26/keep/code-lines-now-and-before-the-reformat.tsv`;
     scratch,
     deleted on 2026-11-27;
@@ -8035,11 +8036,15 @@ in order:
     13 run in five queued branches (`refactor/git-policy-cli-split-*-files-over-the-line-budget`),
     one commit per file,
     and six wait for open rounds that touch them
-    (four in `merge/` beside the record-folder pipes round, `commit/native_commit_waiting_notice.rs` and `invocation/entry.rs` beside the notices round).
-    What happens to the 262 waits for the owner (`doc/handover/questions-for-the-owner.md`, the line budget after the reformat).
-    The owner answered on 2026-11-26 "Keep 300, split everything" (`doc/decision/rust-files-keep-the-300-line-budget-after-the-vertical-reformat.md`),
+    (four in `merge/` beside the record-folder pipes round,
+    `commit/native_commit_waiting_notice.rs` and `invocation/entry.rs` beside the notices round).
+    What happens to the 262 waits for the owner (`doc/handover/questions-for-the-owner.md`,
+    the line budget after the reformat).
+    The owner answered on 2026-11-26 "Keep 300,
+    split everything" (`doc/decision/rust-files-keep-the-300-line-budget-after-the-vertical-reformat.md`),
     so this round splits all of them;
-    a file whose split would add an allow-list line (`worktree/worktree_remove.rs`, the first met) waits for the loop break of round 3 that frees it.
+    a file whose split would add an allow-list line (`worktree/worktree_remove.rs`,
+    the first met) waits for the loop break of round 3 that frees it.
     Note of 2026-11-26T20:03:52-05:00,
     from the `invocation/` split round
     (`~/temp/agent/split-wrapper-invocation-files-over-the-line-budget-1-2026-11-26/keep/blocker-evidence.md`):

@@ -17843,7 +17843,11 @@ The invocations the pass skips are the answers that take no lock of the reposito
 listed with the evidence for each word in `doc/which-forwarded-commands-take-no-lock.md`:
 Git's own global queries,
 which Git answers before it reads a repository,
-and a read-only subcommand that writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list,
+and a read-only subcommand that writes no index,
+reference,
+`HEAD`,
+`packed-refs`,
+shallow file or reftable list,
 beside the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag.
 That question's whole answer is a constant that touches no lock and no repository,
