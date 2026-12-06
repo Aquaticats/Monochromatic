@@ -1034,8 +1034,26 @@ Fastly or the server.
     one process took 147 s and 140 s,
     four processes with one pass and one session each took 45 s and 50 s,
     and every pass measured 114 of 114 pages.
+- The owner chose all three on 2026-12-06,
+  and each is built:
+  `bd6f19529e` makes every checkout but `build`'s sparse and partial
+  (guarded by `publish/site-publish-sparse-checkout.unit.test.ts`,
+  `b7bd13d792`),
+  `979be9c765` skips unchanged S3 uploads,
+  with a `rewrite-all` input,
+  and `bd5d66b97c` runs the sweep's four arms side by side,
+  41.6 s locally at four CPUs.
+  The owner also ran the runbook section "The update that retries until the release lands" that day.
+  Publish run 47653454693 (`a9be157252`) then passed every job in 3 min 56 s from dispatch to the end of `verify`,
+  against 12 min 15 s that morning:
+  checkouts of 3 s in sweep,
+  release,
+  aws,
+  fastly and verify and 6 s in version,
+  the sweep 41 s,
+  the S3 write 9 s with no served file uploaded (nine commands),
+  and the origin on the new build about 31 s after the `published` delivery answered `200` at 13:13:56Z.
 - Next:
-  the owner runs the runbook section "The update that retries until the release lands";
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building

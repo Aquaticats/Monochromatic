@@ -14,6 +14,8 @@ const en: Record<Label, string> = {
   postNotInLangBody: 'This post exists in the languages below. Choose one to read it:',
   notFoundTitle: 'Page not found',
   notFoundBody: 'That page is not on this site. It may have been renamed or removed.',
+  interestingSitesTitle: 'Interesting sites',
+  interestingSitesIntro: 'Other sites worth a visit.',
   themeToggle: 'Invert theme',
   langSwitcher: 'Switch language',
   published: 'Published',

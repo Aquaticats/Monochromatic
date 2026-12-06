@@ -62,6 +62,10 @@ monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", 
 # program it leads to (src/shadow_identity.rs).
 serde_json = { workspace = true }
 
+# The one `unsafe` call in this crate: `euidaccess`, which asks whether this account may execute a candidate program,
+# so the lookup passes over a `pnpm` the kernel would refuse to start instead of stopping there (src/lookup_skip.rs).
+libc = { workspace = true }
+
 [dev-dependencies]
 # Disposable directories for the workspace and PATH fixtures.
 tempfile = { workspace = true }
@@ -83,5 +87,6 @@ strip = true
 [workspace.dependencies]
 clap = ">=4.6.10"
 ignore = ">=0.4.35"
+libc = ">=0.2.191"
 serde_json = ">=1.0.154"
 tempfile = ">=3.27.0"
