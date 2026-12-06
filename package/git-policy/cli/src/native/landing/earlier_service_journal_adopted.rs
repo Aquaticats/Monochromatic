@@ -50,10 +50,11 @@
 //! The guard
 //!  systemd would enforce,
 //! a mask of the earlier unit,
-//! makes that wrapper fail its commit (tag `service_provision.rs` line 453
-//!  starts the socket and line 435 returns the refusal;
-//! `service_commit.rs` lines 386 to 388 stop the commit with it;
-//!  `commit_command.rs` lines 105 to 108 exit 1),
+//! makes that wrapper fail its commit (at the tag `service_provision.rs` line 453
+//!  starts the socket and line 435 returns the refusal,
+//! and that release's commit command stops the commit with it and exits 1;
+//!  the provisioning layer is deleted here,
+//! so the first of those files stands only at the tag),
 //! so it was not built.
 //! The owner picked "Off,
 //! settle on request" (2026-11-07):
@@ -62,7 +63,7 @@
 //! and the command says plainly,
 //! before it acts,
 //!  that it is safe only when no wrapper of the earlier release is in use in that worktree at that moment.
-//! What the provisioning does about the earlier socket:
+//! What setting the service up does about the earlier socket:
 //!  When a commit sets up this release's service for a worktree,
 //! it also stops the earlier release's socket unit of the same
 //!  worktree (`cli-git@<instance>.socket`,
@@ -71,8 +72,9 @@
 //! 2026-11-07,
 //! "Stop the old socket"),
 //! so that nothing
-//!  starts the earlier helper by a connection (`service_provision.rs`,
-//! `stop_earlier_instance_socket`).
+//!  starts the earlier helper by a connection
+//! (`service_server_earlier_release_units.rs`,
+//! `retire_the_earlier_release`, which every start of this release's service runs).
 //! A helper of the earlier
 //!  release that is still running is left as it is,
 //! with its socket:

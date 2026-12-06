@@ -9,6 +9,7 @@
 
 use super::*;
 use crate::service_instance::{
+    digest_of_bytes,
     instance_of,
     socket_path,
     socket_unit_instance,
@@ -29,6 +30,10 @@ use crate::test_support::{
     repository,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::the_earlier_releases_unit_files_and_their_markers::{
+    LOADED_TEXTS_ENDING,
+    runtime_unit_dir,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -418,6 +423,22 @@ fn the_survey_names_the_gone_the_unmapped_and_counts_the_present() {
     remove(machine.root.as_path());
 }
 
+/// Where the record of the unit texts an earlier release left for one instance stands:
+/// the notes folder of the runtime unit directory,
+/// under the name that release gave it.
+/// Why:
+///  The sweep reads this path from the release's own parts,
+///  so a record written where that release wrote it is removed there,
+///  and a record of a live worktree is left where the fixture put it.
+fn record_of(
+    runtime_dir: &Path,
+    instance: &str,
+) -> PathBuf {
+    return runtime_unit_dir(runtime_dir)
+        .join(NOTES_FOLDER)
+        .join(format!("{instance}{LOADED_TEXTS_ENDING}"));
+}
+
 /// Only the service of a gone worktree is ended,
 /// and its note goes with it;
 /// a present worktree's and an unmapped instance's files are never touched.
@@ -439,6 +460,17 @@ fn the_sweep_stops_the_units_of_gone_worktrees_only() {
         machine.a_killed_services_socket_of(instance.as_str());
     }
     machine.a_killed_services_socket_of(unknown.as_str());
+    // What: the record of the texts the manager was told about, as an earlier release left it for each worktree.
+    // Why:  no release since this one writes one, so the fixture writes what that release left,
+    //       and the sweep of a gone worktree is the one thing that removes it.
+    for instance in [kept_instance.as_str(), gone_instance.as_str()] {
+        let record: PathBuf = record_of(machine.runtime.as_path(), instance);
+        let digest: String = digest_of_bytes(instance.as_bytes());
+        std::fs::create_dir_all(record.parent().expect("the notes folder"))
+            .expect("the notes folder");
+        std::fs::write(record.as_path(), format!("{digest}\n"))
+            .expect("the record an earlier release left");
+    }
     let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![gone_instance.clone()]);
     assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
@@ -471,6 +503,14 @@ fn the_sweep_stops_the_units_of_gone_worktrees_only() {
     assert!(
         note_path(machine.runtime.as_path(), kept_instance.as_str()).exists(),
         "a present worktree's note stays"
+    );
+    assert!(
+        !record_of(machine.runtime.as_path(), gone_instance.as_str()).exists(),
+        "the record of the unit texts an earlier release left for the stopped instance is removed with its note"
+    );
+    assert!(
+        record_of(machine.runtime.as_path(), kept_instance.as_str()).exists(),
+        "a present worktree's record of those texts stays"
     );
     remove(machine.root.as_path());
 }

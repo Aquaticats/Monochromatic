@@ -177,3 +177,8 @@ pub(crate) fn did_not_answer(waited: std::time::Duration) -> String {
          about. {NOTHING_CHANGED}"
     );
 }
+
+/// Controls for the words of a start the manager did not finish stay out of the release executable.
+#[cfg(test)]
+#[path = "service_messages_of_a_start_the_manager_did_not_finish_tests.rs"]
+mod tests;

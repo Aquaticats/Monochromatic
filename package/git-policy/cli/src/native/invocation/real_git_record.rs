@@ -6,10 +6,11 @@
 //!  and read by the wrapper where `PATH` offers no real Git.
 //! Why:
 //!  Nothing the wrapper installs records the real Git it shadows.
-//!  Until this release the one file that names one is the unit of the commit service
-//!  (`service_provision.rs`),
-//!  whose `ExecStart` line holds `--git <path>`,
-//!  the Git the wrapper resolved when it last provisioned the service.
+//!  Until this release the one file that named one was the unit of the commit service,
+//!  whose `ExecStart` line held `--git <path>`,
+//!  the Git the wrapper resolved when it last provisioned the service,
+//!  and the layer that provisioned that unit is deleted,
+//!  so no file this release writes names a real Git.
 //!  A service a command starts itself writes no unit at all
 //!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:94` to `:100`),
 //!  so the record has to be the service's own file:

@@ -161,7 +161,7 @@ fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
 ///  It says what happened (no real Git after the wrapper on `PATH`,
 /// and which `PATH`),
 ///  what was done (which file,
-/// read from beside the worktree's socket or from an earlier release's unit),
+/// read from beside the worktree's socket),
 ///  and the one way to make it stop (put the file's directory on the `PATH` of the program that ran the command).
 ///  An empty `PATH` is said in words,
 /// as the failure does.
