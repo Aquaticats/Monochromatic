@@ -25,6 +25,14 @@ nothing links to it and nothing is published until the owner answers.
   The placement previews were put into that build in the browser with the markup and sizes the session would ship;
   the header icon's glyph is a stand-in drawn in SVG,
   since the site's icon font holds only the glyphs it uses.
+- The owner answered on 2026-12-06T13:37:52-05:00:
+  the header icon,
+  the address `links`,
+  the drafted lines,
+  and publishing once built.
+  The section "Follow-up: fitting the header icon at 320 px" of the form,
+  and the `header-icon-fit-*` screenshots,
+  show the two ways the icon fits at 320 pixels at the 48 pixel target floor.
 - A text link in the header is not offered:
   at 320 pixels it wraps onto two lines and overlaps the site name
   (`screenshots/placement-header--320px-light.png`).
