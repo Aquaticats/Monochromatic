@@ -337,7 +337,7 @@ a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
 A name in that folder that is a symbolic link is left alone,
 and nothing in the folder it leads to is removed:
-the sweep removes only a folder a start made.
+the sweep removes only a real folder this account owns and names like a start folder.
 Only a folder this account owns is used:
 a folder that another account owns,
 with mode `0700` or any other,
