@@ -202,10 +202,10 @@ function announce(plan: ReleasePlan,): void {
   }
   else {
     say(
-      `${plan.dryRun ? 'Dry run' : 'Real release'}: building ${String(plan.selected
-        .length,)} of ${String(plan.requested
-          .length,)} requested platform(s): ${plan.selected
-            .join(', ',)}`,
+      `${plan.dryRun ? 'Dry run' : 'Real release'}: building ${plan.selected
+        .join(', ',)} (${String(plan.selected
+          .length,)} of ${String(plan.requested
+            .length,)} requested)`,
     );
   }
   if (plan.widenedBy
