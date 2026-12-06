@@ -13,9 +13,9 @@
  the control at the end of this file proves that path reaches the shape.
 
  What this file reads is the package's own Markdown and not this machine's state: a
- page a branch adds is what a branch scan reads, so a placeholder missing from any
- page of this package is a finding this file keeps, whether or not a scan of the
- branch that added it still runs anywhere.
+ page a branch adds is what a branch scan reads, so a page of this package that
+ writes a generated name fails here, whether or not a scan of the branch that added
+ it still runs anywhere.
 
  @module
  */
@@ -207,7 +207,6 @@ await describe({
       children: [
         it({
           name: 'reads a name joined from its parts as a key, so the page this file reads would fail on one',
-
           fn: async () => {
             /**
              A machine's generated name, joined from its parts so this file holds
