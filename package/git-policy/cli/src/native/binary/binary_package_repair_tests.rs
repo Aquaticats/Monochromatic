@@ -721,12 +721,15 @@ fn no_checkout_and_the_opt_out_start_nothing() {
 
 /// The words the ask for the worktree's tracked manifests carries.
 /// Why a copy and not a reference to the ask:
-///  the record is text a stand-in wrote, and this control reads it as text.
+///  the record is text a stand-in wrote,
+///  and this control reads it as text.
 const THE_MANIFEST_ASK: &str = "ls-files -z --full-name -- *Cargo.toml";
 
 /// The words the ask for the repository's common Git directory carries.
-/// Why a copy and not a reference to the ask, as `THE_MANIFEST_ASK` says:
-///  the control reads a record, not the request's own arguments.
+/// Why a copy and not a reference to the ask,
+///  as `THE_MANIFEST_ASK` says:
+///  the control reads a record,
+///  not the request's own arguments.
 const THE_COMMON_DIRECTORY_ASK: &str = "rev-parse --path-format=absolute --git-common-dir";
 
 /// What:
@@ -737,7 +740,8 @@ const THE_COMMON_DIRECTORY_ASK: &str = "rev-parse --path-format=absolute --git-c
 ///  and a program between the wrapper and the real Git is what counts them:
 ///  the wrapper passes over the `git` that leads back to itself and takes this one.
 ///  The stand-in is written by this control and is no program's own output;
-///  what it does is `exec` the real Git with the same arguments, so the add it serves is the real add.
+///  what it does is `exec` the real Git with the same arguments,
+///  so the add it serves is the real add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -765,8 +769,10 @@ fn record_every_git_start(fixture: &Fixture) -> PathBuf {
 /// Why:
 ///  The wrapper takes the first `git` of this path that does not lead back to itself,
 ///  so the stand-in is the second entry.
-///  The path names those two folders and nothing else, because a conventional install location that PATH exposes
-///  is promoted to the front of the wrapper's candidates (`invocation/real_git.rs`, `candidate_sequence`):
+///  The path names those two folders and nothing else,
+///  because a conventional install location that PATH exposes
+///  is promoted to the front of the wrapper's candidates (`invocation/real_git.rs`,
+///  `candidate_sequence`):
 ///  a path holding `/usr/bin` would hand the wrapper the machine's own Git first and this control would read no start.
 ///
 /// In TS you'd write (pseudocode):
@@ -781,14 +787,16 @@ fn path_with_the_stand_in(fixture: &Fixture) -> OsString {
 }
 
 /// What:
-///  One `git worktree add` through the wrapper, on the search path whose real Git records its starts.
+///  One `git worktree add` through the wrapper,
+///  on the search path whose real Git records its starts.
 /// Why:
 ///  `add` runs the fixture's own search path,
 ///  so a control that counts the starts states the path itself,
 ///  and a failed add is read here rather than in every control that adds with a counted Git.
-///  The run turns the wrapper's in-process answers off (`CLI_GIT_IN_PROCESS_READS`), so an ask that the readers could
-///  answer today is still a start this record shows:
-///  what the control counts is the process each ask costs, and not which reader answers it on the day it runs.
+///  The run turns the wrapper's in-process answers off (`CLI_GIT_IN_PROCESS_READS`),
+///  so an ask that the readers could answer today is still a start this record shows:
+///  what the control counts is the process each ask costs,
+///  and not which reader answers it on the day it runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
