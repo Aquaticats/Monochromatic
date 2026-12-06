@@ -459,62 +459,14 @@ its native-messaging JSON in `google-chrome/NativeMessagingHosts`.
 
 ### qBittorrent's SQLite resume database and RSS feeds file
 
-qBittorrent 5.3.1 keeps its torrent list either as one `.fastresume` file per torrent in `BT_backup`
-(the default, `ResumeDataStorageType::Legacy` at `src/base/bittorrent/sessionimpl.cpp:631` of `release-5.3.1`)
-or in the SQLite database `~/.local/share/qBittorrent/torrents.db`.
-The settings dialog labels the second choice `SQLite database (experimental)`
-(`src/gui/advancedsettings.cpp:526`).
-This host's settings chose SQLite at 2026-11-26T02:27:20-05:00
-(the `Options saved.` log line and the mtime of `qBittorrent.conf` in the hourly ZFS snapshots),
-and the choice first took effect at the restart of 2026-12-06T04:09:42-05:00.
-No snapshot before that restart holds a `torrents.db`.
-
-The stock `qbittorrent` profile grants its data folder `rwl` without `k`:
-
-```text
-# /etc/apparmor.d/qbittorrent from apparmor.d-git v0.4916.0.r38.g4c4fec7-1; upstream master reads the same
-owner @{user_share_dirs}/{,data/}qBittorrent/** rwl -> @{user_share_dirs}/{,data/}qBittorrent/**/#@{int},
-```
-
-Creating `torrents.db` needs only `w`,
-so the empty file appeared,
-and every `fcntl` lock on it then returned `EACCES`:
-481 `operation="file_lock"` denials with `requested_mask="k"` between 04:09:42 and 04:12:23,
-repeating with growing gaps for five seconds before qBittorrent logged its first error.
-SQLite's `sqliteErrorFromPosixError` maps `EACCES` to `SQLITE_BUSY` (`src/os_unix.c:1029-1038`),
-because NFS reports a held lock that way,
-so the message says `database is locked` where the kernel said permission denied.
-`DBResumeDataStorage::createDB` logs the failed switch to WAL as a warning
-and throws on the next statement (`src/base/bittorrent/dbresumedatastorage.cpp:424-439`),
-and `src/app/main.cpp:116` shows that as `An unrecoverable error occurred.`
-
-The failed start left `torrents.db` at 0 bytes.
-By reading,
-not by a run,
-that file would have broken the next start even with locks allowed:
-the constructor creates the schema only when the file is missing (`dbresumedatastorage.cpp:261-277`),
-an empty database lacks the `download_path` column and so reads as schema version 1,
-`updateDB` then runs `ALTER TABLE` on a `torrents` table that does not exist (`dbresumedatastorage.cpp:511-540`),
-and `sessionimpl.cpp:1469-1482` imports `BT_backup` only when no database file existed.
-
-The configuration folder rule allows link targets only directly inside `qBittorrent/`:
-
-```text
-# /etc/apparmor.d/qbittorrent
-owner @{user_config_dirs}/qBittorrent/** rwlk -> @{user_config_dirs}/qBittorrent/#@{int},
-```
-
-Qt's atomic save of `rss/feeds.json` links a temporary `rss/#<number>` file to the final name.
-That link was denied (`operation="link"`, `info="target restricted"`),
-and qBittorrent logged `Couldn't save RSS session configuration` with `"Permission denied"`.
-
-The error dialog's sound also met denials:
-the PulseAudio runtime folder,
-`/etc/pulse/client.conf`,
-`/dev/shm/`,
-the canberra event-sound cache
-and the Ocean sound theme.
-They came only with the dialog and get no rule.
+The stock `qbittorrent` profile grants qBittorrent's data folder `rwl` without `k`,
+so SQLite's locks on `torrents.db` fail and SQLite reports `database is locked`;
+its configuration folder rule allows link targets only at the top level,
+so the atomic save of `rss/feeds.json` fails.
+The call chain with source excerpts,
+the harness and catalogs,
+the reproduction workflow and the upstream filing audit are in
+`doc/troubleshooting/apparmor-d-qbittorrent-denies-sqlite-locks-and-the-rss-feeds-save.md`.
 
 ## Verification
 
@@ -832,7 +784,9 @@ and the link grant reaches only temporary `#<number>` names inside qBittorrent's
 Not exercised:
 a torrent saved into the SQLite store and loaded again after a restart,
 and an RSS feed with entries.
-No upstream `apparmor.d` report has been filed.
+No upstream `apparmor.d` report has been filed;
+the filing audit and draft are in
+`doc/troubleshooting/apparmor-d-qbittorrent-denies-sqlite-locks-and-the-rss-feeds-save.md`.
 
 ### Exact wrapper, native messaging, and small service boundaries
 
