@@ -21,8 +21,14 @@ the `hooks` list of `api.github.com/meta`,
 to Ubuntu's `webhook` program on `127.0.0.1:9741`;
 `webhook` checks the `X-Hub-Signature-256` signature against a shared secret,
 the event (`release`) and the action (`published`),
-then runs `systemctl start --no-block aquati.cat-sysupdate.service`;
-a polkit rule lets its user start that one unit and nothing else.
+and that the release's tag is a build id,
+then starts `aquati.cat-sysupdate-release@<build>.service`,
+which runs the update and tries again every 15 seconds until the build is installed,
+eight runs at most,
+because GitHub's `releases/latest` can still name the previous release for some seconds after a publish
+(the owner, 2026-12-06:
+"Retry until it lands (Recommended)");
+a polkit rule lets its user start that unit's instances and nothing else.
 The server still downloads the release itself and checks its GPG signature,
 so the webhook can only say "fetch now".
 The timer stays as the backstop.
@@ -86,12 +92,13 @@ TODO
     which picks another port in the unit and the Caddy block.
 
 3.  Fetch the hooks file,
-    the unit and the polkit rule:
+    the two units and the polkit rule:
 
     ```sh
     sudo mkdir --parents /etc/webhook
     sudo curl --fail --location --output /etc/webhook/aquati.cat-sysupdate.json $B/server-files-for-sysupdate/aquati.cat-sysupdate-webhook.json
     sudo curl --fail --location --output /etc/systemd/system/aquati.cat-sysupdate-webhook.service $B/server-files-for-sysupdate/aquati.cat-sysupdate-webhook.service
+    sudo curl --fail --location --output '/etc/systemd/system/aquati.cat-sysupdate-release@.service' "$B/server-files-for-sysupdate/aquati.cat-sysupdate-release@.service"
     sudo curl --fail --location --output /etc/polkit-1/rules.d/50-aquati.cat-sysupdate-webhook.rules $B/server-files-for-sysupdate/50-aquati.cat-sysupdate-webhook.rules
     ```
 
