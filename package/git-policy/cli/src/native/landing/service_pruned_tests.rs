@@ -50,7 +50,7 @@ fn only_a_missing_object_is_removed_content() {
         "monochromatic-git-policy-cli could not start Git"
     )]));
     assert!(!content_was_removed(&[failure(
-        EngineFailureCode::PolicyIncomplete,
+        EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
         missing.as_str()
     )]));
     assert!(!content_was_removed(&[]));

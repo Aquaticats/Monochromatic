@@ -76,7 +76,7 @@ enum Nowait {
 static WAITING_FOR_A_REAPER: Mutex<Vec<Nowait>> = Mutex::new(Vec::new());
 
 /// The name of the thread that collects a child this command stopped waiting for.
-pub const REAPER_THREAD_NAME: &str = "cli-git-stuck-child-reaper";
+pub const REAPER_THREAD_NAME: &str = "child-reaper";
 
 /// What:
 ///  `fn collect_the_number(pid: libc::pid_t)` waits for one child the starter holds only as a number,

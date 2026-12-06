@@ -215,7 +215,8 @@ fn extra_spaces_at_a_join_count_as_one_space() {
 /// or follow it on the same line,
 /// are no marker.
 /// One word put in place of another is a near miss;
-/// two words changed, added or dropped are a different sentence and no near miss.
+/// two words changed,
+/// added or dropped are a different sentence and no near miss.
 #[test]
 fn a_changed_or_extended_marker_is_no_list() {
     let changed: String = String::from(
@@ -232,7 +233,8 @@ fn a_changed_or_extended_marker_is_no_list() {
     assert_eq!(read_top_doc(cut.as_str()).near_misses.len(), 0);
 }
 
-/// A marker with one word added, dropped or put in place of another is a near miss,
+/// A marker with one word added,
+///  dropped or put in place of another is a near miss,
 ///  and each way of missing it names the words the doc holds and the line they start on.
 #[test]
 fn a_marker_one_word_off_is_a_near_miss() {
@@ -328,7 +330,8 @@ fn every_near_miss_of_one_doc_is_reported_in_document_order() {
 }
 
 /// The doc lines the near-miss search read for a doc of one head line,
-///  `lines` filler lines and a `mod` line, which holds no marker and no near miss.
+///  `lines` filler lines and a `mod` line,
+///  which holds no marker and no near miss.
 fn reads_of(
     head: &str,
     filler: &str,
@@ -348,10 +351,12 @@ fn reads_of(
 }
 
 /// The near-miss search reads each doc line a bounded number of times,
-///  so a run of blank, plain-comment or one-word doc lines costs its own length
+///  so a run of blank,
+///  plain-comment or one-word doc lines costs its own length
 ///  and never the square of it.
 /// Why this is a cost the rule must keep:
-///  a top doc that holds a long licence block, a generated table or a commented-out block
+///  a top doc that holds a long licence block,
+///  a generated table or a commented-out block
 ///  after its first doc line made the read of one file cost the run a whole CI minute.
 #[test]
 fn the_near_miss_search_reads_each_doc_line_a_bounded_number_of_times() {

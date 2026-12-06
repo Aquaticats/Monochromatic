@@ -3,9 +3,9 @@
 use super::*;
 
 /// In a terminal the variable is the remedy;
-/// in the service the user manager's command and the stop are,
+/// in the service the stop and the variable set for the command that starts the service are,
 /// and the
-///  service text never tells a person to set a variable in a terminal.
+///  service text never tells a person to set a variable in another terminal.
 #[test]
 fn the_service_advice_reaches_the_service_and_the_terminal_advice_names_the_variable() {
     let terminal: String = extend_clause_for(false);
@@ -15,12 +15,14 @@ fn the_service_advice_reaches_the_service_and_the_terminal_advice_names_the_vari
     );
     let service: String = extend_clause_for(true);
     assert!(
-        service.contains(
-            format!("systemctl --user set-environment {PUSH_DEADLINE_VARIABLE}=").as_str()
-        ),
-        "{service}"
+        service.contains(format!("set `{PUSH_DEADLINE_VARIABLE}=").as_str()),
+        "the variable is named for the command that starts the service: {service}"
     );
     assert!(service.contains(STOP_THE_SERVICE_COMMAND), "{service}");
+    assert!(
+        !service.contains("systemctl"),
+        "no service manager command reaches a person: {service}"
+    );
     assert!(
         !service.contains(format!("set {PUSH_DEADLINE_VARIABLE} to allow longer").as_str()),
         "{service}"

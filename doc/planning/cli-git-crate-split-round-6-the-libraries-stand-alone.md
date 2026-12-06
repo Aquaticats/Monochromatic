@@ -247,6 +247,9 @@ By the change that would close them:
   three public renames the plan also names are not done
   (`repair_worktree` to `repair_copied_folder`,
   `PolicyIncomplete` and `SERVICE_SCAN_BUDGET`).
+  Renamed on 2026-12-06:
+  `PolicyIncomplete` is now `WhatMakesAPolicyCheckIncomplete`,
+  and `SERVICE_SCAN_BUDGET` is now `HOLDER_SCAN_TIME_BUDGET`.
 - The watcher's own step names (inside change 1,
   not closed),
   6 uses:

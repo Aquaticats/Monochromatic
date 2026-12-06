@@ -142,7 +142,9 @@ pub(crate) fn planner_candidate(candidate: &LayerCandidate) -> Candidate {
 pub(crate) fn plan_failure(error: &PlanError) -> PolicyOutcome {
     let code: EngineFailureCode = match error {
         PlanError::ContentUnavailable(_) => EngineFailureCode::ContentUnavailable,
-        PlanError::PolicyIncomplete(_) => EngineFailureCode::PolicyIncomplete,
+        PlanError::WhatMakesAPolicyCheckIncomplete(_) => {
+            EngineFailureCode::WhatMakesAPolicyCheckIncomplete
+        }
     };
     return failed(code, plan_error_message(error));
 }

@@ -1,21 +1,26 @@
 //! What:
 //!  Whether a character prints as nothing a reader can see.
 //! Why:
-//!  A message names a folder, a file or a line so its reader can find it,
+//!  A message names a folder,
+//!  a file or a line so its reader can find it,
 //!  and a character that prints as nothing turns the name the message shows into a different name.
-//!  A zero-width space between two letters, a left-to-right mark copied from a web page in front of a word,
+//!  A zero-width space between two letters,
+//!  a left-to-right mark copied from a web page in front of a word,
 //!  a byte order mark at the start of a file:
 //!  each is invisible in a terminal and each changes what the line says.
 //!  So every message that quotes such a character spells it as `\u{<code point>}`,
 //!  and this module answers which characters a reader cannot see.
-//!  Three properties answer it, and each has a source rather than a list written by hand:
+//!  Three properties answer it,
+//!  and each has a source rather than a list written by hand:
 //!  the general category `Cf` (format) and `Cc` (control) come from `unicode-properties`,
 //!  whose tables say which Unicode release they hold,
 //!  and a code point Unicode's `Default_Ignorable_Code_Point` names while it is neither `Cf` nor `Cc`
-//!  is written out in `DEFAULT_IGNORABLE_CODE_POINTS`, beside the data file and release it comes from.
+//!  is written out in `DEFAULT_IGNORABLE_CODE_POINTS`,
+//!  beside the data file and release it comes from.
 //!  Whitespace is not one of them:
 //!  a space between two words is visible,
-//!  and a tab or a no-break space is spelled by the rule that names it, wherever it stands.
+//!  and a tab or a no-break space is spelled by the rule that names it,
+//!  wherever it stands.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,23 +29,29 @@
 //!   (/[\p{Cf}\p{Cc}]/u.test(letter) || DEFAULT_IGNORABLE_CODE_POINTS.some(([a, b]) => letter >= a && letter <= b))
 //! ```
 
-/// Import the general category query, whose tables this crate already links for the parser stack.
+/// Import the general category query,
+/// whose tables this crate already links for the parser stack.
 use unicode_properties::UnicodeGeneralCategory;
 
 /// What:
 ///  The code points Unicode's `Default_Ignorable_Code_Point` names
 ///  that are neither `Cf` (format) nor `Cc` (control),
-///  as inclusive ranges, in ascending order.
+///  as inclusive ranges,
+///  in ascending order.
 /// Why:
 ///  The property is derived:
-///  it holds every format character, and beside those a set of combining marks, Hangul fillers and
+///  it holds every format character,
+///  and beside those a set of combining marks,
+///  Hangul fillers and
 ///  code points no Unicode release has assigned yet,
 ///  and none of those is a category the general-category query answers as invisible.
-///  Without them a variation selector, a Hangul filler or a language tag would print raw in a message,
+///  Without them a variation selector,
+///  a Hangul filler or a language tag would print raw in a message,
 ///  and a reader would see a name that looks right and is not on disk.
 ///  Source:
-///  `DerivedCoreProperties-17.0.0.txt`, the property `Default_Ignorable_Code_Point`,
-///  from https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt,
+///  `DerivedCoreProperties-17.0.0.txt`,
+///  the property `Default_Ignorable_Code_Point`,
+///  from <https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt>,
 ///  the same release as the general-category tables this crate links,
 ///  taking that property's code points and leaving out every `Cf` and `Cc` code point
 ///  (`DerivedGeneralCategory-17.0.0.txt`) and every whitespace code point (`PropList-17.0.0.txt`).
@@ -76,7 +87,8 @@ pub(crate) const DEFAULT_IGNORABLE_CODE_POINTS: &[(char, char)] = &[
 ///  A byte order mark before a line's first word makes that word no word the reader knows,
 ///  a zero-width space inside a name is no separator it reads,
 ///  and a right-to-left override reorders every character after it on a terminal that draws bidirectional text:
-///  each must be spelled, or the message shows a line other than the one the file holds.
+///  each must be spelled,
+///  or the message shows a line other than the one the file holds.
 ///  A whitespace character is not one of these:
 ///  a space between two words is visible,
 ///  and the rule that names a separator spells a tab or a no-break space wherever it stands.
@@ -143,14 +155,18 @@ fn is_default_ignorable(letter: char) -> bool {
 }
 
 /// What:
-///  The Unicode release the linked general-category tables hold, as major, minor and update.
+///  The Unicode release the linked general-category tables hold,
+///  as major,
+///  minor and update.
 /// Why:
 ///  The ranges above come from one release of the data file,
 ///  and a reader checking them needs the release of the tables they are read beside:
 ///  two releases that disagree would spell one character twice or not at all.
-///  The crate's own tables answer this, so no version number is written by hand twice.
+///  The crate's own tables answer this,
+///  so no version number is written by hand twice.
 ///
-/// Only a control asks this question, so it is built only for one.
+/// Only a control asks this question,
+/// so it is built only for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

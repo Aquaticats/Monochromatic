@@ -415,7 +415,7 @@ fn an_engine_failure_about_a_name_that_is_not_utf8_adds_path_bytes() {
         rendered_without_hint(
             1,
             &PolicyEvent::EngineFailure {
-                code: EngineFailureCode::PolicyIncomplete,
+                code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                 hint: crate::policy_events::EngineFailureHint::OfCode,
                 message: String::from("m"),
                 trigger: Some(Trigger::DirectCheck),

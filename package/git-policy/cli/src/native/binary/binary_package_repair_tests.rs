@@ -346,7 +346,8 @@ fn queue_at(work: &Path) -> Vec<(String, PathBuf)> {
 ///  and the question was whether the add answers before its record exists:
 ///  that would be a window every command after the add shares,
 ///  because a command asking then whether the work is done would be told yes with nothing written down.
-///  The record, the wake and the return are one path in that order
+///  The record,
+///  the wake and the return are one path in that order
 ///  (`repair::package_repair_relink::hand_over_with` writes the record and then wakes the service).
 ///  This control reads the queue at the moment the add returns,
 ///  waiting for nothing,
@@ -355,7 +356,8 @@ fn queue_at(work: &Path) -> Vec<(String, PathBuf)> {
 ///  A record's modification time is no measure of when it was written:
 ///  a claim stamps it again,
 ///  so what this control reads is the record's presence and not its time.
-/// What it proves: a command cannot be told that work the add handed over is done while no record of it exists.
+/// What it proves:
+///  a command cannot be told that work the add handed over is done while no record of it exists.
 #[test]
 fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let fixture: Fixture = fixture("repair-record-at-return");

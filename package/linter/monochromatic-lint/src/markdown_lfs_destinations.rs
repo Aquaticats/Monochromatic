@@ -6,7 +6,8 @@
 //!  Two callers need the same list:
 //!  `prepare_lfs_image_context` resolves every candidate path before the rule runs,
 //!  and `lfs_image_url` decides a fix for each one.
-//!  Read as two separate walks, the two could disagree about which destinations exist,
+//!  Read as two separate walks,
+//!  the two could disagree about which destinations exist,
 //!  and a destination the rule reports but the preparation never resolved reads as missing.
 //!  The list holds the three forms a reader sees as an image:
 //!  a Markdown image,
@@ -46,7 +47,8 @@ use std::collections::BTreeSet;
 ///  The rule needs the written text to classify,
 ///  the range a finding points at,
 ///  and the range its fix replaces,
-///  which differ: a finding sits at the image or the tag,
+///  which differ:
+///  a finding sits at the image or the tag,
 ///  while a fix replaces the destination alone.
 ///
 /// In TS you'd write (pseudocode):

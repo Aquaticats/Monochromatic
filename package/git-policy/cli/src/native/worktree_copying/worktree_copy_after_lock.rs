@@ -31,7 +31,7 @@
 use crate::package_repair::{
     RepairEnvironment,
     RepairRequest,
-    repair_worktree,
+    repair_copied_folder,
 };
 use crate::shared_notice_stream::SharedNoticeStream;
 use crate::worktree_copy::Invocation;
@@ -111,7 +111,7 @@ fn repair_created(
             switch: invocation.repair,
             environment: &environment,
         };
-        repair_worktree(&request, stderr);
+        repair_copied_folder(&request, stderr);
     }
 }
 

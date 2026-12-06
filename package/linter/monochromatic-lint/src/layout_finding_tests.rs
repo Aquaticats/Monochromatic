@@ -85,7 +85,8 @@ fn a_key_path_uses_forward_slashes_at_every_boundary() {
 ///  written out one by one.
 /// Why:
 ///  A message that called a right-to-left override "a character a reader cannot see" leaves its reader
-///  no way to tell it from a zero-width space, and the two need different edits.
+///  no way to tell it from a zero-width space,
+///  and the two need different edits.
 ///  A control that asked the table for its own answers could not see an edit to a name.
 #[test]
 fn every_character_this_crate_names_is_named_by_the_phrase_a_message_shows() {

@@ -11575,8 +11575,7 @@ line break into the text a later step prints.
 Every other character of a path,
 a letter outside ASCII among them,
 is written as that character,
-which is the spelling the line about a program that is not this install writes
-(`src/native/service/service_provision_the_line_a_program_that_is_not_the_install_says.rs`),
+which is the spelling every line of this wrapper writes,
 so the two files spell one path alike and a person reads the name the folder has.
 `parse_holder_scan` reads it back key by key:
 a truncated,
@@ -13801,9 +13800,8 @@ read within `WARM_SCAN_CEILING` and only among the processes of this user),
 and it writes no unit,
 asks no manager for a start,
 and starts no process.
-A service killed between that look and the connection is started by the connection itself:
-the socket unit keeps listening,
-which is what socket activation is for,
+A service killed between that look and the connection is replaced by the connection itself:
+the client finds nothing answering at the address and starts a fresh service,
 and no check before a connection is one with it.
 The client keeps compiling on a cache miss.
 `src/native/policy/policy_forbidden_strings.rs` decides whether that miss writes the shared cache
@@ -15344,18 +15342,14 @@ on the commit path:
   (`ClientFailure::NothingAnswered`).
   "The commit service did not start" is said only where nothing listened at all,
   because the two states have different next steps.
-  What provisioning already knows before that wait ends it at once instead,
-  and the message names the cause and every way to change it
-  (`src/native/service/service_provision_refusals_before_the_wait.rs`):
-  a service the manager made listen at another address than the one this command waits at,
-  which happens when the command's `XDG_RUNTIME_DIR` is not the one the account's service manager runs with,
-  because the unit names its address from the manager's own runtime directory.
+  A service at another address than the one this command waits at is no cause any more:
+  the address is computed from the runtime directory the command itself has,
+  so the service this command starts binds the address this command waits at.
   A runtime directory too long for a socket path is not such a cause:
   the service is listened at an abstract name there,
   and the commit is made (`SPEC.md`,
   "Where the service listens").
-  A socket unit the manager already holds at another address is asked about before this command starts anything,
-  so a runtime directory of its own leaves no unit listening for a worktree it never looks at.
+  A runtime directory of the command's own therefore leaves no service listening for a worktree it never looks at.
   Two spellings of one folder are one address there:
   a link,
   a `..` part,
@@ -15465,7 +15459,7 @@ now inside these bounds:
 - An empty `index.lock` with no service marker and no Git lock PID file,
   that no process of a complete scan (Linux,
   every readable process,
-  within `SERVICE_SCAN_BUDGET`) has open and this process has no other descriptor on,
+  within `HOLDER_SCAN_TIME_BUDGET`) has open and this process has no other descriptor on,
   is removed by the service and the commit lands (owner,
   2026-11-07,
   "Service removes it").
@@ -15881,187 +15875,44 @@ and
   cannot ask it to retire at all,
   and that message names both ways out:
   update this git,
-  or install the release it belongs to and stop the newer service with `STOP_COMMAND`
-  (`systemctl --user stop 'monochromatic-git-policy-cli@*.service'`),
-  because a restart starts the program the manager's unit still names.
+  or install the release it belongs to and end the newer service with
+  `git monochromatic-git-policy-cli service stop`,
+  because the next command starts a service of the release it belongs to.
   Test:
   `an_earlier_service_that_is_still_working_is_asked_to_retire_and_never_stopped_by_the_wrapper`,
   and `an_older_git_is_told_how_to_get_a_service_it_can_work_with`.
-- Provisioning never asks the manager to re-read the units it holds.
-  What a commit changes is two files (`service_provision.rs`):
-  the service template names a per-user program link
-  (`service_instance.rs`,
-  `program_link`,
-  `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli-bin`)
-  and not the absolute path of the release that wrote it,
-  so an upgrade,
-  a downgrade and two releases used in turn change no text the manager read.
-  Every commit points that link at the release it is running,
-  the fast path included,
-  because the start that follows may be hours away:
-  the service exits after three idle hours,
-  and the manager starts it again from whatever the link names then.
-  Any wrapper program may point that link,
-  so a build keeps this machine committing;
-  a command whose program is not the installed wrapper says so in one line on standard error when it moves the link
-  (`service_provision_the_line_a_program_that_is_not_the_install_says.rs`),
-  once per change of the link and never for the installed wrapper:
-  it names the file it runs,
-  the file the link named before,
-  the link itself and the installed wrapper,
-  and it says that nothing is asked of the person.
-  Each of those four paths is written as the characters its name holds,
-  a letter outside ASCII among them.
-  A space is `\040` and a backslash is `\134`,
-  and a control character or one that would move or split the line is written in octal,
-  in the spelling `clone_holder_scan/holder_scan_text.rs` reads back.
-  The install is the file the toolchain's launcher record of the checkout the command runs in names
-  (`service_provision_which_program_the_install_is.rs`,
-  `package/mpm-shadow/cli/src/toolchain/launcher.rs`'s `real`),
-  compared with this program as a file rather than as a spelling;
-  a checkout whose launcher folder no install filled (a fresh clone,
-  the container gate's tree),
-  a bare repository and a Git directory a `--separate-git-dir` put elsewhere name no install,
-  and a command there says nothing,
-  because a program that cannot tell what the install is cannot say it is not it.
-  Tests:
-  `a_program_that_is_not_the_install_moves_the_link_and_says_so_once`,
-  `the_installed_wrapper_moves_the_link_back_and_says_nothing`,
-  `no_line_is_said_where_no_install_is_known`,
-  `a_path_with_a_space_and_a_line_break_lands_whole_and_escaped`,
-  `a_path_with_a_backslash_lands_escaped`,
-  `a_control_character_outside_ascii_lands_escaped`,
-  `a_path_with_a_character_outside_ascii_lands_as_that_character`,
-  `a_path_with_a_character_that_moves_the_line_lands_escaped`,
-  and `no_install_is_known_where_no_record_of_this_tool_names_one`.
-  The link the releases before this one named in every unit text they wrote
-  (`service_instance.rs`,
-  `EARLIER_RELEASES_PROGRAM_POINTER`,
-  `<runtime>/systemd/user/<notes>/service-program`)
-  is pointed at the running executable too,
-  so an instance whose loaded text is theirs starts this release instead of a
-  program the install removed,
-  which would fail every start at the EXEC step and end at the manager's start limit.
-  The one thing left is a unit the manager holds at an older text,
-  and it is dropped rather than reloaded (`service_provision_instance_unloaded.rs`):
-  a service that runs is asked to retire first,
-  so the batch it holds is finished,
-  the worktree's socket is then stopped in the mode that leaves the service alone,
-  because a plain stop carries through `Requires=` to a service another command started meanwhile,
-  and such a service is asked to retire and waited for instead of ever being stopped,
-  the manager is asked what it holds of the worktree's units until it holds neither,
-  and the socket is started again,
-  so the next start reads the file as it is now.
-  That repair never ends a commit it cannot finish:
-  a manager that answers nothing,
-  a stop it does not take,
-  a service still running at the retirement wait,
-  and a unit another command starts again inside the wait are each one line on the wrapper's log,
-  with nothing stopped,
-  the record of what the manager read left unwritten,
-  and the commit going on through whatever the manager runs
-  (`a_manager_that_stops_answering_after_the_stop_leaves_the_commit_to_go_on`,
-  `a_service_that_is_still_landing_leaves_the_commit_to_go_on_and_stops_nothing`,
-  `a_unit_the_manager_keeps_past_the_wait_leaves_the_commit_to_go_on_and_the_record_unwritten`).
-  The link is the one thing whose failure the commit outlives rather than mends,
-  and it decides whether that commit lands:
-  pointing it never ends a commit,
-  the units are still written,
-  and a start then runs the program the link still names
-  (`point_program_link` in `service_provision.rs`,
-  `a_program_link_that_cannot_be_pointed_leaves_the_commit_to_go_on`).
-  That program is this release when a build of this release left the link at another path,
-  and the commit lands through it;
-  when it is another release's and it will not step aside on the retire,
-  the commit ends with "The commit service that is running was started from another release ...",
-  whose words name the link and the runtime directory that could not hold it;
-  and when it cannot be executed at all (a directory,
-  a path an upgrade removed) the start fails and the commit ends with
-  "The commit service did not start".
-  Nothing smaller is safe there:
-  the commit service is the only writer of a commit,
-  this release does not hand one to another release's service,
-  and the manager reads the program from the link on the text it holds.
-  The cost is this worktree's own:
-  measured in a disposable manager holding 4,059 units,
-  the manager held a stopped socket and service no longer on the first 50 ms poll,
-  11 ms after the stop was answered
-  (`doc/planning/git-wrapper-reload-remedy.md`).
-  Why:
-  a reload re-reads every unit the manager holds,
-  at a cost that grows with everything else it runs,
-  and it holds the manager's own event loop for as long as it takes.
-  On 2026-11-12T01:21:10-05:00 one of those,
-  139,770 ms long,
-  expired a reply the manager had already been sent for the desktop session's window manager,
-  and the session ended
-  (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
-  The wrapper's client of the manager has no `Reload` member at all (`systemd_dbus.rs`),
-  and the guard on the members it may call fails if one comes back
-  (`source_guard/no_start_at_login_tests.rs`,
+- A commit writes no unit file and asks the manager to re-read nothing.
+  What it leaves is the service's own:
+  the address under the runtime directory
+  (`service_address_of_a_worktree.rs`)
+  and the note that names the process and its birth identity
+  (`service_server_pid_note_of_an_instance.rs`),
+  both beside the worktree's other service files,
+  and the record of the real Git the service runs,
+  one line named `<instance>.git` beside them
+  (`real_git_record.rs`).
+  A service of an earlier release that still holds this worktree's address is retired first
+  (`service_server_earlier_release_units.rs`):
+  the earlier release's own files go,
+  the socket unit that holds the address in the manager is stopped,
+  and a service that runs is asked to retire,
+  so the batch it holds is finished.
+  A manager that answers nothing leaves the old service serving,
+  the commit is still made,
+  and the next command tries again.
+  Nothing of that names a unit text this release wrote,
+  because it writes none.
+- The wrapper's client of the manager carries only the calls a stop and the bus path read use,
+  which are `Get`,
+  `GetUnit` and `StopUnit`
+  (`systemd_dbus.rs`,
   `ALLOWED_MEMBERS`),
-  as does a line-for-line control over every release source
-  (`no_release_code_line_makes_the_manager_read_every_unit_it_holds`).
-  A provisioning that finds the units,
-  the record of what the manager was told,
-  the socket file there and no earlier socket of this worktree listening asks the manager nothing at all.
-  Tests:
-  `a_moved_program_moves_only_the_link`,
-  `a_release_change_of_every_kind_changes_no_unit_text`,
-  `a_provisioning_of_an_installation_that_is_in_place_asks_the_manager_nothing`,
-  `a_unit_of_an_earlier_release_is_rewritten_and_started`,
-  `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload`,
-  and the container proof
-  `mise run //package/git-policy/cli:test:service-manager`,
-  whose arm from `main` ends an unrelated `Type=dbus` service and its target and whose arm from this release keeps both.
-  The migration those two releases meet is the same one:
-  `0.6.1-alpha.13`'s template names the executable of the release that wrote it and `0.6.1-alpha.14`'s names a program link
-  of its own,
-  so either text is rewritten once and its unit dropped once,
-  with no reload.
-- The record of the unit texts the manager last read is per unit instance
-  (`service_provision_loaded_unit_texts.rs`,
-  `<instance>.units-the-manager-read` in the notes folder of the runtime unit directory,
-  removed with the note of a stopped instance by the sweep of a removed worktree).
-  Why:
-  the manager holds one instance at a time,
-  so a digest shared by every worktree would call one worktree's freshly loaded units true for another's stale ones.
-  The record is written after the manager was watched dropping the instance and never before,
-  so a commit that finds the files matching and the record older drops the instance and starts it again,
-  and the commits after it find the record and take the fast path.
-  Only a call that proved what the manager holds may write it:
-  the manager was watched dropping this worktree's units (`Unloaded::Dropped` in `service_provision_instance_unloaded.rs`),
-  or the record already said so.
-  A manager that could not be asked keeps the record unwritten,
-  even when the start that followed succeeded,
-  because a start alone does not say which text the manager started from;
-  the next commit drops the unit and starts it again.
-  Without it the killed upgrade's files look like an installation the manager runs,
-  every later commit reaches the service of the release that was replaced,
-  and ends with "The commit service that is running was started from another release of this git wrapper ...",
-  however often it is run.
-  Test:
-  `a_commit_killed_before_it_recorded_the_units_is_repaired_by_the_next_commit`,
-  and `a_manager_that_does_not_answer_never_fails_the_commit`,
-  which holds the record unwritten after a manager that timed out.
-  A service of another release answering at all is proof that the manager's copy and the files disagree,
-  and the repair is that service's own retirement:
-  it finishes its batch and exits,
-  the manager unloads the unit once nothing runs in it,
-  and the next start reads the file as it is now.
-  Nothing is asked of the manager for it,
-  and no record is dropped:
-  the record says what the manager read,
-  which the unloaded unit no longer contradicts.
-  Test:
-  `a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_global`.
-  A service of another release that is still there at the end of the wait it was given is not ended by this release:
-  the commit ends with the words for another release,
-  and the next command asks that service to retire again,
-  because the wait's bound is the commit's and a service finishing a batch outlasts it;
-  ending it there would ask the manager for a restart this release does not make.
-  Test:
-  `a_service_of_another_release_that_outlasts_the_bound_ends_the_command`.
+  and a guard fails if a member outside that set comes back
+  (`source_guard/no_start_at_login_tests.rs`).
+  It asks for no start and for no reload,
+  because this release starts no unit and writes no file for a reload to read:
+  the scope the enhancement asks for is a transient unit,
+  which the manager releases when nothing runs in it.
 - A greeting that has not come is never,
   by itself,
   read as a service stopped inside its own process.
@@ -16122,20 +15973,15 @@ and
   - A unit an earlier release left failed,
     stale,
     or naming a program that is gone.
-    The two unit texts are compared with this release's and rewritten where they differ,
-    the program link is pointed at the running executable before anything is started
-    (`a_replacement_that_stops_before_its_rename_leaves_the_old_link`),
-    a failed unit is reset and started once by the client's wait,
-    and a unit the manager holds at an older text is dropped and started again,
-    not reloaded
-    (`a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload`).
-  What this release does not do:
-  start the service without a manager.
+  Nothing of that is done now:
+  this release writes no unit text,
+  keeps no program link,
+  and asks no manager to read its units.
+  What a commit leaves is the service's own address and note,
+  and the scope the enhancement asks for is a transient unit.
   Where no session bus can be reached,
-  provisioning ends the commit with the remedy for an account with no user services
-  (`platform_without_manager`),
-  and the wrapper that starts its own service itself is another change,
-  not this one.
+  the commit starts the service itself and needs no manager;
+  that change came after the measurement above.
 - What a release change costs a commit,
   measured on 2026-11-11T20:01-05:00 on this host
   (load average 120,
@@ -16155,57 +16001,21 @@ and
   and a read that outlasted `EXCHANGE_WAIT` failed the commit with "no way to reach the service",
   which was false (two commits of 20:11:32,
   20,000 ms of provisioning each).
-  The unit names a program link the wrapper replaces instead
-  (`src/native/service/service_instance.rs`,
-  `program_link`):
-  `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli-bin`,
-  a symlink replaced by a rename,
-  so a reader sees the old program or the new one and never a
-  half-written link.
-  A release change,
-  and a second build of one release,
-  then move only that link:
-  no unit text changes,
-  the manager is told nothing,
-  and the commit pays one read and one rename.
-  Two structural consequences are part of the rule:
-  a unit can no longer name a program an upgrade removed,
-  because every provisioning points the link,
-  and the link the releases before this one named,
-  before anything starts;
-  and `in_place` reads none of either link,
-  so `provision` points the link before it asks,
-  and what `in_place` answers about is the unit texts,
-  the record of the texts the manager was told,
-  the earlier releases' units left behind,
-  and the socket.
-  The manager is asked nothing at all when the texts,
-  the record,
-  the link the command has just pointed,
-  and the socket agree and
-  no earlier socket of the worktree listens,
+  The record this release keeps is the service's own address and note,
+  and nothing of it is a unit text:
+  the manager is asked nothing at all,
+  and a release change costs the commit the read of its own files.
+
+  The manager is asked nothing at all when nothing answers and the start needs it,
   which is what keeps a commit off a manager that is
   reading its units for another worktree.
   A manager that does not answer within `EXCHANGE_WAIT` no longer fails the commit:
-  the units stay
-  written,
-  the record stays unwritten so the next commit asks again,
-  and one line says what the wait
-  was for,
-  on which unit,
-  and that the commit goes on
-  (`src/native/service/service_provision_slow_manager_notice.rs` says the same after a moment of a
-  wait that has not ended).
+  the plain start goes on,
+  and no line a person reads names the wait,
+  because a manager is an enhancement and never a condition.
   Tests:
-  `a_release_change_of_every_kind_changes_no_unit_text`,
-  `a_moved_program_moves_only_the_link`,
-  `units_are_in_place_only_when_they_match_and_the_socket_exists`,
-  `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload`,
-  `a_replacement_that_stops_before_its_rename_leaves_the_old_link`,
-  `a_provisioning_of_an_installation_that_is_in_place_asks_the_manager_nothing`,
   `a_manager_that_does_not_answer_never_fails_the_commit`,
-  and
-  `the_line_is_said_once_and_only_when_the_calls_outlast_the_moment`.
+  and `the_commit_starts_the_service_with_no_manager_at_all`.
 
 
 #### Commands that add commits
@@ -16243,9 +16053,8 @@ nothing over.
   No Git process runs for the check.
   The push record is written before any route to the service is read,
   because it is a file of this worktree's own Git directory:
-  a context with no route (a non-systemd session,
-  a container,
-  another `XDG_RUNTIME_DIR`) therefore leaves the push on disk for the look of a running service or the next wake
+  a session whose service can be neither reached nor started therefore leaves the push on disk for the look of a
+  running service or the next wake
   instead of losing it with the message,
   and the line the person reads says the push is queued.
   A service that cannot be reached is said plainly,
@@ -19169,19 +18978,18 @@ and
 The deliberation is in `doc/planning/cli-git-no-self-invocation.md`,
 section "Falling back to the Git the commit service was set up with".
 
-- The record is the `--git` option on the `ExecStart` line of the unit `monochromatic-git-policy-cli@.service` that the wrapper writes below
-  `$XDG_RUNTIME_DIR/systemd/user` (`service_provision.rs`) when it sets up the commit service.
+- The record is one line beside the socket the service listens at,
+  named `<instance>.git` in the instance's own folder
+  (`real_git_record.rs`),
+  and the server writes it when it starts.
   It is read only when
   `PATH` offers no real Git,
   only from an absolute `XDG_RUNTIME_DIR`,
   as text up to 64 KiB,
-  with no process started
-  (`real_git_record.rs`).
+  with no process started.
   No other file is read and no location is guessed:
-  with no unit,
-  no `--git` word,
-  a relative
-  path,
+  with no record,
+  a relative path in it,
   or an unset runtime directory,
   there is no record and the stop stays.
 - The recorded path passes the checks of a `PATH` candidate (`classify_candidate`):
@@ -20950,15 +20758,21 @@ The behavior is on in every repository the wrapper runs in;
 no configuration key or environment variable opts out of it.
 
 Every non-dry-run commit command line is landed by the resident commit service of the worktree:
-one instance of the systemd template units `monochromatic-git-policy-cli@.socket` and `monochromatic-git-policy-cli@.service` per worktree,
-started by the operating system on the first connection (socket activation).
-The wrapper never starts the service itself,
-and it has no other way to land a commit.
-The service unit sets no resource limits of its own
+one service per worktree,
+at an address made from the runtime directory and the worktree's instance.
+The command that first needs the service starts it,
+and the service inherits that command's environment.
+Where this session has a service manager of its own the server is started as a transient scope of it,
+so it gets a cgroup of its own and is neither killed with,
+nor charged to,
+the command that started it;
+that is an enhancement,
+and a machine with no manager commits as well as any other.
+No unit file is written and the release sets no resource limits of its own
 (no `MemoryMax`,
 `CPUQuota`,
 `TasksMax` or `IOWeight`),
-so the service and the Git processes it starts get systemd's defaults,
+so the service and the Git processes it starts get the defaults the machine gives,
 the same resources plain Git gets.
 The limits it once carried had no measurement behind them,
 and the 1 GiB memory cap made the service's Git read the same pack and index pages from disk again
@@ -20975,7 +20789,7 @@ the administrative directory is missing and the repository that held it is prove
 a repository on a drive that is not mounted,
 whose mount point holds nothing,
 proves nothing),
-and the note provisioning wrote beside the socket,
+and the note the service wrote beside its socket,
 or the `gitdir=` records of the service's own journal,
 names that directory and hashes to the instance.
 It asks this before the after-commit work counts itself busy,
@@ -20983,9 +20797,8 @@ so a service that keeps a push waiting for a new try is asked too,
 and the pushes it kept for the gone repository end with it:
 one journal line names the branches no try will reach again,
 while a plan of a repository that is still there stays.
-It stops its socket unit with the job mode that leaves the units requiring it alone,
-because its own end is what stops its service unit,
-and a stop of that unit from inside the service would signal it before it could stop its own socket and leave its files as the sweep finds them.
+It closes its own address and ends,
+and its own files stay as the sweep finds them.
 It never removes its own journal,
 because it is still one of that journal's writers:
 its after-commit task writes the note of a repository to look at and the plan of a push to try again,
@@ -20995,7 +20808,7 @@ would be taken with it.
 It keeps the journal,
 the note and the socket file instead,
 names the journal in its own log when it holds work a person may want,
-and leaves the removal to the sweep that asks the manager whether its service is gone
+and leaves the removal to the sweep that asks whether its service is gone
 (`service stop-units-of-removed-worktrees`),
 which finds the instance by the note it kept.
 It ends with status 0,
@@ -21930,20 +21743,18 @@ Three things enforce that:
     and the work thread (push and upkeep) never touches an index.
     The calls are sequential on that one thread.
 2.  Across processes of one worktree,
-    the worktree has one systemd unit,
-    `monochromatic-git-policy-cli@<instance>.service`,
-    whose socket does not accept per connection.
-    The manager runs at most one main process of that unit and starts it again only after the earlier one is gone.
-    An upgrade sends the old release a retire,
-    which it handles between batches,
-    and the next connection starts the new release under the same unit name only after the old one exited.
-    The result is a kill and a restart (a dead holder,
+    the worktree has one address,
+    and the kernel binds it for one process at a time.
+    A service is replaced only after the earlier one is gone:
+    an upgrade sends the old release a retire,
+    which it handles between batches and exits,
+    and the next command binds the address and starts the release it runs.
+    The result is a kill and a replace (a dead holder,
     which the marker handles) and never a live overlap.
 3.  The single service of the releases before one service per worktree is asked to retire,
     stopped,
     and waited for until inactive,
-    before the first instance starts (`retire_earlier_service`,
-    `service_provision.rs`).
+    before the first start (`service_server_earlier_release_units.rs`).
 
 The commit route of the wrapper that took a marked lock of its own (transactions) was deleted with task 4d part 2,
 and no other code writes the marker.
@@ -22963,9 +22774,8 @@ and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the i
   One socket address carries 107 bytes of name (`sun_path` less the zero that ends the name),
   so this form serves a runtime directory of at most 40 bytes,
   which is every session whose runtime directory is the one its login gave it.
-  The socket unit names it with `%t`,
-  the manager's own runtime directory,
-  and nothing about this form changed.
+  The service binds it itself,
+  and a client computes the same path from the runtime directory it has.
 - A runtime directory whose socket path does not fit is listened at under a Linux abstract name:
   `@monochromatic-git-policy-cli/<user id>/<digest digits>/<instance>`,
   where the digest is sixteen hexadecimal digits of the runtime directory's real path.
@@ -22974,14 +22784,9 @@ and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the i
   the account,
   the digest,
   and the instance.
-  The socket unit names it with `ListenStream=@…/%i`,
+  The service binds it itself,
   a client computes the same name for itself,
   and both reach it whatever working directory they run in.
-  Measured against systemd 262 in a container:
-  the unit is accepted,
-  the manager binds the name,
-  and the `Listen` property of the socket unit answers `@` and the name,
-  as systemd prints an abstract address (`sockaddr_pretty` in `src/basic/socket-util.c`).
   A name leaves nothing behind when its process dies,
   so a killed service leaves no address to clear away.
   Two other ways of naming a long address each lost:
@@ -23000,45 +22805,65 @@ and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the i
   so two spellings of one runtime directory are one service and two runtime directories are two,
   exactly as two socket files are.
 - A system whose unix sockets have no abstract namespace has only the path form,
-  and a runtime directory that leaves no room for it is refused before anything is waited for,
-  with the length named,
-  the longest runtime directory that works,
-  and the setting that decides it (`ClientFailure::SocketPathTooLong`).
+  and a runtime directory that leaves no room for it is not refused before the wait:
+  the service's own bind fails with the kernel's error,
+  the command that started it stops with the words for a service that never greeted,
+  and the commit is not made.
+  Neither the length,
+  nor the longest runtime directory that works,
+  nor the setting that decides it is named.
+
+### Stopping this worktree's service
+
+`git monochromatic-git-policy-cli service stop` ends the commit service of the worktree the command runs in,
+and nothing of another worktree's,
+and it reads no service manager and no session bus
+(`management_service_stop.rs`).
+It asks the service to finish what it holds and leave;
+a service that is there and answers nothing,
+or one that does not leave within the stop bound,
+is ended through the note that names its process and its birth identity,
+so a number the kernel may have given to another program is never signalled.
+It says what became of the service:
+the instance,
+the address,
+and whether the batch it held waits in the journal for the next commit.
+The next commit of that worktree starts a fresh service at the same address,
+and a batch the ended service held is recovered before it lands.
+
+The command ends a service only through that note,
+so one worktree's state is outside its reach:
+a service listening at an abstract name writes no note,
+because an abstract name has no path for a note to sit beside
+(`service_server_pid_note_of_an_instance.rs`),
+and the command answers that the note names no process that is still running,
+naming the address and the note's path,
+and it changes nothing else.
+Such a service is still not silent about itself:
+`git monochromatic-git-policy-cli service status` says whether it answers,
+and a commit whose service is frozen starts a fresh one in its place.
+An abstract name arrives where the runtime directory leaves no room for a socket path,
+which is a session of the person's own choosing and never the ordinary one.
 
 ### Machines with no way to reach the service
 
-A commit on a machine where no socket answers and no user service manager can be asked to start one
+A commit on a machine where no service answers and none can be started
 changes nothing and ends with exit `1` and a plain message.
-What that message names is the one fact this command established:
-a session that names no runtime directory,
-one whose program is no file to name in a unit,
-and one whose bus answered that no user manager owns its name are established as machines with no way to start a
-service,
-and they take the platform's sentence,
-where Linux without user services names `loginctl enable-linger` and the requirement of a systemd user manager,
-and Windows,
-BSD and other systems say that committing through the wrapper is not supported there yet.
-A session that names a runtime directory and a program,
-where nothing listened and no manager answered,
-is not established as one of those:
-a user service manager that runs where this command could not reach it can have started the service
-and seen its program fail,
-because a program that cannot load under the limit on open files it is given never reaches its first line,
-so nothing of the service is ever there
-(measured 2026-11-30 with `RLIMIT_NOFILE=3` on the commit service of a fixture that starts the service itself,
-with no manager to ask).
-That case names the account's own way to a manager first,
-because a manager this command can ask is the one thing the state lacks,
-and then names the program a manager would start,
-says that a program which cannot open the files it needs to load never starts,
-names the limit on open files with the command that reads each of the two numbers
-(`ulimit -n` for this account and `systemctl --user show --property=DefaultLimitNOFILE` for the service),
-and keeps the account's own way to a manager among the ways forward
-(`ClientFailure::NoServiceAndNoManager`,
-`src/native/landing/service_messages_of_no_service_and_no_manager.rs`).
-Neither number reaches the sentence:
-this command starts no service program,
-and the manager reports the state of a unit and never the limit its program met.
+What that message names is the one fact this command established.
+A session that names no runtime directory gets one of its own under the home
+(`FALLBACK_FOLDER` in `service_host_of_a_worktree.rs`),
+so it starts a service as any other session does,
+and a session with no service manager of its own is no different from one that has it.
+A command whose program is no file to start starts nothing,
+and it stops with the words for a service that never greeted,
+naming the program it tried and the account's own limit on open files where that is what failed
+(`ulimit -n`).
+Windows,
+BSD and other systems say that committing through the wrapper is not supported there yet
+(`platform_remedy`,
+`src/native/landing/service_messages_of_a_platform.rs`),
+and no platform's sentence names a service manager,
+because a start needs none.
 Run outside a repository,
 a commit ends with Git's own words and exit status for that question.
 A socket file nothing listens on and one that takes the connection and answers nothing are told apart,

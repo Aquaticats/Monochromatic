@@ -19,7 +19,8 @@
 //!  The entry is read back with `journalctl --user`,
 //!  which no run had done before:
 //!  a second-pass read of `0.6.1-alpha.60` found the controls of the entry
-//!  binding a socket of their own, so nothing showed the entry in a real journal
+//!  binding a socket of their own,
+//!  so nothing showed the entry in a real journal
 //!  (its finding on the journal's controls).
 //!  The unit's own namespace is a copy of the guest's root namespace,
 //!  so the clone is mounted there and not in this phase's private one:

@@ -4712,6 +4712,11 @@ for the folders the brief does not reserve:
 - `repair/` (1):
   `manifest_directories` sits under `repair_cargo` >
   `repair_worktree` in `worktree_copying/`.
+  Renamed on 2026-12-06:
+  `repair_worktree` is now `repair_copied_folder`,
+  in `package_repair.rs`,
+  and its awaiting face `repair_copied_folder_awaiting`;
+  every later mention of the old name in this file means the new one.
 - `worktree/` (5):
   `untracked_file` and `trash_location_is_ignored` are items
   of `run_beside_caller` (`side_by_side_threads.rs`),

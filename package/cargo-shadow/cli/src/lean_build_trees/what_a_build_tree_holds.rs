@@ -10,6 +10,10 @@
 //! with no copy.
 //! A directory that holds none of these marks is answered here as one the pass leaves alone,
 //! so the pass names it and neither judges nor removes it.
+//! The name `CACHEDIR.TAG` is a convention any program's cache may use,
+//! so Cargo's own tag is the file of that name that begins with the signature the Cache Directory Tagging specification gives
+//! (`CACHE_DIRECTORY_TAG_SIGNATURE`),
+//! and a directory holding a file of the name with other content holds nothing of Cargo's.
 //! A folder this pass could not read is not answered as such a directory:
 //! a profile directory may sit behind the failure,
 //! so that directory goes on to the rules that already keep a tree whose files nobody could read
@@ -60,6 +64,19 @@ use super::profile_dirs_read;
 /// import { LEDGER_FILE } from '../lean_keyed_folder.ts'
 /// ```
 use crate::lean_keyed_folder::LEDGER_FILE;
+/// What:
+/// `use crate::lean_text::read_small_bytes;` imports the reader that answers the first bytes of a regular file at a path,
+/// and refuses a pipe,
+/// a device or a folder at that path instead of waiting on it.
+/// Why:
+/// Telling Cargo's tag from a file that merely has its name takes a read of the bytes it begins with,
+/// and this is the crate's reader with a bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSmallBytes } from '../lean_text.ts'
+/// ```
+use crate::lean_text::read_small_bytes;
 
 /// What:
 /// `pub const RUSTC_INFORMATION_FILE: &str = ".rustc_info.json"` is the name of the file Cargo caches rustc's own version
@@ -97,13 +114,98 @@ pub const RUSTC_INFORMATION_FILE: &str = ".rustc_info.json";
 pub const CACHE_DIRECTORY_TAG_FILE: &str = "CACHEDIR.TAG";
 
 /// What:
+/// `pub const CACHE_DIRECTORY_TAG_SIGNATURE: &str = "Signature: 8a477f597d28d172789f06886806bc55"` is the header the Cache
+/// Directory Tagging specification requires at the very beginning of a file named `CACHEDIR.TAG`,
+/// and the header Cargo writes there.
+/// Why:
+/// The name of the file is a convention any program's cache may use,
+/// so a file of that name is Cargo's build directory marker only when it begins with this header,
+/// and a person's file of that name holding other content is not one.
+/// Gotcha:
+/// the header belongs to the specification and not to Cargo,
+/// so a cache directory tag another program writes to it is counted here too,
+/// and a symbolic link at that name is followed,
+/// though the specification and Cargo's own reader both refuse a link.
+/// It is a quotation,
+/// not a guess.
+/// The specification,
+/// at version 0.6 of `https://bford.info/cachedir/`,
+/// requires that "the first 43 octets of this file must consist of the following ASCII header string",
+/// and Cargo writes those bytes as the first line of the tag it makes in `exclude_from_backups`
+/// (`crates/cargo-util/src/paths.rs:781` at Cargo's commit `17f7fa48a1bc3040f13acd3dcc62f335db328c70`),
+/// then reads back exactly their number of bytes in `validate_target_dir_tag`
+/// (`src/ops/cargo_clean.rs:174` and `:175` of the same commit).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CACHE_DIRECTORY_TAG_SIGNATURE = 'Signature: 8a477f597d28d172789f06886806bc55';
+/// ```
+pub const CACHE_DIRECTORY_TAG_SIGNATURE: &str = "Signature: 8a477f597d28d172789f06886806bc55";
+
+/// What:
+/// `fn holds_cargos_cache_directory_tag(tree: &Path) -> bool` says whether a directory of the base holds a file named
+/// `CACHEDIR.TAG` that begins with the header the Cache Directory Tagging specification gives.
+/// Why:
+/// Cargo's own marker of a build directory is that file and that header,
+/// while the name alone is a convention any program's cache may use,
+/// so a file of the name with other content is a person's and is no evidence of a tree.
+/// A file shorter than the header,
+/// one that cannot be opened,
+/// and one that is not a regular file are all answered as no tag,
+/// so the directory is left alone rather than judged as a tree nothing identifies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsCargosCacheDirectoryTag = (tree: string): boolean => {
+///   let beginning: Buffer;
+///   try { beginning = readSmallBytes(join(tree, CACHE_DIRECTORY_TAG_FILE), CACHE_DIRECTORY_TAG_SIGNATURE.length); } catch { return false; }
+///   return beginning.subarray(0, CACHE_DIRECTORY_TAG_SIGNATURE.length).equals(Buffer.from(CACHE_DIRECTORY_TAG_SIGNATURE, 'ascii'));
+/// };
+/// ```
+fn holds_cargos_cache_directory_tag(tree: &Path) -> bool {
+    // What: `read_small_bytes(path, CACHE_DIRECTORY_TAG_SIGNATURE.len())` answers at most the header's length from the file at that
+    // path, never more, or the reason the file could not be read.
+    // Why: a tag file may be any length, and the question is answered by the bytes it begins with alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const beginning = readSmallBytes(join(tree, CACHE_DIRECTORY_TAG_FILE), CACHE_DIRECTORY_TAG_SIGNATURE.length);
+    // ```
+    let beginning: Vec<u8> = match read_small_bytes(
+        &tree.join(CACHE_DIRECTORY_TAG_FILE),
+        CACHE_DIRECTORY_TAG_SIGNATURE.len(),
+    ) {
+        Ok(bytes) => bytes,
+        // What: `Err(_)` answers `false`, so a file this pass could not read counts as no tag of Cargo's.
+        // Why: a directory holding nothing of Cargo's is one the pass leaves alone, and a file nobody could read shows no tag.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // catch { return false; }
+        // ```
+        Err(_) => return false,
+    };
+    // What: `beginning.starts_with(CACHE_DIRECTORY_TAG_SIGNATURE.as_bytes())` is true only when the bytes read are the header
+    // itself, since no more than its length was read.
+    // Why: the header is what the specification requires before anything else in the file, and a file holding fewer bytes than it
+    // cannot begin with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return beginning.equals(Buffer.from(CACHE_DIRECTORY_TAG_SIGNATURE, 'ascii'));
+    // ```
+    return beginning.starts_with(CACHE_DIRECTORY_TAG_SIGNATURE.as_bytes());
+}
+
+/// What:
 /// `pub struct NotABuildTree` is a directory of the base this pass leaves alone:
 /// where it is,
 /// and why nothing in it is Cargo's.
 /// Why:
 /// The pass prints that sentence,
 /// so a person reads which directory the tool kept out of its judgement and on what evidence,
-/// and the reason names the three marks that were looked for.
+/// and the reason names the marks that were looked for,
+/// the tag among them by the header it must begin with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,7 +222,8 @@ pub struct NotABuildTree {
 /// What:
 /// `pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree>` answers the directory as one this pass leaves alone
 /// when it holds no profile directory,
-/// none of the two files Cargo writes at a build directory's top,
+/// no `.rustc_info.json`,
+/// no `CACHEDIR.TAG` beginning with the header the Cache Directory Tagging specification gives,
 /// and no ledger,
 /// and answers `None` for a directory that holds any of them,
 /// or whose files this pass could not read.
@@ -128,6 +231,9 @@ pub struct NotABuildTree {
 /// A removal is decided by what a tree is,
 /// and a directory holding nothing Cargo writes is not one:
 /// judging it removed a directory of a person's after the idle period of a tree nothing identifies.
+/// The name `CACHEDIR.TAG` alone proves nothing,
+/// because any program's cache may use it,
+/// so the tag is Cargo's only when the file begins with that header.
 /// A folder this pass could not read answers `None`,
 /// so that a profile directory behind the failure is judged by the rules that already keep it,
 /// and no directory the pass cannot see into becomes unremovable by this question.
@@ -139,9 +245,9 @@ pub struct NotABuildTree {
 ///   if (profiles.kind !== 'read') return undefined;
 ///   if (profiles.directories.length > 0) return undefined;
 ///   if (existsSync(join(tree, RUSTC_INFORMATION_FILE))) return undefined;
-///   if (existsSync(join(tree, CACHE_DIRECTORY_TAG_FILE))) return undefined;
+///   if (holdsCargosCacheDirectoryTag(tree)) return undefined;
 ///   if (existsSync(join(tree, LEDGER_FILE))) return undefined;
-///   return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE}, no ${CACHE_DIRECTORY_TAG_FILE} and no ledger ${LEDGER_FILE}, so it is not a build tree` };
+///   return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE}, no ${CACHE_DIRECTORY_TAG_FILE} holding the header Cargo writes and no ledger ${LEDGER_FILE}, so it is not a build tree` };
 /// };
 /// ```
 pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree> {
@@ -171,35 +277,44 @@ pub fn not_a_build_tree(tree: &Path) -> Option<NotABuildTree> {
         // ```
         Err(_) => return None,
     }
-    // What: `tree.join(name).exists()` asks whether the directory holds one of the three files that are a tree's own marks.
-    // Why: a tree Cargo made and a build never wrote into holds `RUSTC_INFORMATION_FILE` and `CACHE_DIRECTORY_TAG_FILE`,
+    // What: `tree.join(name).exists()` asks whether the directory holds one of the two files that are a tree's own mark by their
+    // name alone: the file Cargo caches rustc's own version answer in, and the ledger the shadow writes in a folder it keyed.
+    // Why: a tree Cargo made and a build never wrote into holds `RUSTC_INFORMATION_FILE`,
     // and a folder the shadow keyed holds the ledger before any build reaches it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const name of [RUSTC_INFORMATION_FILE, CACHE_DIRECTORY_TAG_FILE, LEDGER_FILE]) { if (existsSync(join(tree, name))) return undefined; }
+    // for (const name of [RUSTC_INFORMATION_FILE, LEDGER_FILE]) { if (existsSync(join(tree, name))) return undefined; }
     // ```
-    for name in [
-        RUSTC_INFORMATION_FILE,
-        CACHE_DIRECTORY_TAG_FILE,
-        LEDGER_FILE,
-    ] {
+    for name in [RUSTC_INFORMATION_FILE, LEDGER_FILE] {
         if tree.join(name).exists() {
             return None;
         }
     }
-    // What: `Some(NotABuildTree { .. })` is the directory, and the sentence that says which four marks it does not hold.
+    // What: `holds_cargos_cache_directory_tag(tree)` asks whether the tag at the directory's top is the one Cargo writes, by the
+    // header it begins with.
+    // Why: a file named `CACHEDIR.TAG` with other content is a person's cache and no evidence of a tree,
+    // and judging it as one removed a directory of a person's after the idle bar.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (holdsCargosCacheDirectoryTag(tree)) return undefined;
+    // ```
+    if holds_cargos_cache_directory_tag(tree) {
+        return None;
+    }
+    // What: `Some(NotABuildTree { .. })` is the directory, and the sentence that says which marks it does not hold.
     // Why: the pass prints the sentence beside the path, and it is why the directory is neither judged nor removed.
     // Gotcha: the sentence is worded from the constants above, so a changed constant cannot leave the words naming an old file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE}, no ${CACHE_DIRECTORY_TAG_FILE} and no ledger ${LEDGER_FILE}, so it is not a build tree` };
+    // return { folder: tree, why: `it holds no profile directory, no ${RUSTC_INFORMATION_FILE}, no ${CACHE_DIRECTORY_TAG_FILE} holding the header Cargo writes and no ledger ${LEDGER_FILE}, so it is not a build tree` };
     // ```
     return Some(NotABuildTree {
         folder: tree.to_path_buf(),
         why: format!(
-            "it holds no profile directory, no {RUSTC_INFORMATION_FILE}, no {CACHE_DIRECTORY_TAG_FILE} and no ledger {LEDGER_FILE}, so it is not a build tree"
+            "it holds no profile directory, no {RUSTC_INFORMATION_FILE}, no {CACHE_DIRECTORY_TAG_FILE} holding the header Cargo writes and no ledger {LEDGER_FILE}, so it is not a build tree"
         ),
     });
 }

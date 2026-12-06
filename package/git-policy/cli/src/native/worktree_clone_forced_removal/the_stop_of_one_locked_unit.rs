@@ -13,7 +13,9 @@
 //!  and then removes the worktree
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  the section of that time).
-//!  A reader of the answer's scope, taken from the design's own option, adds this:
+//!  A reader of the answer's scope,
+//!  taken from the design's own option,
+//!  adds this:
 //!  a locked holder that is no such unit has no manager to stop it through,
 //!  and the design's refusal stands for it
 //!  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
@@ -277,7 +279,8 @@ impl TheNamedUnit {
 }
 
 /// What:
-///  The unit, its control group and the task's own two files,
+///  The unit,
+///  its control group and the task's own two files,
 ///  read again from the task's own control-group line,
 ///  or the sentence a person reads when that read refuses.
 /// Why:
