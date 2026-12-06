@@ -2,9 +2,13 @@
 //!  The names a wrapped command left behind in a repository's two scratch places,
 //!  waited for within a bound.
 //! Why:
-//!  A commit's scratch tree is removed by the resident service when the client's connection closes,
+//!  A commit's scratch tree is removed after the landing that read it:
+//!  by the resident service when that landing put the commit on the branch,
 //!  which is after the client printed its summary,
 //!  so a control that reads the directory once can see a tree that is on its way out and call it a leak.
+//!  A tree the service handed back is the command's own,
+//!  and that command removes it before it goes on,
+//!  so a control that reads these places after such a command has ended waits for nothing.
 //!  The wait is bounded because a tree that stays is exactly the finding these controls report
 //!  (`SPEC.md`,
 //! "The commit's scratch directory").

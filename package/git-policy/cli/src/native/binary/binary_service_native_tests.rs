@@ -33,6 +33,7 @@ use super::support::{
     git,
     repository,
 };
+use git_policy_cli::lazy_runtime::SLOW_BUILD_VARIABLE;
 use git_policy_cli::service_journal::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
@@ -1231,27 +1232,70 @@ fn a_policy_that_rewrites_a_file_lands_the_editor_commit_through_the_service_and
     remove_settled(&fixture);
 }
 
-/// A worktree that switches to another branch while the editor is open fails the commit the way native Git does,
-/// with nothing
-///  changed on either branch,
-/// and the typed message is kept in a file:
-/// the commit is never built again on the branch it
-///  switched to.
-#[test]
-fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keeps_the_message() {
-    let fixture: Fixture = fixture("service-native-switch");
-    let (repo, _start_commit) = repository_with_programs(&fixture);
-    git(&fixture, &repo, &["switch", "--quiet", "--create", "side"]);
+/// What:
+///  A worktree on `main` with the branch `side` beside it,
+///  the service that serves it,
+///  and an editor that types into the message file and then switches the worktree to `side`,
+///  as another terminal of the person's would.
+/// Why:
+///  Two controls commit into this arrangement and differ only in whether the process that runs the commit can start a
+///  runtime worker of its own,
+///  so the arrangement is written once and that difference stays where a reader looks for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scenario = await theBranchSwitchAnEditorMakes(fixture); // { repo, service, name, mainTip, sideTip, landed }
+/// ```
+struct TheBranchSwitchAnEditorMakes {
+    /// What:
+    ///  The directory the repository's worktree is checked out in.
+    /// Why:
+    ///  Every query and assertion of a control reads this one path.
+    repo: PathBuf,
+    /// What:
+    ///  The service that serves the worktree,
+    ///  which the control that made it kills.
+    /// Why:
+    ///  The commits under test reach the service through this value's runtime directory.
+    service: Running,
+    /// What:
+    ///  The name the control's runtime directory is made from.
+    /// Why:
+    ///  The service and the wrapped commit must find one runtime directory,
+    ///  and only this name joins them.
+    name: String,
+    /// What:
+    ///  The commit `main` stood on before the commit under test.
+    /// Why:
+    ///  A control asserts that the branch the commit was made on did not move.
+    main_tip: String,
+    /// What:
+    ///  The commit `side` stood on before the commit under test.
+    /// Why:
+    ///  A control asserts that the branch the worktree switched to did not move either.
+    side_tip: String,
+    /// What:
+    ///  The number of landed commits the fixture's journal held before the commit under test.
+    /// Why:
+    ///  A journal that gains nothing is how a control proves that nothing landed.
+    landed: usize,
+}
+
+/// The arrangement `TheBranchSwitchAnEditorMakes` names,
+/// made in `fixture`.
+fn the_branch_switch_an_editor_makes(fixture: &Fixture) -> TheBranchSwitchAnEditorMakes {
+    let (repo, _start_commit) = repository_with_programs(fixture);
+    git(fixture, &repo, &["switch", "--quiet", "--create", "side"]);
     git(
-        &fixture,
+        fixture,
         &repo,
         &["commit", "--quiet", "--allow-empty", "--message=side work"],
     );
-    git(&fixture, &repo, &["switch", "--quiet", "main"]);
-    let main_tip: String = query(&fixture, &repo, &["rev-parse", "main"]);
-    let side_tip: String = query(&fixture, &repo, &["rev-parse", "side"]);
+    git(fixture, &repo, &["switch", "--quiet", "main"]);
+    let main_tip: String = query(fixture, &repo, &["rev-parse", "main"]);
+    let side_tip: String = query(fixture, &repo, &["rev-parse", "side"]);
     let name: String = format!("native-switch-{}", std::process::id());
-    let mut service: Running = start(&fixture, name.as_str());
+    let service: Running = start(fixture, name.as_str());
     let switching: PathBuf = fixture.root.join("switching-editor");
     let script: String = format!(
         "#!/bin/sh\nsed -i '1s/^/typed: /' \"$1\"\nenv -u GIT_DIR -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_WORK_TREE -u GIT_COMMON_DIR \
@@ -1260,33 +1304,83 @@ fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keep
     );
     executable(switching.as_path(), script.as_bytes());
     git(
-        &fixture,
+        fixture,
         &repo,
         &["config", "core.editor", switching.to_str().expect("UTF-8")],
     );
     edit_a(&repo);
-    let before: usize = finished(&fixture);
+    let landed: usize = finished(fixture);
+    return TheBranchSwitchAnEditorMakes {
+        repo,
+        service,
+        name,
+        main_tip,
+        side_tip,
+        landed,
+    };
+}
+
+/// A worktree that switches to another branch while the editor is open fails the commit the way native Git does,
+/// with nothing changed on either branch,
+/// and the typed message is kept in a file:
+/// the commit is never built again on the branch it switched to.
+#[test]
+fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keeps_the_message() {
+    let fixture: Fixture = fixture("service-native-switch");
+    let mut scenario: TheBranchSwitchAnEditorMakes = the_branch_switch_an_editor_makes(&fixture);
+    let repo: &Path = scenario.repo.as_path();
     let output: Output = through_service(
         &fixture,
-        &repo,
-        name.as_str(),
+        repo,
+        scenario.name.as_str(),
         &["commit", "-e", "-m", "seed", "--", "a.txt"],
     );
+    let _stderr: String = the_switch_stopped_the_commit(&fixture, &scenario, &output);
+    let scratch: Vec<String> = super::support::left_behind(repo);
+    assert!(scratch.is_empty(), "left {scratch:?}");
+    let _killed = scenario.service.kill();
+    let _waited = scenario.service.wait();
+    remove_settled(&fixture);
+}
+
+/// What:
+///  Every fact a commit leaves when a worktree's switch stopped it:
+///  the command failed,
+///  nothing landed,
+///  both branches stand where they stood,
+///  the worktree is on the branch the editor switched to,
+///  and the typed message is in a file its standard error names.
+/// Why:
+///  Two controls run that commit and differ only in whether their process has a runtime worker,
+///  so the assertions are written once:
+///  a control that failed before the switch cannot pass them,
+///  and the state that the two are about stays the only difference between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stderr = theSwitchStoppedTheCommit(fixture, scenario, output); // throws where one fact differs
+/// ```
+fn the_switch_stopped_the_commit(
+    fixture: &Fixture,
+    scenario: &TheBranchSwitchAnEditorMakes,
+    output: &Output,
+) -> String {
+    let repo: &Path = scenario.repo.as_path();
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert_ne!(output.status.code(), Some(0), "the commit fails: {stderr}");
-    assert_eq!(finished(&fixture), before, "nothing landed");
+    assert_eq!(finished(fixture), scenario.landed, "nothing landed");
     assert_eq!(
-        query(&fixture, &repo, &["rev-parse", "main"]),
-        main_tip,
+        query(fixture, repo, &["rev-parse", "main"]),
+        scenario.main_tip,
         "the branch the commit was made on did not move"
     );
     assert_eq!(
-        query(&fixture, &repo, &["rev-parse", "side"]),
-        side_tip,
+        query(fixture, repo, &["rev-parse", "side"]),
+        scenario.side_tip,
         "the branch switched to did not move"
     );
     assert_eq!(
-        query(&fixture, &repo, &["symbolic-ref", "HEAD"]),
+        query(fixture, repo, &["symbolic-ref", "HEAD"]),
         "refs/heads/side",
         "the worktree is where the person switched it"
     );
@@ -1314,9 +1408,44 @@ fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keep
         stderr.contains(&saved.display().to_string()),
         "the message names the file: {stderr}"
     );
-    let scratch: Vec<String> = super::support::left_behind(repo.as_path());
-    assert!(scratch.is_empty(), "left {scratch:?}");
-    let _killed = service.kill();
-    let _waited = service.wait();
+    return stderr;
+}
+
+/// The pause this control gives the build of the wrapped command's runtime:
+/// three seconds,
+/// three times the `BUILD_DEADLINE` of one second,
+/// so the deadline passes with the build still asleep and the command has no worker when its attempt's tree is released.
+const THE_BUILD_OUTLASTS_ITS_DEADLINE_BY_MILLISECONDS: &str = "3000";
+
+/// A worktree that switches to another branch while the editor is open releases the attempt's scratch tree
+/// even where the command that ran the commit has no runtime worker to remove it on.
+/// Why:
+///  The tree of an attempt the service handed back is the command's to remove,
+///  and the command writes the typed message and ends at once:
+///  a removal started as a task of a runtime this process is still building never runs,
+///  and the tree stays in the person's repository until a later command's sweep finds it two hours old.
+///  The same happens where the runtime build outlasts its deadline and the command exits before the build arrives,
+///  so the removal must not depend on a worker at all.
+///  Every assertion about the commit itself is `the_switch_stopped_the_commit`'s,
+///  so a command that failed before the switch cannot pass here as one that reached it.
+#[test]
+fn a_switch_to_another_branch_releases_the_attempt_tree_where_no_runtime_worker_can_remove_it() {
+    let fixture: Fixture = fixture("service-native-switch-no-worker");
+    let mut scenario: TheBranchSwitchAnEditorMakes = the_branch_switch_an_editor_makes(&fixture);
+    let output: Output = through_service_with(
+        &fixture,
+        scenario.repo.as_path(),
+        scenario.name.as_str(),
+        &["commit", "-e", "-m", "seed", "--", "a.txt"],
+        &[(
+            SLOW_BUILD_VARIABLE,
+            THE_BUILD_OUTLASTS_ITS_DEADLINE_BY_MILLISECONDS,
+        )],
+    );
+    let stderr: String = the_switch_stopped_the_commit(&fixture, &scenario, &output);
+    let scratch: Vec<String> = super::support::left_behind(scenario.repo.as_path());
+    assert!(scratch.is_empty(), "left {scratch:?}: {stderr}");
+    let _killed = scenario.service.kill();
+    let _waited = scenario.service.wait();
     remove_settled(&fixture);
 }
