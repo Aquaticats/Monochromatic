@@ -4,8 +4,10 @@
 //!  A message that spells every character a reader cannot see is only as good as the set it takes them from:
 //!  too narrow and a line a person cannot see the fault in prints raw,
 //!  too wide and a name a person reads normally arrives as escapes.
-//!  The set is three properties, and each control below names the property it holds rather than a code point
-//!  chosen by hand, so a Unicode release that moves a character between them changes a range and no control.
+//!  The set is three properties,
+//!  and each control below names the property it holds rather than a code point
+//!  chosen by hand,
+//!  so a Unicode release that moves a character between them changes a range and no control.
 
 use super::{
     DEFAULT_IGNORABLE_CODE_POINTS,
@@ -15,8 +17,9 @@ use super::{
 
 /// The release of the Unicode data file the ranges were read from,
 ///  which `DEFAULT_IGNORABLE_CODE_POINTS` names in its own doc:
-///  `DerivedCoreProperties-17.0.0.txt`, `DerivedGeneralCategory-17.0.0.txt` and `PropList-17.0.0.txt`
-///  from https://www.unicode.org/Public/17.0.0/ucd/.
+///  `DerivedCoreProperties-17.0.0.txt`,
+///  `DerivedGeneralCategory-17.0.0.txt` and `PropList-17.0.0.txt`
+///  from <https://www.unicode.org/Public/17.0.0/ucd/>.
 /// Why:
 ///  The ranges are spelled out for one release of that file,
 ///  while the categories beside them come from the tables `unicode-properties` links.
@@ -101,7 +104,8 @@ fn is_format_or_control_of_the_linked_tables(letter: char) -> bool {
         || category == unicode_properties::GeneralCategory::Control;
 }
 
-/// A format character prints as nothing and a letter, a combining accent and a space print as themselves,
+/// A format character prints as nothing and a letter,
+///  a combining accent and a space print as themselves,
 ///  which is the boundary between a name a message must spell and a name it must show as written.
 #[test]
 fn a_format_character_is_spelled_and_a_readable_one_is_shown() {
@@ -144,18 +148,25 @@ fn a_whitespace_character_is_no_character_of_this_set() {
     }
 }
 
-/// The first and last code point of every range, an interior code point of it, and the code points just outside each end,
+/// The first and last code point of every range,
+///  an interior code point of it,
+///  and the code points just outside each end,
 ///  written out one by one rather than read from the table the answer is built from.
 /// Why:
 ///  A control that walks `DEFAULT_IGNORABLE_CODE_POINTS` itself cannot see an edit to that table:
-///  deleting a range, cutting an end, splitting a range in two or dropping a range leaves every assertion it makes true.
+///  deleting a range,
+///  cutting an end,
+///  splitting a range in two or dropping a range leaves every assertion it makes true.
 ///  The code points below were taken from the Unicode 17.0.0 data files on 2026-11-27:
-///  `DerivedCoreProperties-17.0.0.txt` (property `Default_Ignorable_Code_Point`, date 2025-07-30),
+///  `DerivedCoreProperties-17.0.0.txt` (property `Default_Ignorable_Code_Point`,
+///  date 2025-07-30),
 ///  `DerivedGeneralCategory-17.0.0.txt` (`Cf` and `Cc`) and `PropList-17.0.0.txt` (`White_Space`),
-///  all three from https://www.unicode.org/Public/17.0.0/ucd/,
-///  taking the property's code points and leaving out every `Cf`, `Cc` and whitespace one.
+///  all three from <https://www.unicode.org/Public/17.0.0/ucd/>,
+///  taking the property's code points and leaving out every `Cf`,
+///  `Cc` and whitespace one.
 ///  The code point before the first end is the one the general categories give it:
-///  U+FDFF stands before the variation selectors, and U+FDFE is two away from them.
+///  U+FDFF stands before the variation selectors,
+///  and U+FDFE is two away from them.
 #[test]
 fn every_range_end_an_interior_point_and_the_code_point_just_outside_it_is_written_out() {
     // What: each range as (first, interior, last, the code point before it, the code point after it),
@@ -241,7 +252,9 @@ fn every_range_end_an_interior_point_and_the_code_point_just_outside_it_is_writt
 
 /// The blank cell of the Braille block has a glyph of its own,
 ///  so it is no character a reader cannot see,
-///  and the set's three properties say so: it is `So`, and `Default_Ignorable_Code_Point` does not name it.
+///  and the set's three properties say so:
+///  it is `So`,
+///  and `Default_Ignorable_Code_Point` does not name it.
 ///  A README that listed it among the characters a message spells would be wrong,
 ///  and the reason it is left as written stands in the README beside that list.
 #[test]

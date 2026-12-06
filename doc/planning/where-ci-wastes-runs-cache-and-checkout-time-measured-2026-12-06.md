@@ -1035,6 +1035,28 @@ none is approved by the owner yet.
   and everything else must be zero;
   and to whether the quick-job toolchain step is still built now,
   "Keep building (Recommended)".
+- `f7cb5ba3d3` merges the Markdown debt round:
+  126 errors in 15 pages outside the wrapper and the linter cleared by each rule's intent,
+  0 left over the 3,897 files in scope,
+  each page rendered before and after.
+  One page,
+  `doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md`,
+  keeps main's copy (`bd75d10e00`),
+  because another session holds uncommitted edits to it in the main checkout;
+  its nine `markdown/semantic-line-breaks` errors stay until that session commits.
+- `fb4c555575` merges the `package/linter/monochromatic-lint` debt round:
+  364 errors to 1 (the exempted Dylint processing failure);
+  the same whitespace-only fix applied to the doc comments of 32 Rust sources (335 errors),
+  three files over `max-lines` split into sibling modules,
+  four inline test modules moved to sidecars;
+  the package's 1,376 tests,
+  Clippy and rustfmt pass.
+  Rust doc comments carry `markdown/semantic-line-breaks` errors too,
+  which the 79-page fix of `68a152c679` did not cover.
+- That round met a commit GitHub refused on push with `treeNotSorted`:
+  a tree whose entries stood in the order the commit's pathspecs named new files.
+  Filed as issue 6931;
+  which program writes the tree is not established.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
