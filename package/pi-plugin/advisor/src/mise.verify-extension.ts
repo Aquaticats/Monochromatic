@@ -1,31 +1,47 @@
 /**
- Verifies built Advisor extension registers expected Pi resources.
- 
+ Verifies the built Advisor extension registers the resources Pi expects and that
+ its tool exposes the focused-question parameter.
+
+ The extension interface this file hands the built factory is the shared fake host,
+ typed whole against the installed Pi, so a member Pi adds is a compile error in
+ that package instead of drift hidden behind a partial fake here. What only this
+ package asserts, the schema its own tool declares, stays here and runs after the
+ host has recorded the registration.
+
  @module
  */
 
-import type { Provider, } from '@earendil-works/pi-ai';
 import {
-  createEventBus,
-  type ExecResult,
-  type ExtensionAPI,
-  type ExtensionFactory,
-  type MarkdownTransformer,
-} from '@earendil-works/pi-coding-agent';
-import type { ReadonlyDeep, } from 'type-fest';
+  verifyBuiltExtension,
+  type FakeExtensionHost,
+  type RecordedTool,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 
 //region Constants
 
 /**
- Built extension path consumed by Pi.
+ URL of the built file Pi loads, as this package's own build wrote it.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
 
 /**
- Expected resource registrations from the extension entry point.
+ Name the Advisor tool is registered under.
+ */
+const ADVISOR_TOOL_NAME = 'advisor';
+
+/**
+ Name of the focused-question parameter the Advisor tool's schema must declare.
+ */
+const QUESTION_PARAMETER_NAME = 'question';
+
+/**
+ Registrations the built extension must make, in the names a verification compares.
  */
 const EXPECTED_REGISTRATIONS = [
-  'tool:advisor',
+  `tool:${ADVISOR_TOOL_NAME}`,
   'command:advisor',
   'renderer:pi-advisor.review',
   'event:session_start',
@@ -34,326 +50,157 @@ const EXPECTED_REGISTRATIONS = [
 
 //endregion Constants
 
-//region Types
+//region Reading the parameter schema
 
 /**
- Built Advisor extension module shape.
+ Detects an object whose members can be read by name.
+
+ The host keeps a tool's parameter schema as `unknown`, because it records the
+ definition Pi was given without naming any one tool's schema type, so this package
+ narrows the schema with the guards its own tool's shape answers.
+
+ @param value - value read out of a recorded tool
+
+ @returns whether the value is a record
+
+ @example
+ ```typescript
+ isRecord({ properties: {} }); // true
+ ```
  */
-type AdvisorExtensionModule = {
-  /**
-   Pi extension factory.
-   */
-  readonly default: ExtensionFactory;
-};
-
-/**
- Registered tool subset inspected by verification.
- */
-type RegisteredTool = {
-  /**
-   Tool name.
-   */
-  readonly name: string;
-  /**
-   Whether tool schema exposes focused-question parameter.
-   */
-  readonly questionParameterPresent: boolean;
-};
-
-//endregion Types
-
-//region Verification
-
-/**
- Verify built extension registers expected Pi resources.
- 
- @returns verification result text
- 
- @throws when built extension import or registration fails
- */
-async function verifyBuiltExtension(): Promise<string> {
-  /**
-   Built extension module imported through package output.
-   */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isAdvisorExtensionModule(mod,)) {
-    throw new Error(
-      'built Advisor extension does not export a default extension factory',
-    );
-  }
-
-  /**
-   Fake Pi API and its registration call log.
-   */
-  const fakeApi = fakePiApi();
-  await mod.default(fakeApi.api,);
-
-  /**
-   Snapshot of recorded registration calls.
-   */
-  const registrations = fakeApi.registrations();
-
-  /**
-   Expected registrations not observed.
-   */
-  const missing = EXPECTED_REGISTRATIONS.filter(function isMissing(expected,) {
-    return !registrations.includes(expected,);
-  },);
-  if (missing.length
-    > 0)
-    throw new Error(`missing Advisor registrations: ${missing.join(', ',)}`,);
-
-  assertAdvisorQuestionParameter(fakeApi.tools(),);
-
-  return `Advisor extension verified: ${registrations.join(', ',)}`;
+function isRecord(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object') && (value !== null);
 }
 
 /**
- Detect built Advisor extension module shape.
- 
- @param value - imported module namespace
- 
- @returns whether module exports an extension factory
+ Reads whether one registered tool's parameter schema declares a named parameter.
+
+ The package registers its tool with one TypeBox object, whose `properties` member
+ holds one entry per parameter, so the presence of the name is the whole check.
+
+ @param tool - tool the host recorded
+
+ @param parameterName - parameter the schema must declare
+
+ @returns whether the schema declares the parameter
+
+ @example
+ ```typescript
+ schemaDeclaresParameter({ tool, parameterName: QUESTION_PARAMETER_NAME });
+ ```
  */
-function isAdvisorExtensionModule(
-  value: unknown,
-): value is AdvisorExtensionModule {
-  if ((value === null) || ((typeof value) !== 'object'))
+function schemaDeclaresParameter(
+  {
+    tool,
+    parameterName,
+  }: {
+    readonly tool: RecordedTool;
+    readonly parameterName: string;
+  },
+): boolean {
+  /**
+   Parameter schema the tool declared, as the host recorded it.
+   */
+  const schema = tool.parameters;
+  if (!isRecord(schema,))
     return false;
-  return ('default' in value) && ((typeof value.default) === 'function');
+  /**
+   Schema with its members destructured, so the parameter map is read once.
+   */
+  const { properties, } = schema;
+  if (!isRecord(properties,))
+    return false;
+  return parameterName in properties;
 }
 
 /**
- Return registered Advisor tool from captured registrations.
- 
- @param tools - registered tools
- 
- @returns registered Advisor tool
- 
- @throws when Advisor tool was not captured
+ Returns the Advisor tool out of the tools the host recorded.
+
+ @param tools - tools the built extension registered
+
+ @returns the recorded Advisor tool
+
+ @throws when the built extension registered no tool under the Advisor name
  */
-function advisorToolOrThrow(
-  tools: readonly ReadonlyDeep<RegisteredTool>[],
-): ReadonlyDeep<RegisteredTool> {
+function advisorToolOrThrow(tools: readonly RecordedTool[],): RecordedTool {
   for (const tool of tools) {
     if (tool.name
-      === 'advisor')
+      === ADVISOR_TOOL_NAME)
       return tool;
   }
   throw new Error('registered Advisor tool was not captured',);
 }
 
+/* oxlint-disable typescript/require-await, eslint/require-await -- the runner's hook answers a promise, while this package's check reads the host's recording synchronously. */
 /**
- Assert built Advisor tool exposes focused-question parameter.
- 
- @param tools - registered tools
- 
- @throws when Advisor question parameter is missing
+ Asserts the built Advisor tool exposes the focused-question parameter.
+
+ The runner hands a plugin's own checks to a hook typed to answer a promise, and
+ this check reads the recording the host already made, so it awaits nothing.
+
+ @param host - fake host the built extension registered against
+
+ @throws when the Advisor tool is missing or its schema declares no question parameter
  */
-function assertAdvisorQuestionParameter(
-  tools: readonly ReadonlyDeep<RegisteredTool>[],
-): void {
+async function assertAdvisorQuestionParameter(
+  { host }: { readonly host: FakeExtensionHost },
+): Promise<void> {
   /**
-   Registered Advisor tool definition discovered by linear scan.
+   Advisor tool the host recorded.
    */
-  const advisorTool = advisorToolOrThrow(tools,);
-  if (!advisorTool.questionParameterPresent)
+  const tool = advisorToolOrThrow(host.tools(),);
+  if (!schemaDeclaresParameter({
+    tool,
+    parameterName: QUESTION_PARAMETER_NAME,
+  },))
     throw new Error('registered Advisor tool is missing question parameter',);
 }
+/* oxlint-enable typescript/require-await, eslint/require-await */
+
+//endregion Reading the parameter schema
+
+//region Verification
 
 /**
- Build fake Pi API used to verify extension registration.
- 
- @returns fake Pi extension API and registrations accessor
+ Verifies the built extension registers what Pi expects and exposes its question
+ parameter.
+
+ @returns the line the verification printed, naming every registration
+
+ @throws when the built module is not an extension, when a registration is missing,
+ or when the Advisor tool's schema declares no question parameter
+
+ @example
+ ```typescript
+ await verifyExtension();
+ ```
  */
-function fakePiApi(): {
-  readonly api: ExtensionAPI;
-  readonly registrations: () => readonly string[];
-  readonly tools: () => readonly ReadonlyDeep<RegisteredTool>[];
-} {
+async function verifyExtension(): Promise<string> {
   /**
-   Locally-owned registration log accessed through closures.
+   What the verification proved.
    */
-  const registrations: string[] = [];
-  /**
-   Registered tool definitions accessed through closures.
-   */
-  const tools: RegisteredTool[] = [];
-  /**
-   Fake provider registrar accepting both current Pi overloads.
-   
-   @param providerOrName - complete provider or legacy provider identity
-   
-   */
-  function registerProvider(
-    providerOrName: Provider | string,
-  ): void {
-    /**
-     Provider identity normalized from complete-provider or legacy arguments.
-     */
-    const providerName = (typeof providerOrName)
-      === 'string'
-      ? providerOrName
-      : providerOrName.id;
-    registrations.push(`provider:${providerName}`,);
-  }
-  /**
-   Fake extension API that records registration calls into the closure.
-   */
-  const api: ExtensionAPI = {
-    on(event: string,) {
-      registrations.push(`event:${event}`,);
-      // Pi 0.87 `on` returns an unsubscribe callback.
-      return function unsubscribe(): void {
-        registrations.push(`unevent:${event}`,);
-      };
+  const { message, } = await verifyBuiltExtension({
+    subject: 'Advisor extension',
+    builtExtensionUrl: BUILT_EXTENSION_URL,
+    expectedRegistrations: EXPECTED_REGISTRATIONS,
+    // The fake this file carried compared only the names it expected, so a
+    // registration it never named passed; the built extension makes two of those
+    // (`event:tool_result` and `event:session_shutdown`).
+    unexpectedRegistrations: 'accepted',
+    // The fake this file carried set no `HOME` and changed no working folder.
+    processState: 'unchanged',
+    host: {
+      // The fake this file carried recorded a provider object by its `id`.
+      recordsProviderAs: 'name-or-provider-id',
+      // The fake this file carried answered `'off'` before an extension set a level.
+      thinkingLevel: 'off',
     },
-    registerTool(tool: ReadonlyDeep<{
-      readonly name: string;
-      readonly parameters?: {
-        readonly properties?: Record<string, unknown>;
-      };
-    }>,) {
-      registrations.push(`tool:${tool.name}`,);
-      /**
-       Captured focused-question parameter schema.
-       */
-      const questionParameter = tool
-        .parameters
-        ?.properties
-        ?.question;
-      /**
-       Whether captured schema exposes focused-question parameter.
-       */
-      const questionParameterPresent = questionParameter !== undefined;
-      tools.push({
-        name: tool.name,
-        questionParameterPresent,
-      },);
-    },
-    registerCommand(name: string,) {
-      registrations.push(`command:${name}`,);
-    },
-    registerShortcut(shortcut: string,) {
-      registrations.push(`shortcut:${shortcut}`,);
-    },
-    registerFlag(name: string,) {
-      registrations.push(`flag:${name}`,);
-    },
-    getFlag() {
-      return undefined;
-    },
-    registerMessageRenderer(customType: string,) {
-      registrations.push(`renderer:${customType}`,);
-    },
-    registerMarkdownTransformer(transformer: MarkdownTransformer,) {
-      void transformer;
-    },
-    registerEntryRenderer(customType: string,) {
-      registrations.push(`entry-renderer:${customType}`,);
-    },
-    registerToolRenderer() {
-      registrations.push('tool-renderer:registered',);
-    },
-    sendMessage(message: { readonly customType: string; },) {
-      registrations.push(`message:${message.customType}`,);
-    },
-    sendUserMessage(content: unknown,) {
-      void content;
-    },
-    appendEntry(customType: string,) {
-      registrations.push(`entry:${customType}`,);
-    },
-    appendUsage(_record: unknown,) {
-      // Pi 1.8.0 lets an extension record usage the session's own messages do not carry; this host keeps no ledger.
-    },
-    setSessionName(name: string,) {
-      void name;
-    },
-    getSessionName() {
-      return undefined;
-    },
-    setLabel(
-      entryId: string,
-      label?: string,
-    ) {
-      void entryId;
-      void label;
-    },
-    exec(
-      command: string,
-      args: readonly string[],
-    ): Promise<ExecResult> {
-      void command;
-      void args;
-      return Promise.resolve({
-        stdout: '',
-        stderr: '',
-        code: 0,
-        killed: false,
-        truncated: false,
-      },);
-    },
-    getActiveTools() {
-      return [];
-    },
-    getAllTools() {
-      return [];
-    },
-    getSettings() {
-      return {};
-    },
-    setActiveTools(toolNames: readonly string[],) {
-      void toolNames;
-    },
-    getCommands() {
-      return [];
-    },
-    setModel(model: unknown,) {
-      void model;
-      return Promise.resolve(false,);
-    },
-    getThinkingLevel() {
-      return 'off';
-    },
-    setThinkingLevel(level: string,) {
-      void level;
-    },
-    registerProvider,
-    unregisterProvider(name: string,) {
-      registrations.push(`unprovider:${name}`,);
-    },
-    registerMcpServer(name: string,) {
-      registrations.push(`mcp-server:${name}`,);
-    },
-    unregisterMcpServer(name: string,) {
-      registrations.push(`unmcp-server:${name}`,);
-    },
-    getMcpServers() {
-      return [];
-    },
-    registerVirtualModel() {
-      registrations.push('virtual-model:registered',);
-    },
-    unregisterVirtualModel(
-      provider: string,
-      id: string,
-    ) {
-      registrations.push(`unvirtual-model:${provider}/${id}`,);
-    },
-    events: createEventBus(),
-  };
-  return {
-    api,
-    registrations: function snapshotRegistrations() {
-      return [...registrations,];
-    },
-    tools: function snapshotTools() {
-      return [...tools,];
-    },
-  };
+    afterRegistration: assertAdvisorQuestionParameter,
+  },);
+
+  return message;
 }
 
-//endregion Verification
+console.log(await verifyExtension(),);
 
-console.log(await verifyBuiltExtension(),);
+//endregion Verification

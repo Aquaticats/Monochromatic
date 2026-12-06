@@ -219,13 +219,14 @@ export async function ensureFavicons(
   ],);
 
   /**
-   Serialised web app manifest written alongside the PNG icons.
+   Serialised web app manifest written alongside the PNG icons, ending in a newline like every text file the
+   repository commits; a regeneration on 2026-12-06 left the committed copy one byte short without it.
    */
-  const manifest = JSON.stringify(
+  const manifest = `${JSON.stringify(
     webManifest(),
     undefined,
     MANIFEST_INDENT,
-  );
+  )}\n`;
 
   await Promise.all([
     writeFile(

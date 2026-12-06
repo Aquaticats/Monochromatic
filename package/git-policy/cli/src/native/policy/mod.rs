@@ -101,6 +101,9 @@
 //! - `policy_content.rs`:
 //!   what a lifecycle offers content policies,
 //!   and its candidates once prepared.
+//! - `policy_content_the_corrections_of_a_pass.rs`:
+//!   the corrections of a fixing lifecycle,
+//!   and the corrected bytes a later pass reads.
 //! - `policy_catalog_specifiers.rs`:
 //!   the optional catalog-specifier policy over the shared rule crate:
 //!   every dependency in a tracked `package.json` is a catalog or workspace reference.
@@ -256,6 +259,11 @@ pub mod policy_linked_worktree_work_the_status_cannot_name;
 /// What a lifecycle offers content policies,
 ///  and its candidates once prepared.
 pub mod policy_content;
+
+/// The corrections of a fixing lifecycle:
+///  what a policy proposes,
+///  and the corrections a later pass reads.
+pub mod policy_content_the_corrections_of_a_pass;
 
 /// The built-in final-newline policy:
 ///  canonical final LF,
