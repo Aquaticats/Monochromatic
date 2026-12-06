@@ -171,8 +171,9 @@ async function assertAdvisorQuestionParameter(
  @returns the line the verification printed, naming every registration
 
  @throws when the built module is not an extension, when a registration is missing,
- when the extension registers one the list does not name, or when the Advisor
- tool's schema declares no question parameter
+ or when the Advisor tool's schema declares no question parameter; a registration
+ the list does not name is refused by this package's `extension.unit.test.ts`,
+ not here
 
  @example
  ```typescript
@@ -188,9 +189,14 @@ async function verifyExtension(): Promise<string> {
     builtExtensionUrl: BUILT_EXTENSION_URL,
     expectedRegistrations: EXPECTED_REGISTRATIONS,
     // The list names every registration the built extension makes,
-    // `event:tool_result` and `event:session_shutdown` included, so a name
-    // nobody reviewed and a second handler on a listed event are both refused.
-    unexpectedRegistrations: 'refused',
+    // `event:tool_result` and `event:session_shutdown` included, so a name this
+    // list loses fails the task. A registration the list does not name is
+    // allowed here, and this package's `src/extension.unit.test.ts` case
+    // "registers tool, command, renderer, and lifecycle hooks" (`:309` to
+    // `:317`) is what refuses one: it compares the tools, commands, renderers
+    // and events the factory recorded with `toEqual`, so a registration nobody
+    // reviewed fails that case.
+    unexpectedRegistrations: 'accepted',
     // The fake this file carried set no `HOME` and changed no working folder.
     processState: 'unchanged',
     host: {

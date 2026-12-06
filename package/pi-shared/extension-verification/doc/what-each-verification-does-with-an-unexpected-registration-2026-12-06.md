@@ -35,17 +35,37 @@ The hole was wider than the one plugin:
 
 ## The question each of the nine was asked, and the answer
 
-The question was what else would notice a registration the verification does not name.
-A search over the nine packages found no such check:
+The question was what else would notice a registration the verification does not name,
+and it was answered by measurement rather than by reading:
+a `pi.on('turn_end', …)` was planted uncommitted in each of the nine extensions,
+`turn_end` being an event no expectation of the nine names,
+each plugin was rebuilt,
+and its own `test:unit` was run.
+Eight packages stayed green under the plant.
+`advisor` went red:
+
+```text
+[advisor] [registers tool, command, renderer, and lifecycle hooks] [FAIL] (15ms)
+  AssertionError: expected [ 'turn_end', 'tool_result', …(3) ] to deeply equal [ … ]
+```
+
+That case is `package/pi-plugin/advisor/src/extension.unit.test.ts:304`,
+whose four assertions at `:309` to `:317` compare the recorded tools,
+commands,
+renderers and events with `toEqual`,
+so a registration nobody reviewed fails it.
+Nothing else in the eight packages compares a registration set,
+which the green runs above and these assertions show:
 
 - `statusline/src/index.unit.test.ts:66` to `:68` assert the three names are present with `toContain`,
 - `terminal-title/src/index.unit.test.ts:151` asserts one handler for each of six named events,
 - `thinking-default/src/index.unit.test.ts:184` and `:185` assert one handler for each of two named events,
 - `current-time-context/src/index.unit.test.ts:26` asserts `event:before_agent_start` is present,
   and `spawn/src/index.unit.test.ts:107` to `:109` and `:202` assert its names with `toContain`,
-- `advisor`,
-  `neuralwatt`,
-  `guardrail` and `qwen-token-plan-individual` have no unit test that reads a registration list at all.
+- `guardrail/src/index.unit.test.ts:181` to `:191` asserts one `tool_call` handler,
+- `neuralwatt/src/registration.unit.test.ts` and `qwen-token-plan-individual/src/registration.unit.test.ts`
+  capture only the two lifecycle events and the providers their own factories register,
+  so an event of another name reaches neither.
 
 A presence assertion and a per-event count both pass a registration nobody named.
 This sketch of those two shapes is not one test's source:
@@ -55,10 +75,15 @@ expect(registrations).toContain('event:session_start')  // an extra tool: passes
 expect(registrations.get('session_start')).toHaveLength(1)  // an extra tool: passes
 ```
 
-Nothing else in those packages compares the set,
-so all nine now state `unexpectedRegistrations: 'refused'`,
-and each expectation names every registration its built extension makes.
-The answer line of a passing task names them all
+So eight of the nine now state `unexpectedRegistrations: 'refused'`,
+and each of the eight names every registration its built extension makes.
+`advisor` keeps `'accepted'`,
+its expectation names all seven registrations the extension makes so a lost one fails,
+and the reason it allows a registration its list does not name sits beside the value
+in `package/pi-plugin/advisor/src/mise.verify-extension.ts`,
+naming the case above by file,
+test name and line.
+The answer line of a passing task names every registration the built extension made
 (`src/verify-built-extension.ts:468`),
 and no two runs of one plugin printed different lists.
 
@@ -68,7 +93,9 @@ and no two runs of one plugin printed different lists.
   `event:session_start`,
   `event:session_shutdown`,
   `event:after_provider_response`
-- `advisor`:
+- `advisor`,
+  which keeps `'accepted'`,
+  so its list is what the task requires and not what refuses an extra:
   `event:tool_result`,
   `event:session_shutdown`,
   `tool:advisor`,
@@ -109,21 +136,31 @@ which is what the answer line printed.
 
 ## The control, per plugin
 
-Every control was a fault planted uncommitted in that plugin's own `src/index.ts`:
-a `pi.registerCommand('unexpected-registration-control', …)`,
-one registration the extension does not make.
-The plugin was rebuilt by the task itself after each plant and after each removal,
+Every control was a fault planted uncommitted in that plugin's own `src/index.ts`,
+one registration the extension does not make,
 and the tree was clean (`git status --short` empty) before the next plant.
 
-- green on `main`,
+For the eight that refuse,
+the plant was a `pi.registerCommand('unexpected-registration-control', …)`
+and the control ran that plugin's `verify:extension`:
+
+- on `main`,
   with the old four-line or five-line expectation and `'accepted'`:
   the task printed `verified`,
-  and the answer line carried `command:unexpected-registration-control`,
-  exit 0;
-- red after this change:
+  its answer line carried `command:unexpected-registration-control`,
+  and it exited 0;
+- after this change:
   exit 1,
-  `UnexpectedRegistrationError` naming `command:unexpected-registration-control`,
-  for all nine.
+  `UnexpectedRegistrationError` naming `command:unexpected-registration-control`.
+
+`advisor` keeps `'accepted'`,
+so its control is the artifact its reason names,
+and the plant was a `pi.on('turn_end', …)` instead.
+`advisor:test:unit` is red under that plant,
+exit 1,
+with `[registers tool, command, renderer, and lifecycle hooks] [FAIL]`,
+and it is green as the tree stands,
+6 PASS lines and no FAIL line.
 
 `statusline` got a second control of its own,
 because its hole was first seen as a repeated event rather than a new name:
@@ -135,7 +172,8 @@ unchanged by this round.
 ## What changed beside the values and the lists
 
 - `statusline` and `terminal-title` grew the names their expectations were missing;
-  `advisor` grew the two its own comment had named.
+  `advisor` grew the two its own comment had named,
+  which is what makes a lost registration fail that task even though an extra one is allowed.
 - `neuralwatt` and `qwen-token-plan-individual` said three points stay their own answers
   (one of them being which registrations a verification refuses);
   two do now,
@@ -146,9 +184,10 @@ unchanged by this round.
   a field the host no longer reads since `65b209ad7e` made a provider render under its own `id`,
   and its comment said the host requires two fields.
   The field is gone and the sentence now says one.
-- `README.md` says which value every verification states,
-  that a plugin which tolerates an unexpected registration records beside the value the check that notices one,
-  and its example carries advisor's real list and value instead of the old five names and `'accepted'`.
+- `README.md` says which value each verification states,
+  names `advisor` as the one verification that tolerates an unexpected registration,
+  names the case that refuses one,
+  and its example carries advisor's real list and value.
 
 No plugin's extension changed what it registers:
 issue 621's "Out of scope" keeps the lists per plugin,
