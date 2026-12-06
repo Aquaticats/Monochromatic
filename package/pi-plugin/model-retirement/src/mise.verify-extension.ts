@@ -268,10 +268,10 @@ function fixtureContext(
       getAll: fixtureChatModels,
       getModelsOfType: fixtureModelsOfType,
       refresh: fixtureRefresh,
-      getRegisteredProviderConfig: function getRegisteredProviderConfig() {
+      getRegisteredProviderConfig: function getRegisteredProviderConfig(): unknown {
         return config ? { api: 'openai-completions', } : undefined;
       },
-      getProvider: function getProvider() {
+      getProvider: function getProvider(): unknown {
         return composed ? fixtureComposedProvider() : undefined;
       },
     },
