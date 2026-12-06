@@ -342,6 +342,18 @@ export const pushEventName = 'push';
 export const gitCatFileExistsOption = '--error-unmatch';
 
 /**
+ Crates whose whole publish chain stays idle when a push finds their version already on crates.io.
+
+ `forbidden-strings` alone carried this check before 2026-12-06, and it keeps it:
+ its chain builds eight archives and creates an immutable release, which is the most a duplicate version could waste.
+ Every other crate must keep building and releasing a version the index already lists,
+ because that is how a first version is finished: the runbook publishes 0.1.0 by hand and merges the manifests,
+ and the push is what builds the archives and creates the release
+ (`doc/runbook/publish-crate-first-time.md`, "Setup", step 8).
+ */
+export const cratesThatStayIdleForAnIndexedVersion: ReadonlySet<string> = new Set(['forbidden-strings']);
+
+/**
  Message the detect program logs for a version the crates.io index already lists, which says why nothing publishes.
  */
 export const alreadyOnCratesIoNotice = 'is already on crates.io; nothing to publish.';

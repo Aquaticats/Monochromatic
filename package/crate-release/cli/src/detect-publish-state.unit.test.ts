@@ -107,6 +107,12 @@ const releaseCandidateVersion = '0.2.7-rc.1';
 const alphaVersion = '0.2.7-alpha.1';
 
 /**
+ The crate whose whole chain stays idle for a version the crates.io index already lists, which is the only crate the
+ index is asked about.
+ */
+const scannedCrate = 'forbidden-strings';
+
+/**
  The version a push started from in these fixtures.
  */
 const beforeVersion = '0.2.6';
@@ -674,7 +680,7 @@ await describe({
       },
     }),
     it({
-      name: 'asks the crates.io index for a pushed plain number and a pushed release candidate',
+      name: 'asks the crates.io index for a pushed plain number and a pushed release candidate of the crate whose chain stays idle',
       fn: async () => {
         for (const version of [
           plainVersion,
@@ -686,7 +692,7 @@ await describe({
           const effects = fakeEffects({
             workingTree: new Map([
               [
-                manifestOfCrate(crate),
+                manifestOfCrate(scannedCrate),
                 manifestText(version),
               ],
             ]),
@@ -695,7 +701,7 @@ await describe({
                 beforeSha,
                 new Map([
                   [
-                    manifestOfCrate(crate),
+                    manifestOfCrate(scannedCrate),
                     manifestText(beforeVersion),
                   ],
                 ]),
@@ -703,18 +709,57 @@ await describe({
             ]),
           });
           await detectCrateState({
-            crate,
-            manifest: manifestOfCrate(crate),
+            crate: scannedCrate,
+            manifest: manifestOfCrate(scannedCrate),
             inputs: pushInputs(),
             effects,
           });
           expect(effects.questions).toEqual([
             [
-              crate,
+              scannedCrate,
               version,
             ],
           ]);
         }
+      },
+    }),
+    it({
+      name: 'asks the index for no other crate, because their chains must still build and release a version it lists',
+      fn: async () => {
+        /**
+         What the effects recorded for a crate the registry does not scan.
+         */
+        const effects = fakeEffects({
+          workingTree: new Map([
+            [
+              manifestOfCrate(crate),
+              manifestText(plainVersion),
+            ],
+          ]),
+          atCommits: new Map([
+            [
+              beforeSha,
+              new Map([
+                [
+                  manifestOfCrate(crate),
+                  manifestText(beforeVersion),
+                ],
+              ]),
+            ],
+          ]),
+          listedVersions: new Set([`${crate}@${plainVersion}`]),
+        });
+        /**
+         The state of that crate.
+         */
+        const state = await detectCrateState({
+          crate,
+          manifest: manifestOfCrate(crate),
+          inputs: pushInputs(),
+          effects,
+        });
+        expect(state.shouldPublish).toBe(true);
+        expect(effects.questions).toEqual([]);
       },
     }),
     it({
@@ -757,7 +802,7 @@ await describe({
       },
     }),
     it({
-      name: 'publishes nothing for a version the crates.io index already lists, and says so in a notice',
+      name: 'publishes nothing for a version the crates.io index already lists, for the crate whose chain stays idle, and says so in a notice',
       fn: async () => {
         /**
          What the effects recorded.
@@ -765,7 +810,7 @@ await describe({
         const effects = fakeEffects({
           workingTree: new Map([
             [
-              manifestOfCrate(crate),
+              manifestOfCrate(scannedCrate),
               manifestText(plainVersion),
             ],
           ]),
@@ -774,27 +819,27 @@ await describe({
               beforeSha,
               new Map([
                 [
-                  manifestOfCrate(crate),
+                  manifestOfCrate(scannedCrate),
                   manifestText(beforeVersion),
                 ],
               ]),
             ],
           ]),
-          listedVersions: new Set([`${crate}@${plainVersion}`]),
+          listedVersions: new Set([`${scannedCrate}@${plainVersion}`]),
         });
         /**
          The state of that crate.
          */
         const state = await detectCrateState({
-          crate,
-          manifest: manifestOfCrate(crate),
+          crate: scannedCrate,
+          manifest: manifestOfCrate(scannedCrate),
           inputs: pushInputs(),
           effects,
         });
         expect(state.shouldPublish).toBe(false);
-        expect(state.note).toBe(`${crate} ${plainVersion} ${alreadyOnCratesIoNotice}`);
+        expect(state.note).toBe(`${scannedCrate} ${plainVersion} ${alreadyOnCratesIoNotice}`);
         expect(describeCrateState({
-          crate,
+          crate: scannedCrate,
           state
         })).toContain(state.note ?? '');
       },
@@ -1450,10 +1495,14 @@ await describe({
         });
         expect(run.status).toBe(0);
         expect(run.outputs[outputName({
-          crate,
+          crate: scannedCrate,
           field: publishStateFields.shouldPublish
         })]).toBe('false');
-        expect(run.stdout).toContain(`::notice::${crate} ${plainVersion} ${alreadyOnCratesIoNotice}`);
+        expect(run.outputs[outputName({
+          crate,
+          field: publishStateFields.shouldPublish
+        })]).toBe('true');
+        expect(run.stdout).toContain(`::notice::${scannedCrate} ${plainVersion} ${alreadyOnCratesIoNotice}`);
       },
     }),
     it({

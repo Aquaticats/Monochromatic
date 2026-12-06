@@ -6,6 +6,7 @@ import type {
 } from './crate-registry.ts';
 import {
   alreadyOnCratesIoNotice,
+  cratesThatStayIdleForAnIndexedVersion,
   detectionErrorSeparator,
   detectionOutputFields,
   dispatchEventName,
@@ -584,7 +585,11 @@ async function decidePublish({
 }
 
 /**
- Whether a push publishes a version, asking the crates.io index when the version goes there.
+ Whether a push publishes a version, asking the crates.io index when the version goes there and the crate is one whose
+ whole chain stays idle for a version crates.io already lists.
+
+ Every other crate publishes, so its build and release jobs run even for a version the index lists: that is how a first
+ version is finished after the hand publish the runbook records.
 
  @param crate - crate name, which is also its name on crates.io
 
@@ -608,6 +613,8 @@ async function publishesOnPush({
   readonly after: string;
   readonly effects: DetectionEffects;
 }): Promise<{ readonly publish: boolean; readonly note?: string }> {
+  if (!cratesThatStayIdleForAnIndexedVersion.has(crate))
+    return { publish: true };
   if (!goesToCratesIo(after))
     return { publish: true };
   /**

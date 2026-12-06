@@ -156,12 +156,14 @@ jobs:
     - name: Set up the pinned Node and the workspace packages the program imports
       uses: ./.github/actions/task-cli-setup
       with:
+        install-dependencies: 'false'
         install-filter: '@monochromatic-dev/crate-release-cli...'
 
-    # A push publishes a crate whose manifest version it changed, asking the crates.io index about a version that
-    # goes there, because the registry accepts a version once. A dispatch publishes the crate it names. The label
+    # A push publishes a crate whose manifest version it changed; a dispatch publishes the crate it names. The label
     # rule of the owner (doc/planning/crates-io-footprint.md: a plain number and -rc.N go to crates.io) is read from
-    # the same module every reader of it uses.
+    # the same module every reader of it uses. A push of a version crates.io already lists leaves the whole chain of
+    # forbidden-strings idle, as its per-crate job did, and publishes every other crate, whose first version is
+    # finished by the build and release jobs of exactly such a push.
     - name: Detect every crate's version bump and label
       id: detect
       env:
