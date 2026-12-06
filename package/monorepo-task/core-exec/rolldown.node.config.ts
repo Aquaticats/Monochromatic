@@ -6,7 +6,7 @@ import {
 /**
  Node-side rolldown build for `dev-script-task-util`.
  
- Thirteen entries: two internal testing seams plus one per declared `bin`
+ Fourteen entries: three internal testing seams plus one per declared `bin`
  (task-command, task-append, task-depends, task-oxlint, task-pnpm,
  task-tsc, task-playwright-image, task-mpm-shadow, task-daily-update,
  task-daily-update-status, task-daily-update-timer-install). The second seam
@@ -35,6 +35,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/daily-update-timer-install.ts',
     './src/testing.ts',
     './src/testing-build.ts',
+    './src/ci-push-checks-testing.ts',
   ],
 },);
 
