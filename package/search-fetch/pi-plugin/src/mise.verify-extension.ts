@@ -60,7 +60,6 @@ async function main(): Promise<void> {
     // folder, where `guardrail` put `HOME` back.
     processState: 'home-and-directory-left-changed',
     host: {
-      recordsProviderAs: 'name-or-string-form',
       thinkingLevel: 'off',
     },
   },);

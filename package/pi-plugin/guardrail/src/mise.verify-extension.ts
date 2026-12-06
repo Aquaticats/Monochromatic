@@ -59,7 +59,6 @@ const { message, } = await verifyBuiltExtension({
   // found; `config.ts` reads `HOME` to find a user's config.
   processState: 'home-restored',
   host: {
-    recordsProviderAs: 'name-or-complete-provider-marker',
     thinkingLevel: 'high',
   },
 },);

@@ -86,7 +86,6 @@ async function verifyExtension(): Promise<string> {
     // This package's fake set no `HOME` and changed no working folder.
     processState: 'unchanged',
     host: {
-      recordsProviderAs: 'name-or-provider-id',
       thinkingLevel: 'high',
     },
   },);

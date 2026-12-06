@@ -59,7 +59,6 @@ const { message, } = await verifyBuiltExtension({
   // This package's fake set no `HOME` and changed no working folder.
   processState: 'unchanged',
   host: {
-    recordsProviderAs: 'name-or-complete-provider-marker',
     thinkingLevel: 'high',
   },
 },);

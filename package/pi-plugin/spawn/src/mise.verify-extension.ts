@@ -234,7 +234,6 @@ async function verifyExtension(): Promise<string> {
     // it does change, `PI_CODING_AGENT_DIR`, is its own disposable below.
     processState: 'unchanged',
     host: {
-      recordsProviderAs: 'name-or-provider-id',
       thinkingLevel: 'off',
     },
     afterRegistration: async function drivesTheHandlers({ host, }) {
