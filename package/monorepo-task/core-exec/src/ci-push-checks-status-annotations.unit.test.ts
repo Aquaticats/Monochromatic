@@ -19,7 +19,6 @@ import {
   JOB_NAMES,
   withAnnotations,
   type JobAnswer,
-  type ProgramRequest,
   type ProgramRun,
   type ProgramRunner,
   type StatusInput,
@@ -172,7 +171,7 @@ function scriptedRun({ answers, }: {
   const asked: string[] = [];
   return {
     asked,
-    runner: async function runner(request: ProgramRequest,): Promise<ProgramRun> {
+    runner: async function runner(request: Parameters<ProgramRunner>[0],): Promise<ProgramRun> {
       /**
        The path the request names, which is always the last argument.
        */
@@ -456,7 +455,11 @@ await describe({
         expect(answer?.kind,).toBe('unread',);
         if (answer?.kind !== 'unread') throw new Error('the read answered a replaced job for an unread job list',);
         expect(answer.message,).toContain('this run\'s jobs could not be read',);
-        expect(scripted.asked,).toStrictEqual([JOBS_PATH,],);
+        // The job list is tried more than once, and no annotation is asked for while it is unread.
+        expect(scripted.asked.filter(function isAnnotationRead(path: string,): boolean {
+          return path !== JOBS_PATH;
+        },),).toStrictEqual([],);
+        expect(scripted.asked.length,).toBeGreaterThan(1,);
       },
     },),
     it({
