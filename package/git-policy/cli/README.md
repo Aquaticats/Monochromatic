@@ -6939,7 +6939,7 @@ none is waited out or retried on the moved head yet:
   Those steps are,
   in this order:
   `git monochromatic-git-policy-cli service status`,
-  which says whether this worktree's service answers and names the unit that serves it;
+  which says whether this worktree's service answers and names the address it serves at;
   `git monochromatic-git-policy-cli service stop`,
   which asks this worktree's service to leave and ends one that does not,
   because a service that is running and answers nothing has stopped inside itself,
