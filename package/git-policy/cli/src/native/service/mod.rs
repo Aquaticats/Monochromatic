@@ -401,6 +401,9 @@
 //!   what this release does at the first service of another release a command meets:
 //!   the earlier release's own files go,
 //!   and the socket unit that holds this worktree's address is stopped through the manager's own client.
+//! - `the_program_link_a_service_unit_runs.rs`:
+//!   the one per-user link a commit service unit's `ExecStart=` names,
+//!   pointed at the program of the release that is running.
 //! - `service_server_start_by_the_wrapper.rs`:
 //!   the one command that starts a worktree's service,
 //!   the marker the others wait behind,
@@ -764,6 +767,10 @@ pub mod service_server_earlier_release_units_the_stop;
 /// the earlier release's own files go,
 /// and the socket unit that holds this worktree's address is stopped through the manager's own client.
 pub mod service_server_earlier_release_units;
+
+/// The one per-user link a commit service unit's `ExecStart=` names,
+/// pointed at the program of the release that is running.
+pub mod the_program_link_a_service_unit_runs;
 
 /// The one command that starts a worktree's service,
 /// the marker the others wait behind,

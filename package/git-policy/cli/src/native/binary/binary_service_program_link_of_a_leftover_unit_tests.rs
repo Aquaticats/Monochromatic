@@ -478,11 +478,19 @@ fn a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_tha
         "subject",
         "the commit the wrapper made is the one HEAD names"
     );
+    // What: The program the link names, and the program this fixture's `git` runs, are one file.
+    // Why:  the fixture's wrapper is a hard link of this build's executable,
+    //       so this names the release that is running without trusting the build folder's path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(realpathSync(link)).toBe(realpathSync(join(fixture.root, 'bin/git')));
+    // ```
     assert_eq!(
         std::fs::canonicalize(link.as_path()).expect("the link leads to a program now"),
-        std::fs::canonicalize(super::support::service_executable())
-            .expect("this build's program is there"),
-        "the link names this release's program, which is what a unit's ExecStart= starts"
+        std::fs::canonicalize(fixture.root.join("bin").join("git"))
+            .expect("the wrapper this fixture runs is there"),
+        "the link names the program this fixture runs, which is what a unit's ExecStart= starts"
     );
     finish(&fixture, runtime.as_path());
 }
