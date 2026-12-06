@@ -25,6 +25,9 @@
 //! The counters of `strace` are per process,
 //! so a position is the
 //!  `n`th call of the busiest process.
+//! A sweep that faults a service arms its fault on the start the command makes itself,
+//!  which is the service that writes the commit,
+//!  and gives the command the fixture's stand-in for this session's manager for that start.
 //! A control whose run has no `strace` fails with both ways forward,
 //! or names itself and passes when the run states that
 //! the absence is known (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`,
@@ -49,6 +52,7 @@ use super::fault::{
 };
 use super::fault_limits::check_limited_run;
 use super::fault_run::{
+    a_manager_that_traces_the_service_it_starts,
     end_the_pressure,
     in_batches,
     run_unsettled,
@@ -56,6 +60,7 @@ use super::fault_run::{
     spawn_watched,
     unbounded_wrapper,
     with_manager,
+    with_the_fixtures_manager,
 };
 use super::strace::{
     strace_available_or_acknowledged,
@@ -400,35 +405,108 @@ fn wait_for_the_fault(trace: &Path) -> String {
     return tracing;
 }
 
-/// One commit with the service under a tracer that injects `fault`,
+/// Which service one storage sweep arms its fault on:
+/// the one the fixture starts in front of the commit,
+/// or the one the command starts itself when nothing answers at its worktree's address.
+#[derive(Clone, Copy)]
+enum WhichService {
+    /// The fixture starts it,
+    /// and it answers the commit,
+    /// as `serve` does for every control that gives the service no manager.
+    TheFixturesOwn,
+    /// The command finds nothing and starts it,
+    /// as every path of the program does on a machine with no service manager
+    /// (`d2457a556a`,
+    /// merged as `b959010279`),
+    /// and the fixture's stand-in manager runs that start under the tracer.
+    TheCommandsOwn,
+}
+
+/// What:
+///  A fixture and one staged repository whose commit's service is started by `service` with the tracer in front of
+///  it,
+///  the file the trace is written to,
+///  and the runtime directory of the manager the fixture gives the command where the command starts the service.
+/// Why:
+///  The file a fault is armed in and the service that serves the commit are one arrangement,
+///  and a sweep that measured its call counts in one and faulted the other would name positions of a service it
+///  never traced.
+fn a_fixture_whose_service_is_started_by(
+    label: &str,
+    service: WhichService,
+    syscall: &str,
+    fault: Option<&Injection>,
+    follow: bool,
+) -> (Fixture, PathBuf, PathBuf, Option<PathBuf>) {
+    let fixture: Fixture = fixture(label);
+    let trace: PathBuf = fixture.root.join("service-trace.txt");
+    *fixture.service_launch.lock().expect("the service launch") = match service {
+        WhichService::TheFixturesOwn => ServiceLaunch {
+            prefix: tracer(trace.as_path(), syscall, fault, follow),
+            may_fail_to_start: fault.is_some(),
+            ..ServiceLaunch::default()
+        },
+        WhichService::TheCommandsOwn => ServiceLaunch {
+            the_command_starts_it: true,
+            ..ServiceLaunch::default()
+        },
+    };
+    let repo: PathBuf = staged_repository(&fixture, "repo");
+    let manager: Option<PathBuf> = match service {
+        WhichService::TheFixturesOwn => None,
+        WhichService::TheCommandsOwn => {
+            // The runtime directory the command looks for a service in, which the manager's bus address must lie inside.
+            let runtime: PathBuf =
+                service_runtime(&fixture).expect("the fixture's runtime directory");
+            a_manager_that_traces_the_service_it_starts(
+                &fixture,
+                tracer(trace.as_path(), syscall, fault, follow).as_slice(),
+            );
+            Some(runtime)
+        }
+    };
+    return (fixture, trace, repo, manager);
+}
+
+/// The commit one case runs,
+/// with the fixture's manager named where the case gives one.
+fn the_commit_of_a_case(
+    fixture: &Fixture,
+    repo: &Path,
+    manager: Option<&Path>,
+) -> Command {
+    let mut command: Command = unbounded_wrapper(fixture, repo, COMMIT_ARGUMENTS);
+    if let Some(runtime) = manager {
+        with_the_fixtures_manager(&mut command, runtime);
+    }
+    return command;
+}
+
+/// One commit whose service `service` starts under a tracer that injects `fault`,
 /// then the fault ends (the service is stopped,
 /// the next one
-///  runs as in production),
+///  runs as in production,
+///  with no tracer and no manager),
 /// and the repository must recover.
 fn service_case(
     label: &str,
     fault: &Injection,
+    service: WhichService,
     found: &Found,
     recover: Recovery,
 ) -> Result<(), String> {
-    let fixture: Fixture = fixture(label);
-    let trace: PathBuf = fixture.root.join("service-trace.txt");
-    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch {
-        prefix: tracer(
-            trace.as_path(),
-            fault.syscall,
-            Some(fault),
-            fault.follow_forks,
-        ),
-        may_fail_to_start: true,
-        ..ServiceLaunch::default()
-    };
-    let repo: PathBuf = staged_repository(&fixture, "repo");
+    let (fixture, trace, repo, manager) = a_fixture_whose_service_is_started_by(
+        label,
+        service,
+        fault.syscall,
+        Some(fault),
+        fault.follow_forks,
+    );
     // A service that is killed is started again by the user manager at the client's next connection; a failing disk does not end it.
     let run = || {
         return run_watched(
             &fixture,
-            &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
+            &mut the_commit_of_a_case(&fixture, repo.as_path(), manager.as_deref()),
         );
     };
     let output: Output = if matches!(fault.effect, Effect::Kill) {
@@ -439,8 +517,33 @@ fn service_case(
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
             .into_owned();
+    // What: The services this fixture started, read before its stop forgets them.
+    // Why:  A case's claim is that the fault is armed on the process that writes its commit;
+    //       a service this fixture started in front of the commit is not that process,
+    //       because the commit uses it only while it lives and starts its own once it has ended.
+    let started_by_the_fixture: Vec<u32> = fixture
+        .service
+        .lock()
+        .expect("the fixture's service lock")
+        .as_ref()
+        .map(|services| {
+            return services.process_ids();
+        })
+        .unwrap_or_default();
     end_the_pressure(&fixture);
     let traced: String = std::fs::read_to_string(&trace).unwrap_or_default();
+    if matches!(service, WhichService::TheCommandsOwn) {
+        assert!(
+            started_by_the_fixture.is_empty(),
+            "{label}: the fixture started the service {started_by_the_fixture:?} of this commit, so the fault was armed on a process the commit does not write through"
+        );
+        // The limit: a start the wrapper made outside the manager that bound the address before the traced one
+        //  would leave a call in the trace as well, so this names the arrangement and not every way round it.
+        assert!(
+            !traced.trim().is_empty(),
+            "{label}: the traced service made no call at all, so nothing of this commit ran under the tracer"
+        );
+    }
     if took_effect(traced.as_str()) {
         found.reached.fetch_add(1, Ordering::SeqCst);
     }
@@ -454,21 +557,18 @@ fn service_case(
     return verdict;
 }
 
-/// The busiest process's number of calls of `syscall` in one commit through a traced service.
+/// The busiest process's number of calls of `syscall` in one commit whose service is started by `service`
+/// under the tracer.
 fn service_call_count(
     syscall: &'static str,
     follow: bool,
+    service: WhichService,
 ) -> usize {
-    let fixture: Fixture = fixture("count-service");
-    let trace: PathBuf = fixture.root.join("service-trace.txt");
-    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch {
-        prefix: tracer(trace.as_path(), syscall, None, follow),
-        ..ServiceLaunch::default()
-    };
-    let repo: PathBuf = staged_repository(&fixture, "repo");
+    let (fixture, trace, repo, manager) =
+        a_fixture_whose_service_is_started_by("count-service", service, syscall, None, follow);
     let output: Output = run_watched(
         &fixture,
-        &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
+        &mut the_commit_of_a_case(&fixture, repo.as_path(), manager.as_deref()),
     );
     assert_eq!(
         output.status.code(),
@@ -490,7 +590,7 @@ fn service_call_count(
     return count;
 }
 
-/// Sweeps one fault over the service's calls:
+/// Sweeps one fault over the calls of the service `service` starts:
 /// `effect` at each position of each call in `calls`.
 fn sweep_service(
     label: &str,
@@ -498,6 +598,7 @@ fn sweep_service(
     effect: Effect,
     when: fn(usize) -> When,
     follow: bool,
+    service: WhichService,
     recover: Recovery,
 ) {
     if !strace_available_or_acknowledged(label) {
@@ -506,7 +607,7 @@ fn sweep_service(
     let counts: Vec<(&'static str, usize)> = calls
         .iter()
         .map(|syscall| {
-            return (*syscall, service_call_count(syscall, follow));
+            return (*syscall, service_call_count(syscall, follow, service));
         })
         .collect();
     require_every_listed_call_is_made(label, counts.as_slice());
@@ -532,6 +633,7 @@ fn sweep_service(
         return service_case(
             format!("{label}-{syscall}-{position}").as_str(),
             &fault,
+            service,
             &found,
             recover,
         );
@@ -572,7 +674,7 @@ fn sweep_service_call(
         KILL_CALLS.contains(&syscall),
         "{label} has no kill control for {syscall}, so a control here would test what its list does not name"
     );
-    let count: usize = service_call_count(syscall, false);
+    let count: usize = service_call_count(syscall, false, WhichService::TheFixturesOwn);
     require_every_listed_call_is_made(label, &[(syscall, count)]);
     let points: Vec<(&'static str, usize)> = sweep_points(&[(syscall, count)], POSITIONS_PER_CALL);
     let found: Found = Found {
@@ -592,6 +694,7 @@ fn sweep_service_call(
         return service_case(
             format!("{label}-{syscall}-{position}").as_str(),
             &fault,
+            WhichService::TheFixturesOwn,
             &found,
             recover,
         );
@@ -617,16 +720,27 @@ fn require_the_service_kill_list_is_made() {
     let counts: Vec<(&'static str, usize)> = KILL_CALLS
         .iter()
         .map(|syscall| {
-            return (*syscall, service_call_count(syscall, false));
+            return (
+                *syscall,
+                service_call_count(syscall, false, WhichService::TheFixturesOwn),
+            );
         })
         .collect();
     require_every_listed_call_is_made("the service kill list", counts.as_slice());
 }
 
-/// The disk is full from the `n`th write on:
-/// every write,
-/// in the service and in each Git it starts,
-/// fails with no space left.
+/// What:
+///  The disk is full from the `n`th write on:
+///  every write,
+///  in the service and in each Git it starts,
+///  fails with no space left.
+/// Why the sweep arms it on the start the command makes:
+///  the process that writes the commit is the service that answers it,
+///  and since `d2457a556a` (merged as `b959010279`) a commit that finds nothing at its worktree's address starts
+///  that service itself.
+///  A fault armed on a service the fixture started in front of the commit therefore reached nothing whenever that
+///  one had ended,
+///  and the commit landed through the untraced start the command made.
 #[test]
 fn a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository() {
     sweep_service(
@@ -635,12 +749,14 @@ fn a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository() {
         Effect::Fail("ENOSPC"),
         When::FromNth,
         true,
+        WhichService::TheCommandsOwn,
         recovers_any_way,
     );
 }
 
 /// The storage fails with an input/output error from the `n`th call on,
-/// in the service and in each Git it starts.
+/// in the service and in each Git it starts,
+/// and that service is the one the command starts itself.
 #[test]
 fn storage_that_fails_during_a_commit_leaves_a_recoverable_repository() {
     sweep_service(
@@ -649,6 +765,7 @@ fn storage_that_fails_during_a_commit_leaves_a_recoverable_repository() {
         Effect::Fail("EIO"),
         When::FromNth,
         true,
+        WhichService::TheCommandsOwn,
         recovers_any_way,
     );
 }
