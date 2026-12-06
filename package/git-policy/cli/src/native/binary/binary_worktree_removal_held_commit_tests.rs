@@ -104,7 +104,7 @@ const HANDOVER_STEP: std::time::Duration = std::time::Duration::from_millis(10);
 /// Why this figure:
 ///   One whole run of the executable's target on a rented machine,
 /// which `doc/troubleshooting/git-policy-cli-a-landed-removals-control-reads-the-record-of-its-hand-over.md`
-///  records with its log,
+///  records it,
 ///  ran 1,529 controls of which 1,529 passed,
 /// and left this control's record settled and the worktree
 ///  and its registration gone by the time the merge command returned;

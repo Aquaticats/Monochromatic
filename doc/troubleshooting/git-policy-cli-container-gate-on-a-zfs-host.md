@@ -4043,6 +4043,10 @@ with the process of that look.
 The wait's own step can print that listing (`run_before_each_folder_read`),
 and it is the line that decides whether the wait returned early.
 
+The gate of 2026-12-06 (`0.6.1-alpha.62` on `f0d07e1334`) read the worktree alone while the queue had already settled,
+and `doc/troubleshooting/git-policy-cli-a-landed-removals-control-reads-the-record-of-its-hand-over.md`
+records that measurement and the change it made.
+
 ## Cause O: a carry control's save landed in the millisecond Git's own write took (issue 6461)
 
 ### The symptom this host's reader saw
