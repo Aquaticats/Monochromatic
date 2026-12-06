@@ -28292,7 +28292,7 @@ for a forced `checkout`,
 a forced `switch` and a hard `reset` (`--hard`,
 `--merge`,
 `--keep`),
-the guard reads the paths of the tree that form writes (`git ls-tree -r -z --name-only <revision>`,
+the guard reads the paths of the tree that form writes (`git ls-tree -r -z --name-only --full-tree <revision>`,
 `HEAD` when the form names no tree)
 and asks Git which of them the worktree holds as ignored files,
 then refuses,
