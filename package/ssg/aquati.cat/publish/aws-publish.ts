@@ -8,7 +8,9 @@
 
  1. list the bucket's keys,
  2. upload every manifest entry with its own cache class and content type,
-    as many side by side as the caller allows,
+    as many side by side as the caller allows, leaving out each entry the
+    bucket's own manifest already records with the same digest, type and class
+    (none left out with `--rewrite-all`, or when the bucket holds no manifest),
  3. copy the release's own three assets and the dist manifest into
     `builds/<build>/` for a rollback,
  4. prune every key under the bucket's root that the manifest does not name,
@@ -38,27 +40,37 @@ import {
 import {
   contentTypeForFileName,
   REVALIDATE_CACHE_CONTROL,
+  type SiteBuildFileEntry,
   type SiteBuildManifest,
 } from '../src/build/publish-manifest.ts';
-import { readSiteBuildManifest, } from '../src/build/site-build-manifest-read.ts';
+import {
+  parseSiteBuildManifest,
+  readSiteBuildManifest,
+} from '../src/build/site-build-manifest-read.ts';
 import { SITE_BUILD_MANIFEST_FILE, } from '../src/build/site-build-walk.ts';
 
 import {
   deleteArguments,
   headArguments,
   listArguments,
+  objectAddress,
   parseKeyListing,
   prunableKeys,
+  readArguments,
   releaseAssetNames,
   rollbackCopyArguments,
   ROLLBACK_PREFIX,
   uploadArguments,
 } from './aws-arguments.ts';
 import {
+  type OptionKind,
   parseOptions,
   requireOption,
+  switchGiven,
   UsageError,
 } from './options.ts';
+import { sendAtMostAtOnce, } from './send-in-order-at-most-n-at-once.ts';
+import { sameServedObject, } from './served-object-unchanged.ts';
 
 //region Shapes
 
@@ -83,6 +95,10 @@ export type AwsPublishOptions = {
   readonly build: string;
   readonly bucket: string;
   readonly releaseAssets: string;
+  /**
+   Whether to upload every served file, rather than only those the bucket's own manifest does not already record.
+   */
+  readonly rewriteAll: boolean;
 };
 
 /**
@@ -123,7 +139,7 @@ export class AwsPublishError extends Error {
 /**
  The options `publish:aws` accepts.
  */
-const AWS_PUBLISH_OPTIONS: ReadonlyMap<string, 'value'> = new Map([
+const AWS_PUBLISH_OPTIONS: ReadonlyMap<string, OptionKind> = new Map([
   [
     '--build',
     'value',
@@ -139,6 +155,10 @@ const AWS_PUBLISH_OPTIONS: ReadonlyMap<string, 'value'> = new Map([
   [
     '--release-assets',
     'value',
+  ],
+  [
+    '--rewrite-all',
+    'switch',
   ],
 ],);
 
@@ -189,6 +209,10 @@ export function awsPublishOptions({ argv, }: { readonly argv: readonly string[];
     releaseAssets: requireOption({
       parsed,
       flag: '--release-assets',
+    },),
+    rewriteAll: switchGiven({
+      parsed,
+      flag: '--rewrite-all',
     },),
   };
 }
@@ -273,75 +297,64 @@ async function runStep(
 //region The publish
 
 /**
- Send commands with at most a given number running at once, starting them in the
- order given.
+ Read what the bucket's own manifest records for each served key.
 
- Each runner takes the next command when its last one ends, so the commands start
- in order and the publish records them in that order. After the first failure no
- command starts; the ones still running are waited for, and then that failure is
- thrown, so nothing runs on once the publish has reported it.
+ The manifest is the last complete publish's, because this sequence writes it after every upload and the prune.
 
  @internal
 
- @param commands - argument vectors, in the order to start them
-
- @param atOnce - how many may run at the same time
-
  @param send - sends one command and records it
 
- @throws AwsPublishError, the first failure `send` raised, once every running
-   command has ended
+ @param bucket - bucket whose manifest is read
 
- @example
- ```ts
- await sendAtMostAtOnce({ commands: uploads, atOnce: availableParallelism(), send });
- ```
+ @param build - build id the publish is for, named in the failure
+
+ @returns the bucket's entry for each key its manifest names
+
+ @throws AwsPublishError when the manifest cannot be read as one, naming `--rewrite-all` as the way past it
  */
-async function sendAtMostAtOnce(
+async function bucketManifestEntries(
   {
-    commands,
-    atOnce,
     send,
+    bucket,
+    build,
   }: {
-    readonly commands: readonly AwsCommand[];
-    readonly atOnce: number;
     readonly send: (argv: AwsCommand,) => Promise<string>;
+    readonly bucket: string;
+    readonly build: string;
   },
-): Promise<void> {
+): Promise<ReadonlyMap<string, SiteBuildFileEntry>> {
   /**
-   One cursor every runner takes its next command from.
+   Where the manifest lives, named in a failure.
    */
-  const queue = commands.values();
+  const address = objectAddress({
+    bucket,
+    key: SITE_BUILD_MANIFEST_FILE,
+  },);
   /**
-   Failures the runners met, the first of which is thrown.
+   The manifest's text, as the CLI wrote it to standard output.
    */
-  const failures: unknown[] = [];
-  /**
-   Send commands from the shared cursor until it is empty or a command has failed.
-   */
-  async function runner(): Promise<void> {
-    for (let next = queue.next(); next.done !== true; next = queue.next()) {
-      if (failures.length > 0)
-        return;
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- each runner sends its commands one after another; how many runners there are is how many run at once
-        await send(next.value,);
-      }
-      catch (failure) {
-        failures.push(failure,);
-        return;
-      }
-    }
+  const text = await send(readArguments({
+    bucket,
+    key: SITE_BUILD_MANIFEST_FILE,
+  },),);
+  try {
+    /**
+     The bucket's manifest, refused when it is not one this code reads.
+     */
+    const manifest = parseSiteBuildManifest({
+      text,
+      source: address,
+    },);
+    return new Map(Object.entries(manifest.files,),);
   }
-  await Promise.all(Array.from(
-    { length: Math.min(
-      atOnce,
-      commands.length,
-    ), },
-    runner,
-  ),);
-  if (failures.length > 0)
-    throw failures[0];
+  catch (cause) {
+    throw new AwsPublishError(
+      build,
+      `${address} holds no manifest this publish can read, so it cannot tell which files are unchanged; publish with --rewrite-all (the workflow's rewrite-all input) to upload every file and write a new manifest`,
+      { cause, },
+    );
+  }
 }
 
 /**
@@ -474,11 +487,33 @@ export async function runAwsPublish(
   );
   //region 1 to 3: what the build serves, and its rollback copy
   /**
+   What the bucket's own manifest records per key, empty when every file is to be sent: with --rewrite-all, or when
+   the bucket holds no manifest yet. A file is left out when its entry matches, so a publish whose content did not
+   change sends only the manifest; an object changed in the bucket outside a publish stays until its file changes or a
+   publish runs with --rewrite-all.
+   */
+  const previousFiles: ReadonlyMap<string, SiteBuildFileEntry> = ((!options.rewriteAll) && existingKeys.includes(SITE_BUILD_MANIFEST_FILE,))
+    ? await bucketManifestEntries({
+      send,
+      bucket: options.bucket,
+      build: options.build,
+    },)
+    : new Map();
+  /**
    Every served file's upload with its own class and type, in the manifest's own
    key order so two publishes of one tree send the same commands.
    */
   const uploads: AwsCommand[] = [];
   for (const [key, entry,] of Object.entries(manifest.files,)) {
+    /**
+     The bucket's entry for this key, when its manifest has one.
+     */
+    const previous = previousFiles.get(key,);
+    if ((previous !== undefined) && sameServedObject({
+      previous,
+      entry,
+    },))
+      continue;
     uploads.push(uploadArguments({
       bucket: options.bucket,
       key,
