@@ -40,7 +40,7 @@ import type {
    expectedRegistrations: ['tool:advisor'],
    unexpectedRegistrations: 'accepted',
    processState: 'home-restored',
-   host: { recordsProviderAs: 'name-or-provider-id', thinkingLevel: 'off' },
+   host: { thinkingLevel: 'off' },
  };
  ```
  */
@@ -305,7 +305,7 @@ function namesRepeated(
    expectedRegistrations: ['tool:advisor'],
    unexpectedRegistrations: 'accepted',
    processState: 'home-restored',
-   host: { recordsProviderAs: 'name-or-provider-id', thinkingLevel: 'off' },
+   host: { thinkingLevel: 'off' },
  });
  console.log(message);
  ```

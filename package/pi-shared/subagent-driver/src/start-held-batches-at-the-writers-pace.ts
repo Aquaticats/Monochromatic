@@ -574,6 +574,10 @@ for (let made = 0; made < mostPasses; made += 1) {
       why: answer.why,
       launcherSeconds,
       startOneBatch: startOneBatchNamed,
+      driverBuild: {
+        checkoutFolder,
+        run: runCommandWithChildProcess,
+      },
       say,
     },);
   }

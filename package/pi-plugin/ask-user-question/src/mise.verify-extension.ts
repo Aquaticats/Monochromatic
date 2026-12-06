@@ -175,10 +175,9 @@ const { message, } = await verifyBuiltExtension({
   // This package's fake set no `HOME` and changed no working folder.
   processState: 'unchanged',
   host: {
-    // The built extension calls neither `getThinkingLevel()` nor
-    // `registerProvider()`; the host still requires each point to be stated,
-    // and these are the values this package's own fake answered.
-    recordsProviderAs: 'name-or-provider-id',
+    // The built extension calls no `getThinkingLevel()`; the host still requires
+    // the thinking level to be stated, and this is the value this package's own
+    // fake answered.
     thinkingLevel: 'off',
   },
   afterRegistration: assertsTheRegisteredInventory,

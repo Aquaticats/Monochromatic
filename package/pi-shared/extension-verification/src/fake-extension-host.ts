@@ -52,7 +52,7 @@ import type {
 
  @example
  ```ts
- const { api, registrations } = createFakeExtensionHost({ recordsProviderAs: 'name-or-provider-id', thinkingLevel: 'off' });
+ const { api, registrations } = createFakeExtensionHost({ thinkingLevel: 'off' });
  registrations();
  ```
  */

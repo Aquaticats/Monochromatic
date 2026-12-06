@@ -80,7 +80,7 @@ pub(crate) fn finished_within_at<T: Send + 'static>(
 /// and controls whose wait allowed 11.8 s failed while the push went on to land just after it.
 /// The judgment is the watchdog's own (`run_progress`),
 /// whose window is 120 s on the same evidence
-/// (`QUIET_WINDOW` in `testing/test_support.rs`:
+/// (`QUIET_WINDOW` in `testing/disposable_test_folders.rs`:
 /// the longest stretch a working run showed nothing was 8.0 s);
 /// this window is half of it,
 /// so a control's own report reaches the reader before the watchdog ends the run.
