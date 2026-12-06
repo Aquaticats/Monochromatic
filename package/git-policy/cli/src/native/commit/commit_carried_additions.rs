@@ -130,7 +130,8 @@ pub(crate) struct CarriedAdditions {
     /// The repository's object hash.
     pub(crate) format: ObjectFormat,
     /// The entries to carry,
-    /// in the order the selection spelled them.
+    /// in the path order Git writes an index in,
+    /// each path once.
     pub(crate) entries: Vec<CarriedAddition>,
 }
 
