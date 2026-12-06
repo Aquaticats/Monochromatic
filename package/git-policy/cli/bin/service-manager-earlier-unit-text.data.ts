@@ -45,12 +45,16 @@ export const earlierRecordFile: string = 'units-the-manager-was-told';
   `package/git-policy/cli/src/native/service/service_units/monochromatic-git-policy-cli@.service` as that file stood at
   `ef1bbc27b6^` (the tree before the remedy, whose file is identical to this one), with the three placeholders filled the
   way that release filled them: the program word is the notes folder's pointer, the Git word is `/usr/bin/git`, and
-  `TimeoutStopSec` is `30`, which `STOP_TIMEOUT_SECONDS` of that release and of this one both work out from
-  `LONGEST_DELAY_SEEN` times the owner's `3x` margin. The `ExecStart` form is the one recorded in
-  `doc/planning/git-wrapper-reload-remedy.md`, "What the merged code measured", for `0.6.1-alpha.14`; the same form is
-  built from the template by `template_of` in
-  `package/git-policy/cli/src/native/service/service_provision_tests.rs`, which the crate's own control
-  `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload` runs against.
+  `TimeoutStopSec` is `30`, which `0.6.1-alpha.14` worked out from `LONGEST_DELAY_SEEN` times the owner's `3x` margin.
+  That release wrote the line into a unit file, and this release writes no unit file at all, so the `30` here stands for
+  that release's own arithmetic and nothing this release repeats. The `ExecStart` form is the one recorded in
+  `doc/planning/git-wrapper-reload-remedy.md`, "What the merged code measured", for `0.6.1-alpha.14`; the same form was
+  built from the template by that release's own `template_of`, in `service_provision_tests.rs`, which this release
+  deleted with the layer it tested, and that release's control
+  `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload` ran against it. The comment
+  inside that text names the files of the tree it was copied from, and one of them,
+  `service_provision_host_and_manager.rs`, is deleted here, so the copy keeps that name word for word: it is what the
+  machine carries, not what this release's own sources say.
   It is a stand-in for that release's output, and no claim about the release rests on it beyond the one line this module
   names: that a machine can carry a service text this release did not write.
  */

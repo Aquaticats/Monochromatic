@@ -18,7 +18,8 @@ name: site-publish
 #   write on Aquaticats/aquati.cat-builds and nothing else. Its own `contents: read` is deliberate: the release it creates
 #   belongs to another repository.
 # - The order since 2026-12-05, the owner's answer "Drop the wait": one release with every asset at once, then the two
-#   mirrors are written at once while `wait-origin` polls the origin beside them, and `verify` runs after both. A
+#   mirrors are written at once, and `verify` waits for the origin and then asks all five names (the wait was its own
+#   job, `wait-origin`, beside the mirrors until 2026-12-06, the owner's answer "Fold it in (Recommended)"). A
 #   failed origin install therefore leaves the mirrors serving a build the origin lacks until it is fixed (the design's
 #   review finding M6, which the owner accepted), and `verify` fails that run.
 # - A step whose script would be more than two code lines is a `shell: node {0}` step, the shape
@@ -35,17 +36,23 @@ name: site-publish
 #   another a path the task does not read.
 # - Every job that runs a task installs the programs that task runs, from toolchain.lock.json, with
 #   ./.github/actions/repo-tools-setup after the Node setup: `pagefind` for the build, and `caddy` and `agent-browser`
-#   (with the browser it drives) for the sweep. Without that, `build:postprocess` answered `spawn pagefind ENOENT` on the
-#   first dry run (2026-12-03, run 47149361226) and the sweep job would have met the same gap. A task whose program nothing
+#   (with the browser it drives) for the sweep, all three in the build job since the sweep joined it. Without that,
+#   `build:postprocess` answered `spawn pagefind ENOENT` on the first dry run (2026-12-03, run 47149361226) and the
+#   sweep would have met the same gap. A task whose program nothing
 #   in its job installs fails this file's own control, package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts.
 # - Checkouts, since 2026-12-06 (the owner: "Sparse checkouts (Recommended)"): every job but build takes a partial clone
 #   of only the folders it reads: the site, the workspace packages it uses, patches, the pnpm override stubs and the task
 #   CLI's folders. On a trial branch's dry runs this took version's checkout from 55 s to 4 s and 6 s and sweep's from
 #   29 s to 2 s and 6 s. Build keeps its whole checkout: in a blob-less clone its Git LFS pull took 287 s, not about 1 s.
+# - Jobs, since 2026-12-06 (the owner: "Merge them (Recommended)" and "Fold it in (Recommended)"): version, build
+#   and sweep are one job, `build`, and the origin wait is a step of `verify`, because none of those jobs holds a
+#   credential and each hand-off repeated a checkout and a setup. Jobs stay apart where a credential would otherwise
+#   sit beside code that does not need it: `release` alone holds the site-publish environment, `aws` alone the AWS
+#   role, `fastly` alone the Fastly token (the owner, the same day: "Neither now").
 # - The release's three assets travel to the mirror as the workflow artifact `site-release-assets`, made by the job that
 #   made the release, because `publish:aws` copies them into the bucket's rollback prefix and refuses to run without
 #   that folder.
-# - The `sweep` job runs on the runner itself and not in ghcr.io/aquaticats/monochromatic-playwright, although the
+# - The sweep runs on the runner itself and not in ghcr.io/aquaticats/monochromatic-playwright, although the
 #   design says "ubuntu-latest in the repository's Playwright image": measured 2026-12-03 in monochromatic-playwright
 #   (the local image of playwright.Dockerfile, `command -v` under `podman run` with no network), that image carries git,
 #   node, npm, npx, tar and gpg, and carries no caddy, no podman and no agent-browser, which are the programs
@@ -78,9 +85,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  version:
-    # Resolves the commit and stamps the build id once, so the manifest, the release and every check carry one string.
-    # The input arrives through `env`, so no value is interpolated into a step before it is checked.
+  build:
+    # Stamps the build id, builds the site once and sweeps the tree it built. These were three jobs (version, build,
+    # sweep) until 2026-12-06, when the owner answered "Merge them (Recommended)": run 47658896262 spent 13 s of its
+    # critical path on the version job and 14 s on the sweep job's hand-off, checkout, download and setup before its own
+    # work. None of the three holds a credential, so the merge moves no boundary. The stamp is the only step that reads
+    # the clock or derives a version: the manifest, the release and every check carry the string it writes. The job runs
+    # on a dry run too, which is why it carries no `! inputs.dry-run` condition. The sweep serves the tree that will ship
+    # with the checked-in Caddy block, then runs every page at 320px and 1280px in light and dark.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -90,47 +102,24 @@ jobs:
     env:
       INPUT_COMMIT: ${{ inputs.commit }}
     steps:
-    - name: Checkout the history the ancestry check reads
+    - name: Checkout the history the ancestry check and the post dates read
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         # fetch-depth: 0 fetches every branch, so origin/main exists for `git merge-base --is-ancestor` even when the
-        # run was dispatched from another branch.
+        # run was dispatched from another branch, and it keeps the whole history every post's dates come from
+        # (`git log --follow`; package/ssg/aquati.cat/README.md, src/lib/git-dates.ts), which a shallow checkout would
+        # date from its first fetched commit. It checks out the commit the run was dispatched on; the stamp step moves
+        # to the commit to publish only once it has checked it. No filter or sparse list: in a blob-less clone the
+        # Git LFS pull below took 287 s instead of about 1 s.
         fetch-depth: 0
         persist-credentials: false
-        # Every commit for the ancestry check, and no file contents until checkout needs them.
-        filter: tree:0
-        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
-        # equal to the site's workspace dependencies and the setup folders.
-        sparse-checkout: |
-          .github
-          package/async-time/core
-          package/caught-value/core
-          package/config/rolldown
-          package/config/typescript
-          package/const/core
-          package/fs-path/core
-          package/hyperscript/core
-          package/i18n-compose/core
-          package/logger/core
-          package/monorepo-task/cli
-          package/monorepo-task/core-exec
-          package/numeric-format/core
-          package/or-throw/core
-          package/ownership-marker/foreign-borrowed
-          package/pnpm-override
-          package/ssg/aquati.cat
-          package/test-harness/core
-          package/test-harness/core-diagnostic
-          package/test-harness/core-expect
-          package/test-harness/core-sandbox
-          patches
 
     - name: Set up the pinned Node
       uses: ./.github/actions/task-cli-setup
       with:
         install-dependencies: 'false'
 
-    - name: Stamp the commit and the build id
+    - name: Stamp the commit and the build id, then check the commit out
       id: stamp
       shell: node {0}
       # The build id is the UTC creation time with dots between its fields, then the commit's first twelve hex
@@ -150,6 +139,11 @@ jobs:
         if (ancestry.status !== 0) {
           throw new Error(`git merge-base --is-ancestor ${commit} ${PUBLISHED_REF} answered ${ancestry.status}, so this commit is not on ${PUBLISHED_REF} and nothing was built: ${(ancestry.stderr ?? '').trim()}`);
         }
+        // Only a commit that passed both checks is checked out, so the input is never used before it is checked.
+        const switched = spawnSync('git', ['checkout', '--detach', commit], { encoding: 'utf8' });
+        if (switched.status !== 0) {
+          throw new Error(`git checkout --detach ${commit} answered ${switched.status}, so the commit to publish could not be checked out and nothing was built: ${(switched.stderr ?? '').trim()}`);
+        }
         const twoDigits = (value) => String(value).padStart(2, '0');
         const now = new Date();
         const date = [String(now.getUTCFullYear()), twoDigits(now.getUTCMonth() + 1), twoDigits(now.getUTCDate())].join('.');
@@ -157,23 +151,6 @@ jobs:
         const build = `${date}.${time}-${commit.slice(0, BUILD_COMMIT_DIGITS)}`;
         appendFileSync(process.env.GITHUB_OUTPUT, `commit=${commit}\nbuild=${build}\n`);
         console.log(`build ${build}`);
-
-  build:
-    # Builds the site once and writes the manifest every later step reads. No other job calls `date` or derives a
-    # version from anything else: `build` is the string `version` stamped.
-    needs: [version]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-    - name: Checkout the commit to publish, with the history the post dates come from
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        ref: ${{ needs.version.outputs.commit }}
-        # Every post's dates come from `git log --follow` (package/ssg/aquati.cat/README.md, src/lib/git-dates.ts),
-        # so a shallow checkout would date every page from its first fetched commit.
-        fetch-depth: 0
-        persist-credentials: false
 
     - name: Fetch the site's images from Git LFS
       # .gitattributes keeps every raster image in Git LFS, and the checkout leaves each one as its pointer file unless
@@ -196,20 +173,26 @@ jobs:
         install-filter: '@monochromatic-dev/ssg-aquati.cat...'
         native-binaries: 'runner'
 
-    - name: Install the tools the build runs
+    - name: Install the tools the build and the sweep run
       uses: ./.github/actions/repo-tools-setup
       with:
         # `build:postprocess` runs `pagefind --site dist` (src/build/postprocess.ts), and the tool comes from the repository
         # toolchain, so the job installs it at the version toolchain.lock.json records (npm:pagefind) rather than taking
         # whatever the runner's PATH happens to hold. Without this step the build stops with `spawn pagefind ENOENT`.
-        tools: pagefind
+        # `test:caddy-block` and `test:sweep` serve the tree with `caddy` (src/build/caddy-block.integration.test.ts,
+        # sweep/serve-a-built-tree-with-caddy.ts) and drive it with `agent-browser` (sweep/browse-with-agent-browser.ts);
+        # `agent-browser` brings the browser it drives with it. Both come from toolchain.lock.json, so the sweep runs the
+        # versions a developer machine runs and not whatever the image holds.
+        tools: pagefind caddy agent-browser
 
     - name: Build the site
       run: task-run //package/ssg/aquati.cat:build
 
     - name: Write the build manifest
       env:
-        BUILD: ${{ needs.version.outputs.build }}
+        # The stamp is a step of this job, so its output is read from the step; a job's own outputs reach only the
+        # jobs that need it (publish/site-publish-job-outputs.unit.test.ts).
+        BUILD: ${{ steps.stamp.outputs.build }}
       run: task-run //package/ssg/aquati.cat:publish:manifest -- --build "$BUILD"
 
     - name: Upload the build
@@ -223,70 +206,6 @@ jobs:
         path: package/ssg/aquati.cat/dist
         if-no-files-found: error
         retention-days: 7
-
-  sweep:
-    # Serves the artifact that will ship with the checked-in Caddy block, then runs the 480 loads (120 pages at 320px
-    # and 1280px in light and dark). It runs on a dry run too, which is why it carries no `! inputs.dry-run` condition.
-    needs: [version, build]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 1
-        persist-credentials: false
-        filter: blob:none
-        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
-        # equal to the site's workspace dependencies and the setup folders.
-        sparse-checkout: |
-          .github
-          package/async-time/core
-          package/caught-value/core
-          package/config/rolldown
-          package/config/typescript
-          package/const/core
-          package/fs-path/core
-          package/hyperscript/core
-          package/i18n-compose/core
-          package/logger/core
-          package/monorepo-task/cli
-          package/monorepo-task/core-exec
-          package/numeric-format/core
-          package/or-throw/core
-          package/ownership-marker/foreign-borrowed
-          package/pnpm-override
-          package/ssg/aquati.cat
-          package/test-harness/core
-          package/test-harness/core-diagnostic
-          package/test-harness/core-expect
-          package/test-harness/core-sandbox
-          patches
-
-    - name: Download the build
-      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-      with:
-        name: site-dist
-        path: package/ssg/aquati.cat/dist
-
-    - name: Set up node, pnpm and the task CLI
-      uses: ./.github/actions/task-cli-setup
-      with:
-        # The site and its dependencies only, with this runner's native binaries alone: the whole-workspace install
-        # fetched 809 packages with every platform's binaries, 25 to 43 s of setup per job in run 47500505935.
-        install-dependencies: 'false'
-        install-filter: '@monochromatic-dev/ssg-aquati.cat...'
-        native-binaries: 'runner'
-
-    - name: Install the tools the sweep runs
-      uses: ./.github/actions/repo-tools-setup
-      with:
-        # `test:caddy-block` and `test:sweep` serve the tree with `caddy` (src/build/caddy-block.integration.test.ts,
-        # sweep/serve-a-built-tree-with-caddy.ts) and drive it with `agent-browser` (sweep/browse-with-agent-browser.ts);
-        # `agent-browser` brings the browser it drives with it. Both come from toolchain.lock.json, so the sweep runs the
-        # versions a developer machine runs and not whatever the image holds.
-        tools: caddy agent-browser
 
     - name: Serve the checked-in Caddy block
       run: task-run //package/ssg/aquati.cat:test:caddy-block
@@ -308,7 +227,7 @@ jobs:
   release:
     # The origin's commit point: one release in the builds repository, holding every asset at once, because immutable
     # releases forbid adding files later. Only this job uses the site-publish environment, which asks no approval.
-    needs: [version, sweep]
+    needs: [build]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     environment: site-publish
@@ -362,8 +281,8 @@ jobs:
 
     - name: Create the build release with every asset at once
       env:
-        BUILD: ${{ needs.version.outputs.build }}
-        COMMIT: ${{ needs.version.outputs.commit }}
+        BUILD: ${{ needs.build.outputs.build }}
+        COMMIT: ${{ needs.build.outputs.commit }}
         GH_TOKEN: ${{ secrets.SITE_BUILDS_TOKEN }}
         SITE_BUILDS_GPG_KEY: ${{ secrets.SITE_BUILDS_GPG_KEY }}
         SITE_BUILDS_GPG_PASSPHRASE: ${{ secrets.SITE_BUILDS_GPG_PASSPHRASE }}
@@ -392,7 +311,7 @@ jobs:
           if (answer.status !== 0) throw new Error(`${program} ${args.join(' ')} answered ${String(answer.status)}. Nothing was released, and no half-uploaded release is left behind: gh release create makes a draft first and publishes it only after every asset is attached.`);
           return answer.stdout ?? '';
         };
-        if (!BUILD_PATTERN.test(build)) throw new Error(`The build id '${build}' is not the shape the version job stamps (date fields, then twelve hex digits). Nothing was released.`);
+        if (!BUILD_PATTERN.test(build)) throw new Error(`The build id '${build}' is not the shape the build job stamps (date fields, then twelve hex digits). Nothing was released.`);
         if (commit.length !== FULL_COMMIT_DIGITS) throw new Error(`The commit '${commit}' is not a full ${FULL_COMMIT_DIGITS}-digit lowercase hex hash. Nothing was released.`);
         const commitPrefix = commit.slice(0, BUILD_COMMIT_DIGITS);
         if (!build.endsWith(commitPrefix)) throw new Error(`The build id ${build} does not end with ${commitPrefix}, the commit's first ${BUILD_COMMIT_DIGITS} hex digits, so the release would name two different builds. Nothing was released.`);
@@ -439,62 +358,12 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  wait-origin:
-    # Polls the origin's manifest every 20 seconds for up to 20 minutes and succeeds when it answers this build. It runs
-    # beside the mirror jobs since 2026-12-05 (the owner: "Drop the wait"), and `verify` needs it, so a run still ends
-    # with every name measured.
-    needs: [version, release]
-    if: ${{ ! inputs.dry-run }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-    - name: Wait for the origin to answer the new build
-      env:
-        BUILD: ${{ needs.version.outputs.build }}
-      shell: node {0}
-      run: |
-        import { setTimeout as wait } from 'node:timers/promises';
-        const ORIGIN_BUILD_URL = process.env.ORIGIN_BUILD_URL ?? 'https://aquati.cat/site-build.json';
-        const POLL_INTERVAL_MILLISECONDS = 20_000;
-        const DEADLINE_MILLISECONDS = 20 * 60 * 1000;
-        const REQUEST_TIMEOUT_MILLISECONDS = 10_000;
-        const build = process.env.BUILD ?? '';
-        const ask = async () => {
-          try {
-            const response = await fetch(ORIGIN_BUILD_URL, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS) });
-            if (!response.ok) return { problem: `HTTP ${response.status} for ${ORIGIN_BUILD_URL}` };
-            const manifest = await response.json();
-            if (typeof manifest.build !== 'string') return { problem: `${ORIGIN_BUILD_URL} answered without a build field` };
-            return { build: manifest.build };
-          } catch (error) {
-            return { problem: `${ORIGIN_BUILD_URL} could not be read: ${String(error)}` };
-          }
-        };
-        const deadline = Date.now() + DEADLINE_MILLISECONDS;
-        let lastAnswer = 'no answer was read';
-        while (Date.now() < deadline) {
-          const answer = await ask();
-          if (answer.build === build) {
-            console.log(`${ORIGIN_BUILD_URL} answers build ${build}, so the origin serves this publish.`);
-            process.exit(0);
-          }
-          lastAnswer = answer.build === undefined ? (answer.problem ?? lastAnswer) : `${ORIGIN_BUILD_URL} answers build ${answer.build}, not ${build}`;
-          console.log(lastAnswer);
-          // The last wait is the shorter of one interval and what is left of the deadline, so the step never sleeps
-          // past it.
-          const remaining = deadline - Date.now();
-          if (remaining <= 0) break;
-          await wait(Math.min(POLL_INTERVAL_MILLISECONDS, remaining));
-        }
-        throw new Error(`The origin did not answer build ${build} within ${DEADLINE_MILLISECONDS / 60000} minutes. The mirror jobs run beside this wait, so the mirrors may already serve a build the origin lacks. The last answer read was: ${lastAnswer}. A server that has not taken the release needs the Recent Deliveries of the aquati.cat-builds webhook and the journals of aquati.cat-sysupdate-webhook.service and aquati.cat-sysupdate.service read (package/ssg/aquati.cat/HANDOVER.origin-webhook-setup.md, section What to check); a build that answers another id means the release never reached releases/latest/download.`);
-
   aws:
     # Writes the S3 copy both AWS names serve, through Origin Access Control. No stored key: the job assumes
     # vars.AWS_SITE_ROLE_ARN with the OIDC token, and the role's trust names
     # repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main (GitHub's immutable subject, on for this repository) with job_workflow_ref
     # pinned to this file on main (design, runbook step 7; doc/troubleshooting/pnpr-oidc-github-actions-subject-claim.md).
-    needs: [version, release]
+    needs: [build, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
@@ -577,13 +446,13 @@ jobs:
     - name: Write the mirror's own copy
       if: ${{ ! inputs.rewrite-all }}
       env:
-        BUILD: ${{ needs.version.outputs.build }}
+        BUILD: ${{ needs.build.outputs.build }}
       run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
 
     - name: Write the mirror's own copy, every file
       if: ${{ inputs.rewrite-all }}
       env:
-        BUILD: ${{ needs.version.outputs.build }}
+        BUILD: ${{ needs.build.outputs.build }}
       run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" --rewrite-all
 
   fastly:
@@ -593,7 +462,7 @@ jobs:
     # the first draft (2ee71b2429) ran it after `aws`, and no record names a failure that order prevents. Both wait for
     # the release, the origin's commit point, and run 47640041787 spent 48 s here after `aws`'s 4 min. An `aws` failure
     # therefore no longer holds the Fastly name back.
-    needs: [version, release]
+    needs: [build, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
@@ -655,14 +524,18 @@ jobs:
 
     - name: Publish the mirror's own copy
       env:
-        BUILD: ${{ needs.version.outputs.build }}
+        BUILD: ${{ needs.build.outputs.build }}
       run: task-run //package/ssg/aquati.cat:publish:fastly -- --build "$BUILD"
 
   verify:
-    # Asks all five names which build they serve, so "the same build in five places" is a measurement and not an
-    # intention. mirror.fastly.aquati.cat joined on 2026-12-05, after a local publish:verify of build
+    # Waits for the origin, then asks all five names which build they serve, so "the same build in five places" is a
+    # measurement and not an intention. The wait polls the origin's manifest every 20 seconds for up to 20 minutes. It was
+    # its own job, wait-origin, beside the mirror jobs from 2026-12-05 (the owner: "Drop the wait") until 2026-12-06, when
+    # the owner answered "Fold it in (Recommended)": that job ended before this one had checked out and set up, 13 s after
+    # the wait in run 47658896262. The wait now starts once both mirrors are written, which changes nothing about when the
+    # origin installs the release, and this job sets up before it. mirror.fastly.aquati.cat joined on 2026-12-05, after a local publish:verify of build
     # 2026.12.05.093636-2ae136aca0ee passed on all five.
-    needs: [version, aws, fastly, wait-origin]
+    needs: [build, release, aws, fastly]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
@@ -709,7 +582,47 @@ jobs:
         install-filter: '@monochromatic-dev/ssg-aquati.cat...'
         native-binaries: 'runner'
 
+    - name: Wait for the origin to answer the new build
+      env:
+        BUILD: ${{ needs.build.outputs.build }}
+      shell: node {0}
+      run: |
+        import { setTimeout as wait } from 'node:timers/promises';
+        const ORIGIN_BUILD_URL = process.env.ORIGIN_BUILD_URL ?? 'https://aquati.cat/site-build.json';
+        const POLL_INTERVAL_MILLISECONDS = 20_000;
+        const DEADLINE_MILLISECONDS = 20 * 60 * 1000;
+        const REQUEST_TIMEOUT_MILLISECONDS = 10_000;
+        const build = process.env.BUILD ?? '';
+        const ask = async () => {
+          try {
+            const response = await fetch(ORIGIN_BUILD_URL, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS) });
+            if (!response.ok) return { problem: `HTTP ${response.status} for ${ORIGIN_BUILD_URL}` };
+            const manifest = await response.json();
+            if (typeof manifest.build !== 'string') return { problem: `${ORIGIN_BUILD_URL} answered without a build field` };
+            return { build: manifest.build };
+          } catch (error) {
+            return { problem: `${ORIGIN_BUILD_URL} could not be read: ${String(error)}` };
+          }
+        };
+        const deadline = Date.now() + DEADLINE_MILLISECONDS;
+        let lastAnswer = 'no answer was read';
+        while (Date.now() < deadline) {
+          const answer = await ask();
+          if (answer.build === build) {
+            console.log(`${ORIGIN_BUILD_URL} answers build ${build}, so the origin serves this publish.`);
+            process.exit(0);
+          }
+          lastAnswer = answer.build === undefined ? (answer.problem ?? lastAnswer) : `${ORIGIN_BUILD_URL} answers build ${answer.build}, not ${build}`;
+          console.log(lastAnswer);
+          // The last wait is the shorter of one interval and what is left of the deadline, so the step never sleeps
+          // past it.
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) break;
+          await wait(Math.min(POLL_INTERVAL_MILLISECONDS, remaining));
+        }
+        throw new Error(`The origin did not answer build ${build} within ${DEADLINE_MILLISECONDS / 60000} minutes. Both mirrors were written before this wait began, so they may already serve a build the origin lacks. The last answer read was: ${lastAnswer}. A server that has not taken the release needs the Recent Deliveries of the aquati.cat-builds webhook and the journals of aquati.cat-sysupdate-webhook.service and aquati.cat-sysupdate.service read (package/ssg/aquati.cat/HANDOVER.origin-webhook-setup.md, section What to check); a build that answers another id means the release never reached releases/latest/download.`);
+
     - name: Ask all five names which build they serve
       env:
-        BUILD: ${{ needs.version.outputs.build }}
+        BUILD: ${{ needs.build.outputs.build }}
       run: task-run //package/ssg/aquati.cat:publish:verify -- --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat --base https://mirror.fastly.aquati.cat

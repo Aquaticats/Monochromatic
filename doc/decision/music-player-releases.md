@@ -115,6 +115,23 @@ tag,
 asset list and notes are visible without releasing.
 It skips attestation and creates no tag and no release.
 
+Amended 2026-12-06:
+a dry run dispatched from a branch builds only the platforms its `platforms` input names,
+because a full proof run bills about 200 minutes,
+part of it on Windows and macOS
+(owner's answer "Touched only",
+`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
+round two).
+A change to a shared input builds every platform and says which file asked for it,
+`main` always builds every platform,
+a real release refuses a subset,
+and the checksum job and the release job accept a shortened set on a dry run only.
+How a run is asked for platforms is `doc/runbook/release-the-music-player.md`,
+"Dry run";
+the rule and the platform table are
+`package/monorepo-task/core-exec/src/music-player-release-selection.ts` and
+`.../music-player-release-platforms.ts`.
+
 The version `0.1.0` was already in `main` before the workflow existed,
 so no push will release it.
 Its first release is a real dispatch from `main` after a green dry run on `main`,

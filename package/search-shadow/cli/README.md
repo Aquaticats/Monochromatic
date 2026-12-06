@@ -171,7 +171,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   so the count of search paths would be a guess,
   and a wrong guess refuses a search that runs.
   The flag vocabulary is in `src/rg_flags.rs`,
-  and `src/rg_flags_tests.rs` holds it against the installed ripgrep's own `rg --generate man`.
+  the long flag names in `src/rg_flags_the_long_flags.rs`,
+  and `src/rg_flags_tests.rs` holds them against the installed ripgrep's own `rg --generate man`.
   Those three tests need a real ripgrep on `PATH`,
   and one that is not found fails the suite with the line saying which install it wants,
   rather than passing without the check.
