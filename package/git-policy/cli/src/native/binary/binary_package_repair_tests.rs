@@ -310,9 +310,10 @@ fn wait_for_pnpm_runs(
 ///  a control that reads a queue at one moment names every state,
 ///  or a record it means could sit in a state the listing never asked about.
 /// Why this order:
-///  it is the order a claim moves a record through (`take_entry` writes `pending` into `recovering`
-///  and then into `claimed`, and a settlement writes `claimed` into `done` or `failed`),
-///  so a reader that reads one folder before it lists the next one counts a record a claim takes
+///  it is the order a claim moves a record through:
+///  `take_entry` writes `pending` into `recovering` and then into `claimed`,
+///  and a settlement writes `claimed` into `done` or `failed`;
+///  a reader that reads a folder before it lists the next one counts a record a claim takes
 ///  while the reader reads (`queued_records_holding`).
 const WORK_STATES: &[&str] = &[
     git_policy_cli::work_item::PENDING,
@@ -392,18 +393,17 @@ struct QueueLook {
 ///   from `pending` through `recovering` into `claimed`,
 ///   and it can make them between the moment a reader lists a record and the moment the reader opens
 ///   that record.
-///   A reader that listed every folder before it opened any record opened a path the claim had already
-///   renamed away,
-///   and it counted none of a record that was there
-///   (`a_record_a_claim_takes_while_the_queue_is_read_is_still_counted`,
-///   and the whole run of 2026-12-06 that failed this way).
-///   Reading a folder's records at the moment that folder is listed puts a record taken during the
-///   reading into a folder the reading has not opened yet,
+///   A reader that listed every folder before opening any record opened a path the claim had already renamed away,
+///   and it counted none of a record that was there:
+///   `a_record_a_claim_takes_while_the_queue_is_read_is_still_counted` stages that take,
+///   and the whole run of 2026-12-06 failed this way.
+///   Reading a folder's records at the moment that folder is listed puts a record taken
+///   while the reading runs into a folder the reading has not opened yet,
 ///   which is why the folders are read in the order a record moves through them.
 /// Gotcha:
 ///  A record that moves back into a folder the reading has already opened is not counted.
 ///  The moves back are a record a claim could not publish,
-///  a claim recovered once its lease ran out (`CLAIM_LEASE`, 120 seconds),
+///  a claim recovered once `CLAIM_LEASE` ran out,
 ///  and the promotion of a held record,
 ///  and no record of the queue this reader reads meets one.
 fn queued_records_holding(
@@ -460,10 +460,9 @@ fn queued_records_holding(
 ///  A record's modification time is no measure of when it was written:
 ///  a claim stamps it again,
 ///  so what this control reads is the record's presence and not its time.
-///  The record can also be claimed between the moment the reading lists it and the moment the reading
-///  opens it,
-///  so the reading reads a folder's records at the moment it lists that folder
-///  (`queued_records_holding`).
+///  The record can also be claimed between the moment the reading lists it
+///  and the moment the reading opens it,
+///  so the reading reads a folder's records at the moment it lists that folder (`queued_records_holding`).
 /// What it proves:
 ///  a command cannot be told that work the add handed over is done while no record of it exists.
 #[test]
@@ -499,7 +498,7 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
 ///   on 2026-12-06,
 ///   and the queue that failure printed held the record in `pending`:
 ///   the reader had listed the record and had then opened a path the claim had already renamed away.
-///   This control stages that take, with the claim step the service itself makes (`claim_next`),
+///   This control stages that take with the claim step the service itself makes (`claim_next`),
 ///   and reads the queue with the same reader the add-record control reads with.
 ///   The record is the producer's own (`item_of`),
 ///   and no service runs here,
@@ -548,8 +547,9 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
 }
 
 /// What:
-///  Take the queue's oldest pending record, which is the move the commit service makes
-///  between the moment a reader lists a record and the moment the reader opens it.
+///  Take the queue's oldest pending record:
+///  that take is the move the commit service makes between the moment a reader lists a record
+///  and the moment the reader opens it.
 /// Why:
 ///  The control above installs this step for one reading and takes it away after,
 ///  so the one record it queued is the record this takes;
