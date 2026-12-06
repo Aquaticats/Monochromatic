@@ -1,5 +1,6 @@
 /**
- Every path each replaced workflow watches today still selects the check that replaces it.
+ Every path each replaced workflow watches today still selects the check that replaces it, and every file the
+ `catalog-specifiers` action runs is one `catalog-specifiers` reads.
 
  The plan replaces nine workflows, and one of them is a check's only reason to run for a path no package holds. Reading the
  lists out of the workflows themselves, rather than from a copy of them, is what makes this a pin: a path that a
@@ -36,6 +37,11 @@ import {
  The repository root, which a test file does not run from: a test file runs from its package folder.
  */
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ What a string search answers when it finds nothing.
+ */
+const NOT_FOUND = -1;
 
 /**
  The folder every replaced workflow sits in.
@@ -276,6 +282,123 @@ function readsPathOf({
   },).changeCount > 0;
 }
 
+
+//region The files the catalog-specifiers action runs
+
+/**
+ The composite action whose steps `catalog-specifiers` depends on.
+ */
+const REPO_TOOLS_ACTION = '.github/actions/repo-tools-setup/action.yml';
+
+/**
+ The installer program that action runs on the checkout.
+ */
+const INSTALLER_PROGRAM = 'package/monorepo-task/core-exec/src/repo-tools-setup.ts';
+
+/**
+ Every repository-relative file the installer program loads with a relative import, walked from the program itself.
+
+ The walk is what makes the pin survive a new sibling: an installer file added to the program and left out of the check's
+ patterns fails here rather than silently not selecting the check.
+
+ @param entry - the installer program's repository-relative path
+
+ @returns each file the program loads, the entry named first
+
+ @example
+ ```ts
+ installerFilesOf('package/monorepo-task/core-exec/src/repo-tools-setup.ts');
+ ```
+ */
+function installerFilesOf(entry: string,): readonly string[] {
+  /**
+   Every file reached so far, and the work stack of files still to read.
+   */
+  const reached = new Set<string>();
+  /**
+   The files still to read.
+   */
+  const pending: string[] = [entry,];
+  while (pending.length > 0) {
+    /**
+     The file at the top of the stack, taken off so it is read once.
+     */
+    const file = pending.pop();
+    if ((file === undefined) || reached.has(file,)) continue;
+    reached.add(file,);
+    /**
+     The file's own text, which its imports are read out of.
+     */
+    const text = readFileSync(join(REPOSITORY_ROOT, file,), 'utf8',);
+    for (const imported of relativeTypeScriptImportsOf(text,)) {
+      /**
+       The folder of the importing file, which a relative specifier is resolved against.
+       */
+      const folder = file.slice(0, file.lastIndexOf('/',),);
+      pending.push(`${folder}/${imported}`,);
+    }
+  }
+  return [...reached,].toSorted(function byPath(left: string, right: string,): number {
+    return left.localeCompare(right,);
+  },);
+}
+
+/**
+ Every `.ts` file one source loads with a relative import, as the import's own path text.
+
+ The scan reads each `from '<path>'` occurrence on the line and keeps the ones that begin with `./` and end in `.ts`,
+ which is the form every module of this package uses.
+
+ @param text - one source file's text
+
+ @returns each relative specifier's path after `./`, in the order it is imported
+
+ @example
+ ```ts
+ relativeTypeScriptImportsOf("import { a } from './b.ts';"); // ['b.ts']
+ ```
+ */
+function relativeTypeScriptImportsOf(text: string,): readonly string[] {
+  /**
+   The relative specifiers found so far.
+   */
+  const imported: string[] = [];
+  /**
+   Where the next search starts, which every found specifier advances past.
+   */
+  const walk = { at: 0, };
+  while (walk.at < text.length) {
+    /**
+     Where the next `from '` stands, or a negative number when the text holds no further import.
+     */
+    const fromAt = text.indexOf("from '", walk.at,);
+    /**
+     Whether this text holds no further relative import.
+     */
+    const exhausted = fromAt === NOT_FOUND;
+    if (exhausted) break;
+    /**
+     Where the quoted specifier opens and closes.
+     */
+    const opensAt = fromAt + "from '".length;
+    const closesAt = text.indexOf('\'', opensAt,);
+    /**
+     Whether this import's specifier is never closed, which ends the scan.
+     */
+    const unclosed = closesAt === NOT_FOUND;
+    if (unclosed) break;
+    /**
+     The specifier's own text.
+     */
+    const specifier = text.slice(opensAt, closesAt,);
+    if (specifier.startsWith('./',) && specifier.endsWith('.ts',)) imported.push(specifier.slice(2,),);
+    walk.at = closesAt + 1;
+  }
+  return imported;
+}
+
+//endregion The files the catalog-specifiers action runs
+
 //endregion The pins
 
 await describe({
@@ -314,6 +437,34 @@ await describe({
           },
         },);
       },),
+    },),
+    describe({
+      name: 'the catalog-specifiers check',
+      children: [
+        it({
+          name: 'reads the installer program the action runs and every file that program loads, path by path',
+          fn: async () => {
+            /**
+             The action's own text, which names the program its step runs.
+             */
+            const action = readFileSync(join(REPOSITORY_ROOT, REPO_TOOLS_ACTION,), 'utf8',);
+            expect(action,).toContain(`node ${INSTALLER_PROGRAM}`,);
+            /**
+             Every file the program loads, itself included.
+             */
+            const files = installerFilesOf(INSTALLER_PROGRAM,);
+            expect(files.length,).toBeGreaterThan(1,);
+            expect(files,).toContain('package/monorepo-task/core-exec/src/github-actions-step-support.ts',);
+            for (const file of files) {
+              expect(readsPathOf({ id: 'catalog-specifiers', path: file, },),).toBe(true,);
+            }
+            expect(readsPathOf({
+              id: 'catalog-specifiers',
+              path: 'package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts',
+            },),).toBe(true,);
+          },
+        },),
+      ],
     },),
     describe({
       name: pathsOf.name,

@@ -192,6 +192,25 @@ const MACOS_CHECK: PushCheck = {
 };
 
 /**
+ One check of the catalogue by its id, which a record arm names.
+
+ @param id - the check's own id
+
+ @returns the check
+
+ @example
+ ```ts
+ checkOfCatalogue('lint');
+ ```
+ */
+function checkOfCatalogue(id: string,): PushCheck {
+  for (const check of CHECK_CATALOGUE) {
+    if (check.id === id) return check;
+  }
+  throw new Error(`the catalogue holds no check named ${id}`,);
+}
+
+/**
  One range, holding the paths a case names.
 
  @param options - the commit the range starts at and the paths that changed in it
@@ -562,6 +581,40 @@ await describe({
       ],
     },),
 
+    describe({
+      name: 'the record store',
+      children: [
+        it({
+          name: 'reads no record from a step that ran a check, and no record from a record step that failed',
+          fn: async () => {
+            expect(recordsInJobsOf({
+              jobs: [
+                [
+                  { name: 'pnpr config drift', succeeded: true, },
+                  { name: 'Unit fast subset', succeeded: true, },
+                  { name: 'record pnpr-config-drift ci-push-checks-pnpr-config-v1', succeeded: false, },
+                ],
+              ],
+              checks: [checkOfCatalogue('pnpr-config-drift',), checkOfCatalogue('unit-logger-core',),],
+            },),).toStrictEqual(new Set<string>(),);
+          },
+        },),
+        it({
+          name: 'reads a record from the record step of a check the run did not need, which the quick job writes',
+          fn: async () => {
+            expect([...recordsInJobsOf({
+              jobs: [
+                [
+                  { name: 'record lint ci-push-checks-static-changed-v1', succeeded: true, },
+                  { name: 'record pnpr-config-drift ci-push-checks-pnpr-config-v1', succeeded: true, },
+                ],
+              ],
+              checks: [checkOfCatalogue('pnpr-config-drift',), checkOfCatalogue('lint',),],
+            },),],).toStrictEqual(['lint', 'pnpr-config-drift',],);
+          },
+        },),
+      ],
+    },),
     describe({
       name: runsOf.name,
       children: [

@@ -368,6 +368,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
       'package/monorepo-task/core-exec/src/repo-tools-setup-cargo-installs.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-lock-rows.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-npm-installs.ts',
+      'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
       'package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts',
     ],
     wholeTree: false,

@@ -929,7 +929,9 @@ The contract is five rules,
 and the wiring round must keep all five:
 
 1. A check's record step is named `record <id> <marker>`,
-   spelled exactly as `node src/ci-push-checks.ts --print-record-steps` prints it.
+   spelled exactly as `node src/ci-push-checks.ts --print-record-steps` prints it,
+   and it is a step of its own,
+   never the step that runs the check.
    The program reads a run's jobs and steps and takes,
    for each check,
    the newest run of this workflow on `main` whose head is an ancestor of this head and whose job holds a step of that exact name with conclusion `success`.
@@ -947,6 +949,21 @@ and the wiring round must keep all five:
    so it stays selected until it passes.
 1. A check on macOS or Windows writes nothing when something it reads changed (`never`),
    so the daily run still finds the older anchor and starts it.
+
+The check's own step conclusion is not a usable record.
+In `advisory-core.yml` run 47659907688 the step `pnpr config drift` carries `continue-on-error: true`,
+its outcome was `failure`,
+and the step that enforces the profile printed `The PNPR_CONFIG_DRIFT step failed`,
+while `gh run view --json jobs` reported that same step's conclusion as `success`
+(measured by the coordinating session on 2026-12-06T14:31Z).
+A step that continues on error ends the job green,
+so the jobs API cannot tell a failed check from a passed one.
+What the store reads is therefore a step that exists only to write the record:
+it carries no `continue-on-error`,
+and its own `if:` tests the check's outcome
+(`success() && steps.<id>.outcome == 'success'`,
+or the outcome of the loop that ran the heavy job's tasks),
+so a run of a check that failed writes nothing at all.
 
 A read that fails is retried three times and told apart from an empty read:
 
