@@ -65,14 +65,6 @@ const NAMES_A_PLACE_IN_WORDS_ONLY: &[(&str, &str)] = &[
         "landing/service_messages_of_a_start_that_cannot_come.rs",
         "prints the setting's name in the words a person reads when a start cannot come",
     ),
-    (
-        "service/service_provision.rs",
-        "prints the setting's name in the words a person reads when the unit folder cannot be written",
-    ),
-    (
-        "service/service_provision_the_links_the_units_run.rs",
-        "prints the setting's name in the words a person reads when the program link cannot be written",
-    ),
 ];
 
 /// What:

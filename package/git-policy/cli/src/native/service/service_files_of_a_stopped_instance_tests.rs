@@ -44,11 +44,9 @@ use crate::service_journal::{
     intent_text,
 };
 use crate::service_journal_folder_of_an_instance::journal_of;
+use crate::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_of_a_gone_worktree;
 use crate::service_unit_manager_recorder_test_support::Recorder;
-use crate::service_units_of_removed_worktrees::{
-    stop_own_socket_of_a_gone_worktree,
-    stop_units_of_gone_worktrees,
-};
+use crate::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
 use crate::test_support::{
     fixture,
     git_context,
