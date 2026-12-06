@@ -38,7 +38,8 @@ const ADVISOR_TOOL_NAME = 'advisor';
 const QUESTION_PARAMETER_NAME = 'question';
 
 /**
- Registrations the built extension must make, in the names a verification compares.
+ Registrations the built extension must make, in the names a verification compares:
+ every registration it makes.
  */
 const EXPECTED_REGISTRATIONS = [
   `tool:${ADVISOR_TOOL_NAME}`,
@@ -46,6 +47,8 @@ const EXPECTED_REGISTRATIONS = [
   'renderer:pi-advisor.review',
   'event:session_start',
   'event:before_agent_start',
+  'event:tool_result',
+  'event:session_shutdown',
 ] as const;
 
 //endregion Constants
@@ -168,7 +171,8 @@ async function assertAdvisorQuestionParameter(
  @returns the line the verification printed, naming every registration
 
  @throws when the built module is not an extension, when a registration is missing,
- or when the Advisor tool's schema declares no question parameter
+ when the extension registers one the list does not name, or when the Advisor
+ tool's schema declares no question parameter
 
  @example
  ```typescript
@@ -183,10 +187,10 @@ async function verifyExtension(): Promise<string> {
     subject: 'Advisor extension',
     builtExtensionUrl: BUILT_EXTENSION_URL,
     expectedRegistrations: EXPECTED_REGISTRATIONS,
-    // The fake this file carried compared only the names it expected, so a
-    // registration it never named passed; the built extension makes two of those
-    // (`event:tool_result` and `event:session_shutdown`).
-    unexpectedRegistrations: 'accepted',
+    // The list names every registration the built extension makes,
+    // `event:tool_result` and `event:session_shutdown` included, so a name
+    // nobody reviewed and a second handler on a listed event are both refused.
+    unexpectedRegistrations: 'refused',
     // The fake this file carried set no `HOME` and changed no working folder.
     processState: 'unchanged',
     host: {

@@ -105,8 +105,12 @@ and the thinking level a host reports before an extension sets one:
 - `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one:
   `'high'` in four fakes of 2026-12-01 and `'off'` in four.
 - `unexpectedRegistrations` is what a verification does with a registration it did not expect:
-  `refused` (`search-fetch`) or `accepted`,
-  which is what every other verification of that date did.
+  `refused` in every one of the fifteen verifications that call this runner,
+  each of which names every registration its built extension makes,
+  so a name nobody reviewed and a second handler on a listed event are both refused.
+  `'accepted'` remains a value the runner honours,
+  and a plugin that states it carries the reason it allows one beside the value in its own file;
+  none does today.
 - `processState` is what a verification does with the process-wide state it runs under:
   `unchanged`,
   which twelve of the fourteen verifications that faked the host did,
@@ -131,8 +135,10 @@ const { message } = await verifyBuiltExtension({
     'renderer:pi-advisor.review',
     'event:session_start',
     'event:before_agent_start',
+    'event:tool_result',
+    'event:session_shutdown',
   ],
-  unexpectedRegistrations: 'accepted',
+  unexpectedRegistrations: 'refused',
   processState: 'home-restored',
   host: { thinkingLevel: 'off' },
   afterRegistration: async function assertsTheQuestionParameter({ host }) {
@@ -174,6 +180,12 @@ mise run //package/pi-shared/extension-verification:test:unit
   not a default.
   `'accepted'` still refuses a name the expectation states once and the extension registers twice,
   because the expectation states the count.
+- Every verification that calls this runner today states `'refused'`
+  and names every registration its built extension makes,
+  so a registration nobody named and a repeated one are both refused.
+  A plugin that comes to tolerate an unexpected one states `'accepted'`
+  and records beside the value the check that notices such a registration,
+  by file, test name and line.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   `guardrail` and `search-fetch` state `'home-restored'`,
   and no value leaves `HOME` changed.
