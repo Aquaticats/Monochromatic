@@ -142,7 +142,7 @@ use super::test_process_owner::own_group;
 /// Why:
 ///  A run under `cargo test` has no per-test limit,
 ///  so a child that hangs holds the whole run;
-/// 120 s is the length of the window the run's own watchdog reads (`QUIET_WINDOW` in `testing/test_support.rs`),
+/// 120 s is the length of the window the run's own watchdog reads (`QUIET_WINDOW` in `testing/disposable_test_folders.rs`),
 /// so a child that shows nothing is failed here with its own name before the watchdog ends the run,
 /// and the container gate stops any test after five minutes (`.config/nextest.toml`),
 /// which leaves room for this file's message to reach the log.
