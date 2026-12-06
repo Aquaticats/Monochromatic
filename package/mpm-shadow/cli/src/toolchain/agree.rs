@@ -416,7 +416,8 @@ pub fn project(
 /// Acting on a lock that does not describe the plan would install the wrong tools,
 /// so these commands refuse
 ///           and say which of `install --lockfile-only` or `update` fixes it.
-/// The opening, the differences and the remedy are parts of their own rather than one text with breaks in it,
+/// The opening,
+/// the differences and the remedy are parts of their own rather than one text with breaks in it,
 /// because only this builder knows which breaks are the refusal's and which are a character of a tool's id
 /// (issue 6882).
 ///

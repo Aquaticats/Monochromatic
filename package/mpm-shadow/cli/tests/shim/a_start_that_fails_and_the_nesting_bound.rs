@@ -228,7 +228,8 @@ fn a_shadow_nested_to_the_limit_refuses_to_start_another_program() {
 /// Why:
 /// L2 of the second-pass read of `0.2.7-alpha.37` found the note after the cause,
 /// where `0.2.7-alpha.36` printed it beside the stage and the comment beside the push says beside is where it belongs;
-/// no control held the part, and every other call of the builder passes depth 0.
+/// no control held the part,
+/// and every other call of the builder passes depth 0.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

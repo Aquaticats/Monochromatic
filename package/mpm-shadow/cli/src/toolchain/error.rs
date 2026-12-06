@@ -8,11 +8,13 @@
 //! and
 //!           a failure while doing the work),
 //! and `main` needs one exit code per kind without parsing messages.
-//! A refusal is carried as its parts, one per line,
+//! A refusal is carried as its parts,
+//! one per line,
 //! because only the builder of a refusal knows which of its line breaks are the refusal's own
 //! and which are a character of a path:
 //! a text whose line breaks mean two different things is a fact a list of lines carries and a string cannot
-//! (issue 6882, and the mending round of `0.2.7-alpha.37`).
+//! (issue 6882,
+//! and the mending round of `0.2.7-alpha.37`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -60,7 +62,8 @@ pub enum ErrorKind {
 pub struct ToolchainError {
     /// Which exit code this error maps to.
     pub kind: ErrorKind,
-    /// The parts a person reads, one per line,
+    /// The parts a person reads,
+    /// one per line,
     /// already naming the file,
     /// tool or URL involved.
     /// A refusal of one line is a list of one part.
@@ -154,11 +157,14 @@ impl ToolchainError {
     }
 
     /// What:
-    /// `pub fn text(&self) -> String` is the refusal as one text: its parts joined by line ends.
+    /// `pub fn text(&self) -> String` is the refusal as one text:
+    /// its parts joined by line ends.
     /// Why:
     /// A caller that has to hold the refusal inside one sentence of its own,
-    /// or print it where only a string fits, needs the text form;
-    /// the terminal's form is the parts, which `the_lines_a_reader_reads` gives.
+    /// or print it where only a string fits,
+    /// needs the text form;
+    /// the terminal's form is the parts,
+    /// which `the_lines_a_reader_reads` gives.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -199,7 +205,8 @@ impl fmt::Display for ToolchainError {
     /// not for the reader.
     /// Gotcha:
     /// This is not the form a terminal gets:
-    /// `say_the_refusal` writes the parts, one per line,
+    /// `say_the_refusal` writes the parts,
+    /// one per line,
     /// and a sentence that prints `{error}` shows the refusal's own breaks as characters.
     ///
     /// In TS you'd write (pseudocode):
@@ -216,7 +223,8 @@ impl fmt::Display for ToolchainError {
 
 /// What:
 /// `pub fn the_lines_a_reader_reads(error: &ToolchainError) -> Vec<String>` is what standard error gets:
-/// the refusal's parts, with the program's name in front of the first one.
+/// the refusal's parts,
+/// with the program's name in front of the first one.
 /// Why:
 /// The name belongs to the sentence's opening and not to its later lines,
 /// which are indented parts of their own,
@@ -268,7 +276,8 @@ pub fn the_lines_a_reader_reads(error: &ToolchainError) -> Vec<String> {
 /// Every toolchain verb prints its failures through this function,
 /// so a refusal looks the same whichever verb met it,
 /// and a part's own line break is shown by the sentence rule rather than ending the line;
-/// the writer drops a write the stream refuses, because a stream cannot decide what the command did.
+/// the writer drops a write the stream refuses,
+/// because a stream cannot decide what the command did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -4808,8 +4808,7 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   and this count does,
   at four starts of that program,
   where the shadow the fifth start would have been refuses with a message of several lines,
-  whose first line begins with
-  "refusing to start",
+  and whose first line begins with "refusing to start",
   names the program it would have started and the command,
   and says this mpm-shadow was started by another mpm-shadow,
   with the nesting level and the limit in it,

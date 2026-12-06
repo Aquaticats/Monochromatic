@@ -8,7 +8,8 @@
 //! A refusal built of parts reached the terminal as one line holding the two characters `\` and `n` until the parts
 //! were carried through the error and handed to the notice writer,
 //! and only the builder of a refusal knows which of its line breaks are the refusal's own
-//! (issue 6882, and L1 of the second-pass read of `0.2.7-alpha.37`).
+//! (issue 6882,
+//! and L1 of the second-pass read of `0.2.7-alpha.37`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

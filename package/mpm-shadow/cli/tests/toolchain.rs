@@ -607,7 +607,8 @@ fn install_and_list_refuse_when_the_plan_and_lock_disagree_and_name_the_remedy()
 /// Why:
 /// L1 of the second-pass read of `0.2.7-alpha.37` met this refusal as one line holding the two characters
 /// `\` and `n` where its parts were meant to break,
-/// and a control that only searches the text for a part cannot tell those two apart (issue 6882, L5).
+/// and a control that only searches the text for a part cannot tell those two apart
+/// (issue 6882 and L5 of the same read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

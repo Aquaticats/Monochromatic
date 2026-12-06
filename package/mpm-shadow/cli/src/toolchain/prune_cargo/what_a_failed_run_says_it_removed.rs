@@ -45,7 +45,8 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Why:
 /// The report is the only place a person learns what a failed run deleted,
 /// so a failure after a removal must name what is gone and never say that nothing was deleted.
-/// The clause joins the refusal's last part, where the text form would have put it,
+/// The clause joins the refusal's last part,
+/// where the text form would have put it,
 /// so the parts before it stay parts of their own.
 pub(crate) fn after_removing(
     error: ToolchainError,
