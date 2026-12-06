@@ -110,8 +110,8 @@ function fakePiApi(): {
     registerMessageRenderer(customType: string,) {
       registrations.push(`renderer:${customType}`,);
     },
-    registerMarkdownTransformer(transformer: MarkdownTransformer,) {
-      void transformer;
+    registerMarkdownTransformer(_transformer: MarkdownTransformer,) {
+      // This host renders no markdown, so the transformer it is handed is never run.
     },
     registerEntryRenderer(customType: string,) {
       registrations.push(`entry-renderer:${customType}`,);
@@ -122,8 +122,8 @@ function fakePiApi(): {
     sendMessage(message: { readonly customType: string; },) {
       registrations.push(`message:${message.customType}`,);
     },
-    sendUserMessage(content: unknown,) {
-      void content;
+    sendUserMessage(_content: unknown,) {
+      // This host starts no user turn of its own, so the extension's content is not delivered.
     },
     appendEntry(customType: string,) {
       registrations.push(`entry:${customType}`,);
@@ -131,25 +131,22 @@ function fakePiApi(): {
     appendUsage(_record: unknown,) {
       // Pi 1.8.0 lets an extension record usage the session's own messages do not carry; this host keeps no ledger.
     },
-    setSessionName(name: string,) {
-      void name;
+    setSessionName(_name: string,) {
+      // The verification session is named by the host that runs it, not by the extension.
     },
     getSessionName() {
       return undefined;
     },
     setLabel(
-      entryId: string,
-      label?: string,
+      _entryId: string,
+      _label?: string,
     ) {
-      void entryId;
-      void label;
+      // This host keeps no entry labels: the fixture reads entries by their own customType.
     },
     exec(
-      command: string,
-      args: readonly string[],
+      _command: string,
+      _args: readonly string[],
     ): Promise<ExecResult> {
-      void command;
-      void args;
       return Promise.resolve({
         stdout: '',
         stderr: '',
@@ -167,21 +164,20 @@ function fakePiApi(): {
     getSettings() {
       return {};
     },
-    setActiveTools(toolNames: readonly string[],) {
-      void toolNames;
+    setActiveTools(_toolNames: readonly string[],) {
+      // The fixture exposes every registered tool, so the active set is left as the host gave it.
     },
     getCommands() {
       return [];
     },
-    setModel(model: unknown,) {
-      void model;
+    setModel(_model: unknown,) {
       return Promise.resolve(false,);
     },
     getThinkingLevel() {
       return 'high';
     },
-    setThinkingLevel(level: string,) {
-      void level;
+    setThinkingLevel(_level: string,) {
+      // Thinking level belongs to the model a real host dispatches; this fake dispatch records and answers.
     },
     registerProvider(providerOrName: unknown,) {
       /**
