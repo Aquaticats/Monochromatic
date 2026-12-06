@@ -17,19 +17,19 @@
 
 /// The rewrite and the failure type.
 use super::replace_manifest_version;
-use crate::dependent_version_content::PolicyIncomplete;
+use crate::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
 
 /// The path every case names.
 const PATH: &[u8] = b"package.json";
 
 /// Rewrite `1.0.0` to `1.0.1`.
-fn rewrite(text: &str) -> Result<String, PolicyIncomplete> {
+fn rewrite(text: &str) -> Result<String, WhatMakesAPolicyCheckIncomplete> {
     return replace_manifest_version(PATH, text, "1.0.0", "1.0.1");
 }
 
 /// The shape failure with the incumbent's message.
-fn problem(message: &str) -> Result<String, PolicyIncomplete> {
-    return Err(PolicyIncomplete::ManifestShape {
+fn problem(message: &str) -> Result<String, WhatMakesAPolicyCheckIncomplete> {
+    return Err(WhatMakesAPolicyCheckIncomplete::ManifestShape {
         path: PATH.to_vec(),
         problem: String::from(message),
     });

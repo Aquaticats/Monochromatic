@@ -88,7 +88,7 @@ fn core_finding() -> PolicyEvent {
 /// A control's engine failure.
 fn engine_failure() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
-        code: EngineFailureCode::PolicyIncomplete,
+        code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
         hint: crate::policy_events::EngineFailureHint::OfCode,
         message: String::from("the policy could not finish"),
         trigger: Some(Trigger::PreForward),

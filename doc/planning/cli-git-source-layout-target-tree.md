@@ -1758,6 +1758,8 @@ so they work at the new location."
 - `REPAIR_TOOL_CEILING` moves into `package_repair_request` with its measurement.
   `repair_worktree` is renamed (`repair_copied_folder`),
   and the notices that say "cli-git" and "the worktree" take the program name and the word "folder".
+  Renamed in `package_repair.rs` on 2026-12-06: `repair_worktree` is now `repair_copied_folder`
+  and its awaiting face `repair_copied_folder_awaiting`.
 - Tests:
   one sidecar builds a Git context (`git_context`) and moves to the program.
 - Depends on:
@@ -1779,6 +1781,7 @@ first paragraph:
   They go to the program folder `checking_version_bumps_in_a_commit`.
 - API:
   `PolicyIncomplete` of `dependent_version_content` is renamed.
+  Renamed on 2026-12-06: the enum is now `WhatMakesAPolicyCheckIncomplete`.
 - Depends on:
   nothing.
 
@@ -6554,6 +6557,8 @@ which is why the engine counts no use of the lock file by the watcher.
   `repair_worktree` (to `repair_copied_folder`),
   `PolicyIncomplete` of `dependent_version_content`
   and `SERVICE_SCAN_BUDGET` of `index_lock_holders`.
+  Renamed on 2026-12-06: `PolicyIncomplete` is now `WhatMakesAPolicyCheckIncomplete`
+  and `SERVICE_SCAN_BUDGET` is now `HOLDER_SCAN_TIME_BUDGET`.
 - The repair is given the manifest folders.
   `RepairRequest` loses its Git context;
   it carries the list of folders that hold a `Cargo.toml`,

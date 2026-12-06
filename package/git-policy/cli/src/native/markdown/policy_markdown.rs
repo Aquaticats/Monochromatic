@@ -313,7 +313,7 @@ fn unchecked(
     reason: &str,
 ) -> PolicyOutcome {
     return PolicyOutcome::Failed {
-        code: EngineFailureCode::PolicyIncomplete,
+        code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
         message: format!("{reason}. {UNCHECKED_REMEDY}"),
         // `.map(EventPath::from_git_bytes)` renders the pathname when there is one.
         path: path.map(EventPath::from_git_bytes),

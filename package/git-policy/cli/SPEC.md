@@ -15465,7 +15465,7 @@ now inside these bounds:
 - An empty `index.lock` with no service marker and no Git lock PID file,
   that no process of a complete scan (Linux,
   every readable process,
-  within `SERVICE_SCAN_BUDGET`) has open and this process has no other descriptor on,
+  within `HOLDER_SCAN_TIME_BUDGET`) has open and this process has no other descriptor on,
   is removed by the service and the commit lands (owner,
   2026-11-07,
   "Service removes it").
