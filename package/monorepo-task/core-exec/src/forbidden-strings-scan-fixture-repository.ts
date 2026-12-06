@@ -2,20 +2,27 @@
  The disposable checkout the forbidden-strings scan suite drives: a real Git repository with the history a case describes,
  built by the system Git so nothing the scan reads is a stand-in.
 
- Every fixture gets its own repository, its own Git identity and its own commit timestamps' order, so a case reads a
- history the way it wrote one. Links and submodule gitlinks are the two tree entries a content scan cannot open, and both
- need the index rather than a working-tree write, which is why the helpers below stage them by hand.
+ Every fixture gets its own repository, its own Git identity and its own order of commits, so a case reads a history the
+ way it wrote one. Links and submodule gitlinks are the two tree entries a content scan cannot open, and both need the
+ index rather than a working-tree write, which is why the helpers below stage them by hand.
+
+ Every call is asynchronous: the suite starts these helpers in the same event loop as the cases, and a synchronous file
+ write would block the test file's other work for as long as the filesystem takes.
 
  @module
  */
 
-import { execFileSync, } from 'node:child_process';
 import {
-  mkdirSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { dirname, join, } from 'node:path';
+  mkdir,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
+
+import { collect, } from './github-actions-step-fixture-process.ts';
 
 /**
  The real Git every fixture command runs, by absolute path.
@@ -26,69 +33,33 @@ import { dirname, join, } from 'node:path';
 export const REAL_GIT = '/usr/bin/git';
 
 /**
- The mode Git records for a submodule entry, which `git update-index --cacheinfo` takes as a decimal-free mode string.
+ The mode Git records for a submodule entry, which `git update-index --cacheinfo` takes as a mode string.
  */
 const GITLINK_CACHEINFO_MODE = '160000';
 
 /**
- One commit the fixture wrote, under the label a case refers to it by.
+ The `PATH` a fixture's Git command runs with, so it finds no wrapper and no other account's tool.
  */
-type RecordedCommit = {
-  /**
-   The label the case chose, such as `A` or `P`.
-   */
-  readonly label: string;
-  /**
-   The commit's object name.
-   */
-  readonly sha: string;
-};
+const FIXTURE_PATH: string = '/usr/bin:/bin';
 
 /**
- A disposable Git repository with the history a case describes.
+ The workflow file's path in the repository, which is where a baseline candidate's own copy is read.
  */
-export type ScanFixtureRepository = {
+export const WORKFLOW_FILE_PATH = '.github/workflows/forbidden-strings.yml';
+
+/**
+ The two workflow revisions a case can commit: the real one, whose push runs prove their head tree, and one from before the
+ scope marker, whose runs scanned only their own push range.
+ */
+export type WorkflowRevision = {
   /**
-   The repository's folder, which is also the checkout the scan runs in.
+   The repository's real workflow file, which carries the validated-tree marker.
    */
-  readonly folder: string;
+  readonly marked: string;
   /**
-   Writes one file, creating its parent folders, relative to the repository root.
+   A stand-in revision without the marker, which no run may stand as a baseline for.
    */
-  readonly put: (request: PutRequest,) => void;
-  /**
-   Writes one file whose name is given as raw bytes, for a case that pins what the scan does with a path no argument of a
-   program can carry.
-   */
-  readonly putRawName: (request: PutRawNameRequest,) => void;
-  /**
-   Creates one symbolic link whose stored target text the repository records.
-   */
-  readonly link: (request: LinkRequest,) => void;
-  /**
-   Records a submodule entry at one path, pointing at a commit the fixture already made.
-   */
-  readonly gitlink: (request: GitlinkRequest,) => void;
-  /**
-   Stages everything in the repository and commits it under a label.
-   */
-  readonly commit: (label: string,) => string;
-  /**
-   Commits exactly what the index holds, for an entry `git add --all` cannot stage.
-   */
-  readonly commitIndex: (label: string,) => string;
-  /**
-   Answers the object name of a commit the fixture made.
-   */
-  readonly sha: (label: string,) => string;
-  /**
-   Runs one Git command in the repository with the fixture's own identity.
-   */
-  readonly git: (args: readonly string[],) => string;
-  /**
-   Writes the workflow file at the current head, with or without the scope-semantics marker.
-   */
-  readonly writeWorkflowRevision: (marked: boolean,) => void;
+  readonly markerFree: string;
 };
 
 /**
@@ -148,18 +119,91 @@ export type GitlinkRequest = {
 };
 
 /**
+ A disposable Git repository with the history a case describes.
+ */
+export type ScanFixtureRepository = {
+  /**
+   The repository's folder, which is also the checkout the scan runs in.
+   */
+  readonly folder: string;
+  /**
+   Writes one file, creating its parent folders, relative to the repository root.
+   */
+  readonly put: (request: PutRequest,) => Promise<void>;
+  /**
+   Writes one file whose name is given as raw bytes, for a case that pins what the scan does with a path no argument of a
+   program can carry.
+   */
+  readonly putRawName: (request: PutRawNameRequest,) => Promise<void>;
+  /**
+   Creates one symbolic link whose stored target text the repository records.
+   */
+  readonly link: (request: LinkRequest,) => Promise<void>;
+  /**
+   Records a submodule entry at one path, pointing at a commit the fixture already made.
+   */
+  readonly gitlink: (request: GitlinkRequest,) => Promise<void>;
+  /**
+   Stages everything in the repository and commits it under a label.
+   */
+  readonly commit: (label: string,) => Promise<string>;
+  /**
+   Commits exactly what the index holds, for an entry `git add --all` cannot stage.
+   */
+  readonly commitIndex: (label: string,) => Promise<string>;
+  /**
+   Answers the object name of a commit the fixture made.
+   */
+  readonly sha: (label: string,) => string;
+  /**
+   Runs one Git command in the repository with the fixture's own identity.
+   */
+  readonly git: (args: readonly string[],) => Promise<string>;
+  /**
+   Writes the workflow file at the current head, with or without the scope-semantics marker.
+   */
+  readonly writeWorkflowRevision: (marked: boolean,) => Promise<void>;
+};
+
+/**
+ One commit the fixture wrote, under the label a case refers to it by.
+ */
+type RecordedCommit = {
+  /**
+   The label the case chose, such as `A` or `P`.
+   */
+  readonly label: string;
+  /**
+   The commit's object name.
+   */
+  readonly sha: string;
+};
+
+/**
  Creates the repository, its Git identity and its first branch.
+
+ @param folder - The repository's own folder
+
+ @param workflowRevision - The two workflow revisions a case may commit
 
  @returns The repository, ready for a case to write history into
 
  @example
  ```ts
- const repository = createScanFixtureRepository({ folder, });
- repository.put({ path: 'x.txt', content: 'clean\n', });
+ const repository = await createScanFixtureRepository({ folder, workflowRevision, });
+ await repository.put({ path: 'x.txt', content: 'clean\n' });
  ```
  */
-export function createScanFixtureRepository({ folder, workflowRevision, }: { readonly folder: string; readonly workflowRevision: WorkflowRevision; },): ScanFixtureRepository {
-  mkdirSync(
+export async function createScanFixtureRepository(
+  {
+    folder,
+    workflowRevision,
+  }: {
+    readonly folder: string;
+    readonly workflowRevision: WorkflowRevision;
+  },
+): Promise<ScanFixtureRepository> {
+  await mkdir(
     folder,
     { recursive: true, },
   );
@@ -172,64 +216,67 @@ export function createScanFixtureRepository({ folder, workflowRevision, }: { rea
    this fixture wrote and a commit's object name depends on nothing on this machine.
    */
   const gitEnvironment: Readonly<Record<string, string>> = {
+    PATH: FIXTURE_PATH,
     HOME: dirname(folder,),
     GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: join(dirname(folder,), 'no-global-config',),
+    GIT_CONFIG_GLOBAL: join(
+      dirname(folder,),
+      'no-global-config',
+    ),
     GIT_AUTHOR_NAME: 'forbidden-strings fixture',
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
     GIT_COMMITTER_NAME: 'forbidden-strings fixture',
     GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
   };
+
   /**
-   Runs one Git command in the repository.
+   Runs one Git command in the repository and answers its standard output.
+
+   @param args - The arguments, each arriving as one argument whatever bytes it holds
+
+   @returns Standard output without its trailing line break
    */
-  function git(args: readonly string[],): string {
-    return execFileSync(
-      REAL_GIT,
-      [
+  async function git(args: readonly string[],): Promise<string> {
+    /**
+     What the command left behind: its status and the two streams the fixture reads a failure from.
+     */
+    const answer = await collect({
+      command: [
+        REAL_GIT,
         '-c',
         'commit.gpgsign=false',
         '-c',
         'core.hooksPath=/dev/null',
         ...args,
       ],
-      {
-        cwd: folder,
-        env: { ...gitEnvironment, },
-        encoding: 'utf8',
-      },
-    )
+      env: { ...gitEnvironment, },
+      cwd: folder,
+    },);
+    if (answer.status !== 0) {
+      throw new Error(
+        `\`git ${args.join(' ',)}\` ended with status ${String(answer.status,)} in ${folder}: ${answer.stderr
+          .trimEnd()}`,
+      );
+    }
+    return answer.stdout
       .trimEnd();
   }
 
-  git(['init', '--quiet', '--initial-branch=main',],);
-
   /**
-   Writes one file of the repository.
-   */
-  function put({ path, content, }: PutRequest,): void {
-    /**
-     The file's whole path.
-     */
-    const absolute = join(
-      folder,
-      path,
-    );
-    mkdirSync(dirname(absolute,), { recursive: true, },);
-    writeFileSync(
-      absolute,
-      content,
-    );
-  }
+   Stores one commit's object name under its label.
 
-  /**
-   Records one commit's object name under its label.
+   @param label - The label the case refers to the commit by
+
+   @returns The commit's object name
    */
-  function record(label: string,): string {
+  async function record(label: string,): Promise<string> {
     /**
      The commit that was just made.
      */
-    const sha = git([ 'rev-parse', 'HEAD', ],);
+    const sha = await git([
+      'rev-parse',
+      'HEAD',
+    ],);
     commits.push({
       label,
       sha,
@@ -239,24 +286,31 @@ export function createScanFixtureRepository({ folder, workflowRevision, }: { rea
 
   /**
    Commits exactly what the index holds.
-   */
-  function commitIndex(label: string,): string {
-    git([ 'commit', '--quiet', '--message', label, ],);
-    return record(label,);
-  }
 
-  /**
-   Stages everything in the repository and commits it.
+   @param label - The label the case refers to the commit by
+
+   @returns The commit's object name
    */
-  function commit(label: string,): string {
-    git([ 'add', '--all', ],);
-    return commitIndex(label,);
+  async function commitIndex(label: string,): Promise<string> {
+    await git([
+      'commit',
+      '--quiet',
+      '--message',
+      label,
+    ],);
+    return await record(label,);
   }
 
   /**
    Answers the label a case gave a commit, and refuses a label no commit carries.
+
+   @param label - The label the case chose
+
+   @returns The commit recorded under it
+
+   @throws {@link Error} When no commit carries that label
    */
-  function labelledSha(label: string,): string {
+  function labelOf(label: string,): RecordedCommit {
     /**
      The commit the case labelled, when it exists.
      */
@@ -268,15 +322,48 @@ export function createScanFixtureRepository({ folder, workflowRevision, }: { rea
         `The fixture has no commit labelled ${label}. Write the history a case refers to before asking for it.`,
       );
     }
-    return found.sha;
+    return found;
   }
+
+  /**
+   Writes one file of the repository, creating its parent folders.
+   */
+  async function put({
+    path,
+    content,
+  }: PutRequest,): Promise<void> {
+    /**
+     The file's whole path.
+     */
+    const absolute = join(
+      folder,
+      path,
+    );
+    await mkdir(
+      dirname(absolute,),
+      { recursive: true, },
+    );
+    await writeFile(
+      absolute,
+      content,
+    );
+  }
+
+  await git([
+    'init',
+    '--quiet',
+    '--initial-branch=main',
+  ],);
 
   return {
     folder,
     put,
-    putRawName({ nameBytes, content, }: PutRawNameRequest,): void {
+    async putRawName({
+      nameBytes,
+      content,
+    }: PutRawNameRequest,): Promise<void> {
       // A path with bytes that are not valid UTF-8 can only be written from a Buffer: JavaScript text cannot express it.
-      writeFileSync(
+      await writeFile(
         Buffer.concat([
           Buffer.from(`${folder}/`,),
           nameBytes,
@@ -284,7 +371,10 @@ export function createScanFixtureRepository({ folder, workflowRevision, }: { rea
         content,
       );
     },
-    link({ path, target, }: LinkRequest,): void {
+    async link({
+      path,
+      target,
+    }: LinkRequest,): Promise<void> {
       /**
        The link's whole path.
        */
@@ -292,61 +382,50 @@ export function createScanFixtureRepository({ folder, workflowRevision, }: { rea
         folder,
         path,
       );
-      mkdirSync(dirname(absolute,), { recursive: true, },);
+      await mkdir(
+        dirname(absolute,),
+        { recursive: true, },
+      );
       // The link's stored text is exactly the target: Git records that text, never what it resolves to.
-      symlinkSync(
+      await symlink(
         target,
         absolute,
       );
     },
-    gitlink({ path, targetLabel, }: GitlinkRequest,): void {
+    async gitlink({
+      path,
+      targetLabel,
+    }: GitlinkRequest,): Promise<void> {
       /**
-       The commit the entry records, found by the label the case gave it.
+       The commit the entry records.
        */
-      const target = commits.find(function labelled(commit: RecordedCommit,) {
-        return commit.label === targetLabel;
-      },);
-      if (target === undefined) {
-        throw new Error(
-          `The fixture has no commit labelled ${targetLabel}, so a gitlink cannot point at it. Label a commit before recording a gitlink at ${path}.`,
-        );
-      }
-      git([
+      const target = labelOf(targetLabel,);
+      // `160000,<sha>,<path>` is Git's `--cacheinfo` shape: the tree mode, the recorded object and the path.
+      await git([
         'update-index',
         '--add',
         '--cacheinfo',
         `${GITLINK_CACHEINFO_MODE},${target.sha},${path}`,
       ],);
     },
-    commit,
+    async commit(label: string,): Promise<string> {
+      await git([
+        'add',
+        '--all',
+      ],);
+      return await commitIndex(label,);
+    },
     commitIndex,
-    sha: labelledSha,
+    sha(label: string,): string {
+      return labelOf(label,)
+        .sha;
+    },
     git,
-    writeWorkflowRevision(marked: boolean,): void {
-      put({
+    async writeWorkflowRevision(marked: boolean,): Promise<void> {
+      await put({
         path: WORKFLOW_FILE_PATH,
         content: (marked ? workflowRevision.marked : workflowRevision.markerFree),
       },);
     },
   };
 }
-
-/**
- The two workflow revisions a case can commit: the real one, whose push runs prove their head tree, and one from before the
- scope marker, whose runs scanned only their own push range.
- */
-export type WorkflowRevision = {
-  /**
-   The repository's real workflow file, which carries the validated-tree marker.
-   */
-  readonly marked: string;
-  /**
-   A stand-in revision without the marker, which no run may stand as a baseline for.
-   */
-  readonly markerFree: string;
-};
-
-/**
- The workflow file's path in the repository, which is where a baseline candidate's own copy is read.
- */
-export const WORKFLOW_FILE_PATH = '.github/workflows/forbidden-strings.yml';

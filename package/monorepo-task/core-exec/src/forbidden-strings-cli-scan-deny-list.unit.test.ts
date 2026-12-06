@@ -22,8 +22,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  APPENDIX_PATH,
   createScanFixture,
   FIXTURE_RULE,
   type ScanFixture,
@@ -52,11 +54,6 @@ const SECRET_LITERAL = 'zzq-fixture-secret-value';
 const SECRET_RULE = 'ci-scope-fixture-secret';
 
 /**
- The committed shared appendix's path in the checkout.
- */
-const APPENDIX_PATH = 'forbidden-strings.append.txt';
-
-/**
  Bytes of one path that is not valid UTF-8: `bad`, the byte `0xFF`, then `.txt`.
  */
 const INVALID_NAME_BYTES = Buffer.from([ 0x62, 0x61, 0x64, 0xFF, 0x2E, 0x74, 0x78, 0x74, ],);
@@ -66,7 +63,7 @@ const INVALID_NAME_BYTES = Buffer.from([ 0x62, 0x61, 0x64, 0xFF, 0x2E, 0x74, 0x7
  */
 type NonUtf8NameSupport =
   | { readonly supported: true; }
-  | { readonly supported: false; readonly reason: string; };
+    | { readonly supported: false; readonly reason: string; };
 
 /**
  Probes whether a file whose name is not valid UTF-8 can exist here at all, once, before the case that needs one runs.
@@ -104,7 +101,7 @@ function nonUtf8NameSupport(): NonUtf8NameSupport {
     if (((typeof error) === 'object') && (error !== null) && ('code' in error) && (error.code === 'EILSEQ')) {
       return {
         supported: false,
-        reason: `This host's filesystem refuses a name whose bytes are not valid UTF-8, so a fixture cannot place the path this case refuses: ${String(error,)}`,
+        reason: `This host's filesystem refuses a name whose bytes are not valid UTF-8, so a fixture cannot place the path this case refuses: ${caughtValueText(error,)}`,
       };
     }
     throw error;
@@ -130,10 +127,10 @@ const NON_UTF8_NAME_SUPPORT = nonUtf8NameSupport();
 
  @example
  ```ts
- plantBaseline({ fixture, label: 'A' });
+ await plantBaseline({ fixture, label: 'A' });
  ```
  */
-function plantBaseline(
+async function plantBaseline(
   {
     fixture,
     label,
@@ -141,14 +138,14 @@ function plantBaseline(
     readonly fixture: ScanFixture;
     readonly label: string;
   },
-): void {
-  fixture.writeRuns([
+): Promise<void> {
+  await fixture.writeRuns([
     {
       conclusion: 'success',
       event: 'push',
       headBranch: 'main',
       workflow: 'forbidden-strings.yml',
-      headSha: fixture.repository.sha(label,),
+      headSha: await fixture.repository.sha(label,),
     },
   ],);
 }
@@ -196,13 +193,13 @@ await describe({
       name: 'appends the repository secret to the committed appendix, and the scanner reads both layers',
       fn: async function appendsSecret() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
         // The committed appendix's own rule and the secret's rule each find their literal in this one change.
-        fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n${SECRET_LITERAL}\n`, },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n${SECRET_LITERAL}\n`, },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({
           fixture,
@@ -213,7 +210,7 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain(`x.txt:2 rule=${FIXTURE_RULE}`,);
         expect(run.stderr,).toContain(`x.txt:3 rule=${SECRET_RULE}`,);
-        expect(fixture.rulesFilePresent(),).toBe(false,);
+        expect(await fixture.rulesFilePresent(),).toBe(false,);
         expect(JSON.stringify(run,),).not.toContain(SECRET_LITERAL,);
       },
     },),
@@ -221,30 +218,30 @@ await describe({
       name: 'says which layers it read when the repository configures no secret',
       fn: async function noSecretNotice() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged\n', },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged\n', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toContain('::notice::FORBIDDEN_STRINGS_LIST secret not set; baseline + shared appendix scan.',);
-        expect(fixture.rulesFilePresent(),).toBe(false,);
+        expect(await fixture.rulesFilePresent(),).toBe(false,);
       },
     },),
     it({
       name: 'deletes the deny-list after a scan that found something',
       fn: async function deletesAfterFinding() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({
           fixture,
@@ -253,10 +250,10 @@ await describe({
         },);
 
         expect(run.status,).toBe(1,);
-        expect(fixture.rulesFilePresent(),).toBe(false,);
+        expect(await fixture.rulesFilePresent(),).toBe(false,);
         // The deny-list's own files stay in the runner's temporary folder, which the runner discards with the job.
-        expect(fixture.readStateFile('forbidden-strings.comparison',),).toBe(
-          `${fixture.repository.sha('A',)}..${fixture.repository.sha('B',)}\n`,
+        expect(await fixture.readStateFile('forbidden-strings.comparison',),).toBe(
+          `${await fixture.repository.sha('A',)}..${await fixture.repository.sha('B',)}\n`,
         );
       },
     },),
@@ -264,12 +261,12 @@ await describe({
       name: 'fails, naming the committed appendix, when the checkout has none',
       fn: async function missingAppendix() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged\n', },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged\n', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
         rmSync(
           join(
             fixture.checkout,
@@ -293,24 +290,24 @@ await describe({
       skip: NON_UTF8_NAME_SUPPORT.supported ? false : NON_UTF8_NAME_SUPPORT.reason,
       fn: async function refusesNonUtf8Path() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
         // A repository path can hold any byte but NUL, and Node can pass a program only arguments it encodes from its own
         // text, so this name has no argument that names it: the scan refuses rather than scanning `bad<NUL>`.
-        fixture.repository.putRawName({
+        await fixture.repository.putRawName({
           nameBytes: INVALID_NAME_BYTES,
           content: 'clean\n',
         },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('whose bytes are not valid UTF-8',);
         // The deny-list is still deleted, because it holds the repository secret's bytes.
-        expect(fixture.rulesFilePresent(),).toBe(false,);
+        expect(await fixture.rulesFilePresent(),).toBe(false,);
       },
     },),
   ],

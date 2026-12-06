@@ -43,13 +43,13 @@ await describe({
       name: 'reports a link whose own name is forbidden',
       fn: async function wholeTreeLinkName() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.link({ path: `consumer/uses/${NAME_SENTINEL}-folder`, target: '../../base', },);
-        fixture.repository.commit('B',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.link({ path: `consumer/uses/${NAME_SENTINEL}-folder`, target: '../../base', },);
+        await fixture.repository.commit('B',);
         // No listed run is a validated baseline, so this run scans the whole tree.
-        fixture.writeRuns([],);
+        await fixture.writeRuns([],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', },);
 
@@ -63,14 +63,14 @@ await describe({
       name: 'reports a link whose stored target text is forbidden',
       fn: async function wholeTreeLinkTargetText() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
         // The link dangles on purpose: its stored text is the only bytes holding the forbidden string, so a step that read
         // the path it points at would find nothing and report a read error instead.
-        fixture.repository.link({ path: 'consumer/uses/clean-name', target: `../../${SENTINEL}`, },);
-        fixture.repository.commit('B',);
-        fixture.writeRuns([],);
+        await fixture.repository.link({ path: 'consumer/uses/clean-name', target: `../../${SENTINEL}`, },);
+        await fixture.repository.commit('B',);
+        await fixture.writeRuns([],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', },);
 
@@ -83,12 +83,12 @@ await describe({
       name: 'reports a gitlink whose own name is forbidden',
       fn: async function wholeTreeGitlinkName() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.gitlink({ path: `vendor/${NAME_SENTINEL}-sub`, targetLabel: 'A', },);
-        fixture.repository.commitIndex('B',);
-        fixture.writeRuns([],);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.gitlink({ path: `vendor/${NAME_SENTINEL}-sub`, targetLabel: 'A', },);
+        await fixture.repository.commitIndex('B',);
+        await fixture.writeRuns([],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', },);
 
@@ -101,17 +101,17 @@ await describe({
       name: 'says which links and gitlinks it hands over',
       fn: async function wholeTreeCounts() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
-        fixture.repository.link({ path: 'consumer/uses/lib', target: '../../base/lib.txt', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
+        await fixture.repository.link({ path: 'consumer/uses/lib', target: '../../base/lib.txt', },);
         // `git add --all` cannot stage a submodule entry whose folder is absent, so the links are staged by name first and
         // the gitlink is recorded in the index before the commit takes the index as it stands.
-        fixture.repository.git([ 'add', '--', 'consumer/uses/base', 'consumer/uses/lib', ],);
-        fixture.repository.gitlink({ path: 'vendor/sub', targetLabel: 'A', },);
-        fixture.repository.commitIndex('B',);
-        fixture.writeRuns([],);
+        await fixture.repository.git([ 'add', '--', 'consumer/uses/base', 'consumer/uses/lib', ],);
+        await fixture.repository.gitlink({ path: 'vendor/sub', targetLabel: 'A', },);
+        await fixture.repository.commitIndex('B',);
+        await fixture.writeRuns([],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', },);
 
@@ -127,16 +127,16 @@ await describe({
       name: 'hands over names holding a space, a comma and a line break, each in one piece',
       fn: async function wholeTreeSpecialByteNames() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.link({ path: 'consumer/uses/zzq name-link', target: '../../base', },);
-        fixture.repository.link({ path: 'consumer/uses/zzq,name-link', target: '../../base', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.link({ path: 'consumer/uses/zzq name-link', target: '../../base', },);
+        await fixture.repository.link({ path: 'consumer/uses/zzq,name-link', target: '../../base', },);
         // The index listing is NUL-separated and the names are re-emitted into another NUL-separated list before the
         // scanner sees them, so a split at any of those bytes would stop a rule from matching instead of failing loudly.
-        fixture.repository.link({ path: 'consumer/uses/zzqline\nbreak-link', target: '../../base', },);
-        fixture.repository.commit('B',);
-        fixture.writeRuns([],);
+        await fixture.repository.link({ path: 'consumer/uses/zzqline\nbreak-link', target: '../../base', },);
+        await fixture.repository.commit('B',);
+        await fixture.writeRuns([],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', },);
 
@@ -150,10 +150,10 @@ await describe({
       name: 'still reports a regular file, which is what the walk inspects',
       fn: async function wholeTreeRegularFile() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'consumer/main.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.commit('A',);
-        fixture.writeRuns([],);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.commit('A',);
+        await fixture.writeRuns([],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'A', branch: 'main', },);
 
@@ -165,18 +165,18 @@ await describe({
       name: 'reports a link name, a link target text and a gitlink name from one run, each under its own index',
       fn: async function wholeTreeAllThree() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
         // `clean-name` sorts before `<NAME_SENTINEL>-folder`, so the index lists the dangling link first and the
         // name-bearing one second; the gitlink's own path sorts after both.
-        fixture.repository.link({ path: 'consumer/uses/clean-name', target: `../../${SENTINEL}`, },);
-        fixture.repository.link({ path: `consumer/uses/${NAME_SENTINEL}-folder`, target: '../../base', },);
-        fixture.repository.git([ 'add', '--', 'consumer/uses/clean-name', ],);
-        fixture.repository.git([ 'add', '--', `consumer/uses/${NAME_SENTINEL}-folder`, ],);
-        fixture.repository.gitlink({ path: `vendor/${NAME_SENTINEL}-sub`, targetLabel: 'A', },);
-        fixture.repository.commitIndex('B',);
-        fixture.writeRuns([],);
+        await fixture.repository.link({ path: 'consumer/uses/clean-name', target: `../../${SENTINEL}`, },);
+        await fixture.repository.link({ path: `consumer/uses/${NAME_SENTINEL}-folder`, target: '../../base', },);
+        await fixture.repository.git([ 'add', '--', 'consumer/uses/clean-name', ],);
+        await fixture.repository.git([ 'add', '--', `consumer/uses/${NAME_SENTINEL}-folder`, ],);
+        await fixture.repository.gitlink({ path: `vendor/${NAME_SENTINEL}-sub`, targetLabel: 'A', },);
+        await fixture.repository.commitIndex('B',);
+        await fixture.writeRuns([],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', },);
 

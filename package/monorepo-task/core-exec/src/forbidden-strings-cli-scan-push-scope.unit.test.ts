@@ -110,21 +110,21 @@ await describe({
       name: 'covers a change a cancelled earlier push run never validated, from the last validated commit',
       fn: async function coversCancelledRange() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean before the canceled push\n', },);
-        fixture.repository.put({ path: 'y.txt', content: 'clean before the canceled push\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.commit('B',);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the surviving push\n', },);
-        fixture.repository.commit('C',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean before the canceled push\n', },);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean before the canceled push\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.commit('B',);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the surviving push\n', },);
+        await fixture.repository.commit('C',);
         // Three near-miss rows sit at head B beside the one real baseline at head A: a cancelled run never proved its
         // head, another workflow's run proves nothing about this scan, and a pull-request run proved only its own diff.
-        fixture.writeRuns([
-          { conclusion: 'cancelled', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'other-gate.yml', headSha: fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'pull_request', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('A',), },
+        await fixture.writeRuns([
+          { conclusion: 'cancelled', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'other-gate.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'pull_request', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const run = await scan({ fixture, eventName: 'push', headLabel: 'C', branch: 'main', },);
@@ -133,25 +133,25 @@ await describe({
         expectFinding({ run, text: `x.txt:2 rule=${FIXTURE_RULE}`, },);
         expect(run.stdout,).toContain('x.txt',);
         expect(run.stdout,).toContain('y.txt',);
-        expect(run.stdout,).toContain(`${fixture.repository.sha('A',)}..${fixture.repository.sha('C',)}`,);
+        expect(run.stdout,).toContain(`${await fixture.repository.sha('A',)}..${await fixture.repository.sha('C',)}`,);
       },
     },),
     it({
       name: 'advances the baseline to the newest validated head, scanning only the delta',
       fn: async function advancesBaseline() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'z.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the push to B\n', },);
-        fixture.repository.commit('B',);
-        fixture.repository.put({ path: 'z.txt', content: 'clean\nchanged by the push to C\n', },);
-        fixture.repository.commit('C',);
-        fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('A',), },
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'z.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the push to B\n', },);
+        await fixture.repository.commit('B',);
+        await fixture.repository.put({ path: 'z.txt', content: 'clean\nchanged by the push to C\n', },);
+        await fixture.repository.commit('C',);
+        await fixture.writeRuns([
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const first = await scan({ fixture, eventName: 'push', headLabel: 'C', branch: 'main', },);
@@ -161,12 +161,12 @@ await describe({
         expect(first.stdout,).not.toContain('x.txt',);
         expect(first.stdout,).not.toContain('y.txt',);
 
-        fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged by the push to D\n', },);
-        fixture.repository.commit('D',);
-        fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('C',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('A',), },
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged by the push to D\n', },);
+        await fixture.repository.commit('D',);
+        await fixture.writeRuns([
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('C',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const second = await scan({ fixture, eventName: 'push', headLabel: 'D', branch: 'main', },);
@@ -181,15 +181,15 @@ await describe({
       name: 'scans the whole tree when the only listed run predates the scope marker',
       fn: async function preMarkerRevision() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(false,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the surviving push\n', },);
-        fixture.repository.commit('B',);
-        fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('A',), },
+        await fixture.repository.writeWorkflowRevision(false,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the surviving push\n', },);
+        await fixture.repository.commit('B',);
+        await fixture.writeRuns([
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const run = await scan({ fixture, eventName: 'push', headLabel: 'B', branch: 'main', },);
@@ -204,14 +204,14 @@ await describe({
       name: 'scans the whole tree when the run list holds no run at all',
       fn: async function noRunHistory() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the surviving push\n', },);
-        fixture.repository.commit('B',);
-        fixture.writeRuns([],);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the surviving push\n', },);
+        await fixture.repository.commit('B',);
+        await fixture.writeRuns([],);
 
         const run = await scan({ fixture, eventName: 'push', headLabel: 'B', branch: 'main', },);
 
@@ -224,17 +224,17 @@ await describe({
       name: 'scans the whole tree when the listed head is not in the checked-out history',
       fn: async function nonAncestorHead() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.commit('B',);
-        fixture.repository.git([ 'switch', '--create', 'side', fixture.repository.sha('A',), ],);
-        fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged on the side history\n', },);
-        fixture.repository.commit('S',);
-        fixture.repository.git([ 'switch', 'main', ],);
-        fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('S',), },
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.commit('B',);
+        await fixture.repository.git([ 'switch', '--create', 'side', await fixture.repository.sha('A',), ],);
+        await fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged on the side history\n', },);
+        await fixture.repository.commit('S',);
+        await fixture.repository.git([ 'switch', 'main', ],);
+        await fixture.writeRuns([
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('S',), },
         ],);
 
         const run = await scan({ fixture, eventName: 'push', headLabel: 'B', branch: 'main', },);
@@ -248,13 +248,13 @@ await describe({
       name: 'scans the whole tree when the run list cannot be read, and says so',
       fn: async function unreadableRunList() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.commit('B',);
-        fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: fixture.repository.sha('A',), },
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.commit('B',);
+        await fixture.writeRuns([
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', runListFails: true, },);
@@ -269,16 +269,16 @@ await describe({
       name: 'asks the run list for this workflow, this branch, push runs and successes alone',
       fn: async function asksEveryFilter() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\na change\n', },);
-        fixture.repository.commit('B',);
-        fixture.writeRuns([]);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\na change\n', },);
+        await fixture.repository.commit('B',);
+        await fixture.writeRuns([]);
 
         await scan({ fixture, eventName: 'push', headLabel: 'B', branch: 'main', },);
 
-        expect(fixture.ghCalls(),).toEqual([
+        expect(await fixture.ghCalls(),).toEqual([
           [
             'run',
             'list',
@@ -317,19 +317,19 @@ await describe({
       name: 'keeps the cumulative merge-base scope, whatever main did after the fork',
       fn: async function mergeBaseScope() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'z.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.git([ 'switch', '--create', 'feature', fixture.repository.sha('A',), ],);
-        fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged by the pull request\n', },);
-        fixture.repository.commit('P',);
-        fixture.repository.git([ 'switch', 'main', ],);
-        fixture.repository.put({ path: 'z.txt', content: 'clean\nchanged on main after the fork\n', },);
-        fixture.repository.commit('M',);
-        fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', fixture.repository.sha('M',), ],);
-        fixture.repository.git([ 'switch', 'feature', ],);
-        fixture.writeRuns([],);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'z.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.git([ 'switch', '--create', 'feature', await fixture.repository.sha('A',), ],);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged by the pull request\n', },);
+        await fixture.repository.commit('P',);
+        await fixture.repository.git([ 'switch', 'main', ],);
+        await fixture.repository.put({ path: 'z.txt', content: 'clean\nchanged on main after the fork\n', },);
+        await fixture.repository.commit('M',);
+        await fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', await fixture.repository.sha('M',), ],);
+        await fixture.repository.git([ 'switch', 'feature', ],);
+        await fixture.writeRuns([],);
 
         const run = await scan({ fixture, eventName: 'pull_request', headLabel: 'P', branch: 'feature', },);
 
@@ -338,7 +338,7 @@ await describe({
         expect(run.stdout,).not.toContain('z.txt',);
         expect(run.stdout,).toContain('origin/main...HEAD',);
         // A pull request never asks the run list, because its own range already survives a cancellation.
-        expect(fixture.ghCalls(),).toEqual([],);
+        expect(await fixture.ghCalls(),).toEqual([],);
       },
     },),
   ],

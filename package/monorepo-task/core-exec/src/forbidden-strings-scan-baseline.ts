@@ -65,10 +65,10 @@ const BASELINE_CONCLUSION = 'success';
 export type BaselineCandidateSource = {
   /**
    Lists the head commits of the runs that may have validated a tree, newest first.
-   *
-   * @returns One commit name per run; a run whose head is no longer in the checkout may appear here and is checked below
-   *
-   * @throws {@link BaselineUnavailableError} When the list cannot be read at all
+   
+   @returns One commit name per run; a run whose head is no longer in the checkout may appear here and is checked below
+   
+   @throws {@link BaselineUnavailableError} When the list cannot be read at all
    */
   readonly listCandidateHeads: () => Promise<readonly string[]>;
 };
@@ -152,10 +152,12 @@ export function ghRunListCandidateSource(
       },);
       if (outcome.status !== 0) {
         throw new BaselineUnavailableError(
-          `\`gh run list\` ended with status ${String(outcome.status,)}${outcome.stderr === '' ? '' : `: ${outcome.stderr.trimEnd()}`}`,
+          `\`gh run list\` ended with status ${String(outcome.status,)}${outcome.stderr === '' ? '' : `: ${outcome.stderr
+            .trimEnd()}`}`,
         );
       }
-      return outcome.stdout.toString('utf8',)
+      return outcome.stdout
+        .toString('utf8',)
         .split('\n',)
         .filter(function isCommitName(line: string,) {
           return line !== '';
@@ -204,49 +206,122 @@ export async function selectValidatedBaseline(
   },
 ): Promise<MaybeBaseline> {
   /**
-   The nearest marker-carrying ancestor found so far, and how many commits separate it from the head.
+   What each candidate answered: its distance from the head when it may serve as a baseline, and nothing when it may not.
    */
-  let nearest: { readonly commit: string; readonly distance: number; } | undefined;
-  for (const candidate of candidates) {
-    // A head that is not in this checkout may belong to a rewritten or pruned history, and proves nothing here.
-    if (!(await commitPresent({
-      commit: candidate,
-      cwd,
-    },)))
-      continue;
-    if (!(await commitDescends({
-      ancestor: candidate,
-      descendant: head,
-      cwd,
-    },)))
-      continue;
-    /**
-     That revision's own copy of the workflow, which says whether its push runs proved their head tree.
-     */
-    const revision = await committedFileText({
-      commit: candidate,
-      path: WORKFLOW_FILE_PATH,
+  const answers = await Promise.all(candidates.map(function ask(candidate: string,) {
+    return candidateDistance({
+      candidate,
+      head,
       cwd,
     },);
-    if (!revision.text.includes(VALIDATED_TREE_MARKER,))
-      continue;
-    /**
-     How many commits separate this candidate from the head, so the nearest one wins.
-     */
-    const distance = await commitDistance({
-      from: candidate,
-      to: head,
-      cwd,
-    },);
-    if ((nearest === undefined) || (distance < nearest.distance))
-      nearest = {
-        commit: candidate,
-        distance,
-      };
-  }
+  },),);
+  /**
+   Every candidate that may serve, with its distance.
+   */
+  const serving = answers.filter(function serves(answer: CandidateAnswer,): answer is BaselineDistance {
+    return answer.serves;
+  },);
+  if (serving.length === 0)
+    return {};
+  /**
+   The nearest serving commit, which is the one this run's delta starts from.
+   */
+  const [nearest,] = [...serving,].toSorted(function nearerFirst(
+    left: BaselineDistance,
+    right: BaselineDistance,
+  ) {
+    return left.distance - right.distance;
+  },);
   if (nearest === undefined)
     return {};
   return { commit: nearest.commit, };
+}
+
+/**
+ One candidate's answer: it may serve as a baseline at that distance, or it may not.
+ */
+type CandidateAnswer =
+  | { readonly serves: false }
+    | BaselineDistance;
+
+/**
+ A candidate that may serve as the baseline, and how many commits separate it from the head.
+ */
+type BaselineDistance = {
+  /**
+   Whether this answer names a baseline; always true, so a reader narrows on it as the other arm of
+   {@link CandidateAnswer}.
+   */
+  readonly serves: true;
+  /**
+   The commit whose tree an earlier successful run proved.
+   */
+  readonly commit: string;
+  /**
+   How many commits separate it from this run's head.
+   */
+  readonly distance: number;
+};
+
+/**
+ Asks one candidate whether it may serve as the scan's baseline, and how far it sits from the head.
+
+ @param candidate - The head commit an earlier run reported
+
+ @param head - This run's own commit
+
+ @param cwd - The checkout the questions are asked of
+
+ @returns That it may not serve, or its distance from the head
+
+ @example
+ ```ts
+ const answer = await candidateDistance({ candidate, head, cwd });
+ ```
+ */
+async function candidateDistance(
+  {
+    candidate,
+    head,
+    cwd,
+  }: {
+    readonly candidate: string;
+    readonly head: string;
+    readonly cwd: string;
+  },
+): Promise<CandidateAnswer> {
+  // A head that is not in this checkout may belong to a rewritten or pruned history, and proves nothing here.
+  if (!(await commitPresent({
+    commit: candidate,
+    cwd,
+  },)))
+    return { serves: false, };
+  if (!(await commitDescends({
+    ancestor: candidate,
+    descendant: head,
+    cwd,
+  },)))
+    return { serves: false, };
+  /**
+   That revision's own copy of the workflow, which says whether its push runs proved their head tree.
+   */
+  const revision = await committedFileText({
+    commit: candidate,
+    path: WORKFLOW_FILE_PATH,
+    cwd,
+  },);
+  if (!revision.text
+    .includes(VALIDATED_TREE_MARKER,))
+    return { serves: false, };
+  return {
+    serves: true,
+    commit: candidate,
+    distance: await commitDistance({
+      from: candidate,
+      to: head,
+      cwd,
+    },),
+  };
 }
 
 /**

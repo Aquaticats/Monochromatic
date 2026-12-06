@@ -162,7 +162,15 @@ function statusOf({ child, }: { readonly child: ChildProcess; },): number {
 /**
  Runs one program and waits for it.
 
- @param request - The program, its arguments, where it runs and what happens to its streams
+ @param file - Program name, found on `PATH`, or a path
+
+ @param args - The arguments, each arriving as one argument
+
+ @param cwd - Directory to run in
+
+ @param stdout - What happens to standard output
+
+ @param stderr - What happens to standard error
 
  @returns The status, and the streams it captured
 
@@ -171,7 +179,13 @@ function statusOf({ child, }: { readonly child: ChildProcess; },): number {
  const outcome = await runChild({ file: 'git', args: ['status',], cwd: process.cwd(), stdout: 'capture', stderr: 'silence', },);
  ```
  */
-export async function runChild({ file, args, cwd, stdout, stderr, }: ChildRequest,): Promise<ChildOutcome> {
+export async function runChild({
+  file,
+  args,
+  cwd,
+  stdout,
+  stderr,
+}: ChildRequest,): Promise<ChildOutcome> {
   /**
    The running child, whose started streams are readable only when they were piped.
    */
@@ -191,22 +205,24 @@ export async function runChild({ file, args, cwd, stdout, stderr, }: ChildReques
    Pieces of captured standard output, in the order the child wrote them.
    */
   const pieces: Buffer[] = [];
-  child.stdout?.on(
+  child.stdout
+    ?.on(
     'data',
     function collect(chunk: Buffer,) {
       pieces.push(chunk,);
     },
-  );
+    );
   /**
    Pieces of captured standard error, decoded as the child writes them.
    */
   const complaint: string[] = [];
-  child.stderr?.setEncoding('utf8',)
+  child.stderr
+    ?.setEncoding('utf8',)
     .on(
-      'data',
-      function collectComplaint(chunk: string,) {
-        complaint.push(chunk,);
-      },
+    'data',
+    function collectComplaint(chunk: string,) {
+      complaint.push(chunk,);
+    },
     );
   try {
     await once(

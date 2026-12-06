@@ -30,19 +30,33 @@ const INDEX_META_SEPARATOR = '\t';
 const FIELD_SEPARATOR = ' ';
 
 /**
+ How many meta fields a `git diff --raw` record holds: old mode, new mode, old object, new object and status.
+ */
+const DIFF_META_FIELD_COUNT = 5;
+
+/**
+ How many meta fields a `git ls-files --stage` record holds: mode, object and stage.
+ */
+const INDEX_META_FIELD_COUNT = 3;
+
+/**
+ How many fields one changed-entry record takes: its meta line and its path.
+ */
+const FIELDS_PER_ENTRY = 2;
+
+/**
  The status letter a link or gitlink pair carries, which stands where `git diff --raw` puts a change status.
  */
 const PAIRED_ENTRY_STATUS = 'A';
 
 /**
- Reads a record listing's bytes as text, refusing bytes that are not UTF-8.
-
- A repository path can hold any byte but NUL, and a path that is not valid UTF-8 cannot be handed to a program as an
- argument: Node encodes its arguments from a JavaScript string, so such a path would reach the scanner with replacement
- characters in it and be scanned under a name that names no file, which is a silent weakening of the gate. The shell steps
- this program replaced passed the raw bytes through. Refusing says so instead.
+ The decoder every record listing is read with: strict, so a byte sequence that is not UTF-8 is a refusal rather than a
+ replacement character.
  */
-const RECORD_TEXT_DECODER = new TextDecoder('utf-8', { fatal: true, });
+const RECORD_TEXT_DECODER = new TextDecoder(
+  'utf-8',
+  { fatal: true, }
+);
 
 /**
  One record of `git diff --raw --no-renames --diff-filter=ACMRT -z`: the mode each side of the change holds, the object
@@ -114,23 +128,46 @@ export type RawIndexRecord = {
  */
 export function separatorFields({ bytes, }: { readonly bytes: Buffer; },): readonly string[] {
   /**
-   The stream as text, or the refusal below when a path in it holds bytes no argument can carry.
+   The stream as text, or the refusal {@link recordText} throws when a path in it holds bytes no argument can carry.
    */
-  let text: string;
-  try {
-    text = RECORD_TEXT_DECODER.decode(bytes,);
-  }
-  catch (error) {
-    throw new Error(
-      `A Git record listing holds a path or object name whose bytes are not valid UTF-8 (${String(error,)}), and Node can pass a program only arguments it encodes from its own text, so such a path would reach the scanner as a different name. The shell steps this program replaced passed the raw bytes instead. Rename the entry to valid UTF-8, or scan the tree with the scanner binary directly, which reads the raw bytes.`,
-    );
-  }
+  const text = recordText({ bytes, },);
   if (text === '')
     return [];
   /**
    Every field the stream holds, and the empty one its ending separator leaves, which a caller reading pairs drops.
    */
   return text.split(RECORD_SEPARATOR,);
+}
+
+/**
+ Reads a record listing's bytes as text, refusing bytes that are not UTF-8.
+
+ A repository path can hold any byte but NUL, and a path that is not valid UTF-8 cannot be handed to a program as an
+ argument: Node encodes its arguments from a JavaScript string, so such a path would reach the scanner with replacement
+ characters in it and be scanned under a name that names no file, which is a silent weakening of the gate. The shell steps
+ this program replaced passed the raw bytes through. Refusing says so instead.
+
+ @param bytes - What a Git command printed with `-z`
+
+ @returns The listing as text
+
+ @throws {@link Error} When a path or object name in it holds bytes no program argument can carry
+
+ @example
+ ```ts
+ const text = recordText({ bytes });
+ ```
+ */
+function recordText({ bytes, }: { readonly bytes: Buffer; },): string {
+  try {
+    return RECORD_TEXT_DECODER.decode(bytes,);
+  }
+  catch (error) {
+    throw new Error(
+      `A Git record listing holds a path or object name whose bytes are not valid UTF-8, and Node can pass a program only arguments it encodes from its own text, so such a path would reach the scanner as a different name. The shell steps this program replaced passed the raw bytes instead. Rename the entry to valid UTF-8, or scan the tree with the scanner binary directly, which reads the raw bytes.`,
+      { cause: error },
+    );
+  }
 }
 
 /**
@@ -166,21 +203,16 @@ export function diffRecord(
    */
   const fields = meta.slice(DIFF_RECORD_PREFIX.length,)
     .split(FIELD_SEPARATOR,);
-  if (fields.length !== 5) {
+  if (fields.length !== DIFF_META_FIELD_COUNT) {
     throw new Error(
       `A changed-entry record must hold five meta fields and holds ${String(fields.length,)}: "${meta}". The record shape is \`:<old mode> <new mode> <old object> <new object> <status>\`, as \`git diff --raw --no-renames --diff-filter=ACMRT -z\` prints it.`,
     );
   }
   /**
-   The fields by name, so each is used once and in order.
+   The fields by name, in the order the record shape fixes them, defaulting to nothing rather than asserting a length
+   the check above already proved.
    */
-  const [oldMode, newMode, oldObject, newObject, status,] = fields as [
-    string,
-    string,
-    string,
-    string,
-    string,
-  ];
+  const [oldMode = '', newMode = '', oldObject = '', newObject = '', status = '',] = fields;
   return {
     oldMode,
     newMode,
@@ -217,13 +249,16 @@ export function diffRecords({ bytes, }: { readonly bytes: Buffer; },): readonly 
   /**
    The fields without the empty one the list's final separator leaves, which is not a record of its own.
    */
-  const pairs = (fields.at(-1,) === '') ? fields.slice(0, -1,) : fields;
-  if ((pairs.length % 2) !== 0) {
+  const pairs = (fields.at(-1,) === '') ? fields.slice(
+    0,
+    -1,
+  ) : fields;
+  if ((pairs.length % FIELDS_PER_ENTRY) !== 0) {
     throw new Error(
       `The raw changed-entry list holds ${String(pairs.length,)} NUL-separated fields, and every record needs two, its meta line and its path. The list this step reads is the one \`git diff --raw --no-renames --diff-filter=ACMRT -z\` wrote; if that step changed shape, this one has to as well.`,
     );
   }
-  for (let index = 0; index < pairs.length; index += 2) {
+  for (let index = 0; index < pairs.length; index += FIELDS_PER_ENTRY) {
     records.push(diffRecord({
       meta: pairs[index] ?? '',
       path: pairs[index + 1] ?? '',
@@ -264,7 +299,7 @@ export function indexRecord({ record, }: { readonly record: string; },): RawInde
     metaEnd,
   )
     .split(FIELD_SEPARATOR,);
-  if (metaFields.length !== 3) {
+  if (metaFields.length !== INDEX_META_FIELD_COUNT) {
     throw new Error(
       `An index record must hold three meta fields and holds ${String(metaFields.length,)}: "${record}". The record shape is \`<mode> <object> <stage>\\t<path>\`, as \`git ls-files --stage -z\` prints it.`,
     );
@@ -309,7 +344,11 @@ export function indexRecords({ bytes, }: { readonly bytes: Buffer; },): readonly
  Both object fields carry the entry's one object, and both mode fields its one mode, because a pair describes one tree
  entry that is not changing: the diff shape needs two sides, and a pair has one.
 
- @param entry - The mode, object and path the pair describes
+ @param mode - The entry's tree mode
+
+ @param object - The object the entry names
+
+ @param path - The entry's path
 
  @returns The pair, NUL bytes included, ready to append to the list file
 

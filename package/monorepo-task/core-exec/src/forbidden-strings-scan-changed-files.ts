@@ -69,7 +69,11 @@ function say({ line, }: { readonly line: string; },): void {
 /**
  Runs the scanner over the changed files, or over the whole tree when this run has no baseline.
 
- @param request - The state files, the checkout and the arguments that open every scanner call
+ @param files - The files this run reads and writes under the runner's temporary folder
+
+ @param cwd - The checkout
+
+ @param rulesArguments - The scanner arguments that open every call
 
  @returns The scanner's exit status, or 0 when there was nothing to scan
 
@@ -78,7 +82,11 @@ function say({ line, }: { readonly line: string; },): void {
  const status = await scanChangedFiles({ files, cwd, rulesArguments });
  ```
  */
-export async function scanChangedFiles({ files, cwd, rulesArguments, }: FileScanRequest,): Promise<number> {
+export async function scanChangedFiles({
+  files,
+  cwd,
+  rulesArguments,
+}: FileScanRequest,): Promise<number> {
   if (await wholeTreeMarkerPresent({ files, },)) {
     say({ line: WHOLE_TREE_NOTICE, },);
     return await runScanner({
@@ -203,7 +211,9 @@ export async function wholeTreeMarkerPresent({ files, }: { readonly files: ScanS
     return true;
   }
   catch (error) {
-    if (((typeof error) === 'object') && (error !== null) && ('code' in error) && (error.code === 'ENOENT'))
+    if (((typeof error) === 'object') && (error !== null)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
       return false;
     throw error;
   }

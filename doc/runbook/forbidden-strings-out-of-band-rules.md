@@ -67,12 +67,12 @@ Note 2026-12-06T09:20:00-05:00:
 the composition below moved into one tested Node program,
 `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
 which the workflow runs as one step.
-It copies `forbidden-strings.append.txt` to the runner's temporary folder with
-mode `0600`,
-appends `FORBIDDEN_STRINGS_LIST` from its own environment
-(the program's environment, never a logged command line,
-which is what the `printenv` redirection achieved),
-and deletes the composed file once the scan has read it.
+It copies `forbidden-strings.append.txt` into the runner's temporary folder,
+makes it readable by its owner alone,
+and appends `FORBIDDEN_STRINGS_LIST` from the program's own environment,
+which reaches no logged command line.
+The shell step this note replaces read the same variable with `printenv` for that reason.
+The program deletes the composed file once the scan has read it.
 Nothing else below changes:
 the secret is still the only copy of the sensitive rules in CI,
 its source is still the maintainer's local appendix,

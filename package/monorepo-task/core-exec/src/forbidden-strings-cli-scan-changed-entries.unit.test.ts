@@ -31,10 +31,10 @@ import {
 
  @example
  ```ts
- plantBaseline({ fixture, label: 'A' });
+ await plantBaseline({ fixture, label: 'A' });
  ```
  */
-function plantBaseline(
+async function plantBaseline(
   {
     fixture,
     label,
@@ -42,14 +42,14 @@ function plantBaseline(
     readonly fixture: ScanFixture;
     readonly label: string;
   },
-): void {
-  fixture.writeRuns([
+): Promise<void> {
+  await fixture.writeRuns([
     {
       conclusion: 'success',
       event: 'push',
       headBranch: 'main',
       workflow: 'forbidden-strings.yml',
-      headSha: fixture.repository.sha(label,),
+      headSha: await fixture.repository.sha(label,),
     },
   ],);
 }
@@ -122,15 +122,15 @@ await describe({
       name: 'leaves a tracked link to a folder out and ends green, saying what it left out',
       fn: async function folderLinkEndsGreen() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean before the push\n', },);
-        fixture.repository.put({ path: 'consumer/main.txt', content: 'clean before the push\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\nchanged by the push\n', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean before the push\n', },);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: 'clean before the push\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\nchanged by the push\n', },);
         // The shape `AGENTS.md` gives every `uses/` folder entry: a link whose stored text is relative to `uses/`.
-        fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
@@ -147,14 +147,14 @@ await describe({
       name: 'still reports a forbidden string in a regular file beside a folder link',
       fn: async function folderLinkBesideViolation() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean before the push\n', },);
-        fixture.repository.put({ path: 'consumer/main.txt', content: 'clean before the push\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.put({ path: 'consumer/main.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean before the push\n', },);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: 'clean before the push\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
@@ -167,13 +167,13 @@ await describe({
       name: 'keeps a link to a file in the scan and reports the content it reads through the link',
       fn: async function linkToFileReadThrough() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: `clean line\n${SENTINEL}\n`, },);
-        fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.link({ path: 'consumer/uses/lib', target: '../../base/lib.txt', },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: `clean line\n${SENTINEL}\n`, },);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.link({ path: 'consumer/uses/lib', target: '../../base/lib.txt', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
@@ -187,13 +187,13 @@ await describe({
       name: 'keeps a broken link in the scan, so the scanner reports that it could not read it',
       fn: async function brokenLinkReadError() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
         // `../../nowhere` names no tracked or untracked path, so the link is broken on disk exactly as a checked-out one is.
-        fixture.repository.link({ path: 'consumer/uses/gone', target: '../../nowhere', },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.link({ path: 'consumer/uses/gone', target: '../../nowhere', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
@@ -206,14 +206,14 @@ await describe({
       name: 'ends green when the delta holds folder links alone, and hands both to the link step',
       fn: async function folderLinksOnly() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'other/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
-        fixture.repository.link({ path: 'consumer/uses/other', target: '../../other', },);
-        fixture.repository.commit('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'other/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
+        await fixture.repository.link({ path: 'consumer/uses/other', target: '../../other', },);
+        await fixture.repository.commit('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
@@ -232,13 +232,13 @@ await describe({
       name: 'ends green when the delta holds one submodule gitlink, and counts it as one',
       fn: async function gitlinkOnly() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
         // The gitlink records commit A at a path no folder is checked out at, so only the tree mode names it.
-        fixture.repository.gitlink({ path: 'vendor/sub', targetLabel: 'A', },);
-        fixture.repository.commitIndex('B',);
-        plantBaseline({ fixture, label: 'A', },);
+        await fixture.repository.gitlink({ path: 'vendor/sub', targetLabel: 'A', },);
+        await fixture.repository.commitIndex('B',);
+        await plantBaseline({ fixture, label: 'A', },);
 
         const run = await pushScan({ fixture, headLabel: 'B', },);
 
@@ -252,20 +252,20 @@ await describe({
       name: 'leaves a folder link out of a pull request scan too',
       fn: async function pullRequestFolderLink() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.git([ 'switch', '--create', 'feature', fixture.repository.sha('A',), ],);
-        fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\nchanged by the pull request\n', },);
-        fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
-        fixture.repository.commit('P',);
-        fixture.repository.git([ 'switch', 'main', ],);
-        fixture.repository.put({ path: 'other.txt', content: 'clean\nchanged on main after the fork\n', },);
-        fixture.repository.commit('M',);
-        fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', fixture.repository.sha('M',), ],);
-        fixture.repository.git([ 'switch', 'feature', ],);
-        fixture.writeRuns([],);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.git([ 'switch', '--create', 'feature', await fixture.repository.sha('A',), ],);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\nchanged by the pull request\n', },);
+        await fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
+        await fixture.repository.commit('P',);
+        await fixture.repository.git([ 'switch', 'main', ],);
+        await fixture.repository.put({ path: 'other.txt', content: 'clean\nchanged on main after the fork\n', },);
+        await fixture.repository.commit('M',);
+        await fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', await fixture.repository.sha('M',), ],);
+        await fixture.repository.git([ 'switch', 'feature', ],);
+        await fixture.writeRuns([],);
 
         const run = await pullRequestScan({ fixture, headLabel: 'P', },);
 
@@ -280,20 +280,20 @@ await describe({
       name: 'still reports a forbidden string in a pulled-request file beside a folder link',
       fn: async function pullRequestFolderLinkViolation() {
         await using fixture = await createScanFixture();
-        fixture.repository.writeWorkflowRevision(true,);
-        fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
-        fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\n', },);
-        fixture.repository.commit('A',);
-        fixture.repository.git([ 'switch', '--create', 'feature', fixture.repository.sha('A',), ],);
-        fixture.repository.put({ path: 'consumer/main.txt', content: `clean\n${SENTINEL}\n`, },);
-        fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
-        fixture.repository.commit('P',);
-        fixture.repository.git([ 'switch', 'main', ],);
-        fixture.repository.put({ path: 'other.txt', content: 'clean\nchanged on main after the fork\n', },);
-        fixture.repository.commit('M',);
-        fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', fixture.repository.sha('M',), ],);
-        fixture.repository.git([ 'switch', 'feature', ],);
-        fixture.writeRuns([],);
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'base/lib.txt', content: 'clean\n', },);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: 'clean\n', },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.git([ 'switch', '--create', 'feature', await fixture.repository.sha('A',), ],);
+        await fixture.repository.put({ path: 'consumer/main.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.link({ path: 'consumer/uses/base', target: '../../base', },);
+        await fixture.repository.commit('P',);
+        await fixture.repository.git([ 'switch', 'main', ],);
+        await fixture.repository.put({ path: 'other.txt', content: 'clean\nchanged on main after the fork\n', },);
+        await fixture.repository.commit('M',);
+        await fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', await fixture.repository.sha('M',), ],);
+        await fixture.repository.git([ 'switch', 'feature', ],);
+        await fixture.writeRuns([],);
 
         const run = await pullRequestScan({ fixture, headLabel: 'P', },);
 

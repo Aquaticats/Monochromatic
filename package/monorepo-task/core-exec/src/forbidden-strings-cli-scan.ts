@@ -139,7 +139,9 @@ function readScanRun(): ScanRun {
     head: requiredEnvironment('GITHUB_SHA',),
     branch: requiredEnvironment('GITHUB_REF_NAME',),
     repository: requiredEnvironment('GITHUB_REPOSITORY',),
-    secret: process.env.FORBIDDEN_STRINGS_LIST ?? '',
+    secret: process.env
+      .FORBIDDEN_STRINGS_LIST
+      ?? '',
   };
 }
 
@@ -199,7 +201,8 @@ function scanSteps(
   const rulesArguments: readonly string[] = [
     '--builtin-rules',
     '--rules',
-    run.files.rules,
+    run.files
+      .rules,
   ];
   return [
     {
@@ -211,7 +214,8 @@ function scanSteps(
          */
         const composed = await composeRulesFile({
           appendix: SHARED_APPENDIX_PATH,
-          rulesFile: run.files.rules,
+          rulesFile: run.files
+            .rules,
           secret: run.secret,
         },);
         if (composed.notice !== undefined)
@@ -251,7 +255,6 @@ function scanSteps(
         return await writeLinkAndGitlinkList({
           files: run.files,
           cwd: run.cwd,
-          rulesArguments,
         },);
       },
     },
@@ -289,24 +292,29 @@ async function runScan({ run, }: { readonly run: ScanRun; },): Promise<number> {
     repository: run.repository,
     branch: run.branch,
   },);
-  /**
-   The status of the first step that failed, or 0 while every step has passed.
-   */
-  let failedStatus = 0;
-  for (const step of scanSteps({
+  return await scanSteps({
     run,
     baselineSource,
-  },)) {
-    if ((failedStatus !== 0) && !step.runsAfterFailure)
-      continue;
-    /**
-     What this step gave the run.
-     */
-    const status = await runOneStep({ step, },);
-    if ((status !== 0) && (failedStatus === 0))
-      failedStatus = status;
-  }
-  return failedStatus;
+  },)
+    .reduce(
+    async function runUpTo(
+      carried: Promise<number>,
+      step: ScanStep,
+    ): Promise<number> {
+        /**
+         The status of the first step that failed, before this one runs.
+         */
+      const failedStatus = await carried;
+      if ((failedStatus !== 0) && (!step.runsAfterFailure))
+        return failedStatus;
+        /**
+         What this step gave the run.
+         */
+      const status = await runOneStep({ step, },);
+      return ((status !== 0) && (failedStatus === 0)) ? status : failedStatus;
+    },
+    Promise.resolve(0,),
+    );
 }
 
 /**

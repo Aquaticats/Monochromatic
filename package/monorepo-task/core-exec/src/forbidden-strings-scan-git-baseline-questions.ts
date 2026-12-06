@@ -255,7 +255,10 @@ export async function committedFileText(
   },);
   // A commit that predates the file answers `fatal: path '...' does not exist in '<commit>'`, which is the ordinary case
   // for a revision older than the workflow itself: it wrote no workflow, so its push runs certainly did not scan a delta.
-  if ((outcome.status !== 0) && (outcome.stderr.includes('does not exist in',) || outcome.stderr.includes('exists on disk, but not in',)))
+  if ((outcome.status !== 0) && (outcome.stderr
+    .includes('does not exist in',)
+    || outcome.stderr
+      .includes('exists on disk, but not in',)))
     return { text: '', };
   if (outcome.status !== 0) {
     throw new GitCommandError({
@@ -267,7 +270,8 @@ export async function committedFileText(
       stderr: outcome.stderr,
     },);
   }
-  return { text: outcome.stdout.toString('utf8',), };
+  return { text: outcome.stdout
+    .toString('utf8',), };
 }
 
 /**
@@ -334,15 +338,13 @@ export async function commitDistance(
   /**
    The number Git printed, and nothing else.
    */
-  const printed = outcome.stdout.toString('utf8',)
+  const printed = outcome.stdout
+    .toString('utf8',)
     .trim();
   /**
    The same text read as a number, or `NaN` when Git printed something unexpected.
    */
-  const distance = Number.parseInt(
-    printed,
-    10,
-  );
+  const distance = Math.trunc(Number(printed,),);
   if (Number.isNaN(distance,)) {
     throw new GitCommandError({
       args,

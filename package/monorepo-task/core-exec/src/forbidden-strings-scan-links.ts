@@ -43,7 +43,22 @@ import type { ScanStateFiles, } from './forbidden-strings-scan-state-files.ts';
 import { wholeTreeMarkerPresent, } from './forbidden-strings-scan-changed-files.ts';
 
 /**
- What the two link steps need: the state files, the checkout and the arguments that open every scanner call.
+ What the step that writes the pair list needs: the state files and the checkout.
+ */
+export type ListStepsRequest = {
+  /**
+   The files this run reads and writes under the runner's temporary folder.
+   */
+  readonly files: ScanStateFiles;
+  /**
+   The checkout.
+   */
+  readonly cwd: string;
+};
+
+/**
+ What the step that scans the pair list needs: the state files, the checkout and the arguments that open every scanner
+ call.
  */
 export type LinkStepsRequest = {
   /**
@@ -78,18 +93,26 @@ function say({ line, }: { readonly line: string; },): void {
 /**
  Writes every link and gitlink this run must inspect to the pair list the last step reads.
 
- @param request - The state files, the checkout and the arguments that open every scanner call
+ @param files - The files this run reads and writes under the runner's temporary folder
+
+ @param cwd - The checkout
 
  @returns 0 when the list was written; the status of a Git failure when the index could not be read
 
  @example
  ```ts
- const status = await writeLinkAndGitlinkList({ files, cwd, rulesArguments });
+ const status = await writeLinkAndGitlinkList({ files, cwd });
  ```
  */
-export async function writeLinkAndGitlinkList({ files, cwd, }: LinkStepsRequest,): Promise<number> {
+export async function writeLinkAndGitlinkList({
+  files,
+  cwd,
+}: ListStepsRequest,): Promise<number> {
   if (await wholeTreeMarkerPresent({ files, },))
-    return await listWholeTreeEntries({ files, cwd, },);
+    return await listWholeTreeEntries({
+      files,
+      cwd,
+    },);
   return await listChangedEntries({ files, },);
 }
 
@@ -227,10 +250,12 @@ function countPairs({ modes, }: { readonly modes: readonly string[]; },): PairCo
   return {
     links: modes.filter(function isLink(mode: string,) {
       return mode === LINK_MODE;
-    },).length,
+    },)
+      .length,
     gitlinks: modes.filter(function isGitlink(mode: string,) {
       return mode === GITLINK_MODE;
-    },).length,
+    },)
+      .length,
   };
 }
 
@@ -304,7 +329,11 @@ export type PairedEntry = {
 /**
  Hands every entry of the pair list to the scanner under its own name, with its stored target text or an empty file.
 
- @param request - The state files, the checkout and the arguments that open every scanner call
+ @param files - The files this run reads and writes under the runner's temporary folder
+
+ @param cwd - The checkout
+
+ @param rulesArguments - The scanner arguments that open every call
 
  @returns The scanner's exit status, or 0 when this run has no link or gitlink to inspect
 
@@ -313,18 +342,15 @@ export type PairedEntry = {
  const status = await scanLinkAndGitlinkEntries({ files, cwd, rulesArguments });
  ```
  */
-export async function scanLinkAndGitlinkEntries({ files, cwd, rulesArguments, }: LinkStepsRequest,): Promise<number> {
+export async function scanLinkAndGitlinkEntries({
+  files,
+  cwd,
+  rulesArguments,
+}: LinkStepsRequest,): Promise<number> {
   /**
    The pair list's own bytes, whose size decides whether this run has anything to inspect.
    */
-  const listBytes = await readFile(
-    files.linkAndGitlinkRaw,
-  ).catch(function emptyList(error: unknown,) {
-    // A missing list is an empty list: a run whose scope step wrote nothing has nothing to inspect here.
-    if (((typeof error) === 'object') && (error !== null) && ('code' in error) && (error.code === 'ENOENT'))
-      return Buffer.alloc(0,);
-    throw error;
-  },);
+  const listBytes = await readPairList({ files, },);
   if (listBytes.length === 0) {
     say({ line: 'No link or gitlink entry to scan in this run.', },);
     return 0;
@@ -353,29 +379,32 @@ export async function scanLinkAndGitlinkEntries({ files, cwd, rulesArguments, }:
     '',
   );
   /**
+   One pair's two arguments: the entry's own name for the scanner, and the file it scans as that name's content.
+   */
+  const argumentsPerPair = await Promise.all(pairs.map(function pairArguments(
+    pair: RawDiffRecord,
+    index: number,
+  ) {
+    return pairArgumentsFor({
+      pair,
+      index,
+      materialized,
+      emptyText,
+      cwd,
+    },);
+  },),);
+  /**
    One `--name-path` argument per entry, in pair order.
    */
-  const namePaths: string[] = [];
+  const namePaths = argumentsPerPair.flatMap(function namesOf(pair: PairArguments,) {
+    return pair.namePaths;
+  },);
   /**
    One positional input per entry, in the same order: a link's stored target text, or the empty file.
    */
-  const inputs: string[] = [];
-  for (const [index, pair,] of pairs.entries()) {
-    namePaths.push(
-      '--name-path',
-      pair.path,
-    );
-    if (pair.newMode === LINK_MODE) {
-      inputs.push(await writeStoredTargetText({
-        materialized,
-        index,
-        object: pair.newObject,
-        cwd,
-      },),);
-      continue;
-    }
-    inputs.push(emptyText,);
-  }
+  const inputs = argumentsPerPair.map(function inputOf(pair: PairArguments,) {
+    return pair.input;
+  },);
   say({
     line: `Scanning ${String(inputs.length,)} link and gitlink entries: each one by its own name, and each link by its stored target text:`,
   },);
@@ -388,6 +417,102 @@ export async function scanLinkAndGitlinkEntries({ files, cwd, rulesArguments, }:
     ],
     cwd,
   },);
+}
+
+/**
+ One pair's arguments for the scanner call: the entry's own name, and the file its content is read from.
+ */
+type PairArguments = {
+  /**
+   The `--name-path` argument and the entry's path, in the order the scanner reads them.
+   */
+  readonly namePaths: readonly string[];
+  /**
+   The positional input holding the entry's content: a link's stored target text, or the empty file a gitlink is scanned
+   with.
+   */
+  readonly input: string;
+};
+
+/**
+ Reads the pair list a run's link step wrote, treating a missing list as an empty one.
+
+ A run whose scope step failed writes no list, and the runner still runs this step, so an absent file means this run has
+ nothing to inspect rather than a failure of its own.
+
+ @param files - The run's state files
+
+ @returns The list's bytes, empty when the file is absent
+
+ @example
+ ```ts
+ const listBytes = await readPairList({ files });
+ ```
+ */
+async function readPairList({ files, }: { readonly files: ScanStateFiles; },): Promise<Buffer> {
+  try {
+    return await readFile(files.linkAndGitlinkRaw,);
+  }
+  catch (error) {
+    if (((typeof error) === 'object') && (error !== null)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return Buffer.alloc(0,);
+    throw error;
+  }
+}
+
+/**
+ Reads one pair's content and builds its two scanner arguments.
+
+ @param pair - The entry's record, holding its mode, object and path
+
+ @param index - The pair's place in the list, which names the file a link's target text is written to
+
+ @param materialized - The folder the target texts go in
+
+ @param emptyText - The empty file a gitlink is scanned with
+
+ @param cwd - The checkout
+
+ @returns The entry's name arguments and its positional input
+
+ @throws {@link GitCommandError} When a link's blob cannot be read
+
+ @example
+ ```ts
+ const pairArguments = await pairArgumentsFor({ pair, index, materialized, emptyText, cwd });
+ ```
+ */
+async function pairArgumentsFor(
+  {
+    pair,
+    index,
+    materialized,
+    emptyText,
+    cwd,
+  }: {
+    readonly pair: RawDiffRecord;
+    readonly index: number;
+    readonly materialized: string;
+    readonly emptyText: string;
+    readonly cwd: string;
+  },
+): Promise<PairArguments> {
+  return {
+    namePaths: [
+      '--name-path',
+      pair.path,
+    ],
+    input: (pair.newMode === LINK_MODE)
+      ? await writeStoredTargetText({
+        materialized,
+        index,
+        object: pair.newObject,
+        cwd,
+      },)
+      : emptyText,
+  };
 }
 
 /**

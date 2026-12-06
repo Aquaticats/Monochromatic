@@ -15,8 +15,11 @@
 
 import { writeFile, } from 'node:fs/promises';
 
-import type { BaselineCandidateSource, } from './forbidden-strings-scan-baseline.ts';
-import { BaselineUnavailableError, selectValidatedBaseline, } from './forbidden-strings-scan-baseline.ts';
+import {
+  type BaselineCandidateSource,
+  BaselineUnavailableError,
+  selectValidatedBaseline,
+} from './forbidden-strings-scan-baseline.ts';
 import { gitOutcome, } from './forbidden-strings-scan-git-baseline-questions.ts';
 import type { ScanStateFiles, } from './forbidden-strings-scan-state-files.ts';
 
@@ -134,7 +137,8 @@ async function scopeMergeBaseRun({ request, }: { readonly request: ScopeRequest;
    */
   const listed = await writeRawDiff({
     range: [MERGE_BASE_COMPARISON,],
-    target: request.files.changedRaw,
+    target: request.files
+      .changedRaw,
     cwd: request.cwd,
   },);
   if (!listed) {
@@ -193,7 +197,8 @@ async function scopePushRun({ request, }: { readonly request: ScopeRequest; },):
       from,
       request.head,
     ],
-    target: request.files.changedRaw,
+    target: request.files
+      .changedRaw,
     cwd: request.cwd,
   },);
   if (!listed) {
@@ -224,7 +229,8 @@ async function scopePushRun({ request, }: { readonly request: ScopeRequest; },):
  */
 async function readCandidateHeads({ request, }: { readonly request: ScopeRequest; },): Promise<readonly string[]> {
   try {
-    return await request.baselineSource.listCandidateHeads();
+    return await request.baselineSource
+      .listCandidateHeads();
   }
   catch (error) {
     if (!(error instanceof BaselineUnavailableError))

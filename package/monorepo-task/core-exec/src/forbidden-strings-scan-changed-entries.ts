@@ -51,15 +51,15 @@ export type ChangedEntryKind =
   /**
    A tracked link whose target is a folder, which a content scan cannot open.
    */
-  | 'folder-link'
+    | 'folder-link'
   /**
    A tracked link to a file or a broken link, which the file scan keeps and reads through.
    */
-  | 'link'
+    | 'link'
   /**
    A submodule entry, which has no content of this repository behind it.
    */
-  | 'gitlink';
+    | 'gitlink';
 
 /**
  One changed entry, with what the scan decided about it.
@@ -96,8 +96,10 @@ export type ChangedEntry = {
  ```
  */
 function meansNo({ error, }: { readonly error: unknown; },): boolean {
-  return ((typeof error) === 'object') && (error !== null) && ('code' in error)
-    && ((typeof error.code) === 'string') && ABSENT_CODES.has(error.code,);
+  return ((typeof error) === 'object') && (error !== null)
+    && ('code' in error)
+    && ((typeof error.code) === 'string')
+    && ABSENT_CODES.has(error.code,);
 }
 
 /**
@@ -158,13 +160,19 @@ async function classifyChangedEntry({ record, }: { readonly record: RawDiffRecor
     kind: 'scanned-file',
   };
   if (record.newMode === GITLINK_MODE)
-    return { ...entry, kind: 'gitlink', };
+    return {
+      ...entry,
+      kind: 'gitlink',
+    };
   if (record.newMode === LINK_MODE) {
     /**
      Whether the link points at a folder, the one thing that takes it out of the file scan.
      */
     const pointsAtFolder = await namesFolder({ path: record.path, },);
-    return { ...entry, kind: pointsAtFolder ? 'folder-link' : 'link', };
+    return {
+      ...entry,
+      kind: pointsAtFolder ? 'folder-link' : 'link',
+    };
   }
   return entry;
 }
@@ -182,13 +190,9 @@ async function classifyChangedEntry({ record, }: { readonly record: RawDiffRecor
  ```
  */
 export async function classifyChangedEntries({ records, }: { readonly records: readonly RawDiffRecord[]; },): Promise<readonly ChangedEntry[]> {
-  /**
-   One entry per record, in the list's order, so the scanner's positional list keeps Git's order.
-   */
-  const entries: ChangedEntry[] = [];
-  for (const record of records)
-    entries.push(await classifyChangedEntry({ record, },),);
-  return entries;
+  return await Promise.all(records.map(function classify(record: RawDiffRecord,) {
+    return classifyChangedEntry({ record, },);
+  },),);
 }
 
 /**
@@ -223,13 +227,16 @@ export function leftOutCounts({ entries, }: { readonly entries: readonly Changed
   return {
     folderLinks: entries.filter(function isFolderLink(entry: ChangedEntry,) {
       return entry.kind === 'folder-link';
-    },).length,
+    },)
+      .length,
     gitlinks: entries.filter(function isGitlink(entry: ChangedEntry,) {
       return entry.kind === 'gitlink';
-    },).length,
+    },)
+      .length,
     links: entries.filter(function isLink(entry: ChangedEntry,) {
       return entry.kind === 'link';
-    },).length,
+    },)
+      .length,
   };
 }
 

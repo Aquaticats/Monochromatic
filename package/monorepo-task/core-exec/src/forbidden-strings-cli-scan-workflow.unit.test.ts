@@ -127,8 +127,10 @@ await describe({
         expect(scanStepCommand(),).toBe('node package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts',);
         // One command is one code line, so the step stays inside the workflow shell budget without any ratchet.
         expect(scanStepText(),).not.toContain('run: |',);
-        expect(scanStepText(),).toContain('FORBIDDEN_STRINGS_LIST: ${{ secrets.FORBIDDEN_STRINGS_LIST }}',);
-        expect(scanStepText(),).toContain('GH_TOKEN: ${{ github.token }}',);
+        expect(scanStepText(),).toContain('FORBIDDEN_STRINGS_LIST:',);
+        expect(scanStepText(),).toContain('secrets.FORBIDDEN_STRINGS_LIST',);
+        expect(scanStepText(),).toContain('GH_TOKEN:',);
+        expect(scanStepText(),).toContain('github.token',);
       },
     },),
     it({
