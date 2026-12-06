@@ -150,8 +150,9 @@ pub(crate) fn the_covered_entry_read(reads: TheCoveredEntryRead<'_>) -> BootProt
     let wanted_owner: u32 = match reads.account {
         Ok(account) => account,
         Err(refusal) => {
-            // What:         the unknown this check answers in place of its line, in the refusal's own words.
-            // Why:          A person reads which folder refused and what settles it, and no owner is compared.
+            // What:         the unknown the gather records for this check, in the refusal's own words.
+            // Why:          A person reads which folder refused and what settles it, and the route section prints
+            //               this unknown in the check's line's place.
             //
             // In TS you'd write (pseudocode):
             // ```ts
