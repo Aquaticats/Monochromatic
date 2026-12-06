@@ -24,6 +24,7 @@ import {
 
 import {
   CHECK_CATALOGUE,
+  fastSubsetTasksOf,
   jobVariableOf,
   recordStepNameOf,
   type PushCheck,
@@ -456,6 +457,28 @@ function recordStepsOf({ job, }: { readonly job: WorkflowJob; },): readonly {
 const JOBS: readonly WorkflowJob[] = jobsOf();
 
 /**
+ The step outcome one heavy check's record step is guarded by: the loop's own answer for a fast-subset task, and the
+ check step's own outcome for a check that runs as a step of its own.
+
+ A record step is never the step that runs the check, so the outcome it tests is the runner's report of the work and not
+ its own conclusion.
+
+ @param check - the check whose record step is guarded
+
+ @returns the expression text the guard must carry
+
+ @example
+ ```ts
+ outcomeGuardOf({ check: CHECK_CATALOGUE[0] });
+ ```
+ */
+function outcomeGuardOf({ check, }: { readonly check: PushCheck; },): string {
+  return LOOPED_TASK_IDS.has(check.id,)
+    ? `steps.tasks.outputs.${check.id}-outcome == 'success'`
+    : `steps.${check.id}.outcome == 'success'`;
+}
+
+/**
  The checks the plan runs in the quick job.
  */
 const QUICK_CHECKS = CHECK_CATALOGUE.filter(function isQuick(check: PushCheck,): boolean {
@@ -468,6 +491,82 @@ const QUICK_CHECKS = CHECK_CATALOGUE.filter(function isQuick(check: PushCheck,):
 const HEAVY_CHECKS = CHECK_CATALOGUE.filter(function isHeavy(check: PushCheck,): boolean {
   return check.job !== QUICK_JOB;
 },);
+
+/**
+ The leads of the values the runner fills in only inside an expression: a bare one reaches a step as that literal text,
+ which run 47671949236's heavy Linux job did with the plan's `checks-run` answer.
+ */
+const RUNNER_VALUE_LEADS: readonly string[] = [
+  'needs.',
+  'steps.',
+  'github.',
+  'secrets.',
+  'vars.',
+  'matrix.',
+  'env.',
+  'inputs.',
+  'runner.',
+];
+
+/**
+ Whether a character may stand in a step id, which is what `steps.<id>` names.
+ */
+function isStepIdCharacter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '_') || (character === '-');
+}
+
+/**
+ Every step id one job-output expression reads through `steps.<id>`.
+
+ @param options - the expression
+
+ @returns each id, in the order the expression names them
+
+ @example
+ ```ts
+ stepsNamedIn({ text: '${{ steps.tasks.outputs.lint-outcome }}' }); // ['tasks']
+ ```
+ */
+function stepsNamedIn({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The prefix `steps.<id>` opens with.
+   */
+  const lead = 'steps.';
+  /**
+   Every id the expression names.
+   */
+  const ids: string[] = [];
+  /**
+   Where the next `steps.` stands.
+   */
+  let from = text.indexOf(lead,);
+  while (from !== (-1)) {
+    /**
+     Where the id after it ends.
+     */
+    let end = from + lead.length;
+    while ((end < text.length) && isStepIdCharacter(text[end] ?? '',)) end += 1;
+    /**
+     The id itself.
+     */
+    const id = text.slice(from + lead.length, end,);
+    if (id !== '') ids.push(id,);
+    from = text.indexOf(lead, end,);
+  }
+  return ids;
+}
+
+/**
+ The ids of the checks the heavy Linux job's loop runs, which the job publishes from the loop's step rather than from a
+ step of their own.
+ */
+const LOOPED_TASK_IDS: ReadonlySet<string> = new Set(fastSubsetTasksOf()
+  .map(function idOf(task,): string {
+    return task.id;
+  },),);
 
 /**
  The job ids the catalogue names, without the quick job's.
@@ -710,6 +809,70 @@ await describe({
       ],
     },),
     //endregion The concurrency
+    //region The quick job's setup
+    describe({
+      name: "the quick job's setup",
+      children: [
+        it({
+          name: 'gives the scanner install the token the release read and the provenance check need, and hands its failure to that one check rather than to every check behind it',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             The step that installs the scanner the scan reads.
+             */
+            const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
+              return (step.fields.get('run',) ?? '').endsWith('forbidden-strings-cli-install.ts',);
+            },);
+            expect(install,).toBeDefined();
+            /**
+             The install step's whole text, which holds its environment block.
+             */
+            const text = (install?.lines ?? []).join('\n',);
+            // `gh attestation verify` reads the token from GH_TOKEN in a workflow, and without it the step ended with
+            // status 4 in run 47671949236 before any check behind it started.
+            expect(text,).toContain('GH_TOKEN: ${{ github.token }}',);
+            expect(install?.fields.get('continue-on-error',),).toBe('true',);
+            /**
+             The scan the install exists for.
+             */
+            const scan = steps.find(function isScan(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'forbidden-strings';
+            },);
+            expect(scan,).toBeDefined();
+            expect(scan?.fields.get('if',) ?? '',).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'starts every quick check on the plan\'s own answer alone, so a setup step that fails never skips a check',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            for (const check of QUICK_CHECKS) {
+              /**
+               The check's own step.
+               */
+              const step = steps.find(function isThisCheck(candidate: WorkflowStep,): boolean {
+                return (candidate.fields.get('id',) ?? '') === check.id;
+              },);
+              expect(step,).toBeDefined();
+              if (step === undefined) continue;
+              /**
+               What the step starts on.
+               */
+              const guard = step.fields.get('if',) ?? '';
+              expect(guard,).toContain('!cancelled()',);
+              expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The quick job's setup
     //region The record steps
     describe({
       name: "one record step per check",
@@ -771,11 +934,7 @@ await describe({
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 expect(guard,).toContain(`check-${check.id}-record == 'on-success'`,);
-                /**
-                 The one loop the fast-subset tasks share, whose step publishes which of its tasks passed.
-                 */
-                const loopGuard = `contains(format(' {0} ', steps.tasks.outputs.tasks-passed), ' ${check.id} ')`;
-                expect(guard.includes(`steps.${check.id}.outcome == 'success'`,) || guard.includes(loopGuard,),).toBe(true,);
+                expect(guard,).toContain(outcomeGuardOf({ check, },),);
               }
             }
           },
@@ -824,6 +983,105 @@ await describe({
       ],
     },),
     //endregion The record steps
+    //region The names a job publishes and reads
+    describe({
+      name: 'the names a job publishes and reads',
+      children: [
+        it({
+          name: 'publishes in its outputs only steps the job declares, so the last job never reads an outcome no step of that job reports',
+          fn: async () => {
+            /**
+             Every output entry, in every job, that reads a step the job does not declare.
+             */
+            const missing: string[] = [];
+            for (const job of JOBS) {
+              /**
+               The job's own fields, which end where its steps begin.
+               */
+              const header = jobHeaderOf({ job, },);
+              /**
+               Where the job's outputs key stands among them.
+               */
+              const keyAt = header.findIndex(function isOutputs(line: string,): boolean {
+                return line.trim() === 'outputs:';
+              },);
+              if (keyAt === (-1)) continue;
+              /**
+               The ids of the steps the job declares, which is what `steps.<id>` can name.
+               */
+              const stepIds = new Set(stepsOf({ job, },)
+                .flatMap(function idOf(step: WorkflowStep,): readonly string[] {
+                  /**
+                   The id the step publishes itself under, when it declares one.
+                   */
+                  const id = step.fields.get('id',);
+                  return id === undefined ? [] : [id,];
+                },),);
+              for (const line of children({
+                lines: header,
+                keyAt,
+              },)) {
+                /**
+                 One entry of the outputs block, at the indentation its entries stand at.
+                 */
+                if (!line.startsWith('      ',) || line.startsWith('       ',) || (line.trim() === '')) continue;
+                /**
+                 Where the entry's own name ends.
+                 */
+                const colonAt = line.indexOf(':',);
+                if (colonAt <= 0) continue;
+                /**
+                 The entry's name, and the expression it reads.
+                 */
+                const name = line.slice(
+                  0,
+                  colonAt,
+                )
+                  .trim();
+                const expression = line.slice(colonAt + 1,)
+                  .trim();
+                for (const referenced of stepsNamedIn({ text: expression, },)) {
+                  if (!stepIds.has(referenced,)) missing.push(`${job.id}.${name} reads steps.${referenced}, which no step of that job declares`,);
+                }
+              }
+            }
+            expect(missing,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'reads the plan and the other jobs only through an expression, because the runner fills in no bare name',
+          fn: async () => {
+            /**
+             Every value that names a runner value without being an expression, which the runner would hand over as that
+             literal text: run 47671949236 of the workflow handed the heavy Linux loop the twelve characters
+             `needs.quick` and the words after them, and the loop selected no task at all.
+             */
+            const bare: string[] = [];
+            for (const line of LINES) {
+              /**
+               The line without its indentation.
+               */
+              const trimmed = line.trim();
+              /**
+               Where the line's own key ends.
+               */
+              const colonAt = trimmed.indexOf(':',);
+              if (colonAt <= 0) continue;
+              /**
+               The value the key holds.
+               */
+              const value = trimmed.slice(colonAt + 1,)
+                .trim();
+              for (const lead of RUNNER_VALUE_LEADS) {
+                if (value.startsWith(lead,)) bare.push(`${trimmed.slice(0, colonAt,)} holds ${value}`,);
+              }
+            }
+            expect(bare,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    //endregion The names a job publishes and reads
     //region The heavy jobs' conditions
     describe({
       name: "each heavy job's if",
@@ -890,7 +1148,14 @@ await describe({
               for (const check of HEAVY_CHECKS.filter(function isInJob(candidate: PushCheck,): boolean {
                 return candidate.job === id;
               },)) {
-                expect(outputs,).toContain(`      ${check.id}-outcome: \${{ steps.${check.id}.outcome }}`,);
+                /**
+                 The step that publishes the check's own outcome: the loop's step for a fast-subset task, and the check's
+                 own step for every other check.
+                 */
+                const publisher = LOOPED_TASK_IDS.has(check.id,)
+                  ? `steps.tasks.outputs.${check.id}-outcome`
+                  : `steps.${check.id}.outcome`;
+                expect(outputs,).toContain(`      ${check.id}-outcome: \${{ ${publisher} }}`,);
               }
             }
           },
@@ -903,14 +1168,17 @@ await describe({
       name: 'the setup that only the heavy jobs need',
       children: [
         it({
-          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the linter\'s rust-src',
+          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the components its checks read: the linter\'s rust-src and the wrapper fuzz type check\'s clippy',
           fn: async () => {
             /**
              The heavy Linux job's text.
              */
             const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
             expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
-            expect(heavy,).toContain('components: rust-src',);
+            // The linter's semantic rule reads the standard library source, and `//package/git-policy/cli.fuzz:lint:types`
+            // is a Clippy run: the minimal profile carries neither, and run 47671949236 ended that check with
+            // "'cargo-clippy' is not installed for the toolchain".
+            expect(heavy,).toContain('components: rust-src clippy',);
             expect(heavy,).toContain('pkg-config',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('rust-toolchain-setup',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('pkg-config',);
@@ -988,6 +1256,9 @@ await describe({
              */
             const text = (step?.lines ?? []).join('\n',);
             expect(text,).toContain('PLAN: ${{ toJSON(needs.quick.outputs) }}',);
+            // The quick job's checks report through its outputs, so its own conclusion is the only line that says a
+            // step of that job failed.
+            expect(text,).toContain('QUICK_RESULT: ${{ needs.quick.result }}',);
             for (const id of HEAVY_JOB_IDS) {
               expect(text,).toContain(`${jobVariableOf({
                 job: id,

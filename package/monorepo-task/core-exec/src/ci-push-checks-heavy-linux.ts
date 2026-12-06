@@ -16,7 +16,7 @@
 
 import {
   fastSubsetTasksOf,
-  passedIdsOf,
+  outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
   type SubsetTask,
@@ -93,7 +93,7 @@ async function runHeavyLinuxStep(): Promise<void> {
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
-    text: `tasks-passed=${passedIdsOf({ outcomes, },)}\n`,
+    text: outcomeLinesOf({ outcomes, },),
   },);
   /**
    The tasks that did not pass.

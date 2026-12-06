@@ -571,6 +571,8 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 /// A folder this account does not own is left whole.
 /// The folder is identified by the record of the one that was opened,
 /// so a name that is another account's folder is refused before anything inside it is read.
+/// A name that is a symbolic link is left alone,
+/// and nothing inside the folder it leads to is removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -630,7 +632,8 @@ fn sweep_abandoned(
 
 /// What:
 /// `fn open_start_folder(folder: &Path, account: u32) -> Option<fs::File>` opens a folder,
-/// and hands it back only when it is a folder the account numbered `account` owns.
+/// and hands it back only when it is a folder the account numbered `account` owns
+/// and its name is that folder itself rather than a link to another one.
 /// Why:
 /// The sweep unlinks what is inside a folder and then removes the folder,
 /// so the folder is identified once,
@@ -641,13 +644,16 @@ fn sweep_abandoned(
 /// Gotcha:
 /// The record is read from the open folder and never from the name again,
 /// so the answer is about the folder the caller then clears.
-/// A name that is a symbolic link to a folder this account owns is followed,
-/// and the folder it leads to is this account's own just the same;
-/// one that leads to another account's folder is refused by the same check.
+/// A name that is a symbolic link is left alone,
+/// because the folder it leads to is not one this module made,
+/// and clearing it would remove plain files a person keeps there.
+/// The record of the name is read beside the record of the folder,
+/// and the device and inode of a link's own record differ from those of the folder it leads to,
+/// so a link is seen even though opening the name followed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openStartFolder(folder: string, account: number): number | undefined { try { const fd = openSync(folder, 'r'); if (fstatSync(fd).uid !== account || !fstatSync(fd).isDirectory()) { closeSync(fd); return undefined } return fd } catch { return undefined } }
+/// function openStartFolder(folder: string, account: number): number | undefined { try { const fd = openSync(folder, 'r'); const opened = fstatSync(fd); const named = lstatSync(folder); if (named.isSymbolicLink() || named.dev !== opened.dev || named.ino !== opened.ino) { closeSync(fd); return undefined } if (opened.uid !== account || !opened.isDirectory()) { closeSync(fd); return undefined } return fd } catch { return undefined } }
 /// ```
 fn open_start_folder(
     folder: &Path,
@@ -668,6 +674,26 @@ fn open_start_folder(
             return None;
         }
     };
+    // What: `fs::symlink_metadata` answers for the name itself, so `named` is the record of the entry the sweep read
+    // and never the record of what that entry leads to.
+    // Why: opening the name follows a link that stands where a folder belongs, so this second record is what tells
+    // the folder the caller meant apart from the folder a link leads to.
+    let named: fs::Metadata = match fs::symlink_metadata(folder) {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    if named.file_type().is_symlink()
+        || named.dev() != metadata.dev()
+        || named.ino() != metadata.ino()
+    {
+        // What: a name that is a link, or one whose own record is not the record of the folder that was opened, is
+        // not a folder this module made.
+        // Why: the folder a link leads to holds whatever a person put there, and the sweep removes plain files, so
+        // following the link would empty a folder the sweep was never meant to touch.
+        return None;
+    }
     if !metadata.is_dir() || metadata.uid() != account {
         // What: a folder another account owns is not this account's to clear.
         // Why: an account that may write inside it (one running with root's rights) would otherwise unlink entries of

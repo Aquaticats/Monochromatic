@@ -649,7 +649,73 @@ fn a_script_whose_interpreter_is_missing_is_named_as_a_file_that_exists() {
             !stderr.contains("No such file or directory"),
             "the line still blames a file that exists: {stderr}"
         );
+        // What:     `contains("pnpm-shadow: what to do: name an interpreter that is there on that line")` is the second
+        //           part of the message: the repair, on a line of its own (issue 6755).
+        // Why:      Issue 6755: the sentence named the file and no repair in a part a reader could act on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(stderr).toContain('pnpm-shadow: what to do: name an interpreter that is there on that line');
+        // ```
+        assert!(
+            stderr.contains(
+                "pnpm-shadow: what to do: name an interpreter that is there on that line"
+            ),
+            "the message does not say what to do about the missing interpreter: {stderr}"
+        );
+        // What:     The third part says what the status the caller reads means, including that pnpm never ran.
+        // Why:      A person whose command stopped is given a number and nothing about it otherwise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(stderr).toContain('pnpm-shadow: exit status: ');
+        // expect(stderr).toContain('nothing of pnpm ran');
+        // ```
+        assert!(
+            stderr.contains("pnpm-shadow: exit status: "),
+            "the message does not say what its exit status means: {stderr}"
+        );
+        assert!(
+            stderr.contains("nothing of pnpm ran"),
+            "the message does not say that pnpm never ran: {stderr}"
+        );
     }
+
+    // What:     `fs::write` puts a first line naming `/bin/sh` on the same script, which is the repair the second part
+    //           names, and the run below is the same command again.
+    // Why:      A remedy is only true when carrying it out makes the command work, and this is the run that shows it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(script, `#!/bin/sh\nprintf '${STAND_IN_MARKER} %s\\n' "$*"\nexit ${STAND_IN_EXIT_CODE}\n`);
+    // ```
+    let repaired: String =
+        format!("#!/bin/sh\nprintf '{STAND_IN_MARKER} %s\\n' \"$*\"\nexit {STAND_IN_EXIT_CODE}\n");
+    fs::write(&script, repaired).expect("name an interpreter that is there");
+    let after_the_repair: Output = run(&world, &path, PASS_THROUGH_ARGUMENTS);
+    let repaired_stderr: String = stderr_of(&after_the_repair);
+    // What:     The script's own line and code say the script ran under the interpreter its first line now names.
+    // Why:      That is what a person following the sentence has to see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(afterTheRepair.status).toBe(STAND_IN_EXIT_CODE);
+    // expect(stdoutOf(afterTheRepair)).toContain(STAND_IN_MARKER);
+    // ```
+    assert_eq!(
+        after_the_repair.status.code(),
+        Some(STAND_IN_EXIT_CODE),
+        "{repaired_stderr}"
+    );
+    assert!(
+        String::from_utf8_lossy(&after_the_repair.stdout).contains(STAND_IN_MARKER),
+        "the script did not run once its first line named an interpreter that is there: {}",
+        String::from_utf8_lossy(&after_the_repair.stdout)
+    );
+    assert!(
+        repaired_stderr.is_empty(),
+        "a working start met a line meant for a refused one: {repaired_stderr}"
+    );
 }
 
 #[test]
@@ -694,6 +760,55 @@ fn a_program_whose_loader_is_missing_is_named_as_a_file_that_exists() {
     assert!(
         !stderr.contains("No such file or directory"),
         "the line still blames a file that exists: {stderr}"
+    );
+    // What:     The second part names the loader the program was built against, and the third says what the status
+    //           means (issue 6755).
+    // Why:      The loader arm had a cause and no repair, and a person has to be told which file to install.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr).toContain('pnpm-shadow: what to do: use a build of the program made for this machine');
+    // expect(stderr).toContain('nothing of pnpm ran');
+    // ```
+    assert!(
+        stderr
+            .contains("pnpm-shadow: what to do: use a build of the program made for this machine"),
+        "the message does not say what to do about the missing loader: {stderr}"
+    );
+    assert!(
+        stderr.contains("pnpm-shadow: exit status: "),
+        "the message does not say what its exit status means: {stderr}"
+    );
+    assert!(
+        stderr.contains("nothing of pnpm ran"),
+        "the message does not say that pnpm never ran: {stderr}"
+    );
+
+    // What:     `fs::copy` puts this machine's own `/bin/true` in the program's place, which is the build the second
+    //           part names, and the run below is the same command again.
+    // Why:      A remedy is only true when carrying it out makes the command work, and this is the run that shows it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // copyFileSync('/bin/true', program);
+    // ```
+    fs::copy("/bin/true", &program).expect("put a build made for this machine in place");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("make it executable");
+    let after_the_build: Output = run(&world, &path, PASS_THROUGH_ARGUMENTS);
+    let built_stderr: String = stderr_of(&after_the_build);
+    // What:     `/bin/true` exits 0 and prints nothing, so a clean status and an empty standard error are the whole
+    //           answer of a start that worked.
+    // Why:      That is what a person following the sentence has to see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(afterTheBuild.status).toBe(0);
+    // expect(stderrOf(afterTheBuild)).toBe('');
+    // ```
+    assert_eq!(after_the_build.status.code(), Some(0), "{built_stderr}");
+    assert!(
+        built_stderr.is_empty(),
+        "a working start met a line meant for a refused one: {built_stderr}"
     );
 }
 

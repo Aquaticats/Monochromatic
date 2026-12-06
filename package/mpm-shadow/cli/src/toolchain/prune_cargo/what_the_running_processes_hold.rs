@@ -110,12 +110,16 @@ pub(in crate::toolchain) use self::one_version_directories_answer::WhatTheRunnin
 /// which a pass makes once and hands to every deletion site.
 pub(in crate::toolchain) use self::the_walk_over_the_process_table::what_the_running_processes_hold;
 /// Re-exports the answer a control names instead of this machine's process table,
+/// the answer of a scan that holds nothing,
+/// the whole second the comparison's two readings are truncated to,
 /// the machine's own boot moment,
 /// and the guard that arms the answer,
 /// which the controls of a version a running process holds drive a pass through.
 #[cfg(test)]
 pub(in crate::toolchain) use self::{
+    one_version_directories_answer::THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN,
     one_version_directories_answer::a_scan_a_control_named,
+    one_version_directories_answer::a_scan_that_holds_nothing,
     the_machines_own_answers::the_boot_moment,
     the_walk_over_the_process_table::read_the_table_as,
 };

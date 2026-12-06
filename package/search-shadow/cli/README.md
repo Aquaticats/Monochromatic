@@ -335,6 +335,9 @@ under the first of `$XDG_RUNTIME_DIR`,
 A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+A name in that folder that is a symbolic link is left alone,
+and nothing in the folder it leads to is removed:
+the sweep removes only a real folder this account owns and names like a start folder.
 Only a folder this account owns is used:
 a folder that another account owns,
 with mode `0700` or any other,
@@ -1198,7 +1201,7 @@ which holds the locked ripgrep.
   the policy refused the walk (or a bad `search-shadow` command line).
 - `2` also:
   a shadow started this one as the real tool under the same name,
-  or a chain of starts changed names as many times as one chain may
+  or a chain of starts has made as many shadow starts as one chain of starts may
   (the arrival stop in "Never starts a shadow").
 - `124`:
   the cap stopped the real tool after one of its streams printed past 8,388,608 bytes,

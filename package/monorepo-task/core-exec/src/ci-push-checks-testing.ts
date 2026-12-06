@@ -67,7 +67,7 @@ export { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
 export {
   FAST_SUBSET_MARKER,
   fastSubsetTasksOf,
-  passedIdsOf,
+  outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
   type SubsetTask,

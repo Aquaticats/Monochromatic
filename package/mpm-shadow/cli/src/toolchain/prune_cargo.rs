@@ -167,13 +167,17 @@ pub(crate) use self::what_the_known_locks_name::named_by_all;
 pub use self::what_the_known_locks_name::named_versions;
 /// Re-exports the read of this account's processes,
 /// the answer a control names instead of this machine's table,
+/// the answer of a scan that holds nothing,
+/// the whole second the comparison's two readings are truncated to,
 /// the machine's own boot moment,
 /// and the guard that arms the answer,
 /// which the controls of a version a running process holds drive a pass through.
 #[cfg(test)]
 pub(in crate::toolchain) use self::what_the_running_processes_hold::{
+    THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN,
     WhatTheRunningProcessesHold,
     a_scan_a_control_named,
+    a_scan_that_holds_nothing,
     read_the_table_as,
     the_boot_moment,
 };
