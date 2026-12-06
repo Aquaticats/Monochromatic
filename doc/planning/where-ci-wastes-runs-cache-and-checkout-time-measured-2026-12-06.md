@@ -725,6 +725,92 @@ none is approved by the owner yet.
   `145d767a88`,
   which deletes the nine old workflows,
   waits until this workflow has passed on GitHub.
+- `e5a382c689`:
+  run 47671491057,
+  the first one GitHub accepted,
+  ended in its plan step on an unhandled "write EPIPE"
+  (a `git` child that ended before reading its input),
+  and in the status job on "Cannot find module",
+  because its sparse pattern read `node package/monorepo-task/core-exec/src`.
+  Both fixed,
+  each with a guard case shown red first.
+- Run 47671949236 planned all 30 checks ("0 of 30 checks hold a record",
+  as a first run should),
+  and its heavy Linux,
+  `env-local-json` and Linux host evidence jobs passed;
+  it still ended red:
+  the scanner install step had no `GH_TOKEN` for its provenance check,
+  which skipped the quick checks after it,
+  the heavy job's per-task outcomes did not meet the names the record steps and the status program read,
+  and the logger and toml-edit fuzz steps failed.
+  `push-checks.yml` is disabled on GitHub (`gh workflow disable`,
+  state `disabled_manually`) until those are fixed,
+  so a push stops paying for a red run;
+  the nine old workflows run as before.
+  The wiring round resumed from its own session at 16:26Z as `ci-push-checks-workflow-first-runs-on-github-are-made-green`,
+  on a branch from `main` that leaves the deletions out.
+- The logger and toml-edit fuzz steps of run 47671949236 failed in their coverage gates,
+  not their fuzz tests:
+  both logs read "Coverage regressed in 2 file(s)".
+  The old workflows carried the same red
+  (`logger-fuzz` last passed 2026-09-08,
+  `toml-edit-fuzz` 2026-11-09),
+  so these are reds of `main` the new workflow ran,
+  not defects of its wiring.
+  Two Pi rounds started at 16:28Z,
+  one per package,
+  each to find which lines stopped being reached and why,
+  and to refreeze a baseline only for a drop shown to be intended.
+  The first resume of the wiring round failed before it began,
+  because the session's stored worktree had been removed;
+  it was started fresh at 16:28Z with the earlier round's report as its first reading.
+- `124b26ae1e`:
+  the toml-edit fuzz coverage gate passes again;
+  both files stay fully covered,
+  the refactor `568f5f6434` had deleted 14 code lines from each a day after the freeze,
+  and the baseline is refrozen with the package's own task
+  (Pi round `fix-toml-edit-fuzz-coverage-gate-regressed-in-two-files`).
+- `2a53cc1058`:
+  the logger fuzz coverage gate passes again;
+  `src/sink/file.ts` had 23 reachable lines the never-updated driver skipped,
+  now covered 267/267,
+  and `src/create-logger.ts` lost code to modules split out after the freeze,
+  so its count is refrozen
+  (Pi round `fix-logger-fuzz-coverage-gate-regressed-in-two-files`).
+  Neither drop is a Node counting shift:
+  in each package the files whose code did not change keep their counts.
+- The three wiring defects of run 47671949236 are fixed on
+  `ci/push-checks-workflow-first-runs-on-github-are-made-green`
+  (commit `2b69f826cb`),
+  each pinned by a case shown red with its fix put back:
+  the scanner install carries `GH_TOKEN`,
+  which `gh attestation verify` reads,
+  and `continue-on-error`,
+  and every quick check step starts on the plan's own answer rather than on an earlier step's success,
+  so that install's failure fails the scan alone instead of skipping every check behind it;
+  the heavy loop publishes one `<check id>-outcome` answer per task,
+  which the job's `outputs:`,
+  the task's record step and the status program all read
+  (the block had published `steps.<id>.outcome` for ten step ids no step carried),
+  and the loop's `CHECKS_RUN` and the frozen-lockfile fetch's `SINCE` are expressions,
+  where as bare text the runner handed the loop its own source line and it selected no task;
+  the heavy job's toolchain carries `clippy`,
+  because the wrapper fuzz sidecar's type check is a Clippy run and the replaced `git-policy-cli-fuzz.yml` installed it.
+  The status program also reads the quick job's own conclusion,
+  which in that run never reached it,
+  and the workflow shape test gained cases for the whole job's `outputs:` names and for every value that names a runner
+  value.
+  A new suite runs the loop program and the status program on one set of outputs.
+  The quick job's failure in that run skipped the checks after it,
+  and the heavy job's ten task records were skipped for the same reason they read as unreported:
+  both are the defects above.
+- Run 47671949236's `env-local-json-container` job failed on `Cannot find package 'p-limit'` inside the container's
+  `/workspace` mount,
+  and the newest run of the replaced `env-local-json.yml` (47671581686,
+  16:12Z) failed the same way in the same step;
+  it is a red of `main` that both workflows run,
+  not a wiring defect,
+  and it stays open for its own round.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

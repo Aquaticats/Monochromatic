@@ -134,13 +134,18 @@ export type VerifiedExtension = {
  Thrown when a built extension registers something its verification did not
  expect, or nothing it did.
 
- One error for both directions, because a reader of a failed task wants the two
- lists in one place, and because the packages of 2026-12-01 worded each as one
- line naming the names.
+ One error for the three directions, because a reader of a failed task wants them
+ in one place, and because the packages of 2026-12-01 worded each as one line
+ naming the names.
+
+ The third direction is a count: a name the verification stated once and the
+ extension registered twice is neither missing nor unexpected by name, so it is
+ named in the `repeated` clause, once for each registration beyond the count the
+ verification stated.
 
  @example
  ```ts
- throw new UnexpectedRegistrationError({ subject: 'Advisor extension', missing: [], unexpected: ['tool:extra'] });
+ throw new UnexpectedRegistrationError({ subject: 'Advisor extension', missing: [], unexpected: ['tool:extra'], repeated: [] });
  ```
  */
 export class UnexpectedRegistrationError extends Error {
@@ -152,11 +157,16 @@ export class UnexpectedRegistrationError extends Error {
    Registrations the extension made and the verification did not expect.
    */
   readonly unexpected: readonly string[];
+  /**
+   Registrations the extension made more often than the verification stated, one
+   entry for each registration beyond the count the verification stated.
+   */
+  readonly repeated: readonly string[];
 
   /**
    Builds the diagnostic a failed comparison throws.
 
-   @param options - the subject, and both lists the failure names
+   @param options - the subject, and the three lists the failure names
    */
   constructor(
     options: {
@@ -172,6 +182,10 @@ export class UnexpectedRegistrationError extends Error {
        Registrations the extension made and the verification did not expect.
        */
       readonly unexpected: readonly string[];
+      /**
+       Registrations the extension made more often than the verification stated.
+       */
+      readonly repeated: readonly string[];
     },
   ) {
     /**
@@ -186,15 +200,88 @@ export class UnexpectedRegistrationError extends Error {
         .length
         === 0 ? [] : [`unexpected ${options.unexpected
           .join(', ',)}`,],
+      ...options.repeated
+        .length
+        === 0 ? [] : [`repeated ${options.repeated
+          .join(', ',)}`,],
     ];
     super(`${options.subject} ${clauses.join('; ',)}`,);
     this.name = 'UnexpectedRegistrationError';
     this.missing = options.missing;
     this.unexpected = options.unexpected;
+    this.repeated = options.repeated;
   }
 }
 
 //endregion What a verification can find wrong
+
+//region Comparing registrations as counts
+
+/**
+ Counts how many times each registration name occurs in a list.
+
+ A verification's expectation and the extension's registrations are both
+ counted, because asking whether a name is present answers nothing about a name
+ registered twice: two handlers on one event, or a command registered again by a
+ factory that ran its registration block twice.
+
+ @param names - registration names, in the order they were stated or made
+
+ @returns one count per name, in the order each name first appears
+
+ @example
+ ```ts
+ occurrencesByName(['tool:a', 'tool:a', 'tool:b']).get('tool:a'); // 2
+ ```
+ */
+function occurrencesByName(names: readonly string[],): ReadonlyMap<string, number> {
+  /**
+   Counts gathered so far, in first-appearance order.
+   */
+  const counts = new Map<string, number>();
+  for (const name of names)
+    counts.set(
+      name,
+      (counts.get(name,)
+        ?? 0) + 1,
+    );
+  return counts;
+}
+
+/**
+ Answers a registration name once for each occurrence a difference asks for.
+
+ @param name - registration name to name
+
+ @param times - how many occurrences the difference is, zero or less for none
+
+ @returns the name repeated `times` times, or nothing when the difference is not
+ a surplus
+
+ @example
+ ```ts
+ namesRepeated({ name: 'tool:a', times: 2 }); // ['tool:a', 'tool:a']
+ ```
+ */
+function namesRepeated(
+  {
+    name,
+    times,
+  }: {
+    readonly name: string;
+    readonly times: number;
+  },
+): readonly string[] {
+  /**
+   One entry per occurrence the difference names.
+   */
+  const entries: string[] = [];
+  for (let occurrence = 0; occurrence < times; occurrence++)
+    entries.push(name,);
+  return entries;
+}
+
+//endregion Comparing registrations as counts
 
 //region The runner
 
@@ -206,8 +293,9 @@ export class UnexpectedRegistrationError extends Error {
  @returns the line the task prints and the registrations behind it
 
  @throws when the built module is not an extension, when an export the plugin's
- package promises is missing, when an expected registration is missing, or when
- the extension registers one the verification refuses
+ package promises is missing, when an expected registration is missing, when the
+ extension registers one the verification refuses, or when it registers a name
+ more often than the verification states it
 
  @example
  ```ts
@@ -255,8 +343,9 @@ export async function verifyBuiltExtension(
  @returns the line the task prints and the registrations behind it
 
  @throws when the built module is not an extension, when an export the plugin's
- package promises is missing, when an expected registration is missing, or when
- the extension registers one the verification refuses
+ package promises is missing, when an expected registration is missing, when the
+ extension registers one the verification refuses, or when it registers a name
+ more often than the verification states it
 
  @example
  ```ts
@@ -300,26 +389,73 @@ async function runAgainstTheHost(
    */
   const registrations = host.registrations();
   /**
-   Registrations the verification expected and the extension did not make.
+   How many times the verification states each registration name.
    */
-  const missing = options.expectedRegistrations
-    .filter(function isMissing(expected,) {
-      return !registrations.includes(expected,);
-    },);
+  const expectedCounts = occurrencesByName(options.expectedRegistrations,);
   /**
-   Registrations the extension made and the verification did not expect.
+   How many times the built extension registered each name.
    */
-  const unexpected = options.unexpectedRegistrations === 'refused'
-    ? registrations.filter(function isUnexpected(registration,) {
-      return !options.expectedRegistrations
-        .includes(registration,);
-    },)
-    : [];
-  if ((missing.length > 0) || (unexpected.length > 0)) {
+  const registeredCounts = occurrencesByName(registrations,);
+  /**
+   Registrations the verification expected and the extension did not make, once
+   for each one it is short.
+   */
+  const missing: string[] = [];
+  for (const [
+    name,
+    expectedCount,
+  ] of expectedCounts) {
+    missing.push(...namesRepeated({
+      name,
+      times: expectedCount - (registeredCounts.get(name,)
+        ?? 0),
+    },),);
+  }
+  /**
+   Registrations the extension made and the verification did not expect, once for
+   each one it made.
+   */
+  const unexpected: string[] = [];
+  if (options.unexpectedRegistrations === 'refused') {
+    for (const [
+      name,
+      registeredCount,
+    ] of registeredCounts) {
+      if (expectedCounts.has(name,))
+        continue;
+      unexpected.push(...namesRepeated({
+        name,
+        times: registeredCount,
+      },),);
+    }
+  }
+  /**
+   Registrations the extension made more often than the verification states, once
+   for each registration beyond the stated count.
+   */
+  const repeated: string[] = [];
+  for (const [
+    name,
+    expectedCount,
+  ] of expectedCounts) {
+    repeated.push(...namesRepeated({
+      name,
+      times: (registeredCounts.get(name,)
+        ?? 0) - expectedCount,
+    },),);
+  }
+  /**
+   Whether the comparison found anything the verification refuses.
+   */
+  const refused = (missing.length > 0)
+    || (unexpected.length > 0)
+    || (repeated.length > 0);
+  if (refused) {
     throw new UnexpectedRegistrationError({
       subject: options.subject,
       missing,
       unexpected,
+      repeated,
     },);
   }
 

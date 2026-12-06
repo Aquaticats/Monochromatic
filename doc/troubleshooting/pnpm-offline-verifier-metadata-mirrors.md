@@ -25,6 +25,9 @@ ERR_PNPM_NO_OFFLINE_META: Failed to resolve showify in package mirror
 
 The existing host mirror is `metadata-full-filtered`.
 A package store or successful regeneration does not establish that the fresh verifier's mirror paths exist.
+A second offline refusal,
+of a different shape and with a different cause,
+is recorded in [`pnpm-offline-lockfile-regeneration-tarball-url-mismatch.md`](pnpm-offline-lockfile-regeneration-tarball-url-mismatch.md).
 
 ## Source trace
 

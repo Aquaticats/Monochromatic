@@ -19,7 +19,7 @@ import {
 import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
-  passedIdsOf,
+  outcomeLinesOf,
   runTasksInOrder,
   selectedTasksOf,
   type SubsetTask,
@@ -129,7 +129,7 @@ await describe({
           },
         },),
         it({
-          name: 'records the tasks that passed at this head even when another task of the same loop failed',
+          name: 'publishes each task\'s own outcome, so a record step and the last job read one name per task and the passing tasks are recorded even when another one failed',
           fn: async () => {
             /**
              What three tasks gave, one of them failing.
@@ -151,8 +151,10 @@ await describe({
                 status: 0,
               },
             ];
-            expect(passedIdsOf({ outcomes, },),).toBe('unit-logger-core build-logger-core',);
-            expect(passedIdsOf({ outcomes: [], },),).toBe('',);
+            expect(outcomeLinesOf({ outcomes, },),).toBe(
+              'unit-logger-core-outcome=success\nunit-toml-edit-core-outcome=failure\nbuild-logger-core-outcome=success\n',
+            );
+            expect(outcomeLinesOf({ outcomes: [], },),).toBe('',);
           },
         },),
       ],

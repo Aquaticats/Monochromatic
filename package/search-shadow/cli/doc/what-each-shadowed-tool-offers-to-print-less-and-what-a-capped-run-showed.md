@@ -93,8 +93,18 @@ A capped `tokei` run also ends with a line of its own after the shadow's,
 `thread 'main' panicked at library/std/src/io/stdio.rs:1166:9`
 with `failed printing to stdout: Broken pipe (os error 32)`,
 because the tool writes again after the cap has closed its pipe.
-Standard error is not capped,
-so the line stays.
+Standard error is capped on its own since `0.2.3-alpha.5`,
+at 8,388,608 bytes,
+and both pipes close once either stream passes that cap,
+so a line a tool writes on standard error after that closure is not passed on.
+The line above is what a run of `0.2.3-alpha.4` and earlier left in the file.
+Measured on 2026-12-06,
+a stand-in writing 9 MiB to standard output and then one line to standard error
+left that line at `0.2.3-alpha.4` and dropped it at `0.2.3-alpha.5`,
+three runs of each arm.
+A stand-in writing 9 MiB to standard error alone was stopped there too,
+at 8,388,608 bytes with status 124 at `0.2.3-alpha.5`,
+while `0.2.3-alpha.4` passed all 9,437,184 bytes with status 0.
 
 ## `rg`
 
