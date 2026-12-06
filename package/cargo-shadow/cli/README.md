@@ -2401,7 +2401,8 @@ Six mechanisms
   every profile directory yields its build locks;
   and no process uses anything under it.
   A directory below a shard of the base that holds no profile directory,
-  none of the files Cargo writes at a build directory's top and no ledger is not a build tree:
+  no `.rustc_info.json`,
+  no ledger and no `CACHEDIR.TAG` that begins with the Cache Directory Tagging signature is not a build tree:
   the pass names it as one it left alone,
   and neither judges nor removes it.
   A lead is a prerequisite that a rule of a dependency-information file lists after its colon,
