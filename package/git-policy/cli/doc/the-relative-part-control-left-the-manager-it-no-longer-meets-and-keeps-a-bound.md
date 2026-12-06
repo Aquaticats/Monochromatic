@@ -352,6 +352,33 @@ and the listing typed afterwards answers that no VM begins this round's prefix
 so a later `main` is not what these logs ran against.
 The commit this page rests on is the one that holds `origin/main`'s `56c1836a61`.
 
+## The preparation's package-version text in five kept logs
+
+The branch scan reads a dotted four-part number as an address,
+and the public Ubuntu version of the `mailcap` package in the preparation lines of five kept check logs is one.
+That number is not an address and names no machine,
+and the scan cannot tell the two apart.
+Every such text now reads `<package version>` in four lines of each of the evidence folder's five check logs:
+
+- `end-1-the-check-on-the-tip-that-holds-the-last-merge-of-main.txt`
+- `final-1-the-check-on-the-tip-that-holds-the-last-merge.txt`
+- `final-8-the-module-long-runtime-directory-after-the-doc-lines-grew.txt`
+- `last-1-the-check-on-the-final-tip.txt`
+- `tip-1-the-check-on-the-round-s-final-tip.txt`
+
+Nothing else in those logs changed:
+every check line,
+summary and path stands as the run wrote it.
+The tree holds no such shape after that.
+
+One place the scan reads still does:
+the message of a commit of this round that quoted the version while recording this very change.
+No later commit can take a line out of a message already made,
+and the wrapper's automatic push reconciles a divergent branch by merging rather than by rewriting it,
+so that one message line stands until the branch's owner decides what to do with it.
+What a reader needs is that the branch's tree is clean and this page's sentences are true of the logs as they now
+stand.
+
 ## The other guard this rewrite met, and its fix
 
 `source_guard::test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own` refused the tree on the
