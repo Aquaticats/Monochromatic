@@ -225,7 +225,8 @@ Every command ran in its own `systemd-run --user --scope` inside `agent-work.sli
 with `MemoryMax`,
 `CPUQuota`,
 `TasksMax` and `IOWeight`.
-Each was run once after the last commit named below.
+Each was run once on the merged tree,
+after the last merge of `origin/main` (`f0da161034`).
 
 `package/pi-shared/extension-verification`:
 `test:unit` exit 0 with nine `[PASS]` suite lines and no `[FAIL]` line;
