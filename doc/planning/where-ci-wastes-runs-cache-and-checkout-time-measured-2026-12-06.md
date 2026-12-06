@@ -1247,7 +1247,8 @@ counted the 866 outside them in its failure line and named the first five,
 and ended with status 1.
 Run three times on this checkout,
 as the code changed and again at the branch's tip,
-it took 29 s, 75 s and 57 s,
+it took 29 s,
+75 s and 57 s,
 while other rounds were building,
 so the time is what this machine gave and not a claim about the step's cost.
 The counted numbers were the same in all three,
