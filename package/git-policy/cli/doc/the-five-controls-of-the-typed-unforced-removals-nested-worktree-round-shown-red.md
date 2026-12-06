@@ -49,12 +49,20 @@ ending in the refusal's own status,
 naming the worktree inside and real Git's own `--force`,
 and leaving both worktrees listed and the nested one usable.
 The refusal is the ask at
-`package/git-policy/cli/src/native/worktree/worktree_remove_when_every_condition_holds.rs:365`,
-whose call stands at line 366 before the Git-work proof,
-and asked again at `package/git-policy/cli/src/native/worktree/worktree_remove_when_every_condition_holds.rs:564`,
-whose call stands at line 565 after it.
-Both ask the reading at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:77`.
+`package/git-policy/cli/src/native/worktree/worktree_remove_the_conditions_before_the_destroy.rs:404`,
+before the Git-work proof,
+and asked again at `package/git-policy/cli/src/native/worktree/worktree_remove_the_conditions_before_the_destroy.rs:432`,
+after it.
+Both call one function,
+which answers no reason for a forced removal at
+`package/git-policy/cli/src/native/worktree/worktree_remove_the_conditions_before_the_destroy.rs:591`
+and otherwise asks the reading at
+`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:78`.
+The round ran on the tree of its tip,
+`78d4a120d5`,
+where the two asks stood in `worktree_remove_when_every_condition_holds.rs`;
+`97d7963488` moved them into `worktree_remove_the_conditions_before_the_destroy.rs` on 2026-12-06,
+and the line numbers of the faults in this page are those of the round's tree.
 
 The fault took both asks out:
 lines 365 to 377 and lines 564 to 571,
@@ -93,7 +101,7 @@ Move each one out of the directory it stands in. The directories that then hold 
 It guards that the reading answers the sentence when a registration names a worktree inside the one a removal takes,
 and that the sentence names that worktree and says its `HEAD` is on no branch:
 the reading at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:136`,
+`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:137`,
 the sentence at `package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:323`,
 and the branch-less half of it at `package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:330`.
 
@@ -118,7 +126,7 @@ It guards that a registration whose record names no folder of its own keeps the 
 rather than being read as "nothing inside":
 the refusal at `package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:242`,
 whose words the reading answers with at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:104`.
+`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:105`.
 
 The fault removed that refusal,
 lines 242 to 247,
@@ -152,9 +160,9 @@ a registration that cannot be read keeps the outer worktree
 It guards the arm that must not change:
 a worktree with nothing registered inside it is removed as before,
 which is the `None` the reading answers at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:117`
+`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:118`
 when the list of registrations inside is empty at
-`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:109`.
+`package/git-policy/cli/src/native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs:110`.
 
 The fault deleted that `None`,
 so an empty list fell through to the sentence at line 136 and every removal of an ordinary worktree was refused:
