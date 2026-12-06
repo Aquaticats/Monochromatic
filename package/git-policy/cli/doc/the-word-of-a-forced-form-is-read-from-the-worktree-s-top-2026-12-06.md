@@ -149,10 +149,13 @@ which is the count the numbers above changed by because that merge added control
 One `c3-16-flex` machine of the round's own,
 whose name began with the round's prefix,
 ran the package's own rented tasks in the guide's order.
-After the last commit and the last merge of `origin/main`:
+They ran after the last commit that touches code and after the last merge of `origin/main`;
+the only commit after them touches this page's words,
+and no line of Rust it compiled changed in it.
 
 - `native:rented:check` ended 0,
-  and its line named the five sources this round changed as the sources compiled.
+  and its line named the sources the machine gave its own time,
+  the five sources this round changed among them.
 - `native:rented:clippy` ended 0.
 - `native:rented:test` with the module filters `command::` and `repo_read::` ended 0 after
   `738 tests run: 738 passed, 11807 skipped`,
