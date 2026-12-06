@@ -20,6 +20,10 @@
 //! Nothing here reads `rg_flags.rs`:
 //! the questions there read these lists,
 //! and never the other way round.
+//! Each list is `pub` because only a `pub` item can be read from another file,
+//! and this module itself is private to `rg_flags.rs`:
+//! the re-exports there decide which of these names the crate shows,
+//! so nothing here is public on its own.
 //! The names are ripgrep 16.0.0's own,
 //! read off `rg --generate man`;
 //! `rg_flags_tests.rs` checks them against the manual of whichever ripgrep is installed.
