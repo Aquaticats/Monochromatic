@@ -100,8 +100,10 @@ Commands:
            settle-earlier-batches: finish the batches an earlier release's commit service left open for this worktree (doctor
            says how many). Run it only when no wrapper of the earlier release is in use in this worktree at that moment; it
            refuses while an earlier socket listens or an earlier helper runs, and says what to do.
-           stop-units-of-removed-worktrees: stop the commit service units of worktrees that no longer exist (doctor says how
-           many; the wrapper stops them itself when it removes a worktree, and this covers the rest).
+           stop-units-of-removed-worktrees: end the commit services of worktrees that no longer exist (doctor says how many;
+           the wrapper ends them itself when it removes a worktree, and this covers the rest). It ends a service only for a
+           worktree whose Git directory is gone while the repository that held it is there, through the note that names its
+           process and the address that says whether it is gone; an instance that maps to nothing is reported, never ended.
   doctor   List traditional hooks (unsupported). Exit 0 when none or only git-lfs shims are found,
            1 when any other hook is found, 2 outside a repository.
   kept-references

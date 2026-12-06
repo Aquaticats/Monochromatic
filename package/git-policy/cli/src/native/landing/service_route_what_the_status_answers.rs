@@ -20,10 +20,10 @@
 //! ```
 
 use crate::service_address_of_a_worktree::socket_address_of;
+use crate::service_messages::STOP_THE_SERVICE_COMMAND;
 use crate::service_client_listen_and_ask_to_retire::Reached;
 use crate::service_instance::{
     SOCKET_DIRECTORY,
-    service_unit_instance,
     try_instance_of,
 };
 use crate::service_server::Bind;
@@ -156,15 +156,15 @@ fn any_service_greets(runtime_dir: &Path) -> bool {
 
 /// What:
 ///  Says what the commit service of a worktree does,
-///  names the unit that serves it,
-///  and gives the step that ends a service which stopped inside itself.
+///  names the address it listens at,
+///  and gives the word that ends a service which stopped inside itself.
 /// Why:
 ///   A diagnostic a person reaches for when a commit failed:
 /// connecting is what a commit does,
-/// so a service the manager would start on demand is started by this check too,
-/// and the unit its restart
-///  names is the one of this worktree and no other.
-/// A restart of every service of the account is what the failure this check answers must never ask for.
+/// so a check that finds nothing answering says the next commit starts a service.
+/// The word the frozen answer gives is the wrapper's own (`service stop`),
+/// and it ends this worktree's service and no other:
+/// ending every service of the account is what the failure this check answers must never ask for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,14 +206,17 @@ pub fn service_status(
         }
         (None, _) => Answered::Nothing,
     };
-    let unit: String = match instance.as_deref() {
-        Some(found) => format!(" Its unit is `{}`.", service_unit_instance(found)),
-        None => String::new(),
+    let where_it_listens: String = match (runtime_dir, instance.as_deref()) {
+        (Some(runtime), Some(found)) => format!(
+            " Its address is {}.",
+            crate::service_server::address_text(&socket_address_of(runtime, found))
+        ),
+        _ => String::new(),
     };
     return match answered {
         Answered::Greeted => StatusReport {
             code: 0,
-            stdout: format!("{what} is running and answers.{unit}\n"),
+            stdout: format!("{what} is running and answers.{where_it_listens}\n"),
             stderr: String::new(),
         },
         Answered::SaidNothing => StatusReport {
@@ -221,9 +224,9 @@ pub fn service_status(
             stdout: String::new(),
             stderr: format!(
                 "{what} took a connection and sent nothing for {} seconds, so it is running and has stopped inside itself: it was \
-                 frozen, a debugger holds it, or it waits for a disk that never answers. Starting it again does not help, because the \
-                 service manager believes it runs.{unit} Restart that unit with `systemctl --user restart` and the unit name printed here, \
-                 then run the commit again.\n",
+                 frozen, a debugger holds it, or it waits for a disk that never answers. Starting a second service does not help, because \
+                 the address it holds is bound until it goes.{where_it_listens} End it with `{STOP_THE_SERVICE_COMMAND}`, then run the \
+                 commit again.\n",
                 HAND_OVER_GREETING_WAIT.as_secs()
             ),
         },
@@ -232,7 +235,7 @@ pub fn service_status(
             stdout: String::new(),
             stderr: format!(
                 "{what} does not answer here. It sets itself up the first time a commit needs it, so there is nothing to \
-                 install; if a commit fails, its message says what to do.{unit}\n"
+                 install; if a commit fails, its message says what to do.{where_it_listens}\n"
             ),
         },
     };
