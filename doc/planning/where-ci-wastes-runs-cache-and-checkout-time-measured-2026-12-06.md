@@ -1086,6 +1086,22 @@ none is approved by the owner yet.
   7 removed,
   no word changed,
   no lint error left on the page).
+- 2026-12-06T20:13Z:
+  the owner,
+  asked why Dylint does not compile,
+  heard that upstream's `master` builds on the locked nightly and only the 6.4.0 release fails
+  (measured,
+  recorded in `doc/troubleshooting/dylint-linting-6-4-0-does-not-compile-on-a-nightly-where-erroroutputtype-is-private.md`),
+  and chose to wait for a release:
+  no local build of `cargo-dylint` from the fixed commit ("No (Recommended)")
+  and no issue upstream ("Don't").
+  The owner's first pick,
+  "Use the fixed commit",
+  rested on my option text
+  that a `[patch.crates-io]` entry would make the rule run again;
+  it would not,
+  because `cargo-dylint` builds its driver from crates.io,
+  and the question was re-asked with that corrected.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
