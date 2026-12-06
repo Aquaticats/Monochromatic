@@ -37,6 +37,8 @@ import {
 } from './github-actions-step-support.ts';
 import {
   ghRunListCandidateSource,
+  RECORDED_BASELINE_VARIABLE,
+  recordedBaselineCandidateSource,
   type BaselineCandidateSource,
 } from './forbidden-strings-scan-baseline.ts';
 import { scanChangedFiles, } from './forbidden-strings-scan-changed-files.ts';
@@ -114,6 +116,20 @@ type ScanRun = {
    */
   readonly secret: string;
 };
+
+/**
+ The plan's answer the workflow hands this scan, or an empty string when it was started without one.
+
+ @returns The commit the scan's own record last passed at, or `whole-tree`, or nothing when the step set neither
+
+ @example
+ ```ts
+ const answer = baselineVariable();
+ ```
+ */
+function baselineVariable(): string {
+  return process.env[RECORDED_BASELINE_VARIABLE] ?? '';
+}
 
 /**
  Reads one run's environment, ending the step with a message naming any variable it cannot work without.
@@ -286,12 +302,18 @@ function scanSteps(
  */
 async function runScan({ run, }: { readonly run: ScanRun; },): Promise<number> {
   /**
-   Where a push run's baseline candidates come from; the interface a later round answers from per-check records instead.
+   Where a push run's baseline candidates come from.
+
+   The push-checks workflow has read this scan's own record before the step runs, so its answer is the baseline and the
+   step sets it: one commit, or the whole tree. A scan started outside that workflow, by hand on `main`, has no such
+   answer and reads the same record itself, through the run list of the workflow that writes it.
    */
-  const baselineSource: BaselineCandidateSource = ghRunListCandidateSource({
-    repository: run.repository,
-    branch: run.branch,
-  },);
+  const baselineSource: BaselineCandidateSource = baselineVariable() === ''
+    ? ghRunListCandidateSource({
+      repository: run.repository,
+      branch: run.branch,
+    },)
+    : recordedBaselineCandidateSource({},);
   return await runSteps({ steps: scanSteps({
     run,
     baselineSource,
