@@ -1235,10 +1235,13 @@ fn two_forces_still_destroy_a_clone_they_cannot_prove_that_inherited_nothing() {
 ///  The line of the lock's deletion is the only record that it went,
 ///  and the closing sentence of an unfinished removal tells the person to find what holds the clone,
 ///  which may be a process this same command ended
-///  (`removal_completion.rs`: "every act of force travels out of the step that made it").
+///  (`removal_completion.rs`:
+///  "every act of force travels out of the step that made it").
 ///  The unmount step stands after the endings at both entries,
-///  so a stop there must carry `prepared.forced.lines`, the lock's line included
-///  (the second-pass read of `0.6.1-alpha.62`, its finding L1).
+///  so a stop there must carry `prepared.forced.lines`,
+///  the lock's line included
+///  (the second-pass read of `0.6.1-alpha.62`,
+///  its finding L1).
 #[test]
 fn an_unmount_the_slot_refuses_after_a_persons_lock_went_prints_the_lock_and_the_ending() {
     let fixture: RemovalFixture = RemovalFixture::healthy("entry-unmount-after-a-deleted-lock");

@@ -812,7 +812,8 @@ fn a_removal_whose_clone_is_mounted_nowhere_reads_no_process() {
 ///  so `the_stop_naming_what_force_did` prints the line naming the lock above this sentence
 ///  (`a_stops_first_act.rs`),
 ///  and a clause that said nothing was changed would deny it in the same message
-///  (the second-pass read of `0.6.1-alpha.62`, its finding M1).
+///  (the second-pass read of `0.6.1-alpha.62`,
+///  its finding M1).
 ///  The state is reached where the command's own walk cannot be read:
 ///  the holder stands in the clone,
 ///  and the record of the process that asked is not answered by the table this control states.

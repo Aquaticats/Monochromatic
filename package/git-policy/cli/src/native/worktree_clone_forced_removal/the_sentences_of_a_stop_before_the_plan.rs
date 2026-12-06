@@ -132,7 +132,8 @@ pub(super) fn the_task_the_act_could_not_weigh(
 ///  and a requester that went mid-act are three causes a person meets with two different next acts,
 ///  and the lines of what the act already ended are the part no later command restores.
 ///  The reason line is the removal's own sentence for an ending it could not finish,
-///  and the state is the one the removal is in, which the caller states:
+///  and the state is the one the removal is in,
+///  which the caller states:
 ///  the clone still stands at its slot and the plan is the one that state names,
 ///  and this sentence names the processes the act ended where the state has force behind it,
 ///  so its clause claims no ending of its own.
@@ -187,7 +188,8 @@ pub(super) fn the_sentence_of_an_ending_that_did_not_finish(
 
 /// What:
 ///  The sentence about one refusal the signal stage made,
-///  with the state the removal is in, which the caller states.
+///  with the state the removal is in,
+///  which the caller states.
 /// Why:
 ///  The stage refuses a request whole,
 ///  so nothing was sent and the sentence says why,
@@ -393,8 +395,9 @@ pub(super) fn the_refusal_of_a_holder_the_command_may_not_end_by_name(
 ///  so a removal whose own record or parent the kernel will not answer weighs nothing and ends nothing.
 ///  The sentence names the cause in the read's own words,
 ///  and the state is the one the caller states:
-///  the worktree stands at its slot, and the plan is either the one this removal did not write or one an earlier run
-///  left, which a lock the same command deleted is named above.
+///  the worktree stands at its slot,
+///  the plan is either the one this removal did not write or one an earlier run left,
+///  and a lock the same command deleted is named above it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

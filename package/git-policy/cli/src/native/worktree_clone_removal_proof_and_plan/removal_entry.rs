@@ -402,8 +402,8 @@ fn enter_the_removal_over(
     // What: the plan this removal writes and the file it was published at, which the steps after the proof make.
     // Why: the unmount and the plan's write change things outside this process and every step above decides without
     //  writing, so one file holds each half of the order and this body names both.
-    //  Every step in that file stands after the endings, so its stop carries what force did before it:
-    //  the line of a person's lock this command deleted and the lines of the processes it ended are the parts no
+    //  Every step in that file stands after the endings, so the step itself wraps its stop with what force did before
+    //  it: the line of a person's lock this command deleted and the lines of the processes it ended are the parts no
     //  later command restores, and the sentence of an unfinished unmount would otherwise send a person to find what
     //  holds the clone, which may be a process this same command ended (the alpha.62 read's L1).
     //
@@ -420,8 +420,7 @@ fn enter_the_removal_over(
             unmount: request.unmount,
             clock: request.clock,
             prepared: &prepared,
-        })
-        .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
+        })?;
     return Ok(EnteredRemoval {
         pool: prepared.recorded.pool,
         plan,

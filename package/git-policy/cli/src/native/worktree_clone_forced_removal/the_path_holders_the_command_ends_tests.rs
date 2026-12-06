@@ -1444,7 +1444,8 @@ fn every_kind_of_holder_the_command_may_not_end_is_refused_by_name_with_the_line
 ///  so the line naming the lock is printed above this sentence by `the_stop_naming_what_force_did`
 ///  (`a_stops_first_act.rs`),
 ///  and a sentence that said nothing was changed would tell the person the opposite of what the same command did
-///  (the second-pass read of `0.6.1-alpha.62`, its finding M1).
+///  (the second-pass read of `0.6.1-alpha.62`,
+///  its finding M1).
 ///  The reach is the state merge C5 named and no control took:
 ///  a holder whose kind the stage's table does not end by ending its blockers refuses the request whole,
 ///  before any signal,
@@ -1531,8 +1532,10 @@ fn a_stage_that_refuses_the_request_after_a_persons_lock_went_does_not_say_nothi
 ///  the lock's answer stands before this position,
 ///  and the lines of what the act already ended are the part no later command restores.
 ///  A clause that said nothing was changed would deny the first,
-///  and one that said nothing was ended would deny the second in the same breath as the "It ended:" lines above it
-///  (the second-pass read of `0.6.1-alpha.62`, its finding M1).
+///  and one that said nothing was ended would deny the second in the same breath as the "It ended:"
+///  lines above it
+///  (the second-pass read of `0.6.1-alpha.62`,
+///  its finding M1).
 #[test]
 fn an_ending_that_did_not_finish_after_a_persons_lock_went_does_not_say_nothing_was_changed() {
     let (refused, mut refused_child) = start_child("exec sleep 30");
