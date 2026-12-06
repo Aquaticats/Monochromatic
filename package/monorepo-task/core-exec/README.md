@@ -1104,7 +1104,7 @@ The owner's decision of 2026-12-06T18:54Z,
 after the lint round measured that the check cannot pass as it stands:
 the step stops counting exactly two families of findings,
 each with the record that decides it and the event that removes it,
-and everything outside them must be zero.
+and every error finding outside them must be zero.
 `ci-push-checks-lint-exemptions.ts` holds the two as data,
 one record each,
 and `ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status that judgement
@@ -1134,9 +1134,10 @@ The linter's own status no longer decides the step.
 A run whose findings the step cannot read fails with its reason:
 a line that is not JSON,
 a line without a finding's `code`,
-a `severity`,
+a `severity` the linter never prints,
 a `filename` or a `message`,
 a linter that ended in any way that is no completed lint,
+a run that ended with status 1 and printed no finding,
 and a run that reported a processing failure without printing one.
 So a crash is never read as a pass with nothing to report,
 and neither is a refused start.

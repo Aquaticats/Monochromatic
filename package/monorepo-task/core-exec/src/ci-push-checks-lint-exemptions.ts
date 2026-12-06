@@ -44,9 +44,23 @@ export type LintFinding = {
 };
 
 /**
+ The severity the linter gives a finding that does not fail a run
+ (`Severity` in `package/linter/monochromatic-lint/src/diagnostic.rs`).
+ */
+const WARNING_SEVERITY = 'warn';
+
+/**
  The severity the linter gives a finding that fails a run.
  */
 const ERROR_SEVERITY = 'error';
+
+/**
+ The two severities a finding's line may carry, exactly; anything else is output this step cannot read.
+ */
+const SEVERITIES: ReadonlySet<string> = new Set([
+  ERROR_SEVERITY,
+  WARNING_SEVERITY,
+],);
 
 /**
  The code the linter gives a package it could not check.
@@ -147,6 +161,15 @@ function findingOf({
     const quoted = quotedOf({ line, },);
     throw new LintOutputError(
       `The linter's output line ${String(number,)} is not a finding: it carries no code, severity, filename and message that are all strings. The line began: ${quoted}`,
+    );
+  }
+  if (!SEVERITIES.has(parsed.severity,)) {
+    /**
+     How the unreadable line began, which a reader needs to find it in the log above.
+     */
+    const quoted = quotedOf({ line, },);
+    throw new LintOutputError(
+      `The linter's output line ${String(number,)} carries the severity "${parsed.severity}", which the linter never prints (${[...SEVERITIES,].join(' and ',)}), so this step cannot tell whether the finding fails the check. The line began: ${quoted}`,
     );
   }
   return {
@@ -632,6 +655,38 @@ function namedOf({ findings, }: { readonly findings: readonly LintFinding[]; },)
 }
 
 /**
+ Escapes text for the data of a GitHub Actions command, so no value can end the command or start another line.
+
+ A workflow command ends at a line break, and GitHub reads `%`, a carriage return and a line feed in its data as `%25`,
+ `%0D` and `%0A`. A finding's file name is the linter's own text, so a name holding either character must not reach the
+ log as two lines.
+
+ @param text - text to place inside an `::error::` command
+
+ @returns the text with those three sequences encoded
+
+ @example
+ ```ts
+ const data = annotationDataOf({ text: 'a\nb' }); // 'a%0Ab'
+ ```
+ */
+function annotationDataOf({ text, }: { readonly text: string; },): string {
+  return text
+    .replaceAll(
+    '%',
+    '%25',
+    )
+    .replaceAll(
+    '\r',
+    '%0D',
+    )
+    .replaceAll(
+    '\n',
+    '%0A',
+    );
+}
+
+/**
  Decides the check's status from what the linter printed and the status it ended with.
 
  @param linterStatus - the status the linter ended with
@@ -706,7 +761,7 @@ export function judgementOf({
       status: FINDINGS_OUTSIDE_STATUS,
       lines,
       errorLines: [
-        `::error::The lint printed ${String(findings.length,)} finding(s); ${String(outside.length,)} error finding(s) are outside the two exemptions, so this check fails. They are: ${namedOf({ findings: outside, },)}.`,
+        `::error::The lint printed ${String(findings.length,)} finding(s); ${String(outside.length,)} error finding(s) are outside the two exemptions, so this check fails. They are: ${annotationDataOf({ text: namedOf({ findings: outside, },), },)}.`,
       ],
     };
   }
@@ -716,6 +771,15 @@ export function judgementOf({
       lines,
       errorLines: [
         `::error::The linter ended with status ${String(PROCESSING_FAILURE_STATUS_OF_LINTER,)}, which says a package could not be checked, and printed no processing failure for it, so this step cannot read why.`,
+      ],
+    };
+  }
+  if ((linterStatus === FINDINGS_OUTSIDE_STATUS) && (findings.length === 0)) {
+    return {
+      status: FINDINGS_OUTSIDE_STATUS,
+      lines,
+      errorLines: [
+        `::error::The linter ended with status ${String(FINDINGS_OUTSIDE_STATUS,)}, which says it printed an error finding, and printed no finding at all, so this step cannot read what it failed on.`,
       ],
     };
   }

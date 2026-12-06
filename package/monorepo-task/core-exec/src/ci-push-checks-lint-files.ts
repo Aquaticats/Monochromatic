@@ -36,8 +36,11 @@ import {
 } from './github-actions-step-support.ts';
 import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
 import {
+  exemptionLinesOf,
   findingsOf,
   judgementOf,
+  LINT_EXEMPTIONS,
+  LintOutputError,
   type LintJudgement,
 } from './ci-push-checks-lint-exemptions.ts';
 
@@ -467,6 +470,7 @@ async function lintWholeTree({
   },);
   if (outcome.startErrorCode !== undefined) {
     sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
+    saidNothingAbsorbed();
     return outcome.status;
   }
   return judgedStatusOf({ outcome, },);
@@ -538,6 +542,7 @@ export async function lintChangedFiles({
   if (outcome.startErrorCode === undefined) return judgedStatusOf({ outcome, },);
   if (outcome.startErrorCode !== ARGUMENT_LIST_REFUSED) {
     sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
+    saidNothingAbsorbed();
     return outcome.status;
   }
   say(refusedArgumentListLineOf({ count: files.length, },),);
@@ -639,12 +644,36 @@ async function lintedProgram(request: {
  ```
  */
 function judgedStatusOf({ outcome, }: { readonly outcome: LintAnswer; },): number {
-  return saidStatusOf({
-    judgement: judgementOf({
+  return saidStatusOf({ judgement: judgementFor({ outcome, },), },);
+}
+
+/**
+ Decides what the linter's run means, and names the two families even when its output cannot be read.
+
+ @param outcome - what the linter left
+
+ @returns what the check decided
+
+ @throws {@link LintOutputError} When the linter's output cannot be read as findings, after the families are named
+
+ @example
+ ```ts
+ const judgement = judgementFor({ outcome });
+ ```
+ */
+function judgementFor({ outcome, }: { readonly outcome: LintAnswer; },): LintJudgement {
+  try {
+    return judgementOf({
       linterStatus: outcome.status,
       findings: findingsOf({ text: outcome.stdout, },),
-    },),
-  },);
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof LintOutputError)) throw error;
+    // A run whose output cannot be read absorbed no finding this step can count, and the error says why it failed.
+    saidNothingAbsorbed();
+    throw error;
+  }
 }
 
 /**
@@ -663,6 +692,24 @@ function saidStatusOf({ judgement, }: { readonly judgement: LintJudgement; },): 
   for (const line of judgement.lines) say(line,);
   for (const line of judgement.errorLines) sayOnStandardError(line,);
   return judgement.status;
+}
+
+/**
+ Says what each family absorbed when no finding was read at all, which every failure before a judgement answers.
+
+ @example
+ ```ts
+ saidNothingAbsorbed();
+ ```
+ */
+function saidNothingAbsorbed(): void {
+  /**
+   The counts of a run that read no finding: none for each family.
+   */
+  const absorbedCounts = LINT_EXEMPTIONS.map(function none() {
+    return 0;
+  },);
+  for (const line of exemptionLinesOf({ absorbedCounts, },)) say(line,);
 }
 
 //endregion The step

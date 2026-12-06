@@ -25,6 +25,7 @@ import {
 import {
   CLOSURE_FAILURE_MESSAGE,
   CLOSURE_FAILURES,
+  findingLineOf,
   LINTER_FILE,
   OTHER_ERROR_FINDING,
   OTHER_PACKAGE_DEBT,
@@ -146,6 +147,31 @@ await describe({
           },
         },),
         it({
+          name: 'refuses a line whose severity is neither of the two the linter prints',
+          fn: async () => {
+            /**
+             What the read threw.
+             */
+            let caught: unknown;
+            try {
+              findingsOf({
+                text: findingLineOf({
+                  code: 'rust/max-lines',
+                  severity: 'Error',
+                  filename: WRAPPER_FILE,
+                  message: 'file has 392 code lines, limit is 300 (blank and comment lines excluded)',
+                },),
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(LintOutputError,);
+            expect((caught as Error).message,).toContain('"Error"',);
+            expect((caught as Error).message,).toContain('error and warn',);
+          },
+        },),
+        it({
           name: 'refuses a JSON line that carries none of the four fields every finding has',
           fn: async () => {
             /**
@@ -243,19 +269,71 @@ await describe({
             expect(failed,).toContain('package/wg/cli-quicker-exempt/Cargo.toml',);
           },
         },),
+        ...OTHER_PACKAGE_DEBT.map(function nearMissCase(line,) {
+          /**
+           The rule the finding carries, which is the only one this case may fail on.
+           */
+          const { code } = JSON.parse(line,) as { readonly code: string };
+          return it({
+            name: `fails a ${code} finding outside the git wrapper package, which no family covers`,
+            fn: async () => {
+              /**
+               The judgement of a run whose one layout finding is another package's.
+               */
+              const judgement = judgementOf({
+                linterStatus: FINDING_STATUS,
+                findings: findingsOf({ text: line, },),
+              },);
+              expect(judgement.status,).toBe(FINDINGS_OUTSIDE_STATUS,);
+              expect(joinedOf({ lines: judgement.lines, },),).toContain('may be due for removal',);
+              expect(joinedOf({ lines: judgement.errorLines, },),).toContain(code,);
+              expect(joinedOf({ lines: judgement.errorLines, },),).toContain(LINTER_FILE,);
+            },
+          },);
+        },),
         it({
-          name: 'fails a run whose folder use or long file sits outside the git wrapper package',
+          name: 'fails a layout finding of a folder whose name merely starts the wrapper package\'s, so the slash ends the match',
           fn: async () => {
             /**
-             The judgement of a run whose two layout findings are another package's.
+             The judgement of a run whose long file sits in `package/git-policy/cli.fuzz`, not the wrapper package.
              */
             const judgement = judgementOf({
               linterStatus: FINDING_STATUS,
-              findings: findingsOf({ text: printedOf({ lines: OTHER_PACKAGE_DEBT, },), },),
+              findings: findingsOf({
+                text: findingLineOf({
+                  code: 'rust/max-lines',
+                  severity: 'error',
+                  filename: 'package/git-policy/cli.fuzz/src/main.rs',
+                  message: 'file has 320 code lines, limit is 300 (blank and comment lines excluded)',
+                },),
+              },),
             },);
             expect(judgement.status,).toBe(FINDINGS_OUTSIDE_STATUS,);
-            expect(joinedOf({ lines: judgement.lines, },),).toContain('may be due for removal',);
-            expect(joinedOf({ lines: judgement.errorLines, },),).toContain(LINTER_FILE,);
+          },
+        },),
+        it({
+          name: 'keeps a newline or a percent in a file name from breaking its own annotation line',
+          fn: async () => {
+            /**
+             The judgement of a run whose one surrounded error carries a file name holding a line feed and a percent.
+             */
+            const judgement = judgementOf({
+              linterStatus: FINDING_STATUS,
+              findings: [
+                {
+                  code: 'rust/max-lines',
+                  severity: 'error',
+                  filename: 'package/a%0Ab\nfile.rs',
+                  message: 'file has 320 code lines, limit is 300 (blank and comment lines excluded)',
+                },
+              ],
+            },);
+            /**
+             The failure line, with the file name it names.
+             */
+            const failed = joinedOf({ lines: judgement.errorLines, },);
+            expect(failed,).not.toContain('\n',);
+            expect(failed,).toContain('package/a%250Ab%0Afile.rs',);
           },
         },),
         it({
@@ -309,6 +387,20 @@ await describe({
             },);
             expect(judgement.status,).toBe(CLOSURE_DRIVER_GAP_STATUS,);
             expect(joinedOf({ lines: judgement.errorLines, },),).toContain('rust/avoidable-closure',);
+          },
+        },),
+        it({
+          name: 'fails a run that ended with status 1 and printed no finding at all',
+          fn: async () => {
+            /**
+             The judgement of a run whose status says it found an error and whose output says nothing.
+             */
+            const judgement = judgementOf({
+              linterStatus: FINDING_STATUS,
+              findings: [],
+            },);
+            expect(judgement.status,).toBe(FINDINGS_OUTSIDE_STATUS,);
+            expect(joinedOf({ lines: judgement.errorLines, },),).toContain('printed no finding at all',);
           },
         },),
         it({

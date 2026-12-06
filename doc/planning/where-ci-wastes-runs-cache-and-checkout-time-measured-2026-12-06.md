@@ -1201,12 +1201,13 @@ and the lint step prints every finding the linter wrote and then decides its own
 
 The step fails when an error finding outside the two is left,
 and passes otherwise.
-Four things still fail it with their reason:
+Five things still fail it with their reason:
 output it cannot read as findings,
 a linter that ended in any way that is no completed lint,
 the linter's status 3,
 which means `rust/avoidable-closure` never ran for want of its Dylint driver,
-and a status 2 with no processing-failure finding printed.
+a status 2 with no processing-failure finding printed,
+and a status 1 that printed no finding.
 Every run prints each family's count,
 the condition it matches,
 its records and what removes it,
@@ -1242,7 +1243,7 @@ The step's own program,
 run as the workflow runs it with `SINCE=whole-tree`,
 printed the linter's 135,380 findings,
 absorbed 28 and then 52 in the two families,
-named the 866 outside them in its failure line,
+counted the 866 outside them in its failure line and named the first five,
 and ended with status 1 in 29 s on this checkout.
 
 Red first:
