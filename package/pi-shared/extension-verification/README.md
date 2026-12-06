@@ -155,13 +155,20 @@ The report of the round that moved the next four,
 whose fakes each sat beside a unit test that keeps reading the same harness:
 [four plugin verifications after the shared host](doc/the-four-plugin-verifications-after-the-shared-host-2026-12-06.md).
 
+The report of the round that added the check holding the move finished,
+with a row for each of the twelve verifications the earlier rounds moved:
+[every plugin's verification calls the shared host](doc/every-plugin-verification-calls-the-shared-host-2026-12-06.md).
+
 ## What is open
 
 - The four defects issue 621 lists stay as each plugin's own answer, which is what `policy.ts` keeps.
-- The other plugins' verifications move in later rounds,
-  in sets that share no file:
-  `agent-settled-notification`,
-  `current-time-context`,
-  `statusline` and `terminal-title` moved on 2026-12-06,
-  and eight verifications still fake Pi's interface in their own file.
+- Every plugin's `verify:extension` task calls this package,
+  and the check that holds that state refuses a hand-written fake:
+  `pluginVerificationsThatFakePiByHand` walks every `mise.verify-extension.ts`
+  under `package/pi-plugin` and `package/search-fetch/pi-plugin`.
+  One verification is admitted without an import from this package:
+  `rate-limit-fallback`'s,
+  whose verification starts a real session through Pi's SDK,
+  and real `pi` command-line processes in a disposable `HOME`,
+  and reads what they printed.
 - A scripted `exec` is not offered, because no verification of 2026-12-01 needed one.
