@@ -501,6 +501,48 @@ await describe({
             expect(recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
           },
         },),
+        it({
+          name: 'gives every job only keys GitHub accepts, and no key that opens an empty block, so the file is never refused at startup',
+          fn: async () => {
+            /**
+             The keys GitHub's workflow syntax accepts under one job.
+             */
+            const acceptedJobKeys = new Set<string>([
+              'name', 'permissions', 'needs', 'if', 'runs-on', 'snapshot', 'environment', 'concurrency', 'outputs', 'env',
+              'defaults', 'steps', 'timeout-minutes', 'strategy', 'continue-on-error', 'container', 'services', 'uses',
+              'with', 'secrets',
+            ],);
+            /**
+             What each job holds that GitHub would refuse, as job id and the offending key.
+             */
+            const refused: string[] = [];
+            for (const job of JOBS) {
+              for (const [at, line,] of job.lines.entries()) {
+                /**
+                 A field of the job itself: exactly one depth below the job's key.
+                 */
+                const field = /^ {4}([A-Za-z_][\w-]*):(.*)$/u.exec(line,);
+                if (field === null) continue;
+                /**
+                 The field's key.
+                 */
+                const key = field[1] ?? '';
+                if (!acceptedJobKeys.has(key,)) refused.push(`${job.id}: ${key} is not a job key`,);
+                if ((field[2] ?? '').trim() !== '') continue;
+                /**
+                 The first line after the field that is part of the structure, which YAML reads without comments.
+                 */
+                const next = job.lines.slice(at + 1,)
+                  .find(function isStructure(candidate: string,): boolean {
+                    return (candidate.trim() !== '') && (!candidate.trim()
+                      .startsWith('#',));
+                  },);
+                if ((next === undefined) || (indentOf(next,) <= indentOf(line,))) refused.push(`${job.id}: ${key} opens an empty block`,);
+              }
+            }
+            expect(refused,).toEqual([],);
+          },
+        },),
       ],
     },),
     //endregion The controls
