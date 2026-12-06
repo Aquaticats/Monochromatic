@@ -524,6 +524,10 @@
 //!   the two object names one line holds,
 //!   the message beside them,
 //!   and whether a file below `logs` is a reflog at all.
+//! - `worktree_removal_the_entries_gits_own_expiry_keeps.rs`:
+//!   the two readings of `git reflog expire --dry-run`'s answer:
+//!   the answer Git gave for the entries this program read,
+//!   and whether that answer is about exactly those entries.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -873,6 +877,11 @@ pub mod worktree_removal_keeps_git_work;
 /// the message beside them,
 /// and whether a file below `logs` is a reflog at all.
 pub mod worktree_removal_the_lines_of_a_reflog;
+
+/// The two readings of `git reflog expire --dry-run`'s answer:
+/// the answer Git gave for the entries this program read,
+/// and whether that answer is about exactly those entries.
+pub mod worktree_removal_the_entries_gits_own_expiry_keeps;
 
 /// The pieces every reading of a worktree's own records stands on:
 /// the bound one record is read under,

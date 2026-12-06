@@ -134,6 +134,26 @@ use crate::worktree_removal_the_lines_of_a_reflog::{
     the_message_of_a_reflog_line,
     the_same_object_name,
 };
+// What:     `use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_entries_git_keeps;` imports the
+//           question put to `git reflog expire --dry-run` about the repository's reflog entries.
+// Why:      Which of those entries outlive the worktree is Git's own setting to apply, and the reading of that answer
+//           moved to a file of its own, so this module keeps naming the question it already asked.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export { theEntriesGitKeeps } from './worktree_removal_the_entries_gits_own_expiry_keeps';
+// ```
+use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_entries_git_keeps;
+// What:     `the_answers_git_gave`, which the controls of this module read through it.
+// Why:      A control hands the reading of a dry run's answer an answer of its own, and that reading moved to the file
+//           the question moved to, so the control keeps naming it by this module.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export { theAnswersGitGave } from './worktree_removal_the_entries_gits_own_expiry_keeps';
+// ```
+#[cfg(test)]
+pub(crate) use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_gave;
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.
 //
@@ -1160,135 +1180,6 @@ fn git_names_this_reference(
     return references
         .iter()
         .any(|one| return one.as_str() == reference);
-}
-
-/// What:
-///  For each entry of the references named,
-///  in the order they are named,
-///  whether Git's own expiry keeps it,
-///  or nothing when Git read other lines than this program did.
-/// Why:
-///  `git reflog expire --dry-run` prunes nothing and says of every entry it reads whether it would keep or prune it,
-///  so the repository's own settings answer:
-///  its `gc.reflogExpire` and its `gc.reflogExpireUnreachable`,
-///  the defaults Git gives them,
-///  and a value a pattern of the repository gives one reference,
-///  none of which is a number this file may hold.
-///  The question is asked of the common Git directory,
-///  because the logs read here are the repository's and a worktree's own die with it.
-///  Each answer is read against the message of the entry it is about,
-///  so an answer about other lines than this program read is told apart from one about these,
-///  which Git's own reader makes when it skips a line whose time it cannot read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theEntriesGitKeeps(context, commonDir, asked, messages): boolean[] | undefined; // throws the reason
-/// ```
-fn the_entries_git_keeps(
-    context: &GitContext,
-    common_dir: &Path,
-    asked: &[&str],
-    messages: &[&str],
-) -> Result<Option<Vec<bool>>, String> {
-    let mut arguments: Vec<OsString> = [
-        OsString::from("--git-dir"),
-        common_dir.as_os_str().to_os_string(),
-        OsString::from("reflog"),
-        OsString::from("expire"),
-        OsString::from("--dry-run"),
-        OsString::from("--verbose"),
-    ]
-    .to_vec();
-    for reference in asked {
-        arguments.push(OsString::from(*reference));
-    }
-    let request: GitRequest = GitRequest {
-        cwd: common_dir.to_path_buf(),
-        arguments,
-        without_prefix: true,
-        ..GitRequest::default()
-    };
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("nothing proves which reflog entries outlive the worktree ({error})");
-    })?;
-    if output.code != Some(0) {
-        return Err(format!(
-            "nothing proves which reflog entries outlive the worktree ({})",
-            String::from_utf8_lossy(output.stderr.as_slice()).trim()
-        ));
-    }
-    let answer: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    return the_answers_git_gave(answer.as_str(), messages);
-}
-
-/// What:
-///  The answers in one dry run's output,
-///  one per entry of `messages`,
-///  or nothing when the output is about other entries than those.
-/// Why:
-///  The reading is the whole of what ties an answer to an entry,
-///  so it is one function a control can hand an answer of its own:
-///  Git 2.56.1 writes `keep` for an entry it keeps,
-///  `would prune` under `--all` and `prune` for a reference named on the command line for one it would prune,
-///  and the message of the entry it judged after each of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theAnswersGitGave('keep commit: c1\n', ['commit: c1']): boolean[] | undefined; // throws the reason
-/// ```
-fn the_answers_git_gave(
-    output: &str,
-    messages: &[&str],
-) -> Result<Option<Vec<bool>>, String> {
-    let mut keeps: Vec<bool> = Vec::new();
-    let mut said: Vec<&str> = Vec::new();
-    for line in output.lines() {
-        // What:     the entry a line of the answer is about, after the word that says what becomes of it.
-        // Why:      both of Git's words for a prune are its dry run's own, and neither prunes anything here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const judged = line.startsWith('keep ') ? [true, line.slice(5)] : ...;
-        // ```
-        let judged: Option<(bool, &str)> = if let Some(rest) = line.strip_prefix("keep ") {
-            Some((true, rest))
-        } else if let Some(rest) = line.strip_prefix("would prune ") {
-            Some((false, rest))
-        } else if let Some(rest) = line.strip_prefix("prune ") {
-            Some((false, rest))
-        } else {
-            None
-        };
-        let Some((kept, after_the_word)) = judged else {
-            return Err(String::from(
-                "nothing proves which reflog entries outlive the worktree, because one line of Git's answer is neither \
-                 keeping nor pruning an entry",
-            ));
-        };
-        // Git 2.56.1 writes one space after `keep` and two after a prune word, so the spaces are read past before the
-        // message is compared with the one the entry itself carries.
-        let message: &str = after_the_word.trim_start_matches(' ');
-        keeps.push(kept);
-        said.push(message);
-    }
-    // What:     whether the answer is about exactly the entries this program read, message for message.
-    // Why:      an answer about a different number of entries, or about other messages, belongs to lines this program
-    //           did not read, so no entry can be paired with it and none of them may count as a name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (said.length !== messages.length) return undefined;
-    // if (said.some((message, index) => message !== messages[index])) return undefined;
-    // ```
-    if said.len() != messages.len() {
-        return Ok(None);
-    }
-    for (index, message) in said.iter().enumerate() {
-        if *message != messages[index] {
-            return Ok(None);
-        }
-    }
-    return Ok(Some(keeps));
 }
 
 /// What:
