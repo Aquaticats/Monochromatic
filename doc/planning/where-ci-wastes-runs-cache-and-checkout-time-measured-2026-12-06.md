@@ -226,3 +226,18 @@ and a high one for runs whose only job was skipped):
 
 - How soon after a push the advisory checks must report, against what each schedule bills.
 - Whether to write a proposal for moving the largest files out of the tree.
+
+### Round two, answered 2026-12-06T11:17:43Z
+
+- How soon the advisory checks must report:
+  "You can do better than every one of these options."
+  The four options were points on one line between freshness and billed minutes;
+  round three brings options off that line.
+- Branch proof runs of a release:
+  "Touched only (Recommended)":
+  a proof run builds only the platforms the change touches,
+  and the release from `main` still builds every platform.
+- A proposal to move the largest files out of the tree:
+  "Not now (Recommended)".
+- A rule in `AGENTS.md` about asking the owner in outcomes:
+  "Don't".
