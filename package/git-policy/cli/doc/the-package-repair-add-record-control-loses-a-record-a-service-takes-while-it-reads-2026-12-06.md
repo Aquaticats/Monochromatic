@@ -139,11 +139,14 @@ and every one of them printed the control's own name with its status.
   with the staged-take control `PASS [   0.406s] ( 1/18)`
   and the add-record control `PASS [   0.609s] (13/18)`.
 - The whole executable target after the mend,
-  on the tree of the last merge of `main` before this page's last commit:
-  `Summary [ 321.397s] 1538 tests run: 1538 passed (4 slow), 4 skipped`,
-  this control `PASS [   0.596s] ( 853/1538)`
-  and the staged-take control `PASS [   0.469s] ( 840/1538)`,
-  with no `FAIL` line in the whole log and 1,538 `PASS` lines in it.
+  on the tree of the last merge of `main` this round made:
+  `Summary [ 322.563s] 1539 tests run: 1539 passed (5 slow), 4 skipped`,
+  this control `PASS [   0.584s] ( 852/1539)`
+  and the staged-take control `PASS [   0.454s] ( 840/1539)`,
+  with no `FAIL` line in the whole log and 1,539 `PASS` lines in it.
+- One whole run just before that,
+  on the merge before it:
+  `Summary [ 321.397s] 1538 tests run: 1538 passed (4 slow), 4 skipped`.
 - An earlier whole run of the same target,
   after the mend and before two later merges of `main`:
   `Summary [ 327.760s] 1536 tests run: 1536 passed (5 slow), 4 skipped`.
@@ -162,19 +165,23 @@ and a filter of `package_repair::` on the library's target reaches those 13 and 
 
 ## The crate's other checks on that commit
 
-- The executable target's `package_repair` module on that tree,
-  by its module path:
+- The executable target's `package_repair` module,
+  read by its module path on the tree of the merge before that:
   `Summary [   3.256s] 18 tests run: 18 passed, 1523 skipped`,
   with this page's control `PASS [   0.590s] (13/18)`
-  and the staged-take control `PASS [   1.222s] ( 1/18)`.
+  and the staged-take control `PASS [   1.222s] ( 1/18)`,
+  and 18 `PASS` lines under that module path in the whole run above.
 - `native:rented:check` ended with exit 0,
-  and its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 50.46s``.
+  its line says the one file the merge brought was unpacked,
+  and its cargo lines read ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 17.95s``
+  for the crate and the same shape with `0.14s` for the fuzz sidecar.
 - `native:rented:clippy` ended with exit 0,
-  its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 35s``,
+  its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 29.01s``,
   and no line of its log begins with `warning` or `error`.
 - The whole `source_guard` module ended with exit 0,
   read by its module path:
-  `Summary [  21.946s] 272 tests run: 272 passed, 12279 skipped`.
+  `Summary [  21.279s] 272 tests run: 272 passed, 12279 skipped`,
+  and no `FAIL` line stands in its log.
 - The package's `format:rust` task with `-- --check` ended with exit 0,
   and it printed no file it would rewrite.
 
