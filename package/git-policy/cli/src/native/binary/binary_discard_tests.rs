@@ -3777,6 +3777,206 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
 }
 
 /// What:
+///  A repository whose `main` tracks `a.txt`, `marked.txt` and `sub/tracked.txt`,
+///  whose branch `topic` adds `outside.txt` at the top and `sub/inside.txt`,
+///  and one linked worktree of it on a branch of its own.
+/// Why:
+///   Every form the control below types in `sub/` writes a path outside that directory:
+///  the tree of `topic` holds `outside.txt`, which `main`'s does not,
+///  a forced `mv` sends `sub/tracked.txt` out to `../outside.txt`,
+///  a `checkout-index` writes `out/a.txt` under the prefix it carries,
+///  and `marked.txt` is the entry an index mark hides.
+///  Each of those paths is where a person's bytes stand and where the status the guard reads
+///  names nothing.
+fn repository_with_paths_outside_one_directory(
+    fixture: &Fixture,
+    name: &OsStr,
+) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository(fixture, name);
+    // `require-root` at `off` is what leaves a command typed below the top unrefused
+    // (`SPEC.md`, "What never discarding a person's data means").
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        b"{ \"policies\": { \"require-root\": \"off\" } }\n",
+    )
+    .expect("settings");
+    std::fs::write(repo.join("a.txt"), b"tracked at the top\n").expect("tracked file");
+    std::fs::write(repo.join("marked.txt"), b"the index's bytes\n").expect("tracked file");
+    std::fs::create_dir(repo.join("sub")).expect("the directory the forms are typed in");
+    std::fs::write(repo.join("sub/tracked.txt"), b"tracked in sub\n").expect("tracked file");
+    git(
+        fixture,
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            "monochromatic-git-policy-cli.config.jsonc",
+            "a.txt",
+            "marked.txt",
+            "sub/tracked.txt",
+        ],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=files"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    std::fs::write(repo.join("outside.txt"), b"from-topic\n").expect("topic file");
+    std::fs::write(repo.join("sub/inside.txt"), b"from-topic\n").expect("topic file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "outside.txt", "sub/inside.txt"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    return (repo, linked);
+}
+
+/// What:
+///  Each forced form typed in a subdirectory of the worktree,
+///  over a path outside that directory,
+///  is refused, and the bytes standing there are kept:
+///  an untracked file the four tree writes would replace,
+///  a forced `mv`'s destination,
+///  a `checkout-index` written path,
+///  and an edit behind `skip-worktree`.
+/// Why:
+///  The three reads this control is about ran in the caller's directory
+///  while every check built on them is anchored at the worktree's top:
+///  `git ls-tree -r -z --name-only` lists the caller's subtree, named relative to it,
+///  `git ls-files --cached --stage -v -z --full-name` lists the caller's subtree,
+///  and the words of `mv` and `checkout-index` are read from the caller's directory,
+///  so no path outside `sub/` was ever asked.
+///  Measured with Git 2.56.1 in throwaway repositories on 2026-12-06:
+///  `--full-tree` lists the tree from the top,
+///  `-C <top>` lists the whole index,
+///  and `checkout --force topic`, `switch --force topic`, `reset --hard topic`,
+///  `read-tree --reset -u topic`, `mv --force tracked.txt ../outside.txt`,
+///  `checkout-index -f --prefix=out/ -- ../a.txt`
+///  and `checkout --ignore-skip-worktree-bits -- ../marked.txt`
+///  each wrote over a path outside the directory they were typed in.
+#[test]
+fn a_forced_form_typed_below_the_top_judges_the_paths_outside_that_directory() {
+    let fixture: Fixture = fixture("discard-forms-below-the-top");
+    let (_repo, linked): (PathBuf, PathBuf) =
+        repository_with_paths_outside_one_directory(&fixture, OsStr::new("repo"));
+    let below: PathBuf = linked.join("sub");
+    let person: &[u8] = b"the person wrote this\n";
+    // The marks listing: an edit at the top behind `skip-worktree`, which no status names.
+    std::fs::write(linked.join("marked.txt"), person).expect("the person's bytes");
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--skip-worktree", "--", "marked.txt"],
+    );
+    assert!(
+        porcelain(&fixture, linked.as_path()).is_empty(),
+        "the index mark hides the edit from the status: {}",
+        porcelain(&fixture, linked.as_path())
+    );
+    let marked: Observed = run_wrapped(
+        &fixture,
+        below.as_path(),
+        &[
+            "checkout",
+            "--ignore-skip-worktree-bits",
+            "--",
+            "../marked.txt",
+        ],
+    );
+    assert!(
+        rejected_by_policy(&marked),
+        "a checkout typed in sub ran over the edit behind skip-worktree at the top: {}",
+        stderr_of(&marked)
+    );
+    assert!(
+        stderr_of(&marked).contains("skip-worktree") && stderr_of(&marked).contains("marked.txt"),
+        "the refusal names the mark and the path: {}",
+        stderr_of(&marked)
+    );
+    assert_eq!(
+        std::fs::read(linked.join("marked.txt")).expect("the person's bytes"),
+        person,
+        "the refused checkout wrote over the edit behind the mark at the worktree's top"
+    );
+    for arguments in [
+        vec!["checkout", "--force", "topic"],
+        vec!["switch", "--force", "topic"],
+        vec!["reset", "--hard", "topic"],
+        vec!["read-tree", "--reset", "-u", "topic"],
+    ] {
+        std::fs::write(linked.join("outside.txt"), person).expect("the person's file");
+        let observed: Observed = run_wrapped(&fixture, below.as_path(), arguments.as_slice());
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?} typed in sub ran over the untracked file at the top: {}",
+            stderr_of(&observed)
+        );
+        assert_eq!(
+            std::fs::read(linked.join("outside.txt")).expect("the person's file"),
+            person,
+            "{arguments:?} typed in sub wrote over the untracked file at the worktree's top"
+        );
+    }
+    // A forced `mv` names its destination from the caller's directory, so `../outside.txt` is the top's.
+    std::fs::write(linked.join("outside.txt"), person).expect("the person's file");
+    let moved: Observed = run_wrapped(
+        &fixture,
+        below.as_path(),
+        &["mv", "--force", "tracked.txt", "../outside.txt"],
+    );
+    assert!(
+        rejected_by_policy(&moved),
+        "a forced mv typed in sub ran over the untracked file outside it: {}",
+        stderr_of(&moved)
+    );
+    assert_eq!(
+        std::fs::read(linked.join("outside.txt")).expect("the person's file"),
+        person,
+        "the refused mv wrote over the untracked file outside sub"
+    );
+    assert!(
+        below.join("tracked.txt").is_file(),
+        "the refused mv moved the tracked file out of sub"
+    );
+    // `checkout-index` writes the path its positional word names, under the prefix it carries.
+    std::fs::create_dir_all(linked.join("out")).expect("the prefix folder");
+    std::fs::write(linked.join("out/a.txt"), person).expect("the person's file");
+    let checked: Observed = run_wrapped(
+        &fixture,
+        below.as_path(),
+        &["checkout-index", "-f", "--prefix=out/", "--", "../a.txt"],
+    );
+    assert!(
+        rejected_by_policy(&checked),
+        "a checkout-index typed in sub ran over the untracked file outside it: {}",
+        stderr_of(&checked)
+    );
+    assert_eq!(
+        std::fs::read(linked.join("out/a.txt")).expect("the person's file"),
+        person,
+        "the refused checkout-index wrote over the untracked file outside sub"
+    );
+    remove(&fixture);
+}
+
+/// What:
 ///  A repository whose branch `topic` changes `f.txt`,
 ///  and a linked worktree of it on a branch of its own,
 ///  where `f.txt` holds a same-length edit whose modification time was put back behind an index mark.
