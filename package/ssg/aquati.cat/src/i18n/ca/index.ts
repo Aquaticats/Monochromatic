@@ -14,6 +14,8 @@ const ca: Record<Label, string> = {
   postNotInLangBody: 'Aquesta publicació existeix en els idiomes següents. Tria\'n un per llegir-la:',
   notFoundTitle: 'Pàgina no trobada',
   notFoundBody: 'Aquesta pàgina no és en aquest lloc. Pot haver canviat de nom o ja no existir.',
+  interestingSitesTitle: 'Llocs interessants',
+  interestingSitesIntro: 'Altres llocs que val la pena visitar.',
   themeToggle: 'Inverteix el tema',
   langSwitcher: 'Canvia d\'idioma',
   published: 'Publicat',
