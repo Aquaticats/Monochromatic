@@ -558,7 +558,8 @@ fn pinned_lock_text(version: &str) -> String {
 /// which is the crate's name with the route's prefix,
 /// and which the sentences of both arms print name.
 /// Why:
-/// The two steps controls hold the command their sentence prints, and a sentence names the tool by this id.
+/// The two steps controls hold the command their sentence prints,
+/// and a sentence names the tool by this id.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

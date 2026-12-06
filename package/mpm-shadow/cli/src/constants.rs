@@ -65,7 +65,8 @@ pub const USAGE_EXIT_CODE: i32 = 2;
 /// The real `mpm` was found but could not be started (the shell convention for "found but not runnable").
 pub const EXEC_FAILED_EXIT_CODE: i32 = 126;
 
-/// No real `mpm` is on PATH, or `PATH` is not set at all (the shell convention for "command not found").
+/// No real `mpm` is on PATH,
+/// or `PATH` is not set at all (the shell convention for "command not found").
 pub const NOT_FOUND_EXIT_CODE: i32 = 127;
 
 /// The offset a shell adds to a signal number to report death by that signal (`128 + 15` for SIGTERM).

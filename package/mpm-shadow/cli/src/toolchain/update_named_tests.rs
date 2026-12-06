@@ -687,7 +687,8 @@ fn outdated_takes_the_same_names_as_update() {
 //region a version on the command line
 
 /// What:
-/// The fixture's plan text, read from the disk the run writes.
+/// The fixture's plan text,
+/// read from the disk the run writes.
 /// Why:
 /// The write under test keeps every comment and every byte of layout,
 /// so a control compares the whole file and not only the row.
@@ -701,9 +702,11 @@ fn plan_text(scope: &Scope) -> String {
 }
 
 /// What:
-/// The fixture's lock text, read from the disk the run writes.
+/// The fixture's lock text,
+/// read from the disk the run writes.
 /// Why:
-/// A lookup that fails writes no lock, so a control compares the whole file.
+/// A lookup that fails writes no lock,
+/// so a control compares the whole file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

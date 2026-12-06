@@ -423,7 +423,8 @@ fn record_text(record: &ClockRecord) -> String {
 /// Why:
 /// The rule that weighs ages against an earlier clock lives in this file,
 /// and what the name holds is a subject of its own:
-/// it is read there, beside the two kinds of read failure and the line each leaves
+/// it is read there,
+/// beside the two kinds of read failure and the line each leaves
 /// (`src/lean_clock_record_reading.rs`),
 /// and it is named from here because a reader of this rule looks for it here.
 ///

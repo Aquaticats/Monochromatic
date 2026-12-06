@@ -87,9 +87,11 @@ pub struct MarkdownSource {
     ///  when this source is a projection of that host.
     /// Why:
     ///  A rule that bounds the length of a line it writes counts the line the reader meets,
-    ///  which is the host's: a Rust doc comment's marker and indent stand before the text,
+    ///  which is the host's:
+    ///  a Rust doc comment's marker and indent stand before the text,
     ///  and a physical Markdown file writes nothing before it.
-    ///  The bound is the widest prefix of the projection, so no written line passes the limit at any depth.
+    ///  The bound is the widest prefix of the projection,
+    ///  so no written line passes the limit at any depth.
     pub host_prefix_chars: usize,
     /// Parsed tree;
     ///  string and type-data reads stay behind this module's methods.

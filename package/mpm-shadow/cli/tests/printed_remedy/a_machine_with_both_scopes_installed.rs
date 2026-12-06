@@ -162,7 +162,8 @@ impl Machine {
     /// which lives under the data home and belongs to the account rather than to a scope.
     /// Why:
     /// A record this account cannot read or write is the state a machine-wide run stops in before it installs
-    /// anything, and only the real binary's own file is that state.
+    /// anything,
+    /// and only the real binary's own file is that state.
     pub(super) fn record_file(&self) -> PathBuf {
         return self
             .home()

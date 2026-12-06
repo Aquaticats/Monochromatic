@@ -208,11 +208,11 @@ The first read's `review.md` (`71b636ad5095...`) and its CI excerpt also match t
 Output:
 `keep/probe-copy-check-second-read-and-first-read-against-the-repository.txt`.
 
-# Findings
+## Findings
 
-## High
+### High
 
-### High 1: Answer I names a mechanism the repository's installer does not have, and says "nothing in the repository" changes
+#### High 1: Answer I names a mechanism the repository's installer does not have, and says "nothing in the repository" changes
 
 Passages:
 Answer I (`:1359-1404`),
@@ -320,7 +320,7 @@ if the intent is that the plan's row install the floating channel,
 say so,
 because that is a change to the installer and the lock.
 
-### High 2: the first-ranked answer is ranked on a state a fresh machine cannot reach, and the criterion's own words fail for it
+#### High 2: the first-ranked answer is ranked on a state a fresh machine cannot reach, and the criterion's own words fail for it
 
 Passages:
 "Decision 1,
@@ -422,7 +422,7 @@ state M2b beside M8 as I's two results,
 name the state each stands for,
 and either change the criterion to the state M8 stands for or change the order.
 
-### High 3: the ranking's real reason is the owner's "always latest", which the ranking text says it does not weigh, and the words are stretched to I
+#### High 3: the ranking's real reason is the owner's "always latest", which the ranking text says it does not weigh, and the words are stretched to I
 
 Passages:
 `:1805-1810`,
@@ -508,9 +508,9 @@ ask it as a preference question,
 not as a delivery ranking;
 drop "do not pin" from the attribution.
 
-## Medium
+### Medium
 
-### Medium 1: the proposal does not say plainly what breaks on a nightly the library cannot be built on, or who notices
+#### Medium 1: the proposal does not say plainly what breaks on a nightly the library cannot be built on, or who notices
 
 Passages:
 Answer I "What it gives up" (`:1374-1381`),
@@ -602,7 +602,7 @@ the daily update reports only the closure package,
 and only once),
 and the state of Dylint's fix today.
 
-### Medium 2: the reasons for I over K1 are not in delivered terms, and one is a timing with no spread
+#### Medium 2: the reasons for I over K1 are not in delivered terms, and one is a timing with no spread
 
 Passages:
 `:1793-1797`,
@@ -670,7 +670,7 @@ What would settle it:
 restate the order as preference plus the two delivery results,
 or run an interleaved pair if the 91 and 123 seconds are to be kept.
 
-### Medium 3: the decisions as a set: a stated independence that the criterion breaks, combinations not named, and "cannot be built" reasons that do not all hold
+#### Medium 3: the decisions as a set: a stated independence that the criterion breaks, combinations not named, and "cannot be built" reasons that do not all hold
 
 The rule in the brief:
 "Never bundle separable decisions into one option set or offer complements as alternatives;
@@ -756,7 +756,7 @@ restate the criterion without the variable;
 name the four missing pairs;
 relabel the two non-impossibilities as conflicts.
 
-### Medium 4: K1's "installs what it names" rests on a rustup behaviour measured for one command and announced as ending; M11 is thinner than the text says
+#### Medium 4: K1's "installs what it names" rests on a rustup behaviour measured for one command and announced as ending; M11 is thinner than the text says
 
 Passages:
 K1 (`:1324-1329`),
@@ -843,7 +843,7 @@ say what the linter reports without it,
 and add an M11 arm that lists the components and one for a present toolchain missing one (a container run,
 which this read may not do).
 
-### Medium 5: Z over A rests on a pause the proposal calls undetermined, and question 7 is not the owner's to answer in the form asked
+#### Medium 5: Z over A rests on a pause the proposal calls undetermined, and question 7 is not the owner's to answer in the form asked
 
 Passages:
 `:1848-1857`,
@@ -905,7 +905,7 @@ quote the comment's own attribution;
 fold the question into what the installer does (which a read answers)
 and ask the owner only the part that is a choice.
 
-### Medium 6: several things the proposal read and did not run are written as results
+#### Medium 6: several things the proposal read and did not run are written as results
 
 The brief asks whether anything "read and did not run" is stated elsewhere as a result.
 - Mechanism T:
@@ -954,7 +954,7 @@ and word T,
 F and C as designs with the nearest measurement
 named.
 
-### Medium 7: the owner cannot decide from the first screen
+#### Medium 7: the owner cannot decide from the first screen
 
 Passages:
 lines 1 to 66 (purpose,
@@ -998,7 +998,7 @@ high.
 What would settle it:
 the owner reading only the first screen and answering without opening the rest.
 
-### Medium 8: options that are labels, options whose example shows no result, and decisions with no ranking
+#### Medium 8: options that are labels, options whose example shows no result, and decisions with no ranking
 
 The rules quoted in the brief:
 "Each option says how it works,
@@ -1091,9 +1091,9 @@ the file it writes,
 one printed result for `package/wg/cli-quicker-exempt`,
 and what stops working.
 
-## Low
+### Low
 
-### Low 1: M7 cites a log for "the two Android targets" that lists none
+#### Low 1: M7 cites a log for "the two Android targets" that lists none
 
 `:826-828` says the dated toolchain "carries `rustc-dev`,
 `llvm-tools`,
@@ -1116,7 +1116,7 @@ high.
 Settle:
 delete "and the two Android targets".
 
-### Low 2: M10 prints no linter digest, its arm B names the floating directory, and `--silent` is not measured
+#### Low 2: M10 prints no linter digest, its arm B names the floating directory, and `--silent` is not measured
 
 - `:810-812` says the digest "(printed in each `run.txt`)".
   M7's and M8's `run.txt` print `34ca8f26d6...`;
@@ -1141,7 +1141,7 @@ How sure:
   add one sentence,
   or run `--silent`.
 
-### Low 3: M11's folder name, its missing log folder, its missing section
+#### Low 3: M11's folder name, its missing log folder, its missing section
 
 - The folder is `m11-rustup-does-not-install-an-absent-toolchain/`;
   its log shows rustup did install it,
@@ -1168,7 +1168,7 @@ How sure:
   rename the folder,
   add a short M11 section with the arms and their confounds.
 
-### Low 4: stale letters and colliding labels
+#### Low 4: stale letters and colliding labels
 
 - "Design S" (`:2175`) for Design SH;
   "Answers F and P" (`:2275`),
@@ -1193,7 +1193,7 @@ How sure:
   prefix finding names with the read (for example "second read,
   Medium 7") or renumber.
 
-### Low 5: figures and sentences the replies say are in the body that are not
+#### Low 5: figures and sentences the replies say are in the body that are not
 
 - The reply to the second read's M8 says the disk cost "(`package/ide/app/target/dylint/debug` at 2.09 GiB ...)
   beside it" in the M3 description and implication 10 (`:2290-2294`).
@@ -1215,7 +1215,7 @@ How sure:
   Z and H,
   and correct Answer C.
 
-### Low 6: M7's setup is not kept
+#### Low 6: M7's setup is not kept
 
 M7's state depends on a library directory holding option K's file and on `monochromatic-lint-k.config.jsonc`;
 the folder keeps neither.
@@ -1233,9 +1233,9 @@ high.
 Settle:
 copy the file and the config into the M7 folder.
 
-# The brief's nine questions
+## The brief's nine questions
 
-## 1. Each finding of the second read
+### 1. Each finding of the second read
 
 Closed,
 closed in part or not closed,
@@ -1352,7 +1352,7 @@ shows the install);
 the report is right for the absent-toolchain case and its log does not itemise the components;
 neither speaks for rustup 1.30 or for a present toolchain missing a component.
 
-## 2. What the revision added: M7, M8, M10, M11
+### 2. What the revision added: M7, M8, M10, M11
 
 M7,
 line by line against `m7-k-with-minimal-floating-channel/`:
@@ -1467,7 +1467,7 @@ option F under I,
 Answer C's `TMPDIR` trap,
 and K1's components.
 
-## 3. The ranking that changed
+### 3. The ranking that changed
 
 Does every reason for I > K1 > K2 hold on the evidence?
 No (High 2,
@@ -1500,7 +1500,7 @@ that the daily update reports only the closure package
 and only once,
 or that Dylint's fix is on `master` and unreleased.
 
-## 4. Each option against the repository's rules
+### 4. Each option against the repository's rules
 
 The list is in Medium 8:
 label-thin options (I's mechanism,
@@ -1527,7 +1527,7 @@ L).
 The options with both a mechanism and a result are K1 (the file and the six findings) and Z (the printed skip),
 and D3 for its line of text.
 
-## 5. The decisions as a set
+### 5. The decisions as a set
 
 Separable as written:
 Decisions 1,
@@ -1548,7 +1548,7 @@ two of the six "cannot be built" reasons are conflicts of intent or are contradi
 and a third (M)
 rests on an unmeasured reason (Medium 3).
 
-## 6. The rankings, pair by pair
+### 6. The rankings, pair by pair
 
 - Decision 1,
   I over K1:
@@ -1579,7 +1579,7 @@ rests on an unmeasured reason (Medium 3).
 - Decision 5 and Decisions 6 to 8:
   no ranking (Medium 8).
 
-## 7. The questions for the owner
+### 7. The questions for the owner
 
 - Question 1 (toolchain):
   the owner's,
@@ -1625,7 +1625,7 @@ The rule on what an answer covers ("An owner's yes covers only what the option's
 Whatever the option named by a label alone ... is undecided") is respected in form and broken for I,
 where a yes would cover a mechanism the installer lacks.
 
-## 8. Whether the owner can decide from it
+### 8. Whether the owner can decide from it
 
 No (Medium 7).
 The first screen must hold the eight questions in plain words with a recommendation and its basis each,
@@ -1633,7 +1633,7 @@ what is measured against read against inferred,
 what a yes leaves open,
 and the two or three facts that would change the order.
 
-## 9. What it still does not say and should
+### 9. What it still does not say and should
 
 - The plan row installs a dated toolchain;
   the floating channel is not repository-managed;
@@ -1660,7 +1660,7 @@ and the two or three facts that would change the order.
   reply only,
   Low 5).
 
-# Verdict
+## Verdict
 
 The proposal is not ready to put to the owner.
 Its structure is much improved (separate decisions,
@@ -1706,7 +1706,7 @@ The fewest changes that would make it ready:
 The Lows and the label and example gaps of Medium 8 are worth doing in the same pass and do not block.
 With the first three done the owner can answer question 1 on what is true.
 
-# What I did not review, and why
+## What I did not review, and why
 
 - The measurements M1 to M6 and M3's recount:
   the second read checked them against their logs and the revision changed
@@ -1751,7 +1751,7 @@ With the first three done the owner can answer question 1 on what is true.
   the issue has none (`comments` is 0 in `keep/probe-gh-issue-6316-and-6643-read-only.txt`);
   its body I read from the kept capture.
 
-# Rules of the brief I broke
+## Rules of the brief I broke
 
 - Two commands ran outside a `systemd-run --user --scope` unit before I switched to wrapping every write and fetch in
   one:

@@ -57,7 +57,8 @@ pub enum FixClass {
     ///  The syntax of the container a written line continues is written with its line:
     ///  a Rust host's comment marker,
     ///  and the quote markers a block quote's paragraph sits behind.
-    ///  Either is container syntax, not a token of the text.
+    ///  Either is container syntax,
+    ///  not a token of the text.
     Whitespace,
     /// The edit adds,
     ///  removes or rewrites a token.

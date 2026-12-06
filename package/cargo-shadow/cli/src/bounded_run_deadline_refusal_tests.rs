@@ -611,13 +611,19 @@ fn a_manager_that_refuses_the_deadline_ends_the_run_in_the_weaker_path() {
 /// What:
 /// `fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once()` is the control of issue 6879:
 /// a caller that holds descriptor 9 (the ordinary `( flock 9; cargo build ) 9>/path/to/lock` idiom) starts a bounded call whose
-/// launcher is refused the scope's deadline, and the command of that call must run once.
+/// launcher is refused the scope's deadline,
+/// and the command of that call must run once.
 /// Why:
-/// The mark is written on a descriptor a POSIX shell can name, and 9 was the one number it was given before this round.
-/// A caller that already holds it left the start with no mark at all, and a start with no mark that is refused is answered as one
-/// that cannot be told: the run printed one line and gave the launcher's failure back, so the command ran no time although the
+/// The mark is written on a descriptor a POSIX shell can name,
+/// and 9 was the one number it was given before this round.
+/// A caller that already holds it left the start with no mark at all,
+/// and a start with no mark that is refused is answered as one
+/// that cannot be told:
+/// the run printed one line and gave the launcher's failure back,
+/// so the command ran no time although the
 /// weaker path exists for exactly this host.
-/// The command must run once here, in that weaker path.
+/// The command must run once here,
+/// in that weaker path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -733,12 +739,18 @@ fn a_refused_start_where_descriptor_nine_is_held_runs_the_command_once() {
 
 /// What:
 /// `fn a_refused_start_where_every_number_a_mark_may_be_given_is_held_runs_the_command_no_time()` is the control of the one state
-/// the run cannot mark: every descriptor number from 3 to 9 is held by the caller.
+/// the run cannot mark:
+/// every descriptor number from 3 to 9 is held by the caller.
 /// Why:
-/// A POSIX shell names a redirection's descriptor with one digit, so no number is left to write the mark on, and the run has no
+/// A POSIX shell names a redirection's descriptor with one digit,
+/// so no number is left to write the mark on,
+/// and the run has no
 /// evidence about the command.
 /// That is the state the README and the two doc comments beside `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER` now say the command runs no
-/// time in, so the words and this control have to be the same sentence: the command did not run, and the line says so.
+/// time in,
+/// so the words and this control have to be the same sentence:
+/// the command did not run,
+/// and the line says so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

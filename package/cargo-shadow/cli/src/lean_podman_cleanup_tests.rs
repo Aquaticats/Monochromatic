@@ -61,7 +61,8 @@ struct Fake {
     moved: HashMap<String, Option<String>>,
     /// The references each image removal was given.
     removal_calls: RefCell<Vec<Vec<String>>>,
-    /// The references the second question was asked about, in order.
+    /// The references the second question was asked about,
+    /// in order.
     inspect_calls: RefCell<Vec<String>>,
     /// Volume names asked for.
     removed_volumes: RefCell<Vec<String>>,
