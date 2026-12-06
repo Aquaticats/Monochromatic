@@ -333,7 +333,7 @@ fn figures_that_must_be_zero(counts: &Counts) -> Vec<String> {
 /// Why:
 ///  The two folders are what a start pays for in this repository's main checkout,
 ///  so a fixture that holds neither could not show whether a start reads them.
-///  `records` is the caller's:
+///  `record_count` is the caller's:
 ///  one arm wants a folder far past one reading of it,
 ///  and another wants one reading to hold every record the arm wrote.
 ///  Every record names a holder of a boot that has ended and no machine of this one,
@@ -346,7 +346,7 @@ fn figures_that_must_be_zero(counts: &Counts) -> Vec<String> {
 /// ```
 fn fixture_holding_records_and_a_rerere_cache(
     name: &str,
-    records: usize,
+    record_count: usize,
 ) -> (Fixture, PathBuf) {
     // The disposable directory, its `bin/git` link to the built wrapper and its own home.
     let fixture: Fixture = fixture(name);
@@ -361,7 +361,7 @@ fn fixture_holding_records_and_a_rerere_cache(
     std::fs::create_dir_all(records.as_path()).expect("the record folder");
     // The identity every planted record names: a boot that has ended, and no machine, so a reader answers unknown.
     let identity: String = format!("linux:1#{}", "0".repeat(32));
-    for number in 0..records {
+    for number in 0..record_count {
         // The process number the record is named after, which is no process of this table.
         let pid: i64 = 900_000 + i64::try_from(number).expect("a count this small fits");
         // The file the writer would have made: its number and a digest of its identity.
@@ -753,6 +753,110 @@ fn median_and_range(times: &[Duration]) -> (Duration, Duration, Duration) {
     // The middle measurement: the median of an odd count, and the later of the two middles of an even one.
     let median: Duration = sorted[sorted.len() / 2];
     return (median, sorted[0], sorted[sorted.len() - 1]);
+}
+
+/// What:
+///  `#[test] fn one_lock_taking_starts_cost_at_two_record_folder_sizes_measured` times one `git add`,
+///  which takes the index lock and so runs the pass,
+///  in a fixture of `RECORDS_OF_THE_SMALL_FOLDER` records and in one of `RECORDS`,
+///  one pair at a time,
+///  and prints the two medians and the ratio with the range of the pairs.
+/// Why:
+///  The bound is only worth its own number if a larger folder does not cost a start more,
+///  which is the figure the issue states and the one a person feels.
+///  The arms are taken in turn so both meet the same host load,
+///  and nothing is asserted about the ratio itself:
+///  this fixture holds records of holders that judge unknown,
+///  so the pass sweeps none of them,
+///  and the times are the reading's and not a removal's.
+///  A start is measured here against another start of the same build,
+///  because a bare time on this host is noise
+///  (`AGENTS.md` rules `NQB` and `TVC`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('measures a start at two folder sizes', () => { for (const pair of pairs) { small = addTimed(smallFixture); large = addTimed(largeFixture); } print(ratio); });
+/// ```
+#[test]
+fn one_lock_taking_starts_cost_at_two_record_folder_sizes_measured() {
+    // The two fixtures, each holding its own records and its own repository.
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(
+            "record-folder-small-timing",
+            RECORDS_OF_THE_SMALL_FOLDER,
+        );
+    let (large_fixture, large_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache("record-folder-large-timing", RECORDS);
+    // What the small folder's starts took, one per pair.
+    let mut small_times: Vec<Duration> = Vec::new();
+    // What the large folder's starts took, one per pair, taken after the small one's of the same pair.
+    let mut large_times: Vec<Duration> = Vec::new();
+    // The number of the pair, which names the file each start stages so both arms stage a change.
+    for pair in 0..PAIRS {
+        small_times.push((timed_add(&small_fixture, small_repo.as_path(), pair)).0);
+        large_times.push((timed_add(&large_fixture, large_repo.as_path(), pair)).0);
+    }
+    // The small folder's median and the range it moved in.
+    let (small_median, small_low, small_high) = median_and_range(small_times.as_slice());
+    // The large folder's median and the range it moved in.
+    let (large_median, large_low, large_high) = median_and_range(large_times.as_slice());
+    // The ratio of the two medians, which is the figure the issue states.
+    let ratio: f64 = large_median.as_secs_f64() / small_median.as_secs_f64();
+    // The lowest a pair's own ratio can be: the large folder's fastest start against the small one's slowest.
+    let pair_low: f64 = large_low.as_secs_f64() / small_high.as_secs_f64();
+    // The highest: the large folder's slowest start against the small one's fastest.
+    let pair_high: f64 = large_high.as_secs_f64() / small_low.as_secs_f64();
+    eprintln!(
+        "one git add: {} records {small_median:?} ({small_low:?} to {small_high:?}), \
+         {} records {large_median:?} ({large_low:?} to {large_high:?}), \
+         ratio {ratio:.2} ({pair_low:.2} to {pair_high:.2}) over {PAIRS} pairs taken in turn",
+        RECORDS_OF_THE_SMALL_FOLDER, RECORDS,
+    );
+    // The fixtures go, and their records with them.
+    remove_settled(&small_fixture);
+    remove_settled(&large_fixture);
+}
+
+/// What:
+///  One `git add` of a changed file run through the wrapper in `repo`,
+///  and how long it took.
+/// Why:
+///  Both arms of the measurement above are the same command,
+///  so one place starts it and reads the clock around it.
+///  The file it stages is named by the pair,
+///  so a second pair stages a second change and every start has work to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [elapsed] = timedAdd(fixture, repo, 3); // add a3.txt
+/// ```
+fn timed_add(
+    fixture: &Fixture,
+    repo: &Path,
+    pair: usize,
+) -> (Duration, Observed) {
+    // The file this pair stages, written with the pair's own number so the index changes.
+    let name: String = format!("a{pair}.txt");
+    std::fs::write(
+        repo.join(name.as_str()),
+        format!("a change {pair}\n").as_bytes(),
+    )
+    .expect("a change to stage");
+    // The wrapper's own bounded command, which is the `git add` a person would type.
+    let mut inner: Command = wrapped(fixture);
+    inner.current_dir(repo).args(["add", name.as_str()]);
+    // The clock's reading before the start.
+    let began: Instant = Instant::now();
+    // The start itself, whose answer the caller reads.
+    let observed: Observed = observe(&mut inner, b"");
+    let elapsed: Duration = began.elapsed();
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "the add must go on: {}",
+        stderr_of(&observed)
+    );
+    return (elapsed, observed);
 }
 
 /// What:

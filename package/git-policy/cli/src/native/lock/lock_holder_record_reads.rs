@@ -64,7 +64,7 @@ use std::path::{
 ///  which is the count this bound and not the folder sets;
 ///  the measurement and the arms are in
 ///  `doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`.
-const MOST_ENTRIES_READ: usize = 512;
+pub(crate) const MOST_ENTRIES_READ: usize = 512;
 
 /// The longest record one read takes.
 const RECORD_LIMIT: u64 = SMALL_FILE_LIMIT;
