@@ -1436,8 +1436,7 @@ to choices put with built screenshots in
 
 Answer of 2026-12-06T08:57:53-05:00:
 four 48 pixel controls and the name need 314 pixels where a 320 pixel screen leaves 288,
-so the owner chose "Wrap icons to a second row"
-over hiding the name text on narrow screens (ranked first).
+so the owner chose "Wrap icons to a second row" over hiding the name text on narrow screens (ranked first).
 The header wraps with `flex-wrap`,
 so the nav takes a line of its own only when the line cannot hold it.
 

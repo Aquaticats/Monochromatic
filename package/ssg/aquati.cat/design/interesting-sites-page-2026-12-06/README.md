@@ -30,7 +30,7 @@ nothing links to it and nothing is published until the owner answers.
   the address `links`,
   the drafted lines,
   and publishing once built.
-  The section "Follow-up: fitting the header icon at 320 px" of the form,
+  The follow-up section of the form on fitting the header icon at 320 px,
   and the `header-icon-fit-*` screenshots,
   show the two ways the icon fits at 320 pixels at the 48 pixel target floor;
   the owner answered "Wrap icons to a second row" at 2026-12-06T08:57:53-05:00.
