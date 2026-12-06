@@ -140,6 +140,14 @@ pub mod gitignore_pattern;
 /// One line of a layout rule's allow list:
 ///  the shape it reads as and the words that spell it.
 mod layout_allow_entries;
+/// The words that spell each shape of a line,
+///  and the reading of an arrow a name holding a space sets off with whitespace.
+mod layout_allow_entries_arrows;
+/// The package folder a list is read against,
+///  with the longest name it holds and whether a folder holds a module file.
+mod layout_allow_entries_package_folder;
+/// The notes a message writes when a line or a folder name holds a character a reader cannot see.
+mod layout_allow_entries_unseen_character_notes;
 /// The findings a layout rule tolerates today,
 ///  read from the file its `allow` option names.
 mod layout_allow_list;
