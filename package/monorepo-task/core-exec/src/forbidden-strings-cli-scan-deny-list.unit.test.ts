@@ -144,7 +144,7 @@ async function plantBaseline(
       conclusion: 'success',
       event: 'push',
       headBranch: 'main',
-      workflow: 'forbidden-strings.yml',
+      workflow: 'push-checks.yml',
       headSha: await fixture.repository.sha(label,),
     },
   ],);

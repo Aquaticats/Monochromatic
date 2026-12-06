@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+
+/**
+ The lint check of `.github/workflows/push-checks.yml`: the repository linter over the static files of the check's range.
+
+ The selection, the Git read and the linter call are `ci-push-checks-lint-files.ts` beside this file; this entry reads the
+ plan's `SINCE` value, which the workflow gives the step as an environment variable, and turns the selection's status into
+ the step's. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.
+
+ @example
+ ```bash
+ SINCE=whole-tree node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
+ ```
+ */
+
+import { lintChangedFiles, } from './ci-push-checks-lint-files.ts';
+import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
+import { runStep, StepExitError } from './github-actions-step-support.ts';
+
+/**
+ Runs the lint check for this step.
+
+ @throws {@link StepExitError} With the linter's own status when it found something, and with 1 when Git could not list
+   the files
+
+ @example
+ ```ts
+ await runLintCheck();
+ ```
+ */
+async function runLintCheck(): Promise<void> {
+  /**
+   The plan's own range value for the lint check, which it always writes.
+   */
+  const since = process.env['SINCE'] ?? WHOLE_TREE_START;
+  /**
+   The status the lint ended with.
+   */
+  const status = await lintChangedFiles({
+    since,
+    cwd: process.cwd(),
+  },);
+  if (status !== 0) throw new StepExitError(status,);
+}
+
+await runStep(runLintCheck,);

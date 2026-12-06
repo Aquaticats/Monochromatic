@@ -692,6 +692,39 @@ none is approved by the owner yet.
   `0af20532b0` checks out `package/monorepo-task/core-exec/src` in `checksums` and `release`,
   with a wiring test that named both jobs before the change and passes after it.
   Run 47666387196 repeats the dry run.
+- Run 47666387196 passed:
+  `detect` chose `linux-x64` alone,
+  only that build ran,
+  `checksums` wrote "2 release file(s) of 1 platform(s)",
+  and the dry-run release step passed.
+  The throwaway branch the two dry runs used is deleted.
+- `92e102ade7`:
+  `.github/workflows/push-checks.yml` merged beside the nine workflows it replaces
+  (the first of the wiring round's two commits,
+  `9a0ae23e0f`);
+  the round also made the plan program apply its shared inputs,
+  which it declared and never used.
+  Every run of it then ended at startup with no job:
+  GitHub refused the file with "(Line:
+  780,
+  Col:
+  9):
+  Unexpected value '',
+  (Line:
+  783,
+  Col:
+  5):
+  Unexpected value 'CONTAINER_LIMIT_DISK_WEIGHT'"
+  (run 47671110020),
+  an `env:` whose variable stood at its own depth,
+  which PyYAML read without complaint.
+  `1543f57815` puts the variable under `env:`
+  and adds a shape-test case that fails any job key GitHub does not accept and any key that opens an empty block;
+  it named both before the change and passes after it.
+  The second commit,
+  `145d767a88`,
+  which deletes the nine old workflows,
+  waits until this workflow has passed on GitHub.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

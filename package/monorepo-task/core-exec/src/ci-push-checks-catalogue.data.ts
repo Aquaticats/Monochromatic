@@ -132,6 +132,14 @@ type FastSubsetTask = {
    Whether the plan starts the task on every push, whatever changed.
    */
   readonly alwaysRun: boolean;
+  /**
+   The job that runs the task, when it is not the heavy Linux job.
+
+   The one task that reads every tracked file runs in the quick job: it reads the whole tree whatever the push touched, so
+   a documents-only push must not start a second job for it (the plan's own list of the quick job's work, and the owner's
+   "about 1 billed minute" for a documents push).
+   */
+  readonly quickJob?: true;
 };
 
 /**
@@ -205,6 +213,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/container-limit/core/',
     task: '//package/container-limit/core:test:unit',
     alwaysRun: true,
+    quickJob: true,
   },
   {
     id: 'unit-forbidden-strings-cli',
@@ -235,12 +244,17 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
  ```
  */
 function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
+  /**
+   The job that runs the task: the quick job for the one task that reads every tracked file, and the heavy Linux job for
+   the rest.
+   */
+  const job = task.quickJob === true ? 'quick' : 'heavy-linux';
   return {
     id: task.id,
     title: task.title,
-    tier: 'heavy',
+    tier: job === 'quick' ? 'quick' : 'heavy',
     platform: 'linux',
-    job: 'heavy-linux',
+    job,
     marker: `${MARKER_MASTHEAD}-task-v1`,
     reads: [task.folder,],
     wholeTree: false,
