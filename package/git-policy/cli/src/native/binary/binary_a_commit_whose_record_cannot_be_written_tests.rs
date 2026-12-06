@@ -222,22 +222,86 @@ fn a_commit_whose_record_the_folder_refused_says_why_and_changes_nothing() {
     remove_settled(&fixture);
 }
 
+/// The message of the commit one worktree's branch is at.
+fn subject_of(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    let output: std::process::Output = git(fixture, repo, &["log", "-1", "--format=%s"]);
+    return String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_string();
+}
+
+/// What:
+///  A commit whose record folder was taken away from under a running service lands anyway,
+///  because the folder holds nothing but the service's own records and the service makes it again.
+/// Why:
+///  A threaded run of `landing::service_land` on one processor answered a commit `unavailable` with
+///  `No such file or directory` because `journal/busy` was not there,
+///  six admissions,
+///  and its client ended `MayNotHaveLanded`
+///  (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
+///  The project's rule is that a commit never fails,
+///  and this control is that state through the command a person types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startService(fixture); rmSync(recordFolder(fixture), { recursive: true });
+/// const shown = runCommit(fixture, repo, ['commit', '--quiet', '--message=record refused', '--', 'a.txt']);
+/// expect(shown.code).toBe(0); expect(subjectOf(repo)).toBe('record refused');
+/// ```
+#[test]
+fn a_commit_whose_record_folder_was_taken_away_lands_anyway() {
+    let fixture: Fixture = fixture("a-commit-whose-record-folder-was-taken-away");
+    let repo: PathBuf = edited_repository(&fixture);
+    let started: Option<PathBuf> = service_runtime(&fixture);
+    assert!(
+        started.is_some(),
+        "the fixture starts the service its commit goes to"
+    );
+    // What: the folder the running service made for its decisions, taken away while the service serves.
+    // Why:  no decision of any request removes it, so its absence is a state the service mends and never a reason to
+    //       refuse the commit.
+    let folder: PathBuf = record_folder(&fixture);
+    std::fs::remove_dir_all(folder.as_path()).expect("take the record's folder away");
+    let before_head: String = head_of(&fixture, repo.as_path());
+    let shown: Observed = run_commit(&fixture, repo.as_path(), A_COMMIT_THE_SERVICE_BUILDS);
+    let words: String = stderr_of(&shown);
+    println!("the command printed: {words}");
+    assert_eq!(shown.code, Some(0), "the commit lands: {words}");
+    assert_ne!(
+        head_of(&fixture, repo.as_path()),
+        before_head,
+        "a commit was made: {words}"
+    );
+    assert_eq!(
+        subject_of(&fixture, repo.as_path()),
+        "record refused",
+        "the commit that landed is the one the person asked for: {words}"
+    );
+    remove_settled(&fixture);
+}
+
 /// What:
 ///  The same refusal for a second cause the folder can meet:
-///  the folder is not there.
+///  the folder cannot be made, because a plain file stands at its name.
 /// Why:
 ///  A sentence that named one fixed cause would read the same here,
 ///  and the answer must be the system's own,
 ///  so this control reads a different answer from the same command (issue 6289).
+///  The folder's absence is not that cause any more:
+///  a folder the service can make again is a commit that lands
+///  (`a_commit_whose_record_folder_was_taken_away_lands_anyway`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// rmSync(folder, { recursive: true }); const shown = runCommit(...);
-/// expect(stderrOf(shown)).toContain('No such file or directory');
+/// rmSync(folder, { recursive: true }); writeFileSync(folder, 'a file where the folder was'); const shown = runCommit(...);
+/// expect(stderrOf(shown)).toContain('Not a directory');
 /// ```
 #[test]
-fn a_commit_whose_record_folder_is_gone_says_its_own_answer() {
-    let fixture: Fixture = fixture("a-commit-whose-record-folder-is-gone");
+fn a_commit_whose_record_folder_cannot_be_made_says_its_own_answer() {
+    let fixture: Fixture = fixture("a-commit-whose-record-folder-cannot-be-made");
     let repo: PathBuf = edited_repository(&fixture);
     let started: Option<PathBuf> = service_runtime(&fixture);
     assert!(
@@ -246,6 +310,8 @@ fn a_commit_whose_record_folder_is_gone_says_its_own_answer() {
     );
     let folder: PathBuf = record_folder(&fixture);
     std::fs::remove_dir_all(folder.as_path()).expect("take the record's folder away");
+    std::fs::write(folder.as_path(), b"a file where the folder was")
+        .expect("a file at the folder's name");
     let refused: std::io::Error = the_answer_a_write_meets(folder.as_path());
     let before_head: String = head_of(&fixture, repo.as_path());
     let shown: Observed = run_commit(&fixture, repo.as_path(), A_COMMIT_THE_SERVICE_BUILDS);
@@ -253,8 +319,8 @@ fn a_commit_whose_record_folder_is_gone_says_its_own_answer() {
     println!("the command printed: {words}");
     assert_eq!(
         refused.raw_os_error(),
-        Some(libc::ENOENT),
-        "this control's cause is the folder that is not there"
+        Some(libc::ENOTDIR),
+        "this control's cause is the file standing at the folder's name"
     );
     assert_eq!(
         shown.code,
@@ -262,7 +328,7 @@ fn a_commit_whose_record_folder_is_gone_says_its_own_answer() {
         "a commit whose record cannot be written fails: {words}"
     );
     assert!(
-        words.contains("No such file or directory"),
+        words.contains("Not a directory"),
         "the sentence names this cause's own answer: {words}"
     );
     assert!(
@@ -273,10 +339,16 @@ fn a_commit_whose_record_folder_is_gone_says_its_own_answer() {
         words.contains(folder.display().to_string().as_str()),
         "it names the folder the record was to be written in: {words}"
     );
+    assert!(
+        words.contains(NOTHING_CHANGED),
+        "the refusal says nothing in the repository changed: {words}"
+    );
     assert_eq!(
         head_of(&fixture, repo.as_path()),
         before_head,
         "no commit was made: {words}"
     );
+    std::fs::remove_file(folder.as_path())
+        .expect("take the file that stood at the folder's name away");
     remove_settled(&fixture);
 }
