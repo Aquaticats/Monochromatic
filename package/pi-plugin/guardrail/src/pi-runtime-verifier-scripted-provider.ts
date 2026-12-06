@@ -163,7 +163,7 @@ function registerScriptedToolCallProvider({
   return {
     model,
     callCount: calls.length,
-    responsesLeft() {
+    responsesLeft(): number {
       return faux.getPendingResponseCount();
     },
   };
