@@ -348,7 +348,9 @@ fn serve_bus(
 }
 
 /// The line a connection opens with on the bus:
-/// a NUL byte, `AUTH EXTERNAL`, and this account's user id,
+/// a NUL byte,
+/// `AUTH EXTERNAL`,
+/// and this account's user id,
 /// which is the one thing on that line a peer can hold the client to.
 fn the_identity_line_of_this_account() -> String {
     // What: `MetadataExt::uid` is the owner of a file, and the owner of this process's own folder in `/proc` is the
