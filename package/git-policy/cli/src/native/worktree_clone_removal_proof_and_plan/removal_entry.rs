@@ -402,10 +402,15 @@ fn enter_the_removal_over(
     // What: the plan this removal writes and the file it was published at, which the steps after the proof make.
     // Why: the unmount and the plan's write change things outside this process and every step above decides without
     //  writing, so one file holds each half of the order and this body names both.
+    //  Every step in that file stands after the endings, so the step itself wraps its stop with what force did before
+    //  it: the line of a person's lock this command deleted and the lines of the processes it ended are the parts no
+    //  later command restores, and the sentence of an unfinished unmount would otherwise send a person to find what
+    //  holds the clone, which may be a process this same command ended (the alpha.62 read's L1).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [plan, planPath] = unmountAndWriteThePlan({ commonDir, slot, staging, unmount, clock, prepared });
+    // const [plan, planPath] = unmountAndWriteThePlan({ commonDir, slot, staging, unmount, clock, prepared })
+    //   .catch((stop) => theStopNamingWhatForceDid(stop, prepared.forced));
     // ```
     let (plan, plan_path): (DestructionPlan, PathBuf) =
         unmount_and_write_the_plan(&TheUnmountAndThePlan {

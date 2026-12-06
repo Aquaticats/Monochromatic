@@ -39,10 +39,8 @@
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheEndingsItMade;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
-use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
-use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
@@ -55,13 +53,14 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     enter_the_removal_with_force,
     prepare_the_removal_over_a_plan,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::{
-    facts_of,
-    refuse_a_plan_of_another_clone,
-};
+use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::refuse_a_plan_of_another_clone;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::{
     PreparedRemoval,
     WhatTheEntryDoesWithAPlan,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_entry_unmount_and_plan::{
+    TheUnmountAndThePlan,
+    the_plan_a_resumed_removal_writes,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
@@ -72,12 +71,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
     RecordedBinding,
-    prove_the_adds_registration,
     read_the_recorded_binding,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_resume_live_intent::refuse_the_live_intent;
-use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::settle_the_recorded_names;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
     TheStart,
@@ -94,13 +91,7 @@ use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the
     the_holders_a_read_sees_before_the_locks_answer,
     the_state_the_arm_is_told,
 };
-use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
-    ExpectedUnmount,
-    RemovalIntent,
-    RemovalUnmount,
-    UnmountProof,
-    verify_the_answer,
-};
+use crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount;
 use std::path::PathBuf;
 
 /// What:
@@ -333,7 +324,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
             },
             WhatTheEntryDoesWithAPlan::AdoptsOneThatStands,
         )?;
-    let Some(mut plan) = standing else {
+    let Some(plan) = standing else {
         return Err(RemovalStop::APlanStands {
             slot: String::from(entry.slot),
             path: PathBuf::new(),
@@ -358,58 +349,31 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     )
     .map_err(|stop| return the_stop_naming_what_force_did(stop, &prepared.forced))?;
     prepared.forced.lines.extend(made.lines);
-    // What: the clone the handler will name, which the pool answered for the name the add's record holds.
-    // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
-    //  removal that named the record's GUID makes a folder nothing opens over a reused name and waits for an answer
-    //  filed under another (issue 6672).
+    // What: the plan this run rewrites and the file it publishes it at, which every step after the endings makes.
+    // Why:  those steps stand after the endings this entry made, so their stop carries the line of a person's lock this
+    //  command deleted and the lines of the processes it ended; that sentence is built beside those steps
+    //  (`removal_entry_unmount_and_plan.rs`), and this body names the one call.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const cloneGuid = prepared.proven.identities.clone.guid;
+    // const [rewrittenPlan, planPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, plan);
     // ```
-    let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
-    request.staging.make_the_folder(clone_guid)?;
-    let intent: RemovalIntent = RemovalIntent::fresh()?;
-    let answer = request
-        .unmount
-        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
-    let proof: UnmountProof = verify_the_answer(
-        &answer,
-        &ExpectedUnmount {
-            clone_guid,
-            nonce: intent.nonce.clone(),
-        },
-    )?;
-    prove_the_adds_registration(entry.common_dir, &prepared.recorded)?;
-    plan.facts = facts_of(
-        &prepared.recorded,
-        &prepared.proven,
-        &proof,
-        prepared.registration,
-        request.clock,
-    )?;
-    settle_the_recorded_names(&mut plan, prepared.proven.inventory.objects.as_slice())?;
-    let folder: PlanFolder = PlanFolder::open_or_create(entry.common_dir).map_err(|refusal| {
-        return RemovalStop::PlanUnreadable {
-            slot: String::from(entry.slot),
-            path: crate::worktree_clone_binding_record::registration_home::plans_folder(
-                entry.common_dir,
-            ),
-            refusal,
-            what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
-        };
-    })?;
-    let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
-        return RemovalStop::ThePlanCouldNotHoldTheAnswer {
-            path: folder.path().join(prepared.recorded.clone_guid.file_name()),
-            said: refusal.message(folder.path()),
-        };
-    })?;
+    let (rewritten_plan, plan_path): (DestructionPlan, PathBuf) =
+        the_plan_a_resumed_removal_writes(
+            &TheUnmountAndThePlan {
+                common_dir: entry.common_dir,
+                slot: entry.slot,
+                staging: request.staging,
+                unmount: request.unmount,
+                clock: request.clock,
+                prepared: &prepared,
+            },
+            plan,
+        )?;
     let lost: NamesToBeLost = NamesToBeLost {
         slot: String::from(entry.slot),
         dataset: prepared.recorded.clone_dataset.clone(),
-        snapshots: plan
+        snapshots: rewritten_plan
             .named_snapshots()
             .iter()
             .map(|snapshot| return snapshot.name.clone())
@@ -418,7 +382,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     };
     return Ok(EnteredRemoval {
         pool: prepared.recorded.pool,
-        plan,
+        plan: rewritten_plan,
         plan_path,
         lost,
         forced: prepared.forced,
