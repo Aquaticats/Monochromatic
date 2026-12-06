@@ -32,6 +32,9 @@ import {
   checkoutPath,
   containerDataset,
   checkoutDataset,
+  directChildDataset,
+  directChildMountpoint,
+  directChildSlug,
   expectedFailedBootMarkers,
   expectedHealthyBootMarkers,
   fixtureRoot,
@@ -90,6 +93,11 @@ function bootEnvironment({
     `export CLI_GIT_ZFS_STEP19_NESTED=${nestedDataset}`,
     `export CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT=${nestedMountpoint}`,
     `export CLI_GIT_ZFS_STEP19_NESTED_SLUG=${nestedSlug}`,
+    // The second nested dataset, whose mountpoint is one name under the checkout: the state the mode refused until this
+    // round, and the one a real boot has to hold beside the design's own path.
+    `export CLI_GIT_ZFS_STEP19_NESTED_DIRECT=${directChildDataset}`,
+    `export CLI_GIT_ZFS_STEP19_NESTED_DIRECT_MOUNTPOINT=${directChildMountpoint}`,
+    `export CLI_GIT_ZFS_STEP19_NESTED_DIRECT_SLUG=${directChildSlug}`,
     `export CLI_GIT_ZFS_STEP19_KEY_UNIT=${keyUnit}`,
     `export CLI_GIT_ZFS_STEP19_UNDERLAY=${underlayEntryFolder}`,
     // The arm asserts the clone's mount only where this variable names its slot, and its own doc calls it the slot
@@ -349,6 +357,7 @@ const failingProviders: readonly FailingProvider[] = [
     name: 'import',
     breaks: [
       `zfs unmount ${nestedMountpoint} > /dev/null 2>&1 || true`,
+      `zfs unmount ${directChildMountpoint} > /dev/null 2>&1 || true`,
       `zpool export -f ${pool}`,
       `rm --force ${poolCacheFile}`,
     ],
@@ -367,6 +376,7 @@ const failingProviders: readonly FailingProvider[] = [
     name: 'key',
     breaks: [
       `zfs unmount ${nestedMountpoint} > /dev/null 2>&1 || true`,
+      `zfs unmount ${directChildMountpoint} > /dev/null 2>&1 || true`,
       `zfs unmount ${checkoutPath}`,
       `mv ${fixtureRoot}/checkout-key ${fixtureRoot}/checkout-key.aside`,
     ],
@@ -381,6 +391,7 @@ const failingProviders: readonly FailingProvider[] = [
     name: 'checkout-mount',
     breaks: [
       `zfs unmount ${nestedMountpoint} > /dev/null 2>&1 || true`,
+      `zfs unmount ${directChildMountpoint} > /dev/null 2>&1 || true`,
       `zfs set canmount=off ${checkoutDataset}`,
     ],
     restores: [

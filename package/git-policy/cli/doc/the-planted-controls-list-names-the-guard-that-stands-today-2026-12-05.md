@@ -671,7 +671,8 @@ The last whole gate ran on `7ef41e4e31` (2026-12-04T06:16:05Z),
 and `git merge-base --is-ancestor 7ef41e4e31 25d09397fd` answers yes:
 that gate ran more than fifteen hours before the commit that moved the guard,
 and its own recorded line says it ended status 1 with its suite cancelled at a
-signal (`doc/handover/cli-git-rust-implementation.md:7208` to `:7211`),
+signal (`package/git-policy/cli/doc/the-gate-after-the-release-of-0.6.1-alpha.61-2026-12-04.md`,
+line 87 and lines 113 to 122),
 so it was no green witness either.
 No commit after `25d09397fd` touched the control file:
 `git log --oneline 25d09397fd..origin/main -- package/git-policy/cli/bin/native-planted-controls-landing.ts` printed

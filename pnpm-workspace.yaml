@@ -105,7 +105,7 @@ catalog:
   '@types/sinon': '>=22.0.2'
   '@types/sinon-chai': '>=4.0.1'
   '@types/three': '>=0.182.0'
-  '@valibot/to-json-schema': '>=1.8.0'
+  '@valibot/to-json-schema': '>=1.8.1'
   'ajv': '>=8.20.0'
   'ajv-formats': '>=3.0.1'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
@@ -201,7 +201,7 @@ catalog:
   'toml-eslint-parser': '>=1.0.3'
   'ts-pattern': '>=5.9.2'
   'type-fest': '>=6.0.3'
-  'typebox': '>=1.4.7'
+  'typebox': '>=1.4.8'
   'typesafe-i18n': '>=5.27.1'
   # Exact prerelease pin: a `>=7.1.0-beta` lower bound resolves the
   # `7.1.0-dev.*` nightlies (semver orders `dev` after `beta`), and
@@ -212,7 +212,7 @@ catalog:
   # The shell analyzer consumes the SyntaxNode/Redirection AST introduced in unbash 5.
   'unbash': '>=6.0.5'
   'unified': '>=11.0.5'
-  'valibot': '>=1.5.0'
+  'valibot': '>=1.6.0'
   'wawoff2': '>=2.0.1'
   'why-is-node-running': '>=3.2.2'
   'woff2-encode-wasm': '>=0.1.3'

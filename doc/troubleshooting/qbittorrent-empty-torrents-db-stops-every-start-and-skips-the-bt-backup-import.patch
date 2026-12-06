@@ -1,0 +1,32 @@
+--- a/src/base/bittorrent/dbresumedatastorage.cpp
++++ b/src/base/bittorrent/dbresumedatastorage.cpp
+@@ -61,6 +61,7 @@
+ #include "base/path.h"
+ #include "base/preferences.h"
+ #include "base/profile.h"
++#include "base/utils/fs.h"
+ #include "base/utils/sslkey.h"
+ #include "base/utils/string.h"
+ #include "infohash.h"
+@@ -258,7 +259,8 @@
+ BitTorrent::DBResumeDataStorage::DBResumeDataStorage(const Path &dbPath, QObject *parent)
+     : ResumeDataStorage(dbPath, parent)
+ {
+-    const bool needCreateDB = !dbPath.exists();
++    // A failed first creation can leave an empty file behind; SQLite opens it as an empty database
++    const bool needCreateDB = (Utils::Fs::computePathSize(dbPath) <= 0);
+ 
+     auto db = QSqlDatabase::addDatabase(u"QSQLITE"_s, DB_CONNECTION_NAME);
+     db.setDatabaseName(dbPath.data());
+--- a/src/base/bittorrent/sessionimpl.cpp
++++ b/src/base/bittorrent/sessionimpl.cpp
+@@ -1475,7 +1475,8 @@
+     qDebug("Initializing torrents resume data storage...");
+ 
+     const Path dbPath = specialFolderLocation(SpecialFolder::Data) / Path(u"torrents.db"_s);
+-    const bool dbStorageExists = dbPath.exists();
++    // An empty file holds no torrents, so treat it as absent and import from BT_backup as for a missing one
++    const bool dbStorageExists = (Utils::Fs::computePathSize(dbPath) > 0);
+ 
+     auto *context = new ResumeSessionContext(this);
+     context->currentStorageType = resumeDataStorageType();

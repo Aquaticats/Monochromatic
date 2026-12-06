@@ -120,11 +120,62 @@ fn compare_by_time_then_name(
         .then(left.name.cmp(&right.name));
 }
 
-/// The listing of an opened folder;
+/// What:
+///  Something told for each directory the listing stands between its two looks at:
+/// the identity its name answers with,
+/// and the identity of the directory that name opens.
+///  A `trait` is a named set of methods that different types can each supply,
+/// like a TypeScript `interface`.
+/// Why:
+///   The controls change a directory in that moment,
+/// so that the meeting a pass has with a sibling pass emptying that directory is certain rather than raced,
+/// and the shipped listing changes nothing;
+/// a value stands where a callback stood,
+/// and a closure of the right shape is one too,
+/// so a control passes one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface BeforeTheSecondLook { before(directory: string): void; }
+/// ```
+pub(crate) trait BeforeTheSecondLook {
+    /// Called with the path of the directory whose identity is taken a second time.
+    fn before(
+        &mut self,
+        directory: &Path,
+    );
+}
+
+/// Every function-like value with the right shape is such a step:
+/// `before` just calls it.
+impl<Step: FnMut(&Path)> BeforeTheSecondLook for Step {
+    fn before(
+        &mut self,
+        directory: &Path,
+    ) {
+        self(directory);
+    }
+}
+
+/// The step of the shipped listing,
+/// which does nothing.
+struct NothingBeforeTheSecondLook;
+
+impl BeforeTheSecondLook for NothingBeforeTheSecondLook {
+    fn before(
+        &mut self,
+        _directory: &Path,
+    ) {
+    }
+}
+
+/// The listing of an opened folder,
+/// with a step run for each directory between the two looks taken at it;
 /// `saved_root` is the path the problems and the removal records show.
-pub(crate) fn list_in(
+pub(crate) fn list_in_with(
     store: &Store,
     saved_root: &Path,
+    before: &mut dyn BeforeTheSecondLook,
 ) -> Listing {
     let mut listing: Listing = Listing::default();
     let names = match store.names() {
@@ -144,7 +195,7 @@ pub(crate) fn list_in(
             continue;
         };
         let path: PathBuf = saved_root.join(text.as_str());
-        match survey_entry(store, name.as_os_str()) {
+        match survey_entry(store, name.as_os_str(), path.as_path(), before) {
             Ok(None) => {}
             Ok(Some((identity, tally))) => {
                 listing.files += tally.names.len();
@@ -169,22 +220,51 @@ pub(crate) fn list_in(
     return listing;
 }
 
+/// The listing of an opened folder;
+/// `saved_root` is the path the problems and the removal records show.
+pub(crate) fn list_in(
+    store: &Store,
+    saved_root: &Path,
+) -> Listing {
+    return list_in_with(store, saved_root, &mut NothingBeforeTheSecondLook);
+}
+
 /// The identity and contents of the directory `name`,
 /// nothing when `name` is not a directory (a link or a file),
 /// or the
 /// reason it cannot be read.
+/// `before` runs once the identity of the name is taken and before the directory is opened,
+/// so a control can change the directory in the moment the second look has not been taken yet.
 fn survey_entry(
     store: &Store,
     name: &OsStr,
+    path: &Path,
+    before: &mut dyn BeforeTheSecondLook,
 ) -> Result<Option<(Identity, Tally)>, String> {
     let Some(seen) = io_text(store.directory_identity(name))? else {
         return Ok(None);
     };
+    before.before(path);
     let Some(directory) = io_text(store.open_directory(name))? else {
         return Ok(None);
     };
     let opened: Identity = io_text(directory.identity())?;
-    if opened != seen {
+    // The name must still stand for the directory the first look saw,
+    // and the device and the inode number alone say so, never the change time:
+    // a sibling pass emptying the directory moves that time,
+    // and a file landing inside the tick the first look's stamp came from leaves it where it was,
+    // so the change time says nothing about whether the name still stands for the same directory.
+    // `discarded_store.rs` states this comparison in its own words,
+    // `discarded_prune_removal.rs` compares these same two fields before it empties the directory,
+    // and `SPEC.md`'s "The folder of saved copies" states both.
+    // What these two fields cannot catch is a file system that hands an inode number out again:
+    // a directory removed and made again at this name,
+    // on this device,
+    // with the number the file system gave the one that went,
+    // is taken for the directory the name answered with;
+    // the change time cannot narrow that either,
+    // because a sibling pass's removals move it too.
+    if opened.device != seen.device || opened.inode != seen.inode {
         return Err(String::from("it was replaced while it was being read"));
     }
     return match directory.survey() {

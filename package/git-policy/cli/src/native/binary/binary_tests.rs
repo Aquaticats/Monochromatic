@@ -706,6 +706,11 @@ mod budget_trace;
 #[path = "binary_budget_tests.rs"]
 mod budget;
 
+/// A start whose answer takes no lock reads no record of the repository and lists no folder of Git's own,
+/// and a start that takes one still clears a killed command's lock.
+#[path = "binary_a_start_that_takes_no_lock_reads_no_record_tests.rs"]
+mod a_start_that_takes_no_lock;
+
 /// A forwarded command makes no thread or child of its own before Git replaces the wrapper,
 /// so a runtime is never built for it.
 #[path = "binary_forwarded_command_makes_no_thread_tests.rs"]
@@ -1516,6 +1521,15 @@ mod zfs_unmount_guest;
 /// before either.
 #[path = "binary_zfs_shutdown_unmount_guest_tests.rs"]
 mod zfs_shutdown_unmount_guest;
+
+/// Plan step 19's stop line in a real shutdown of the round's own machine.
+/// This boot's readiness is published.
+/// One idle clone stands mounted at a slot.
+/// One clone is held by a process the arm starts.
+/// The guest is rebooted.
+/// The previous boot's journal is then read for the gate's stop line.
+#[path = "binary_zfs_shutdown_stop_line_guest_tests.rs"]
+mod zfs_shutdown_stop_line_guest;
 
 /// Plan step 13's managed Git lock in the throwaway guest:
 /// Git's own lock,

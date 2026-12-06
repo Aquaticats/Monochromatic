@@ -771,7 +771,7 @@ TRB:
 AAW:
  Answer an AppArmor denial by widening its profile's `local/` file and reloading,
  never by moving the work;
- log it in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+ log the rule in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
 
 AAQ:
  AppArmor denials on this machine are written to `/var/log/audit/audit.log`,
@@ -1908,8 +1908,9 @@ DL3:
  Bug reports,
  and an external tool's diagnosed defects,
  quirks and workarounds,
- go into the most relevant `doc/troubleshooting/<topic>.md` that turn,
- never their own family or another record alone.
+ each get their own `doc/troubleshooting/<topic>.md` that turn,
+ via the `troubleshooting-doc` skill;
+ others link there.
 
 DL4:
  Delete a doc only when its work landed and no durable fact (root causes,

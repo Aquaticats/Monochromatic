@@ -26,6 +26,28 @@ export const DEFAULT_COMMAND_TIMEOUT_MILLISECONDS = 90_000;
 const FAILURE_TEXT_LIMIT = 300;
 
 /**
+ Tells a broken pipe apart from other errors writing a command's standard input.
+
+ A broken pipe means the process ended before it read its input, which its own exit status and output already report,
+ so it is no failure of the write; publish run 47505051987 lost a whole sweep to one that nothing listened for.
+
+ @param writeFailure - What writing the standard input raised.
+
+ @returns Whether the error is EPIPE.
+
+ @example
+ ```ts
+ isBrokenPipe({ code: 'EPIPE' }); // true
+ ```
+ */
+function isBrokenPipe(writeFailure: unknown,): boolean {
+  if ((typeof writeFailure) !== 'object') return false;
+  if (writeFailure === null) return false;
+  if (!('code' in writeFailure)) return false;
+  return writeFailure.code === 'EPIPE';
+}
+
+/**
  What one `agent-browser` call answered.
 
  @internal
@@ -159,6 +181,17 @@ export async function runBrowserCommand(command: BrowserCommand,): Promise<Brows
     },
   );
   /**
+   Errors writing the standard input raised, kept until the process ends: a broken pipe is the process's own early end,
+   and anything else is thrown then.
+   */
+  const inputErrors: unknown[] = [];
+  childInput.on(
+    'error',
+    function keepInputError(writeFailure: unknown,): void {
+      inputErrors.push(writeFailure,);
+    },
+  );
+  /**
    The command's deadline, which ends the process when it passes.
    */
   const deadline = AbortSignal.timeout(command.timeoutMilliseconds,);
@@ -169,9 +202,26 @@ export async function runBrowserCommand(command: BrowserCommand,): Promise<Brows
     },
     { once: true, },
   );
-  childInput.end(command.standardInput,);
+  if (command.standardInput === '') childInput.end();
+  else childInput.end(command.standardInput,);
+  /**
+   The process's exit status, read once it has ended.
+   */
+  const exitCode = await closed.promise;
+  /**
+   An error writing the standard input that is not the process's own early end.
+   */
+  const failureIndex = inputErrors.findIndex(function isNotBrokenPipe(writeFailure,) {
+    return !isBrokenPipe(writeFailure,);
+  },);
+  if (failureIndex !== (-1)) {
+    throw new Error(
+      'writing the standard input of agent-browser failed',
+      { cause: inputErrors[failureIndex], },
+    );
+  }
   return {
-    exitCode: await closed.promise,
+    exitCode,
     stdout: collectedOutput.join('',),
     stderr: collectedError.join('',),
     endedAtDeadline: deadline.aborted,

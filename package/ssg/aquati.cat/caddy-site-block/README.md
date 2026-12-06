@@ -18,6 +18,18 @@ The block sets three cache classes and the not-found page:
 `immutable` for a name carrying a ten-hex fingerprint,
 `no-store` for an error response,
 and `handle_errors` serving `404.html`.
+The block also routes `/hooks/aquati-cat-sysupdate` to the release webhook's receiver on `127.0.0.1:9741`,
+but only from GitHub's webhook ranges,
+the `hooks` list of `api.github.com/meta` as read on 2026-12-05;
+from any other address that path is a missing page,
+which the test below asserts from its loopback client
+(with the `remote_ip` line removed it answered `502`,
+shown 2026-12-05).
+If GitHub changes those ranges,
+deliveries fail and the five-minute timer still brings each build;
+`gh api meta --jq .hooks` lists the current ones.
+The receiver and its runbook are in `../server-files-for-sysupdate/` and `../HANDOVER.origin-webhook-setup.md`.
+
 The `route` around the header rules is load bearing:
 an unfiltered `header` route is adapted after a matcher-bearing one,
 so without it the immutable value loses to `no-cache`.

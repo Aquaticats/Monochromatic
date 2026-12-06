@@ -92,6 +92,10 @@ export async function buildInGuest({
     // own bound would spend that bound compiling.
     'CARGO_BUILD_JOBS=1 cargo test --release --locked --lib --features test-only-switches --no-run > /root/step19-test-build.log 2>&1',
     'tail --lines=3 /root/step19-test-build.log',
+    // The executable's own test target holds plan step 19's stop-line arm, and an arm that compiled it inside its own
+    // bound would spend that bound on the compiler.
+    'CARGO_BUILD_JOBS=1 cargo test --release --locked --test native_binary --features test-only-switches --no-run > /root/step19-binary-test-build.log 2>&1',
+    'tail --lines=3 /root/step19-binary-test-build.log',
     `test -x ${cratePackage}/target/release/monochromatic-git-policy-cli`,
   ].join('\n',);
   return await detachedStep({

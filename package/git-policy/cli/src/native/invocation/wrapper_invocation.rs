@@ -653,6 +653,135 @@ pub(crate) fn asks_for_the_namespace_help(arguments: &[OsString]) -> bool {
     return false;
 }
 
+/// What:
+///  The subcommands of Git that take no lock of the repository a command runs in,
+///  so no lock of theirs can have been left behind by a killed command.
+/// Why:
+///  The wrapper's start clears the locks a killed command left,
+///  and that pass costs what the repository holds:
+///  a walk of its Git directories and one reading of its record folder.
+///  These commands write neither the index,
+///  nor a reference,
+///  nor `HEAD`,
+///  nor `packed-refs`,
+///  nor the shallow file,
+///  nor the list of the reftable backend's tables,
+///  which are the locks that pass exists for,
+///  so a command of theirs neither meets one of them nor leaves one,
+///  and the pass buys it nothing.
+///  Measured on a disposable fixture with its index stat-dirty,
+///  under `strace --follow-forks` and real Git 2.56.1,
+///  each word below opened no path ending in `.lock`,
+///  where `git status --short` and `git add` opened `.git/index.lock`
+///  and `git commit` also opened `.git/HEAD.lock` and `.git/refs/heads/main.lock`
+///  (`doc/which-forwarded-commands-take-no-lock.md`,
+///  which names each word's own source).
+///  Each of Git 2.56.0's own files for these words holds no occurrence of the word `lock` at all
+///  (`repos/git/git@v2.56.0`:
+///  `builtin/cat-file.c`,
+///  `builtin/for-each-ref.c`,
+///  `builtin/log.c`,
+///  `builtin/ls-tree.c`,
+///  `builtin/merge-base.c`,
+///  `builtin/rev-list.c`,
+///  `builtin/rev-parse.c` and `version.c`).
+///  A word whose command has a form that writes is not here at all:
+///  `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes,
+///  `git describe --dirty` takes the index lock where `git describe` does not
+///  (`builtin/describe.c`,
+///  `repo_hold_locked_index`),
+///  and none of them is skipped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SUBCOMMANDS_THAT_TAKE_NO_LOCK = ['cat-file', 'for-each-ref', 'log', 'ls-tree', 'merge-base', 'rev-list', 'rev-parse', 'show', 'version'];
+/// ```
+const SUBCOMMANDS_THAT_TAKE_NO_LOCK: [&[u8]; 9] = [
+    // `git cat-file`: reads one object or one object's type, and writes the object store never.
+    b"cat-file",
+    // `git for-each-ref`: lists references, and takes no reference lock to do it.
+    b"for-each-ref",
+    // `git log`: walks commits, and writes no file of the repository.
+    b"log",
+    // `git ls-tree`: prints one tree's entries, and writes nothing.
+    b"ls-tree",
+    // `git merge-base`: finds the common ancestor of two commits, and writes nothing.
+    b"merge-base",
+    // `git rev-list`: walks commits and prints them, and writes nothing.
+    b"rev-list",
+    // `git rev-parse`: reads a name and prints what it names, and writes nothing.
+    b"rev-parse",
+    // `git show`: prints one object, and writes nothing.
+    b"show",
+    // `git version`: prints the version, and reads no repository at all.
+    b"version",
+];
+
+/// What:
+///  Whether one invocation's whole answer touches no lock of the repository it runs in,
+///  so the pass over the repository's lock files changes nothing it could say.
+///  `arguments` is the borrowed list this function neither owns nor changes,
+///  and `bool` is the answer.
+/// Why:
+///  The wrapper's start meets the locks a killed command left before the command reaches Git,
+///  and that pass costs what the repository holds:
+///  a walk to `MOST_ENTRIES` entries of every Git directory and one reading of the record folder,
+///  which in this repository is 1,756,015 records costing about 1.2 s of every Git command
+///  (issue 6923,
+///  measured 2026-12-05T01:06:42-05:00).
+///  An invocation whose answer is a constant of the program,
+///  or one of a read-only command that takes no lock and meets none,
+///  gains nothing from that pass,
+///  so it skips it whole and reads no record and lists no directory.
+///  This is the one question the start asks,
+///  so a later invocation that may skip the pass is added here and nowhere else,
+///  and the namespace's own help question keeps its answer inside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theAnswerTakesNoLock(args: string[]): boolean {
+///   if (asksForTheNamespaceHelp(args)) return true;
+///   const clean = stripGlobalControls(args);
+///   const layout = globalLayout(clean);
+///   if (layout.outcome === 'query') return true;
+///   if (layout.outcome !== 'command') return false;
+///   return SUBCOMMANDS_THAT_TAKE_NO_LOCK.includes(clean[layout.prefixLen]);
+/// }
+/// ```
+pub(crate) fn the_answer_takes_no_lock(arguments: &[OsString]) -> bool {
+    // A control record for the wrapper-only tokens `strip_global_controls` removes, which this answer has nothing else to
+    //  say about.
+    let mut controls: Controls = no_controls();
+    // Whether the invocation is the namespace's own help question, whose whole answer is a constant.
+    if asks_for_the_namespace_help(arguments) {
+        return true;
+    }
+    // The words with the wrapper-only tokens removed, which is where Git's own reading of the options begins.
+    let clean: Vec<OsString> = strip_global_controls(arguments, &mut controls);
+    // Where Git's subcommand starts, or which question Git answers instead of running one.
+    let layout: GlobalLayout = global_layout(clean.as_slice());
+    // A global query is answered by Git before it reads any repository: `--version`, `--help`, `--exec-path`, a path of the
+    //  documentation or the command inventory. None of them writes a file, so none can meet a lock.
+    if layout.outcome == GlobalOutcome::Query {
+        return true;
+    }
+    // A missing value, an option Git refuses and a list with no subcommand all end in Git's own words, which the start
+    //  cannot decide from here; they keep the pass.
+    if layout.outcome != GlobalOutcome::Command {
+        return false;
+    }
+    // The words from the subcommand on, which is the whole region this answer reads.
+    let words: &[OsString] = clean.get(layout.prefix_len..).unwrap_or_default();
+    // A command layout with no word after it cannot happen, and a list with none is no command this answer knows.
+    let Some(word) = words.first() else {
+        return false;
+    };
+    // The subcommand as the raw bytes Git compares, which is how the list above is spelled.
+    let bytes: &[u8] = word.as_encoded_bytes();
+    // Whether the subcommand is one of the words that take no lock; `contains` compares the borrowed bytes of each.
+    return SUBCOMMANDS_THAT_TAKE_NO_LOCK.contains(&bytes);
+}
+
 /// Position,
 ///  value and separator controls stay out of the release executable.
 #[cfg(test)]

@@ -3,6 +3,8 @@
 //! a link where the folder
 //!  should be,
 //! a directory replaced between the listing and the removal,
+//! a directory replaced between the two looks the listing takes at it,
+//! a directory a sibling pass is emptying while it is listed,
 //! a directory that gained a file without its change time moving,
 //! a second pass,
 //! names that are no date,
@@ -46,6 +48,9 @@ use crate::command_test_support::{
     remove,
 };
 use crate::discard_audit::AUDIT_FILE;
+/// The listing of the folder with a step run for each directory between the two looks the listing takes at it,
+/// which is how a control arranges a meeting with a sibling pass.
+use crate::discarded_prune_listing::list_in_with;
 /// The removal one directory of a pass goes through,
 /// which the control of a directory whose change time did not move calls directly.
 use crate::discarded_prune_removal::{
@@ -57,6 +62,9 @@ use crate::discarded_prune_removal::{
 use crate::discarded_store::Store;
 use crate::iso_time::format_iso_milliseconds;
 use crate::where_discarded_copies_live::SAVED_DIRECTORY;
+/// `MetadataExt` reads an entry's device,
+/// inode and change time as the system reports them.
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -121,6 +129,70 @@ fn saved_root_of(common: &Path) -> PathBuf {
     let saved_root: PathBuf = common.join(SAVED_DIRECTORY);
     std::fs::create_dir_all(&saved_root).expect("the folder");
     return saved_root;
+}
+
+/// A tick of the clock this host's file systems stamp a directory's change time from:
+/// that clock advances in whole milliseconds
+/// (`doc/troubleshooting/openzfs-file-times-advance-in-one-millisecond-steps.md`),
+/// so a removal made inside the tick the earlier stamp came from leaves the time where it was,
+/// and a step that needs the time moved gives the clock a tick before it asks again.
+const A_TICK_OF_A_CHANGE_TIME: std::time::Duration = std::time::Duration::from_millis(1);
+
+/// How long a step waits for a directory's change time to move before it says it could not:
+/// the wait is over the file system's own clock,
+/// with room for a loaded host,
+/// and it is never the assertion.
+const A_CHANGE_TIME_TO_MOVE: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The change time a directory reports,
+/// in the terms `Identity` carries it.
+fn change_time(directory: &Path) -> (i64, i64) {
+    let status = std::fs::metadata(directory).expect("the directory's own record");
+    return (status.ctime(), status.ctime_nsec());
+}
+
+/// What:
+///  Removes the entries `names` of `directory` one at a time,
+/// as a pass emptying that directory does,
+/// and stops the moment the change time the directory reports is no longer `was`;
+/// answers how many entries went.
+/// Why:
+///   A control that arranges a meeting between two passes has to prove the meeting happened.
+/// A removal made inside the tick the first look's stamp came from leaves the change time where it was,
+/// and the control would then assert a state it never reached,
+/// so the step reads the time back after each removal and gives the clock a tick before the next one.
+/// The entries it removes are the directory's own,
+/// so a directory the control gives fewer entries than the clock's tick needs fails here,
+/// naming what it waited for,
+/// rather than passing on the wrong state.
+fn remove_entries_until_the_change_time_moves(
+    directory: &Path,
+    names: &[String],
+    was: (i64, i64),
+) -> usize {
+    let deadline: std::time::Instant = std::time::Instant::now() + A_CHANGE_TIME_TO_MOVE;
+    let mut removed: usize = 0;
+    for name in names {
+        std::fs::remove_file(directory.join(name)).expect("an entry of the directory went");
+        removed += 1;
+        if change_time(directory) != was {
+            return removed;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the change time of {} stayed at {was:?} after {removed} of its entries went, so a pass that lists \
+             it would not meet the moved time this control is about",
+            directory.display()
+        );
+        std::thread::sleep(A_TICK_OF_A_CHANGE_TIME);
+    }
+    assert_ne!(
+        change_time(directory),
+        was,
+        "the change time of {} stayed at {was:?} after every one of its {removed} entries went",
+        directory.display()
+    );
+    return removed;
 }
 
 /// What:
@@ -326,6 +398,55 @@ fn a_replacement_under_the_chosen_name_is_kept() {
         vec![ProblemKind::EntryChanged]
     );
     assert!(audit_records(common.as_path()).is_empty());
+    remove(root.as_path());
+}
+
+/// What:
+///  A directory that took the chosen name between the two looks the listing takes at it is reported,
+/// not counted:
+///  the name no longer answers with the directory the first look saw.
+/// Why:
+///   The comparison is what keeps a pass from auditing or emptying a directory that took the name later,
+/// so it has to keep catching a replacement while it stops calling a moved change time one.
+/// The replacement is arranged in the moment between the two looks,
+/// so the listing cannot see the directory the name answered with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listing = listInWith(store, savedRoot, (directory) => { rename(directory, aside); mkdir(directory); });
+/// expect(listing.problems.map((problem) => problem.detail)).toEqual(['it was replaced while it was being read']);
+/// ```
+#[test]
+fn a_directory_replaced_between_the_two_looks_is_reported() {
+    let root: PathBuf = fixture("prune-replaced-between-looks");
+    let common: PathBuf = root.join("repo.git");
+    let saved_root: PathBuf = saved_root_of(common.as_path());
+    let chosen: PathBuf = save_under(saved_root.as_path(), 90 * DAY, "old.txt", "old");
+    let store: Store = Store::open(common.as_path(), SAVED_DIRECTORY)
+        .expect("the folder opens")
+        .expect("the folder is there");
+    let mut replaced: bool = false;
+    let listing: Listing = list_in_with(&store, saved_root.as_path(), &mut |directory: &Path| {
+        assert_eq!(directory, chosen.as_path());
+        std::fs::rename(directory, saved_root.join("aside"))
+            .expect("the listed directory goes aside");
+        std::fs::create_dir(directory).expect("a replacement under the name");
+        std::fs::write(directory.join("young.txt"), "written a moment ago").expect("its file");
+        replaced = true;
+    });
+    assert!(replaced, "the step ran");
+    assert!(listing.entries.is_empty(), "{listing:?}");
+    assert_eq!(listing.problems.len(), 1, "{listing:?}");
+    assert_eq!(listing.problems[0].kind, ProblemKind::EntryUnreadable);
+    assert_eq!(
+        listing.problems[0].detail, "it was replaced while it was being read",
+        "the sentence a person is told"
+    );
+    assert_eq!(listing.problems[0].path, chosen.as_path());
+    assert_eq!(
+        std::fs::read_to_string(chosen.join("young.txt")).expect("the replacement is untouched"),
+        "written a moment ago"
+    );
     remove(root.as_path());
 }
 
@@ -626,6 +747,78 @@ fn passes_emptying_one_directory_together_audit_every_copy_once() {
         audited,
         u64::try_from(total).expect("a count"),
         "every copy is audited once across the passes: {outcomes:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A pass that lists a directory while a sibling pass empties it reports no problem:
+///  the sibling's removal moved the directory's change time,
+///  and a moved change time is not a directory that took the name later.
+/// Why:
+///   Passes that empty one directory together share its files without a lock
+/// (`discarded_store.rs`),
+/// so a pass reads a directory whose change time moved under it every time another pass removed one of its files,
+/// and `passes_emptying_one_directory_together_audit_every_copy_once` met that in whole runs,
+/// reporting `EntryUnreadable` with "it was replaced while it was being read".
+///  The meeting is arranged here rather than raced:
+/// the step removes the directory's files in the moment the listing stands between the identity its name answers with
+/// and the identity of the directory that name opens,
+/// and it hands back only once the change time the directory reports has moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listing = listInWith(store, savedRoot, (directory) => { removeOneEntry(directory); });
+/// expect(listing.problems).toEqual([]);
+/// ```
+#[test]
+fn a_directory_a_sibling_pass_is_emptying_is_listed_without_a_problem() {
+    let root: PathBuf = fixture("prune-sibling-emptying");
+    let common: PathBuf = root.join("repo.git");
+    let saved_root: PathBuf = saved_root_of(common.as_path());
+    let chosen: PathBuf = save_under(saved_root.as_path(), 90 * DAY, "first.txt", "first");
+    let names: Vec<String> = (0..SHARED_COPIES)
+        .map(|number| {
+            return format!("copy-{number}.txt");
+        })
+        .collect();
+    for name in &names {
+        std::fs::write(chosen.join(name), "x").expect("a copy");
+    }
+    let store: Store = Store::open(common.as_path(), SAVED_DIRECTORY)
+        .expect("the folder opens")
+        .expect("the folder is there");
+    let mut removed: usize = 0;
+    let listing: Listing = list_in_with(&store, saved_root.as_path(), &mut |directory: &Path| {
+        assert_eq!(directory, chosen.as_path());
+        removed = remove_entries_until_the_change_time_moves(
+            directory,
+            names.as_slice(),
+            change_time(directory),
+        );
+    });
+    assert!(removed > 0, "the sibling removed a file of the directory");
+    assert!(listing.problems.is_empty(), "{:?}", listing.problems);
+    assert_eq!(listing.entries.len(), 1, "{listing:?}");
+    assert_eq!(
+        listing.entries[0].name,
+        chosen
+            .file_name()
+            .expect("the directory has a name")
+            .to_string_lossy()
+            .into_owned()
+    );
+    assert_eq!(
+        listing.files,
+        names.len() + 1 - removed,
+        "every copy the sibling left is counted"
+    );
+    let judged = std::fs::metadata(chosen.as_path()).expect("the directory's own record");
+    assert_eq!(listing.entries[0].identity.device, judged.dev());
+    assert_eq!(
+        listing.entries[0].identity.inode,
+        judged.ino(),
+        "the entry is the directory the name answered with"
     );
     remove(root.as_path());
 }

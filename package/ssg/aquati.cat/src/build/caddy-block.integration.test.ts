@@ -985,6 +985,20 @@ await describe({
       },
     },),
     it({
+      name: 'answers the webhook path from an address outside GitHub\'s ranges with the not-found page',
+      fn: async function webhookPathRefusedElsewhere(): Promise<void> {
+        /**
+         The suite's own client connects from the loopback address, which is no GitHub webhook range, so the block must
+         answer as for any missing page and never proxy to the receiver (whose absence would show as a 502).
+         */
+        const response = await served.request('/hooks/aquati-cat-sysupdate',);
+
+        expect(response.status,).toBe(404,);
+        expect(response.cacheControl,).toBe(NO_STORE,);
+        expect(response.body,).toBe(NOT_FOUND_BODY,);
+      },
+    },),
+    it({
       name: 'answers a missing fingerprinted asset with no-store, never immutable',
       fn: async function missingHashedAsset(): Promise<void> {
         const response = await served.request(`/missing.${FINGERPRINT}.css`,);

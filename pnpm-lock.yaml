@@ -223,8 +223,8 @@ catalogs:
       specifier: '>=4.0.1'
       version: 4.0.1
     '@valibot/to-json-schema':
-      specifier: '>=1.8.0'
-      version: 1.8.0
+      specifier: '>=1.8.1'
+      version: 1.8.1
     ajv:
       specifier: '>=8.20.0'
       version: 8.20.0
@@ -415,8 +415,8 @@ catalogs:
       specifier: '>=6.0.3'
       version: 6.0.3
     typebox:
-      specifier: '>=1.4.7'
-      version: 1.4.7
+      specifier: '>=1.4.8'
+      version: 1.4.8
     typescript:
       specifier: 7.1.0-beta
       version: 7.1.0-beta
@@ -430,8 +430,8 @@ catalogs:
       specifier: '>=11.0.5'
       version: 11.0.5
     valibot:
-      specifier: '>=1.5.0'
-      version: 1.5.0
+      specifier: '>=1.6.0'
+      version: 1.6.0
     wawoff2:
       specifier: '>=2.0.1'
       version: 2.0.1
@@ -644,7 +644,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -666,7 +666,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
@@ -702,7 +702,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
       zeptomatch:
         specifier: 'catalog:'
         version: 2.1.0
@@ -2072,7 +2072,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
@@ -3121,7 +3121,7 @@ importers:
         version: link:../../mvm/cli
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -3155,10 +3155,10 @@ importers:
         version: link:../../logger/core
       '@valibot/to-json-schema':
         specifier: 'catalog:'
-        version: 1.8.0(valibot@1.5.0(typescript@7.1.0-beta))
+        version: 1.8.1(valibot@1.6.0(typescript@7.1.0-beta))
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@monochromatic-dev/async-time-core':
         specifier: workspace:*
@@ -3851,7 +3851,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -3876,7 +3876,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
@@ -3947,7 +3947,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
 
   package/pi-plugin/auto-mode:
     dependencies:
@@ -3975,7 +3975,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
 
   package/pi-plugin/bash-poke:
     dependencies:
@@ -4114,7 +4114,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
 
   package/pi-plugin/guardrail:
     dependencies:
@@ -4259,7 +4259,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
 
   package/pi-plugin/qwen-token-plan-individual:
     dependencies:
@@ -4794,7 +4794,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -4844,7 +4844,7 @@ importers:
         version: link:../core
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -4893,10 +4893,10 @@ importers:
         version: 6.0.3
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
@@ -4935,10 +4935,10 @@ importers:
         version: link:../core
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -4972,7 +4972,7 @@ importers:
         version: link:../core
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -4994,7 +4994,7 @@ importers:
         version: 26.6.11
       typebox:
         specifier: 'catalog:'
-        version: 1.4.7
+        version: 1.4.8
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
@@ -5072,7 +5072,7 @@ importers:
         version: 6.0.3
       valibot:
         specifier: 'catalog:'
-        version: 1.5.0(typescript@7.1.0-beta)
+        version: 1.6.0(typescript@7.1.0-beta)
       wawoff2:
         specifier: 'catalog:'
         version: 2.0.1
@@ -11454,8 +11454,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@valibot/to-json-schema@1.8.0':
-    resolution: {integrity: sha512-a0M+uwCuQZEPAo65NYkFSJ14O5c213KoSZmPdoCfuFvUhfULi4T2Z6Tpjv6lTVMW9RoLm74RpRAjNEa43KcN+g==, tarball: https://registry.npmjs.org/@valibot/to-json-schema/-/to-json-schema-1.8.0.tgz}
+  '@valibot/to-json-schema@1.8.1':
+    resolution: {integrity: sha512-7/3ZZ22mE29z7Y+TPg0xW5/KhvZtTEhgRDBwA4PfxUKRaJBXH+01UO5yJci7YdSlN4Pkej4sehQPaZgEnoDq+A==, tarball: https://registry.npmjs.org/@valibot/to-json-schema/-/to-json-schema-1.8.1.tgz}
     peerDependencies:
       valibot: ^1.5.0
 
@@ -13144,8 +13144,8 @@ packages:
   typebox@1.3.27:
     resolution: {integrity: sha512-zu+jc1pcy4UiNThxikUr36f0Rybk9PEeCg/NE6adeWr/SKsdNO4EzZHYRDlv2YCVAfj3Odq3dESSo/jNyoBXzA==, tarball: https://registry.npmjs.org/typebox/-/typebox-1.3.27.tgz}
 
-  typebox@1.4.7:
-    resolution: {integrity: sha512-KonYdBj3gOgG/rH96TlUs/f+eaEDqiKRW7KU4/LE/tEjEnRCcfpYLofBfHfNMBAiBosmY55e4YeCPuE+NXmJtg==, tarball: https://registry.npmjs.org/typebox/-/typebox-1.4.7.tgz}
+  typebox@1.4.8:
+    resolution: {integrity: sha512-f+JRzrqPeTFAPWt7V8GA5T42MZHOIpjLVAqZYo/wQ4Wze/hjd3xz4Vul2ps53Bky1Ko+fees1Pe7CWH121Rhaw==, tarball: https://registry.npmjs.org/typebox/-/typebox-1.4.8.tgz}
 
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==, tarball: https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz}
@@ -13255,8 +13255,8 @@ packages:
   utrie@1.0.2:
     resolution: {integrity: sha512-1MLa5ouZiOmQzUbjbu9VmjLzn1QLXBhwpUa7kdLUQK+KQ5KA9I1vk5U4YHe/X2Ch7PYnJfWuWT+VbuxbGwljhw==, tarball: https://registry.npmjs.org/utrie/-/utrie-1.0.2.tgz}
 
-  valibot@1.5.0:
-    resolution: {integrity: sha512-nil6AkP2TChWL43Z5uJ6GTxX01CUA+g8LWUM+N/rB9NBbkUMaUsi9PUNzlUPgoKASgmx9f7eGOYpJ04/fSa6FQ==, tarball: https://registry.npmjs.org/valibot/-/valibot-1.5.0.tgz}
+  valibot@1.6.0:
+    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==, tarball: https://registry.npmjs.org/valibot/-/valibot-1.6.0.tgz}
     peerDependencies:
       typescript: '>=5'
     peerDependenciesMeta:
@@ -15700,9 +15700,9 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.0-beta':
     optional: true
 
-  '@valibot/to-json-schema@1.8.0(valibot@1.5.0(typescript@7.1.0-beta))':
+  '@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@7.1.0-beta))':
     dependencies:
-      valibot: 1.5.0(typescript@7.1.0-beta)
+      valibot: 1.6.0(typescript@7.1.0-beta)
 
   '@xmldom/xmldom@0.9.12': {}
 
@@ -17700,7 +17700,7 @@ snapshots:
 
   typebox@1.3.27: {}
 
-  typebox@1.4.7: {}
+  typebox@1.4.8: {}
 
   typescript@6.0.3: {}
 
@@ -17855,7 +17855,7 @@ snapshots:
       base64-arraybuffer: 1.0.2
     optional: true
 
-  valibot@1.5.0(typescript@7.1.0-beta):
+  valibot@1.6.0(typescript@7.1.0-beta):
     optionalDependencies:
       typescript: 7.1.0-beta
 

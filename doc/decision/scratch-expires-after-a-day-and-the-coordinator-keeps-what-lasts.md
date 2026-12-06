@@ -28,6 +28,27 @@ too bad.
 That is for you to learn."
 The branch was removed unpushed.
 
+## The owner's answer of 2026-12-06: the clean counts a folder's change time too
+
+The owner,
+asked whether rule `SXD` of `AGENTS.md` should say what the clean does to a folder,
+answered at 2026-12-06T05:34:47-05:00:
+
+> Change all my systemd-tmpfiles to account change times too.
+
+The question had said that the clean ignored a folder's change time,
+so an empty folder the session renewed with `chmod` was removed at 05:24 on 2026-12-06
+(`doc/troubleshooting/systemd-tmpfiles-262-ages-a-directory-without-its-change-time-so-chmod-keeps-no-empty-folder.md`).
+So `~/.config/user-tmpfiles.d/temp.conf` now reads `e %h/temp - - - abcmABCM:24h -`,
+with a comment that names the answer and the line before.
+It is the only rule of the owner's that carries an age:
+`cargo-build.conf` holds only the suspended line as a comment,
+which stays as the record of what stood,
+and the three files of `/etc/tmpfiles.d` write kernel settings.
+With every timestamp counted,
+rule `SXD`'s "a day after its last change" is what the clean does,
+so the rule's wording stands.
+
 ## Who keeps what lasts
 
 Asked whether `AGENTS.md`'s rule that a run keeps only its `keep/` folder should change,

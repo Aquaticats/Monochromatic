@@ -1,0 +1,40 @@
+[
+  {
+    "id": "aquati-cat-sysupdate",
+    "execute-command": "/usr/bin/systemctl",
+    "pass-arguments-to-command": [
+      { "source": "string", "name": "start" },
+      { "source": "string", "name": "--no-block" },
+      { "source": "string", "name": "--no-ask-password" },
+      { "source": "string", "name": "aquati.cat-sysupdate.service" }
+    ],
+    "http-methods": ["POST"],
+    "response-message": "fetch requested\n",
+    "trigger-rule-mismatch-http-response-code": 403,
+    "trigger-rule": {
+      "and": [
+        {
+          "match": {
+            "type": "payload-hmac-sha256",
+            "secret": "{{ getenv "AQUATI_CAT_WEBHOOK_SECRET" | js }}",
+            "parameter": { "source": "header", "name": "X-Hub-Signature-256" }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "release",
+            "parameter": { "source": "header", "name": "X-GitHub-Event" }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "published",
+            "parameter": { "source": "payload", "name": "action" }
+          }
+        }
+      ]
+    }
+  }
+]
