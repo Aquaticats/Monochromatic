@@ -29,8 +29,10 @@ use super::super::a_scripted_pool_for_each_control::AScriptedPool;
 /// One fixture of the places and readers a control gathers over,
 /// and the table a control removes the layout from.
 use super::super::one_fixtures_places_and_readers::{
+    AStatedEntry,
     TheFixturesReaders,
     a_table_naming_no_checkout_dataset,
+    the_underlays_own,
 };
 /// The value the whole gather answers,
 /// the refusal it answers instead,
@@ -67,6 +69,9 @@ use crate::doctor_zfs_route::zfs_checks_reading::Reading;
 /// A mount table whose text a control writes,
 /// which is the reader the layout takes in place of this machine's own.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
+/// The account this process runs as,
+/// which the fixture's folders belong to.
+use crate::worktree_clone_add_route::add_grants::this_account;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::worktree_clone_mount::{
@@ -225,10 +230,21 @@ fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> M
     // const mounts = fixture.theTableItWrote();
     // ```
     let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
+    // What:     the entry at the fixture's checkout path, stated as the underlay's own, which the boot protection's
+    //           line reads.
+    // Why:      This control pins the whole section's words, so the entry answers from facts a control states rather
+    //           than from this machine's path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
+    // ```
+    let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool: &pool,
         mounts: &mounts,
+        entry: &entry,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,
@@ -321,10 +337,20 @@ fn a_layout_the_gather_cannot_name_is_one_line_naming_the_file_and_the_cause() {
     // const mounts = aTableNamingNoCheckoutDataset();
     // ```
     let mounts: ScriptedMountTable = a_table_naming_no_checkout_dataset();
+    // What:     the entry at the fixture's checkout path, stated as the underlay's own.
+    // Why:      The gather reads the entry before it answers the refusal, and a stated entry keeps this control off
+    //           this machine's path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
+    // ```
+    let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool: &pool,
         mounts: &mounts,
+        entry: &entry,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,

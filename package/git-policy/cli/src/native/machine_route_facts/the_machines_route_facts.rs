@@ -100,6 +100,12 @@ use super::the_store_and_the_identities::{
 };
 /// The unknown a failed read answers.
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
+/// The kernel's read of the checkout's covered entry and of its parent,
+/// which the release makes and a control states.
+use crate::checkout_underlay_entry::underlay_entry_read::{
+    EntryReader,
+    LiveEntryReader,
+};
 /// One check's stable name,
 /// and the report line a check answers.
 use crate::doctor_zfs_route::check_outcome::{
@@ -184,6 +190,7 @@ pub struct MachineFactsRefusal {
 ///  where the paths are,
 ///  the kernel's answers,
 ///  the table the layout's datasets are found in,
+///  the kernel's read of the checkout's covered entry,
 ///  the store the route opened,
 ///  the readiness record's own reader and the receipts' folder.
 /// Why:
@@ -200,7 +207,7 @@ pub struct MachineFactsRefusal {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheMachinesReads = { places, pool, mounts, store, readiness, receipts };
+/// type TheMachinesReads = { places, pool, mounts, entry, store, readiness, receipts };
 /// ```
 pub(crate) struct TheMachinesReads<'a> {
     /// The places every path of this gather is named by.
@@ -211,6 +218,9 @@ pub(crate) struct TheMachinesReads<'a> {
     /// The datasets a mount table holds,
     /// which the layout's reader takes and a control writes.
     pub mounts: &'a dyn MountedDatasets,
+    /// The kernel's answers about the checkout path and its parent,
+    /// which a control states and the release reads.
+    pub entry: &'a dyn EntryReader,
     /// The identity store folder,
     /// or the refusal of one that could not be opened.
     pub store: Result<&'a SlotIdentityStore, &'a StoreRefusal>,
@@ -231,7 +241,7 @@ pub(crate) struct TheMachinesReads<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const gathered = the_machines_route_facts({ places, pool, mounts, store, readiness, receipts });
+/// const gathered = the_machines_route_facts({ places, pool, mounts, entry, store, readiness, receipts });
 /// ```
 pub(crate) fn the_machines_route_facts(
     reads: TheMachinesReads<'_>
@@ -378,6 +388,16 @@ pub fn gather_the_machine_route_facts() -> Result<MachineRouteFacts, MachineFact
     // const mounts = new LiveMountedDatasets();
     // ```
     let mounts: LiveMountedDatasets = LiveMountedDatasets;
+    // What:     `entry` is the release's own read of the checkout path and of its parent, a unit value that holds
+    //           nothing and calls `statx(2)` twice when it is asked.
+    // Why:      The read needs no root and opens no file, so the report answers from the kernel rather than from a
+    //           stand-in, and a control hands its own answer in the same place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = new LiveEntryReader();
+    // ```
+    let entry: LiveEntryReader = LiveEntryReader;
     let store: Result<SlotIdentityStore, StoreRefusal> =
         SlotIdentityStore::open_under_root_control(places.store.as_path());
     let readiness: ReadinessFile = ReadinessFile::live();
@@ -395,6 +415,7 @@ pub fn gather_the_machine_route_facts() -> Result<MachineRouteFacts, MachineFact
         places: &places,
         pool: &pool,
         mounts: &mounts,
+        entry: &entry,
         store: held,
         readiness: &readiness,
         receipts: &receipts,

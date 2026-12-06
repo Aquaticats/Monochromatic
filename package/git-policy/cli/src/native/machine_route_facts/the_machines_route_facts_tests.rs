@@ -22,8 +22,10 @@ use super::super::a_scripted_pool_for_each_control::AScriptedPool;
 /// One fixture of the whole route,
 /// and the table a control removes the layout from.
 use super::super::one_fixtures_places_and_readers::{
+    AStatedEntry,
     TheFixturesReaders,
     a_table_naming_no_checkout_dataset,
+    the_underlays_own,
 };
 /// The value the whole gather answers,
 /// and its refusal.
@@ -54,6 +56,9 @@ use crate::doctor_zfs_route::route_test_facts::{
 /// A mount table whose text a control writes,
 /// which is the reader a fixture writes its own table into.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
+/// The account this process runs as,
+/// which the fixture's folders belong to.
+use crate::worktree_clone_add_route::add_grants::this_account;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::worktree_clone_mount::{
@@ -86,10 +91,21 @@ fn gathered(
     mounts: &dyn MountedDatasets,
 ) -> Result<MachineRouteFacts, MachineFactsRefusal> {
     let store: Result<SlotIdentityStore, StoreRefusal> = fixture.store();
+    // What:     the entry at the fixture's checkout path, stated as the underlay's own, which the boot protection's
+    //           line reads.
+    // Why:      This control lists the checks a fixture cannot prove, so the entry answers from facts a control states
+    //           rather than from this machine's path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
+    // ```
+    let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool,
         mounts,
+        entry: &entry,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,
