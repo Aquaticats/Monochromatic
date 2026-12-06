@@ -537,6 +537,11 @@
 //!   the names that outlive a removal of a worktree:
 //!   every reference outside the namespaces Git keeps per worktree,
 //!   and every object a log under the repository's common Git directory names in an entry Git's own expiry keeps.
+//! - `worktree_removal_what_no_surviving_name_reaches.rs`:
+//!   the candidates no name that survives the removal reaches:
+//!   what Git says each one is,
+//!   the context a question carrying its input in a file needs,
+//!   and the one walk that answers for all of them at once.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -902,6 +907,12 @@ pub mod worktree_removal_the_names_that_die_with_the_worktree;
 /// every reference outside the namespaces Git keeps per worktree,
 /// and every object a log under the repository's common Git directory names in an entry Git's own expiry keeps.
 pub mod worktree_removal_the_names_that_survive_it;
+
+/// The candidates no name that survives the removal reaches:
+/// what Git says each one is,
+/// the context a question carrying its input in a file needs,
+/// and the one walk that answers for all of them at once.
+pub mod worktree_removal_what_no_surviving_name_reaches;
 
 /// The pieces every reading of a worktree's own records stands on:
 /// the bound one record is read under,

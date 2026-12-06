@@ -52,16 +52,6 @@
 // import { detachedHead } from './worktree_removal_detached_head';
 // ```
 use crate::worktree_removal_detached_head::detached_head;
-// What:     `use crate::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;` imports the case Git prints
-//           an object name in.
-// Why:      The readings of a record are files of this folder, and this question is the same in each, so it stands in one
-//           file rather than in every reader.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { asGitPrintsAnObjectName } from './worktree_removal_what_a_record_holds';
-// ```
-use crate::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;
 // What:     `use crate::worktree_removal_the_sentence_a_person_reads::{Held, sentence};` imports one object a worktree's
 //           own state names and the sentence a person reads about it.
 // Why:      The words of that sentence are written in the file a stopped notes merge adds its own words to, so they stand
@@ -75,20 +65,15 @@ use crate::worktree_removal_the_sentence_a_person_reads::{
     Held,
     sentence,
 };
-// What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};`
-//           imports how a Git is started and what it answers.
-// Why:      The question is Git's own reachability reading, so it asks Git rather than walking objects itself.
+// What:     `use crate::transaction_git::GitContext;` imports the context every question about the repository's Git is
+//           asked with.
+// Why:      The questions this file asks are lent that context and hand it on; no Git is started here any more.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { runGit, type GitContext, type GitRequest } from '../transaction/transaction_git';
+// import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::{
-    GitContext,
-    GitOutput,
-    GitRequest,
-    run_git,
-};
+use crate::transaction_git::GitContext;
 // What:     `use crate::worktree_removal_the_lines_of_a_reflog::the_same_object_name;` imports the comparison Git
 //           makes of two object names.
 // Why:      The reading of a reflog line moved to a file of its own, and this module still compares the names it read
@@ -138,24 +123,20 @@ use crate::worktree_removal_the_names_that_die_with_the_worktree::{
     names_that_die_with_the_worktree,
     per_worktree_references,
 };
-// What:     `use crate::worktree_removal_the_names_that_survive_it::surviving_names;` imports the names that outlive the
-//           removal, which are the exclusions of Git's own reachability walk.
-// Why:      What dies is only a question with the names that stay taken out of it, and that reading moved to a file of
-//           its own.
+// What:     `use crate::worktree_removal_what_no_surviving_name_reaches::{kinds_of,
+//           objects_no_surviving_name_reaches};` imports what Git says each candidate is, and the one walk that answers
+//           for all of them at once.
+// Why:      The reading of what no surviving name reaches moved to a file of its own, and this module keeps naming the
+//           two questions it already asked.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export { survivingNames } from './worktree_removal_the_names_that_survive_it';
+// export { kindsOf, objectsNoSurvivingNameReaches } from './worktree_removal_what_no_surviving_name_reaches';
 // ```
-use crate::worktree_removal_the_names_that_survive_it::surviving_names;
-// What:     `use std::ffi::OsString;` imports owned operating-system text.
-// Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // No 1:1 equivalent — a string is text; a path is bytes that need not be text.
-// ```
-use std::ffi::OsString;
+use crate::worktree_removal_what_no_surviving_name_reaches::{
+    kinds_of,
+    objects_no_surviving_name_reaches,
+};
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
 // Why:      A worktree is lent to the question and each taken worktree's two paths are kept in a list.
 //
@@ -422,181 +403,6 @@ fn one_holder_per_object(held: Vec<Held>) -> Vec<Held> {
         }
     }
     return named;
-}
-
-/// What:
-///  What Git says each of these objects is,
-///  for those this repository still holds.
-/// Why:
-///  A record can name an object a collection already took,
-///  and asking a commit question about a missing object proves nothing;
-///  a tree or a blob is no commit,
-///  and reachability answers for a commit alone,
-///  so the kind decides which question is asked.
-///  One `cat-file --batch-check` answers every candidate at once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function kindsOf(context, commonDir, root, candidates): [object, kind][]; // throws the reason
-/// ```
-fn kinds_of(
-    context: &GitContext,
-    common_dir: &Path,
-    root: &Path,
-    candidates: &[String],
-) -> Result<Vec<(String, String)>, String> {
-    if candidates.is_empty() {
-        return Ok(Vec::new());
-    }
-    let mut input: String = String::new();
-    for object in candidates {
-        input.push_str(object);
-        input.push('\n');
-    }
-    let arguments: Vec<OsString> =
-        [OsString::from("cat-file"), OsString::from("--batch-check")].to_vec();
-    let request: GitRequest = GitRequest {
-        cwd: root.to_path_buf(),
-        arguments,
-        without_prefix: true,
-        input: Some(input.into_bytes()),
-        ..GitRequest::default()
-    };
-    let owned: GitContext = with_the_repository(context, common_dir);
-    let output: GitOutput = run_git(&owned, &request).map_err(|error| {
-        return format!(
-            "nothing proves which of the objects a record names this repository still holds ({error})"
-        );
-    })?;
-    if output.code != Some(0) {
-        return Err(format!(
-            "nothing proves which of the objects a record names this repository still holds ({})",
-            String::from_utf8_lossy(output.stderr.as_slice()).trim()
-        ));
-    }
-    let mut kinds: Vec<(String, String)> = Vec::new();
-    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
-        // `<name> <type> <size>`, and `<name> missing` for one that is gone.
-        let fields: Vec<&str> = line.split_ascii_whitespace().collect();
-        let [name, kind, ..] = fields.as_slice() else {
-            continue;
-        };
-        if *kind == "missing" {
-            continue;
-        }
-        kinds.push((as_git_prints_an_object_name(name), (*kind).to_owned()));
-    }
-    return Ok(kinds);
-}
-
-/// What:
-///  The context a question that carries its input in a file needs:
-///  the repository's own common Git directory.
-/// Why:
-///  A request with input is fed from a private file under the repository's scratch directory,
-///  and a context without a common directory ends in a defect rather than an answer,
-///  which a guard would read as a refusal of every worktree it was asked about.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function withTheRepository(context, commonDir): GitContext { return { ...context, commonDir }; }
-/// ```
-fn with_the_repository(
-    context: &GitContext,
-    common_dir: &Path,
-) -> GitContext {
-    let mut owned: GitContext = context.clone();
-    owned.common_dir = Some(common_dir.to_path_buf());
-    return owned;
-}
-
-/// What:
-///  Those of the candidates that no name surviving the removal reaches,
-///  and so no ancestor of one either.
-/// Why:
-///  Git's own collection keeps what any reference or log it reads reaches,
-///  and every ancestor of what those name,
-///  so the question is reachability and not the bytes of a record.
-///  One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers it for
-///  all of them at once,
-///  and its walk is bounded by the dying names rather than by the repository's history.
-///  A commit is asked with `--objects`,
-///  because a tag tip is peeled by Git and the objects below a tip are what dies with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function objectsNoSurvivingNameReaches(context, commonDir, root, candidates): string[]; // throws the reason
-/// ```
-fn objects_no_surviving_name_reaches(
-    context: &GitContext,
-    common_dir: &Path,
-    root: &Path,
-    candidates: &[Held],
-) -> Result<Vec<String>, String> {
-    let mut input: String = String::new();
-    let mut tips: usize = 0;
-    for one in candidates {
-        if one.kind != "commit" && one.kind != "tag" {
-            // A tree or a blob is no revision Git's walk can start from, and no walk answers for it.
-            continue;
-        }
-        input.push_str(one.object.as_str());
-        input.push('\n');
-        tips += 1;
-    }
-    let surviving: Vec<String> = surviving_names(context, common_dir, root)?;
-    for name in surviving {
-        input.push('^');
-        input.push_str(name.as_str());
-        input.push('\n');
-    }
-    let mut reached: Vec<String> = Vec::new();
-    if tips > 0 {
-        let arguments: Vec<OsString> = [
-            OsString::from("rev-list"),
-            OsString::from("--objects"),
-            OsString::from("--no-object-names"),
-            OsString::from("--stdin"),
-        ]
-        .to_vec();
-        let request: GitRequest = GitRequest {
-            cwd: root.to_path_buf(),
-            arguments,
-            without_prefix: true,
-            input: Some(input.into_bytes()),
-            ..GitRequest::default()
-        };
-        let owned: GitContext = with_the_repository(context, common_dir);
-        let output: GitOutput = run_git(&owned, &request).map_err(|error| {
-            return format!("nothing proves which objects no surviving name reaches ({error})");
-        })?;
-        if output.code != Some(0) {
-            return Err(format!(
-                "nothing proves which objects no surviving name reaches ({})",
-                String::from_utf8_lossy(output.stderr.as_slice()).trim()
-            ));
-        }
-        for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
-            let object: String = as_git_prints_an_object_name(line.trim());
-            if !object.is_empty() {
-                reached.push(object);
-            }
-        }
-    }
-    // What:     the objects the walk left, plus every candidate that is no commit and no tag.
-    // Why:      no walk answers for a tree or a blob, and keeping it names it rather than deleting the only thing
-    //           that holds it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const one of candidates) if (one.kind !== 'commit' && one.kind !== 'tag') reached.push(one.object);
-    // ```
-    for one in candidates {
-        if one.kind != "commit" && one.kind != "tag" {
-            reached.push(one.object.clone());
-        }
-    }
-    return Ok(reached);
 }
 
 /// The controls of this question stay out of the release executable.
