@@ -20,12 +20,12 @@
 //! ```
 
 use crate::service_address_of_a_worktree::socket_address_of;
-use crate::service_messages::STOP_THE_SERVICE_COMMAND;
 use crate::service_client_listen_and_ask_to_retire::Reached;
 use crate::service_instance::{
     SOCKET_DIRECTORY,
     try_instance_of,
 };
+use crate::service_messages::STOP_THE_SERVICE_COMMAND;
 use crate::service_server::Bind;
 use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use std::path::{

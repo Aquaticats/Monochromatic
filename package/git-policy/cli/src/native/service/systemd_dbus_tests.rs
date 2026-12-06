@@ -360,7 +360,9 @@ fn the_identity_line_of_this_account() -> String {
     // ```ts
     // const uid = stat('/proc/self').uid; return `AUTH EXTERNAL ${uid.toString(16)}\r\n`;
     // ```
-    let uid: u32 = std::os::unix::fs::MetadataExt::uid(&std::fs::metadata("/proc/self").expect("this process"));
+    let uid: u32 = std::os::unix::fs::MetadataExt::uid(
+        &std::fs::metadata("/proc/self").expect("this process"),
+    );
     return format!("AUTH EXTERNAL {uid:x}\r\n");
 }
 
