@@ -17,9 +17,11 @@ import {
   isAncestorOf,
   isShallowRepository,
 } from './ci-push-checks-git.ts';
-import type {
-  Ancestry,
-  ProgramRunner,
+import {
+  NOTHING_FOUND,
+  type Absence,
+  type Ancestry,
+  type ProgramRunner,
 } from './ci-push-checks-types.ts';
 
 //region How far back the history is deepened
@@ -64,7 +66,7 @@ export type HistoryDeepening = {
   readonly detail: string;
   /**
    The moment the fetched history reaches back to, which is the oldest run's moment less {@link
-   * HISTORY_MARGIN_MILLISECONDS}.
+   HISTORY_MARGIN_MILLISECONDS}.
    */
   readonly cut: Date;
   /**
@@ -245,7 +247,7 @@ async function shallowOf({
 
  @param candidate - the commit a past run recorded
 
- @param deepening - what the deepening did, or nothing when the store read without deepening
+ @param deepening - what the deepening did, or {@link NOTHING_FOUND} when the store read without deepening
 
  @returns what the commit is to this head
 
@@ -263,7 +265,7 @@ export async function ancestryOf({
   readonly runner: ProgramRunner;
   readonly head: string;
   readonly candidate: string;
-  readonly deepening: HistoryDeepening | undefined;
+  readonly deepening: Absence<HistoryDeepening>;
 },): Promise<Ancestry> {
   if (candidate === head) return 'ancestor';
   /**
@@ -275,7 +277,9 @@ export async function ancestryOf({
     head,
   },);
   if (descends) return 'ancestor';
-  if ((deepening === undefined) || (!deepening.shallow)) return 'elsewhere';
+  if (!deepening.present) return 'elsewhere';
+  if (!deepening.value
+    .shallow) return 'elsewhere';
   /**
    The moment the recorded commit was written, which a partial clone may fetch one commit to learn.
    */
@@ -284,7 +288,11 @@ export async function ancestryOf({
     commit: candidate,
   },);
   if (!committedAt.present) return 'missing';
-  return committedAt.value.getTime() < deepening.cut.getTime() ? 'missing' : 'elsewhere';
+  return committedAt.value
+    .getTime()
+    < deepening.value
+      .cut
+      .getTime() ? 'missing' : 'elsewhere';
 }
 
 //endregion What a recorded commit is to this head

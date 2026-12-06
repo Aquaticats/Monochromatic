@@ -39,10 +39,7 @@ import {
   runsAnswerOf,
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
-import type {
-  ProgramRequest,
-  ProgramRunner,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+import type { ProgramRunner, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The program under test, the workflow it runs in, and the file a run appends to
 
@@ -88,6 +85,23 @@ const ARM_TIMEOUT_MILLISECONDS = 120_000;
 //region A stand-in Git
 
 /**
+ One command a stand-in Git was given: the program's own name and the arguments after it.
+
+ The program under test names its own request type in its own module, which this suite does not import by that name because
+ the built seam exports another package's request type under it.
+ */
+type AskedCommand = {
+  /**
+   The program's own name.
+   */
+  readonly program: string;
+  /**
+   The arguments after the program's name.
+   */
+  readonly args: readonly string[];
+};
+
+/**
  One answer a stand-in Git gives: the status it ends with, and what it wrote on each stream.
  */
 type ScriptedAnswer = {
@@ -127,13 +141,13 @@ function scriptedGit({
   asked,
 }: {
   readonly answers: Readonly<Record<string, readonly ScriptedAnswer[]>>;
-  readonly asked: ProgramRequest[];
+  readonly asked: AskedCommand[];
 },): ProgramRunner {
   /**
    How many answers each command has already given, so a command asked twice can answer differently.
    */
   const given = new Map<string, number>();
-  return async function answer(request: ProgramRequest,) {
+  return async function answer(request: AskedCommand,) {
     asked.push(request,);
     /**
      The command's own word, which is the key its answers are scripted under.
@@ -220,7 +234,10 @@ function fetchArguments(): readonly string[] {
   /**
    The command's own words, which are its program and its arguments.
    */
-  const words = command.split(/\s+/u,);
+  const words = command.split(' ',)
+    .filter(function hasText(word: string,): boolean {
+      return word !== '';
+    },);
   if ((words[0] !== 'git') || (words.length < 2)) {
     throw new Error(`the step "${FETCH_STEP_NAME}" is not one Git command: ${command}`,);
   }
@@ -776,7 +793,7 @@ await describe({
             /**
              Every command the deepening ran.
              */
-            const asked: ProgramRequest[] = [];
+            const asked: AskedCommand[] = [];
             /**
              What the deepening left.
              */
@@ -828,7 +845,7 @@ await describe({
             /**
              Every command the deepening ran.
              */
-            const asked: ProgramRequest[] = [];
+            const asked: AskedCommand[] = [];
             /**
              What the deepening left.
              */
@@ -857,7 +874,7 @@ await describe({
             /**
              Every command the deepening ran.
              */
-            const asked: ProgramRequest[] = [];
+            const asked: AskedCommand[] = [];
             /**
              What the deepening left when the fetch was refused.
              */
@@ -891,11 +908,11 @@ await describe({
             /**
              The read under test.
              */
-            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            const { ancestryOf, NOTHING_FOUND, present, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
             /**
              Every command the read ran.
              */
-            const asked: ProgramRequest[] = [];
+            const asked: AskedCommand[] = [];
             expect(await ancestryOf({
               runner: scriptedGit({
                 asked,
@@ -903,11 +920,11 @@ await describe({
               },),
               head: 'f'.repeat(40,),
               candidate: 'f'.repeat(40,),
-              deepening: {
+              deepening: present({
                 detail: '',
                 cut: new Date('2026-12-05T09:00:05.000Z',),
                 shallow: true,
-              },
+              },),
             },),).toBe('ancestor',);
             expect(asked,).toStrictEqual([],);
           },
@@ -918,7 +935,7 @@ await describe({
             /**
              The read under test.
              */
-            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            const { ancestryOf, NOTHING_FOUND, present, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
             expect(await ancestryOf({
               runner: scriptedGit({
                 asked: [],
@@ -926,7 +943,7 @@ await describe({
               },),
               head: 'f'.repeat(40,),
               candidate: 'a'.repeat(40,),
-              deepening: undefined,
+              deepening: NOTHING_FOUND,
             },),).toBe('ancestor',);
           },
         },),
@@ -936,11 +953,11 @@ await describe({
             /**
              The read under test.
              */
-            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            const { ancestryOf, NOTHING_FOUND, present, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
             /**
              Every command the read ran.
              */
-            const asked: ProgramRequest[] = [];
+            const asked: AskedCommand[] = [];
             expect(await ancestryOf({
               runner: scriptedGit({
                 asked,
@@ -948,11 +965,11 @@ await describe({
               },),
               head: 'f'.repeat(40,),
               candidate: 'a'.repeat(40,),
-              deepening: {
+              deepening: present({
                 detail: '',
                 cut: new Date('2026-12-05T09:00:05.000Z',),
                 shallow: false,
-              },
+              },),
             },),).toBe('elsewhere',);
             expect(asked.length,).toBe(1,);
           },
@@ -963,7 +980,7 @@ await describe({
             /**
              The read under test.
              */
-            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            const { ancestryOf, NOTHING_FOUND, present, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
             expect(await ancestryOf({
               runner: scriptedGit({
                 asked: [],
@@ -974,11 +991,11 @@ await describe({
               },),
               head: 'f'.repeat(40,),
               candidate: 'a'.repeat(40,),
-              deepening: {
+              deepening: present({
                 detail: '',
                 cut: new Date('2026-12-05T09:00:05.000Z',),
                 shallow: true,
-              },
+              },),
             },),).toBe('missing',);
           },
         },),
@@ -988,7 +1005,7 @@ await describe({
             /**
              The read under test.
              */
-            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            const { ancestryOf, NOTHING_FOUND, present, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
             expect(await ancestryOf({
               runner: scriptedGit({
                 asked: [],
@@ -999,11 +1016,11 @@ await describe({
               },),
               head: 'f'.repeat(40,),
               candidate: 'a'.repeat(40,),
-              deepening: {
+              deepening: present({
                 detail: '',
                 cut: new Date('2026-12-05T09:00:05.000Z',),
                 shallow: true,
-              },
+              },),
             },),).toBe('elsewhere',);
           },
         },),
@@ -1013,7 +1030,7 @@ await describe({
             /**
              The read under test.
              */
-            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            const { ancestryOf, NOTHING_FOUND, present, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
             expect(await ancestryOf({
               runner: scriptedGit({
                 asked: [],
@@ -1024,11 +1041,11 @@ await describe({
               },),
               head: 'f'.repeat(40,),
               candidate: 'a'.repeat(40,),
-              deepening: {
+              deepening: present({
                 detail: '',
                 cut: new Date('2026-12-05T09:00:05.000Z',),
                 shallow: true,
-              },
+              },),
             },),).toBe('missing',);
           },
         },),
@@ -1038,7 +1055,7 @@ await describe({
             /**
              The read under test.
              */
-            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            const { ancestryOf, NOTHING_FOUND, present, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
             expect(await ancestryOf({
               runner: scriptedGit({
                 asked: [],
@@ -1046,7 +1063,7 @@ await describe({
               },),
               head: 'f'.repeat(40,),
               candidate: 'a'.repeat(40,),
-              deepening: undefined,
+              deepening: NOTHING_FOUND,
             },),).toBe('elsewhere',);
           },
         },),

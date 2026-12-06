@@ -9,8 +9,10 @@
  @module
  */
 
-import { spawnSync, type SpawnSyncReturns, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import { join, } from 'node:path';
+import { text as readText, } from 'node:stream/consumers';
 
 //region The stand-in `gh`
 
@@ -109,17 +111,26 @@ export function runsAnswerOf({
 export function jobsAnswerOf({
   jobs,
 }: {
-  readonly jobs: readonly (readonly { readonly name: string; readonly conclusion: string; }[])[];
+  readonly jobs: readonly (readonly {
+    readonly name: string;
+    readonly conclusion: string
+  }[])[];
 },): string {
   return JSON.stringify({
     total_count: jobs.length,
-    jobs: jobs.map(function apiJobOf(steps, at,) {
+    jobs: jobs.map(function apiJobOf(
+      steps,
+      at,
+    ) {
       return {
         id: at + 1,
         name: `job ${String(at,) + 1}`,
         status: 'completed',
         conclusion: 'success',
-        steps: steps.map(function apiStepOf(step, number,) {
+        steps: steps.map(function apiStepOf(
+          step,
+          number,
+        ) {
           return {
             name: step.name,
             number: number + 1,
@@ -142,8 +153,13 @@ export function jobsAnswerOf({
  The fixture's `HOME` and `XDG_RUNTIME_DIR` are its own folder under the harness scratch root, and `DBUS_SESSION_BUS_ADDRESS`
  is left out of the environment, so no Git command here reaches the account's session bus or its real home.
 
- @param options - the fixture folder, the checkout, the arguments after the program's name, and any variables this one
- command needs on top of the fixture's own
+ @param folder - the fixture's own folder, which holds the `HOME` and the runtime folder this command is given
+
+ @param checkout - the folder the command runs in
+
+ @param args - the arguments after the program's name
+
+ @param environment - any variables this one command needs on top of the fixture's own
 
  @returns what Git wrote and what it answered
 
@@ -152,7 +168,7 @@ export function jobsAnswerOf({
  await gitIn({ folder, checkout, args: ['rev-parse', 'HEAD'] });
  ```
  */
-export function gitIn({
+export async function gitIn({
   folder,
   checkout,
   args,
@@ -162,23 +178,70 @@ export function gitIn({
   readonly checkout: string;
   readonly args: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
-},): SpawnSyncReturns<string> {
-  return spawnSync('git', [...args,], {
-    cwd: checkout,
-    encoding: 'utf8',
-    env: {
-      PATH: process.env.PATH ?? '/usr/bin:/bin',
-      HOME: join(folder, 'home',),
-      XDG_RUNTIME_DIR: join(folder, 'runtime',),
-      GIT_CONFIG_NOSYSTEM: '1',
-      GIT_CONFIG_GLOBAL: join(folder, 'missing-global-config',),
-      GIT_AUTHOR_NAME: 'Push-checks fixture',
-      GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
-      GIT_COMMITTER_NAME: 'Push-checks fixture',
-      GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
-      ...environment,
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string
+}> {
+  /**
+   The child, which is given no shell so no argument can become syntax.
+   */
+  const child = spawn(
+    'git',
+    [...args,],
+    {
+      cwd: checkout,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+      windowsHide: true,
+      env: {
+        PATH: process.env
+          .PATH
+          ?? '/usr/bin:/bin',
+        HOME: join(
+          folder,
+          'home',
+        ),
+        XDG_RUNTIME_DIR: join(
+          folder,
+          'runtime',
+        ),
+        GIT_CONFIG_NOSYSTEM: '1',
+        GIT_CONFIG_GLOBAL: join(
+          folder,
+          'missing-global-config',
+        ),
+        GIT_AUTHOR_NAME: 'Push-checks fixture',
+        GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+        GIT_COMMITTER_NAME: 'Push-checks fixture',
+        GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+        ...environment,
+      },
     },
-  },);
+  );
+  /**
+   Both streams and the close event, collected as they arrive.
+   */
+  const [stdout, stderr, closed,] = await Promise.all([
+    readText(child.stdout,),
+    readText(child.stderr,),
+    once(
+      child,
+      'close',
+    ),
+  ],);
+  /**
+   The close event's own arguments, which no reader of them narrows for us.
+   */
+  const outcome: readonly unknown[] = closed;
+  return {
+    status: (typeof outcome[0]) === 'number' ? outcome[0] : 1,
+    stdout,
+    stderr,
+  };
 }
 
 /**

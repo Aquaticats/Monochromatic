@@ -276,7 +276,9 @@ export async function isShallowRepository({
     throw new SelectionError(`whether this checkout is shallow could not be read: ${answer.stderr
       .trim()}`,);
   }
-  return answer.stdout.trim() === 'true';
+  return answer.stdout
+    .trim()
+    === 'true';
 }
 
 /**
@@ -328,7 +330,8 @@ export async function committedAtOf({
   /**
    The moment the answer names, or nothing when it names no moment this program can read.
    */
-  const moment = Date.parse(answer.stdout.trim(),);
+  const moment = Date.parse(answer.stdout
+    .trim(),);
   return Number.isNaN(moment,) ? NOTHING_FOUND : present(new Date(moment,),);
 }
 

@@ -619,10 +619,24 @@ await describe({
       name: runsOf.name,
       children: [
         it({
-          name: 'reads the run list\'s identifiers and heads, and refuses an answer that holds no list',
+          name: 'reads the run list\'s identifiers, heads and creation moments, and refuses an answer that holds no list',
           fn: async () => {
-            expect(runsOf({ workflow_runs: [{ id: 7, head_sha: OLDER, },], },),).toStrictEqual([
-              { id: 7, headSha: OLDER, },
+            expect(runsOf({
+              workflow_runs: [{ id: 7, head_sha: OLDER, created_at: '2026-12-06T17:07:59Z', },],
+            },),).toStrictEqual([
+              { id: 7, headSha: OLDER, createdAt: new Date('2026-12-06T17:07:59Z',), },
+            ],);
+            /**
+             What reading a run whose moment GitHub did not spell out leaves, which the plan cannot deepen the history
+             for and so may not read a record from.
+             */
+            expect(runsOf({
+              workflow_runs: [
+                { id: 7, head_sha: OLDER, created_at: 'not a moment', },
+                { id: 8, head_sha: HEAD, created_at: '2026-12-06T17:07:59Z', },
+              ],
+            },),).toStrictEqual([
+              { id: 8, headSha: HEAD, createdAt: new Date('2026-12-06T17:07:59Z',), },
             ],);
             /**
              What reading an answer without a run list threw.

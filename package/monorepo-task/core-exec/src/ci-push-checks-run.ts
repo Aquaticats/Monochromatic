@@ -48,6 +48,8 @@ import {
 } from './ci-push-checks-records.ts';
 import {
   NOTHING_FOUND,
+  present,
+  type Absence,
   type Ancestry,
   type ChangedPaths,
   type ProgramRun,
@@ -164,12 +166,13 @@ export async function runProgram({
    Git's message because the EPIPE had no listener and ended this program before the child's answer was read.
    */
   let inputError: NodeJS.ErrnoException | undefined;
-  child.stdin.on(
+  child.stdin
+    .on(
     'error',
     function keepInputError(error: NodeJS.ErrnoException,): void {
       inputError = error;
     },
-  );
+    );
   child.stdin
     .end(
     input,
@@ -580,10 +583,12 @@ export async function decideRun({
     },)).detail
     : '';
   /**
-   What the deepening the store asks for left, which the store settles before it asks what any run's head is to this
-   head.
+   What the deepening the store asks for left.
+
+   One field on one object rather than a `let` of its own: the store takes both callbacks and settles the deepening before
+   it asks what any run's head is to this head, and this field is the one place those answers read.
    */
-  let deepening: HistoryDeepening | undefined;
+  const history: { deepening: Absence<HistoryDeepening>; } = { deepening: NOTHING_FOUND, };
   /**
    What the record store answered for each check, when this run reads it at all.
    */
@@ -606,15 +611,19 @@ export async function decideRun({
           runner,
           head,
           candidate,
-          deepening,
+          deepening: history.deepening,
         },);
       },
       deepenHistoryTo: async function deepen(moment: Date,): Promise<string> {
-        deepening = await deepenHistoryTo({
+        /**
+         What this deepening left, which every ancestry answer below reads.
+         */
+        const deepened = await deepenHistoryTo({
           runner,
           moment,
         },);
-        return deepening.detail;
+        history.deepening = present(deepened,);
+        return deepened.detail;
       },
       runsLimit: runsLimitOf(),
     },)
