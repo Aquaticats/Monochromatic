@@ -8,9 +8,17 @@ name: music-player-release
 #   package/music-player/desktop-app/Cargo.toml (the single version source; the Android app reads it
 #   too) or the Android native crate manifest, or a manual dispatch. The detect job compares the
 #   version before and after the push, exactly like cargo-publish.yml.
-# - Dry run: the dispatch input dry-run defaults to true. A dry run builds, packages and signs
-#   everything, uploads workflow artifacts for one day, and prints the release command and notes
-#   instead of running them. It skips attestation and creates no tag and no release.
+# - Dry run: the dispatch input dry-run defaults to true. A dry run builds, packages and signs the
+#   files of the platforms it builds, uploads workflow artifacts for one day, and prints the release
+#   command and notes instead of running them. It skips attestation and creates no tag and no release.
+# - Platforms: the dispatch input platforms names which platforms a proof run builds; its default is
+#   every platform, and main (a real release, and a dry run on it) always builds every platform. A
+#   branch proof run builds only the platforms it names, unless it changed a shared input, which
+#   builds every platform and says why. The decision, the matrices and the release file names are
+#   package/monorepo-task/core-exec/src/music-player-release-selection.ts and
+#   .../music-player-release-platforms.ts, and a job's legs come from the detect job, so an unselected
+#   platform starts no runner. Owner's decision, 2026-12-06: doc/planning/
+#   where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md, round two, "Touched only".
 # - A real release happens only on main, from a push that bumped the version or a dispatch with
 #   dry-run false, and only if the tag music-player-v<version> does not exist yet. An existing tag
 #   skips the release without failing. Releases are immutable: assets cannot be replaced later.
@@ -42,6 +50,13 @@ on:
         description: 'Dry run (build, package and sign, but no attestation, no tag, no GitHub release)'
         type: boolean
         default: true
+      platforms:
+        description: >-
+          Platform names separated by commas, or all. A branch proof run builds only these unless the branch changed a
+          shared input; main always builds all of them. Names: android, linux-x64, linux-arm64, linux-musl-x64,
+          linux-musl-arm64, macos-arm64, windows-x64, windows-x64-gnu, windows-arm64.
+        type: string
+        default: all
   push:
     branches:
     - 'main'
@@ -79,6 +94,19 @@ jobs:
       version_code: ${{ steps.detect.outputs.version_code }}
       tag: ${{ steps.detect.outputs.tag }}
       tag_exists: ${{ steps.detect.outputs.tag_exists }}
+      # The platform plan, written by the last step of this job. Every matrix job expands its legs from here and every
+      # job reads its own switch, so an unselected platform never starts a runner.
+      platforms: ${{ steps.platforms.outputs.platforms }}
+      desktop_matrix: ${{ steps.platforms.outputs.desktop_matrix }}
+      musl_matrix: ${{ steps.platforms.outputs.musl_matrix }}
+      alpine_matrix: ${{ steps.platforms.outputs.alpine_matrix }}
+      windows_matrix: ${{ steps.platforms.outputs.windows_matrix }}
+      notices: ${{ steps.platforms.outputs.notices }}
+      build_desktop: ${{ steps.platforms.outputs.build_desktop }}
+      build_desktop_musl: ${{ steps.platforms.outputs.build_desktop_musl }}
+      build_android: ${{ steps.platforms.outputs.build_android }}
+      test_alpine: ${{ steps.platforms.outputs.test_alpine }}
+      test_windows: ${{ steps.platforms.outputs.test_windows }}
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -208,13 +236,35 @@ jobs:
         printf 'should_build=%s dry_run=%s tag=%s tag_exists=%s version_code=%s\n' \
           "$should_build" "$dry_run" "$tag" "$tag_exists" "$code"
 
+    # Which platforms this run builds, and what each job gets out of that. The decision is one tested Node program
+    # (package/monorepo-task/core-exec/src/music-player-release-plan.ts, which imports the platform table and the
+    # shared-input list beside it): workflow shell cannot read a branch's diff and must not grow a second copy of the
+    # platform list. This step runs even for a run that builds nothing, because every job's matrix is read from the
+    # outputs it writes, and a matrix the workflow cannot read fails the run before a job's condition is looked at.
+    #
+    # A branch's change is compared with main's tip, the two-dot diff of two trees: the checkout is shallow
+    # (`fetch-depth: 2`), so the program fetches main at --depth=1 and needs no history. A branch that is behind main
+    # therefore counts main's own changes as its own, which can only widen a run to all platforms. Credentials are not
+    # persisted by the checkout above, so the fetch is the anonymous one this job already makes for a push's `before`.
+    - name: Select the platforms to build
+      id: platforms
+      env:
+        PLATFORMS: ${{ github.event.inputs.platforms }}
+        DRY_RUN: ${{ steps.detect.outputs.dry_run }}
+        SHOULD_BUILD: ${{ steps.detect.outputs.should_build }}
+        REF: ${{ github.ref }}
+        BASE_SHA: ${{ github.event.before }}
+        REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        VERSION: ${{ steps.detect.outputs.version }}
+      run: node package/monorepo-task/core-exec/src/music-player-release-plan.ts
+
   # The license notices of every desktop program, written once: cargo-about reads crate metadata and sources without
   # compiling, so one Linux run covers every release target (the targets list of desktop-app/about.toml). The task
   # fails when a crate's license is not on the allow-list or a crate a target links is missing from the notices, and
   # then no desktop job starts. The file is a release file and the input every desktop build embeds.
   notices:
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.notices == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -313,21 +363,15 @@ jobs:
 
   build-desktop:
     needs: [detect, notices]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_desktop == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - { os: linux, arch: x64, target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04 }
-        - { os: linux, arch: arm64, target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm }
-        - { os: macos, arch: arm64, target: aarch64-apple-darwin, runner: macos-15 }
-        - { os: windows, arch: x64, target: x86_64-pc-windows-msvc, runner: windows-2025 }
-        # Windows without Microsoft's toolchain: the GNU host toolchain with an MSYS2 MinGW-w64 gcc and GNU ld.
-        # doc/decision/music-player-windows-linkers.md
-        - { os: windows, arch: x64-gnu, target: x86_64-pc-windows-gnu, runner: windows-2025 }
-        # Native Windows arm64 runner, free for public repositories (GA 2025-08-07):
-        # doc/decision/forbidden-strings-windows-arm64-release-target.md
-        - { os: windows, arch: arm64, target: aarch64-pc-windows-msvc, runner: windows-11-arm }
+        # One leg per platform this run builds, from the detect job's plan: the leg's os, arch, target and runner are
+        # the record of package/monorepo-task/core-exec/src/music-player-release-platforms.ts. A job whose platforms are
+        # all unselected carries the one leg the plan writes for it and is skipped by the condition above, because
+        # GitHub refuses a matrix with no legs while it reads the workflow, before it looks at that condition.
+        include: ${{ fromJSON(needs.detect.outputs.desktop_matrix) }}
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -798,13 +842,13 @@ jobs:
   # is the musl one. Decision: doc/decision/music-player-alpine.md. Not cached, by decision: doc/decision/music-player-releases.md.
   build-desktop-musl:
     needs: [detect, notices]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_desktop_musl == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - { arch: x64, alpine_host: x86_64-alpine-linux-musl, runner: ubuntu-24.04 }
-        - { arch: arm64, alpine_host: aarch64-alpine-linux-musl, runner: ubuntu-24.04-arm }
+        # One leg per Alpine platform this run builds; the record is
+        # package/monorepo-task/core-exec/src/music-player-release-platforms.ts.
+        include: ${{ fromJSON(needs.detect.outputs.musl_matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
@@ -999,7 +1043,7 @@ jobs:
 
   build-android:
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -1395,15 +1439,13 @@ jobs:
   test-alpine:
     name: test-alpine-${{ matrix.arch }}
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.test_alpine == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: x86_64
-            runner: ubuntu-latest
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
+        # One leg per Alpine platform this run builds, whose container runs that archive's program; the record is
+        # package/monorepo-task/core-exec/src/music-player-release-platforms.ts.
+        include: ${{ fromJSON(needs.detect.outputs.alpine_matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
@@ -1629,37 +1671,17 @@ jobs:
   test-windows:
     name: test-${{ matrix.name }}
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.test_windows == 'true' }}
     defaults:
       run:
         shell: bash
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - name: msvc-x64
-          runner: windows-2025
-          target: x86_64-pc-windows-msvc
-          flavor: msvc
-          nextest-target: x86_64-pc-windows-msvc
-          nextest-sha256: bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15
-        - name: msvc-arm64
-          runner: windows-11-arm
-          target: aarch64-pc-windows-msvc
-          flavor: msvc
-          nextest-target: aarch64-pc-windows-msvc
-          nextest-sha256: e8b2681657565435b95caf029512cb9e5782db13ad908ca02b1828b92b579dda
-        # UCRT64 is the MSYS2 environment its documentation recommends (MINGW64 is deprecated since 2026-03-15). A
-        # MINGW64 job was run alongside it for four runs and passed the same tests with an msvcrt.dll-only import table;
-        # the measured imports of both are in doc/decision/music-player-windows-linkers.md.
-        - name: gnu-x64-ucrt64
-          runner: windows-2025
-          target: x86_64-pc-windows-gnu
-          flavor: gnu
-          msystem: UCRT64
-          msys-dir: ucrt64
-          nextest-target: x86_64-pc-windows-msvc
-          nextest-sha256: bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15
+        # One leg per Windows platform this run builds, with its linker and its cargo-nextest archive. The record, its
+        # two SHA-256 values included, is package/monorepo-task/core-exec/src/music-player-release-platforms.ts; the
+        # MSYS2 keys belong to the GNU leg alone, and its nextest target is the MSVC one even in that leg.
+        include: ${{ fromJSON(needs.detect.outputs.windows_matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
@@ -2646,10 +2668,17 @@ jobs:
       run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
 
   # SHA256SUMS covers every asset and is attested like them. It is computed only after every
-  # build succeeded, so a partial release cannot get a checksum file.
+  # build the run planned succeeded, so a partial release cannot get a checksum file.
+  #
+  # The job runs even when a job it needs was skipped, which is the ordinary case for a proof run of a
+  # subset: an `if` without a status function would skip this job with its dependencies, and a run
+  # would then go green without checking that the assets are the files its platform plan promised.
+  # The step fails in three cases, and each is a run that must not publish: a file the plan promised is
+  # missing (its job failed or was skipped), a file the plan did not promise is there (a platform the
+  # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
     needs: [detect, notices, build-desktop, build-desktop-musl, build-android, test-alpine, test-windows]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -2659,6 +2688,14 @@ jobs:
     env:
       VERSION: ${{ needs.detect.outputs.version }}
     steps:
+    # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
+    # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
@@ -2666,31 +2703,13 @@ jobs:
         path: assets
         merge-multiple: true
 
+    # The expected set is the plan's, not a list in this file: the files of the platforms the detect job selected, and
+    # the desktop notices when it selected any desktop platform. package/monorepo-task/core-exec/src/
+    # music-player-release-checksums.ts checks the set and writes the file.
     - name: Check the asset set and write SHA256SUMS
-      run: |
-        set -euo pipefail
-        expected=$(printf '%s\n' \
-          "music-player-${VERSION}-android-arm64-v8a.apk" \
-          "music-player-${VERSION}-android-third-party-licenses.txt" \
-          "music-player-${VERSION}-android-x86_64.apk" \
-          "music-player-${VERSION}-desktop-third-party-licenses.txt" \
-          "music-player-${VERSION}-linux-arm64.tar.gz" \
-          "music-player-${VERSION}-linux-musl-arm64.tar.gz" \
-          "music-player-${VERSION}-linux-musl-x64.tar.gz" \
-          "music-player-${VERSION}-linux-x64.tar.gz" \
-          "music-player-${VERSION}-macos-arm64.dmg" \
-          "music-player-${VERSION}-windows-arm64.exe" \
-          "music-player-${VERSION}-windows-x64-gnu.exe" \
-          "music-player-${VERSION}-windows-x64.exe")
-        actual=$(ls -1 assets | LC_ALL=C sort)
-        if [ "$actual" != "$expected" ]; then
-          echo "::error::Unexpected asset set."
-          diff <(echo "$expected") <(echo "$actual") || true
-          exit 1
-        fi
-        mkdir -p checksums
-        (cd assets && sha256sum -- *) > checksums/SHA256SUMS
-        cat checksums/SHA256SUMS
+      env:
+        PLATFORMS: ${{ needs.detect.outputs.platforms }}
+      run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts
 
     - name: Attest SHA256SUMS provenance
       if: ${{ needs.detect.outputs.dry_run == 'false' }}
@@ -2711,7 +2730,9 @@ jobs:
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
     needs: [detect, checksums]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    # Named explicitly rather than left to the skip chain: `checksums` runs even when a build job was
+    # skipped, so a run whose checksums job failed must still not reach the release.
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' && needs.checksums.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       # Create the tag and the release: the only job that writes to the repository.
@@ -2720,6 +2741,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       DRY_RUN: ${{ needs.detect.outputs.dry_run }}
       VERSION: ${{ needs.detect.outputs.version }}
+      PLATFORMS: ${{ needs.detect.outputs.platforms }}
       TAG: ${{ needs.detect.outputs.tag }}
       SHA: ${{ github.sha }}
       REF: ${{ github.ref }}
@@ -2728,6 +2750,14 @@ jobs:
     steps:
     # The test jobs also upload their smoke screenshots and logs as workflow artifacts (0.1.11 shipped eight of
     # them as release assets under the old pattern '*'), so the release names only the asset and checksum artifacts.
+    # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
+    # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
@@ -2740,6 +2770,13 @@ jobs:
       with:
         name: checksums
         path: assets
+
+    # What `gh release create` attaches is `assets/*`, and a release cannot take a file afterwards. This reads the same
+    # two downloads again and refuses a set the plan did not promise, and a real release that a subset was planned for:
+    # a proof run may build some platforms, a release publishes every one.
+    # package/monorepo-task/core-exec/src/music-player-release-attached-files.ts.
+    - name: Check the release files
+      run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts
 
     - name: Write the release notes
       run: |
@@ -2802,10 +2839,18 @@ jobs:
         sha256sum --check --ignore-missing SHA256SUMS
         ```
         NOTES
-        # The Alpine release the musl archives promise, read from their INSTALL.txt; both archives must name the same one.
+        # The Alpine release the musl archives promise, read from their INSTALL.txt; both archives of a release must name
+        # the same one. A dry run may build only some platforms, so an archive the run did not build is not read here;
+        # a release always builds both, which the plan step of the detect job refuses otherwise, and the check of the
+        # release files above has already refused anything the plan did not promise.
         alpine_branch=''
+        musl_archives=0
         for arch in x64 arm64; do
           stage="music-player-${VERSION}-linux-musl-${arch}"
+          if [ ! -f "assets/${stage}.tar.gz" ]; then
+            continue
+          fi
+          musl_archives=$((musl_archives + 1))
           install_text=$(tar --extract --gzip --to-stdout --file "assets/${stage}.tar.gz" "${stage}/INSTALL.txt")
           branch=$(sed --quiet --regexp-extended 's/^Needs Alpine ([0-9]+\.[0-9]+) or newer .*/\1/p' <<< "$install_text")
           if [ -z "$branch" ] || { [ -n "$alpine_branch" ] && [ "$branch" != "$alpine_branch" ]; }; then
@@ -2814,6 +2859,9 @@ jobs:
           fi
           alpine_branch="$branch"
         done
+        if [ "$musl_archives" -eq 0 ]; then
+          alpine_branch='(no Alpine archive in this run)'
+        fi
         sed --in-place \
           --expression="s|@VERSION@|${VERSION}|g" \
           --expression="s|@ALPINE_BRANCH@|${alpine_branch}|g" \

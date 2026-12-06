@@ -9,13 +9,16 @@
  route's checks").
 
  The step runs the installed program's own words from inside the migrated checkout, because the report's filesystem
- section describes the checkout Git reports for the working directory (`SPEC.md`, line 931), and it judges four claims
+ section describes the checkout Git reports for the working directory (`SPEC.md`, line 931), and it judges five claims
  `SPEC.md` decides:
 
  - the section stands under its marker, and not the one line a gather that could answer no check prints;
  - it carries one line per check, in the design's order, each spelled `zfs: <check>: pass`, `finding` or `unknown`;
  - the boot setup's line names the provider, the two bounds and the installed files' identity, or it is a finding or an
    unknown the run reports in the line's own words;
+ - the checkout's covered entry's line is not the "was not read" unknown, and on this guest, whose checkout dataset is
+   mounted at the migrated path, its decided answer is `finding: mount:` (`SPEC.md`, "A mount standing at the checkout
+   path only reports");
  - the checkout's own dataset line names the dataset the page's migration made.
 
  Every claim is printed as one `STEP19-MIGRATION-DOCTOR` line and the driver requires each of them, so a section that
@@ -165,6 +168,8 @@ const theReadingMarkers: readonly string[] = [
   `${readingMarker} section=stands-under-the-marker`,
   `${readingMarker} one-line-per-check=${theCheckLineCount}`,
   `${readingMarker} boot-setup-line=names-provider-bounds-files-and-datasets`,
+  `${readingMarker} boot-protection-line=finding-mount`,
+  `${readingMarker} boot-protection-checkout=${migrationCheckout}`,
   `${readingMarker} checkout-dataset=${migrationCheckoutDataset}`,
   `${readingMarker} exit-status=0`,
 ];
@@ -185,13 +190,16 @@ const theReadingMarkers: readonly string[] = [
   is not this program hands `monochromatic-git-policy-cli doctor` to the real Git, which answers
   `'doctor' is not a git command`. The wrapper's own controls start it as `git` with those two words
   (`binary/binary_zfs_add_grants_guest_tests.rs`, `doctor_as_the_account`), so the reading does the same.
+
+  It is exported because the reading taken while the checkout is unmounted starts the same program the same way, and one
+  spelling of the folder keeps the two readings on one install.
  */
-const theWrapperFolder: string = '/usr/local/libexec/the-migrations-report';
+export const theWrapperFolder: string = '/usr/local/libexec/the-migrations-report';
 
 /**
  The `git` inside that folder, which is a link to the installed program.
  */
-const theWrapperPath: string = `${theWrapperFolder}/git`;
+export const theWrapperPath: string = `${theWrapperFolder}/git`;
 
 /**
  The file `doctor`'s standard output is kept in, inside the guest, which is where a hook's own pathname would be listed.
@@ -417,6 +425,40 @@ function theBootSetupClaims(): readonly string[] {
 
 /**
  What:
+  The assertion the checkout's covered entry's line answers: it is not the unknown the line answered before the read was
+  wired, and on this guest it is the finding a mount at the path makes.
+ Why:
+  the line read nothing before this round, so a guest that printed the same unknown again would pass a claim nobody read;
+  the migrated checkout dataset is mounted at the path while this step runs, and `SPEC.md` decides that a mount standing
+  there only reports, so `finding: mount:` is this machine's own answer and any other one is a failure of this arm.
+  The line does not name a path: the verdict's sentence names the numbers it read, so the path the read is about stands
+  beside it as this claim's own marker, taken from the route's configuration.
+
+ @returns the commands, one guest command each
+
+ @example
+ ```ts
+ const claims = theBootProtectionClaims();
+ ```
+ */
+function theBootProtectionClaims(): readonly string[] {
+  return [
+    String.raw`protection_line=$(grep --max-count=1 '^zfs: boot-protection: ' "$report" || true)`,
+    String.raw`if test -z "$protection_line"; then`,
+    `  red '${readingMarker} boot-protection-line=RED-the-check-printed-no-line'`,
+    'fi',
+    'case "$protection_line" in',
+    `  *'was not read'*) red "${readingMarker} boot-protection-line=RED-still-the-unread-unknown words=$protection_line" ;;`,
+    `  *'zfs: boot-protection: finding: mount: '*) echo '${readingMarker} boot-protection-line=finding-mount' ;;`,
+    `  *) red "${readingMarker} boot-protection-line=RED-an-answer-a-mounted-checkout-does-not-make words=$protection_line" ;;`,
+    'esac',
+    String.raw`printf '%s\n' "$protection_line"`,
+    `echo '${readingMarker} boot-protection-checkout=${migrationCheckout}'`,
+  ];
+}
+
+/**
+ What:
   The assertion the checkout's own dataset line answers: it names the dataset the page's migration made.
  Why:
   a report naming another checkout answers about another tree, which is the one thing a person reading it after the page
@@ -509,6 +551,7 @@ function theReadingCommands({ fault }: { readonly fault?: PlantedFault },): read
     ...theSectionClaims(),
     ...theCheckLineClaims(),
     ...theBootSetupClaims(),
+    ...theBootProtectionClaims(),
     ...theCheckoutDatasetClaims(),
     ...theExitStatusClaims(),
     'the_fault_put_back',

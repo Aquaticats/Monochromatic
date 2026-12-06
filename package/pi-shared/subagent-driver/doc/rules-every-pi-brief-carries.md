@@ -214,8 +214,7 @@ Each rule is the project's own requirement.
   Such a destroy leaves a machine that bills by the second,
   so run the command its line names until a destroy answers done
   (`doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md`).
-- A branch that rented a machine is scanned before every push,
-  because a pushed branch is public at once,
+- A branch that rented a machine is scanned as a step of its round,
   and what it may hold is the project's rule
   (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
   "A destroyed machine's label may stay in evidence"):
@@ -224,10 +223,27 @@ Each rule is the project's own requirement.
   a provider's identifier,
   a project,
   an account or a key.
+  While a machine of the round stands,
+  its label goes into no committed file,
+  no commit message and no issue,
+  and evidence and messages name the round's prefix and no label:
+  a placeholder such as `<the round's label>` is the round's choice.
+  The label may be written once `mvm destroy` has answered done
+  and a listing of the round's prefix names no machine
+  (`mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`),
+  and a label such a listing still holds comes out before the branch is merged.
+  That order is what keeps a live machine's label out of a pushed commit,
+  because no scan can precede the push a round's own commit makes:
+  a commit is public the moment it is pushed,
+  and a push follows every commit here.
+  The scan a round runs as its own step is the one before its branch is merged,
+  and the session that merges scans the branch again before it merges it.
   Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`
-  before each push and mend what it names by file and line;
+  and mend what it names by file and line;
   it prints a place and a class and never the value it matched,
   so its own log may be committed.
+  A finding in a message already pushed is a branch to rewrite,
+  not a file to edit.
   It reads the branch's whole tree:
   evidence that names your own machine is named while that machine stands,
   and it goes quiet once the machine is destroyed.
