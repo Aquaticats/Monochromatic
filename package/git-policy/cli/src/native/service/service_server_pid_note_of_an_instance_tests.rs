@@ -7,6 +7,20 @@
 
 use super::*;
 /// What:
+///  A boot identifier this machine is not in:
+///  thirty-two lowercase hexadecimal digits,
+///  the spelling a boot ID is written in.
+/// Why:
+///  The boot part of a note's identity is what tells a note an ended boot wrote from this boot's,
+///  and a control of that part needs one boot that is certainly another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_BOOT = '00000000000000000000000000000001';
+/// ```
+const ANOTHER_BOOT: &str = "00000000000000000000000000000001";
+
+/// What:
 ///  `Duration` is a length of time,
 ///  kept as a count of nanoseconds and a count of seconds;
 ///  the siblings a reader might expect are `Instant` (a moment) and `SystemTime` (a wall clock).
@@ -131,10 +145,30 @@ fn the_note_names_the_process_that_wrote_it() {
         own_pid(),
         "the note names the process whose number wrote it"
     );
+    // What: `split_identity` cuts the note's identity into its birth, its boot, its PID namespace and its machine.
+    // Why: the birth is the first part and the one the kernel's record of a process is compared with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = splitIdentity(written.identity);
+    // ```
+    let named: HolderParts<'_> = split_identity(written.identity.as_str());
     assert_eq!(
-        own_birth(),
-        Some(written.identity),
-        "the identity the note holds is this process's own birth, which is what makes the number safe to signal"
+        own_birth().as_deref(),
+        Some(named.birth),
+        "the birth at the front of the note's identity is this process's own, which is what makes the number safe to signal"
+    );
+    // What: the boot part is this host's own boot, written the way a lock's record writes it.
+    // Why: a note that named no boot could not be told from one a reboot left, so the ending would end nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(named.boot).toBe(currentBootId());
+    // ```
+    assert_eq!(
+        named.boot,
+        Some(current_boot_id()),
+        "the identity the note holds names the boot it was written in"
     );
     remove(note.as_path());
     assert!(
@@ -163,9 +197,17 @@ fn a_note_with_another_birth_names_nothing() {
     let note_of_another_birth: String = format!("{} linux:000000\n", own_pid());
     std::fs::write(note.as_path(), note_of_another_birth).expect("a note of another birth");
     let written: ServerProcess = read(note.as_path()).expect("the note reads back");
+    // What: the birth part of that note's identity, which is the fact the kernel's record is compared with.
+    // Why: the identity goes on with this boot, the PID namespace and the machine, so the birth is the part to compare.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = splitIdentity(written.identity);
+    // ```
+    let named: HolderParts<'_> = split_identity(written.identity.as_str());
     assert_ne!(
-        own_birth(),
-        Some(written.identity),
+        own_birth().as_deref(),
+        Some(named.birth),
         "the same number with another birth is another process, so this note names nothing that is there"
     );
 }
@@ -380,5 +422,89 @@ fn the_note_stands_beside_the_address_and_goes_when_the_run_ends() {
     assert!(
         read(note.as_path()).is_none(),
         "the note goes when the run's own guard is dropped"
+    );
+}
+
+/// What:
+///  What a reader makes of the boot part of a note's identity:
+///  this boot,
+///  another boot,
+///  and no boot it can compare,
+///  which is the shape every release before this one wrote.
+/// Why:
+///  The ending proves that part before it makes any handle,
+///  so this is the one place the three answers a note can give are stated:
+///  a note of this boot lets its birth decide the process,
+///  a note of another boot names no process here,
+///  and a note with no boot part proves nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const named = splitIdentity(text(process.pid)); expect(theBootANoteNames(named.identity)).toBe('here'); expect(theBootANoteNames(`${named.birth}#${ANOTHER_BOOT}`)).toBe('elsewhere'); expect(theBootANoteNames(named.birth)).toBe('unreadable');
+/// ```
+#[test]
+fn the_boot_a_note_names_is_this_boots_anothers_or_none_it_can_compare() {
+    // `text` is the note this process writes about itself, which names the boot it runs in.
+    let written: String = text(own_pid()).expect("this process has an identity to name");
+    // What: the process the note names, and the parts of its identity.
+    // Why:  the answers below differ only in the boot part, so the parts are read once from the note itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = parse(written); const parts = splitIdentity(named.identity);
+    // ```
+    let named: ServerProcess = parse(written.as_str()).expect("the note is one this program wrote");
+    let parts: HolderParts<'_> = split_identity(named.identity.as_str());
+    assert!(
+        matches!(
+            the_boot_a_note_names(named.identity.as_str()),
+            TheBootANoteNames::Here
+        ),
+        "the note this process writes names this boot: {}",
+        named.identity
+    );
+    // What: the same birth in a boot this machine is not in.
+    // Why:  that is the note a reboot leaves behind, and its number can be a live process of this boot's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const elsewhere = `${parts.birth}#${ANOTHER_BOOT}`;
+    // ```
+    let elsewhere: String = format!("{}#{ANOTHER_BOOT}", parts.birth);
+    assert!(
+        matches!(
+            the_boot_a_note_names(elsewhere.as_str()),
+            TheBootANoteNames::Elsewhere
+        ),
+        "a note of another boot names a boot this machine is not in"
+    );
+    // What: the birth alone, which is the whole text of a note from an earlier release.
+    // Why:  it names no boot, so nothing about this boot can be proved from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theBootANoteNames(parts.birth)).toBe('unreadable');
+    // ```
+    assert!(
+        matches!(
+            the_boot_a_note_names(parts.birth),
+            TheBootANoteNames::Unreadable
+        ),
+        "a note with no boot part proves nothing"
+    );
+    // What: a boot part that is not thirty-two hexadecimal digits.
+    // Why:  a part written another way is no boot this reader can compare, and reading it as another boot would refuse a live one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theBootANoteNames(`${parts.birth}#not-a-boot`)).toBe('unreadable');
+    // ```
+    let misspelled: String = format!("{}#{ANOTHER_BOOT}0", parts.birth);
+    assert!(
+        matches!(
+            the_boot_a_note_names(misspelled.as_str()),
+            TheBootANoteNames::Unreadable
+        ),
+        "a boot part of thirty-three digits is no boot this reader can compare"
     );
 }

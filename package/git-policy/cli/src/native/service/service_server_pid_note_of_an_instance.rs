@@ -15,8 +15,16 @@
 //!  the start tick from `/proc/<pid>/stat`,
 //!  field 22),
 //! which is the fact `process/process_tree.rs` reads as `TreeMember::started`
-//! and the fact a pidfd is made beside (`process/member_signalled_through_its_pidfd.rs`),
-//! and every lock in this program already records an owner this way.
+//! and the fact a pidfd is made beside (`process/member_signalled_through_its_pidfd.rs`).
+//! The note records that birth the way every lock in this program records an owner
+//! (`lock/lock_holder_records.rs`):
+//! the birth identity,
+//! this boot's identifier,
+//! the PID namespace and the machine.
+//! A number and a start tick mean one process only inside the boot they were read in,
+//! and the note outlives a reboot where the runtime directory is the account's home fallback,
+//! so the boot part is what keeps a note of a boot that has ended from naming a process of this one:
+//! a note that does not carry this boot proves nothing and ends nothing.
 //! The note is written after the address is bound,
 //! so a note that exists always means "this process had the socket",
 //! and it is written through a temporary file of its own and a rename,
@@ -34,26 +42,31 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! writeAtomic(join(instanceDir, `${instance}.pid`), `${process.pid} ${currentBirthIdentity()}\n`);
+//! writeAtomic(join(instanceDir, `${instance}.pid`), `${process.pid} ${identityOfProcess(process.pid)}\n`);
 //! ```
 
 /// What:
-///  `current_birth_identity` is the start tick of the process running now,
-///  and `process_birth_identity` the tick of one process number,
-///  both in the incumbent's spelling (`process/process_identity.rs`);
-///  `ProcessIdentityError` is what either answers when the record cannot be read.
+///  `HolderParts` is an identity cut into its birth,
+///  its boot,
+///  its PID namespace and its machine;
+///  `split_identity` cuts one there,
+///  `is_boot_id` says whether a part is the kernel's spelling of a boot,
+///  and `current_boot_id` is this host's own boot.
+///  The four live in `process/holder_identity_parts_and_the_readers_own_facts.rs`,
+///  which is the one spelling a lock's record and a note share.
 /// Why:
-///   The note is written from the first and compared against neither:
-///   the ending asks the kernel for the tick of the number the note names,
-///   and a tick read here would answer nothing about a number the note does not name.
+///   A note's reader proves the boot the note names before it signals anything,
+///   and a second spelling of the four parts would read a lock's record and a note two ways.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { currentBirthIdentity, ProcessIdentityError } from './process/process_identity.js';
+/// import { splitIdentity, isBootId, currentBootId, type HolderParts } from './process/holder_identity_parts_and_the_readers_own_facts.js';
 /// ```
-use crate::process_identity::{
-    ProcessIdentityError,
-    current_birth_identity,
+use crate::holder_identity_parts_and_the_readers_own_facts::{
+    HolderParts,
+    current_boot_id,
+    is_boot_id,
+    split_identity,
 };
 /// What:
 ///  `UnixListener` is the listening end of a unix socket,
@@ -146,10 +159,19 @@ pub(crate) const PID_NOTE_ENDING: &str = ".pid";
 ///  one space,
 ///  a birth identity (the shipped spelling is `linux:` and at most twenty digits,
 ///  and the platform inspectors' own spellings are longer),
+///  then one separator and the part for each part its writer could read:
+///  thirty-two digits of boot identifier,
+///  at most twenty digits of PID namespace,
+///  and thirty-two digits of machine identifier,
 ///  and the line feed.
 /// Why:
 ///  A file longer than a note is not a note this program wrote,
 ///  and the read stops at the bound instead of reading a file a person put there.
+///  Those maxima add up to one hundred and twenty-six bytes,
+///  and a note of this host measured one hundred bytes for the process number 1,
+///  whose boot and machine identifiers are both thirty-two digits.
+///  A note that does outgrow this bound is read short and proves nothing,
+///  which sends no signal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,11 +183,15 @@ const LONGEST_NOTE_BYTES: u64 = 128;
 ///  One running commit service,
 ///  as its note names it:
 ///  the process number the service had,
-///  and the birth identity that proves the number still names that process.
+///  and the identity that proves the number still names that process:
+///  its birth,
+///  this boot's identifier,
+///  the PID namespace and the machine.
 /// Why:
-///  Those two facts are the whole note:
+///  Those are the whole note:
 ///  a number alone is reused by the kernel,
-///  and an identity alone names no process a caller could end.
+///  an identity alone names no process a caller could end,
+///  and a birth without its boot is a number a process of the next boot can hold again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,7 +210,11 @@ pub(crate) struct ServerProcess {
     pub(crate) pid: i32,
     /// What:
     ///  `String` is an owned heap-allocated text buffer,
-    ///  whose sibling `&str` borrows the bytes of another one.
+    ///  whose sibling `&str` borrows the bytes of another one;
+    ///  here it holds the birth identity,
+    ///  then one separator and each part its writer could read:
+    ///  this boot's identifier,
+    ///  the PID namespace and the machine.
     /// Why:
     ///  The identity outlives the bytes the note was read from,
     ///  and a borrowed slice into those bytes would dangle once the read's buffer is gone.
@@ -220,35 +250,43 @@ pub(crate) fn path(
 ///  The exact text a note for `pid` holds:
 ///  the number,
 ///  one space,
-///  the process's birth identity,
+///  that process's identity as a lock's record spells it:
+///  its birth,
+///  this boot's identifier,
+///  the PID namespace and the machine,
 ///  and one line feed.
 /// Why:
 ///  A service removes its note only while the file still holds this text,
 ///  so the text it will write is also the text it compares later (`TheNoteOfThisRun`,
 ///  in this file).
 ///  A comparison of the two strings is the proof that the file is that service's and not a later server's.
+///  The identity is the one a lock's record carries,
+///  so one spelling and one reader judge both,
+///  and its boot part is what says a note an ended boot wrote is not this boot's.
+///  A process whose identity cannot be read gets no note at all,
+///  which is what a platform with no identity source leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const noteText = (pid: number) => `${pid} ${currentBirthIdentity()}\n`; // '4242 linux:8423337\n'
+/// const noteText = (pid: number) => `${pid} ${identityOfProcess(pid)}\n`; // '4242 linux:8423337#<boot>#<scope>#<machine>\n'
 /// ```
-pub(crate) fn text(pid: i32) -> Result<String, ProcessIdentityError> {
-    // What: `?` hands back the error of a process record that cannot be read, and gives the identity otherwise.
+pub(crate) fn text(pid: i32) -> Option<String> {
+    // What: `?` gives up on a process whose record cannot be read, and gives the identity otherwise.
     // Why: a note made from a guessed identity would be a note no reader could trust.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const identity = currentBirthIdentity(); // throws
+    // const identity = identityOfProcess(pid); if (identity === undefined) return undefined;
     // ```
-    let identity: String = current_birth_identity()?;
-    // What: `Ok(...)` is the success variant of `Result`, wrapping the text; with no `;` it is this function's return.
+    let identity: String = crate::lock_holder_records::identity_of_process(i64::from(pid))?;
+    // What: `Some(...)` is the present variant of `Option`, wrapping the text; with no `;` it is this function's return.
     // Why: the caller writes this exact text and keeps it for the comparison at the end.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return `${pid} ${identity}\n`;
     // ```
-    return Ok(format!("{pid} {identity}\n"));
+    return Some(format!("{pid} {identity}\n"));
 }
 
 /// What:
@@ -272,15 +310,15 @@ pub(crate) fn write(
     note: &Path,
     pid: i32,
 ) -> std::io::Result<()> {
-    // What: `let Ok(text) = ... else { }` reads the success variant and runs the `else` block for the failure.
+    // What: `let Some(...) = ... else { }` reads the present text and runs the `else` block for a process with no identity.
     // Why: a platform with no identity source writes no note, and that is not a failure of the service's start.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let text: string;
-    // try { text = noteText(pid); } catch { return; }
+    // if (noteText(pid) === undefined) return;
+    // const text = noteText(pid);
     // ```
-    let Ok(text) = text(pid) else {
+    let Some(text) = text(pid) else {
         return Ok(());
     };
     // What:
@@ -481,6 +519,107 @@ pub(crate) fn parse(text: &str) -> Option<ServerProcess> {
     });
 }
 
+/// What:
+///  Which boot the identity in a note names,
+///  as the reader that may end its process reads it.
+/// Why:
+///  A note outlives a reboot where the runtime directory is the account's home fallback,
+///  and the process number and start tick of a boot that has ended can be a live process of this boot's,
+///  so a note that does not name this boot proves nothing here and may end nothing.
+///  The parts are the ones a lock's record carries and one splitter reads,
+///  so a note and a lock are told from another boot the same way.
+///  Each variant says what the note's boot part is,
+///  and the variant names carry no common ending,
+///  so a reader at a match arm reads the answer rather than a repeated word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheBootANoteNames = 'here' | 'elsewhere' | 'unreadable';
+/// ```
+pub(crate) enum TheBootANoteNames {
+    /// This machine's boot,
+    /// so the note's birth identity decides the process.
+    Here,
+    /// A boot this machine is not in,
+    /// so no process the note names is there now.
+    Elsewhere,
+    /// What:
+    ///  No boot this reader can compare with its own.
+    /// Why:
+    ///  An identity of the birth alone (what every release before this one wrote),
+    ///  a boot part that is not the kernel's spelling of one,
+    ///  and a host that cannot read its own boot are one answer here:
+    ///  none of them is evidence of another boot,
+    ///  so the note proves nothing and nothing may be ended.
+    Unreadable,
+}
+
+/// What:
+///  Which boot the identity text `identity` names,
+///  as this process reads it now.
+/// Why:
+///  This is the proof a note's reader makes before any signal:
+///  a note of another boot names a process that cannot be the service,
+///  and a note with no boot part cannot be told from one a reboot left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theBootANoteNames = (identity) => { const parts = splitIdentity(identity); if (!parts.boot || !isBootId(parts.boot)) return 'unreadable'; const boot = currentBootId(); if (boot === '') return 'unreadable'; return parts.boot === boot ? 'here' : 'elsewhere'; };
+/// ```
+pub(crate) fn the_boot_a_note_names(identity: &str) -> TheBootANoteNames {
+    // What: `split_identity` cuts the text at its separators into the birth, the boot, the namespace and the machine.
+    // Why: the parts are read from their order alone, which is the one spelling a lock's record writes too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = splitIdentity(identity);
+    // ```
+    let parts: HolderParts<'_> = split_identity(identity);
+    // What: `let Some(...) = ... else { }` reads the boot part, and the `else` block answers a note that has none.
+    // Why: an identity of the birth alone is what every release before this one wrote, and it names no boot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parts.boot === undefined) return 'unreadable';
+    // ```
+    let Some(recorded) = parts.boot else {
+        return TheBootANoteNames::Unreadable;
+    };
+    // What: `is_boot_id` asks whether that part is thirty-two lowercase hexadecimal digits.
+    // Why: a part written another way is no boot this reader can compare, and reading it as another boot would refuse a live one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isBootId(parts.boot)) return 'unreadable';
+    // ```
+    if !is_boot_id(recorded) {
+        return TheBootANoteNames::Unreadable;
+    }
+    // What: this host's boot identifier, or the empty text where it cannot be read.
+    // Why: a boot this host cannot name is no boot to compare a note with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thisBoot = currentBootId();
+    // ```
+    let this_boot: &str = current_boot_id();
+    if this_boot.is_empty() {
+        return TheBootANoteNames::Unreadable;
+    }
+    // What: the equality says whether that note was written in this boot; with no `;` the `if` is the return.
+    // Why: a note of another boot names a process that ended with that boot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parts.boot === thisBoot ? 'here' : 'elsewhere';
+    // ```
+    return if recorded == this_boot {
+        TheBootANoteNames::Here
+    } else {
+        TheBootANoteNames::Elsewhere
+    };
+}
+
 /// Removes the note;
 /// a note that is not there is already removed.
 ///
@@ -594,9 +733,9 @@ impl TheNoteOfThisRun {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const written = noteText(pid);
+        // const written = noteText(pid); if (written === undefined) return undefined;
         // ```
-        let text: String = text(pid).ok()?;
+        let text: String = text(pid)?;
         // What: `if let Err(error) = ...` reads the failure variant of the write, and the call writes the note otherwise.
         // Why: a note that cannot be written must not stop a service that can serve.
         //

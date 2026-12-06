@@ -192,14 +192,14 @@ fn code_of(action: &Action) -> i32 {
 /// What:
 ///  The note the service writes for `pid`,
 ///  beside `directory`,
-///  as the process's own two facts.
+///  as that process's own identity and the boot it was read in.
 /// Why:
 ///   The control writes the note the service would write,
 ///  so the door is asked exactly what a command finds beside a service's address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const noteFor = (directory, instance, pid) => writeFileSync(pidNote(directory, instance), `${pid} ${processBirthIdentity(pid)}\n`);
+/// const noteFor = (directory, instance, pid) => writeFileSync(pidNote(directory, instance), `${pid} ${identityOfBirth(birthOf(pid))}\n`);
 /// ```
 fn note_for(
     directory: &Path,
@@ -218,8 +218,17 @@ fn note_for(
     let identity: String = crate::process_identity::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
+    // What: `identity_of_birth` spells that birth the way a lock's record and the note both spell it:
+    //       the birth, then this boot, the PID namespace and the machine.
+    // Why:  the note's reader proves that boot before any signal, so a note of the birth alone would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = identityOfBirth(identity); // `linux:8423337#<boot>#<scope>#<machine>`
+    // ```
+    let written: String = crate::lock_holder_records::identity_of_birth(identity.as_str());
     // `expect` ends the control when the note cannot be written, and `format!` builds the text the service writes.
-    std::fs::write(note.as_path(), format!("{pid} {identity}\n"))
+    std::fs::write(note.as_path(), format!("{pid} {written}\n"))
         .expect("the note the service would write");
     return note;
 }
@@ -782,7 +791,7 @@ fn a_service_that_greets_and_does_not_leave_is_ended_by_the_note_that_names_it()
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const text of [`${live} linux:000000\n`, '0 linux:000001\n', '-1 linux:000001\n', 'no-number linux:000001\n']) {
+/// for (const text of [`${live} ${identityOfBirth('linux:000000')}\n`, `0 ${identityOfBirth('linux:000001')}\n`, `-1 ${identityOfBirth('linux:000001')}\n`, 'no-number linux:000001\n']) {
 ///   writeFileSync(note, text);
 ///   expect(['gone', 'unproven']).toContain(endTheService(root, '3f9a', undefined));
 ///   expect(stillRunningAfter(bystander, WINDOW)).toBe(true);
@@ -807,15 +816,26 @@ fn a_note_that_names_no_process_reaches_no_signal() {
     // What: four spellings of a note that names no process, the first holding the bystander's own live number.
     // Why:  `linux:000000` is a birth no living process has (the kernel's start ticks count from boot, and zero is no
     //      tick), which is the state a killed service leaves behind, and the other three name no process at all.
+    //      `identity_of_birth` writes this boot, the PID namespace and the machine after each birth, so the boot is
+    //      proved and the birth is the fact that refuses each note.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const notes = [`${live} linux:000000\n`, '0 linux:000001\n', '-1 linux:000001\n', 'no-number linux:000001\n'];
+    // const notes = [`${live} ${identityOfBirth('linux:000000')}\n`, `0 ${identityOfBirth('linux:000001')}\n`, `-1 ${identityOfBirth('linux:000001')}\n`, 'no-number linux:000001\n'];
     // ```
     let notes: [String; 4] = [
-        format!("{live} linux:000000\n"),
-        String::from("0 linux:000001\n"),
-        String::from("-1 linux:000001\n"),
+        format!(
+            "{live} {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000000")
+        ),
+        format!(
+            "0 {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000001")
+        ),
+        format!(
+            "-1 {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000001")
+        ),
         String::from("no-number linux:000001\n"),
     ];
     for text in notes {
@@ -851,4 +871,199 @@ fn a_note_that_names_no_process_reaches_no_signal() {
         wait_within(bystander, A_CHILD_ENDS_WITHIN);
     let _removed: std::io::Result<()> = std::fs::remove_file(note.as_path());
     remove(root.as_path());
+}
+
+/// What:
+///  A boot identifier this machine is not in:
+///  thirty-two lowercase hexadecimal digits,
+///  which is the spelling a boot ID is written in,
+///  and a value no boot of any host has chosen here.
+/// Why:
+///  A note outlives a reboot where the runtime directory is the account's home fallback,
+///  and the process number and start tick of the boot that has ended can be a live process of this boot's,
+///  so the boot part is the one fact that tells the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_BOOT = '00000000000000000000000000000001';
+/// ```
+const ANOTHER_BOOT: &str = "00000000000000000000000000000001";
+
+/// What:
+///  The birth identity the kernel reports for `pid` now.
+/// Why:
+///  A note's text begins with the birth identity of the process it names,
+///  and a control that writes one takes that fact from the kernel rather than from a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const birthOf = (pid) => processBirthIdentity(pid); // 'linux:8423337'
+/// ```
+fn birth_of(pid: i32) -> String {
+    // `expect` twice: the record of the control's own child is readable, and the child is there.
+    return crate::process_identity::process_birth_identity(i64::from(pid))
+        .expect("a readable process record")
+        .expect("the process this control started is alive");
+}
+
+/// What:
+///  The text of a note that names `pid` in the boot `boot`,
+///  with no PID namespace and no machine part after it,
+///  which is what a writer that cannot read those two leaves.
+/// Why:
+///  The boot part is what this control varies,
+///  and a note of another boot must end the same nothing an unproven note does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noteTextInTheBoot = (pid, boot) => `${pid} ${birthOf(pid)}#${boot}\n`;
+/// ```
+fn note_text_in_the_boot(
+    pid: i32,
+    boot: &str,
+) -> String {
+    // `format!` builds the note's two parts: the process number, then its identity and the boot's.
+    return format!("{pid} {}#{boot}\n", birth_of(pid));
+}
+
+/// What:
+///  The text of a note written before this release:
+///  the process number and the birth identity alone,
+///  with no boot part at all.
+/// Why:
+///  A note of that shape outlives an upgrade,
+///  and this release must read it as a note it cannot prove rather than as this boot's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noteTextWithNoBoot = (pid) => `${pid} ${birthOf(pid)}\n`;
+/// ```
+fn note_text_with_no_boot(pid: i32) -> String {
+    // `format!` builds the two parts an earlier release wrote.
+    return format!("{pid} {}\n", birth_of(pid));
+}
+
+/// What:
+///  A service that holds the instance's address and greets nothing,
+///  whose note names its own live process in a boot this machine is not in,
+///  is ended by nothing and the command says which boot the note names.
+/// Why:
+///  This is the defect the boot part closes:
+///  the note's process number and start tick name a live process of this boot,
+///  so a reading that compares the birth alone would send `SIGKILL` to it,
+///  and the only fact that refuses that is the boot the note names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aSilentServiceInAChild(socket); writeFileSync(note, noteTextInTheBoot(service.pid, ANOTHER_BOOT)); const stopped = stopAtTheAddress(address, folder, '3f9a'); expect(codeOf(stopped)).toBe(1); expect(stderrOf(stopped)).toContain('another boot'); expect(stillRunningAfter(service, WINDOW)).toBe(true);
+/// ```
+#[test]
+fn a_note_of_another_boot_ends_nothing_and_says_so() {
+    let socket: PathBuf = address("another-boot");
+    // `parent` is the folder the note and the address sit in.
+    let directory: PathBuf = socket.parent().expect("the socket's folder").to_path_buf();
+    // What: the child holds the listening socket and greets nothing, so the command reaches the ending.
+    // Why:  a command that found nothing accepting at the address would stop before it read any note.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = aSilentServiceInAChild(socket);
+    // ```
+    let mut service: Child = a_silent_service_in_a_child(socket.as_path());
+    // `id()` is the number the note names, and `try_from` keeps it in the width a note is written in.
+    let pid: i32 = i32::try_from(service.id()).expect("a process number");
+    // What: the note that names that live process in the boot `ANOTHER_BOOT`.
+    // Why:  the birth identity is the process's own, so only the boot part says the note is not this boot's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = pidNote(directory, '3f9a'); writeFileSync(note, noteTextInTheBoot(pid, ANOTHER_BOOT));
+    // ```
+    let note: PathBuf = pid_note(directory.as_path(), "3f9a");
+    std::fs::write(note.as_path(), note_text_in_the_boot(pid, ANOTHER_BOOT))
+        .expect("the note of another boot");
+    let stopped: Action =
+        stop_at_the_address(&Bind::Path(socket.clone()), directory.as_path(), "3f9a");
+    assert_eq!(
+        code_of(&stopped),
+        1,
+        "a note of another boot is no service this command may end: stdout [{}] stderr [{}]",
+        stdout_of(&stopped),
+        stderr_of(&stopped)
+    );
+    assert!(
+        stderr_of(&stopped).contains("another boot"),
+        "the command says which boot the note names: {}",
+        stderr_of(&stopped)
+    );
+    assert!(
+        still_running_after(&mut service, A_LOOK * 20),
+        "the process the note names is of this boot, and no signal reaches it for a note of another"
+    );
+    // `kill` and `wait_within` end the child this control started, and the two removals take its files.
+    let _killed = service.kill();
+    let _ended: std::io::Result<std::process::ExitStatus> =
+        wait_within(service, A_CHILD_ENDS_WITHIN);
+    let _removed: std::io::Result<()> = std::fs::remove_file(note.as_path());
+    let _gone: std::io::Result<()> = std::fs::remove_file(socket.as_path());
+}
+
+/// What:
+///  A note whose identity is the birth alone,
+///  as every release before this one wrote it,
+///  is not taken for this boot's:
+///  no process is ended and the command says the note could not be proven.
+/// Why:
+///  The note carries no boot,
+///  so the birth identity it holds is the same one a process of this boot has,
+///  and a reading that trusted it would end a process the note never named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = aSilentServiceInAChild(socket); writeFileSync(note, noteTextWithNoBoot(service.pid)); const stopped = stopAtTheAddress(address, folder, '3f9a'); expect(codeOf(stopped)).toBe(1); expect(stderrOf(stopped)).toContain('could not prove'); expect(stillRunningAfter(service, WINDOW)).toBe(true);
+/// ```
+#[test]
+fn a_note_with_no_boot_part_ends_nothing_and_says_it_could_not_be_proven() {
+    let socket: PathBuf = address("no-boot-part");
+    // `parent` is the folder the note and the address sit in.
+    let directory: PathBuf = socket.parent().expect("the socket's folder").to_path_buf();
+    // `a_silent_service_in_a_child` holds the address, greets nothing, and is the process the note names.
+    let mut service: Child = a_silent_service_in_a_child(socket.as_path());
+    // `id()` is the number the note names.
+    let pid: i32 = i32::try_from(service.id()).expect("a process number");
+    // What: the note an earlier release wrote about that same live process.
+    // Why:  its identity is the process's own birth and no boot,
+    //       which is exactly what a reader cannot tell from a note of a boot that has ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = pidNote(directory, '3f9a'); writeFileSync(note, noteTextWithNoBoot(pid));
+    // ```
+    let note: PathBuf = pid_note(directory.as_path(), "3f9a");
+    std::fs::write(note.as_path(), note_text_with_no_boot(pid))
+        .expect("the note an earlier release wrote");
+    let stopped: Action =
+        stop_at_the_address(&Bind::Path(socket.clone()), directory.as_path(), "3f9a");
+    assert_eq!(
+        code_of(&stopped),
+        1,
+        "a note with no boot part is no service this command may end: stdout [{}] stderr [{}]",
+        stdout_of(&stopped),
+        stderr_of(&stopped)
+    );
+    assert!(
+        stderr_of(&stopped).contains("could not prove"),
+        "the command says the note could not be proven: {}",
+        stderr_of(&stopped)
+    );
+    assert!(
+        still_running_after(&mut service, A_LOOK * 20),
+        "the process the note names is of this boot, and no signal reaches it for a note with no boot part"
+    );
+    // `kill` and `wait_within` end the child this control started, and the two removals take its files.
+    let _killed = service.kill();
+    let _ended: std::io::Result<std::process::ExitStatus> =
+        wait_within(service, A_CHILD_ENDS_WITHIN);
+    let _removed: std::io::Result<()> = std::fs::remove_file(note.as_path());
+    let _gone: std::io::Result<()> = std::fs::remove_file(socket.as_path());
 }
