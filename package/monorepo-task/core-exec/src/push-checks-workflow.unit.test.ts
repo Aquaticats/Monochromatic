@@ -1257,6 +1257,106 @@ await describe({
             expect(save?.fields.get('if',) ?? '',).toContain('github.ref == \'refs/heads/main\'',);
           },
         },),
+        it({
+          name: 'restores the wrapper fuzz sidecar\'s target folder before the step that compiles it, under a key the prune keeps',
+          fn: async () => {
+            /**
+             The job's steps, in the order it declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             Where the step that compiles the sidecar stands.
+             */
+            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
+            },);
+            expect(compileAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             Where the step that restores the sidecar's build folder stands.
+             */
+            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
+              return step.fields.get('uses',)?.startsWith('actions/cache/restore@',) === true
+                && step.fields.get('path',) === 'package/git-policy/cli.fuzz/target';
+            },);
+            expect(restoreAt,).toBeGreaterThanOrEqual(0,);
+            expect(restoreAt,).toBeLessThan(compileAt,);
+            /**
+             The restore step itself.
+             */
+            const restore = steps[restoreAt];
+            // The cache that pays for itself is the sidecar's own build folder, measured at 272 MiB compressed
+            // (doc/decision/ci-caching.md, the amendment of 2026-12-06), so the key must be the entry of one family
+            // whose restore prefix ends before the lock hashes.
+            expect(restore?.fields.get('key',),)
+              .toBe(
+                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ steps.fuzz-toolchain.outputs.id }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              );
+            // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
+            // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
+            // `restore-keys:` block of this repository writes it.
+            expect(restore?.lines.map(function trimmed(line: string,): string {
+              return line.trim();
+            },),)
+              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ steps.fuzz-toolchain.outputs.id }}-',);
+            expect(restore?.fields.get('if',) ?? '',)
+              .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
+            /**
+             The step the key reads the toolchain from: Cargo never prunes an older compiler's artifacts, so the
+             toolchain belongs in the key and the restored folder is never one of another toolchain.
+             */
+            const toolchain = steps.find(function isToolchain(step: WorkflowStep,): boolean {
+              return step.fields.get('id',) === 'fuzz-toolchain';
+            },);
+            /**
+             The toolchain step's own lines, which hold the command it writes its answer with.
+             */
+            const toolchainLines = toolchain?.lines.join('\n',) ?? '';
+            expect(toolchainLines,).toContain('commit-hash',);
+            expect(toolchainLines,).toContain('ImageOS',);
+            expect(toolchain?.fields.get('if',) ?? '',)
+              .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
+          },
+        },),
+        it({
+          name: 'saves the wrapper fuzz sidecar\'s target folder only from main, after the compile passed and only when the entry was no exact hit',
+          fn: async () => {
+            /**
+             The job's steps, in the order it declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             Where the step that compiles the sidecar stands.
+             */
+            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
+            },);
+            expect(compileAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             Where the save step stands.
+             */
+            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
+              return step.fields.get('uses',)?.startsWith('actions/cache/save@',) === true
+                && step.fields.get('path',) === 'package/git-policy/cli.fuzz/target';
+            },);
+            expect(saveAt,).toBeGreaterThan(compileAt,);
+            /**
+             The save step itself.
+             */
+            const save = steps[saveAt];
+            /**
+             The condition it runs under.
+             */
+            const condition = save?.fields.get('if',) ?? '';
+            expect(condition,).toContain('github.ref == \'refs/heads/main\'',);
+            expect(condition,).toContain('steps.git-policy-cli-fuzz.outcome == \'success\'',);
+            // An exact hit has nothing to add, and a prefix hit's folder the run changed is what the next run wants.
+            expect(condition,).toContain('steps.fuzz-cache.outputs.cache-hit != \'true\'',);
+            expect(save?.fields.get('key',),)
+              .toBe(
+                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ steps.fuzz-toolchain.outputs.id }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              );
+          },
+        },),
       ],
     },),
     //endregion The setup only the heavy jobs need
