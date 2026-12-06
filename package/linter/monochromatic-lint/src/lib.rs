@@ -50,6 +50,9 @@ pub use directive_findings::{
 
 /// The `cargo` processes of the closure check.
 mod closure_cargo;
+/// The offline dependency probe of the closure check:
+///  whether every platform's dependencies are already in the cargo cache.
+mod closure_cargo_dependencies;
 /// The offline check that the Dylint driver exists or can be built from the cargo cache.
 mod closure_driver;
 /// Where this machine keeps its Dylint driver,
