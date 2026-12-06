@@ -58,12 +58,17 @@ pub(crate) use super::disposable_test_folders::{
 ///  The two targets each kept a copy of these helpers and the copies drifted apart
 /// (`doc/debt-ledger-2026-11-25.md`,
 ///  item 11),
-/// so every helper of that lifecycle is written once in `fixture_support_shared_by_both_test_targets.rs`.
+/// so every helper of that lifecycle is written once in `fixture_support_shared_by_both_test_targets.rs`,
+///  and this name keeps the module path every caller already writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // shared/fixture-support.ts
 /// ```
+pub(crate) use super::fixture_support_shared_by_both_test_targets;
+
+/// The shared helpers,
+/// named here so every `crate::test_support::name` path stays the same.
 pub(crate) use super::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
     fixture_root,
