@@ -34,19 +34,27 @@ use super::support::{
     stderr_of,
     work_listing,
 };
+use git_policy_cli::current_step_record::CurrentStepRecord;
 use git_policy_cli::held_commit_record::{
     Held,
     write,
 };
 use git_policy_cli::service_work::work_directory;
+use git_policy_cli::transaction_git::GitContext;
 use git_policy_cli::work_item::{
     CLAIMED,
     DONE,
     FAILED,
     PENDING,
     RECOVERING,
+    WorkItem,
+    state_directory,
 };
 use git_policy_cli::worktree_added_by_the_wrapper::record;
+use git_policy_cli::worktree_remove_hand_over_queue_and_wake::{
+    hand_over_worktree_removal,
+    worktree_removal_item,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -1118,6 +1126,133 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
         scene.object_type_after_maintenance(),
         "commit",
         "the commit is not lost with the worktree the merge removed"
+    );
+    remove(&scene.fixture);
+}
+
+/// The Git setup a control hands the product's own hand-over,
+/// with real Git and nothing of this account's configuration.
+/// Why:
+///  The hand-over checks the path it is given and writes the record,
+///  and its wake is the closure a control gives it,
+///  so the context only has to name the Git a repository around this fixture would use.
+fn a_git_context() -> GitContext {
+    return GitContext {
+        real_git: PathBuf::from(super::support::REAL_GIT),
+        overlay: Vec::new(),
+        global_prefix: Vec::new(),
+        common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
+    };
+}
+
+/// What:
+///  Write the record of this worktree's removal into the folder a service has settled,
+///  which is the state a whole gate met:
+///  the queue holds the record,
+///  the worktree stands,
+///  and nothing will move.
+/// Why:
+///  The service settles a record it keeps into `failed` and one it skipped into `done`,
+///  and the worktree standing beside it is the state the wait has to read
+///  (`worktree_remove_hand_over_service_removal.rs`).
+fn a_removal_settled_without_removing_it(scene: &HeldScene) {
+    let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
+    let item: WorkItem = worktree_removal_item(
+        scene.common.as_path(),
+        scene.linked.as_path(),
+        registration.as_path(),
+    );
+    let work: PathBuf = work_directory(scene.common.as_path());
+    let pending: PathBuf = state_directory(work.as_path(), PENDING);
+    std::fs::create_dir_all(pending.as_path()).expect("the folder a record waits in");
+    std::fs::write(pending.join(item.id()), item.encode()).expect("the record of the removal");
+    let settled: PathBuf = state_directory(work.as_path(), FAILED);
+    std::fs::create_dir_all(settled.as_path()).expect("the folder a record is settled in");
+    std::fs::rename(pending.join(item.id()), settled.join(item.id()))
+        .expect("the record the service settled without removing the worktree");
+}
+
+/// What:
+///  A removal the merge recorded and never woke the service for is finished by the wait.
+/// Why:
+///   The merge writes the record first and wakes the service after it,
+///  and a wake that fails is a state the product documents:
+///  the record is durable,
+///  the merge says so in its own words,
+///  and the next `git commit` of the repository finishes it
+///  (`not_woken_warning`,
+///  `worktree_remove_hand_over_queue_and_wake.rs`).
+///  A whole gate met a removal that did not finish within the wait's 60 s,
+///  so the wait may not spend its patience on a record nobody was told about:
+///  it reads the record,
+///  and when the record stands still it hands the removal over once more,
+///  which is the act the person's next command makes (issue 6345).
+#[test]
+fn a_removal_that_was_recorded_and_not_woken_is_finished_by_the_wait() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-recorded-not-woken");
+    let _runtime: PathBuf =
+        super::support::service_runtime(&scene.fixture).expect("the fixture's service");
+    let context: GitContext = a_git_context();
+    let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
+    let never_told = |_context: &GitContext, _git_dir: &Path| -> Result<(), String> {
+        return Err(String::from(
+            "this control wakes no service for the record the merge wrote",
+        ));
+    };
+    hand_over_worktree_removal(
+        &context,
+        scene.common.as_path(),
+        scene.linked.as_path(),
+        registration.as_path(),
+        Some(scene.repo.as_path()),
+        &never_told,
+    )
+    .expect("the record of the removal, written and never woken");
+    let said: &str = "stand-in for the merge's line: this control wrote the record itself and woke nothing";
+    the_handed_over_removal_finishes(&scene, said, 0)
+        .expect("the wait finished the removal the merge recorded and did not wake");
+    assert!(
+        !scene.linked.exists(),
+        "the wait removed the worktree whose hand-over was recorded and not woken"
+    );
+    assert!(
+        !registration.exists(),
+        "the wait took the registration of that worktree"
+    );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  A removal the service settled without removing the worktree is handed over again by the wait,
+///  and the worktree goes.
+/// Why:
+///   The state a whole gate met was a record that had settled and a worktree that stood,
+///  which is what a service that kept or skipped the removal leaves:
+///  nothing of the queue moves after it,
+///  so a wait on the worktree alone spends its whole bound
+///  and says nothing about the record.
+///  The wait hands the removal over once more,
+///  with the product's own writer,
+///  and everything that decides the removal is asked again by the service before it destroys anything
+///  (issue 6345).
+#[test]
+fn a_removal_that_settled_without_removing_the_worktree_is_handed_over_again() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-settled-not-removed");
+    let _runtime: PathBuf =
+        super::support::service_runtime(&scene.fixture).expect("the fixture's service");
+    a_removal_settled_without_removing_it(&scene);
+    let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
+    let said: &str = "stand-in for the merge's line: this control settled the record itself and left the worktree";
+    the_handed_over_removal_finishes(&scene, said, 0)
+        .expect("the wait handed the settled removal over again and it finished");
+    assert!(
+        !scene.linked.exists(),
+        "the second hand-over removed the worktree"
+    );
+    assert!(
+        !registration.exists(),
+        "the second hand-over took the worktree's registration"
     );
     remove(&scene.fixture);
 }
