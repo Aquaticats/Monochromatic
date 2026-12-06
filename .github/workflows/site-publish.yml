@@ -38,6 +38,10 @@ name: site-publish
 #   (with the browser it drives) for the sweep. Without that, `build:postprocess` answered `spawn pagefind ENOENT` on the
 #   first dry run (2026-12-03, run 47149361226) and the sweep job would have met the same gap. A task whose program nothing
 #   in its job installs fails this file's own control, package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts.
+# - Checkouts, since 2026-12-06 (the owner: "Sparse checkouts (Recommended)"): every job but build takes a partial clone
+#   of only the folders it reads: the site, the workspace packages it uses, patches, the pnpm override stubs and the task
+#   CLI's folders. On a trial branch's dry runs this took version's checkout from 55 s to 4 s and 6 s and sweep's from
+#   29 s to 2 s and 6 s. Build keeps its whole checkout: in a blob-less clone its Git LFS pull took 287 s, not about 1 s.
 # - The release's three assets travel to the mirror as the workflow artifact `site-release-assets`, made by the job that
 #   made the release, because `publish:aws` copies them into the bucket's rollback prefix and refuses to run without
 #   that folder.
@@ -89,6 +93,33 @@ jobs:
         # run was dispatched from another branch.
         fetch-depth: 0
         persist-credentials: false
+        # Every commit for the ancestry check, and no file contents until checkout needs them.
+        filter: tree:0
+        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
+        # equal to the site's workspace dependencies and the setup folders.
+        sparse-checkout: |
+          .github
+          package/async-time/core
+          package/caught-value/core
+          package/config/rolldown
+          package/config/typescript
+          package/const/core
+          package/fs-path/core
+          package/hyperscript/core
+          package/i18n-compose/core
+          package/logger/core
+          package/monorepo-task/cli
+          package/monorepo-task/core-exec
+          package/numeric-format/core
+          package/or-throw/core
+          package/ownership-marker/foreign-borrowed
+          package/pnpm-override
+          package/ssg/aquati.cat
+          package/test-harness/core
+          package/test-harness/core-diagnostic
+          package/test-harness/core-expect
+          package/test-harness/core-sandbox
+          patches
 
     - name: Set up the pinned Node
       uses: ./.github/actions/task-cli-setup
@@ -202,6 +233,32 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
+        filter: blob:none
+        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
+        # equal to the site's workspace dependencies and the setup folders.
+        sparse-checkout: |
+          .github
+          package/async-time/core
+          package/caught-value/core
+          package/config/rolldown
+          package/config/typescript
+          package/const/core
+          package/fs-path/core
+          package/hyperscript/core
+          package/i18n-compose/core
+          package/logger/core
+          package/monorepo-task/cli
+          package/monorepo-task/core-exec
+          package/numeric-format/core
+          package/or-throw/core
+          package/ownership-marker/foreign-borrowed
+          package/pnpm-override
+          package/ssg/aquati.cat
+          package/test-harness/core
+          package/test-harness/core-diagnostic
+          package/test-harness/core-expect
+          package/test-harness/core-sandbox
+          patches
 
     - name: Download the build
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -261,6 +318,32 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
+        filter: blob:none
+        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
+        # equal to the site's workspace dependencies and the setup folders.
+        sparse-checkout: |
+          .github
+          package/async-time/core
+          package/caught-value/core
+          package/config/rolldown
+          package/config/typescript
+          package/const/core
+          package/fs-path/core
+          package/hyperscript/core
+          package/i18n-compose/core
+          package/logger/core
+          package/monorepo-task/cli
+          package/monorepo-task/core-exec
+          package/numeric-format/core
+          package/or-throw/core
+          package/ownership-marker/foreign-borrowed
+          package/pnpm-override
+          package/ssg/aquati.cat
+          package/test-harness/core
+          package/test-harness/core-diagnostic
+          package/test-harness/core-expect
+          package/test-harness/core-sandbox
+          patches
 
     - name: Set up the pinned Node
       uses: ./.github/actions/task-cli-setup
@@ -427,6 +510,32 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
+        filter: blob:none
+        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
+        # equal to the site's workspace dependencies and the setup folders.
+        sparse-checkout: |
+          .github
+          package/async-time/core
+          package/caught-value/core
+          package/config/rolldown
+          package/config/typescript
+          package/const/core
+          package/fs-path/core
+          package/hyperscript/core
+          package/i18n-compose/core
+          package/logger/core
+          package/monorepo-task/cli
+          package/monorepo-task/core-exec
+          package/numeric-format/core
+          package/or-throw/core
+          package/ownership-marker/foreign-borrowed
+          package/pnpm-override
+          package/ssg/aquati.cat
+          package/test-harness/core
+          package/test-harness/core-diagnostic
+          package/test-harness/core-expect
+          package/test-harness/core-sandbox
+          patches
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
@@ -485,6 +594,32 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
+        filter: blob:none
+        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
+        # equal to the site's workspace dependencies and the setup folders.
+        sparse-checkout: |
+          .github
+          package/async-time/core
+          package/caught-value/core
+          package/config/rolldown
+          package/config/typescript
+          package/const/core
+          package/fs-path/core
+          package/hyperscript/core
+          package/i18n-compose/core
+          package/logger/core
+          package/monorepo-task/cli
+          package/monorepo-task/core-exec
+          package/numeric-format/core
+          package/or-throw/core
+          package/ownership-marker/foreign-borrowed
+          package/pnpm-override
+          package/ssg/aquati.cat
+          package/test-harness/core
+          package/test-harness/core-diagnostic
+          package/test-harness/core-expect
+          package/test-harness/core-sandbox
+          patches
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
@@ -523,6 +658,32 @@ jobs:
       with:
         fetch-depth: 1
         persist-credentials: false
+        filter: blob:none
+        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
+        # equal to the site's workspace dependencies and the setup folders.
+        sparse-checkout: |
+          .github
+          package/async-time/core
+          package/caught-value/core
+          package/config/rolldown
+          package/config/typescript
+          package/const/core
+          package/fs-path/core
+          package/hyperscript/core
+          package/i18n-compose/core
+          package/logger/core
+          package/monorepo-task/cli
+          package/monorepo-task/core-exec
+          package/numeric-format/core
+          package/or-throw/core
+          package/ownership-marker/foreign-borrowed
+          package/pnpm-override
+          package/ssg/aquati.cat
+          package/test-harness/core
+          package/test-harness/core-diagnostic
+          package/test-harness/core-expect
+          package/test-harness/core-sandbox
+          patches
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/task-cli-setup
