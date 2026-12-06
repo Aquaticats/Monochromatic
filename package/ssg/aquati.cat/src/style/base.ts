@@ -14,6 +14,7 @@ import * as questionRadio from '../component/question-radio.ts';
 import * as shuffleChildren from '../component/shuffle-children.ts';
 import * as siteFooter from '../component/site-footer.ts';
 import * as siteHeader from '../component/site-header.ts';
+import * as siteLinkList from '../component/site-link-list.ts';
 import * as siteSearch from '../component/site-search.ts';
 import * as themeToggle from '../component/theme-toggle.ts';
 import * as prettyDate from '../template/pretty-date.ts';
@@ -61,6 +62,7 @@ export function generateSiteCss(): string {
     siteSearch.css(),
     postList.css(),
     postCard.css(),
+    siteLinkList.css(),
     questionRadio.css(),
     questionCheckbox.css(),
     shuffleChildren.css(),

@@ -951,20 +951,34 @@ fn a_fifo_at_a_pid_file_name_does_not_hold_the_command() {
 }
 
 /// What:
-///  A lock below the walk's depth bound keeps the record that explains it.
+///  A lock below the walk's depth bound keeps its place,
+///  and the record of the gone holder that could have explained it is swept like any other litter.
 /// Why:
-///  The sweep removes a record nothing needs,
-///  and a lock the walk did not visit can still need one:
-///  a record taken away leaves a lock no later pass can prove abandoned
-///  (a review of `675771e759`,
-/// finding 3).
+///  The sweep asks two questions and no third:
+///  does a standing lock of this pass name the number,
+///  and is the holder gone from this boot,
+///  this PID namespace and this machine.
+///  A lock at `.git/refs/heads/a/b/c/d/e/f/g/h/i.lock` is one name past `MOST_DEPTH`,
+///  so no pass visits it,
+///  and its number never stands beside a lock the pass saw.
+///  The review of `675771e759` (finding 3) read a lock the walk did not visit as a reason to keep a record
+///  that nothing else needed,
+///  and the pass went further than the finding asked:
+///  where the walk stopped at all it swept nothing,
+///  so a walk that stopped at `MOST_ENTRIES` entries kept every record standing in a Git directory of this
+///  checkout's size (issue 6923).
+///  So the record of this deep lock's gone holder goes with the rest,
+///  and the lock itself stays and keeps the bounded wait and the report it always had,
+///  which is what `SPEC.md` says happens for a lock no record explains
+///  (the section of `SPEC.md` that holds what cannot be proven and what that keeps).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// plantDeepRefLock(deadHolder); expect(runWrapped(['status']).code).toBe(0); expect(record).toExist();
+/// plantDeepRefLock(deadHolder); expect(runWrapped(['status']).code).toBe(0);
+/// expect(records(repo)).not.toInclude('record-deep-lock'); expect(deepLock).toExist();
 /// ```
 #[test]
-fn a_lock_below_the_walks_depth_keeps_the_record_that_explains_it() {
+fn a_lock_below_the_walks_depth_stays_and_the_record_of_its_gone_holder_is_swept() {
     let (fixture, repo): (Fixture, PathBuf) = staged_fixture("deep-lock-record");
     let (pid, identity) = a_dead_holder();
     let deep: PathBuf = repo.join(".git/refs/heads/a/b/c/d/e/f/g/h/i.lock");
@@ -1000,10 +1014,13 @@ fn a_lock_below_the_walks_depth_keeps_the_record_that_explains_it() {
         })
         .unwrap_or(false);
     assert!(
-        kept,
-        "a lock the walk could not see keeps the record that explains it"
+        !kept,
+        "the record of a gone holder whose lock no pass can visit is swept like any other litter"
     );
-    assert!(deep.exists(), "and the lock itself is left alone");
+    assert!(
+        deep.exists(),
+        "and the deep lock itself is left exactly where it stood, keeping the wait and the report it always had"
+    );
     super::commit::remove_settled(&fixture);
 }
 
