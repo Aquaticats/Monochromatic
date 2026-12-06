@@ -14,6 +14,10 @@ use std::path::{
     PathBuf,
 };
 
+use super::an_unreadable_process_of_the_account::{
+    AStandInThatHidesItsRecord,
+    the_program_is_refused,
+};
 use super::cargo_installs::{
     current_link,
     running_version,
@@ -766,6 +770,25 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
         "1.1.0",
         &["fd"],
     );
+    // What: the version directory the rule removes, named once so the stand-in's start is placed after that very
+    //  directory's own second.
+    // Why: the copy is the subject of both the fixture above and the assertion below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copy = versionDirectory(root, 'fd-find', '1.1.0');
+    // ```
+    let copy: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the copy was born in.
+    // Why: that is the state a read of this account's table keeps this copy for, so the case carries the state the
+    //  answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(copy);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord = AStandInThatHidesItsRecord::started_after(&copy);
     two_newer_versions(&root, "fd-find");
     // The lock names a version that is not installed, so `1.1.0` is the only version the rule removes.
     fs::write(
@@ -782,6 +805,13 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
         0,
     );
     let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the copy for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(removed.len(), 1, "{removed:?}");
     assert!(
         !version_directory(&root, "fd-find", "1.1.0").exists(),

@@ -14,6 +14,10 @@ use std::path::{
     PathBuf,
 };
 
+use super::an_unreadable_process_of_the_account::{
+    AStandInThatHidesItsRecord,
+    the_program_is_refused,
+};
 use super::archive_staging::{
     ReaderView,
     read_as,
@@ -365,6 +369,17 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
     let superseded: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the copy the dry run names was born in.
+    // Why: that is the state a read of this account's table keeps this copy for, so the case carries the state the
+    //  answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(superseded);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord =
+        AStandInThatHidesItsRecord::started_after(&superseded);
 
     let planned: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
@@ -377,6 +392,13 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the copy for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(removed, vec![superseded.clone()], "{removed:?}");
     assert!(newest.is_dir(), "the newest finished copy stays");
     assert!(
@@ -1788,9 +1810,26 @@ fn a_tool_of_this_repository_keeps_its_newest_finished_copy_alone() {
         .expect("point current at the newest copy");
     write_the_scopes_lock(&rig, A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY);
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the oldest copy was born in.
+    // Why: that is the state a read of this account's table keeps the copies it judges for, so the case carries the
+    //  state the answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(older);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord = AStandInThatHidesItsRecord::started_after(&older);
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the copies for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(
         removed,
         vec![middle.clone(), older.clone()],

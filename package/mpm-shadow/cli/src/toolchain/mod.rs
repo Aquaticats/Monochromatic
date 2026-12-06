@@ -346,6 +346,12 @@ mod fakes;
 #[cfg(test)]
 mod fixture_programs;
 
+/// One stand-in process of a test's own whose record this account may not read,
+/// which a case of any file under this module starts to stand for the state the cleanup pass judges by two times.
+/// A shipped build holds none of it.
+#[cfg(test)]
+mod an_unreadable_process_of_the_account;
+
 /// The unit tests of the plan reader.
 #[cfg(test)]
 mod plan_tests;

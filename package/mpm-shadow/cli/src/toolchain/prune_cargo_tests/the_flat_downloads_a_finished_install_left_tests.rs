@@ -95,6 +95,10 @@ use std::process::{
 /// ```ts
 /// import { Rig } from '../fakes.ts';
 /// ```
+use super::super::an_unreadable_process_of_the_account::{
+    AStandInThatHidesItsRecord,
+    the_program_is_refused,
+};
 use super::super::fakes::Rig;
 /// Imports the cleanup these controls hold to its promise.
 /// Why:
@@ -412,6 +416,16 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
     // const download = aFlatDownload(root, THE_ANDROID_ARCHIVES_FLAT_NAME);
     // ```
     let download: PathBuf = a_flat_download(&root, THE_ANDROID_ARCHIVES_FLAT_NAME);
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the download was born in.
+    // Why: that is the state a read of this account's table keeps this file for, so the case carries the state the
+    //  answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(download);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord = AStandInThatHidesItsRecord::started_after(&download);
     // What: every path the run removed or would remove, which is what the command prints one line for each.
     // Why: the report line is the only place a person learns which flat file went, so the answer is the path the
     //  run has to name.
@@ -422,6 +436,13 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
     // ```
     let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect("a lock that names no version leaves the pass its own answer");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the download for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(
         removed,
         vec![download.clone()],
