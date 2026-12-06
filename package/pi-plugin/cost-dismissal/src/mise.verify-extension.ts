@@ -71,11 +71,11 @@ const RECORDER_REGISTRATIONS_WHILE_ON = EVENTS_THE_RECORDER_REGISTERS
 /**
  Host answers no built extension of this package reads.
 
- The off extension registers handlers and nothing else, and the on-state
- recorder registers handlers and nothing else, so neither reads the thinking
- level, registers a provider, reads settings or reads another extension's MCP
- servers. The two fields the host requires are stated all the same, with the
- values the fakes that answer them differently were given on 2026-12-01.
+ The off factory registers nothing, and the on-state recorder registers handlers
+ and nothing else, so neither reads the thinking level, registers a provider,
+ reads settings or reads another extension's MCP servers. The two fields the
+ host requires are stated all the same, with the values the fakes that answer
+ them differently were given on 2026-12-01.
  */
 const HOST_ANSWERS_NOTHING_BOTH_STATES_READ = {
   recordsProviderAs: 'name-or-provider-id',

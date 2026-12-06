@@ -110,10 +110,12 @@ and the unit file is not rewritten either,
 which is why the state survives the update.
 
 Not read:
-which path did start the service that landed the next commit.
-The unit stayed `failed` after that commit landed,
-so the service it used was not the manager's unit,
-and the code that starts a service without a manager was not traced in this round.
+what path landed the next commits.
+The unit stayed `failed` across them,
+so they were not landed through it.
+Whether some other service answered them,
+or the wrapper took a path that needs none,
+was not traced in this round.
 
 ## Verification
 
@@ -125,8 +127,8 @@ on `monochromatic-git-policy-cli` 0.6.1-alpha.62:
   after ten seconds,
   with the `203/EXEC` journal above.
 - The same commit,
-  run again within a minute,
-  landed:
+  run again after that `start-limit-hit` at 12:58:39,
+  landed at 13:00:41:
   `1c912cf462`,
   "refactor(pi-plugin-cost-dismissal):
   the verification passes the package's lint",
@@ -144,10 +146,18 @@ The wrapper's client waits for the service,
 and the second attempt landed with no other change;
 each later commit of that session needed no second attempt.
 
+Observed here,
+not proved:
+one worktree,
+one toolchain update,
+one recovery.
+Nothing says why a second attempt differs from the first,
+and no second meeting of this state was seen,
+so where the refusal repeats is not known.
+
 Tradeoff:
-the refusal costs the ten-second wait plus the whole first attempt,
-and it repeats only where a worktree's service had to be started fresh after an update.
-Nothing says why a second attempt differs from the first.
+the refused attempt costs the client's ten-second wait plus the work it had prepared,
+and the recovery is a person noticing a refusal and running the commit again.
 
 ## What does not work, and what was not tried
 
