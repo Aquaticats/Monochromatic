@@ -131,3 +131,118 @@ fn a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log() {
     assert!(timing > std::time::Duration::ZERO, "the start is timed");
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(root.as_path());
 }
+
+/// What:
+///  A boot identifier this machine is not in:
+///  thirty-two lowercase hexadecimal digits,
+///  the spelling a boot ID is written in.
+/// Why:
+///  A note outlives a reboot where the runtime directory is the account's home fallback,
+///  and the process number and start tick of the boot that ended can be a live process of this boot's,
+///  so the boot part is the one fact that tells the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_BOOT = '00000000000000000000000000000001';
+/// ```
+const ANOTHER_BOOT: &str = "00000000000000000000000000000001";
+
+/// What:
+///  A service that answered nothing is replaced by nothing when its note names another boot,
+///  and the command says which boot the note names.
+/// Why:
+///  The replacement is a commit's own remedy for a service frozen inside itself,
+///  and a note of another boot names a process that cannot be that service:
+///  ending the number it holds would end a stranger of this boot,
+///  so nothing is ended,
+///  nothing is started over it,
+///  and the reason is written where a person reads a commit's warnings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(note, `${sleeper.pid} ${birth}#${ANOTHER_BOOT}\n`); const entries = captureEntries(() => replaced = replaceTheStoppedService(server)); expect(replaced).toBe(false); expect(entries.some((e) => e.message.includes('another boot'))).toBe(true);
+/// ```
+#[test]
+fn a_note_of_another_boot_replaces_nothing_and_says_so() {
+    let root: PathBuf = folder("another-boot");
+    let host: ServiceHost = a_host(root.as_path());
+    // `server()` is the start this commit would make for that worktree: its address, folder, instance and program.
+    let server: ServerToStart = host.server();
+    std::fs::create_dir_all(server.directory().as_path()).expect("the instance's folder");
+    // `spawn_owned_quiet` starts a child this thread's fixtures end, with the three streams nobody reads.
+    let mut service: std::process::Child =
+        crate::test_support::spawn_owned_quiet(std::process::Command::new("/bin/sleep").arg("120"))
+            .expect("a process to name");
+    // `id()` is the number the note names, and `try_from` keeps it in the width a note is written in.
+    let pid: i32 = i32::try_from(service.id()).expect("a process number");
+    // What: the birth identity the kernel reports for that process now.
+    // Why:  a note whose identity is not the process's own would name nothing, and the control would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const birth = processBirthIdentity(pid); // 'linux:8423337'
+    // ```
+    let birth: String = crate::process_identity::process_birth_identity(i64::from(pid))
+        .expect("a readable process record")
+        .expect("the process this control started is alive");
+    // What: the note of this instance, beside the address, naming a live process of this boot in another boot.
+    // Why:  the number and the start tick are a live process's own, so only the boot part refuses the signal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = pidNote(server.directory, '3f9a'); writeFileSync(note, `${pid} ${birth}#${ANOTHER_BOOT}\n`);
+    // ```
+    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+        server.directory().as_path(),
+        server.instance.as_str(),
+    );
+    std::fs::write(
+        note.as_path(),
+        format!("{pid} {birth}#{ANOTHER_BOOT}\n").as_str(),
+    )
+    .expect("the note of another boot");
+    // What: `entries_of` runs the replacement with the service's own log captured on this thread.
+    // Why:  the reason a person is owed is written through the service's log, and this reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let replaced; const entries = captureEntries(() => { replaced = replaceTheStoppedService(server); });
+    // ```
+    let mut replaced: Option<bool> = None;
+    let entries = crate::service_timing::capture::entries_of(|| {
+        replaced = Some(replace_the_stopped_service(&server));
+    });
+    assert_eq!(
+        replaced,
+        Some(false),
+        "a note of another boot is no service this command may replace"
+    );
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry.message.contains("another boot")),
+        "the command says which boot the note names: {entries:?}"
+    );
+    // What: the process the note named, read from the kernel after the replacement answered.
+    // Why:  nothing was signalled, so the number still names the process of the birth the note held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(processBirthIdentity(pid)).toBe(birth);
+    // ```
+    let born: Option<String> = crate::process_identity::process_birth_identity(i64::from(pid))
+        .expect("a readable process record");
+    assert_eq!(
+        born,
+        Some(birth),
+        "the process the note names is still the one the note named"
+    );
+    assert!(note.exists(), "the note of another boot is left where it is");
+    // `kill` and `wait_within` end the child this control started, and the removal takes its folder.
+    let _killed = service.kill();
+    let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
+        service,
+        std::time::Duration::from_secs(30),
+    );
+    let _removed: std::io::Result<()> = std::fs::remove_dir_all(root.as_path());
+}
