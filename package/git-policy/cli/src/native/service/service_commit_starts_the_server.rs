@@ -95,6 +95,9 @@ pub(crate) fn make_the_service_exist(
 ///  which is what an address that is a name leaves beside its socket;
 ///  nothing is started then,
 ///  because something else still holds that address.
+///  A note of another boot names no process here either,
+///  so nothing is ended and nothing is started over it,
+///  and one line of this command's log says which boot the note names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,6 +117,37 @@ pub(crate) fn replace_the_stopped_service(server: &ServerToStart) -> bool {
             server.instance.as_str(),
             None,
         );
+    // What: a note of another boot is answered with one line of this command's log.
+    // Why:  a note a boot that has ended wrote names no process of this boot,
+    //       so the service that answered nothing is not ended and nothing is started over it,
+    //       and a person reading only the commit's failure would not know which of the two states they are in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ended === 'another-boot') { warn(`the note beside ${note} names another boot, so no service was replaced`); return false; }
+    // ```
+    if matches!(
+        ended,
+        crate::service_ended_through_a_pinned_handle::Ended::AnotherBoot
+    ) {
+        // What: the note's own path, which is the file a person looks at to see the boot it names.
+        // Why:  the line names what the boot was read out of, and not a folder a reader would have to search.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const note = pidNote(server.directory, server.instance);
+        // ```
+        let note: std::path::PathBuf = crate::service_server_pid_note_of_an_instance::path(
+            server.directory().as_path(),
+            server.instance.as_str(),
+        );
+        crate::service_warn!(
+            "the commit service of this worktree (instance {}) was not ended: the note beside its address ({}) names another boot, so no process of this boot was signalled and no service is started over one this command cannot prove",
+            server.instance,
+            note.display()
+        );
+        return false;
+    }
     // What: `matches!` asks whether the kernel took the signal for the note's process.
     // Why:  only an ending this command made is followed by a start; a note naming nobody is a service nothing here can end.
     //

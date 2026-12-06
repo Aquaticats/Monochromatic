@@ -33,6 +33,10 @@ import {
   wroteFailedStarts,
 } from './a-held-files-failed-starts.ts';
 import {
+  type DriverBuildRequest,
+  bringTheDriversBuiltFilesUpToDate,
+} from './bringing-the-drivers-built-files-up-to-date.ts';
+import {
   launcherEndedByItsOwnBoundLineOf,
   notStartedLineOf,
   reasonInAFailedLauncher,
@@ -95,6 +99,12 @@ export type HeldBatchesOfOnePass = {
   readonly startOneBatch: (batch: string) => Promise<CommandOutput>;
 
   /**
+   The checkout whose driver this pass's batches run, and how a command is run there: the driver's own built files are brought up to
+   the checkout's commit before each batch starts from them, so a change that merged since the last batch is what this one runs.
+   */
+  readonly driverBuild: DriverBuildRequest;
+
+  /**
    How this pass writes one line.
    */
   readonly say: (line: string) => void;
@@ -119,13 +129,15 @@ export type HeldBatchesOfOnePass = {
 
  @param startOneBatch - how one batch is started
 
+ @param driverBuild - the checkout whose driver a batch runs, and how a command is run there
+
  @param say - how this pass writes one line
 
  @returns how many batches this pass took, which is how many of its starts succeeded
 
  @example
  ```ts
- const taken = await startedTheHeldBatchesOfOnePass({ held, most: 4, waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', launcherSeconds: 3_000, startOneBatch, say },);
+ const taken = await startedTheHeldBatchesOfOnePass({ held, most: 4, waitingFolder: '/w', startedFolder: '/s', holder, why: 'the pool cut 0 run(s)', launcherSeconds: 3_000, startOneBatch, driverBuild: { checkoutFolder: '/repo', run }, say },);
  ```
  */
 export async function startedTheHeldBatchesOfOnePass({
@@ -137,6 +149,7 @@ export async function startedTheHeldBatchesOfOnePass({
   why,
   launcherSeconds,
   startOneBatch,
+  driverBuild,
   say,
 }: HeldBatchesOfOnePass,): Promise<number> {
   /**
@@ -149,6 +162,22 @@ export async function startedTheHeldBatchesOfOnePass({
     // A pass ends once it has started as many batches as its pace allows, or when it has tried every entry once: an entry whose start
     // failed is no batch taken, so a queue of failing entries ends this pass rather than its pace.
     if (taken >= most) {
+      break;
+    }
+    // The driver's own built files are what this batch's launcher and its rounds run, and a merge rebuilds nothing
+    // (`./bringing-the-drivers-built-files-up-to-date.ts`). The build is asked here, before the launcher starts, and the claim it takes
+    // is held until this batch's start has returned, so no rebuild of those files lands while a launcher of that build is starting.
+    /**
+     The driver's built files, brought up to the checkout's commit and held until this batch has started.
+     */
+    await using built = await bringTheDriversBuiltFilesUpToDate(driverBuild,);
+    for (const line of built.lines) {
+      say(line,);
+    }
+    if (built.stop !== undefined) {
+      // A build that ran and failed stops this pass: the batch is not started on files built before the change, and its held file
+      // waits for the pass after this one, which tries the build again.
+      say(built.stop,);
       break;
     }
     if (await startedAFileOfTheQueue({

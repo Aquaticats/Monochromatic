@@ -17,6 +17,7 @@ import {
 import {
   BATCH_DEFAULT_DEADLINE_SECONDS,
 } from './batch-list.ts';
+import { bringTheDriversBuiltFilesUpToDate, } from './bringing-the-drivers-built-files-up-to-date.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import {
   batchOutputFileOf,
@@ -135,58 +136,89 @@ const outputGiven = optionIn({
 const unit = batchUnitNameOf({ batchFile, },);
 
 /**
- The command that starts the batch's unit.
+ The checkout this command was run in, whose driver the batch's rounds run: a launcher started outside a checkout cannot read where a
+ run's worktree belongs.
  */
-const command = batchUnitCommandOf({
-  batchFile,
-  deadlineSeconds: (deadlineGiven === '')
-    ? BATCH_DEFAULT_DEADLINE_SECONDS
-    : requiredPositiveNumber({
-      value: deadlineGiven,
-      name: 'deadline-seconds',
-      usage: USAGE,
-      errorOf: batchUnitOptionsErrorOf,
-    },),
-  outputFile: (outputGiven === '') ? batchOutputFileOf({ batchFile, },) : outputGiven,
-  pathOfMiseEnvironment: await requiredOutputOf({
-    run: runCommandWithChildProcess,
-    command: 'mise',
-    words: [
-      'exec',
-      '--',
-      'printenv',
-      'PATH',
-    ],
-  },),
-  home: env.HOME ?? '',
-  // The unit inherits nothing, and the gate it starts counts the pools: a pool this command reopened, or closed, is only that for
-  // the batch when the unit is given the same setting.
-  ...((env[POOL_LIMITS_VARIABLE] === undefined) ? {} : { poolLimits: env[POOL_LIMITS_VARIABLE] }),
-  node: process.execPath,
-  batchEntry: await siblingCommandEntry({
-    folder: import.meta.dirname,
-    command: 'start-pi-runs-from-a-batch-list',
-  },),
-  checkoutFolder: await checkoutFolderOf({ from: process.cwd(), },),
-},);
+const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
 
+// The driver's own built files are what the batch's rounds run, and a merge rebuilds nothing
+// (`./bringing-the-drivers-built-files-up-to-date.ts`). The build is asked before the unit is started, so a change that merged since the
+// last batch is what this one runs, and the claim it takes is held until this start has returned, so no rebuild lands while the launcher
+// of that build is starting.
 /**
- What systemd-run answered.
+ The driver's built files, brought up to the checkout's commit and held until this start has returned.
  */
-const started = await runCommandWithChildProcess({
-  command: command.command,
-  words: command.words,
+await using driverBuild = await bringTheDriversBuiltFilesUpToDate({
+  checkoutFolder,
+  run: runCommandWithChildProcess,
 },);
+for (const line of driverBuild.lines) {
+  stdout.write(`${line}\n`,);
+}
 
-stdout.write(`${startedLineOf({
-  unit,
-  outputFile: optionIn({
-    commandLine: command.words,
-    option: '--property=StandardOutput=append:',
-  },),
-  status: started.status,
-  problem: started.problem
-    ?? started.stderr
-      .trim(),
-},)}\n`,);
-process.exitCode = (started.status === 0) ? 0 : 1;
+// A build that answered its failure, or one that stopped, starts nothing here: the line it answered with names why and what mends it,
+// and the batch list is left exactly as it was for the start after this one.
+if (driverBuild.stop === undefined) {
+  /**
+   The command that starts the batch's unit.
+   */
+  const command = batchUnitCommandOf({
+    batchFile,
+    deadlineSeconds: (deadlineGiven === '')
+      ? BATCH_DEFAULT_DEADLINE_SECONDS
+      : requiredPositiveNumber({
+        value: deadlineGiven,
+        name: 'deadline-seconds',
+        usage: USAGE,
+        errorOf: batchUnitOptionsErrorOf,
+      },),
+    outputFile: (outputGiven === '') ? batchOutputFileOf({ batchFile, },) : outputGiven,
+    pathOfMiseEnvironment: await requiredOutputOf({
+      run: runCommandWithChildProcess,
+      command: 'mise',
+      words: [
+        'exec',
+        '--',
+        'printenv',
+        'PATH',
+      ],
+    },),
+    home: env.HOME ?? '',
+    // The unit inherits nothing, and the gate it starts counts the pools: a pool this command reopened, or closed, is only that for
+    // the batch when the unit is given the same setting.
+    ...((env[POOL_LIMITS_VARIABLE] === undefined) ? {} : { poolLimits: env[POOL_LIMITS_VARIABLE] }),
+    node: process.execPath,
+    batchEntry: await siblingCommandEntry({
+      folder: import.meta.dirname,
+      command: 'start-pi-runs-from-a-batch-list',
+    },),
+    checkoutFolder,
+  },);
+
+  /**
+   What systemd-run answered.
+   */
+  const started = await runCommandWithChildProcess({
+    command: command.command,
+    words: command.words,
+  },);
+
+  stdout.write(`${startedLineOf({
+    unit,
+    outputFile: optionIn({
+      commandLine: command.words,
+      option: '--property=StandardOutput=append:',
+    },),
+    status: started.status,
+    problem: started.problem
+      ?? started.stderr
+        .trim(),
+  },)}\n`,);
+  process.exitCode = (started.status === 0) ? 0 : 1;
+}
+else {
+  // A build that ran and failed, or one that stopped, starts nothing: the line the build answered with names why and what mends it, and
+  // the batch list is left exactly as it was for the start after this one.
+  stdout.write(`${driverBuild.stop}\n`,);
+  process.exitCode = 1;
+}
