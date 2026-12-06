@@ -11,6 +11,27 @@ The new names arrive with the first release after this date;
 this repository switches its installed program and its settings file when it installs that release.
 This record keeps the names of its time.
 
+Note 2026-12-06T11:31:45-05:00:
+this page is the design of the resident commit service as it was proposed,
+and every sentence of it that states the service manager as the way the service is started,
+found,
+stopped,
+logged or swept has been corrected to the build of 2026-12-04,
+which is the build `main` has.
+The manager's way was replaced by the wrapper's own:
+a commit starts its worktree's service itself,
+the service binds its own address and writes the note that names its process,
+a newer service is kept and an older one replaced through those,
+and the release writes no unit file and asks no manager to start,
+stop or reload anything.
+Where this session has a service manager of its own,
+the server is started as a transient scope of it,
+which is an enhancement and never a condition.
+The decision is `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+and the rounds that made it are laid out in
+`doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds.md`.
+The older sentences are in this page's history.
+
 Status:
 design for slice work,
 written by the commit-path performance owner.
@@ -40,9 +61,7 @@ remeasurement in `doc/planning/cli-git-commit-timeouts.md`.
   never leak internal things that could be resolved to
   the user."
   Read as:
-  when a client cannot reach the service,
-  either the operating system starts it and the commit
-  proceeds,
+  the commit command starts the service itself and the commit proceeds,
   or the client stops with a plain failure that says what the user can do.
   Nothing in between.
 
@@ -322,10 +341,11 @@ the service.
     The wrapper is a thin client for the commit-path commands that mutate
     a repository;
     every other command is forwarded to real Git as today.
-2.  The service is never started by the wrapper.
-    The operating system starts it on demand through socket activation,
-    or
-    the client stops with a plain failure.
+2.  The wrapper starts the service itself,
+    in the command that first needs it,
+    and the service inherits that command's environment (superseded 2026-12-04:
+    the operating-system start through socket activation was replaced by the wrapper's own start).
+    A command that can neither reach nor start one stops with a plain failure.
     No second writer,
     no lock,
     no fallback path.
@@ -349,12 +369,12 @@ the service.
 
 Mutual exclusion between two services is needed only if two can run.
 Both ways of starting one prevent it without a lock:
-- Socket activation:
-  the manager (systemd on Linux,
-  launchd on macOS) owns the listening socket and runs at most one
-  instance of the service unit.
-  A second instance cannot be started by the wrapper because the wrapper never starts one.
-- A development or test run without a manager binds a Linux abstract socket (a name starting with a NUL byte).
+- The address is the ownership:
+  a worktree's service binds a socket file under the runtime directory where that path fits one,
+  and a Linux abstract name where it does not,
+  and the kernel allows one binder of a name and one owner of a path.
+  A second instance cannot be started over a bound address because only one bind succeeds.
+- The abstract name is a name starting with a NUL byte.
   The
   kernel allows one binder of a name,
   the name disappears with the process,
@@ -1203,7 +1223,7 @@ Each slice ships and passes the container gate.
     FIFO,
     request
     id,
-    activation unit files for systemd and a development entry that binds the abstract socket,
+    the service's own address (a socket file under the runtime directory, or an abstract name) and no unit file,
     the failure messages
     with their tests,
     the kill tests.
@@ -1283,7 +1303,7 @@ Guard tests are shown failing as the repository rules require (for example,
 
 - Agreed:
   thin client for mutating commit-path commands only;
-  activation by the OS;
+  a start by the wrapper's own command;
   no fallback writer;
   loud failure.
 - Added:
@@ -1295,13 +1315,12 @@ Guard tests are shown failing as the repository rules require (for example,
   queue keyed by common git directory,
   not by worktree,
   because refs and objects are shared.
-- Not decided here and listed for the owner:
-  whether `cli-git service install` (a user-run command that writes the unit
-  files) is acceptable under the rule that the wrapper writes no scripts;
-  unit files are configuration,
-  not shell text.
+- Settled since:
+  no `cli-git service install` exists,
+  the release writes no unit file and no script,
+  and the service's own address and note replace the installed socket.
 - The prototype's `flock` and its stale-socket probe are not carried over;
-  the abstract socket and the manager replace them.
+  the address and the note replace them.
 
 ## Acceptance test from issue 1770 (scoped commit with an unrelated tracked LFS asset)
 
@@ -1430,18 +1449,14 @@ six alternating scoped commits of one file:
   and the policies,
   not yet optimized.
 
-Real systemd socket activation (transient units,
-`systemd-run --user --socket-property=ListenStream=...`):
-the first
-commit started the service on demand and landed in 95 ms end to end with debug binaries,
-a warm commit took 73 ms,
-and after
-`SIGKILL` of the service the next commit started it again through the manager and landed (1.1 s,
-the manager's restart
-delay).
-The unit templates are `src/native/service_units/cli-git@.socket` and `cli-git@.service`;
-a test reads them against the
-socket path the wrapper uses and the resource rules (IOWeight at most 50).
+The service's start as the build has it (`service_server_start_by_the_wrapper.rs`):
+the commit that needs the service binds a worktree's address and starts one process,
+and where this session has a service manager of its own the server is started as a transient scope of it
+(`systemd-run --user --scope`,
+`service_server_start_through_the_manager.rs`),
+which gives the server a cgroup of its own and asks for no socket property.
+The release carries no unit template and writes none,
+and the figures this page measured for the earlier socket-activation design are in its history.
 
 Tests added in this step:
 a commit from inside a PID namespace lands;
@@ -1455,7 +1470,6 @@ A guard break (the service path
 returning early) fails the differential test because no batch reaches the journal.
 
 Left for later slices:
-the install command that fills `@SERVICE_BINARY@` and `@GIT@` in the unit files and enables the socket;
 making the opt-in the default;
 the amend,
 `-a`,
@@ -1471,75 +1485,29 @@ deleting the old landing path with its locks,
 shadow,
 replay and recovery once no command line reaches it.
 
-## Install command, default and the uninstalled machine (superseded by "Provisioning")
+## Install command, default and the uninstalled machine (superseded by "Provisioning", and that by the wrapper's own start)
 
-`git cli-git service install` fills the two unit templates (`@SERVICE_BINARY@` is the `cli-git-service` program next to the
-wrapper,
-`@GIT@` is the real Git the wrapper resolves),
-writes only the files that differ,
-runs `daemon-reload` and
-`enable --now cli-git.socket`.
-It never starts the service:
-the socket is the only unit started,
-and the operating system
-starts the service on the first connection.
-A second run changes nothing and says so.
-`uninstall` disables and removes
-both units and is repeatable;
-`status` exits 0 only when the socket is active.
-All three are answered by the wrapper
-without Git.
-The unit files are configuration the service manager reads;
-the wrapper writes no script or shell text.
+No install command exists in the build:
+`git monochromatic-git-policy-cli service` answers `run`,
+`status`,
+`stop` and `stop-units-of-removed-worktrees`,
+and the release writes no unit file,
+no script and no shell text.
+The address and the note are files the service writes and reads,
+and the wrapper writes neither.
 
-The commit path is chosen by `CLI_GIT_COMMIT_SERVICE` and the files on disk,
-without starting a process:
-- unset:
-  the service is used when the socket unit file exists in the account's `systemd/user` directory,
-  or a socket
-  already exists at the runtime path.
-  Otherwise the commit takes the path it took before.
-- `0`:
-  never the service.
-- `1`:
-  always the service;
-  without the activation installed the commit stops at once with the not-installed text that
-  names `git cli-git service install`,
-  and nothing in the repository changes.
-
-Decision for the uninstalled machine:
-until the old landing path is deleted (the last step of the migration),
-an
-uninstalled machine keeps it,
-because that path is the only writer such a machine has,
-and removing it before the service
-covers every command line would stop commits.
-This is the present writer,
-not a fallback:
-an installed machine never
-falls back to it (an installed machine whose service does not answer gets the plain stop of the failure catalogue).
-Once
-the old path is deleted,
-the unset case on an uninstalled machine becomes the same plain stop as `1`,
-and the install
-command becomes a precondition for committing.
-Rejected:
-installing on first use (the wrapper would write service-manager
-configuration without being asked),
-and a lock-based fallback writer on any machine (the owner's decision:
-locks are an
-anti-pattern).
-
-Tests:
-`service_commit_tests.rs` (the choice from value,
-runtime directory and unit directory),
-`service_install_tests.rs`
-(a stand-in service manager program records every call),
-`binary_service_default_tests.rs` (installed and unset lands
-through the service,
-`0` stays native,
-uninstalled stays native,
-`1` uninstalled stops plainly and quickly).
+There is no switch and no uninstalled machine:
+every scoped commit takes the service path with nothing to choose,
+without starting a process before the route is made:
+the command reaches the worktree's own address,
+starts the service when nothing answers there,
+and hands the commit over;
+a command that can neither reach nor start one stops plainly and changes nothing.
+The `CLI_GIT_COMMIT_SERVICE` switch and the installed-or-not default are gone,
+and with them the earlier landing path that an uninstalled machine kept:
+the service is the only writer of the commit path on every machine.
+The wrapper installed the person's own units as a side effect in the design this page records,
+and it writes none now.
 
 ## After-commit work as built (push and upkeep)
 
@@ -1554,9 +1522,8 @@ not synced,
 the same landing always yields the same
 name),
 and sends one `work` message naming the common Git directory.
-That message starts the service through the operating
-system when it is not running,
-exactly like a commit does,
+That message is sent to the service of the repository,
+and the command starts one when nothing answers at the address.
 and the wrapper returns when the service has read it.
 The
 protocol version is now 2 so an older service is asked to retire first.
@@ -1608,28 +1575,20 @@ the service counts itself busy while the schedule is not empty,
 so it does not exit idle before then.
 A
 directory with no work directory any more has its file removed at the start.
-The bound after a kill is therefore the lease plus
-one pass,
+Securing a commit after a kill:
+the bound after a kill is the lease plus one pass,
 with no commit needed,
-and the lease still decides that a holder is dead:
+and the lease decides that a holder is dead:
 a claim renewed a moment ago is left alone.
-In production the manager starts the service again by itself after a kill:
-the instance unit sets `Restart=on-failure`
-(`service_units/cli-git@.service`),
-a signal ending counts as a failure,
-and `RestartSec=` defaults to 100 ms (`systemd.service(5)`,
-systemd 262 on the owner's host,
-read with `systemctl --user show -p DefaultRestartUSec`).
+Nothing restarts the service after a kill:
+the next command of that worktree finds nothing answering at the address and starts one
+(`service_server_start_by_the_wrapper.rs`),
+which takes the address and the note the dead service left,
+and no manager asks or answers.
 The wait after a SIGKILL with nobody
-committing is then that restart,
-the schedule's one second of slack for the first look,
+committing is then the schedule's one second of slack for the first look,
 and the lease.
-A service the manager
-gives up on (its start limit,
-five starts in ten seconds by default,
-is for a crash loop) is started by the next connection,
-as
-before.
+A service that a crash loop ended is started by the next command that needs it.
 The service exits idle only after three hours without work (`IDLE_EXIT`) and counts itself busy while the schedule holds
 a repository,
 so it is not gone when the lease runs out.
@@ -1749,9 +1708,11 @@ The notice says the commit exists only on this computer for now,
 repeats what Git said,
 and says to run
 `git push` when ready.
-When the push was stopped at its deadline the text gives the remedy that reaches the service (the
-user manager's `systemctl --user set-environment` and a restart),
-not a variable of the terminal
+When the push was stopped at its deadline the text gives the remedy that reaches the service:
+the variable set for the command that starts it,
+after this worktree's service is ended with
+`git monochromatic-git-policy-cli service stop`,
+and never a variable set in another terminal
 (`push_deadline_advice.rs`).
 A handoff that could not be written or announced prints the plain `WorkNotHandedOver` text and does not
 change the exit status;
@@ -1768,15 +1729,15 @@ and `package/git-policy/cli/SPEC.md` states it:
 Environment limit,
 stated plainly:
 the push runs in the service's environment,
-which is the one the unit file gives it,
-not
-the terminal's.
+which is the environment of the command that started the service,
+not the environment of the terminal that runs the push.
 A push that needs a variable only the terminal has (an ssh agent address in particular) can fail there.
 The
 failure notice says so.
-The fix on the person's side is to make the variable part of the user manager's environment
-(`systemctl --user import-environment`,
-or an `environment.d` entry);
+The fix on the person's side is to set the variable for the command that starts the service,
+ending this worktree's service first with
+`git monochromatic-git-policy-cli service stop`
+so the next command starts one that has it;
 recording a terminal's environment in a work item was
 rejected because the file would carry secrets.
 
@@ -2148,90 +2109,51 @@ Supersedes the install command,
 the installed-or-not default and the `CLI_GIT_COMMIT_SERVICE` switch,
 which were removed.
 The owner's correction (verbatim above) is the requirement:
-the first commit that needs the service makes socket activation
-exist,
+the first commit that needs the service makes it exist,
 as Bazel's client starts its server.
 
 What the wrapper does,
-in order,
-whenever the session bus socket and the wrapper's own executable (which is also the service,
-see "One executable") exist (an existing socket does not end it:
-see the "Upgrades heal on the first commit" section).
-The first two steps and the
-bus calls are skipped when the check there finds nothing to change:
-1.  Remove units of an earlier release from `~/.config/systemd/user` (they outrank runtime units in the unit search path),
-    recognized by content,
-    plus the enabling link they left.
-    A file of the same name that something else wrote is never
-    touched;
-    the commit stops with a message naming the file.
-2.  Write the templates `cli-git@.socket` and `cli-git@.service` into `$XDG_RUNTIME_DIR/systemd/user` through a temporary file and a rename,
-    only when the content differs.
-    Nothing remains in the home directory,
-    and the runtime directory disappears at logout,
-    so
-    the next first use provisions again.
-    Concurrent first commits agree through idempotence alone:
-    identical content,
-    atomic
-    renames,
-    no lock.
-3.  Reload the manager only when a unit file that already existed changed or went away (an upgrade moved the program).
-    A new
-    file needs no reload:
-    measured on this machine,
-    the probe unit of
-    `the_real_user_manager_loads_and_starts_a_runtime_only_probe_unit` was found and started with no reload,
-    while one
-    reload took over twenty seconds on the loaded host and interrupted other clients of the manager for that time.
-4.  Clear failed state (`ResetFailedUnit` on both units,
-    errors ignored) when a unit file was already there,
-    then start
-    `cli-git@<instance>.socket` through the manager.
-    The manager,
-    not the wrapper,
-    starts the daemon on the first connection,
-    so
-    the daemon is in its own cgroup (`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`).
+in order:
+1.  Retire the units of an earlier release that still name this worktree
+    (`service_server_earlier_release_units.rs`):
+    the earlier release's own files go with a plain unlink,
+    and the socket unit that holds this worktree's address in the manager is stopped with
+    `systemctl --user stop`,
+    bounded,
+    and only when the start was handed a manager of this session.
+    A manager that cannot be asked leaves the old service serving,
+    the commit is still made,
+    and the next command tries again.
+2.  Make this worktree's address exist:
+    the server binds a socket file under the runtime directory,
+    or an abstract name where the path form does not fit
+    (`service_address_of_a_worktree.rs`),
+    and writes the note that names its process and its birth identity
+    (`service_server_pid_note_of_an_instance.rs`).
+    Nothing is written into a home directory and no unit file is written anywhere.
+3.  Start the server where nothing answers at that address
+    (`service_server_start_by_the_wrapper.rs`),
+    as a transient scope of this session's own manager where there is one
+    (`service_server_start_through_the_manager.rs`).
+    A manager that is absent,
+    slow,
+    refusing or in error costs the command nothing.
 
-The calls go to the user session bus (`DBUS_SESSION_BUS_ADDRESS`,
-else `$XDG_RUNTIME_DIR/bus`) as `org.freedesktop.systemd1`
-on `/org/freedesktop/systemd1`:
-`Hello` on the bus daemon,
-then `StartUnit(ss) -> o` (and `Reload()` when needed),
-the
-signatures in `org.freedesktop.systemd1(5)`.
-The manager's private socket is not used:
-`systemd(1)` calls it private to
-systemd.
-
-Build versus buy for the D-Bus client.
-zbus would add roughly fifty crates and an executor to a binary that starts on every
-git command;
-`dbus` links the C library;
-the only small pure-Rust candidate,
-rustbus,
-is not in the offline registry cache.
-The wrapper needs two methods with string arguments,
-so it carries a hand-written client of a few hundred lines
-(`systemd_dbus.rs`):
-the writer and the reader cover the types those calls and the bus's replies use (`s`,
-`o`,
-`g`,
-`u`),
-the reader is total over arbitrary bytes (a unit control walks every prefix and single-byte change;
-the `dbus_reply` fuzz
-target in `cli.fuzz` holds it to that),
-and the whole exchange is bounded by one deadline of twenty seconds so a stuck bus
-never hangs a commit.
-The layout of a call is checked against a message worked out by hand from the specification,
-and the
-whole client was verified once against the real user manager with a uniquely named runtime-only probe unit (written,
-started,
-found listening,
-stopped,
-removed;
-the `#[ignore]` control `the_real_user_manager_loads_and_starts_a_runtime_only_probe_unit`).
+The manager is asked for one thing only:
+a transient scope for the server,
+so it has a cgroup of its own and is neither killed with,
+nor charged to,
+the command that started it
+(`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`).
+The client of the manager (`systemd_dbus.rs`) carries only the calls a stop and the bus path read use,
+which are `Get`,
+`GetUnit` and `StopUnit`;
+it asks for no start and no reload,
+because this release starts no unit and has no file for a reload to read.
+Every exchange is bounded by one deadline of twenty seconds so a stuck bus
+never hangs a commit,
+and the reader is total over arbitrary bytes
+(the `dbus_reply` fuzz target in `cli.fuzz` holds it to that).
 
 ### Retiring the single service of the earlier releases (findings 1 and 2 of the 2026-11-01 review)
 
@@ -2277,8 +2199,10 @@ cannot change what a released wrapper does,
 and no file it leaves behind can stop one:
 the earlier wrapper rewrites its own
 unit files by rename.
-The remedy for a downgrade is to stop the worktree instances first
-(`systemctl --user stop 'cli-git@*.service' 'cli-git@*.socket'`) and to commit once with the older release only after they are
+The remedy for a downgrade is to end the worktree services first
+(`git monochromatic-git-policy-cli service stop` in each worktree,
+`git monochromatic-git-policy-cli service stop-units-of-removed-worktrees` for the ones whose worktree is gone)
+and to commit once with the older release only after they are
 gone.
 A later release that adds a way for the instances to notice the single service's socket and exit would narrow the
 window but not close it,
@@ -2354,7 +2278,7 @@ A retiring service
 still accepts connections until it exits,
 so the client asks each connection again until the start wait (ten seconds by
 default) passes,
-then fails with a message naming `systemctl --user restart cli-git.service`.
+then stops with the words for a service that never greeted.
 No lock and no unbounded
 loop.
 `retire` is accepted whatever protocol version the sender names,
@@ -2363,21 +2287,19 @@ replaced the same way;
 a service of a newer protocol still ends the command,
 because it cannot be asked.
 
-An unrunnable `ExecStart` that the wrapper did not write (a `noexec` mount,
+An unrunnable program that the wrapper did not name (a `noexec` mount,
 a security policy) cannot be told from a slow
-start without reading the unit's exit status,
-which needs variant-typed `Properties` replies that `systemd_dbus.rs` does not
-read;
-it stays the loud message with the journal command.
+start,
+and it stays the loud message with the journal command.
 A stale path,
 which was the observed cause,
 can no longer arise
-because the unit text is compared on every service commit.
+because the address is the worktree's own and the service replaces it.
 
 Failures follow the owner's rule:
-no session bus or no user manager is the plain message with the remedy for the platform;
+a session with no bus and no user manager is no failure at all;
 a
-refused call says the service manager refused and gives its words,
+refused call from a manager the enhancement asked says the service manager refused and gives its words,
 without its internal error name.
 
 Idle exit and version skew follow Bazel.
@@ -2389,20 +2311,15 @@ an announced push or upkeep keeps it alive.
 On a version
 mismatch the client asks the older service to retire,
 which drains its queue and exits,
-and the next connection activates
-the new program.
+and the next connection
+starts the program of the release it belongs to.
 
 What a machine without a user manager does:
-since step 4d part 2 the commit stops with the plain message,
-because the earlier
-landing path is deleted.
-The paths that would hit that message (the gate containers,
-CI release jobs,
-`mise` tasks that commit)
-were listed and checked first:
-see "Paths that would hit the no-manager failure",
-and "Step 4d,
-part 2" for the result.
+the same as any other machine.
+The command starts the service itself,
+the service inherits the command's environment,
+and the commit lands;
+no manager is asked for anything.
 
 ### Landing is replaced, preparation is kept (coordinator decision, owner veto open)
 
@@ -2428,9 +2345,13 @@ the
 shadow when it served landing),
 not the preparation.
 
-### Measured reload of the user manager (record, no claimed connection)
+### Measured reload of the user manager (record, no claimed connection, and no call in the release)
 
 The first probe against the real user manager called `Reload` and then `StartUnit`.
+The client of the manager carries neither now:
+it asks `Get`,
+`GetUnit` and `StopUnit`,
+and this release writes no unit for a reload to read.
 Its test log was last written at
 2026-11-01 09:59:48 EST,
 the run took about forty seconds (two attempts of up to twenty seconds each,
@@ -2516,9 +2437,9 @@ or it stops with the platform message):
   shells without the runtime directory mounted,
   and an agent sandbox that does not mount `/run/user/<uid>` (the earlier
   sessions' note that `systemd-run` fails inside the sandbox is the sign).
-  `ssh` gets the runtime directory and the bus while
-  the user manager runs (a login session,
-  or linger).
+  Such a session gets a folder of its own under its home for the service's files
+  (`FALLBACK_FOLDER` in `service_host_of_a_worktree.rs`),
+  and its commit needs no manager either.
 - Nested wrappers (`rebase --exec`,
   hooks) inherit the caller's environment and need nothing more.
 
@@ -2731,8 +2652,9 @@ exists in non-test code.
 
 ### Secrets in the service's environment (open for the coordinator)
 
-A systemd user service does not inherit the terminal's environment,
-and no secret is written into a unit file.
+A service started by a command inherits that command's environment,
+and no secret is written into a unit file,
+because this release writes none.
 If a handler
 needs a key,
 for example `SHADOW_REVIEW_LLMGATEWAY_API_KEY`,
@@ -2770,8 +2692,9 @@ nothing to commit,
 a policy rewrite and a change list the
 embedded route cannot carry are built by real Git in the scratch repository (so its words and its exit status are the
 person's) and landed as Git made them.
-Only a machine with no user manager keeps the earlier path,
-until part 2.
+No machine keeps the earlier path:
+every commit is landed by the service,
+with or without a manager.
 
 Landing rules of a commit Git built (`service_land.rs`),
 protocol version 5:
@@ -2964,8 +2887,8 @@ the lock of
 the polling loop of `index_lock_wait*`,
 `run_commit_transaction`
 and `conclude_commit_transaction`,
-and the earlier route in `commit_command.rs` once a machine without a user manager gets the
-plain stop.
+and the earlier route in `commit_command.rs`, which the service's own start replaced on every
+machine.
 
 Keep or move (used by the service route):
 `CaptureIndexes` and `indexed_request` (`capture_order.rs`);
@@ -3122,10 +3045,10 @@ longer exists.
 
 What the route does now.
 A commit that cannot reach or start a service stops with exit 1,
-the plain message of its
-platform (`ClientFailure::NoActivation`:
-Linux without user services names `loginctl enable-linger`) and changes nothing,
+the words for a service that never greeted (the log line names why) and changes nothing,
 before any scratch directory is made;
+no platform's answer names a service manager,
+because a start needs none;
 a commit outside a repository ends with Git's own words and status 128.
 The
 controls are in `binary_service_no_manager_tests.rs`,
