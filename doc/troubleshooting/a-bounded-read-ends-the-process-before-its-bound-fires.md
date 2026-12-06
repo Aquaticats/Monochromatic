@@ -496,8 +496,7 @@ It now names what the code does:
 
 ```text
 - Native `fetch` under a bound this repository owns:
-  an `AbortController` aborted by a `setTimeout` that holds the process until the bound
-  answers,
+  an `AbortController` aborted by a `setTimeout` that holds the process until the bound answers,
   whose abort reason is a `DOMException` named `TimeoutError`.
 ```
 

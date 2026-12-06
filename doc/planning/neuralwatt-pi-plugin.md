@@ -257,8 +257,7 @@ each was recorded during the interview and none was objected to.
   workspace dev tooling,
   matching siblings.
 - Native `fetch` under a bound this repository owns:
-  an `AbortController` aborted by a `setTimeout` that holds the process until the bound
-  answers,
+  an `AbortController` aborted by a `setTimeout` that holds the process until the bound answers,
   whose abort reason is a `DOMException` named `TimeoutError`.
   `AbortSignal.timeout` was the first form and was replaced 2026-12-06:
   its timer is unref'd,
