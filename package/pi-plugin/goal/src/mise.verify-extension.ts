@@ -102,9 +102,9 @@ const EXPECTED_REGISTRATIONS: readonly string[] = [
 /**
  Refuses a counted event that carries another number of handlers.
 
- A second handler on a counted event adds another `event:<name>` to the
- registration list, which the expected list already names, so the comparison
- cannot see it; this check is what notices.
+ A second handler on a counted event is also refused by the comparison's
+ `repeated` clause, which names the event; this check states the count each
+ counted event must carry and reports the number it found.
 
  @param host - the fake host the built extension registered against
 

@@ -102,9 +102,10 @@ function isRegisteredTool(value: unknown,): value is RegisteredTool {
 /**
  Asserts the tool and the lifecycle handler the built extension registered.
 
- A second handler on `session_shutdown` adds another `event:session_shutdown` to
- the registration list, which the expected list already names, so the comparison
- cannot see it; the count read here is what notices.
+ A second `session_shutdown` handler is also refused by the comparison's
+ `repeated` clause, which names `event:session_shutdown`; the count read here
+ states that the extension registers no other lifecycle event and reports how
+ many it found.
 
  @param host - the fake host the built extension registered against
 

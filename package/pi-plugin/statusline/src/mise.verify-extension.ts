@@ -170,7 +170,6 @@ async function assertsTheFooter(
    */
   const handler = host.handlerFor<AfterProviderResponseHandler>({
     event: AFTER_PROVIDER_RESPONSE_EVENT,
-    lookup: 'first',
   },);
   /**
    Fake context capturing footer status writes.
