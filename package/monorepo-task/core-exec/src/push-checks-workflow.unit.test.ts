@@ -1275,8 +1275,7 @@ await describe({
              Where the step that restores the sidecar's build folder stands.
              */
             const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
-              return step.fields.get('uses',)?.startsWith('actions/cache/restore@',) === true
-                && step.fields.get('path',) === 'package/git-policy/cli.fuzz/target';
+              return step.fields.get('name',) === 'Restore the wrapper fuzz sidecar\'s build folder';
             },);
             expect(restoreAt,).toBeGreaterThanOrEqual(0,);
             expect(restoreAt,).toBeLessThan(compileAt,);
@@ -1284,23 +1283,31 @@ await describe({
              The restore step itself.
              */
             const restore = steps[restoreAt];
-            // The cache that pays for itself is the sidecar's own build folder, measured at 272 MiB compressed
+            /**
+             The step's lines without their indentation: its `with:` block's keys stand one depth below the ones
+             `fields` holds.
+             */
+            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            // The cache that pays for itself is the sidecar's own build folder, measured at 253 MiB compressed
             // (doc/decision/ci-caching.md, the amendment of 2026-12-06). The key holds the toolchain the compile ran
             // with as the hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts and
             // the workflow shell rules allow no step that reads the compiler's own version.
-            expect(restore?.fields.get('key',),)
-              .toBe(
-                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(restoreLines,).toContain('path: package/git-policy/cli.fuzz/target',);
+            expect(restoreLines,)
+              .toContain(
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
               );
             // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
             // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
             // `restore-keys:` block of this repository writes it.
-            expect(restore?.lines.map(function trimmed(line: string,): string {
-              return line.trim();
-            },),)
+            expect(restoreLines,)
               .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-',);
             expect(restore?.fields.get('if',) ?? '',)
               .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
+            // The save step reads the hit from this id, so the restore step's own entry must carry it.
             expect(restore?.fields.get('id',),).toBe('fuzz-cache',);
           },
         },),
@@ -1322,8 +1329,7 @@ await describe({
              Where the save step stands.
              */
             const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
-              return step.fields.get('uses',)?.startsWith('actions/cache/save@',) === true
-                && step.fields.get('path',) === 'package/git-policy/cli.fuzz/target';
+              return step.fields.get('name',) === 'Save the wrapper fuzz sidecar\'s build folder';
             },);
             expect(saveAt,).toBeGreaterThan(compileAt,);
             /**
@@ -1338,9 +1344,17 @@ await describe({
             expect(condition,).toContain('steps.git-policy-cli-fuzz.outcome == \'success\'',);
             // An exact hit has nothing to add, and a prefix hit's folder the run changed is what the next run wants.
             expect(condition,).toContain('steps.fuzz-cache.outputs.cache-hit != \'true\'',);
-            expect(save?.fields.get('key',),)
-              .toBe(
-                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+            /**
+             The save step's lines without their indentation, which hold the path and the key under `with:`.
+             */
+            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(saveLines,).toContain('path: package/git-policy/cli.fuzz/target',);
+            expect(saveLines,)
+              .toContain(
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
               );
           },
         },),
