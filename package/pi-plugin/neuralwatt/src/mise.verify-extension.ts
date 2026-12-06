@@ -249,6 +249,20 @@ function assertRegistrations(
 }
 
 /**
+ A promise that rejects once the factory's bound has passed.
+
+ Unref'd, so a bound that never passes still lets the process end on its own.
+ */
+async function expireAfterFactoryBound(): Promise<never> {
+  await delay(
+    FACTORY_BOUND_MS,
+    undefined,
+    { ref: false, },
+  );
+  throw new Error(`the extension factory did not settle within ${String(FACTORY_BOUND_MS,)} ms: it awaits the live listing read before it registers the provider, which is what the owner's answer of 2026-11-30 accepted for a start with no network`,);
+}
+
+/**
  Await the factory under a bound, so a read that never settles fails the
  verification instead of hanging it.
 
@@ -269,14 +283,7 @@ async function driveFactory({
    Wait that ends the verification when the factory has not settled, unref'd so
    it never holds the process open on its own.
    */
-  const expiry = delay(
-    FACTORY_BOUND_MS,
-    undefined,
-    { ref: false, },
-  )
-    .then(function expire() {
-      throw new Error(`the extension factory did not settle within ${String(FACTORY_BOUND_MS,)} ms: it awaits the live listing read before it registers the provider, which is what the owner's answer of 2026-11-30 accepted for a start with no network`,);
-    },);
+  const expiry = expireAfterFactoryBound();
   await Promise.race([
     Promise.resolve(factory(api,),),
     expiry,
