@@ -1,33 +1,64 @@
 /**
  Verifies built pi-statusline extension registration and footer warning behavior.
- 
+
+ The extension half used to fake Pi's extension interface in this package's test
+ harness; it now calls the shared runner, which records what the built factory
+ registered and hands back the host it registered against. The footer half keeps
+ this package's own shape: `Date.now` frozen at one instant, the provider headers
+ that instant produces, and the warning the handler writes for them.
+
+ The point this package's own fake answered before 2026-12-01 stays its answer:
+ the first handler registered for an event is the one it drives.
+
  @module
  */
 
-import type { ExtensionFactory, } from '@earendil-works/pi-coding-agent';
+import {
+  verifyBuiltExtension,
+  type FakeExtensionHostOptions,
+  type RegistrationOutcome,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+
 import {
   createAfterProviderResponseEvent,
   createExtensionContext,
-  fakePiApi,
-  getAfterProviderResponseHandler,
-} from './pi-test-harness.ts';
+  type AfterProviderResponseHandler,
+} from './test-fixtures.ts';
 
 //region Constants
 
 /**
- Built extension path consumed by Pi.
+ What the built extension is, named by the answer and by every failure.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const SUBJECT = 'pi-statusline extension';
 
 /**
- Expected provider response registration from the extension entry point.
+ URL of the built file Pi loads, as this package's own build wrote it.
  */
-const EXPECTED_REGISTRATION = 'event:after_provider_response';
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
+
+/**
+ Provider response event this extension registers a handler for.
+ */
+const AFTER_PROVIDER_RESPONSE_EVENT = 'after_provider_response';
+
+/**
+ Registrations the built extension must make, in the names a verification compares.
+ */
+const EXPECTED_REGISTRATIONS = [`event:${AFTER_PROVIDER_RESPONSE_EVENT}`,] as const;
 
 /**
  Status key owned by built extension.
  */
 const EXPECTED_STATUS_KEY = 'pi-statusline.usage';
+
+/**
+ Footer warning the projected-overflow headers must produce.
+ */
+const EXPECTED_STATUS_TEXT = 'anthropic tokens <error>60% left →120%</error> (40s)';
 
 /**
  Verification clock used for deterministic reset formatting.
@@ -39,19 +70,20 @@ const NOW_MS = Date.parse('2026-06-01T12:00:00Z',);
  */
 const FORTY_SECONDS_MS = 40_000;
 
+/**
+ What the fake host is told about points no shared behaviour decides.
+
+ This package's fake answered neither question, and this verification reads
+ neither: no thinking level and no provider registration is asserted here.
+ */
+const HOST_OPTIONS = {
+  recordsProviderAs: 'name-or-provider-id',
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
+
 //endregion Constants
 
 //region Types
-
-/**
- Built pi-statusline extension module shape.
- */
-type StatuslineExtensionModule = {
-  /**
-   Pi extension factory.
-   */
-  readonly default: ExtensionFactory;
-};
 
 /**
  Date.now restore handle.
@@ -68,32 +100,12 @@ type DateNowRestore = {
 //region Helpers
 
 /**
- Detects built pi-statusline extension module shape.
- 
- @param value - imported module namespace
- 
- @returns whether module exports extension factory
- 
- @example
- ```ts
- isStatuslineExtensionModule(await import('../dist/final/node/index.mjs'));
- ```
- */
-function isStatuslineExtensionModule(
-  value: unknown,
-): value is StatuslineExtensionModule {
-  if ((value === null) || ((typeof value) !== 'object'))
-    return false;
-  return ('default' in value) && ((typeof value.default) === 'function');
-}
-
-/**
  Freezes Date.now for deterministic built-extension verification.
- 
+
  @param nowMs - timestamp returned by Date.now
- 
+
  @returns restore handle used by `using`
- 
+
  @example
  ```ts
  using frozen = freezeDateNow(Date.now());
@@ -117,9 +129,9 @@ function freezeDateNow(nowMs: number,): DateNowRestore {
 
 /**
  Creates Anthropic token rate-limit headers for verification.
- 
+
  @returns deterministic projected-overflow token header group
- 
+
  @example
  ```ts
  const headers = verificationHeaders();
@@ -138,53 +150,29 @@ function verificationHeaders(): Record<string, string> {
 //region Verification
 
 /**
- Verifies built {@link StatuslineExtensionModule} registers and renders usage warning status.
- 
- @returns verification result text
- 
- @throws when built extension import, registration, or handler output fails
- 
+ Drives the provider response handler the built extension registered and checks the footer it writes.
+
+ @param host - the fake host the built factory registered against
+
+ @throws when the footer the handler writes is not the warning these headers produce
+
  @example
  ```ts
- console.log(await verifyBuiltExtension());
+ await assertsTheFooter({ host, module, registrations: [] });
  ```
  */
-async function verifyBuiltExtension(): Promise<string> {
+async function assertsTheFooter(
+  {
+    host,
+  }: RegistrationOutcome,
+): Promise<void> {
   /**
-   Date.now restore handle scoped to this verification run.
+   Captured provider response handler, read the way this package's fake read it.
    */
-  using frozenDateNow = freezeDateNow(NOW_MS,);
-  void frozenDateNow;
-
-  /**
-   Built extension module imported through package output.
-   */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isStatuslineExtensionModule(mod,)) {
-    throw new Error(
-      'built pi-statusline extension does not export a default extension factory',
-    );
-  }
-
-  /**
-   Fake Pi API harness for registration verification.
-   */
-  const harness = fakePiApi();
-  await mod.default(harness.api,);
-
-  if (!harness.registrations
-    .includes(EXPECTED_REGISTRATION,)) {
-    throw new Error(
-      `missing pi-statusline registration: ${EXPECTED_REGISTRATION}`,
-    );
-  }
-
-  /**
-   Captured provider response handler from built extension.
-   */
-  const handler = getAfterProviderResponseHandler(
-    harness.afterProviderResponseHandlers,
-  );
+  const handler = host.handlerFor<AfterProviderResponseHandler>({
+    event: AFTER_PROVIDER_RESPONSE_EVENT,
+    lookup: 'first',
+  },);
   /**
    Fake context capturing footer status writes.
    */
@@ -202,15 +190,50 @@ async function verifyBuiltExtension(): Promise<string> {
    Captured footer status text.
    */
   const status = statuses.get(EXPECTED_STATUS_KEY,);
-  if (status !== 'anthropic tokens <error>60% left →120%</error> (40s)') {
+  if (status !== EXPECTED_STATUS_TEXT) {
     throw new Error(
       `unexpected pi-statusline status: ${String(status,)}`,
     );
   }
+}
 
-  return 'pi-statusline extension verified: event:after_provider_response, anthropic tokens 60% left →120% (40s)';
+/**
+ Verifies built pi-statusline extension registers and renders usage warning status.
+
+ @returns verification result text naming the registration and the footer this package checks
+
+ @throws when the built module is not an extension, the registration is missing, or the handler writes another footer
+
+ @example
+ ```ts
+ console.log(await verifyExtension());
+ ```
+ */
+async function verifyExtension(): Promise<string> {
+  /**
+   Date.now restore handle scoped to this verification run.
+   */
+  using frozenDateNow = freezeDateNow(NOW_MS,);
+
+  /**
+   What the runner proved about the built factory.
+   */
+  const { message, } = await verifyBuiltExtension({
+    subject: SUBJECT,
+    builtExtensionUrl: BUILT_EXTENSION_URL,
+    expectedRegistrations: EXPECTED_REGISTRATIONS,
+    // This package named only the registration it expected before 2026-12-01.
+    unexpectedRegistrations: 'accepted',
+    // This verification sets no `HOME` and changes no working folder; the clock
+    // it freezes is restored by this function's own disposal.
+    processState: 'unchanged',
+    host: HOST_OPTIONS,
+    afterRegistration: assertsTheFooter,
+  },);
+
+  return `${message}; ${EXPECTED_STATUS_TEXT}`;
 }
 
 //endregion Verification
 
-console.log(await verifyBuiltExtension(),);
+console.log(await verifyExtension(),);

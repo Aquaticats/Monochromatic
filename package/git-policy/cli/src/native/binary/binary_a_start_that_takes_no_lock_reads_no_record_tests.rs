@@ -25,6 +25,10 @@
 //!  The last arm is the other way round:
 //!  a command that does take a lock still runs the pass,
 //!  so a killed command's lock is cleared and its own line names it.
+//!  One arm holds what a lock-taking start pays as the folder grows:
+//!  the calls it lists the record folder in at 4,000 records and at 20,000,
+//!  which the reading's bound makes the same number (`lock_holder_record_reads.rs`,
+//!  `MOST_ENTRIES_READ`).
 //!  The measurement at the end reports the four commands of the issue against real Git in the same fixture,
 //!  as a ratio with its range from arms taken in turn,
 //!  because this host's load moves a single time by more than the cost measured
@@ -109,13 +113,27 @@ use std::time::{
 ///  so these three are every way the wrapper can read a folder or a record.
 const TRACED_CALLS: &str = "getdents64,openat,openat2";
 
-/// How many records the fixture's record folder holds,
-///  which is more than the 512 a pass reads (`lock_holder_record_reads.rs`,
-///  `MOST_RECORDS`) and many more than one `getdents64` returns at once,
+/// How many records the large fixture's record folder holds,
+///  which is far more than one reading of a folder lists (`lock_holder_record_reads.rs`,
+///  `MOST_ENTRIES_READ`) and many more than one `getdents64` returns at once,
 ///  so the red arm opens every record the pass is willing to read and lists the folder in many calls.
 ///  The main checkout held 1,756,015 records when issue 6923 was measured,
 ///  and this is the smallest count that moves both figures off zero and past one call's rounding.
 const RECORDS: usize = 20_000;
+
+/// How many records the small fixture's record folder holds,
+///  which is far more than one reading of a folder lists and a fifth of `RECORDS`,
+///  so a listing that stopped at the reading's bound shows the same calls at both sizes
+///  where one that listed the whole folder would show five times as many at `RECORDS`.
+const RECORDS_OF_THE_SMALL_FOLDER: usize = 4_000;
+
+/// How many filler records the arm whose planted record the pass must read holds:
+///  none,
+///  because a reading lists a bounded window of the folder and the record a kill left is the pass's whole question
+///  there.
+///  A folder of `RECORDS` gives a reading a window this record need not be in,
+///  and the arm would fail for the folder's order rather than for the proof.
+const NO_FILLER_RECORDS: usize = 0;
 
 /// How many entries the fixture's rerere cache holds,
 ///  each a directory with the preimage and postimage Git writes in it.
@@ -309,21 +327,27 @@ fn figures_that_must_be_zero(counts: &Counts) -> Vec<String> {
 
 /// What:
 ///  A fixture with one repository of one commit,
-///  a record folder holding `RECORDS` records,
+///  a record folder holding `records` records,
 ///  and a rerere cache holding `RERERE_ENTRIES` entries,
 ///  which is the repository every control of this file reads.
 /// Why:
 ///  The two folders are what a start pays for in this repository's main checkout,
 ///  so a fixture that holds neither could not show whether a start reads them.
+///  `record_count` is the caller's:
+///  one arm wants a folder far past one reading of it,
+///  and another wants one reading to hold every record the arm wrote.
 ///  Every record names a holder of a boot that has ended and no machine of this one,
 ///  which the proof reads as unknown rather than gone,
 ///  so no pass of any arm removes the fixture's own records and the counts of a second command are the first one's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { fixture, repo } = fixtureHoldingRecordsAndARerereCache('start-takes-no-lock');
+/// const { fixture, repo } = fixtureHoldingRecordsAndARerereCache('start-takes-no-lock', RECORDS);
 /// ```
-fn fixture_holding_records_and_a_rerere_cache(name: &str) -> (Fixture, PathBuf) {
+fn fixture_holding_records_and_a_rerere_cache(
+    name: &str,
+    record_count: usize,
+) -> (Fixture, PathBuf) {
     // The disposable directory, its `bin/git` link to the built wrapper and its own home.
     let fixture: Fixture = fixture(name);
     // The repository of one empty commit, made by real Git.
@@ -337,7 +361,7 @@ fn fixture_holding_records_and_a_rerere_cache(name: &str) -> (Fixture, PathBuf) 
     std::fs::create_dir_all(records.as_path()).expect("the record folder");
     // The identity every planted record names: a boot that has ended, and no machine, so a reader answers unknown.
     let identity: String = format!("linux:1#{}", "0".repeat(32));
-    for number in 0..RECORDS {
+    for number in 0..record_count {
         // The process number the record is named after, which is no process of this table.
         let pid: i64 = 900_000 + i64::try_from(number).expect("a count this small fits");
         // The file the writer would have made: its number and a digest of its identity.
@@ -472,7 +496,8 @@ fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
         return;
     }
     // One fixture for the whole control, holding the record folder and the rerere cache every arm reads.
-    let (fixture, repo): (Fixture, PathBuf) = fixture_holding_records_and_a_rerere_cache(label);
+    let (fixture, repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, RECORDS);
     // The command whose own lock-taking the pass exists for, and the read-only ones the answer skips.
     let commands: &[&[&str]] = &[
         &["--version"],
@@ -531,14 +556,16 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
     if !strace_available_or_acknowledged(label) {
         return;
     }
-    // The fixture every arm reads, with its record folder and its rerere cache.
-    let (fixture, repo): (Fixture, PathBuf) = fixture_holding_records_and_a_rerere_cache(label);
+    // The fixture this arm reads, with its record folder and its rerere cache. It holds no filler record, so one
+    //  reading of the folder holds the record the kill left below.
+    let (fixture, repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, NO_FILLER_RECORDS);
     // A command that was killed while it held the index, read while it still ran so its birth was readable.
     let (pid, identity): (i64, String) = a_dead_holder();
     // The index lock, the PID file beside it and the record the killed command left, planted the way a kill leaves them.
-    //  The record's name starts with `0`, so it is the first name of a folder holding the fixture's 20,000 records, and a
-    //  pass that reads only its first `MOST_RECORDS` names still reads this one: a name that sorted late would be outside
-    //  the 512 the reader takes, and the lock below would stand for a reason this control did not mean to test.
+    //  The folder holds this record alone, so the pass reads it: a reading lists a bounded window of the folder's names,
+    //  and the record of a killed holder outside that window would keep the lock below for a reason this control did not
+    //  mean to test.
     plant_lock(
         repo.as_path(),
         "index.lock",
@@ -598,6 +625,217 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
 }
 
 /// What:
+///  The trace of one lock-taking start of the wrapper:
+///  a `git add` of a changed file,
+///  which takes the index lock and so runs the pass,
+///  traced the way `traced` traces every arm of this file.
+/// Why:
+///  A command whose answer takes no lock skips the pass,
+///  so what one reading of the record folder costs is counted through a command that takes one.
+///  Each arm names its own trace file,
+///  so two fixtures of one control cannot read each other's trace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trace = lockTakingStartsTrace(fixture, repo, 'large-trace.txt'); // the trace's text
+/// ```
+fn lock_taking_starts_trace(
+    fixture: &Fixture,
+    repo: &Path,
+    trace_name: &str,
+) -> String {
+    // The file the add stages, changed first so the add has work of its own to do under the trace.
+    std::fs::write(repo.join("a.txt"), b"a change to stage\n").expect("a change to stage");
+    // The trace file of this arm's own, in the fixture's root.
+    let trace: PathBuf = fixture.root.join(trace_name);
+    // The wrapper's own bounded command, which is the `git add` a person would type.
+    let mut inner: Command = wrapped(fixture);
+    inner.current_dir(repo).args(["add", "a.txt"]);
+    // The tracing command, built once so the bounded wait below can take it as its own.
+    let mut outer: Command = traced(&inner, trace.as_path());
+    // The traced add, waited for under this file's own ceiling.
+    let run: Output =
+        output_of_within_bound(&mut outer, TRACED_CEILING).expect("strace starts the command");
+    assert!(
+        run.status.success(),
+        "the traced add failed: {}",
+        String::from_utf8_lossy(run.stderr.as_slice())
+    );
+    return std::fs::read_to_string(trace.as_path()).expect("the trace");
+}
+
+/// What:
+///  The listing calls the reading of the record folder made in one trace:
+///  the calls of the last run of `getdents64` calls on that folder by one process.
+/// Why:
+///  A pass lists the record folder twice over,
+///  and only one of them is a reading of it:
+///  the walk of the Git directory reads the folder's entries up to its own entry bound
+///  (`abandoned_locks.rs`,
+///  `MOST_ENTRIES`),
+///  which another round carries,
+///  and the reading that judges the locks reads a window of it
+///  (`lock_holder_record_reads.rs`,
+///  `MOST_ENTRIES_READ`).
+///  The reading is the last thing a command lists the folder for:
+///  what follows it is the opening of the records it read and the sweep of the ones that explain nothing,
+///  and neither lists the folder again.
+///  Measured on a rented machine's btrfs at 4,000 and at 20,000 records of the same names,
+///  one start's trace holds two such runs.
+///  The walk's own made 9 calls at the small folder and 16 at the large one.
+///  The reading's made two at either size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readingListings(trace, folder) // 2
+/// ```
+fn reading_listings(
+    trace: &str,
+    folder: &Path,
+) -> usize {
+    // The folder as text, which is how the trace spells the descriptor's path.
+    let folder_text: &str = folder.to_str().expect("a UTF-8 fixture path");
+    // The process and the call of every traced line, in the trace's own order.
+    let mut calls: Vec<(&str, &str)> = Vec::new();
+    for line in trace.lines() {
+        let Some((id, remainder)) = line.split_once(char::is_whitespace) else {
+            continue;
+        };
+        calls.push((id, remainder.trim_start()));
+    }
+    // Whether a call is a listing of the record folder, by the descriptor's decoded path.
+    let mut listing: Vec<bool> = Vec::with_capacity(calls.len());
+    for (_, call) in &calls {
+        let read: Option<&str> = match call.starts_with("getdents64(") {
+            true => descriptor_path(call),
+            false => None,
+        };
+        listing.push(read == Some(folder_text));
+    }
+    // The runs: a listing call that the line after it continues in the same process, and the calls in between.
+    let mut runs: Vec<usize> = Vec::new();
+    // The length of the run being walked, and whether the last call was a listing of the folder.
+    let mut length: usize = 0;
+    for index in 0..calls.len() {
+        let continues: bool = listing[index]
+            && index > 0
+            && listing[index - 1]
+            && calls[index].0 == calls[index - 1].0;
+        if !listing[index] {
+            if length > 0 {
+                runs.push(length);
+                length = 0;
+            }
+            continue;
+        }
+        length = match continues {
+            true => length + 1,
+            false => 1,
+        };
+    }
+    if length > 0 {
+        runs.push(length);
+    }
+    return runs.last().copied().unwrap_or(0);
+}
+
+/// What:
+///  `#[test] fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one` requires
+///  one lock-taking start to list the record folder in no more calls for a folder of `RECORDS` records
+///  than for one of `RECORDS_OF_THE_SMALL_FOLDER`.
+/// Why:
+///  A reading that listed the folder whole to sort its names costs one call per block of entries the folder holds,
+///  which is 3,432 calls for the 1,756,015 records of issue 6923 and grows with every record a person's repository gains.
+///  The bound (`lock_holder_record_reads.rs`'s `MOST_ENTRIES_READ`) is what makes the count the bound's and not the
+///  folder's,
+///  so this arm holds the count of the large folder to the small one's,
+///  and the printed line gives both counts for a reader of the report.
+///  Both folders are far past the bound,
+///  so a reading that stopped short of it would show the same calls at either size only by reading nothing.
+///  The count is the reading's own run of listing calls and not every listing of the folder:
+///  a pass also walks the Git directory,
+///  which reads the folder's entries to its own bound
+///  (`abandoned_locks.rs`,
+///  `MOST_ENTRIES`),
+///  and that reading is another round's subject (`reading_listings` says how the two are told apart).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('lists a bounded window', () => { expect(readingListings(largeTrace)).toBeLessThanOrEqual(readingListings(smallTrace)); });
+/// ```
+#[test]
+fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one() {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str =
+        "one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The two folders, made once each, with the small one named apart from the large one.
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(
+            "record-folder-small",
+            RECORDS_OF_THE_SMALL_FOLDER,
+        );
+    let (large_fixture, large_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, RECORDS);
+    // The small arm first, then the large one, so each trace holds one arm's own calls.
+    let small_trace: String =
+        lock_taking_starts_trace(&small_fixture, small_repo.as_path(), "small-trace.txt");
+    let large_trace: String =
+        lock_taking_starts_trace(&large_fixture, large_repo.as_path(), "large-trace.txt");
+    // The small folder's reading, and every count the trace shows of it.
+    let small_reading: usize = reading_listings(
+        small_trace.as_str(),
+        folder_of(small_repo.join(".git").as_path()).as_path(),
+    );
+    let small: Counts = counted(
+        small_trace.as_str(),
+        folder_of(small_repo.join(".git").as_path()).as_path(),
+        small_repo.join(".git").as_path(),
+    );
+    // The large folder's reading, and every count the trace shows of it.
+    let large_reading: usize = reading_listings(
+        large_trace.as_str(),
+        folder_of(large_repo.join(".git").as_path()).as_path(),
+    );
+    let large: Counts = counted(
+        large_trace.as_str(),
+        folder_of(large_repo.join(".git").as_path()).as_path(),
+        large_repo.join(".git").as_path(),
+    );
+    eprintln!(
+        "record folder listings: the reading made {small_reading} at {} records and {large_reading} at {} records; \
+         every listing of the folder: {} and {}; record opens: {} and {}",
+        RECORDS_OF_THE_SMALL_FOLDER,
+        RECORDS,
+        small.record_folder_listings,
+        large.record_folder_listings,
+        small.record_opens,
+        large.record_opens,
+    );
+    assert!(
+        small_reading > 0 && small.record_opens > 0,
+        "the small arm must list the folder and open a record, or a count of zero would prove nothing: {small:?}"
+    );
+    assert!(
+        large_reading <= small_reading,
+        "one reading of a folder of {RECORDS} records must list it in no more calls than one of \
+         {RECORDS_OF_THE_SMALL_FOLDER}: {large_reading} against {small_reading}"
+    );
+    assert!(
+        large.record_opens <= small.record_opens,
+        "one reading opens the records it listed and no others, so a folder of {RECORDS} records must open no more \
+         of them than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}",
+        large.record_opens,
+        small.record_opens
+    );
+    // The fixtures go, and their records with them.
+    remove_settled(&small_fixture);
+    remove_settled(&large_fixture);
+}
+
+/// What:
 ///  The median and the two ends of a list of measured times.
 /// Why:
 ///  One timing on this host is noise:
@@ -649,6 +887,7 @@ fn issue_6923s_four_commands_measured_against_real_git() {
     // The fixture every arm of this run reads, holding the records and the rerere cache of the issue's state.
     let (fixture, repo): (Fixture, PathBuf) = fixture_holding_records_and_a_rerere_cache(
         "issue_6923s_four_commands_measured_against_real_git",
+        RECORDS,
     );
     for arguments in commands {
         // What the wrapper's own starts took, one per pair.

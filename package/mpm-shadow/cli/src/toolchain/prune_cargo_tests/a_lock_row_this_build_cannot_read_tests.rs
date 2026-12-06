@@ -332,26 +332,26 @@ fn a_lock_row_this_build_cannot_read_keeps_every_version_and_names_the_file_and_
     // ```
     let the_lock: String = rig.scope.lock_file.display().to_string();
     assert!(
-        refusal.message.contains(&the_lock),
+        refusal.text().contains(&the_lock),
         "the refusal names the lock it could not read: {refusal}"
     );
     assert!(
-        refusal.message.contains("tools.cmake"),
+        refusal.text().contains("tools.cmake"),
         "the refusal names the row it could not read: {refusal}"
     );
     assert!(
-        refusal.message.contains("which is not an object")
-            && refusal.message.contains("nothing was deleted"),
+        refusal.text().contains("which is not an object")
+            && refusal.text().contains("nothing was deleted"),
         "the refusal says what the row is and that nothing was deleted: {refusal}"
     );
     assert!(
-        refusal.message.contains("`git checkout HEAD -- "),
+        refusal.text().contains("`git checkout HEAD -- "),
         "the refusal names the remedy that fits a damaged lock: {refusal}"
     );
     assert!(
         both_copies_are_there(&root),
         "both finished copies stay, the version the lock asks for among them: {}",
-        refusal.message
+        refusal.text()
     );
 }
 

@@ -260,7 +260,7 @@ fn settle_the_newest_only_rule(
         // ```
         report
             .failed
-            .push((tool.declaration.id.clone(), error.message));
+            .push((tool.declaration.id.clone(), error.text()));
         return;
     }
     // What: the one instant between this rule's two steps, which a control stands in and may end a run at.
@@ -306,7 +306,7 @@ fn settle_the_newest_only_rule(
         }
         Err(error) => report
             .failed
-            .push((tool.declaration.id.clone(), error.message)),
+            .push((tool.declaration.id.clone(), error.text())),
     }
 }
 
@@ -388,7 +388,7 @@ pub fn sync_tools(
             Err(error) => {
                 report
                     .failed
-                    .push((tool.declaration.id.clone(), error.message));
+                    .push((tool.declaration.id.clone(), error.text()));
                 continue;
             }
         };
@@ -413,7 +413,7 @@ pub fn sync_tools(
             {
                 report
                     .failed
-                    .push((tool.declaration.id.clone(), error.message));
+                    .push((tool.declaration.id.clone(), error.text()));
             }
             // A toolchain another program installed is already at its version, so the install path (the only place
             // that applied the lock's component and target rows) never runs; the rows are reconciled here instead,
@@ -454,7 +454,7 @@ pub fn sync_tools(
                 if let Err(error) = record_an_install(ctx, tool) {
                     report.warnings.push(format!(
                         "the install of {} could not be recorded, so no later run removes it on its own: {}",
-                        tool.declaration.id, error.message
+                        tool.declaration.id, error.text()
                     ));
                 }
                 if let Some(problem) = recovery_problem {
@@ -485,10 +485,10 @@ pub fn sync_tools(
                     Some(problem) => {
                         format!(
                             "{problem}; the install that followed it also failed: {}",
-                            error.message
+                            error.text()
                         )
                     }
-                    None => error.message,
+                    None => error.text(),
                 };
                 // What: the tool whose own install this failure is, named apart from the other failures.
                 // Why: the sentence about a declared bin says the install did not finish,
@@ -505,7 +505,7 @@ pub fn sync_tools(
         }
         Err(error) => report
             .failed
-            .push(("postinstall links".to_string(), error.message)),
+            .push(("postinstall links".to_string(), error.text())),
     }
     // What: the manager installs the lock no longer asks for,
     //  which retire before the farm is rebuilt because the rebuild removes the links they are read from.
@@ -535,7 +535,7 @@ pub fn sync_tools(
     if let Some(error) = exposure.error {
         report
             .failed
-            .push(("exposure directory".to_string(), error.message));
+            .push(("exposure directory".to_string(), error.text()));
     }
     // Only a full sync writes the tool environment: it is built from the whole lock, and `update`'s partial sync
     // (which installs just the tools its lookups need) must not rewrite it from a subset.
@@ -544,7 +544,7 @@ pub fn sync_tools(
             Ok(outcome) => report.exported_env = outcome.names,
             Err(error) => report
                 .failed
-                .push(("tool environment".to_string(), error.message)),
+                .push(("tool environment".to_string(), error.text())),
         }
     }
     let commands = run_postinstall_commands(ctx, &entries);

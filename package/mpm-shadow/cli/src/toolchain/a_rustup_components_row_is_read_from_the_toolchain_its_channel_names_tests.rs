@@ -453,10 +453,10 @@ fn a_parts_question_that_never_answered_stops_list() {
         .answer_at_the_deadline(THE_PARTS_QUESTION, THE_WAIT_THIS_CONTROL_SAYS);
     let error = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host)
         .expect_err("an ended question is a failure");
-    assert_says(&error.message, &format!("`{THE_PARTS_QUESTION}`"));
-    assert_says(&error.message, "could not be read");
+    assert_says(&error.text(), &format!("`{THE_PARTS_QUESTION}`"));
+    assert_says(&error.text(), "could not be read");
     assert_says(
-        &error.message,
+        &error.text(),
         "not an answer that the toolchain holds nothing",
     );
 }
@@ -482,14 +482,14 @@ fn a_parts_question_that_failed_beside_the_toolchain_stops_list() {
     );
     let error = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host)
         .expect_err("a failed question is a failure");
-    assert_says(&error.message, &format!("`{THE_PARTS_QUESTION}`"));
-    assert_says(&error.message, &format!("`{said}`"));
+    assert_says(&error.text(), &format!("`{THE_PARTS_QUESTION}`"));
+    assert_says(&error.text(), &format!("`{said}`"));
     assert_says(
-        &error.message,
+        &error.text(),
         &format!("`{THE_TOOLCHAIN_QUESTION}` names the toolchain its channel is"),
     );
     assert_says(
-        &error.message,
+        &error.text(),
         &format!("Run `{THE_PARTS_QUESTION}` yourself"),
     );
 }
@@ -512,18 +512,18 @@ fn two_questions_that_failed_stop_list_and_name_both() {
     rig.runner.fail(THE_TOOLCHAIN_QUESTION, "");
     let error =
         run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect_err("no question answered");
-    assert_says(&error.message, &format!("`{THE_PARTS_QUESTION}` failed"));
+    assert_says(&error.text(), &format!("`{THE_PARTS_QUESTION}` failed"));
     assert_says(
-        &error.message,
+        &error.text(),
         &format!("and so did `{THE_TOOLCHAIN_QUESTION}`"),
     );
     assert_says(
-        &error.message,
+        &error.text(),
         "neither the toolchain the row's channel names nor the parts it holds could be read",
     );
-    assert_says(&error.message, "nothing (it exited with status 1)");
+    assert_says(&error.text(), "nothing (it exited with status 1)");
     assert_says(
-        &error.message,
+        &error.text(),
         &format!("Run `{THE_TOOLCHAIN_QUESTION}` yourself"),
     );
 }

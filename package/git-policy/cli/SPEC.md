@@ -17519,6 +17519,22 @@ the PID namespace and the machine ID.
 A part that cannot be read is left out,
 which makes the judgement unknown instead of wrong.
 
+One reading of that folder serves a whole pass,
+and it is a bounded window of the folder's entries and not the whole folder
+(`src/native/lock/lock_holder_record_reads.rs`,
+`MOST_ENTRIES_READ`):
+the reading stops the folder's own listing at that many entries,
+sorts those names,
+and reads the records among them,
+and every lock and every standing line of the pass is judged against that one picture.
+The pass's last step removes the records of gone holders that its window listed,
+so the next pass's listing begins with the names that stood behind them:
+successive passes walk a folder larger than one window,
+and a folder a broken command filled shrinks by one window per command that takes a lock.
+A record outside the window explains no lock of that pass,
+so such a lock keeps the bounded wait and the line it always had,
+which is the same answer a lock no record explains gets.
+
 #### The proof
 
 A lock is abandoned when all of these hold (`src/native/lock/abandoned_lock_proving.rs`):
@@ -17827,7 +17843,11 @@ The invocations the pass skips are the answers that take no lock of the reposito
 listed with the evidence for each word in `doc/which-forwarded-commands-take-no-lock.md`:
 Git's own global queries,
 which Git answers before it reads a repository,
-and a read-only subcommand that writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list,
+and a read-only subcommand that writes no index,
+reference,
+`HEAD`,
+`packed-refs`,
+shallow file or reftable list,
 beside the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag.
 That question's whole answer is a constant that touches no lock and no repository,

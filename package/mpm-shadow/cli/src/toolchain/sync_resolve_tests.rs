@@ -166,14 +166,14 @@ fn a_frozen_sync_refuses_a_new_entry_names_update_with_its_id_and_changes_nothin
         )
         .expect_err("refused");
         assert_eq!(error.kind, ErrorKind::Drift);
-        assert!(names_in(&error.message), "{reason:?}: {error}");
+        assert!(names_in(&error.text()), "{reason:?}: {error}");
         match reason {
             FrozenReason::Flag => assert!(
-                error.message.contains("`--frozen-lockfile` was given"),
+                error.text().contains("`--frozen-lockfile` was given"),
                 "{error}"
             ),
             FrozenReason::Ci => assert!(
-                error.message.contains("a CI environment was detected"),
+                error.text().contains("a CI environment was detected"),
                 "{error}"
             ),
         }
@@ -194,7 +194,7 @@ fn the_plain_run_sync_is_frozen() {
     add_vite(&scope);
     let http = moved_network();
     let error = run_sync(&scope, &env, &FakeRunner::new(), &http, &linux()).expect_err("refused");
-    assert!(names_in(&error.message), "{error}");
+    assert!(names_in(&error.text()), "{error}");
     assert!(http.requests().is_empty());
 }
 
@@ -271,8 +271,8 @@ fn a_changed_asset_option_re_resolves_only_that_tool() {
     )
     .expect_err("refused");
     assert!(
-        error.message.contains("mpm-shadow update npm:wrangler")
-            && error.message.contains("options.asset"),
+        error.text().contains("mpm-shadow update npm:wrangler")
+            && error.text().contains("options.asset"),
         "{error}"
     );
 }
@@ -338,13 +338,11 @@ fn a_failed_lookup_of_the_new_entry_stops_before_anything_is_written_or_installe
         .expect_err("stopped");
     assert_eq!(error.kind, ErrorKind::Failure);
     assert!(
-        error.message.contains("npm:vite") && error.message.contains("timed out"),
+        error.text().contains("npm:vite") && error.text().contains("timed out"),
         "{error}"
     );
     assert!(
-        error
-            .message
-            .contains("wrote nothing and installed nothing"),
+        error.text().contains("wrote nothing and installed nothing"),
         "{error}"
     );
     assert!(runner.calls().is_empty());
@@ -420,7 +418,7 @@ fn a_non_frozen_install_drops_a_removed_entry_and_a_frozen_one_refuses_naming_th
     .expect_err("refused");
     assert!(
         frozen
-            .message
+            .text()
             .contains("`mpm-shadow install --lockfile-only --offline`"),
         "{frozen}"
     );
@@ -473,7 +471,7 @@ fn a_frozen_install_refuses_an_offline_fixable_edit_naming_the_offline_command_a
         .expect_err("refused");
         assert!(
             error
-                .message
+                .text()
                 .contains("`mpm-shadow install --lockfile-only --offline`"),
             "{reason:?}: {error}"
         );
@@ -529,7 +527,7 @@ fn a_hand_edited_lock_is_refused_under_either_policy_before_any_lookup() {
         let error = run_sync_with(&scope, &env, &FakeRunner::new(), &http, &linux(), policy)
             .expect_err("refused");
         assert!(
-            error.message.contains("edited by hand"),
+            error.text().contains("edited by hand"),
             "{policy:?}: {error}"
         );
         assert!(http.requests().is_empty());
@@ -597,15 +595,15 @@ fn a_missing_lock_is_refused_when_frozen_by_the_flag() {
         assert_eq!(error.kind, ErrorKind::Drift);
         assert!(
             error
-                .message
+                .text()
                 .contains("`--frozen-lockfile` forbids install from creating it"),
             "{error}"
         );
         assert!(
             error
-                .message
+                .text()
                 .contains("`mpm-shadow install --no-frozen-lockfile`")
-                && error.message.contains("`mpm-shadow update`"),
+                && error.text().contains("`mpm-shadow update`"),
             "{error}"
         );
     }
@@ -722,7 +720,7 @@ fn lockfile_only_under_a_frozen_policy_refuses_a_plan_that_is_ahead() {
         LockPolicy::Frozen(FrozenReason::Ci),
     )
     .expect_err("refused");
-    assert!(names_in(&error.message), "{error}");
+    assert!(names_in(&error.text()), "{error}");
 }
 
 //endregion

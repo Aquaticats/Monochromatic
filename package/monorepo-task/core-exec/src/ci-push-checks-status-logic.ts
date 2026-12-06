@@ -9,14 +9,28 @@
  is the run's failure, and so is a check whose record could not be read, which the plan refuses to run at all.
 
  The entry beside this module, `ci-push-checks-status.ts`, reads `PLAN`, the quick job's own outputs as JSON, and, per
- job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. Nothing here reads the
- environment, so a case drives the comparison with the plan and the jobs it writes down.
+ job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. The quick job is
+ compared like every other job: its checks report through `PLAN`, so its own result is the only part of it that says a
+ step of that job failed.
+
+ One result proves nothing on its own: GitHub reports `cancelled` for a job a waiting request replaced and for a job a
+ timeout or a person ended, and the steps of a replaced job never ran, so it publishes no outcome at all. The last job
+ reads the annotation GitHub wrote on each cancelled job's check run first, and a job counts as replaced only when one of
+ those messages is exactly the replacement message for that job's own concurrency group (`replacementOf`). Its checks then
+ print as `moved`, and the commit is green unless something else failed (owner, 2026-12-06T17:28Z, "Not red"). Only the
+ entry and `ci-push-checks-status-annotations.ts` read anything: `verdictOf` reads nothing from the environment, so a case
+ drives the comparison with the plan, the jobs and the annotations it writes down.
 
  @module
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import type { PushCheck, } from './ci-push-checks-types.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+  type PushCheck,
+} from './ci-push-checks-types.ts';
 
 
 //region The words the answer is written in
@@ -35,6 +49,14 @@ const SUCCEEDED = 'success';
  The job result a job reports when its `if` did not select it.
  */
 const SKIPPED = 'skipped';
+
+/**
+ The job result GitHub reports for a job a higher-priority waiting request took the runner of.
+
+ GitHub documents four results a needed job reports: `success`, `failure`, `cancelled` and `skipped`. A replacement and a
+ cancel both end a job `cancelled`, so the result alone can never tell them apart; the job's own annotation is what does.
+ */
+export const CANCELLED_JOB_RESULT = 'cancelled';
 
 /**
  The key the plan's answers name one check's decision under.
@@ -58,42 +80,16 @@ const REASON_KEY_TAIL = '-reason';
 const OUTCOME_KEY_TAIL = '-outcome';
 
 /**
- The ends of the two variables the workflow gives each job.
+ The job that holds the plan and the quick checks, as `jobs.<id>` spells it.
+
+ Its own conclusion is the one part of a run no check's outcome carries: a setup step of that job that failed ends it
+ red without any check step reporting a failure, so the comparison reads it like any other job's result.
  */
-const JOB_RESULT_SUFFIX = '_RESULT';
-/**
- The end of the variable a job's outputs reach this program in.
- */
-const JOB_OUTPUTS_SUFFIX = '_OUTPUTS';
+export const QUICK_JOB = 'quick';
 
 //endregion The words the answer is written in
 
 //region Reading what the workflow hands over
-
-/**
- The name of the variable one job's result or outputs reaches this program in.
-
- @param job - the job's id, as `jobs.<id>` spells it
-
- @param suffix - what the variable carries, one of the two suffixes above
-
- @returns the variable's name
-
- @example
- ```ts
- jobVariableOf({ job: 'env-local-json-host', suffix: '_RESULT' }); // 'ENV_LOCAL_JSON_HOST_RESULT'
- ```
- */
-export function jobVariableOf({
-  job,
-  suffix,
-}: {
-  readonly job: string;
-  readonly suffix: string;
-},): string {
-  return `${job.toUpperCase()
-    .replaceAll('-', '_',)}${suffix}`;
-}
 
 /**
  One job's own answer, as the workflow hands it over.
@@ -117,6 +113,59 @@ export type JobAnswer = {
 };
 
 /**
+ The run's own names, which are the GitHub variables the workflow's concurrency groups are built from.
+
+ A job's group is `${{ github.workflow }}-<job>-${{ github.event_name }}-${{ github.ref }}`, and GitHub writes that group,
+ filled in, into the annotation on the job a waiting request replaced; so the job that judges the run needs the same
+ three names, plus the two the annotation read is addressed with.
+ */
+export type RunIdentity = {
+  /**
+   `GITHUB_WORKFLOW`, the workflow's `name:`.
+   */
+  readonly workflow: string;
+  /**
+   `GITHUB_EVENT_NAME`, the event this run was started by.
+   */
+  readonly event: string;
+  /**
+   `GITHUB_REF`, the ref this run was started for.
+   */
+  readonly ref: string;
+  /**
+   `GITHUB_REPOSITORY`, as `<owner>/<repository>`.
+   */
+  readonly repository: string;
+  /**
+   `GITHUB_RUN_ID`, this run's own identifier, whose jobs the annotation read is addressed through.
+   */
+  readonly runId: string;
+};
+
+/**
+ What one cancelled job's annotations say, or why nobody could read them.
+
+ `read` holds the message of every annotation GitHub wrote on the job's check run, word for word. `unread` is a read that
+ failed or was refused, and it is never the same as `read` with no messages: one means nobody can tell whether the job was
+ replaced, the other means the job carries no annotation at all.
+ */
+export type AnnotationRead =
+  | {
+    readonly kind: 'read';
+    /**
+     Every annotation's own message, in the order the API listed them.
+     */
+    readonly messages: readonly string[];
+  }
+    | {
+      readonly kind: 'unread';
+      /**
+       What the read refused with, for the reason line.
+       */
+      readonly message: string;
+    };
+
+/**
  The plan's answers and every job's own answer.
 
  A caller builds this from the variables the last job is given; a test builds it from literals.
@@ -130,58 +179,279 @@ export type StatusInput = {
    Every job except the quick one and this one.
    */
   readonly jobs: readonly JobAnswer[];
+  /**
+   The run's own names, which every job's concurrency group is built from.
+   */
+  readonly run: RunIdentity;
+  /**
+   What each cancelled job's annotations say, by job id. A job that was not cancelled has no entry, because nothing
+   happened to it that the message could explain.
+   */
+  readonly annotations: Readonly<Record<string, AnnotationRead>>;
 };
 
+//endregion Reading what the workflow hands over
+
+//region A job GitHub replaced while it waited
+
 /**
- The JSON of one variable's value, or an empty object when the variable is unset or holds something else.
+ One job's concurrency group, as the workflow's own expression builds it.
 
- An unread answer is never made up: a variable a run did not set answers no keys, and the comparison below then reports
- the check that needed it.
+ @param names - the run's names and the job's id
 
- @param text - the variable's value
-
- @returns the object it holds, or nothing
+ @returns the group, as `push-checks-heavy-linux-push-refs/heads/main`
 
  @example
  ```ts
- recordOf({ text: '{"checks-run":"lint"}' }); // { 'checks-run': 'lint' }
+ concurrencyGroupOf({ workflow: 'push-checks', job: 'heavy-linux', event: 'push', ref: 'refs/heads/main' });
  ```
  */
-export function recordOf({ text, }: { readonly text: string; },): Readonly<Record<string, string>> {
-  if (text.trim() === '') return {};
+export function concurrencyGroupOf(names: RunIdentity & { readonly job: string; },): string {
   /**
-   The parsed value, or nothing when the variable does not hold JSON.
+   The four parts of the group, in the order the workflow's expression writes them.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text,);
-  }
-  catch (error) {
-    // A variable that is not JSON answers no keys; nothing about the text reaches the log, which is the run's own.
-    return String(error,).length === 0 ? {} : {};
-  }
-  if (((typeof parsed) !== 'object') || (parsed === null)) return {};
-  /**
-   The answer's own entries, with every value as the text the workflow wrote.
-   */
-  const entries: Record<string, string> = {};
-  for (const [key, value,] of Object.entries(parsed,)) {
-    entries[key] = (typeof value) === 'string' ? value : JSON.stringify(value,);
-  }
-  return entries;
+  const parts = [
+    names.workflow,
+    names.job,
+    names.event,
+    names.ref,
+  ];
+  return parts.join('-',);
 }
 
-//endregion Reading what the workflow hands over
+/**
+ The words GitHub puts in the annotation of the job a waiting request replaced, up to the job's own concurrency group.
+
+ Copied from a real capture: run 47677572586's heavy Linux check run 146172162060 answers exactly one annotation, whose
+ message is `Canceling since a higher priority waiting request for push-checks-heavy-linux-push-refs/heads/main exists`
+ (`gh api repos/Aquaticats/Monochromatic/check-runs/146172162060/annotations`, read 2026-12-06).
+ */
+const REPLACEMENT_LEAD = 'Canceling since a higher priority waiting request for ';
+/**
+ The word the replacement annotation ends with, after the job's own concurrency group.
+ */
+const REPLACEMENT_TAIL = ' exists';
+
+/**
+ The words GitHub puts in the annotation of the job a waiting request replaced.
+
+ @param group - the job's own concurrency group
+
+ @returns the message, word for word
+
+ @example
+ ```ts
+ replacementMessageOf({ group: 'push-checks-heavy-linux-push-refs/heads/main' });
+ ```
+ */
+export function replacementMessageOf({ group, }: { readonly group: string; },): string {
+  return `${REPLACEMENT_LEAD}${group}${REPLACEMENT_TAIL}`;
+}
+
+/**
+ What one job's own answer says about a replacement.
+
+ `replaced` is a job GitHub took off the queue because a higher-priority waiting request held the group; `why` is the
+ sentence a reader gets for a cancelled job that is not one, so a timed-out or hand-cancelled job keeps its reason.
+ */
+export type JobReplacement =
+  | {
+    readonly replaced: true;
+  }
+    | {
+      readonly replaced: false;
+      /**
+       Why this job is not a replaced one, in words a reader acts on.
+       */
+      readonly why: string;
+    };
+
+/**
+ The jobs of the run whose result is `cancelled`, which are the only ones this program has a question to ask GitHub about.
+
+ The quick job is left out: it takes no concurrency group, so no waiting request can replace it and there is no annotation
+ to read.
+
+ @param input - the plan's answers and every job's own answer
+
+ @returns each cancelled job's id, in the order the input lists them
+
+ @example
+ ```ts
+ cancelledJobsOf({ input }); // ['heavy-linux']
+ ```
+ */
+export function cancelledJobsOf({ input, }: { readonly input: StatusInput; },): readonly string[] {
+  /**
+   The jobs GitHub reported as cancelled, in the order the input lists them.
+   */
+  const cancelled: string[] = [];
+  for (const job of input.jobs) {
+    if (job.result !== CANCELLED_JOB_RESULT) continue;
+    // The quick job takes no concurrency group, so nothing can have replaced it and there is no annotation to read.
+    if (job.job === QUICK_JOB) continue;
+    cancelled.push(job.job,);
+  }
+  return cancelled;
+}
+
+/**
+ One job's annotations as a reader sees them: the messages in one line, each quoted.
+
+ @param messages - each annotation's own message
+
+ @returns the messages, quoted and separated
+
+ @example
+ ```ts
+ quotedOf({ messages: ['a', 'b'] }); // '"a"; "b"'
+ ```
+ */
+function quotedOf({ messages, }: { readonly messages: readonly string[]; },): string {
+  return messages.map(function quoted(message: string,): string {
+    return `"${message}"`;
+  },)
+    .join('; ',);
+}
+
+/**
+ One job's own answer, out of the plan's input.
+
+ @param input - the comparison's input
+
+ @param job - the job's id, as the workflow spells it
+
+ @returns the answer, or `present: false` when the workflow handed none
+
+ @example
+ ```ts
+ answerFor({ input, job: 'heavy-linux' });
+ ```
+ */
+function answerFor({
+  input,
+  job,
+}: {
+  readonly input: StatusInput;
+  readonly job: string;
+},): Absence<JobAnswer> {
+  for (const candidate of input.jobs) {
+    if (candidate.job === job) return present(candidate,);
+  }
+  return NOTHING_FOUND;
+}
+
+/**
+ Whether one job is a job GitHub replaced, and when it is not, why it stays red.
+
+ GitHub ends a replaced job and a hand-cancelled job with the same result, so the result alone proves nothing: only the
+ job's own annotation does, and only when it is exactly the replacement message for that job's own concurrency group.
+ Anything else, including a read that failed, is a job nobody can call replaced, and it keeps the run red.
+
+ @param input - the comparison's input, whose jobs and run's names decide the answer
+
+ @param job - the job's id, as the workflow spells it
+
+ @returns the answer for that job
+
+ @example
+ ```ts
+ replacementOf({ input, job: 'heavy-linux' }); // { replaced: true }
+ ```
+ */
+export function replacementOf({
+  input,
+  job,
+}: {
+  readonly input: StatusInput;
+  readonly job: string;
+},): JobReplacement {
+  if (job === QUICK_JOB) {
+    return {
+      replaced: false,
+      why: 'the quick job takes no concurrency group, so no waiting request can replace it',
+    };
+  }
+  /**
+   The job's own answer, which the workflow hands over for every job the catalogue names.
+   */
+  const found = answerFor({
+    input,
+    job,
+  },);
+  if (!found.present) {
+    return {
+      replaced: false,
+      why: `the workflow handed no answer for the job ${job}`,
+    };
+  }
+  /**
+   What that job's own result is.
+   */
+  const { result, } = found.value;
+  if (result !== CANCELLED_JOB_RESULT) {
+    return {
+      replaced: false,
+      why: `its result is "${result === '' ? 'unreported' : result}", not "${CANCELLED_JOB_RESULT}"`,
+    };
+  }
+  /**
+   The group GitHub builds this job's own concurrency group from, which the replacement message names.
+   */
+  const group = concurrencyGroupOf({
+    ...input.run,
+    job,
+  },);
+  /**
+   What the annotations of this job say, as the last job's own reads left them.
+   */
+  const annotation = input.annotations[job];
+  if (annotation === undefined) {
+    return {
+      replaced: false,
+      why: `nothing read its annotations, and GitHub's replacement message for the concurrency group ${group} is what would say a later run took its place`,
+    };
+  }
+  if (annotation.kind === 'unread') {
+    return {
+      replaced: false,
+      why: `its annotations could not be read (${annotation.message}), so nothing can say whether GitHub replaced it`,
+    };
+  }
+  /**
+   The messages GitHub wrote on this job's check run, which the replacement message is looked for among.
+   */
+  const { messages, } = annotation;
+  /**
+   The message GitHub writes for this job's own group when a higher-priority waiting request takes its place.
+   */
+  const expected = replacementMessageOf({ group, },);
+  if (messages.includes(expected,)) return { replaced: true, };
+  if (messages.length === 0) {
+    return {
+      replaced: false,
+      why: `it carries no annotation at all, and GitHub's replacement message for the concurrency group ${group} is what would say a later run took its place`,
+    };
+  }
+  return {
+    replaced: false,
+    why: `its annotations are not GitHub's replacement message for the concurrency group ${group}: ${quotedOf({ messages, },)}`,
+  };
+}
+
+
+//endregion A job GitHub replaced while it waited
 
 //region The comparison
 
 /**
  What one check's answer is.
 
- `passed` is a check that ran and did. `not-needed` is a check the plan did not select at this head. `failed` is one that
- ran and did not, and `unreadable` is one whose last passed commit no run could be read for.
+ `passed` is a check that ran and did. `not-needed` is a check the plan did not select at this head. `moved` is one whose
+ job GitHub replaced while it waited, so a later run of the same workflow covers it. `failed` is one that ran and did not,
+ and `unreadable` is one whose last passed commit no run could be read for.
  */
-export type CheckVerdict = 'passed' | 'not-needed' | 'failed' | 'unreadable';
+export type CheckVerdict = 'passed' | 'not-needed' | 'moved' | 'failed' | 'unreadable';
 
 /**
  One check, and what the plan and the jobs said about it.
@@ -222,7 +492,12 @@ export type RunReport = {
    */
   readonly notNeeded: number;
   /**
-   Whether the run is green: every planned check passed, every job concluded without a failure, and the plan was read.
+   The checks a later run covers, because GitHub replaced the waiting job that would have run them.
+   */
+  readonly moved: number;
+  /**
+   Whether the run is green: the plan was read, every planned check passed or moved to a later run, and no job concluded
+   a failure outside its checks.
    */
   readonly passed: boolean;
   /**
@@ -300,7 +575,7 @@ function outcomeOf({
   readonly input: StatusInput;
   readonly check: PushCheck;
 },): string {
-  if (check.job === 'quick') return input.plan[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
+  if (check.job === QUICK_JOB) return input.plan[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
   for (const job of input.jobs) {
     if (job.job !== check.job) continue;
     return job.outputs[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
@@ -367,6 +642,21 @@ export function reportOf({
       detail: reason,
     };
   }
+  /**
+   Whether the job this check belongs to is a job GitHub took off the queue, which is the one case where a check nobody
+   reported did not fail.
+   */
+  const replacement = replacementOf({
+    input,
+    job: check.job,
+  },);
+  if (replacement.replaced) {
+    return {
+      id: check.id,
+      verdict: 'moved',
+      detail: `${reason}. GitHub replaced the waiting job ${check.job} with a later run of this workflow, whose annotation says so word for word, so this check runs in a later run: a later run covers it, and nothing about it failed at this commit.`,
+    };
+  }
   return {
     id: check.id,
     verdict: 'failed',
@@ -404,14 +694,33 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
     },);
   },);
   /**
-   Every job the runner reports as a failure, which is a failure outside the check steps this program compares.
+   Every job the runner reports as something other than a pass or a skip, which is a failure outside the check steps this
+   program compares.
+
+   A job GitHub replaced is left out, because the checks of that job are the later run's to answer; every other cancelled
+   job is named with the reason it stays red, which is the sentence the annotation reader refused with or the messages it
+   found.
    */
-  const failedJobs = input.jobs.filter(function isFailed(job: JobAnswer,): boolean {
-    return (job.result !== SUCCEEDED) && (job.result !== SKIPPED);
-  },)
-    .map(function name(job: JobAnswer,): string {
-      return `${job.job} ended "${job.result}"`;
+  /**
+   One line per job that did not pass and was not replaced, which is what the step prints to standard error.
+   */
+  const failedJobs: string[] = [];
+  for (const job of input.jobs) {
+    if ((job.result === SUCCEEDED) || (job.result === SKIPPED)) continue;
+    /**
+     What this job's own answer says about a replacement, which decides whether it is a failure at all.
+     */
+    const replacement = replacementOf({
+      input,
+      job: job.job,
     },);
+    if (replacement.replaced) continue;
+    if (job.result !== CANCELLED_JOB_RESULT) {
+      failedJobs.push(`${job.job} ended "${job.result}"`,);
+      continue;
+    }
+    failedJobs.push(`${job.job} ended "${CANCELLED_JOB_RESULT}", and ${replacement.why}`,);
+  }
   /**
    The checks whose answer is not a pass and not a decision the plan made on purpose.
    */
@@ -422,10 +731,13 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
     checks,
     failedJobs,
     planned: checks.filter(function isPlanned(report: CheckReport,): boolean {
-      return ((report.verdict === 'passed') || (report.verdict === 'failed'));
+      return ((report.verdict === 'passed') || (report.verdict === 'failed') || (report.verdict === 'moved'));
     },).length,
     notNeeded: checks.filter(function isNotNeeded(report: CheckReport,): boolean {
       return report.verdict === 'not-needed';
+    },).length,
+    moved: checks.filter(function isMoved(report: CheckReport,): boolean {
+      return report.verdict === 'moved';
     },).length,
     passed: planRead && (failed.length === 0) && (failedJobs.length === 0),
     problem: planRead
@@ -435,60 +747,3 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
 }
 
 //endregion The comparison
-
-//region The step
-
-/**
- Reads the plan and the jobs from the variables the workflow gives this step.
-
- @returns the plan's answers and every job's own answer
-
- @example
- ```ts
- const input = inputOf();
- ```
- */
-export function inputOf(): StatusInput {
-  return {
-    plan: recordOf({ text: process.env['PLAN'] ?? '', },),
-    jobs: allJobs().map(function read(job: string,): JobAnswer {
-      return {
-        job,
-        result: process.env[jobVariableOf({
-          job,
-          suffix: JOB_RESULT_SUFFIX,
-        },)] ?? '',
-        outputs: recordOf({
-          text: process.env[jobVariableOf({
-            job,
-            suffix: JOB_OUTPUTS_SUFFIX,
-          },)] ?? '',
-        },),
-      };
-    },),
-  };
-}
-
-/**
- Every job the workflow hands this step an answer for: every job the catalogue's checks run in, except the quick job
- itself, which is the one that holds the plan, and this one.
-
- @returns each job's id, sorted so the summary reads in one order
-
- @example
- ```ts
- allJobs(); // ['env-local-json-container', 'env-local-json-host', ...]
- ```
- */
-export function allJobs(): readonly string[] {
-  /**
-   Every job the catalogue names, without the quick job.
-   */
-  const jobs = new Set<string>();
-  for (const check of CHECK_CATALOGUE) {
-    if (check.job !== 'quick') jobs.add(check.job,);
-  }
-  return [...jobs,].toSorted(function byId(left: string, right: string,): number {
-    return left.localeCompare(right,);
-  },);
-}

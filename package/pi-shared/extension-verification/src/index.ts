@@ -54,6 +54,21 @@ export type {
 
 //endregion What a plugin decides for itself
 
+//region The check that every plugin's verification calls this package
+
+export {
+  PACKAGE_EVERY_VERIFICATION_CALLS,
+  VERIFICATIONS_THAT_FAKE_NOTHING,
+  fakingSignsInVerificationSource,
+  pluginVerificationFiles,
+  pluginVerificationsThatFakePiByHand,
+} from './the-plugin-verifications-that-fake-pi-by-hand.ts';
+export type {
+  RefusedVerificationFile,
+} from './the-plugin-verifications-that-fake-pi-by-hand.ts';
+
+//endregion The check that every plugin's verification calls this package
+
 //region The module guard
 
 export {

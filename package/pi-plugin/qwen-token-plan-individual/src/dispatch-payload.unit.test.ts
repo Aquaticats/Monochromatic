@@ -233,10 +233,9 @@ async function captureDispatch({
   /**
    Events drained so the request lifecycle finishes before assertions.
    */
-  const drained: AssistantMessageEvent[] = [];
-  for await (const event of events)
-    drained.push(event,);
-  void drained;
+  for await (const _event of events) {
+    // Drain: each event settles one step of the request, and the assertions read only what it left behind.
+  }
   return requests;
 }
 
@@ -432,8 +431,9 @@ await describe({
             },
           },
         );
-        for await (const event of events)
-          void event;
+        for await (const _event of events) {
+          // Drain the request lifecycle before the payload assertion reads what it produced.
+        }
         const payload = payloadOf(requests);
         expect(payload.reasoning_effort,).toBe('high');
       },

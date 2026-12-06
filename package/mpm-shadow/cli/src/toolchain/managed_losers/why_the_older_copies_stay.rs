@@ -68,7 +68,7 @@ pub(super) fn precondition_reason(
             // ```
             let the_toolchains_bin: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
                 Ok(answer) => answer,
-                Err(error) => return Some(error.message),
+                Err(error) => return Some(error.text()),
             };
             if find_tool_bin(
                 tool,

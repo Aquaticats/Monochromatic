@@ -59,3 +59,4 @@ export {
   CURRENT_TIME_CONTEXT_TYPE,
 };
 export { formatTimeContext, } from './format-time-context.ts';
+export { isTimeContextContent, } from './time-context-shape.ts';

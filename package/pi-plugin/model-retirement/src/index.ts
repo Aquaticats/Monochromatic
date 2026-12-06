@@ -92,6 +92,26 @@ export {
   type PlanningCounts,
 } from './retirement-report.ts';
 
+//region Verification support
+
+// Exported so the built artifact's own tests can reach them, because a unit test here
+// imports what the package ships rather than a sibling source file.
+export {
+  catalogDirectory,
+  readInstalledCatalog,
+  toCatalogEntries,
+  type InstalledCatalog,
+  type InstalledChatModel,
+} from './installed-catalog.ts';
+export {
+  chooseHostTargets,
+  type HostTargets,
+  type OverrideTarget,
+  type WrappedTarget,
+} from './host-verification-targets.ts';
+
+//endregion Verification support
+
 //region Extension entry point
 
 /**

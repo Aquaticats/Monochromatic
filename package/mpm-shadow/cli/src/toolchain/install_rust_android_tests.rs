@@ -176,7 +176,7 @@ fn a_failed_listing_fails_the_tool_before_any_add_runs() {
     let error = reconcile_rust_parts(&rig.context(), &rust_tool(&rig), &mut added)
         .expect_err("the listing failed");
     assert!(
-        error.message.contains(
+        error.text().contains(
             "rustup component list --installed failed for rust: error: no installed toolchains"
         ),
         "{error}"

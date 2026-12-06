@@ -1653,6 +1653,19 @@ the token it read is still the repository secret until the owner runs the Fastly
 the header logo and every favicon link name the new fingerprinted files,
 and the SVG is served with zstd at 30,558 bytes.
 
+The Fastly token,
+moved:
+the owner's first copy of the runbook's commands changed nothing
+(`gh` answered `HTTP 404` for a URL holding `Monochromatic%C2%A0`),
+because `glow` pads inline code with U+00A0
+(`doc/troubleshooting/glow-pads-inline-code-with-non-breaking-spaces-that-copied-commands-carry.md`);
+the owner then typed the commands,
+and at 2026-12-06T17:35:12Z the environment held `FASTLY_API_TOKEN` and the repository no longer did,
+read as names only.
+Publish run 47680136991 of `e43e442b95` passed every job in 4 minutes 14 seconds,
+its `fastly` job publishing with the environment's token,
+and GitHub recorded that job's deployment under `site-publish-fastly`.
+
 ## Open questions
 
 None for the owner now.

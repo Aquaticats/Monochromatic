@@ -548,8 +548,8 @@ await describe({
         it({
           name: 'reads one check id and its marker out of a record step name, and nothing out of any other step',
           fn: async () => {
-            expect(recordedOf('record lint ci-push-checks-static-changed-v1',),).toStrictEqual([
-              { id: 'lint', marker: 'ci-push-checks-static-changed-v1', },
+            expect(recordedOf('record lint fixture-v1',),).toStrictEqual([
+              { id: 'lint', marker: 'fixture-v1', },
             ],);
             expect(recordedOf('Checkout',),).toStrictEqual([],);
             expect(recordedOf('record lint',),).toStrictEqual([],);
@@ -605,7 +605,7 @@ await describe({
             expect([...recordsInJobsOf({
               jobs: [
                 [
-                  { name: 'record lint ci-push-checks-static-changed-v1', succeeded: true, },
+                  { name: `record lint ${checkOfCatalogue('lint',).marker}`, succeeded: true, },
                   { name: 'record pnpr-config-drift ci-push-checks-pnpr-config-v1', succeeded: true, },
                 ],
               ],
@@ -619,10 +619,24 @@ await describe({
       name: runsOf.name,
       children: [
         it({
-          name: 'reads the run list\'s identifiers and heads, and refuses an answer that holds no list',
+          name: 'reads the run list\'s identifiers, heads and creation moments, and refuses an answer that holds no list',
           fn: async () => {
-            expect(runsOf({ workflow_runs: [{ id: 7, head_sha: OLDER, },], },),).toStrictEqual([
-              { id: 7, headSha: OLDER, },
+            expect(runsOf({
+              workflow_runs: [{ id: 7, head_sha: OLDER, created_at: '2026-12-06T17:07:59Z', },],
+            },),).toStrictEqual([
+              { id: 7, headSha: OLDER, createdAt: new Date('2026-12-06T17:07:59Z',), },
+            ],);
+            /**
+             What reading a run whose moment GitHub did not spell out leaves, which the plan cannot deepen the history
+             for and so may not read a record from.
+             */
+            expect(runsOf({
+              workflow_runs: [
+                { id: 7, head_sha: OLDER, created_at: 'not a moment', },
+                { id: 8, head_sha: HEAD, created_at: '2026-12-06T17:07:59Z', },
+              ],
+            },),).toStrictEqual([
+              { id: 8, headSha: HEAD, createdAt: new Date('2026-12-06T17:07:59Z',), },
             ],);
             /**
              What reading an answer without a run list threw.
@@ -1268,6 +1282,30 @@ await describe({
               stdout: 'hello\n',
               stderr: '',
             },);
+          },
+        },),
+        it({
+          name: 'answers a program that ends before it reads its input with that program\'s own status, never a broken pipe',
+          fn: async () => {
+            /**
+             The runner under test.
+             */
+            const { runProgram, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            /**
+             Four times Linux's default pipe capacity of 65,536 bytes (pipe(7)), so the write is still under way when the
+             program has already ended and the pipe refuses the rest: the EPIPE that ended the plan in run 47671491057.
+             */
+            const inputBeyondOnePipe = 'x'.repeat(4 * 65_536,);
+            /**
+             What the runner answered for a program that writes one line to its error stream and ends unread.
+             */
+            const answer = await runProgram({
+              program: 'sh',
+              args: ['-c', 'echo gone >&2; exit 4',],
+              input: inputBeyondOnePipe,
+            },);
+            expect(answer.code,).toBe(4,);
+            expect(answer.stderr.trim(),).toBe('gone',);
           },
         },),
       ],

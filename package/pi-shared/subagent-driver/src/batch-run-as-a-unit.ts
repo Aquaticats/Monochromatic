@@ -15,6 +15,7 @@ import {
   extname,
   join,
 } from 'node:path';
+import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 import { POOL_LIMITS_VARIABLE, } from './pool-limits.ts';
 
 /**
@@ -193,6 +194,7 @@ export function batchUnitCommandOf(request: BatchUnitRequest,): {
     command: 'systemd-run',
     words: [
       '--user',
+      `--slice=${AGENT_WORK_SLICE}`,
       `--unit=${batchUnitNameOf({ batchFile: request.batchFile, },)}`,
       '--collect',
       '--expand-environment=no',

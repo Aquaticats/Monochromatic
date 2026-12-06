@@ -407,3 +407,115 @@ export {
   startCompletedChildMonitor,
   stopCompletedChildMonitor,
 };
+
+//region Internal surface the tests read from built output
+// A test of this package reads the artifact consumers load, never sibling source,
+// so the behaviour those tests exercise is exported here and marked internal.
+
+/**
+ Internal result extraction exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  assistantContentText,
+  extractLastAssistantText,
+  isAssistantMessage,
+  isTextBlock,
+  type AssistantMessageLike,
+  type TextBlockLike,
+} from './message-extract.ts';
+
+/**
+ Internal path layout exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  byPidDir,
+  piAgentDir,
+  reportedStatePath,
+  spawnResultsDir,
+  spawnsDir,
+  spawnStatePath,
+  type Environment,
+  type PidMapping,
+  type SpawnState,
+} from './paths.ts';
+
+/**
+ Internal calling-session discovery exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  findByMostRecent,
+  findCallingSession,
+  readByPidDir,
+  readParentPid,
+  readPidMapping,
+  SESSION_NOT_FOUND,
+  walkProcessTreeFrom,
+} from './session-finder.ts';
+
+/**
+ Internal spawn state files exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  checkCompletedChildren,
+  claimSpawn,
+  completeSpawn,
+  formatSpawnResult,
+  isSpawnJsonFilename,
+  NOTHING_TO_REPORT,
+  readSpawnsDir,
+  spawnIdFromJsonFilename,
+  writeInitialSpawnState,
+  writePidMapping,
+} from './state.ts';
+
+/**
+ Internal CLI setup exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  autoSetupCli,
+  cliIsOnPath,
+  cliPathFromExtensionPath,
+  isBuiltExtensionPath,
+  NO_CLI_SETUP_WARNING,
+  packageRootFromExtensionPath,
+} from './setup-cli.ts';
+
+/**
+ Internal CLI argument building exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  extensionArguments,
+  initialSpawnState,
+  piCommandArguments,
+  SESSION_NOT_FOUND_WARNING,
+  SPAWN_ID_TITLE_LENGTH,
+  terminalInvocation,
+  UNLINKED_SPAWN_TITLE,
+  type SpawnPiArgs,
+  type TerminalInvocation,
+} from './cli-core.ts';
+
+/**
+ Internal environment names exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  SPAWN_EXTENSION_PATH_ENV,
+  SPAWN_ID_ENV,
+  SPAWN_PI_CUSTOM_TYPE,
+} from './constants.ts';
+
+//endregion Internal surface

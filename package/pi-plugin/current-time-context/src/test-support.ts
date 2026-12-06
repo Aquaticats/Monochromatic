@@ -1,5 +1,5 @@
 /**
- Test harness helpers for current-time-context pi extension checks.
+ Test support for current-time-context pi extension checks.
  
  @module
  */
@@ -97,31 +97,28 @@ function fakePiApi(): FakePiApiHarness {
     sendMessage(message: { readonly customType: string; },) {
       registrations.push(`message:${message.customType}`,);
     },
-    sendUserMessage(content: unknown,) {
-      void content;
+    sendUserMessage(_content: unknown,) {
+      // This fake host starts no user turn of its own, so the extension's content is not delivered.
     },
     appendEntry(customType: string,) {
       registrations.push(`entry:${customType}`,);
     },
-    setSessionName(name: string,) {
-      void name;
+    setSessionName(_name: string,) {
+      // The session is named by the host that runs the extension, not by the extension.
     },
     getSessionName() {
       return undefined;
     },
     setLabel(
-      entryId: string,
-      label?: string,
+      _entryId: string,
+      _label?: string,
     ) {
-      void entryId;
-      void label;
+      // The extension labels no entries, so the fake host keeps none.
     },
     exec(
-      command: string,
-      args: readonly string[],
+      _command: string,
+      _args: readonly string[],
     ): Promise<ExecResult> {
-      void command;
-      void args;
       return Promise.resolve({
         stdout: '',
         stderr: '',
@@ -136,21 +133,20 @@ function fakePiApi(): FakePiApiHarness {
     getAllTools() {
       return [];
     },
-    setActiveTools(toolNames: readonly string[],) {
-      void toolNames;
+    setActiveTools(_toolNames: readonly string[],) {
+      // The extension registers no tool, so the fake host leaves the active set as it found it.
     },
     getCommands() {
       return [];
     },
-    setModel(model: unknown,) {
-      void model;
+    setModel(_model: unknown,) {
       return Promise.resolve(false,);
     },
     getThinkingLevel() {
       return 'off';
     },
-    setThinkingLevel(level: string,) {
-      void level;
+    setThinkingLevel(_level: string,) {
+      // Thinking level belongs to a real dispatch, which this fake host records and answers.
     },
     registerProvider(name: string,) {
       registrations.push(`provider:${name}`,);

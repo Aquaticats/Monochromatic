@@ -295,8 +295,9 @@ the behavior is consistent with the documented console authentication.
 ## A private-HOME copy stays `unauthorized` until its own adb key exists first (2026-12-03)
 
 A disposable reflink copy of the owned Pixel 9 Pro Fold AVD,
-launched headful as its own user unit with a private `HOME`, `ANDROID_USER_HOME`, `ANDROID_AVD_HOME`
-and `ANDROID_ADB_SERVER_PORT=5720`,
+launched headful as its own user unit with a private `HOME`,
+`ANDROID_USER_HOME`,
+`ANDROID_AVD_HOME` and `ANDROID_ADB_SERVER_PORT=5720`,
 reported `emulator-5792	unauthorized` on every `adb devices` and on every command the emulator itself ran,
 while the guest had booted (`Boot completed in 36213 ms` in the unit's journal).
 
@@ -317,16 +318,20 @@ Two attempts that did not fix it:
 
 - `adb kill-server` and `adb start-server` with the copy's own `HOME` and port,
   which is the workaround this document records for the container split.
-  It was already the case here (no server existed before the launch), so it changed nothing.
-- `-skip-adb-auth` on the emulator command, confirmed present in the copy's `emu-launch-params.txt`.
+  It was already the case here (no server existed before the launch),
+  so it changed nothing.
+- `-skip-adb-auth` on the emulator command,
+  confirmed present in the copy's `emu-launch-params.txt`.
   The same flag left a fresh guest unauthorized in the container probe recorded in
   [android-17-fold-emulator-ime-probe.md](android-17-fold-emulator-ime-probe.md).
 
 What worked:
 
 1. copy the account's existing `adbkey` and `adbkey.pub` into `<private home>/.android/` before the launch
-   (`adbkey` mode 600, `adbkey.pub` 644);
-2. start the private adb server first, with that home and port:
+   (`adbkey` mode 600,
+   `adbkey.pub` 644);
+2. start the private adb server first,
+   with that home and port:
    `HOME=<private home> ANDROID_ADB_SERVER_PORT=5720 adb start-server`;
 3. launch the emulator in the headful form this repository records.
 
@@ -337,8 +342,10 @@ one launch that kept the copied key but reused a guest image from a previous una
 `unauthorized` until that image was deleted.
 So both the key and a guest that first booted with it are needed.
 
-No guest-side authorization dialog appeared on the emulator's window: an emulator's own ADB authorization is
-settled by the key the emulator holds, as the earlier section of this document describes for the console token.
+No guest-side authorization dialog appeared on the emulator's window:
+an emulator's own ADB authorization is
+settled by the key the emulator holds,
+as the earlier section of this document describes for the console token.
 No upstream defect is claimed.
 
 ## What does not work

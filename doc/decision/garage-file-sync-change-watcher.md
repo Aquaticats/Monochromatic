@@ -150,7 +150,8 @@ The watcher,
 the timer and the two passes are unchanged.
 Record:
 `doc/planning/garage-bisync-run-on-file-change.md`,
-section "Owner answers, round 9".
+section "Owner answers,
+round 9".
 
 ## Revisit when
 

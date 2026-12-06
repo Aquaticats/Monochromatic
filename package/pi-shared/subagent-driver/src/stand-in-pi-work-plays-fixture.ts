@@ -36,24 +36,46 @@ export const WORK_MILLISECONDS = 1_500;
 export const WORK_BEYOND_THE_RUN_MILLISECONDS = 30_000;
 
 /**
- The variable that names how long the work of the play that outlasts a run lives, in milliseconds.
+ Milliseconds a planted pause holds the stand-in's turn after it starts its work: twice the life that work ships with, so the
+ driver's single ask, which comes one poll after the turn ends, arrives after the work would have ended.
+
+ The pause stands in for a loaded host. Such a host stretched the interval from the stand-in's start of the work to that single ask
+ past the life the work ships with, the ask then found nothing, and the run ended `idle` with no `waiting` line on its feed, which
+ is the state a sizing run of a wall clock cannot be made from; the package's record of that state carries the run
+ (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`,
+ "A wall clock sized from another run's moment").
+ This pause gives any host that shape without any load, and the play's work life is what a test names so that the work outlasts it.
+ */
+const PLANTED_PAUSE_MILLISECONDS = 2 * WORK_MILLISECONDS;
+
+/**
+ The scenario whose turn the stand-in holds after it starts its work, so the driver's single ask for that work arrives after the
+ life the work ships with would have ended.
+ */
+export const PLANTED_PAUSE_SCENARIO = 'leaves-work-running-behind-a-planted-pause';
+
+/**
+ The variable that names how long the work a play leaves running lives, in milliseconds.
  */
 const WORK_MILLISECONDS_VARIABLE = 'STAND_IN_PI_WORK_MILLISECONDS';
 
 /**
- Milliseconds the work of the play that outlasts a run lives, as the starting test named them.
+ Milliseconds the work a play leaves running lives: the value the starting test named, or the figure the play ships when it named
+ none.
+
+ @param unlessNamed - what the work lives when no test named a value
 
  @returns the milliseconds that work lives
 
  @throws Error when the variable names no positive number of milliseconds
  */
-function millisecondsBeyondTheRun(): number {
+function millisecondsTheWorkLives({ unlessNamed, }: { readonly unlessNamed: number },): number {
   /**
    What the starting test named, if it named anything.
    */
   const named = env[WORK_MILLISECONDS_VARIABLE];
   if (named === undefined) {
-    return WORK_BEYOND_THE_RUN_MILLISECONDS;
+    return unlessNamed;
   }
   /**
    That value, as a number of milliseconds.
@@ -63,6 +85,17 @@ function millisecondsBeyondTheRun(): number {
     throw new Error(`${WORK_MILLISECONDS_VARIABLE} must name a positive number of milliseconds; it named "${named}"`,);
   }
   return milliseconds;
+}
+
+/**
+ Milliseconds the work of the play that outlasts a run lives, as the starting test named them.
+
+ @returns the milliseconds that work lives
+
+ @throws Error when the variable names no positive number of milliseconds
+ */
+function millisecondsBeyondTheRun(): number {
+  return millisecondsTheWorkLives({ unlessNamed: WORK_BEYOND_THE_RUN_MILLISECONDS, },);
 }
 
 /**
@@ -193,9 +226,11 @@ export async function startWorkTheToolReports({ milliseconds, }: { readonly mill
 async function leaveWorkRunning({
   id,
   milliseconds,
+  pauseMilliseconds = 0,
 }: {
   readonly id: unknown;
-  readonly milliseconds: number
+  readonly milliseconds: number;
+  readonly pauseMilliseconds?: number
 },): Promise<void> {
   // The message the driver sends once the work ended is the agent going on: it reads what the build said and finishes its task.
   if (seen.prompts > 1) {
@@ -206,6 +241,11 @@ async function leaveWorkRunning({
   }
   answer({ id, },);
   await startWorkTheToolReports({ milliseconds, },);
+  // A play that plants a pause holds its turn after the work started, so the driver's ask comes later than it would have, and the
+  // work may have ended by then: that is the state a loaded host gives, without any load.
+  if (pauseMilliseconds > 0) {
+    await wait(pauseMilliseconds,);
+  }
   finishRun('started the build and ended my turn',);
 }
 
@@ -230,6 +270,16 @@ export const workPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<st
       void leaveWorkRunning({
         id,
         milliseconds: millisecondsBeyondTheRun(),
+      },);
+    },
+  ],
+  [
+    PLANTED_PAUSE_SCENARIO,
+    function leaveWorkThatEndsBehindAPlantedPause(id,): void {
+      void leaveWorkRunning({
+        id,
+        milliseconds: millisecondsTheWorkLives({ unlessNamed: WORK_MILLISECONDS, },),
+        pauseMilliseconds: PLANTED_PAUSE_MILLISECONDS,
       },);
     },
   ],

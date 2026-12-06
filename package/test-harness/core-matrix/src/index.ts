@@ -53,12 +53,13 @@ export { librarySourceTexts, } from './library-source-text.ts';
 export type { LibrarySource, } from './library-source-text.ts';
 
 /**
- The read-only mount that lets any container resolve this checkout's installed packages, for every task in the
+ The read-only mounts that let any container resolve this checkout's installed packages, for every task in the
  repository that runs a JavaScript tool against the mounted checkout.
  */
 export {
   pnpmStoreDirectory,
   pnpmStoreMountArguments,
+  STORE_DIRECTORY_BELOW_CONTAINER_ROOT,
   STORE_DIRECTORY_FROM_HOME,
   STORE_DIRECTORY_VARIABLE,
 } from './pnpm-store-mount.ts';

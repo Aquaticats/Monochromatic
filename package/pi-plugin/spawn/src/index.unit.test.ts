@@ -11,19 +11,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import spawnPi, {
+  byPidDir,
   deliverCompletedChildren,
-} from './index.ts';
-import {
+  reportedStatePath,
   SPAWN_EXTENSION_PATH_ENV,
   SPAWN_ID_ENV,
   SPAWN_PI_CUSTOM_TYPE,
-} from './constants.ts';
-import {
-  byPidDir,
-  reportedStatePath,
   spawnStatePath,
   type SpawnState,
-} from './paths.ts';
+  writeInitialSpawnState,
+} from '../dist/final/node/index.mjs';
 import {
   createAgentEndEvent,
   createExtensionContext,
@@ -31,10 +28,7 @@ import {
   createSessionStartEvent,
   fakePiApi,
   onlyHandler,
-} from './pi-test-harness.ts';
-import {
-  writeInitialSpawnState,
-} from './state.ts';
+} from './test-fixtures.ts';
 import {
   CLEAR_ENV,
   envVar,
@@ -145,7 +139,7 @@ await describe({
           },),
         );
 
-        expect(process.env[SPAWN_EXTENSION_PATH_ENV]?.endsWith('/index.ts',),).toBe(true,);
+        expect(process.env[SPAWN_EXTENSION_PATH_ENV]?.endsWith('/index.mjs',),).toBe(true,);
         expect(readFileSync(join(
           byPidDir(),
           String(process.pid,),

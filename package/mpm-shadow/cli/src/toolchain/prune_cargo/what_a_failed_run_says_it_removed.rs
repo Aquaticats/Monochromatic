@@ -45,24 +45,46 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Why:
 /// The report is the only place a person learns what a failed run deleted,
 /// so a failure after a removal must name what is gone and never say that nothing was deleted.
+/// The clause joins the refusal's last part,
+/// where the text form would have put it,
+/// so the parts before it stay parts of their own.
 pub(crate) fn after_removing(
     error: ToolchainError,
     removed: &[PathBuf],
 ) -> ToolchainError {
-    if removed.is_empty() {
-        return ToolchainError {
-            kind: error.kind,
-            message: format!("{}; nothing was deleted", error.message),
-        };
+    // What:     the refusal's own parts, which the clause about the removal is added to.
+    // Why:      a part is what a person reads as a unit, and the refusal's structure must survive a restatement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = [...error.lines];
+    // ```
+    let mut parts: Vec<String> = error.lines;
+    // What:     the clause a run that removed something adds, or the words a run that removed nothing adds.
+    // Why:      the two arms say opposite things and only this function knows which one is true.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const clause = removed.length === 0 ? '; nothing was deleted' : `; already removed: ${pathsNamed(removed)}`;
+    // ```
+    let clause: String = if removed.is_empty() {
+        String::from("; nothing was deleted")
+    } else {
+        format!("; already removed: {}", paths_named(removed))
+    };
+    // What:     the refusal's last part, which gains the clause.
+    // Why:      a refusal of no part gets no clause, and one that has a part keeps every part it had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const last = parts[parts.length - 1]; if (last !== undefined) parts[parts.length - 1] = last + clause;
+    // ```
+    if let Some(last) = parts.last_mut() {
+        last.push_str(&clause);
     }
-    let message: String = format!(
-        "{}; already removed: {}",
-        error.message,
-        paths_named(removed)
-    );
     return ToolchainError {
         kind: error.kind,
-        message,
+        lines: parts,
     };
 }
 

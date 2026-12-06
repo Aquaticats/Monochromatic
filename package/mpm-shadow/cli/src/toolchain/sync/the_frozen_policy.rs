@@ -67,10 +67,12 @@ pub enum LockPolicy {
 
 /// The refusal for a frozen `install` whose plan is ahead of the lock:
 /// the usual disagreement message plus why `install` did not resolve,
-/// with the remedy in the scope of the run that refused.
+/// with the remedy in the scope of the run that refused,
+/// one part per line.
 /// Why:
 /// The commands are verbs of this tool run where the plan is,
-/// so a machine-wide run's sentence carries `-g` and a checkout's names no scope word.
+/// so a machine-wide run's sentence carries `-g` and a checkout's names no scope word,
+/// and the sentence about the frozen lock is a part beside the disagreement it answers.
 ///
 pub(super) fn frozen_refusal(
     scope: ScopeKind,
@@ -85,10 +87,25 @@ pub(super) fn frozen_refusal(
              where the lock is frozen; `CI=false` or `--no-frozen-lockfile` turns that off"
         }
     };
-    return ToolchainError::drift(format!(
-        "{}\nmpm-shadow install did not resolve them itself because {why}; run `{}` (or `{}`), commit the lock, then install again",
-        base.message,
+    // What:     the disagreement's own parts, which the frozen sentence is added to.
+    // Why:      the frozen refusal says everything the plain one does, and then why install did not resolve it itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = [...base.lines];
+    // ```
+    let mut parts: Vec<String> = base.lines;
+    // What:     the part that says which switch or environment froze the lock, and the two commands that unfreeze it.
+    // Why:      a person who met this refusal without it cannot tell a forgotten flag from a frozen CI run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // parts.push(`mpm-shadow install did not resolve them itself because ${why}; ...`);
+    // ```
+    parts.push(format!(
+        "mpm-shadow install did not resolve them itself because {why}; run `{}` (or `{}`), commit the lock, then install again",
         the_command(scope, "update", "<ids>"),
         the_command(scope, "install", "--no-frozen-lockfile")
     ));
+    return ToolchainError::drift_lines(parts);
 }

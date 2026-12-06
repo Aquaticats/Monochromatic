@@ -7179,6 +7179,14 @@ The covered entry's line,
 `boot-protection`,
 answers unknown in the same shape against `SPEC.md:1033`,
 and no round is briefed for it yet.
+Overtaken since `c0f49c2575`
+(merged 2026-12-06T10:19:46-05:00):
+that line now reads the covered entry,
+because the gather hands the check one read of the entry at the checkout path
+and the account of the folder above the checkout
+(`machine_route_facts/the_covered_entry_read.rs`),
+and a folder above the checkout that cannot be read leaves the check's unknown in the gather's list,
+which the route section prints in the line's place.
 No check of the section reads the checkout record that the boot gate's modes read;
 whether one should is a question in `doc/handover/questions-for-the-owner.md`.
 One control of `machine_route_facts` reads the machine's own mount table and fails where a ZFS checkout is mounted,
@@ -8676,7 +8684,8 @@ and a copy that ended always leaves its record.
     where the old script hands on a name of no characters and the mended one does not).
     The route is settled by the owner's answer of 2026-12-01T21:47:46-05:00:
     asked whether Sonnet also becomes the last member of Pi's virtual writer,
-    the owner chose both routes and wrote "No, I don't plan to sign in..",
+    the owner chose both routes and wrote "No,
+    I don't plan to sign in..",
     so the subagents are the route and nothing is built inside Pi.
   - Merge owners run on Sonnet with a small context,
     by the owner's answer of 2026-12-01T21:54:11-05:00

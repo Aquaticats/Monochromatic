@@ -164,7 +164,7 @@ fn a_failed_install_names_the_step_the_tool_and_the_programs_message() {
         install_tool(&rig.context(), &rig.tool("cargo:fd-find")).expect_err("the install fails");
     assert_eq!(error.kind, ErrorKind::Failure);
     assert_eq!(
-        error.message,
+        error.text(),
         "cargo binstall failed for cargo:fd-find: crate not found"
     );
 }
@@ -205,7 +205,7 @@ fn cargo_git_without_a_source_url_is_refused_before_anything_runs() {
     let error = install_tool(&rig.context(), &rig.tool("cargo:fd-find")).expect_err("no url");
     assert!(
         error
-            .message
+            .text()
             .contains("its request is not git:<url>@<revision>"),
         "{error}"
     );
@@ -242,7 +242,7 @@ fn a_failing_component_stops_the_rest_and_is_named() {
     let error = install_tool(&rig.context(), &rig.tool("rust")).expect_err("fails");
     assert!(
         error
-            .message
+            .text()
             .contains("rustup component add (clippy) failed for rust: component unavailable"),
         "{error}"
     );
@@ -259,7 +259,7 @@ fn an_npm_tool_needs_pnpm_installed_first() {
     let error = install_tool(&rig.context(), &rig.tool("npm:wrangler")).expect_err("no pnpm");
     assert!(
         error
-            .message
+            .text()
             .contains("pnpm is not installed in the toolchain; the pnpm stage must run first"),
         "{error}"
     );
@@ -297,11 +297,11 @@ fn an_npm_tool_that_pnpm_added_but_does_not_list_is_a_failed_install() {
     let error = install_tool(&rig.context(), &rig.tool("npm:wrangler"))
         .expect_err("added but still absent");
     assert!(
-        error.message.contains("wrangler"),
+        error.text().contains("wrangler"),
         "the message names the package: {error}"
     );
     assert!(
-        error.message.contains("absent"),
+        error.text().contains("absent"),
         "the message names the observed state: {error}"
     );
     assert_eq!(
@@ -326,13 +326,13 @@ fn an_npm_tool_that_pnpm_lists_at_another_version_is_a_failed_install() {
     );
     let error =
         install_tool(&rig.context(), &rig.tool("npm:wrangler")).expect_err("another version");
-    assert!(error.message.contains("wrangler"), "{error}");
+    assert!(error.text().contains("wrangler"), "{error}");
     assert!(
-        error.message.contains("0.9.0"),
+        error.text().contains("0.9.0"),
         "the message names the observed version: {error}"
     );
     assert!(
-        error.message.contains("1.2.3"),
+        error.text().contains("1.2.3"),
         "the message names the locked version: {error}"
     );
 }
@@ -414,17 +414,17 @@ fn a_python_tool_that_uv_installed_but_does_not_list_is_a_failed_install() {
     rig.install_binary("uv", "uv");
     let error =
         install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect_err("uv listed nothing");
-    assert!(error.message.contains("slopo"), "{error}");
+    assert!(error.text().contains("slopo"), "{error}");
     assert!(
-        error.message.contains("1.2.3"),
+        error.text().contains("1.2.3"),
         "the message names the locked version: {error}"
     );
     assert!(
-        error.message.contains("absent"),
+        error.text().contains("absent"),
         "the message names what was observed: {error}"
     );
     assert!(
-        error.message.contains("uv tool dir"),
+        error.text().contains("uv tool dir"),
         "the message names the directory to check: {error}"
     );
 }
@@ -437,11 +437,11 @@ fn a_python_tool_that_uv_lists_at_another_version_is_a_failed_install() {
         .answer("uv tool list", "slopo v0.9.0\n- slopo\n", 0);
     let error = install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect_err("another version");
     assert!(
-        error.message.contains("0.9.0"),
+        error.text().contains("0.9.0"),
         "the message names the observed version: {error}"
     );
     assert!(
-        error.message.contains("1.2.3"),
+        error.text().contains("1.2.3"),
         "the message names the locked version: {error}"
     );
 }
@@ -512,12 +512,12 @@ fn a_download_whose_hash_differs_from_the_lock_is_discarded_and_nothing_runs() {
         install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect_err("the hash differs");
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("SHA-256 mismatch for {url}")),
         "{error}"
     );
-    assert!(error.message.contains(&sha256_hex(b"expected")), "{error}");
-    assert!(error.message.contains(&sha256_hex(b"tampered")), "{error}");
+    assert!(error.text().contains(&sha256_hex(b"expected")), "{error}");
+    assert!(error.text().contains(&sha256_hex(b"tampered")), "{error}");
     assert!(rig.runner.calls().is_empty(), "uv was never started");
     let downloads = rig.scope.toolchain_root.join("downloads");
     let leftovers: Vec<_> = fs::read_dir(&downloads)
@@ -543,7 +543,7 @@ fn a_download_failure_names_the_url() {
     let error = install_tool(&rig.context(), &rig.tool("node")).expect_err("the download fails");
     assert!(
         error
-            .message
+            .text()
             .contains("https://nodejs.example/node.tar.gz: connection reset"),
         "{error}"
     );
@@ -612,8 +612,8 @@ fn a_failed_extraction_names_tar_and_the_archive() {
     set_artifact(&mut rig, "node", url, &sha256_hex(body));
     rig.runner.fail("tar", "not in gzip format");
     let error = install_tool(&rig.context(), &rig.tool("node")).expect_err("extraction fails");
-    assert!(error.message.starts_with("tar failed for "), "{error}");
-    assert!(error.message.ends_with("not in gzip format"), "{error}");
+    assert!(error.text().starts_with("tar failed for "), "{error}");
+    assert!(error.text().ends_with("not in gzip format"), "{error}");
 }
 
 #[test]
@@ -655,7 +655,7 @@ fn a_tool_without_an_artifact_for_this_platform_says_so() {
     let error = install_tool(&rig.context(), &rig.tool("node")).expect_err("no row");
     assert!(
         error
-            .message
+            .text()
             .contains("no artifact for node on linux-arm64-musl"),
         "{error}"
     );
@@ -720,7 +720,7 @@ fn bin_sourced_falls_back_through_the_three_name_patterns_and_reports_the_last_f
     );
     assert!(
         error
-            .message
+            .text()
             .contains("bin install (pnpm) failed for pnpm: no matching asset"),
         "{error}"
     );
@@ -737,7 +737,7 @@ fn bin_sourced_without_the_bin_cli_says_where_it_looked() {
     );
     let error = install_tool(&rig.context(), &rig.tool("pnpm")).expect_err("no bin");
     assert!(
-        error.message.contains("the bin CLI is not installed"),
+        error.text().contains("the bin CLI is not installed"),
         "{error}"
     );
 }
@@ -856,19 +856,19 @@ fn a_go_tool_that_go_installed_but_left_no_executable_is_a_failed_install() {
         .expect("a plain name")
         .join("bin");
     assert!(
-        error.message.contains("example.com/tool/cmd"),
+        error.text().contains("example.com/tool/cmd"),
         "the message names the module: {error}"
     );
     assert!(
-        error.message.contains("1.2.3"),
+        error.text().contains("1.2.3"),
         "the message names the locked version: {error}"
     );
     assert!(
-        error.message.contains("`fd`"),
+        error.text().contains("`fd`"),
         "the message names the executable it expected: {error}"
     );
     assert!(
-        error.message.contains(gobin.to_str().expect("utf-8")),
+        error.text().contains(gobin.to_str().expect("utf-8")),
         "the message names the directory to check: {error}"
     );
 }
@@ -1031,7 +1031,7 @@ fn a_conda_package_without_a_payload_member_is_refused() {
     set_artifact(&mut rig, "uv", url, &sha256_hex(body));
     let error = install_tool(&rig.context(), &rig.tool("uv")).expect_err("no payload");
     assert!(
-        error.message.contains("holds no pkg-*.tar.zst payload"),
+        error.text().contains("holds no pkg-*.tar.zst payload"),
         "{error}"
     );
 }

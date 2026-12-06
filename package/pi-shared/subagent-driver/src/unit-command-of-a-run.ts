@@ -9,6 +9,7 @@
  @module
  */
 
+import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 import {
   MILLISECONDS_PER_SECOND,
   TEARDOWN_MILLISECONDS,
@@ -175,6 +176,7 @@ export function unitCommandOf(request: UnitCommandRequest,): {
     command: 'systemd-run',
     words: [
       '--user',
+      `--slice=${AGENT_WORK_SLICE}`,
       '--wait',
       `--unit=${unitNameOfGiven({ name: request.runName, },)}`,
       '--collect',

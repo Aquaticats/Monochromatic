@@ -1,21 +1,36 @@
+/**
+ Verifies the built ask-user-question extension: its one model tool, its one
+ lifecycle event, and the detached answer helper beside the built module.
+
+ The extension half used to fake Pi's extension interface in this file; it now
+ calls the shared runner, which records what the built factory registered, and
+ reads the tool it registered back out of the host. The helper artifact is not a
+ registration, so its check stays here, beside the runner call.
+
+ @module
+ */
+
 import { access, } from 'node:fs/promises';
 
-import type {
-  ExtensionAPI,
-  ExtensionFactory,
-} from '@earendil-works/pi-coding-agent';
+import {
+  type RegistrationOutcome,
+  verifyBuiltExtension,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 
 //region Constants
 
 /**
- Built extension path consumed by Pi package discovery.
+ URL of the built file Pi loads, as this package's own build wrote it.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
 
 /**
- Built helper launched in detached terminal.
+ URL of the built helper launched in a detached terminal.
  */
-const BUILT_HELPER_PATH = new URL(
+const BUILT_HELPER_URL = new URL(
   '../dist/final/node/answer-helper.mjs',
   import.meta.url,
 );
@@ -25,19 +40,21 @@ const BUILT_HELPER_PATH = new URL(
  */
 const EXPECTED_TOOL_NAME = 'ask_user_question';
 
+/**
+ Registrations the built extension must make: its one model tool and its one
+ lifecycle event.
+ */
+const EXPECTED_REGISTRATIONS = [
+  `tool:${EXPECTED_TOOL_NAME}`,
+  'event:session_shutdown',
+] as const;
+
 //endregion Constants
 
 //region Types
 
 /**
- Minimum built module shape required by Pi package.
- */
-type AskUserQuestionModule = {
-  readonly default: ExtensionFactory;
-};
-
-/**
- Minimum tool metadata captured from registration.
+ Tool metadata this verification reads out of the host's recording.
  */
 type RegisteredTool = {
   readonly name: string;
@@ -47,40 +64,24 @@ type RegisteredTool = {
   };
 };
 
-/**
- Fake registration state.
- */
-type RegistrationState = {
-  readonly tools: RegisteredTool[];
-  readonly events: string[];
-};
-
 //endregion Types
 
 //region Guards
 
 /**
- Narrows dynamic module namespace to extension entry.
- 
- @param value - imported built module
- 
- @returns whether default extension factory exists
- */
-function isAskUserQuestionModule(value: unknown,): value is AskUserQuestionModule {
-  if (value === null)
-    return false;
-  if ((typeof value) !== 'object')
-    return false;
-  return ('default' in value)
-    && ((typeof value.default) === 'function');
-}
+ Narrows the host's recorded tool to the metadata this verification asserts.
 
-/**
- Narrows tool registration to metadata used by verifier.
- 
- @param value - registered tool candidate
- 
- @returns whether required metadata exists
+ The host keeps the definition Pi was given and reads only its name, so the
+ parameter schema arrives as `unknown` and is narrowed here.
+
+ @param value - recorded tool candidate
+
+ @returns whether the required metadata exists
+
+ @example
+ ```ts
+ isRegisteredTool({ name: 'ask_user_question', parameters: { properties: { question: {} } } });
+ ```
  */
 function isRegisteredTool(value: unknown,): value is RegisteredTool {
   if (value === null)
@@ -96,86 +97,45 @@ function isRegisteredTool(value: unknown,): value is RegisteredTool {
 
 //endregion Guards
 
-//region Harness
+//region The registered inventory check
 
 /**
- Creates fake Pi API capturing tool and event registration.
- 
- @returns API and mutable registration arrays
+ Asserts the tool and the lifecycle handler the built extension registered.
+
+ A second handler on `session_shutdown` adds another `event:session_shutdown` to
+ the registration list, which the expected list already names, so the comparison
+ cannot see it; the count read here is what notices.
+
+ @param host - the fake host the built extension registered against
+
+ @throws when the tool's registration differs from the contract, or when the
+ extension registers another lifecycle event
+
+ @example
+ ```ts
+ // the runner calls it with the outcome of the registration it recorded
+ afterRegistration: assertsTheRegisteredInventory;
+ ```
  */
-function createHarness(): {
-  readonly api: ExtensionAPI;
-  readonly state: RegistrationState;
-} {
+function assertsTheRegisteredInventory(
+  {
+    host,
+  }: RegistrationOutcome,
+): Promise<void> {
   /**
-   Mutable registration state.
+   Tools the built extension registered, in registration order.
    */
-  const state: RegistrationState = {
-    tools: [],
-    events: [],
-  };
-  /**
-   Minimal fake Pi host.
-   */
-  const fake = {
-    registerTool(value: unknown): void {
-      if (!isRegisteredTool(value,))
-        throw new Error('Built extension registered malformed tool.',);
-      state.tools
-        .push(value,);
-    },
-    on(event: string,): void {
-      state.events
-        .push(event,);
-    },
-  };
-  return {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Verifier implements only registration methods used during extension initialization.
-    api: fake as unknown as ExtensionAPI,
-    state,
-  };
-}
-
-//endregion Harness
-
-//region Verification
-
-/**
- Verifies built extension,
- helper artifact,
- and registration contract.
- 
- @returns verification evidence text
- 
- @throws when artifact or registration differs from contract
- */
-async function verifyBuiltExtension(): Promise<string> {
-  await access(BUILT_HELPER_PATH,);
-  /**
-   Built module loaded through same path Pi package metadata uses.
-   */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isAskUserQuestionModule(mod,))
-    throw new Error('Built ask-user-question package has unexpected export shape.',);
-  /**
-   Registration capture from default extension factory.
-   */
-  const harness = createHarness();
-  await mod.default(harness.api,);
-  if (harness.state
-    .tools
-    .length
-    !== 1)
-    throw new Error(`Expected one registered tool, received ${String(harness.state
-      .tools
-      .length,)}`,);
+  const tools = host.tools();
+  if (tools.length !== 1)
+    throw new Error(`Expected one registered tool, received ${String(tools.length,)}`,);
   /**
    Sole registered tool.
    */
-  const [tool,] = harness.state
-    .tools;
+  const [tool,] = tools;
   if (tool === undefined)
     throw new Error('Built extension did not register tool.',);
+  if (!isRegisteredTool(tool,))
+    throw new Error('Built extension registered malformed tool.',);
   if (tool.name !== EXPECTED_TOOL_NAME)
     throw new Error(`Expected ${EXPECTED_TOOL_NAME}, received ${tool.name}`,);
   if (tool.executionMode !== 'sequential')
@@ -185,16 +145,47 @@ async function verifyBuiltExtension(): Promise<string> {
     ?.question
     === undefined)
     throw new Error('Ask-user tool schema must expose question string.',);
-  if ((harness.state
-    .events
-    .length
-    !== 1) || (harness.state
-      .events[0]
-      !== 'session_shutdown'))
+  /**
+   Handlers the built extension registered for `session_shutdown`.
+   */
+  const shutdownHandlers = host.handlersFor('session_shutdown',);
+  if (shutdownHandlers.length !== 1)
     throw new Error('Built extension must register only session_shutdown cleanup.',);
-  return 'ask-user-question extension verified: sequential question tool, shutdown cleanup, and detached helper artifact';
+  // The runner awaits this check; the work itself is synchronous.
+  return Promise.resolve();
 }
 
-//endregion Verification
+//endregion The registered inventory check
 
-console.log(await verifyBuiltExtension(),);
+//region Verification
+
+await access(BUILT_HELPER_URL,);
+
+/**
+ What the extension half proved.
+ */
+const { message, } = await verifyBuiltExtension({
+  subject: 'ask-user-question extension',
+  builtExtensionUrl: BUILT_EXTENSION_URL,
+  expectedRegistrations: EXPECTED_REGISTRATIONS,
+  // This package's fake kept every tool definition whole and refused an event it
+  // had not listed; the expected list above names both, so anything else is
+  // refused by the same comparison.
+  unexpectedRegistrations: 'refused',
+  // This package's fake set no `HOME` and changed no working folder.
+  processState: 'unchanged',
+  host: {
+    // The built extension calls neither `getThinkingLevel()` nor
+    // `registerProvider()`; the host still requires each point to be stated,
+    // and these are the values this package's own fake answered.
+    recordsProviderAs: 'name-or-provider-id',
+    thinkingLevel: 'off',
+  },
+  afterRegistration: assertsTheRegisteredInventory,
+},);
+
+console.log(
+  `${message}; sequential question tool with a question parameter, and the detached helper artifact`,
+);
+
+//endregion Verification

@@ -482,7 +482,7 @@ fn install_archive_files(
         // ```
         return Err(ToolchainError::failure(format!(
             "{}. {WHAT_A_LATER_INSTALL_DOES_WITH_THE_COPY}",
-            error.message
+            error.text()
         )));
     }
     return Ok(());

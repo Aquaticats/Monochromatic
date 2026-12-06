@@ -841,11 +841,9 @@ fn an_unreadable_record_retires_nothing_and_says_so() {
     )
     .expect_err("an unreadable record is refused");
     assert!(
-        error
-            .message
-            .contains("is not a record of manager installs"),
+        error.text().contains("is not a record of manager installs"),
         "{}",
-        error.message
+        error.text()
     );
     assert!(rig.runner.lines().is_empty(), "nothing is removed");
 }
@@ -2807,7 +2805,7 @@ fn a_named_lock_that_is_missing_refuses_the_run_instead_of_naming_nothing() {
         std::slice::from_ref(&missing),
     )
     .expect_err("a named lock that is missing is a refusal");
-    assert!(error.message.contains("--lock file"), "{}", error.message);
+    assert!(error.text().contains("--lock file"), "{}", error.text());
 }
 
 #[test]
@@ -2822,9 +2820,9 @@ fn a_text_that_is_not_a_lock_names_nothing_and_is_refused() {
             .expect_err("a text that is not a lock is refused");
         // The message reads after the file's own path, which the sentence about it names once.
         assert!(
-            !error.message.contains("/tmp/not-a-lock.json"),
+            !error.text().contains("/tmp/not-a-lock.json"),
             "{text}: the file is named by the sentence, not by the message: {}",
-            error.message
+            error.text()
         );
     }
 }
@@ -3552,11 +3550,11 @@ fn a_record_this_release_cannot_read_is_refused_with_both_ways_out() {
     let error =
         leftovers(&rig.context()).expect_err("a record this release cannot read is refused");
     assert!(
-        error.message.contains(&file.display().to_string())
-            && error.message.contains("restore it from a copy")
-            && error.message.contains("delete it"),
+        error.text().contains(&file.display().to_string())
+            && error.text().contains("restore it from a copy")
+            && error.text().contains("delete it"),
         "the sentence names the file and both ways out: {}",
-        error.message
+        error.text()
     );
 }
 

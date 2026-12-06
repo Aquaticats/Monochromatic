@@ -408,10 +408,10 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
         error
-            .message
+            .text()
             .contains(&rig.scope.lock_file.display().to_string())
             && error
-                .message
+                .text()
                 .contains("does not exist; run `mpm-shadow update`"),
         "the refusal is the one the other verbs print for the same state: {error}"
     );
@@ -452,10 +452,10 @@ fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
     .expect("write a cut-short lock");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        error.message.contains("is not JSON")
-            && error.message.contains("nothing was deleted")
-            && error.message.contains("`git checkout HEAD -- ")
-            && error.message.contains("cut short"),
+        error.text().contains("is not JSON")
+            && error.text().contains("nothing was deleted")
+            && error.text().contains("`git checkout HEAD -- ")
+            && error.text().contains("cut short"),
         "the refusal says what is wrong, that nothing was deleted and what to do: {error}"
     );
     assert!(
@@ -469,7 +469,7 @@ fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
     let in_the_way = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
         in_the_way
-            .message
+            .text()
             .contains("the path is a folder and not a lock file"),
         "the refusal names the state and what to do about it: {in_the_way}"
     );
@@ -506,12 +506,12 @@ fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_n
     std::os::unix::fs::symlink(&target, &link).expect("link the lock");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        error.message.contains(&link.display().to_string())
-            && error.message.contains("symbolic link whose target"),
+        error.text().contains(&link.display().to_string())
+            && error.text().contains("symbolic link whose target"),
         "the refusal names the file and why it cannot be read: {error}"
     );
     assert!(
-        error.message.contains("so nothing was deleted;"),
+        error.text().contains("so nothing was deleted;"),
         "the refusal says nothing happened: {error}"
     );
     assert!(
@@ -572,15 +572,15 @@ fn a_lock_that_cannot_be_read_through_refuses_the_prune_whatever_the_shape_of_th
     std::os::unix::fs::symlink(&directory, &link).expect("link a directory");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        error.message.contains(&link.display().to_string())
-            && error.message.contains("nothing was deleted"),
+        error.text().contains(&link.display().to_string())
+            && error.text().contains("nothing was deleted"),
         "a link to a directory is a lock that cannot be read: {error}"
     );
     fs::remove_file(&link).expect("take the link away");
     std::os::unix::fs::symlink(&link, &link).expect("link the link to itself");
     let looping = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
-        looping.message.contains("nothing was deleted"),
+        looping.text().contains("nothing was deleted"),
         "a link loop is a lock that cannot be read: {looping}"
     );
     assert!(version_directory(&root, "fd-find", "1.1.0").is_dir());
@@ -730,7 +730,7 @@ fn an_extra_lock_keeps_the_version_it_names_and_an_unreadable_lock_deletes_nothi
     )
     .expect("write");
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
-    assert!(error.message.contains("not JSON"), "{error}");
+    assert!(error.text().contains("not JSON"), "{error}");
     assert!(
         version_directory(&root, "fd-find", "1.1.0").is_dir(),
         "a lock that cannot be read deletes nothing"
@@ -882,15 +882,15 @@ fn a_partly_removed_version_directory_says_part_of_it_may_be_gone() {
     set_mode(&locked, 0o755);
     let error = pruned.expect_err("the removal stops partway");
     assert!(
-        error.message.contains(&victim.display().to_string()),
+        error.text().contains(&victim.display().to_string()),
         "the report names the directory: {error}"
     );
     assert!(
-        error.message.contains("part of it may be gone"),
+        error.text().contains("part of it may be gone"),
         "the report hedges what a partial removal left: {error}"
     );
     assert!(
-        !error.message.contains("nothing was deleted"),
+        !error.text().contains("nothing was deleted"),
         "a partial removal is not nothing: {error}"
     );
 }
@@ -968,7 +968,7 @@ fn a_prune_that_cannot_repoint_current_deletes_no_version() {
     let pruned = prune_toolchain(&rig.scope, &rig.runner, &[], false);
     let error = pruned.expect_err("the link cannot be written over a directory");
     assert!(
-        error.message.contains("current"),
+        error.text().contains("current"),
         "the message names the link: {error}"
     );
     assert!(
@@ -1445,11 +1445,11 @@ fn a_repointing_failure_after_another_link_says_what_was_removed() {
     let error = pruned.expect_err("the new link cannot be written");
     let gone = current_link(&root, "monochromatic-a");
     assert!(
-        error.message.contains(&gone.display().to_string()),
+        error.text().contains(&gone.display().to_string()),
         "the report names the link it removed: {error}"
     );
     assert!(
-        !error.message.contains("nothing was deleted"),
+        !error.text().contains("nothing was deleted"),
         "a link was removed: {error}"
     );
 }
@@ -1491,11 +1491,11 @@ fn a_link_removal_failure_after_another_link_says_what_was_removed() {
     let error = pruned.expect_err("the second link cannot be removed");
     let gone = current_link(&root, "monochromatic-a");
     assert!(
-        error.message.contains(&gone.display().to_string()),
+        error.text().contains(&gone.display().to_string()),
         "the report names the link it removed: {error}"
     );
     assert!(
-        !error.message.contains("nothing was deleted"),
+        !error.text().contains("nothing was deleted"),
         "a link was removed: {error}"
     );
 }
@@ -1581,7 +1581,7 @@ fn a_crate_directory_the_scan_cannot_read_is_an_error_and_not_an_empty_crate() {
     set_mode(&crate_dir, 0o755);
     let error = scanned.expect_err("a directory it cannot read proves nothing");
     assert!(
-        error.message.contains(&crate_dir.display().to_string()),
+        error.text().contains(&crate_dir.display().to_string()),
         "the message names the directory: {error}"
     );
 }
@@ -1595,14 +1595,14 @@ fn a_refusal_after_a_removal_names_what_went_and_never_claims_nothing_was_delete
     let scan = "cannot read /tree/cargo: Permission denied (os error 13)";
     let after = after_removing(ToolchainError::failure(scan), std::slice::from_ref(&gone));
     assert!(
-        after.message.contains(&gone.display().to_string()),
+        after.text().contains(&gone.display().to_string()),
         "the message names what was removed: {after}"
     );
-    assert!(after.message.contains("already removed"), "{after}");
-    assert!(!after.message.contains("nothing was deleted"), "{after}");
+    assert!(after.text().contains("already removed"), "{after}");
+    assert!(!after.text().contains("nothing was deleted"), "{after}");
     let before = after_removing(ToolchainError::failure(scan), &[]);
     assert!(
-        before.message.contains("nothing was deleted"),
+        before.text().contains("nothing was deleted"),
         "a failure before any removal says so: {before}"
     );
     assert_eq!(
@@ -1642,7 +1642,7 @@ fn the_command_refuses_when_it_cannot_read_a_crate_directory() {
     set_mode(&crate_dir, 0o755);
     let error = pruned.expect_err("a crate directory it cannot read proves nothing");
     assert!(
-        error.message.contains(&crate_dir.display().to_string()),
+        error.text().contains(&crate_dir.display().to_string()),
         "the message names the directory: {error}"
     );
     assert!(
@@ -1684,11 +1684,11 @@ fn a_cargo_binstall_row_without_a_version_refuses_the_prune_and_deletes_nothing(
     )
     .expect_err("the row names no version");
     assert!(
-        error.message.contains("cargo:fd-find"),
+        error.text().contains("cargo:fd-find"),
         "the message names the row: {error}"
     );
     assert!(
-        error.message.contains("nothing was deleted"),
+        error.text().contains("nothing was deleted"),
         "the message says nothing happened: {error}"
     );
     assert!(
@@ -1736,11 +1736,11 @@ fn an_explicit_lock_that_vanishes_before_it_is_read_refuses_the_prune_and_delete
     )
     .expect_err("the named lock is gone when it is read");
     assert!(
-        error.message.contains(&clone_lock.display().to_string()),
+        error.text().contains(&clone_lock.display().to_string()),
         "the message names the path: {error}"
     );
     assert!(
-        error.message.contains("cannot be read"),
+        error.text().contains("cannot be read"),
         "the refusal comes from the read and not from a check before it: {error}"
     );
     assert!(
@@ -1767,11 +1767,11 @@ fn the_read_stage_refuses_a_missing_explicit_lock_and_skips_a_missing_discovered
     let error = named_by_all(&[], std::slice::from_ref(&absent))
         .expect_err("a lock the caller named must be readable");
     assert!(
-        error.message.contains(&absent.display().to_string()),
+        error.text().contains(&absent.display().to_string()),
         "the message names the path: {error}"
     );
     assert!(
-        error.message.contains("nothing was deleted"),
+        error.text().contains("nothing was deleted"),
         "the message says nothing happened: {error}"
     );
 }
@@ -1802,7 +1802,7 @@ fn an_explicit_lock_file_that_does_not_exist_refuses_the_prune_and_deletes_nothi
     )
     .expect_err("the named lock does not exist");
     assert!(
-        error.message.contains(&missing.display().to_string()),
+        error.text().contains(&missing.display().to_string()),
         "the message names the path: {error}"
     );
     assert!(

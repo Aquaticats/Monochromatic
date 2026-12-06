@@ -243,7 +243,7 @@ pub(crate) fn what_one_lock_names(
     if let Err(refusal) = the_row_this_build_cannot_read(&text, &file.display().to_string()) {
         return Err(ToolchainError::failure(format!(
             "{}; nothing was deleted; {}",
-            refusal.message,
+            refusal.text(),
             super::super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(file)
         )));
     }
@@ -262,7 +262,7 @@ pub(crate) fn what_one_lock_names(
             Err(error) => {
                 return Err(ToolchainError::failure(format!(
                     "{}; nothing was deleted; {}",
-                    error.message,
+                    error.text(),
                     super::super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(
                         file
                     )
@@ -286,7 +286,7 @@ pub(crate) fn what_one_lock_names(
             Err(error) => {
                 return Err(ToolchainError::failure(format!(
                     "{}; nothing was deleted; {}",
-                    error.message,
+                    error.text(),
                     super::super::super::manager_installs::the_remedy_for_a_lock_that_is_not_a_lock(
                         file
                     )

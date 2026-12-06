@@ -58,6 +58,13 @@ export type {
   NeuralWattStoreRead,
 } from './credential-memory.ts';
 
+/**
+ What the host's `ApiKeyAuth.resolve` hands back: the resolved key's auth object,
+ or `undefined` when no home carries one. Spelled as the host's own return type so
+ this file adopts the union pi declares instead of writing one of its own.
+ */
+type ResolvedPiApiKeyAuth = Awaited<ReturnType<ApiKeyAuth['resolve']>>;
+
 //region Types
 
 /**
@@ -394,15 +401,20 @@ async function defaultFileExists(
    never load it.
    */
   const { stat, } = await import('node:fs/promises',);
-  return stat(path,)
-    .then(
-    function isRegularFile(result,) {
-      return result.isFile();
-    },
-    function statRefused() {
-      return false;
-    },
-    );
+  try {
+    /**
+     Stat result for the probed path.
+     */
+    const result = await stat(path,);
+    return result.isFile();
+  }
+  catch (error) {
+    // The probe asks whether the path names a file, so a refused stat is an answer and not a fault;
+    // the reason stays readable at trace level, where a store that cannot be probed is diagnosable.
+    tagged({ tag: defaultFileExists.name, },)
+      .debug(`store candidate ${path} could not be stat'ed: ${caughtValueText(error,)}`,);
+    return false;
+  }
 }
 
 /**
@@ -515,7 +527,7 @@ export function createNeuralWattApiKeyAuth({
      @returns the resolved key with its home label,
      or `undefined` when no home answers
      */
-    resolve: async function resolveNeuralWattApiKey(input) {
+    resolve: async function resolveNeuralWattApiKey(input,): Promise<ResolvedPiApiKeyAuth> {
       /**
        Logger tagged for this resolve, so records name the entry point.
        */

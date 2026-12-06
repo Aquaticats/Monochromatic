@@ -577,7 +577,7 @@ pub fn known_locks(
                 state: format!(
                     "names no checkout whose worktrees git can list: it said {:?}",
                     error
-                        .message
+                        .text()
                         .split_whitespace()
                         .collect::<Vec<&str>>()
                         .join(" ")
