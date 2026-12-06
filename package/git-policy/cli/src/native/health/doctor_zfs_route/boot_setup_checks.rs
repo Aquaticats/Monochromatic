@@ -138,7 +138,7 @@ pub fn check_service_unit(facts: &BootSetupFacts) -> CheckOutcome {
                     findings.push((
                         FIELD_NESTED_CANMOUNT,
                         format!(
-                            "`{dataset}` is `{CANMOUNT_PROPERTY}={word}`, and every dataset whose mountpoint lies inside the checkout must be `noauto` so `zfs mount -a` cannot mount it before the gate proved the checkout; correction: `sudo zfs set {CANMOUNT_PROPERTY}=noauto {dataset}`, whose unit this build's plan already writes"
+                            "`{dataset}` is `{CANMOUNT_PROPERTY}={word}`, and every dataset whose mountpoint lies inside the checkout must be `noauto` so `zfs mount -a` cannot mount it before the gate proved the checkout; correction: `sudo zfs set {CANMOUNT_PROPERTY}=noauto {dataset}`, which is the whole correction this build makes for such a dataset: `write-boot-units` writes no unit for one, so nothing mounts it again at boot until a person does"
                         ),
                     ));
                 }

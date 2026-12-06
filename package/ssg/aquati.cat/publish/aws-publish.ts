@@ -8,14 +8,19 @@
 
  1. list the bucket's keys,
  2. upload every manifest entry with its own cache class and content type,
+    as many side by side as the caller allows,
  3. copy the release's own three assets and the dist manifest into
     `builds/<build>/` for a rollback,
  4. prune every key under the bucket's root that the manifest does not name,
     skipping `site-build.json` and the `builds/` prefix,
+    side by side in the same way,
  5. write `site-build.json`,
  6. read `builds/<build>/SHA256SUMS` and `site-build.json` back, and fail if
     either is gone, because step 4 is the one step that can remove the wrong
     thing.
+
+ Each step ends before the next one starts,
+ whatever runs side by side inside it.
 
  The command runner is a parameter, so the tests drive this sequence with a fake
  CLI that records its arguments, and nothing here calls `aws` or reaches any
@@ -268,6 +273,78 @@ async function runStep(
 //region The publish
 
 /**
+ Send commands with at most a given number running at once, starting them in the
+ order given.
+
+ Each runner takes the next command when its last one ends, so the commands start
+ in order and the publish records them in that order. After the first failure no
+ command starts; the ones still running are waited for, and then that failure is
+ thrown, so nothing runs on once the publish has reported it.
+
+ @internal
+
+ @param commands - argument vectors, in the order to start them
+
+ @param atOnce - how many may run at the same time
+
+ @param send - sends one command and records it
+
+ @throws AwsPublishError, the first failure `send` raised, once every running
+   command has ended
+
+ @example
+ ```ts
+ await sendAtMostAtOnce({ commands: uploads, atOnce: availableParallelism(), send });
+ ```
+ */
+async function sendAtMostAtOnce(
+  {
+    commands,
+    atOnce,
+    send,
+  }: {
+    readonly commands: readonly AwsCommand[];
+    readonly atOnce: number;
+    readonly send: (argv: AwsCommand,) => Promise<string>;
+  },
+): Promise<void> {
+  /**
+   One cursor every runner takes its next command from.
+   */
+  const queue = commands.values();
+  /**
+   Failures the runners met, the first of which is thrown.
+   */
+  const failures: unknown[] = [];
+  /**
+   Send commands from the shared cursor until it is empty or a command has failed.
+   */
+  async function runner(): Promise<void> {
+    for (let next = queue.next(); next.done !== true; next = queue.next()) {
+      if (failures.length > 0)
+        return;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- each runner sends its commands one after another; how many runners there are is how many run at once
+        await send(next.value,);
+      }
+      catch (failure) {
+        failures.push(failure,);
+        return;
+      }
+    }
+  }
+  await Promise.all(Array.from(
+    { length: Math.min(
+      atOnce,
+      commands.length,
+    ), },
+    runner,
+  ),);
+  if (failures.length > 0)
+    throw failures[0];
+}
+
+/**
  Read the tree's own manifest, naming the tree when it cannot be read.
 
  @internal
@@ -313,18 +390,23 @@ async function readDistManifest(
 
  @param distDir - the built tree whose manifest names what is served
 
+ @param commandsAtOnce - how many uploads, and then how many deletes, run side by
+   side; each is one CLI process whose own start is most of its time
+
  @param run - runs one `aws` invocation, the seam the tests drive
 
  @returns every command sent, in the order it was sent
 
- @throws AwsPublishError when the tree is a different build, a file is absent, a
-   command fails, or a key that must exist afterwards is gone
+ @throws AwsPublishError when `commandsAtOnce` is not a whole number of at least
+   one, the tree is a different build, a file is absent, a command fails, or a key
+   that must exist afterwards is gone
 
  @example
  ```ts
  const sent = await runAwsPublish({
    options: { build, bucket: 'a-test-bucket', releaseAssets: 'out' },
    distDir: 'dist',
+   commandsAtOnce: availableParallelism(),
    run: awsRunner,
  });
  ```
@@ -333,13 +415,23 @@ export async function runAwsPublish(
   {
     options,
     distDir,
+    commandsAtOnce,
     run,
   }: {
     readonly options: AwsPublishOptions;
     readonly distDir: string;
+    readonly commandsAtOnce: number;
     readonly run: AwsCommandRunner;
   },
 ): Promise<readonly AwsCommand[]> {
+  // No runner at all would upload nothing and still prune and write the manifest,
+  // leaving the bucket naming a build whose files it does not hold.
+  if ((!Number.isInteger(commandsAtOnce,)) || (commandsAtOnce < 1)) {
+    throw new AwsPublishError(
+      options.build,
+      `commandsAtOnce is ${String(commandsAtOnce,)}, and a publish needs a whole number of at least one`,
+    );
+  }
   /**
    The tree's own manifest, which names every file this publish serves.
    */
@@ -382,12 +474,12 @@ export async function runAwsPublish(
   );
   //region 1 to 3: what the build serves, and its rollback copy
   /**
-   Every served file, uploaded with its own class and type, in the manifest's
-   own key order so two publishes of one tree send the same commands.
+   Every served file's upload with its own class and type, in the manifest's own
+   key order so two publishes of one tree send the same commands.
    */
+  const uploads: AwsCommand[] = [];
   for (const [key, entry,] of Object.entries(manifest.files,)) {
-    // oxlint-disable-next-line no-await-in-loop -- one command at a time: the CLI writes objects the next step reads, and a parallel burst is not what the mirror's throttle expects
-    await send(uploadArguments({
+    uploads.push(uploadArguments({
       bucket: options.bucket,
       key,
       sourcePath: resolve(
@@ -398,6 +490,13 @@ export async function runAwsPublish(
       cacheControl: entry.cacheControl,
     },),);
   }
+  // The uploads run side by side: no upload reads another's object, and every one
+  // has ended before the rollback copy starts.
+  await sendAtMostAtOnce({
+    commands: uploads,
+    atOnce: commandsAtOnce,
+    send,
+  },);
   /**
    The rollback copy's own files: the release's three assets and the manifest
    itself, so a later rollback can re-upload this build from the bucket.
@@ -444,16 +543,22 @@ export async function runAwsPublish(
    Keys the new build does not name, which are removed before the manifest is
    written because the manifest names no entry for itself.
    */
-  for (const key of prunableKeys({
-    existingKeys,
-    manifest,
-  },)) {
-    // oxlint-disable-next-line no-await-in-loop -- the prune runs to completion before the manifest is written, which is the order the design states
-    await send(deleteArguments({
-      bucket: options.bucket,
-      key,
-    },),);
-  }
+  // The deletes run side by side, and all of them end before the manifest is
+  // written, which is the order the design states.
+  await sendAtMostAtOnce({
+    commands: prunableKeys({
+      existingKeys,
+      manifest,
+    },)
+      .map(function deleteOf(key: string,) {
+        return deleteArguments({
+          bucket: options.bucket,
+          key,
+        },);
+      },),
+    atOnce: commandsAtOnce,
+    send,
+  },);
   //endregion 4: the prune, before the manifest is written
   //region 5 and 6: the manifest last, then read back
   await send(uploadArguments({

@@ -200,6 +200,57 @@ pub fn nested_unit_name(slug: &str) -> String {
 /// ```
 pub fn mount_unit_name(path: &Path) -> String {
     let bytes: &[u8] = std::os::unix::ffi::OsStrExt::as_bytes(path.as_os_str());
+    // What:     the path's escaped name, which is what systemd reads before the suffix it adds for a mount unit.
+    // Why:      One escaping rule serves the mount unit and the key-loading unit the generator writes beside it.
+    let escaped: String = escaped_name_of(bytes);
+    return format!("{escaped}.mount");
+}
+
+/// The prefix a key-loading unit's name carries:
+/// `zfs-load-key@`.
+const KEY_LOAD_UNIT_PREFIX: &str = "zfs-load-key@";
+
+/// The suffix a key-loading unit's name carries:
+/// `.service`.
+const KEY_LOAD_UNIT_SUFFIX: &str = ".service";
+
+/// What:
+///  The key-loading unit the ZFS mount generator writes for a dataset:
+///  `zfs-load-key@<escaped encryption root>.service`.
+/// Why:
+///  the generator writes that unit beside the mount unit it serves.
+///  A gate that must not run before the key is loaded names this exact name.
+///  The escape is the mount unit's own.
+///  The generator's own call is `systemd_escape(p_encroot, "zfs-load-key@", ".service")`,
+///  in `etc/systemd/system-generators/zfs-mount-generator.c`,
+///  which the design quotes.
+///  The design's path:
+///  `doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unit = keyLoadUnitName('zfsstep19/home/monochromatic-git-checkout'); // 'zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service'
+/// ```
+pub(crate) fn key_load_unit_name(encryption_root: &str) -> String {
+    // What:     the encryption root's escaped name, escaped by the rule every systemd name of this route follows.
+    // Why:      The generator escapes a dataset name the way systemd escapes a path, so one implementation answers both.
+    let escaped: String = escaped_name_of(encryption_root.as_bytes());
+    return format!("{KEY_LOAD_UNIT_PREFIX}{escaped}{KEY_LOAD_UNIT_SUFFIX}");
+}
+
+/// What:
+///  Every byte of one path or dataset name escaped the way `systemd-escape` writes it,
+///  with each `/` becoming a `-` between components.
+/// Why:
+///  two names of this route are built from one escaped spelling,
+///  the mount unit a checkout path escapes to and the key-loading unit an encryption root escapes to,
+///  so the rule stands once and the two cannot disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const escaped = escapedNameOf(Buffer.from('/home/user/Monochromatic')); // 'home-user-Monochromatic'
+/// ```
+fn escaped_name_of(bytes: &[u8]) -> String {
     let mut start: usize = 0;
     let mut end: usize = bytes.len();
     while start < end && bytes[start] == b'/' {
@@ -230,7 +281,7 @@ pub fn mount_unit_name(path: &Path) -> String {
     if escaped.is_empty() {
         escaped.push('-');
     }
-    return format!("{escaped}.mount");
+    return escaped;
 }
 
 /// Write one byte the way `systemd-escape` writes it:

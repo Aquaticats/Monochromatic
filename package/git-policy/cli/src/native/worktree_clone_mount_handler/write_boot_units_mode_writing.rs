@@ -87,12 +87,13 @@ pub enum WhatOneFileNeeds {
 ///  from the root this run writes under and the path the plan names.
 /// Why:
 ///  the plan names the paths systemd reads,
-///  and the root is `/` for the release and a fixture folder for a control,
+///  and the root is `/etc/systemd/system` for the release and a fixture folder
+///  for a control,
 ///  so the two spellings of one path are decided here alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const target = targetOf('/', '/etc/systemd/system/x.service'); // '/etc/systemd/system/x.service'
+/// const target = targetOf('/etc/systemd/system', '/etc/systemd/system/x.service'); // '/etc/systemd/system/x.service'
 /// ```
 ///
 /// # Errors
@@ -107,7 +108,10 @@ pub fn target_of(
             path: planned.to_path_buf(),
         });
     };
-    return Ok(root.join(rest));
+    // What:     the plan's own components below the unit folder, with the separator `strip_prefix` leaves at the front taken away.
+    // Why:      `Path::join` given an absolute path replaces the root instead of hanging the file under it, so a root of `/etc/systemd/system` would answer `/reconcile-…service` and the write would land at the file system's root.
+    let below: &Path = rest.strip_prefix("/").unwrap_or(rest);
+    return Ok(root.join(below));
 }
 
 /// What:

@@ -4,7 +4,7 @@
 //!  the state of `/dev/zfs`,
 //!  the start-time layout gate's verdict,
 //!  one dataset's properties with its own GUID,
-//!  the clone container's immediate children,
+//!  one dataset's immediate children,
 //!  and the delegation the kernel answers for a dataset.
 //! Why:
 //!  These reads are the only ones that open `/dev/zfs`,
@@ -31,20 +31,24 @@
 
 /// The places the device is named by.
 use super::the_route_places::TheRoutePlaces;
+/// The name the generator gives a key-loading unit.
+use crate::checkout_boot_units::boot_unit_names::key_load_unit_name;
 /// The delegation reply the route's grant model is built from.
 use crate::doctor_zfs_route::delegation_reply::{
     Grant,
     grants_of,
 };
-/// The device's state,
-/// the layout gate's three answers,
-/// and what a dataset's properties become.
 use crate::doctor_zfs_route::zfs_checks::{
     AbiFacts,
     DeviceState,
 };
 /// What one dataset's read answered,
 /// and the rule that reads a failed read.
+use crate::doctor_zfs_route::zfs_checks_dataset_roles::{
+    DatasetFacts,
+    DatasetRole,
+};
+use crate::doctor_zfs_route::zfs_checks_limits::ENCRYPTION_OFF;
 use crate::doctor_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,
@@ -52,12 +56,12 @@ use crate::doctor_zfs_route::zfs_checks_reading::{
 /// The facts one kernel read of a dataset answered.
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,
+    ENCRYPTION_ROOT_PROPERTY,
     facts_of,
 };
 /// The kernel's error number and the message of a failed read.
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ReadFailure;
-/// The one walk of a parent dataset's children,
-/// with the bound it stops at.
+/// The one walk of a parent dataset's children.
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     Listing,
     ZfsDatasetReader,
@@ -110,8 +114,13 @@ pub(crate) trait TheMachinesPool {
         &self,
         dataset: &str,
     ) -> Reading<CloneObjectFacts>;
-    /// The clone container's immediate children,
+    /// The immediate children of one dataset,
     /// in the order the kernel lists them.
+    ///
+    /// Why:
+    ///  The clone container's children are the clones.
+    ///  The boot setup's inventory walks a pool from its root:
+    ///  the same question serves every dataset above one under the checkout.
     fn the_containers_children(
         &self,
         container: &str,
@@ -299,6 +308,83 @@ fn failed_read(error: &DeviceError) -> ReadFailure {
         errno: error.errno(),
     };
 }
+
+/// What:
+///  The key-loading unit a boot of this machine starts for the checkout,
+///  named the way the generator names it,
+///  or nothing when the checkout dataset names no encryption root.
+/// Why:
+///  the unit's name is the escaped encryption root a dataset's own reply gives,
+///  and an invented name would pass a gate this machine's boot could not use.
+///  An unencrypted dataset's reply names neither `encryption` nor `encryptionroot`,
+///  which this crate's guest showed when its `key` line counted two datasets
+///  as encrypted,
+///  so a reply that names neither is the unencrypted shape.
+///  A reply that names a cipher and no root is unproved,
+///  and stays unknown rather than passing a gate that might never run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unit = theKeyLoadingUnit(datasets); // { ok: 'zfs-load-key@…service' } | { ok: null } | { err: string }
+/// ```
+pub(crate) fn the_key_loading_unit(datasets: &[DatasetFacts]) -> Result<Option<String>, String> {
+    // What:     the checkout dataset's entry, which is the one role the route fixes.
+    // Why:      The key belongs to the dataset the checkout sits on, and no other dataset's reply answers it.
+    let checkout: &DatasetFacts = match datasets
+        .iter()
+        .find(|one| return matches!(one.role, DatasetRole::Checkout { .. }))
+    {
+        Some(held) => held,
+        None => {
+            return Err(String::from(
+                "the gather's dataset list holds no checkout dataset, so the key-loading unit a boot would start for it cannot be named",
+            ));
+        }
+    };
+    // What:     the checkout dataset's facts, or the sentence saying why there are none.
+    // Why:      The unit's name is built from a reply, so a reply nobody got leaves the name unproved.
+    let facts: &CloneObjectFacts = match &checkout.reading {
+        Reading::Read(held) => held,
+        Reading::Missing {
+            why,
+        } => {
+            return Err(format!(
+                "the checkout dataset is not in the pool ({why}), so no key-loading unit can be named for it"
+            ));
+        }
+        Reading::Unreadable {
+            why,
+        } => {
+            return Err(format!(
+                "the checkout dataset could not be read ({why}), so no key-loading unit can be named for it"
+            ));
+        }
+    };
+    // What:     the dataset whose key this one's data is encrypted under, which is the one the unit loads.
+    // Why:      A dataset below an encrypted root does not load its own key, and the generator names the root.
+    let root: Option<&str> = match facts.encryption_root.text() {
+        Some(text) if text != NO_ENCRYPTION_ROOT => Some(text),
+        _ => None,
+    };
+    if let Some(named) = root {
+        return Ok(Some(key_load_unit_name(named)));
+    }
+    // What:     the cipher the reply names, where it names one at all.
+    // Why:      A cipher that is not `off` with no root beside it is a dataset this read cannot answer for.
+    if let Some(cipher) = facts.encryption.text()
+        && cipher != ENCRYPTION_OFF
+    {
+        return Err(format!(
+            "the checkout dataset at {} is encrypted with {cipher} and answered no encryption root ({}), so the key-loading unit a boot would start is unproved",
+            facts.name,
+            facts.encryption_root.describe(ENCRYPTION_ROOT_PROPERTY)
+        ));
+    }
+    return Ok(None);
+}
+
+/// What OpenZFS answers for a dataset's encryption root when it has none.
+const NO_ENCRYPTION_ROOT: &str = "-";
 
 /// Controls stay out of the release executable.
 #[cfg(test)]
