@@ -493,6 +493,73 @@ const HEAVY_CHECKS = CHECK_CATALOGUE.filter(function isHeavy(check: PushCheck,):
 },);
 
 /**
+ The leads of the values the runner fills in only inside an expression: a bare one reaches a step as that literal text,
+ which run 47671949236's heavy Linux job did with the plan's `checks-run` answer.
+ */
+const RUNNER_VALUE_LEADS: readonly string[] = [
+  'needs.',
+  'steps.',
+  'github.',
+  'secrets.',
+  'vars.',
+  'matrix.',
+  'env.',
+  'inputs.',
+  'runner.',
+];
+
+/**
+ Whether a character may stand in a step id, which is what `steps.<id>` names.
+ */
+function isStepIdCharacter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '_') || (character === '-');
+}
+
+/**
+ Every step id one job-output expression reads through `steps.<id>`.
+
+ @param options - the expression
+
+ @returns each id, in the order the expression names them
+
+ @example
+ ```ts
+ stepsNamedIn({ text: '${{ steps.tasks.outputs.lint-outcome }}' }); // ['tasks']
+ ```
+ */
+function stepsNamedIn({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The prefix `steps.<id>` opens with.
+   */
+  const lead = 'steps.';
+  /**
+   Every id the expression names.
+   */
+  const ids: string[] = [];
+  /**
+   Where the next `steps.` stands.
+   */
+  let from = text.indexOf(lead,);
+  while (from !== (-1)) {
+    /**
+     Where the id after it ends.
+     */
+    let end = from + lead.length;
+    while ((end < text.length) && isStepIdCharacter(text[end] ?? '',)) end += 1;
+    /**
+     The id itself.
+     */
+    const id = text.slice(from + lead.length, end,);
+    if (id !== '') ids.push(id,);
+    from = text.indexOf(lead, end,);
+  }
+  return ids;
+}
+
+/**
  The ids of the checks the heavy Linux job's loop runs, which the job publishes from the loop's step rather than from a
  step of their own.
  */
@@ -955,16 +1022,26 @@ await describe({
                 keyAt,
               },)) {
                 /**
-                 One entry of the outputs block.
+                 One entry of the outputs block, at the indentation its entries stand at.
                  */
-                const entry = /^ {6}([A-Za-z_][\w-]*): (.*)$/u.exec(line,);
-                if (entry === null) continue;
-                for (const read of (entry[2] ?? '').matchAll(/steps\.([A-Za-z_][\w-]*)/gu,)) {
-                  /**
-                   The step the entry reads.
-                   */
-                  const name = read[1] ?? '';
-                  if (!stepIds.has(name,)) missing.push(`${job.id}.${entry[1] ?? ''} reads steps.${name}, which no step of that job declares`,);
+                if (!line.startsWith('      ',) || line.startsWith('       ',) || (line.trim() === '')) continue;
+                /**
+                 Where the entry's own name ends.
+                 */
+                const colonAt = line.indexOf(':',);
+                if (colonAt <= 0) continue;
+                /**
+                 The entry's name, and the expression it reads.
+                 */
+                const name = line.slice(
+                  0,
+                  colonAt,
+                )
+                  .trim();
+                const expression = line.slice(colonAt + 1,)
+                  .trim();
+                for (const referenced of stepsNamedIn({ text: expression, },)) {
+                  if (!stepIds.has(referenced,)) missing.push(`${job.id}.${name} reads steps.${referenced}, which no step of that job declares`,);
                 }
               }
             }
@@ -982,10 +1059,22 @@ await describe({
             const bare: string[] = [];
             for (const line of LINES) {
               /**
-               A value that opens with a name the runner fills in only inside an expression.
+               The line without its indentation.
                */
-              const value = /^\s+([A-Za-z_][A-Za-z0-9_]*):\s+((?:needs|steps|github|secrets|vars|matrix|env|inputs|runner)\..*)$/u.exec(line,);
-              if (value !== null) bare.push(`${value[1] ?? ''} holds ${value[2] ?? ''}`,);
+              const trimmed = line.trim();
+              /**
+               Where the line's own key ends.
+               */
+              const colonAt = trimmed.indexOf(':',);
+              if (colonAt <= 0) continue;
+              /**
+               The value the key holds.
+               */
+              const value = trimmed.slice(colonAt + 1,)
+                .trim();
+              for (const lead of RUNNER_VALUE_LEADS) {
+                if (value.startsWith(lead,)) bare.push(`${trimmed.slice(0, colonAt,)} holds ${value}`,);
+              }
             }
             expect(bare,).toEqual([],);
           },

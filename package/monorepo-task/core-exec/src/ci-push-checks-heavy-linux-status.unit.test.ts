@@ -102,6 +102,26 @@ const SUCCEEDED = 'success';
 const FAILED = 'failure';
 
 /**
+ The lead of the expression that republishes one of the loop's own answers.
+ */
+const LOOP_ANSWER_LEAD = '${{ steps.tasks.outputs.';
+
+/**
+ The lead of the expression that republishes a step's own outcome.
+ */
+const STEP_LEAD = '${{ steps.';
+
+/**
+ The tail of an expression that names a step's outcome.
+ */
+const STEP_OUTCOME_TAIL = '.outcome }}';
+
+/**
+ The tail of every expression whose value is one of the loop's own answers.
+ */
+const EXPRESSION_TAIL = ' }}';
+
+/**
  The workflow's lines, which two readers below walk.
  */
 const WORKFLOW_LINES: readonly string[] = (await readFile(
@@ -163,6 +183,151 @@ function blockBelow({
 }
 
 /**
+ Whether a character may stand in a name the workflow writes: a letter, a digit, an underscore or a hyphen.
+
+ @param character - the character to read
+
+ @returns whether a key or a step id may hold it
+
+ @example
+ ```ts
+ isNameCharacter('a'); // true
+ ```
+ */
+function isNameCharacter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '_') || (character === '-');
+}
+
+/**
+ Whether a whole word names what the workflow writes, which is a key of a block or a step id.
+
+ @param word - the word to read
+
+ @returns whether every character of it may stand in a name
+
+ @example
+ ```ts
+ isName('build-logger-core'); // true
+ ```
+ */
+function isName(word: string,): boolean {
+  if (word === '') return false;
+  for (let at = 0; at < word.length; at += 1) {
+    if (!isNameCharacter(word.charAt(at,),)) return false;
+  }
+  return true;
+}
+
+/**
+ The name an expression of the workflow holds between its lead and its tail, or an empty string when the expression is
+ another shape.
+
+ @param options - the expression, and the text it opens and closes with
+
+ @returns the name, or an empty string
+
+ @example
+ ```ts
+ nameAfterLead({ text: '${{ steps.tasks.outputs.unit-logger-core-outcome }}', lead: LOOP_ANSWER_LEAD, tail: EXPRESSION_TAIL });
+ ```
+ */
+function nameAfterLead({
+  text,
+  lead,
+  tail,
+}: {
+  readonly text: string;
+  readonly lead: string;
+  readonly tail: string;
+},): string {
+  if (!text.startsWith(lead,) || !text.endsWith(tail,)) return '';
+  /**
+   The name between the lead and the tail.
+   */
+  const name = text.slice(
+    lead.length,
+    text.length - tail.length,
+  );
+  return isName(name,) ? name : '';
+}
+
+/**
+ One field of a YAML block: the name before its first colon, and the value after it.
+ */
+type Field = {
+  /**
+   The key the field opens with.
+   */
+  readonly name: string;
+  /**
+   What the field holds, without the spaces around it.
+   */
+  readonly value: string;
+};
+
+/**
+ Every field one block holds at one indentation, in the order the block writes them.
+
+ A field answers only at its own indentation, so a line of a deeper block or of a shallower one is left out, and so is a
+ comment and a line that opens no key.
+
+ @param options - the block's lines, and the indentation its fields stand at
+
+ @returns each field at that indentation, and no entry for a line that holds none
+
+ @example
+ ```ts
+ fieldsAt({ lines: ['      event: ${{ steps.plan.outputs.event }}'], indent: 6 });
+ ```
+ */
+function fieldsAt({
+  lines,
+  indent,
+}: {
+  readonly lines: readonly string[];
+  readonly indent: number;
+},): readonly Field[] {
+  /**
+   The spaces a field of this block opens with.
+   */
+  const lead = ' '.repeat(indent,);
+  /**
+   Every field read so far.
+   */
+  const fields: Field[] = [];
+  for (const line of lines) {
+    if (!line.startsWith(lead,)) continue;
+    /**
+     The line without those spaces.
+     */
+    const rest = line.slice(lead.length,);
+    if ((rest.trim() === '') || rest.startsWith(' ',)) continue;
+    /**
+     Where the field's name ends.
+     */
+    const colonAt = rest.indexOf(':',);
+    if (colonAt <= 0) continue;
+    /**
+     The field's name.
+     */
+    const name = rest.slice(
+      0,
+      colonAt,
+    );
+    if (!isName(name,)) continue;
+    fields.push({
+      name,
+      value: rest.slice(colonAt + 1,)
+        .trim(),
+    },);
+  }
+  return fields;
+}
+
+/**
  The heavy Linux job's own lines, without its key.
 
  @throws {@link Error} When the workflow declares no such job, which would make every case below vacuous
@@ -216,16 +381,14 @@ function jobOutputs(): ReadonlyMap<string, string> {
    Each entry's name and the expression it reads.
    */
   const entries = new Map<string, string>();
-  for (const line of blockBelow({
-    lines: jobLines,
-    at: keyAt,
+  for (const field of fieldsAt({
+    lines: blockBelow({
+      lines: jobLines,
+      at: keyAt,
+    },),
+    indent: 6,
   },)) {
-    /**
-     One entry of the block: deeper than the key and shallower than the key's own value lines.
-     */
-    const entry = /^ {6}([A-Za-z_][\w-]*): (.*)$/u.exec(line,);
-    if (entry === null) continue;
-    entries.set(entry[1] ?? '', entry[2] ?? '',);
+    entries.set(field.name, field.value,);
   }
   return entries;
 }
@@ -245,12 +408,11 @@ function stepIdsOf({ jobLines, }: { readonly jobLines: readonly string[]; },): R
    Each step's own `id:`, one depth below the step's dash.
    */
   const ids = new Set<string>();
-  for (const line of jobLines) {
-    /**
-     One step's id field.
-     */
-    const id = /^ {8}id: (\S+)$/u.exec(line,);
-    if (id !== null) ids.add(id[1] ?? '',);
+  for (const field of fieldsAt({
+    lines: jobLines,
+    indent: 8,
+  },)) {
+    if (field.name === 'id') ids.add(field.value,);
   }
   return ids;
 }
@@ -300,12 +462,11 @@ function recordGuardOf({
     0,
     nextAt,
   );
-  for (const line of stepLines) {
-    /**
-     The guard the step runs under.
-     */
-    const guard = /^ {8}if: (.*)$/u.exec(line,);
-    if (guard !== null) return guard[1] ?? '';
+  for (const field of fieldsAt({
+    lines: stepLines,
+    indent: 8,
+  },)) {
+    if (field.name === 'if') return field.value;
   }
   return '';
 }
@@ -537,23 +698,27 @@ function resolvedOutputsOf({
     /**
      The loop's own answer the entry republishes.
      */
-    const fromLoop = /^\$\{\{ steps\.tasks\.outputs\.([\w-]+) \}\}$/u.exec(expression,);
-    if (fromLoop !== null) {
-      outputs[name] = answers.get(fromLoop[1] ?? '',) ?? '';
+    const fromLoop = nameAfterLead({
+      text: expression,
+      lead: LOOP_ANSWER_LEAD,
+      tail: EXPRESSION_TAIL,
+    },);
+    if (fromLoop !== '') {
+      outputs[name] = answers.get(fromLoop,) ?? '';
       continue;
     }
     /**
      The step whose own outcome the entry republishes.
      */
-    const stepOutcome = /^\$\{\{ steps\.([\w-]+)\.outcome \}\}$/u.exec(expression,);
-    if (stepOutcome === null) {
+    const id = nameAfterLead({
+      text: expression,
+      lead: STEP_LEAD,
+      tail: STEP_OUTCOME_TAIL,
+    },);
+    if (id === '') {
       unresolved.push(`${name} reads an expression this fixture does not resolve: ${expression}`,);
       continue;
     }
-    /**
-     The step the entry names.
-     */
-    const id = stepOutcome[1] ?? '';
     if (!stepIds.has(id,)) {
       unresolved.push(`${name} reads steps.${id}.outcome, and no step of ${LOOP_JOB} carries that id`,);
       continue;
@@ -788,7 +953,7 @@ await describe({
         /**
          The one task whose run fails, and the check it belongs to.
          */
-        const failedTask = TASKS[0];
+        const [failedTask,] = TASKS;
         if (failedTask === undefined) throw new Error('the catalogue names no fast-subset task',);
         const failed = failedTask.id;
         /**
