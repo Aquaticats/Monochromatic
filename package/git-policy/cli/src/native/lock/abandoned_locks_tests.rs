@@ -1,21 +1,55 @@
 //! What:
-//!  Controls of the answer that decides whether a standing lock is named to the command that met it:
-//!  the worktree the command runs in and the shared common directory,
-//!  and never another linked worktree's own administrative directory.
+//!  Controls of the two answers the pass makes about the files around its locks:
+//!  which standing lock is named to the command that met it,
+//!  and which of the repository's records of the processes it started is removed as litter.
 //! Why:
 //!  The gate on `0.6.1-alpha.34` failed an add that printed a standing-lock line about another add's `index.lock`,
 //!  which the pass had found by walking the common directory into every linked worktree.
 //!  The proof that clears or keeps a lock is unchanged everywhere;
 //!  only the words stay where the person is,
-//!  so these controls hold the line between the two.
+//!  so the first three controls hold the line between the two.
+//!  The sweep that removes a record was reached only by a walk that saw every folder of the Git directory,
+//!  and a Git directory past `MOST_ENTRIES` entries therefore never swept anything:
+//!  the last three controls hold the sweep to the records and the locks alone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! expect(standsInTheWay('/r/.git/worktrees/held/index.lock', '/r/.git', '/r/.git')).toBe(false);
+//! expect(recordsAfterOnePass(gitDirectoryPastMOST_ENTRIES, recordOfADeadProcess)).toEqual([]);
 //! ```
 
-use super::stands_in_the_way;
-use std::path::Path;
+use super::{
+    MOST_ENTRIES,
+    Outcome,
+    Walked,
+    clear_abandoned_locks,
+    stands_in_the_way,
+    walked,
+};
+use crate::lock_holder_records::{
+    SELF_KIND,
+    folder_of,
+    identity_of_birth,
+    identity_of_process,
+    record_text,
+};
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::stale_ref_lock_names::pid_file_beside;
+use crate::test_support::{
+    fixture,
+    remove,
+    repository,
+    spawn_owned_quiet,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+};
+use std::time::Duration;
 
 /// The Git directory of a repository whose worktrees are below it,
 /// as every path of a control is written.
@@ -84,6 +118,252 @@ fn a_linked_worktrees_command_meets_its_own_administrative_directory_and_the_sha
         "a sibling's index lock is not"
     );
 }
+
+//region The sweep of the records where the walk stopped at its bound
+
+/// What:
+///  How many entries the filler folder of the oversized fixture holds:
+///  one more than the walk reads,
+///  and `usize` is the count type the walk's own bound has.
+/// Why:
+///  One entry past the bound is the first count the walk stops at,
+///  so the filler alone makes the walk stop whatever else the Git directory holds,
+///  and no count derived from how many files a Git release writes is typed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FILLER_ENTRIES = MOST_ENTRIES + 1;
+/// ```
+const FILLER_ENTRIES: usize = MOST_ENTRIES + 1;
+
+/// What:
+///  A birth identity this machine's process table does not give the number it stands beside,
+///  written in the platform's own spelling of a birth after its `linux:` prefix.
+/// Why:
+///  The control's subject is a number given to another process since its record was written,
+///  and such a record is one whose birth is not the live process's;
+///  a number no process has had and one another process has now judge the same way.
+const A_BIRTH_THE_NUMBER_NO_LONGER_HAS: &str = "linux:1";
+
+/// What:
+///  How long a helper a control owns waits before it ends by itself,
+///  in the seconds `sleep` reads.
+/// Why:
+///  The helper must be alive while the pass runs and must end only when the control ends it,
+///  so its hold outlasts any one pass by a wide margin.
+const HELPER_HOLD_SECONDS: &str = "300";
+
+/// What:
+///  How long a control waits for a helper it ended to be collected,
+///  in seconds.
+/// Why:
+///  The control's own wait needs a bound,
+///  and the collect is immediate once the helper is killed,
+///  so this ceiling is the backstop a loaded host needs.
+const THE_CEILING_OF_THE_CONTROLS_WAIT: u64 = 30;
+
+/// What:
+///  The record of a process that has ended is removed by the pass
+///  even where the walk of the fixture's Git directory stopped at its bound.
+/// Why:
+///  A Git directory of 1,756,015 files made the walk stop on every start of this checkout,
+///  so the sweep was never reached and every record any command ever wrote stood (issue 6923).
+///  The pass decides what is litter from the records and the locks alone,
+///  so a walk that stopped at its bound no longer keeps the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = aRecordOfADeadProcess(gitDirectoryPastMOST_ENTRIES);
+/// clearAbandonedLocks([gitDirectory]);
+/// expect(existsSync(record)).toBe(false);
+/// ```
+#[test]
+fn a_record_of_a_process_that_ended_is_removed_where_the_walk_stopped_at_its_bound() {
+    let root: PathBuf = fixture("record-swept-past-the-bound");
+    let repository_root: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repository_root.join(".git");
+    // The one folder that makes the fixture's Git directory past the walk's bound, made once here.
+    let filler: PathBuf = git_dir.join("filler");
+    std::fs::create_dir_all(filler.as_path()).expect("the filler folder");
+    for index in 0..FILLER_ENTRIES {
+        let entry: PathBuf = filler.join(format!("entry-{index}"));
+        std::fs::write(entry.as_path(), b"").expect("a filler entry");
+    }
+    // The fixture's own control: this walk stops at its bound here, which is the state the record is about.
+    let stopped: Walked = walked(std::slice::from_ref(&git_dir));
+    assert!(
+        !stopped.complete,
+        "the fixture's Git directory holds one entry past MOST_ENTRIES, so this walk cannot see every folder"
+    );
+    // A helper this control owns, whose birth identity is read while it waits, and which is then ended and collected.
+    let mut helper: Child =
+        spawn_owned_quiet(Command::new("sleep").arg(HELPER_HOLD_SECONDS)).expect("a helper starts");
+    let number: i64 = i64::from(helper.id());
+    let identity: String =
+        identity_of_process(number).expect("the helper's identity while it waits");
+    helper.kill().expect("the helper is ended");
+    wait_within(
+        helper,
+        Duration::from_secs(THE_CEILING_OF_THE_CONTROLS_WAIT),
+    )
+    .expect("the helper is collected once it ended");
+    // The record of the process that has just ended, in the folder this repository's commands write.
+    let folder: PathBuf = folder_of(git_dir.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the folder of records");
+    let record: PathBuf = folder.join(format!("{number}.finished"));
+    std::fs::write(
+        record.as_path(),
+        record_text(&[(SELF_KIND, number, identity)]).as_bytes(),
+    )
+    .expect("the record of a process that ended");
+    let outcome: Outcome = clear_abandoned_locks(std::slice::from_ref(&git_dir));
+    assert!(
+        !record.exists(),
+        "the record of a process that ended goes even where the walk stopped at its bound"
+    );
+    assert!(
+        outcome.cleared.is_empty(),
+        "the fixture holds no lock, so the pass cleared none"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The record of a holder that still runs is never removed,
+///  whatever the walk before the sweep saw.
+/// Why:
+///  A record is the proof a lock's holder is gone,
+///  so it stays exactly as long as it can explain a lock;
+///  a sweep that removed a live command's record would take away the proof of its own lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = aRecordOfARunningHelper();
+/// clearAbandonedLocks([gitDirectory]);
+/// expect(existsSync(record)).toBe(true);
+/// ```
+#[test]
+fn the_record_of_a_holder_that_still_runs_is_kept() {
+    let root: PathBuf = fixture("record-of-a-live-holder");
+    let repository_root: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repository_root.join(".git");
+    // A helper this control owns and holds alive across the pass, because its record is what the pass must keep.
+    let mut helper: Child =
+        spawn_owned_quiet(Command::new("sleep").arg(HELPER_HOLD_SECONDS)).expect("a helper starts");
+    let number: i64 = i64::from(helper.id());
+    let identity: String =
+        identity_of_process(number).expect("the helper's identity while it waits");
+    let folder: PathBuf = folder_of(git_dir.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the folder of records");
+    let record: PathBuf = folder.join(format!("{number}.live"));
+    std::fs::write(
+        record.as_path(),
+        record_text(&[(SELF_KIND, number, identity)]).as_bytes(),
+    )
+    .expect("the record of a holder that runs");
+    let outcome: Outcome = clear_abandoned_locks(std::slice::from_ref(&git_dir));
+    assert!(
+        record.exists(),
+        "a record of a holder that still runs is kept, whatever the walk before the sweep saw"
+    );
+    assert!(
+        outcome.cleared.is_empty(),
+        "the fixture holds no lock, so the pass cleared none"
+    );
+    assert!(
+        helper.try_wait().expect("the helper's status").is_none(),
+        "the helper still runs across the pass"
+    );
+    helper.kill().expect("the helper is ended");
+    wait_within(
+        helper,
+        Duration::from_secs(THE_CEILING_OF_THE_CONTROLS_WAIT),
+    )
+    .expect("the helper is collected once it ended");
+    remove(root.as_path());
+}
+
+/// What:
+///  A record naming a birth the number no longer has leaves a lock whose PID file names that number standing,
+///  and is itself removed once no lock names the number,
+///  while the live process with that number keeps running.
+/// Why:
+///  A number alone proves nothing:
+///  the sweep keeps a record a standing lock still needs,
+///  and judges the record by its own birth once no lock names the number.
+///  A sweep that read the number as gone and the birth as proof would take the record a lock of a dead holder needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = aRecordOfANumberGivenToAnotherProcess();
+/// expect(clearAbandonedLocks([gitDirectory]).standing).toEqual([lock]);
+/// removeFile(lock); expect(clearAbandonedLocks([gitDirectory])); expect(existsSync(record)).toBe(false);
+/// ```
+#[test]
+fn a_record_of_a_number_given_to_another_process_keeps_its_lock_and_goes_once_the_lock_does() {
+    let root: PathBuf = fixture("record-of-a-reused-number");
+    let repository_root: PathBuf = repository(root.as_path(), "repo");
+    let git_dir: PathBuf = repository_root.join(".git");
+    // The live process the number was given to after the record was written, which this control owns.
+    let mut helper: Child =
+        spawn_owned_quiet(Command::new("sleep").arg(HELPER_HOLD_SECONDS)).expect("a helper starts");
+    let number: i64 = i64::from(helper.id());
+    // The record names that number by a birth it no longer has, so the record's own holder is gone.
+    let earlier: String = identity_of_birth(A_BIRTH_THE_NUMBER_NO_LONGER_HAS);
+    let folder: PathBuf = folder_of(git_dir.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the folder of records");
+    let record: PathBuf = folder.join(format!("{number}.earlier"));
+    std::fs::write(
+        record.as_path(),
+        record_text(&[(SELF_KIND, number, earlier)]).as_bytes(),
+    )
+    .expect("the record of a number whose birth has gone");
+    // A lock and the PID file a Git killed between them leaves, naming the number a live process has now.
+    let lock: PathBuf = git_dir.join("packed-refs.lock");
+    std::fs::write(lock.as_path(), b"").expect("a lock");
+    let pid_file: PathBuf = pid_file_beside(lock.as_path());
+    std::fs::write(pid_file.as_path(), format!("pid {number}\n").as_bytes())
+        .expect("the PID file beside it");
+    let standing: Outcome = clear_abandoned_locks(std::slice::from_ref(&git_dir));
+    assert!(
+        lock.exists(),
+        "a lock whose PID file names a number a live process has is kept"
+    );
+    assert!(standing.cleared.is_empty(), "the pass cleared no lock");
+    assert!(
+        record.exists(),
+        "and the record the standing lock names is kept"
+    );
+    assert!(
+        helper.try_wait().expect("the helper's status").is_none(),
+        "the process with that number keeps running"
+    );
+    // The lock goes, and the pass judges the record by the birth it carries.
+    std::fs::remove_file(lock.as_path()).expect("the lock this control wrote goes");
+    std::fs::remove_file(pid_file.as_path()).expect("the PID file beside it goes");
+    let swept: Outcome = clear_abandoned_locks(std::slice::from_ref(&git_dir));
+    assert!(
+        !record.exists(),
+        "a record naming a birth the number no longer has is removed once no lock names the number"
+    );
+    assert!(
+        swept.cleared.is_empty(),
+        "the fixture holds no lock now, so the pass cleared none"
+    );
+    assert!(
+        helper.try_wait().expect("the helper's status").is_none(),
+        "the process with that number still runs"
+    );
+    helper.kill().expect("the helper is ended");
+    wait_within(
+        helper,
+        Duration::from_secs(THE_CEILING_OF_THE_CONTROLS_WAIT),
+    )
+    .expect("the helper is collected once it ended");
+    remove(root.as_path());
+}
+
+//endregion
 
 /// What:
 ///  A lock the pass cannot place below the common directory is named.

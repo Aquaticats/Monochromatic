@@ -9,8 +9,9 @@
 
  It opens every page of the tree at 320px and at 1280px, in the light and in the dark scheme, with
  `sweep.ts` driving `agent-browser`; keeps one JSONL record per load; writes `summary.json` and
- `report.md`; and fails on any finding the design's failure list names. The server and the browser
- are closed when it ends, whether it passed or failed.
+ `report.md`; and fails on any finding the design's failure list names. The four arms run side by side,
+ each in a browser session of its own against the one served build. The server and the browsers are
+ closed when it ends, whether it passed or failed.
 
  @module
  */
@@ -38,7 +39,7 @@ import {
 } from './summarize-the-sweep.ts';
 
 /**
- The served build and the browser session, with the cleanup both need when the scope ends.
+ The served build and the arms' browser sessions, with the cleanup they need when the scope ends.
  */
 type RunningSweep = {
   /**
@@ -46,9 +47,27 @@ type RunningSweep = {
    */
   readonly baseUrl: string;
   /**
-   Closes the browser session, then stops the server.
+   Closes every arm's browser session, then stops the server.
    */
   readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ One arm's browser shape and the browser session it runs in.
+ */
+type ArmShape = {
+  /**
+   Viewport width the arm asks for.
+   */
+  readonly viewportWidth: number;
+  /**
+   Colour scheme the arm asks for.
+   */
+  readonly colourScheme: 'light' | 'dark';
+  /**
+   The arm's own browser session.
+   */
+  readonly sessionName: string;
 };
 
 /**
@@ -215,30 +234,31 @@ async function reportAndJudge({
 }
 
 /**
- Starts the server over one tree and the browser session the arms share, in one scope.
+ Starts the server over one tree, and the cleanup of the arms' browser sessions, in one scope.
 
- The browser is closed before the server it was reading from, which is why both lifecycles are one
- value: the scope's end runs them in that order whether the sweep passed or threw.
+ The browsers are closed before the server they were reading from, which is why both lifecycles are one
+ value: the scope's end runs them in that order whether the sweep passed or threw. Every session is asked
+ to close and the server is stopped even when a close fails; the first failed close is then thrown.
 
  @param tree - The build tree to serve.
  
  @param outDir - Where the wrapper Caddyfile and Caddy's state go.
  
- @param sessionName - The browser session the arms share.
+ @param sessionNames - The browser session of each arm.
  
- @param commandTimeoutMilliseconds - How long the browser close may take.
+ @param commandTimeoutMilliseconds - How long each browser close may take.
 
  @returns The running sweep.
  */
 async function startSweepRun({
   tree,
   outDir,
-  sessionName,
+  sessionNames,
   commandTimeoutMilliseconds
 }: {
   readonly tree: string;
   readonly outDir: string;
-  readonly sessionName: string;
+  readonly sessionNames: readonly string[];
   readonly commandTimeoutMilliseconds: number;
 }): Promise<RunningSweep> {
   /**
@@ -251,11 +271,24 @@ async function startSweepRun({
   return {
     baseUrl: served.baseUrl,
     [Symbol.asyncDispose]: async function endTheSweep(): Promise<void> {
-      await closeBrowserSession({
-        sessionName,
-        commandTimeoutMilliseconds,
-      },);
+      /**
+       How each session's close ended.
+       */
+      const closings = await Promise.allSettled(sessionNames.map(async function closeOne(sessionName: string,) {
+        await closeBrowserSession({
+          sessionName,
+          commandTimeoutMilliseconds,
+        },);
+      },),);
       await served[Symbol.asyncDispose]();
+      for (const closing of closings) {
+        if (closing.status === 'rejected') {
+          throw new Error(
+            'closing a browser session of the sweep failed',
+            { cause: closing.reason, },
+          );
+        }
+      }
     },
   };
 }
@@ -295,49 +328,72 @@ async function sweepBuild(options: {
     );
 
   /**
-   The served build and the browser session, ended when this scope ends.
+   Every arm's browser shape and its own browser session, in the order the report lists the arms.
+   */
+  const armShapes = options.viewportWidths
+    .flatMap(function armsAtWidth(viewportWidth: number,): readonly ArmShape[] {
+      return options.colourSchemes
+        .map(function armOfScheme(colourScheme: 'light' | 'dark',): ArmShape {
+          return {
+            viewportWidth,
+            colourScheme,
+            sessionName: `${options.sessionName}-${String(viewportWidth,)}-${colourScheme}`,
+          };
+        },);
+    },);
+  /**
+   The served build and the arms' browser sessions, ended when this scope ends.
    */
   await using running = await startSweepRun({
     tree: options.tree,
     outDir: options.outDir,
-    sessionName: options.sessionName,
+    sessionNames: armShapes.map(function sessionOf(shape: ArmShape,) {
+      return shape.sessionName;
+    },),
     commandTimeoutMilliseconds: options.commandTimeoutMilliseconds,
   },);
   /**
-   Every arm's shape and result, which the report is written from.
+   How each arm ended. The arms run side by side, each in its own browser session against the one served build, so
+   one arm's clears never touch another arm's pages (the owner, 2026-12-06: "Run passes side by side (Recommended)";
+   at four CPUs four arms took 45 s and 50 s where one after another took 147 s and 140 s). Every arm settles before
+   the report is written or the cleanup closes a browser.
    */
-  const arms: CompletedArm[] = [];
-  /* oxlint-disable eslint/no-await-in-loop -- the arms share one browser session and one served build, so each arm's four clears and its page loads finish before the next arm opens a page */
-  for (const viewportWidth of options.viewportWidths) {
-    for (const colourScheme of options.colourSchemes) {
-      /**
-       What one arm measured.
-       */
-      const result = await runSweepArm({
+  const outcomes = await Promise.allSettled(armShapes.map(async function runArm(shape: ArmShape,): Promise<CompletedArm> {
+    return {
+      viewportWidth: shape.viewportWidth,
+      colourScheme: shape.colourScheme,
+      result: await runSweepArm({
         baseUrl: running.baseUrl,
         pages,
-        viewportWidth,
-        colourScheme,
-        sessionName: options.sessionName,
+        viewportWidth: shape.viewportWidth,
+        colourScheme: shape.colourScheme,
+        sessionName: shape.sessionName,
         outputPath: join(
           options.outDir,
           armFileName({
-            viewportWidth,
-            colourScheme,
+            viewportWidth: shape.viewportWidth,
+            colourScheme: shape.colourScheme,
           },),
         ),
         settleMilliseconds: options.settleMilliseconds,
         commandTimeoutMilliseconds: options.commandTimeoutMilliseconds,
         deadlineAtEpochMilliseconds: options.deadlineAtEpochMilliseconds,
-      },);
-      arms.push({
-        viewportWidth,
-        colourScheme,
-        result,
-      },);
+      },),
+    };
+  },),);
+  /**
+   Every arm's shape and result, which the report is written from.
+   */
+  const arms: CompletedArm[] = [];
+  for (const outcome of outcomes) {
+    if (outcome.status === 'rejected') {
+      throw new Error(
+        'an arm of the sweep failed',
+        { cause: outcome.reason, },
+      );
     }
+    arms.push(outcome.value,);
   }
-  /* oxlint-enable eslint/no-await-in-loop */
   await reportAndJudge({
     tree: options.tree,
     outDir: options.outDir,

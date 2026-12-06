@@ -25,6 +25,8 @@ export type Label =
     | 'postNotInLangBody'
     | 'notFoundTitle'
     | 'notFoundBody'
+    | 'interestingSitesTitle'
+    | 'interestingSitesIntro'
     | 'themeToggle'
     | 'langSwitcher'
     | 'published'
