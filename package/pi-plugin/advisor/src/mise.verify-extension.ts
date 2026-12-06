@@ -190,8 +190,6 @@ async function verifyExtension(): Promise<string> {
     // The fake this file carried set no `HOME` and changed no working folder.
     processState: 'unchanged',
     host: {
-      // The fake this file carried recorded a provider object by its `id`.
-      recordsProviderAs: 'name-or-provider-id',
       // The fake this file carried answered `'off'` before an extension set a level.
       thinkingLevel: 'off',
     },

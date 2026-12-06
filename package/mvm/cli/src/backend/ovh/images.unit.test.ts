@@ -27,6 +27,7 @@ import {
   instanceLoginUser,
   normalizeImageName,
   type OvhImage,
+  type OvhInstance,
   resolveImage,
   selectImage,
 } from '../../../dist/final/node/index.mjs';
@@ -455,6 +456,23 @@ await describe({
           imageId: '',
           withImage: false,
         },);
+        expect(await instanceImageUser({ instance, },),).toBe('',);
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'instanceImageUser asks nothing when the answer carries no image identifier at all',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer(imageAnswer(),),);
+        /**
+         The instance answer as a body that carries no `imageId` key reads, which
+         the schema permits: the fixture writes the key on every answer it builds,
+         so it is taken off the answer by destructuring rather than by an option.
+         A body the API sent with no such field is what an absent one decodes to.
+         */
+        const { imageId: _dropped, ...body } = instanceAnswer({ withImage: false, },);
+        const instance = body as OvhInstance;
         expect(await instanceImageUser({ instance, },),).toBe('',);
         expect(standIn.calls,).toHaveLength(0,);
       },

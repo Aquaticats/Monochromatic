@@ -17,7 +17,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  COMPLETE_PROVIDER_MARKER,
   createFakeExtensionHost,
   type ExtensionEventName,
   type FakeExtensionHost,
@@ -74,11 +73,10 @@ const EXPECTED_MEMBERS: Readonly<Record<keyof ExtensionAPI, true>> = {
 };
 
 /**
- What every case here tells the host it cannot decide: the answers the two moved
- plugins' own fakes gave.
+ What every case here tells the host it cannot decide: the thinking level the two
+ moved plugins' own fakes answered.
  */
 const HOST_OPTIONS: FakeExtensionHostOptions = {
-  recordsProviderAs: 'name-or-provider-id',
   thinkingLevel: 'off',
 };
 
@@ -483,18 +481,15 @@ await describe({
     },),
 
     it({
-      name: 'records a provider object under the identity the caller stated',
-      fn: async function recordsProviderIdentity(): Promise<void> {
+      name: 'records a provider object under the id it declares, whatever the host was told about provider recording',
+      fn: async function recordsProviderObjectId(): Promise<void> {
         /**
-         Host told to record the marker, the way guardrail and thinking-default do.
+         Host under test.
          */
-        const markerHost = createFakeExtensionHost({
-          ...HOST_OPTIONS,
-          recordsProviderAs: 'name-or-complete-provider-marker',
-        },);
-        markerHost.api.registerProvider(FIXTURE_PROVIDER,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        host.api.registerProvider(FIXTURE_PROVIDER,);
 
-        expect(markerHost.registrations(),).toEqual([`provider:${COMPLETE_PROVIDER_MARKER}`,],);
+        expect(host.registrations(),).toEqual(['provider:openai-fast',],);
       },
     },),
 
