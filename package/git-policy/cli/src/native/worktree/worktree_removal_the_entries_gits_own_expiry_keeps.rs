@@ -5,7 +5,8 @@
 //! Why:
 //!  Git's own expiry is what decides which of the repository's reflog entries a collection still keeps,
 //!  and its answer is the only place that decision is written.
-//!  The words of that answer are Git's, not this crate's,
+//!  The words of that answer are Git's,
+//!  not this crate's,
 //!  so the reading of them stands on its own and a control can hand it an answer of its own:
 //!  an answer about other lines than this program read must count no entry at all,
 //!  because counting a name the collection drops deletes the only thing that holds a commit.
