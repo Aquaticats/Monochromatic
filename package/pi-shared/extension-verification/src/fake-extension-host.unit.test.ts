@@ -81,7 +81,7 @@ const HOST_OPTIONS: FakeExtensionHostOptions = {
 
 /**
  A tool definition as the extensions of 2026-12-01 registered one: the name the
- host reads, and a schema no case here inspects.
+ host reads, and a schema one case below inspects the way a plugin narrows it.
  */
 const FIXTURE_TOOL = {
   name: 'fixture_tool',
@@ -172,6 +172,64 @@ function FIXTURE_TOOL_RENDERER(): undefined {
  */
 function FIXTURE_TRANSFORMER(markdown: string,): string {
   return markdown;
+}
+
+/**
+ Whether a value can be read by name.
+
+ The host keeps a tool's parameter schema as `unknown`, because it records the
+ definition Pi was given without naming any one tool's schema type, so a plugin
+ narrows the schema with a guard of its own; the case below uses this one.
+
+ @param value - value read out of a recorded tool
+
+ @returns whether the value is a record
+
+ @example
+ ```ts
+ isRecord({ properties: {} }); // true
+ ```
+ */
+function isRecord(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object') && (value !== null);
+}
+
+/**
+ Reads whether one recorded tool's parameter schema declares a named parameter.
+
+ This is the read `advisor`'s verification makes of its own tool: the schema's
+ `properties` member holds one entry per parameter, so the presence of the name is
+ the whole check.
+
+ @param schema - the `parameters` member of a tool the host recorded
+
+ @param parameterName - parameter the schema must declare
+
+ @returns whether the schema declares the parameter
+
+ @example
+ ```ts
+ declaresParameter({ schema: FIXTURE_TOOL.parameters, parameterName: 'question' });
+ ```
+ */
+function declaresParameter(
+  {
+    schema,
+    parameterName,
+  }: {
+    readonly schema: unknown;
+    readonly parameterName: string;
+  },
+): boolean {
+  if (!isRecord(schema,))
+    return false;
+  /**
+   Schema with its members destructured, so the parameter map is read once.
+   */
+  const { properties, } = schema;
+  if (!isRecord(properties,))
+    return false;
+  return parameterName in properties;
 }
 
 /**
@@ -325,6 +383,31 @@ await describe({
     },),
 
     it({
+      name: 'keeps the parameter schema of a registered tool, so a plugin can read one parameter out of it',
+      fn: async function keepsTheParameterSchema(): Promise<void> {
+        /**
+         Host under test.
+         */
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        host.api.registerTool(FIXTURE_TOOL,);
+        /**
+         Tool the host recorded, read the way a plugin's own check reads it.
+         */
+        const recorded = host.tools()[0];
+
+        expect(recorded?.parameters,).toBe(FIXTURE_TOOL.parameters,);
+        expect(declaresParameter({
+          schema: recorded?.parameters,
+          parameterName: 'question',
+        },),).toBe(true,);
+        expect(declaresParameter({
+          schema: recorded?.parameters,
+          parameterName: 'absent_parameter',
+        },),).toBe(false,);
+      },
+    },),
+
+    it({
       name: 'records a command, a shortcut, a flag and a message renderer',
       fn: async function recordsTheFourNameRegistrations(): Promise<void> {
         /**
@@ -409,7 +492,7 @@ await describe({
     },),
 
     it({
-      name: 'records a sent message, keeps its options and calls the spy the caller passed',
+      name: 'records a sent message, keeps its options and calls the sendMessage spy the caller passed',
       fn: async function recordsSentMessage(): Promise<void> {
         /**
          Custom types the caller's spy saw.
