@@ -25,9 +25,13 @@ It rests on:
 
 - issue 6923,
   whose measurement of 2026-12-05 found the wrapper answering `git rev-parse HEAD` in 1,218.3 ms and
-  `git status --short` in 1,227.8 ms by median in this checkout,
+  `git status --short --untracked-files=no` in 1,227.8 ms by median in this checkout,
   against real Git's own 4.6 ms and 18.1 ms,
-  seven pairs of commands taken in turn at a load average of about 12;
+  seven pairs of commands taken in turn at a load average of about 12.
+  The issue took four commands and not four spellings of one:
+  `git --version`,
+  `git rev-parse HEAD`,
+  `git rev-list --count HEAD..HEAD` and `git status --short --untracked-files=no`;
 - `doc/handover/cli-git-rust-implementation.md`,
   lines 4878 to 4901,
   which split this account's reads at 2026-11-30T09:10 by program and left the wrapper's 656 MiB unsplit;
@@ -374,8 +378,8 @@ Two stretches of that share carry no call at all:
   721.8 ms and 673.1 ms for the other;
 - the reading of the 512 records,
   which is 3,784 calls of 103,712 bytes and 25.6 to 28.6 ms of call time,
-  with a further silence of 187.5 to 224.9 ms inside it,
-  between two record reads,
+  and the reading kept in `keep/step3-retake/facts.md` shows a further silence of 176.2 and 177.8 ms inside it,
+  between one record's read and the next record's open,
   which is this pool's page faults and not a syscall.
 
 The walk reads the folder too,
@@ -393,8 +397,9 @@ the walk lists:
 - `.git/rr-cache`:
   367,360 bytes in 6,154 calls,
   51.9 and 64.4 ms;
-  it opens and lists each of the 2,051 entries of the cache,
-  which is 2,050 `openat`s and 4,104 `getdents64` calls for 367 kB;
+  the reading kept in `keep/step3-retake/facts.md` opens and lists each of the 2,056 entries of the cache
+  (`ls -U <common git dir>/rr-cache | wc --lines`),
+  which is 2,057 `openat`s and 4,118 `getdents64` calls for 368,592 bytes;
 - `.git/worktrees`,
   the 48 registered worktrees:
   87,478 bytes in 1,019 calls,
@@ -431,7 +436,9 @@ Real Git's own calls after the replacement carry 900,179 bytes in 262 calls
 624 in this worktree's Git directory),
 which is 0.73 percent.
 Neither share can be shortened by a change to the wrapper's own process:
-the one is the dynamic loader reading a 32,999,440 byte release it must read,
+the one is the dynamic loader reading a 32,999,440 byte release it must read
+  (`stat --format=%s --dereference` of it,
+in `keep/step3-retake/facts.md`),
 the other is real Git reading the repository it was asked about.
 
 ### The whole start
@@ -528,78 +535,99 @@ in the next section.
 
 ## Many starts at once, at a machine's processor count
 
-One rented `c3-16-flex` machine,
+One rented `c3-16-flex` machine (`ds-r2`,
+destroyed before this reading ended),
 eight processors,
 a build of this branch,
 and one fixture repository carrying this checkout's shape:
 1,800,000 records in the record folder,
 2,051 `rr-cache` entries,
 48 registered worktrees,
-14 references and one commit.
+14 references and one commit
+(`keep/rented/retake-run-b.log`,
+the call's own log,
+holds those counts and every start of the six rounds).
 Eight starts at once,
 four `git status --short` and four `git --version`,
 six rounds,
 with the arm that goes first alternating by round,
 and every start timed by a waiter thread of its own.
 
-The untraced wall times:
+Every figure of this section is read out of `keep/step4-retake-figures.md`,
+which names its own sources:
+`keep/step4-retake/figures.json` for the rounds and the starts,
+`keep/step4-retake/traces/trace-status.log` and `trace-version.log` for the two traced starts,
+and `keep/split-trace.ts` with `keep/step4-retake/split-status.json` and `split-version.json` for their split.
+
+The untraced wall times,
+from that file's "The wall times,
+arm by arm,
+round by round":
 
 - the four lock-taking starts:
-  3,744.5 to 3,944.6 ms,
-  in every round;
+  3,278.0 to 3,554.4 ms across the six rounds;
 - the four querying starts,
   whose answers skip the pass:
-  6.3 to 11.4 ms;
-- the ratio of the two arms by round:
-  395,
+  6.3 to 14.4 ms;
+- the ratio of the arms' medians by round:
+  442,
+  398,
   430,
-  429,
-  445,
-  578 and 426 times,
-  so the range is 395 to 578 times.
+  306,
+  457 and 303 times,
+  so the range is 303 to 457 times.
 
 One start of each kind,
-traced among the eight:
+traced on its own after the rounds,
+from that file's "The two traced starts,
+by the reader that makes the call":
 
 - the record folder,
   listed:
-  115,725,920 bytes in 3,536 calls and 898.4 ms for the lock-taking start,
-  and 0 bytes in 0 calls for the querying one;
+  115,725,920 bytes in 3,536 calls and 835.1 ms for the lock-taking start,
+  and nothing at all for the querying one;
 - a record,
   opened and read:
-  79,360 bytes in 3,586 calls and 44.9 ms,
-  and nothing for the querying one;
+  79,360 bytes in 3,586 calls and 47.4 ms;
 - the walk's `.git/rr-cache`:
   32,752 bytes in 2 calls;
 - the walk's this worktree's Git directory:
-  16,709 bytes in 414 calls and 7.8 ms;
+  16,709 bytes in 388 calls and 6.8 ms;
 - the loader and the release:
-  13,833 bytes in 96 calls and 1.6 ms,
-  against 12,254 bytes in 61 calls and 1.5 ms for the querying one;
+  13,850 bytes in 96 calls and 1.6 ms,
+  against 12,266 bytes in 61 calls and 1.1 ms for the querying one;
 - everything else the wrapper reads:
-  3,608 bytes in 101 calls;
+  3,969 bytes in 104 calls;
 - real Git's own calls after the replacement:
   4,529 bytes in 69 calls,
   against 2,996 bytes in 4 calls for `--version`;
 - the whole start:
-  115,876,711 bytes in 7,806 calls and 955.6 ms of call time,
-  against 17,554 bytes in 115 calls and 2.8 ms.
+  115,877,089 bytes in 7,782 calls and 893.6 ms of call time,
+  against 17,806 bytes in 117 calls and 2.2 ms.
 
-Two silences with no call in them:
+Two silences with no call in them,
+from the same file's "The silences",
+which reads them out of the two kept traces:
 
-- 2,315.3 ms between the folder's last listing call and the first record's open,
+- 2,004.9 ms between the folder's last listing call and the first record's open,
   which is the sort;
-- 197.3 ms between two record reads.
+- 211.9 ms and 145.3 ms as the next two.
 
-The kernel's own `rchar` for the same lock-taking starts is 94,106 to 94,126 bytes,
+The directory reads alone,
+from the same two traces:
+3,748 `getdents64` calls of 115,775,584 bytes for the lock-taking start,
+and 2 calls of 144 bytes for the querying one.
+
+The kernel's own `rchar` for the same lock-taking starts is 94,299 to 104,844 bytes
+(the same file's "The kernel's own figure for the same starts"),
 which is the directory-entry figure again:
-the traced start carried 115,876,711 bytes.
+the traced start carried 115,877,089 bytes.
 
 The build is the development profile,
 which is unoptimized,
 and its sort is the one figure the profile moves:
 this host's release sorted a folder of the same count in 696.6 ms where the machine's development build took
-2,315.3 ms.
+2,004.9 ms.
 The bytes,
 the calls and the calls' time are the same instrument's in both,
 and the ratio between the arms is the one this page reports.
@@ -613,10 +641,13 @@ The positive control is the pair of arms `main` already holds in
 `a_start_that_takes_a_lock_still_runs_the_pass` plants a lock a killed command left and reads that the pass meets it,
 and `a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry` reads that a start whose answer takes no
 lock lists no record folder and no rerere entry.
-Both ran against the built release of this branch on the rented machine and each passed,
-and the two traced starts of the section above are the same contrast as a reading:
+Both ran against the built release of this branch on the rented machine and each passed;
+their own log is `keep/rented/binary-controls.log`,
+whose `Summary` line and the three test names are quoted in the round's report.
+The two traced starts of the section above are the same contrast as a reading:
 the record folder's group is 115,725,920 bytes for the start whose answer takes a lock and 0 bytes for the one that
-takes none.
+takes none,
+in `keep/step4-retake-figures.md`.
 
 The movement control is one instrument over three counts of the record folder,
 the same `git status --short` through the installed release in a throwaway repository of the run's own:
@@ -686,9 +717,14 @@ and every difference it reports is far beyond them.
   5,093 reads of 604,712 bytes and 2,814 opens.
   Its filter was `getdents64`,
   so it saw none of the record reads' bytes and none of the time a call waited.
-  Today's same-shaped start makes 8,502 directory reads of 123,375,504 bytes and 4,663 opens,
-  and the growth is the folder's and the cache's:
-  604,712 bytes against 123,375,504 is the folder holding far fewer records then.
+  The two starts of today's `git status --short` that `keep/step3-retake/facts.md` holds make
+  8,800 and 8,644 `getdents64` calls of 117,368,792 and 117,074,960 bytes,
+  and 5,223 and 4,721 `openat` calls.
+  That is the same kind of figure as the 5,093 reads of 604,712 bytes,
+  and it says the growth is the folder's and the cache's:
+  the folder held 1,810,551 records when those two traces were taken
+  (`ls -U <common git dir>/cli-git-lock-holders | wc --lines`),
+  and 604,712 bytes against 117,368,792 is the folder holding far fewer records then.
 - Issue 6923's measurement saw the answer's whole cost and its difference from real Git's.
   It did not see which reader inside the answer makes it.
 
@@ -699,7 +735,7 @@ and every difference it reports is far beyond them.
   so both make 3,522 or 3,536 `getdents64` calls for a folder of about 1.8 million records,
   and the time inside those calls is not comparable:
   this host answered 684.5 to 946.9 ms across four starts,
-  the machine 898.4 ms for one.
+  the machine 835.1 ms for one (`keep/step4-retake-figures.md`).
 - The fixture's records name another machine,
   so the reader answers `unknown` for them and the sweep keeps them.
   This checkout's records name this machine,
@@ -729,7 +765,8 @@ and every difference it reports is far beyond them.
 - The machine's binary is the development profile and this checkout's is a release.
   The listing's bytes and calls are the same in both,
   and the sort's silence is not:
-  2,315.3 ms on the machine and 696.6 ms here for a folder of the same order of count.
+  2,004.9 ms on the machine and 696.6 ms here for a folder of the same order of count,
+  each named in `keep/step4-retake-figures.md` and `keep/step3-tables.md`.
 - The machine runs one round's work and this host runs sixty or more,
   so this host's waits carry other sessions' load and the machine's do not.
   The two arms' ratio is what this page compares across that difference,
