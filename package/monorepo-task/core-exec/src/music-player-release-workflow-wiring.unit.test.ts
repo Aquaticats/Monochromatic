@@ -371,6 +371,25 @@ await describe({
           },
         },),
         it({
+          name: 'checks the repository out before any step runs a program from it, in every job',
+          fn: async function checkoutBeforeRepositoryPrograms() {
+            const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
+              .filter(function checksOutTooLateOrNever(job: Job,): boolean {
+                const program = job.lines.findIndex(function runsARepositoryProgram(line: string,): boolean {
+                  return line.includes('node package/',);
+                },);
+                const checkout = job.lines.findIndex(function checksOut(line: string,): boolean {
+                  return line.includes('uses: actions/checkout@',);
+                },);
+                return (program !== (-1)) && ((checkout === (-1)) || (checkout > program));
+              },)
+              .map(function idOf(job: Job,): string {
+                return job.id;
+              },);
+            expect(jobsThatRunAProgramUncheckedOut,).toEqual([],);
+          },
+        },),
+        it({
           name: 'reads the Alpine release from whichever musl archives this run built, so a subset run prints notes',
           fn: async function alpineLoopTolerant() {
             const release = jobOf('release',).lines.join('\n',);
