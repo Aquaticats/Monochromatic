@@ -778,9 +778,10 @@ jobs:
     outputs:
       env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
     env:
-# Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused there
-# (run 42447009237 of music-player-release.yml, 2026-11-08); this tells package/container-limit/core to leave it out.
-    CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+      # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
+      # there (run 42447009237 of music-player-release.yml, 2026-11-08); this tells package/container-limit/core to leave
+      # it out.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -825,7 +826,7 @@ jobs:
         with:
 # Only the folder the comparison program loads: this job reads no file of the tree it judges.
           sparse-checkout: |
-            node package/monorepo-task/core-exec/src
+            package/monorepo-task/core-exec/src/
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Compare what was planned with what concluded
