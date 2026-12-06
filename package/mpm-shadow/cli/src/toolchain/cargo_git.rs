@@ -229,7 +229,7 @@ pub fn publish_the_finished_build(
     if let Err(error) = publish_staged(staging, version_dir, &tool.declaration.bins) {
         return Err(ToolchainError::failure(format!(
             "{}. {WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD}",
-            error.message
+            error.text()
         )));
     }
     return Ok(());

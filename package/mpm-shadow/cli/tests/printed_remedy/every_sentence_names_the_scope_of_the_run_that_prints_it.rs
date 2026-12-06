@@ -239,7 +239,7 @@ impl HttpGet for AFailingNetwork {
 /// The message of an error,
 /// for the readers below.
 fn message(error: &ToolchainError) -> String {
-    return error.message.clone();
+    return error.text();
 }
 
 /// The plan the pure controls read.
@@ -280,15 +280,15 @@ fn a_missing_lock_read_by_install_names_the_runs_own_update() {
     let global_error: ToolchainError =
         the_missing_lock_refusal(ScopeKind::Global, &global.lock_file);
     let repo_error: ToolchainError = the_missing_lock_refusal(ScopeKind::Repo, &repo.lock_file);
-    assert_scope(&global_error.message, &repo_error.message);
+    assert_scope(&global_error.text(), &repo_error.text());
     assert!(
-        global_error.message.contains("mpm-shadow update -g"),
+        global_error.text().contains("mpm-shadow update -g"),
         "{global_error}"
     );
     let global_read: ToolchainError =
         load_agreeing(&global).expect_err("a plan with no lock refuses");
     let repo_read: ToolchainError = load_agreeing(&repo).expect_err("a plan with no lock refuses");
-    assert_scope(&global_read.message, &repo_read.message);
+    assert_scope(&global_read.text(), &repo_read.text());
 }
 
 #[test]
@@ -300,7 +300,7 @@ fn a_missing_lock_read_by_the_lockfile_only_run_names_the_runs_own_update() {
         run_lock(&global, LockMode::Write).expect_err("a plan with no lock refuses");
     let repo_error: ToolchainError =
         run_lock(&repo, LockMode::Write).expect_err("a plan with no lock refuses");
-    assert_scope(&global_error.message, &repo_error.message);
+    assert_scope(&global_error.text(), &repo_error.text());
 }
 
 #[test]
@@ -327,7 +327,7 @@ fn a_plan_entry_refused_while_the_plan_is_decoded_names_the_runs_own_update() {
         parse_plan(ScopeKind::Global, crafted, "toolchain.plan.jsonc").expect_err("refused");
     let repo: ToolchainError =
         parse_plan(ScopeKind::Repo, crafted, "toolchain.plan.jsonc").expect_err("refused");
-    assert_scope(&global.message, &repo.message);
+    assert_scope(&global.text(), &repo.text());
 }
 
 #[test]
@@ -337,7 +337,7 @@ fn a_lock_entry_refused_while_the_lock_is_decoded_names_the_runs_own_update() {
         parse_lock(ScopeKind::Global, crafted, "toolchain.lock.json").expect_err("refused");
     let repo: ToolchainError =
         parse_lock(ScopeKind::Repo, crafted, "toolchain.lock.json").expect_err("refused");
-    assert_scope(&global.message, &repo.message);
+    assert_scope(&global.text(), &repo.text());
 }
 
 #[test]
@@ -358,7 +358,7 @@ fn a_plan_tool_the_lock_lacks_names_the_runs_own_update() {
         },
     )
     .expect_err("a plan tool the lock lacks needs a resolve");
-    assert_scope(&empty.message, &empty_repo.message);
+    assert_scope(&empty.text(), &empty_repo.text());
 }
 
 #[test]
@@ -369,7 +369,7 @@ fn a_plan_field_that_moves_a_version_names_the_runs_own_update() {
         .expect_err("a moved pin needs a resolve");
     let repo: ToolchainError = project(ScopeKind::Repo, &plan_moved, &parsed_lock(LOCK).lock)
         .expect_err("a moved pin needs a resolve");
-    assert_scope(&global.message, &repo.message);
+    assert_scope(&global.text(), &repo.text());
 }
 
 #[test]

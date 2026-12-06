@@ -372,16 +372,30 @@ which is why every container run of a JavaScript tool against the checkout takes
 
 - `pnpmStoreMountArguments({ home?, physicalStoreDirectory? })` returns one `['--volume', '<store>:<store>:ro']` pair
   per spelling of the store the checkout's links can name,
-  and source and destination spell the same absolute path.
+  and then one pair that puts the store below the container's root.
   A link is relative to its own directory,
   so the path it resolves to depends on how deep the checkout is mounted:
-  at `/workspace` or `/work` it lands on `$HOME/.local/share/pnpm/store`,
-  and at the host path it lands on the physical spelling,
-  which differs on a host whose home directory is a symbolic link
-  (`doc/troubleshooting/pnpm-symlinked-store-path.md`).
-  The physical spelling comes from `PNPM_CONFIG_STORE_DIR`,
-  which mise supplies;
+  at the host path it lands on the store as the host spells it,
+  while at `/workspace` or `/work` the climb runs one folder above that,
+  past the container's root,
+  and the link lands on `/.local/share/pnpm/store`,
+  the store's home-relative spelling below the root
+  (`STORE_DIRECTORY_BELOW_CONTAINER_ROOT`).
+  A runner writes those relative links on every fresh install,
+  so a cell that mounts the checkout at `/workspace` and only the home spelling resolves nothing:
+  the env-local-json matrix failed every such run with
+  `Cannot find package 'p-limit' imported from /workspace/package/test-harness/core/src/describe.ts`
+  from 2026-11-07 to 2026-12-06
+  (`doc/troubleshooting/pnpm-symlinked-store-path.md`,
+  section A container resolves a link from where it mounts the checkout).
+  On a host whose home directory is a symbolic link the store also has a physical spelling,
+  which comes from `PNPM_CONFIG_STORE_DIR`,
+  the one mise supplies;
   equal spellings collapse to one mount.
+- `STORE_DIRECTORY_BELOW_CONTAINER_ROOT` names where a link of a shallow mount lands,
+  `/` followed by `STORE_DIRECTORY_FROM_HOME`,
+  and names no home directory,
+  so the cell's user does not decide whether it resolves.
 - `pnpmStoreDirectory({ home? })` returns the home-relative spelling.
 - `STORE_DIRECTORY_FROM_HOME` mirrors the `storeDir` setting,
   which this module cannot read without a synchronous

@@ -296,7 +296,7 @@ fn a_changed_pin_is_a_resolution_edit_and_offline_lock_refuses_it() {
     let error = project(ScopeKind::Repo, &sample_plan(), &parsed.lock)
         .expect_err("a pin change needs update");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.message.contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("mpm-shadow update"), "{error}");
 }
 
 #[test]
@@ -459,13 +459,13 @@ fn the_refusal_names_lock_for_offline_fixes_and_update_for_network_ones() {
     assert_eq!(offline.kind, ErrorKind::Drift);
     assert!(
         offline
-            .message
+            .text()
             .contains("mpm-shadow install --lockfile-only --offline"),
         "{offline}"
     );
     assert!(
         offline
-            .message
+            .text()
             .contains("node differs between the plan and the lock in: bins"),
         "{offline}"
     );
@@ -479,7 +479,7 @@ fn the_refusal_names_lock_for_offline_fixes_and_update_for_network_ones() {
     )
     .expect("parses");
     let online = refusal(ScopeKind::Repo, &compare(&sample_plan(), &parsed_missing));
-    assert!(online.message.contains("mpm-shadow update"), "{online}");
+    assert!(online.text().contains("mpm-shadow update"), "{online}");
 }
 
 #[test]
@@ -490,7 +490,7 @@ fn a_digest_problem_points_at_restoring_the_file() {
     let error = refusal(ScopeKind::Repo, &compare(&sample_plan(), &parsed));
     assert!(
         error
-            .message
+            .text()
             .contains("restore toolchain.lock.json from version control"),
         "{error}"
     );
@@ -505,7 +505,7 @@ fn an_unknown_lock_field_and_a_bad_hash_are_config_errors_naming_the_path() {
     assert_eq!(error.kind, ErrorKind::Config);
     assert!(
         error
-            .message
+            .text()
             .contains("tools.node.artifacts.linux-x64.sha256"),
         "{error}"
     );
@@ -517,11 +517,11 @@ fn an_unknown_lock_field_and_a_bad_hash_are_config_errors_naming_the_path() {
         .insert("surprise".to_string(), Value::Bool(true));
     let unknown = parse_lock(ScopeKind::Repo, &extra.to_string(), "toolchain.lock.json")
         .expect_err("an unknown top-level field is rejected");
-    assert!(unknown.message.contains("$.surprise"), "{unknown}");
+    assert!(unknown.text().contains("$.surprise"), "{unknown}");
 
     let truncated = parse_lock(ScopeKind::Repo, "{", "toolchain.lock.json").expect_err("not JSON");
     assert!(
-        truncated.message.contains("is not valid JSON"),
+        truncated.text().contains("is not valid JSON"),
         "{truncated}"
     );
 }
@@ -540,11 +540,11 @@ fn a_lock_artifact_row_for_an_unknown_platform_is_refused_with_the_platform_name
     let error = parse_lock(ScopeKind::Repo, &value.to_string(), "toolchain.lock.json")
         .expect_err("linux-64x is not a platform id");
     assert!(
-        error.message.contains("linux-64x"),
+        error.text().contains("linux-64x"),
         "the message names the row: {error}"
     );
     assert!(
-        error.message.contains("linux-x64"),
+        error.text().contains("linux-x64"),
         "the message lists the known ids: {error}"
     );
 }

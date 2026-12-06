@@ -414,13 +414,13 @@ fn a_bare_name_that_is_neither_an_id_nor_a_request_is_refused_and_nothing_is_wri
     )
     .expect_err("refused");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.message.contains("\"fastmod\""), "{error}");
+    assert!(error.text().contains("\"fastmod\""), "{error}");
     assert!(
-        error.message.contains("cargo:"),
+        error.text().contains("cargo:"),
         "the prefixes it could take are named: {error}"
     );
     assert!(
-        error.message.contains("README.md"),
+        error.text().contains("README.md"),
         "the entry shapes are named: {error}"
     );
     assert_eq!(fixture.plan_text(), before);
@@ -509,9 +509,9 @@ fn a_crate_whose_binaries_would_take_a_name_the_plan_uses_is_refused() {
     )
     .expect_err("refused");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.message.contains("tokei"), "{error}");
+    assert!(error.text().contains("tokei"), "{error}");
     assert!(
-        error.message.contains("is already there"),
+        error.text().contains("is already there"),
         "the refusal names the collision rather than the JSON parser: {error}"
     );
     assert_eq!(fixture.plan_text(), before, "nothing was written");
@@ -571,7 +571,7 @@ fn a_version_on_a_tool_the_plan_already_declares_is_refused_and_writes_nothing()
     assert_eq!(error.exit_code(), crate::constants::USAGE_EXIT_CODE);
     assert!(
         error
-            .message
+            .text()
             .contains("cargo:fastmod is already there, so nothing was added"),
         "{error}"
     );
@@ -590,11 +590,11 @@ fn a_pinned_wrong_range_is_refused_when_crates_io_has_no_such_version() {
     .expect_err("no such version");
     assert!(
         error
-            .message
+            .text()
             .contains("crates.io/api/v1/crates/fastmod/9.9.9"),
         "{error}"
     );
-    assert!(error.message.contains("404"), "{error}");
+    assert!(error.text().contains("404"), "{error}");
 }
 
 #[test]
@@ -689,9 +689,9 @@ fn a_go_module_that_ends_in_a_major_version_suffix_is_refused() {
         nothing_stops_the_run,
     )
     .expect_err("refused");
-    assert!(error.message.contains("v2"), "{error}");
+    assert!(error.text().contains("v2"), "{error}");
     assert!(
-        error.message.contains("go:example.com/x/y/v2/cmd/"),
+        error.text().contains("go:example.com/x/y/v2/cmd/"),
         "the addable form is named: {error}"
     );
 }
@@ -708,10 +708,10 @@ fn an_npm_request_is_refused_before_any_lookup_when_the_plan_holds_no_pnpm() {
     )
     .expect_err("refused");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.message.contains("`pnpm`"), "{error}");
+    assert!(error.text().contains("`pnpm`"), "{error}");
     assert!(
         error
-            .message
+            .text()
             .contains(&fixture.scope.plan_file.display().to_string()),
         "{error}"
     );
@@ -734,7 +734,7 @@ fn a_go_request_is_refused_when_the_plan_holds_no_go() {
     )
     .expect_err("refused");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.message.contains("`go`"), "{error}");
+    assert!(error.text().contains("`go`"), "{error}");
     assert_eq!(fixture.plan_text(), before);
 }
 
@@ -757,12 +757,12 @@ fn a_route_a_request_cannot_describe_is_refused_with_the_plan_and_the_readme_nam
         .expect_err("refused");
         assert_eq!(error.kind, ErrorKind::Config, "{argument}");
         assert!(
-            error.message.contains("package/mpm-shadow/cli/README.md"),
+            error.text().contains("package/mpm-shadow/cli/README.md"),
             "{argument}: {error}"
         );
         assert!(
             error
-                .message
+                .text()
                 .contains(&fixture.scope.plan_file.display().to_string()),
             "{argument}: {error}"
         );
@@ -795,10 +795,10 @@ fn a_request_carrying_a_quote_a_space_a_newline_a_dot_dot_a_leading_dash_or_a_se
         .expect_err("refused");
         assert_eq!(error.kind, ErrorKind::Config, "{argument:?}");
         assert!(
-            error.message.contains("\\n") || !argument.contains('\n'),
+            error.text().contains("\\n") || !argument.contains('\n'),
             "a newline is escaped in the message, never printed: {error}"
         );
-        assert!(!error.message.contains('\n'), "{argument:?}: {error}");
+        assert!(!error.text().contains('\n'), "{argument:?}: {error}");
     }
     assert_eq!(fixture.plan_text(), before);
     assert!(fixture.http.requests().is_empty());
@@ -880,7 +880,7 @@ fn a_frozen_check_and_an_offline_run_refuse_a_new_entry_before_the_plan_is_touch
         )
         .expect_err("refused");
         assert_eq!(error.kind, ErrorKind::Config);
-        assert!(error.message.contains("was not added"), "{error}");
+        assert!(error.text().contains("was not added"), "{error}");
     }
     assert_eq!(fixture.plan_text(), before);
     assert!(
@@ -939,7 +939,7 @@ fn a_frozen_run_still_refuses_a_plan_entry_its_command_line_did_not_name() {
     )
     .expect_err("nothing but the named entry is resolved when frozen");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.message.contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("mpm-shadow update"), "{error}");
 }
 
 #[test]
@@ -960,7 +960,7 @@ fn a_run_stopped_between_the_plans_write_and_the_locks_leaves_files_a_later_run_
         },
     )
     .expect_err("stopped");
-    assert!(stopped.message.contains("killed"), "{stopped}");
+    assert!(stopped.text().contains("killed"), "{stopped}");
     assert!(
         fixture.plan_text().contains("\"cargo:fastmod\""),
         "the plan holds the new entry"
@@ -1017,7 +1017,7 @@ fn a_machine_global_run_stopped_between_the_two_writes_leaves_files_a_later_run_
         },
     )
     .expect_err("stopped");
-    assert!(stopped.message.contains("killed"), "{stopped}");
+    assert!(stopped.text().contains("killed"), "{stopped}");
     assert!(
         fixture.plan_text().contains("\"cargo:fastmod\""),
         "the machine plan holds the new entry"
@@ -1104,7 +1104,7 @@ fn a_plan_another_run_wrote_meanwhile_is_not_overwritten() {
     assert_eq!(error.kind, ErrorKind::Drift);
     assert!(
         error
-            .message
+            .text()
             .contains("changed while this command was running"),
         "{error}"
     );

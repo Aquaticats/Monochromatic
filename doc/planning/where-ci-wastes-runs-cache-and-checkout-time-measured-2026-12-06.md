@@ -737,7 +737,10 @@ none is approved by the owner yet.
 - Run 47671949236 planned all 30 checks ("0 of 30 checks hold a record",
   as a first run should),
   and its heavy Linux,
-  `env-local-json` and Linux host evidence jobs passed;
+  `env-local-json` and Linux host evidence jobs concluded success
+  (corrected 2026-12-06T17:30Z:
+  under `continue-on-error` a job concludes success when a check step fails,
+  and the `env-local-json` container check's own outcome in that run was failure);
   it still ended red:
   the scanner install step had no `GH_TOKEN` for its provenance check,
   which skipped the quick checks after it,
@@ -824,6 +827,82 @@ none is approved by the owner yet.
   A Pi round,
   `fix-env-local-json-container-matrix-cannot-find-p-limit-in-the-workspace-mount`,
   started at 17:07Z to find the first failing run and the cause and to fix it.
+- Run 47677572586 (2026-12-06T17:11:14Z),
+  the first with the wiring fixes,
+  ran every quick check,
+  and all passed but `lint`,
+  which ended on `Error: spawn E2BIG`:
+  with no record,
+  its changed-file list is the whole tracked tree,
+  and the program hands it to the linter as arguments,
+  beyond what the kernel takes in one call.
+  The old `advisory-core` passed at the same commit,
+  so this is the new step's defect,
+  not a red of `main`.
+  Its heavy job was cancelled with GitHub's annotation
+  "Canceling since a higher priority waiting request for push-checks-heavy-linux-push-refs/heads/main exists",
+  the job-level concurrency replacing a waiting job,
+  and the status job named all 14 heavy checks red.
+- Run 47677233709 (2026-12-06T17:07:59Z) ran the heavy job whole:
+  the ten fast-subset tasks,
+  the Rust frozen lockfile,
+  and the logger,
+  toml-edit and wrapper fuzz checks passed,
+  and every one of their record steps fired,
+  the workflow's first records.
+  Its status was red on the `lint` defect and the `env-local-json` container red.
+- The plan has never read a record:
+  every run so far printed "0 run(s) read".
+  The quick job checks out with `fetch-depth: 1`,
+  its history fetch only refreshes `origin/main`,
+  and `isAncestorOf` answers a missing commit as "not an ancestor",
+  so the reader skips every earlier run without a word.
+  Measured on blobless,
+  no-checkout clones of `main` (2026-12-06T17:25Z):
+  `--shallow-since='3 days ago'` added 2,204 commits in 1.2 s,
+  `--shallow-since='14 days ago'` 15,821 commits,
+  16 MiB,
+  in 4.7 s,
+  and `--unshallow` 61,804 commits,
+  59 MiB,
+  in 14.5 s;
+  each made the ancestor check of a recorded head answer yes.
+  So the fix deepens the history only as far as the oldest run the reader may read,
+  and says in the detail line when a run's head is not in the fetched history.
+  `push-checks.yml` is disabled again (2026-12-06T17:29Z,
+  `disabled_manually`) until that lands,
+  because until then every push runs all 30 checks.
+- Owner decision,
+  2026-12-06T17:28Z,
+  asked as "What should a replaced commit's status say?":
+  "Not red (Recommended)".
+  The status job reads the heavy job's GitHub annotation;
+  only GitHub's exact replacement message counts,
+  and then the run passes and prints that the heavy checks moved to the run at a later commit.
+  A timeout or a manual cancel stays red,
+  and the workflow gains the read-only `checks: read` permission.
+  It gives up a green commit whose heavy checks never ran at exactly that commit;
+  a failure shows on the later run.
+  The owner ranked it over keeping the replaced commit red and over a heavy job per push.
+- `81cac9779e` fixes the `env-local-json` container red:
+  pnpm's relative store links climb one `..` per folder to the home folder,
+  so a checkout mounted at `/workspace` resolves them to `/.local/share/pnpm/store`,
+  which the shared mount helper now also mounts,
+  read-only
+  (Pi round `fix-env-local-json-container-matrix-cannot-find-p-limit-in-the-workspace-mount`;
+  first failing readable run 42371181449,
+  after `70af0c823b`).
+- `env-local-json.yml` run 47679473669 passed at `81cac9779e` (2026-12-06T17:30:06Z),
+  its first green since at least 2026-11-07.
+- Three Pi rounds started at 17:31Z to 17:33Z,
+  each in its own worktree:
+  `ci-push-checks-record-reader-deepens-history-to-the-oldest-run-it-may-read` (records read through a history deepened to the oldest run the reader may read),
+  `ci-push-checks-status-keeps-a-replaced-heavy-run-green` (the owner's "Not red" decision),
+  and `ci-push-checks-lint-step-lints-a-whole-tree-without-overflowing-one-argument`
+  (the root `lint:monochromatic-lint` task forwards its arguments by pasting them into one `node -e` argument,
+  and the whole tracked static list is 11,914 paths,
+  814,151 bytes,
+  past the kernel's limit for one argument).
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

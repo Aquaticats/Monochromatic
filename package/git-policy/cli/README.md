@@ -6192,6 +6192,13 @@ It reads the Git directories by their own entries,
 skips the object store and the logs,
 starts no Git,
 and costs one walk of a Git directory's entries on a repository that holds no lock.
+The records of the processes this repository started are read once for the pass,
+as a bounded window of the folder's entries rather than the whole folder:
+the sweep that ends the pass removes the records of gone holders in that window,
+so later passes begin with the names that stood behind them and a folder of many records shrinks by one window per
+command that takes a lock.
+A record outside the window explains no lock of that pass,
+so such a lock keeps the wait and the line it always had.
 `SPEC.md`,
 "The lock files a killed command left,
 and the record that proves its holder gone",
