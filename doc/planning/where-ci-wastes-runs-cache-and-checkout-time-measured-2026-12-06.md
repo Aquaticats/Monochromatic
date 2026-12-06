@@ -437,6 +437,11 @@ Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan".
   never on an error body,
   never for pull request or tag refs,
   with the dry-run default kept.
+- A dispatch of a release workflow from a branch restores `main`'s caches and saves none,
+  and the caching policy's "Save only on `main` and on dispatch" becomes saving on `main` alone
+  (owner,
+  round four,
+  "Restore only (Recommended)").
 - The advisory job's `rust-catalog-trust` cache saves only from `main`,
   is measured,
   and joins `FAMILIES` and the caching policy.
@@ -447,6 +452,12 @@ Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan".
   instead of all heads and tags,
   and the per-push checkouts take a partial clone where their steps allow it;
   each change is timed against an unchanged control run in the same round before it is kept.
+- `catalog-specifiers.yml` runs when a file it reads changes,
+  its installer files under `package/monorepo-task/core-exec/src/` included,
+  plus one scheduled full check a day
+  (owner,
+  round four,
+  "Inputs + daily (Recommended)").
 - `git-policy-cli-fuzz.yml`:
   a target cache saved from `main` alone is measured,
   and kept with an edit to the caching policy only if it pays for its restore and its share of the cap.
@@ -530,6 +541,24 @@ Its findings and what became of each:
 
 - Whether `catalog-specifiers` stays an always-run check or runs on its inputs plus once a day.
 - Whether branch dispatches of the music player release stop saving build caches.
+
+### Round four, answered 2026-12-06T12:16:06Z
+
+- How `catalog-specifiers` runs:
+  "Inputs + daily (Recommended)":
+  it runs when a manifest,
+  its settings file,
+  the toolchain lock,
+  its installer files or its own workflow changes,
+  plus one full check a day.
+  This replaces the design round's "CI home:
+  a separate always-run workflow on push and pull request to main"
+  (`doc/handover/catalog-specifier-policy.md`,
+  "Last design round (user answers)").
+- Whether branch dispatches of a release save build caches:
+  "Restore only (Recommended)":
+  a dispatch from a branch restores `main`'s caches and saves none,
+  which changes the caching policy's "Save only on `main` and on dispatch" to saving on `main` alone.
 
 ### Not in this work
 
