@@ -627,27 +627,6 @@ async function lintedProgram(request: {
 }
 
 /**
- Decides the step's status from the findings the linter printed and the status it ended with, and says what that means.
-
- The linter's own status never decides this step: a finding the project has decided to carry would then turn a commit red
- (`ci-push-checks-lint-exemptions.ts`). What still decides it is a run whose findings cannot be read, which throws
- `LintOutputError` from `ci-push-checks-lint-exemptions.ts` to the step's own handler and ends it with status 1, and a start that never happened, which the
- arms above answer themselves.
-
- @param outcome - what the linter left
-
- @returns the status the step ends with
-
- @example
- ```ts
- const status = judgedStatusOf({ outcome });
- ```
- */
-function judgedStatusOf({ outcome, }: { readonly outcome: LintAnswer; },): number {
-  return saidStatusOf({ judgement: judgementFor({ outcome, },), },);
-}
-
-/**
  Decides what the linter's run means, and names the two families even when its output cannot be read.
 
  @param outcome - what the linter left
@@ -710,6 +689,27 @@ function saidNothingAbsorbed(): void {
     return 0;
   },);
   for (const line of exemptionLinesOf({ absorbedCounts, },)) say(line,);
+}
+
+/**
+ Decides the step's status from the findings the linter printed and the status it ended with, and says what that means.
+
+ The linter's own status never decides this step: a finding the project has decided to carry would then turn a commit red
+ (`ci-push-checks-lint-exemptions.ts`). What still decides it is a run whose findings cannot be read, which throws
+ `LintOutputError` from `ci-push-checks-lint-exemptions.ts` to the step's own handler and ends it with status 1, and a start that never happened, which the
+ arms above answer themselves.
+
+ @param outcome - what the linter left
+
+ @returns the status the step ends with
+
+ @example
+ ```ts
+ const status = judgedStatusOf({ outcome });
+ ```
+ */
+function judgedStatusOf({ outcome, }: { readonly outcome: LintAnswer; },): number {
+  return saidStatusOf({ judgement: judgementFor({ outcome, },), },);
 }
 
 //endregion The step

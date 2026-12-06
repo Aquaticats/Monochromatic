@@ -91,40 +91,6 @@ export class LintOutputError extends Error {
 }
 
 /**
- Reads the findings one linter run printed.
-
- @param text - the linter's standard output
-
- @returns one finding per line, in the order the linter printed them, without the empty tail a run ends with
-
- @throws {@link LintOutputError} When a line is not JSON, or is JSON without the four fields a finding carries
-
- @example
- ```ts
- const findings = findingsOf({ text: linterOutput });
- ```
- */
-export function findingsOf({ text, }: { readonly text: string; },): readonly LintFinding[] {
-  /**
-   The findings read so far, in the order the linter printed them.
-   */
-  const findings: LintFinding[] = [];
-  /**
-   The output's lines, the last of which is empty when the run ended with a line break.
-   */
-  const lines = text.split('\n',);
-  for (const [index, line] of lines.entries()) {
-    if (line === '')
-      continue;
-    findings.push(findingOf({
-      line,
-      number: index + 1,
-    },),);
-  }
-  return findings;
-}
-
-/**
  Reads one line as a finding.
 
  @param line - the line, without its line break
@@ -294,6 +260,40 @@ function isFindingFields(parsed: unknown,): parsed is FindingFields {
     );
     return (typeof held) === 'string';
   },);
+}
+
+/**
+ Reads the findings one linter run printed.
+
+ @param text - the linter's standard output
+
+ @returns one finding per line, in the order the linter printed them, without the empty tail a run ends with
+
+ @throws {@link LintOutputError} When a line is not JSON, or is JSON without the four fields a finding carries
+
+ @example
+ ```ts
+ const findings = findingsOf({ text: linterOutput });
+ ```
+ */
+export function findingsOf({ text, }: { readonly text: string; },): readonly LintFinding[] {
+  /**
+   The findings read so far, in the order the linter printed them.
+   */
+  const findings: LintFinding[] = [];
+  /**
+   The output's lines, the last of which is empty when the run ended with a line break.
+   */
+  const lines = text.split('\n',);
+  for (const [index, line] of lines.entries()) {
+    if (line === '')
+      continue;
+    findings.push(findingOf({
+      line,
+      number: index + 1,
+    },),);
+  }
+  return findings;
 }
 
 //endregion One finding as the linter prints it
