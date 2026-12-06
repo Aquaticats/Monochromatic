@@ -649,6 +649,35 @@ fn a_script_whose_interpreter_is_missing_is_named_as_a_file_that_exists() {
             !stderr.contains("No such file or directory"),
             "the line still blames a file that exists: {stderr}"
         );
+        // What:     `contains("pnpm-shadow: what to do: name an interpreter that is there on that line")` is the second
+        //           part of the message: the repair, on a line of its own (issue 6755).
+        // Why:      Issue 6755: the sentence named the file and no repair in a part a reader could act on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(stderr).toContain('pnpm-shadow: what to do: name an interpreter that is there on that line');
+        // ```
+        assert!(
+            stderr
+                .contains("pnpm-shadow: what to do: name an interpreter that is there on that line"),
+            "the message does not say what to do about the missing interpreter: {stderr}"
+        );
+        // What:     The third part says what the status the caller reads means, including that pnpm never ran.
+        // Why:      A person whose command stopped is given a number and nothing about it otherwise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(stderr).toContain('pnpm-shadow: exit status: ');
+        // expect(stderr).toContain('nothing of pnpm ran');
+        // ```
+        assert!(
+            stderr.contains("pnpm-shadow: exit status: "),
+            "the message does not say what its exit status means: {stderr}"
+        );
+        assert!(
+            stderr.contains("nothing of pnpm ran"),
+            "the message does not say that pnpm never ran: {stderr}"
+        );
     }
 }
 
@@ -694,6 +723,27 @@ fn a_program_whose_loader_is_missing_is_named_as_a_file_that_exists() {
     assert!(
         !stderr.contains("No such file or directory"),
         "the line still blames a file that exists: {stderr}"
+    );
+    // What:     The second part names the loader the program was built against, and the third says what the status
+    //           means (issue 6755).
+    // Why:      The loader arm had a cause and no repair, and a person has to be told which file to install.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr).toContain('pnpm-shadow: what to do: use a build of the program made for this machine');
+    // expect(stderr).toContain('nothing of pnpm ran');
+    // ```
+    assert!(
+        stderr.contains("pnpm-shadow: what to do: use a build of the program made for this machine"),
+        "the message does not say what to do about the missing loader: {stderr}"
+    );
+    assert!(
+        stderr.contains("pnpm-shadow: exit status: "),
+        "the message does not say what its exit status means: {stderr}"
+    );
+    assert!(
+        stderr.contains("nothing of pnpm ran"),
+        "the message does not say that pnpm never ran: {stderr}"
     );
 }
 
