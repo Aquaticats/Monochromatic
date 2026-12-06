@@ -447,20 +447,18 @@ await describe({
             },);
 
             /**
-             `HOME` and the working folder this run left behind.
+             `HOME` this run left, named by the state the run stated.
              */
-            const left = {
-              processState,
-              home: process.env.HOME ?? 'HOME was unset',
-              folder: process.cwd(),
-            };
-            // The state is part of the comparison, so a run that leaves the process
+            const homeLeft = `${processState}: HOME ${process.env.HOME ?? 'was unset'}`;
+            /**
+             Working folder this run left, named by the state the run stated.
+             */
+            const folderLeft = `${processState}: folder ${process.cwd()}`;
+
+            // The state is part of each line, so a run that leaves the process
             // changed fails naming the value it stated.
-            expect(left,).toEqual({
-              processState,
-              home: homeBefore ?? 'HOME was unset',
-              folder: folderBefore,
-            },);
+            expect(homeLeft,).toBe(`${processState}: HOME ${homeBefore ?? 'was unset'}`,);
+            expect(folderLeft,).toBe(`${processState}: folder ${folderBefore}`,);
           }
           finally {
             // A failing run must leave this suite where it found it: a value that
