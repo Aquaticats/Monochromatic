@@ -333,8 +333,9 @@ fn figures_that_must_be_zero(counts: &Counts) -> Vec<String> {
 /// Why:
 ///  The two folders are what a start pays for in this repository's main checkout,
 ///  so a fixture that holds neither could not show whether a start reads them.
-///  `records` is the caller's, because one arm wants a folder far past one reading of it and another wants one
-///  reading to hold every record the arm wrote.
+///  `records` is the caller's:
+///  one arm wants a folder far past one reading of it,
+///  and another wants one reading to hold every record the arm wrote.
 ///  Every record names a holder of a boot that has ended and no machine of this one,
 ///  which the proof reads as unknown rather than gone,
 ///  so no pass of any arm removes the fixture's own records and the counts of a second command are the first one's.
@@ -631,7 +632,8 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
 /// Why:
 ///  A command whose answer takes no lock skips the pass,
 ///  so what one reading of the record folder costs is counted through a command that takes one.
-///  Each arm names its own trace file, so two fixtures of one control cannot read each other's trace.
+///  Each arm names its own trace file,
+///  so two fixtures of one control cannot read each other's trace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -670,16 +672,17 @@ fn counts_of_a_lock_taking_start(
 
 /// What:
 ///  `#[test] fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one` requires
-///  one lock-taking start to list the record folder in no more calls for a folder of `RECORDS` records than for one of
-///  `RECORDS_OF_THE_SMALL_FOLDER`.
+///  one lock-taking start to list the record folder in no more calls for a folder of `RECORDS` records
+///  than for one of `RECORDS_OF_THE_SMALL_FOLDER`.
 /// Why:
 ///  A reading that listed the folder whole to sort its names costs one call per block of entries the folder holds,
 ///  which is 3,432 calls for the 1,756,015 records of issue 6923 and grows with every record a person's repository gains.
-///  The bound (`lock_holder_record_reads.rs`, `MOST_ENTRIES_READ`) is what makes the count the bound's and not the
-///  folder's, so this arm holds the count of the large folder to the small one's,
+///  The bound (`lock_holder_record_reads.rs`'s `MOST_ENTRIES_READ`) is what makes the count the bound's and not the
+///  folder's,
+///  so this arm holds the count of the large folder to the small one's,
 ///  and the printed line gives both counts for a reader of the report.
-///  Both folders are far past the bound, so a reading that stopped short of it would show the same calls at either size
-///  only by reading nothing.
+///  Both folders are far past the bound,
+///  so a reading that stopped short of it would show the same calls at either size only by reading nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
