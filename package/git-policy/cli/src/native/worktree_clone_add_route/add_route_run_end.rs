@@ -62,25 +62,46 @@ pub(super) fn finish_the_add(
     {
         let environment: crate::package_repair::RepairEnvironment =
             crate::package_repair::RepairEnvironment::from_process();
+        // What: the person's switches, read before Git is asked for the repair's facts.
+        // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add asks Git for neither and
+        //       starts no process nothing reads an answer from.
+        let switch: crate::package_repair::RepairSwitch =
+            crate::package_repair::RepairSwitch::from_arguments(steps.arguments);
         // The manifests and the common directory are read with Git here, before the repair is called, so no file of
-        //  the repair runs Git (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders").
-        let manifest_directories: Result<Vec<std::path::PathBuf>, String> =
-            crate::the_git_facts_a_package_repair_is_given::manifest_directories(
-                steps.context,
-                steps.route.destination.as_path(),
-            );
-        let common_directory: Result<std::path::PathBuf, String> =
-            crate::the_git_facts_a_package_repair_is_given::common_directory(
-                steps.context,
-                steps.route.destination.as_path(),
-            );
+        //  the repair runs Git (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"),
+        //  and only where the repair will read them.
+        let manifest_directories: Option<Result<Vec<std::path::PathBuf>, String>> =
+            if switch.no_checkout {
+                None
+            } else {
+                Some(
+                    crate::the_git_facts_a_package_repair_is_given::manifest_directories(
+                        steps.context,
+                        steps.route.destination.as_path(),
+                    ),
+                )
+            };
+        let common_directory: Option<Result<std::path::PathBuf, String>> = if switch.no_checkout {
+            None
+        } else {
+            Some(
+                crate::the_git_facts_a_package_repair_is_given::common_directory(
+                    steps.context,
+                    steps.route.destination.as_path(),
+                ),
+            )
+        };
         let request = crate::package_repair::RepairRequest {
-            manifest_directories: manifest_directories.as_deref().map_err(String::as_str),
-            common_directory: common_directory.as_deref().map_err(String::as_str),
+            manifest_directories: crate::package_repair_request::lent_manifest_directories(
+                &manifest_directories,
+            ),
+            common_directory: crate::package_repair_request::lent_common_directory(
+                &common_directory,
+            ),
             git_program: steps.context.real_git.as_path(),
             source: steps.route.source_root.as_path(),
             destination: steps.route.destination.as_path(),
-            switch: crate::package_repair::RepairSwitch::from_arguments(steps.arguments),
+            switch,
             environment: &environment,
         };
         let mut findings = std::io::stderr();

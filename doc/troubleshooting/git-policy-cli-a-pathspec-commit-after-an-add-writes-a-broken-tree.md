@@ -136,11 +136,19 @@ and that list is what the private index is written from
 When the caller's order happens to be the index's order the merge is sorted and the commit is clean,
 which is why the same command line with its two names swapped lands a correct tree.
 
-Not traced:
-the step from that out-of-order private index to Git's tree writer,
-which is what writes the duplicated entry into the tree object.
-What is measured is the landed tree and `git fsck`'s word for it;
-what is read is the order the entries are pushed and merged in.
+Traced `2026-12-06T16:10:00-05:00` by the round that fixed it
+(`package/git-policy/cli/doc/a-named-path-commit-writes-the-tree-in-gits-order-2026-12-06.md`):
+the tree is written by real Git's own `commit`,
+which `package/git-policy/cli/src/native/commit/commit_preparation.rs:193` gives the subcommand and
+`:270` the private index as `GIT_INDEX_FILE`,
+and which `package/git-policy/cli/src/native/landing/service_native.rs:287` runs.
+That child writes the tree from the private index in the order its entries stand in,
+which is how an out-of-order index lands an out-of-order tree and a repeated entry twice.
+That route is the one a commit takes when Git builds it,
+which is the route of every commit whose configuration names a native commit key (a signed commit among them);
+a named-path commit whose message is embedded and whose configuration names none of those keys
+has its commit built by the service with `git fast-import`,
+which sorts the trees it writes.
 
 ## Verification
 
@@ -201,6 +209,13 @@ a plain repository and a linked worktree each landed the broken tree in this rou
 and the clean shapes were clean in both.
 
 ## Verified workarounds
+
+These were the workarounds while the wrapper held the defect;
+since the fix named under "Upstream filing decision" none of them is needed,
+and a commit may name its paths in any order.
+That holds for a wrapper built from `main` at or after `0b1eeb1ce7` (2026-12-06);
+the installed `0.6.1-alpha.62` and every release before it still write such trees,
+so until the next release a commit of new paths names them in byte order.
 
 - Name the paths in a `git commit --message <text> -- <paths>` and stage nothing before it.
   Tradeoff:
@@ -271,7 +286,11 @@ and holds no exemption naming the wrapper or a bug class this belongs to.
 
 No GitHub issue was filed by this round,
 and no commit it made carries a closing line.
-The fix and its control belong to a `git-policy/cli` round on a rented machine.
+The fix,
+its two controls and the trace of the tree writer came from another round of `2026-12-06`,
+and are recorded in `package/git-policy/cli/doc/a-named-path-commit-writes-the-tree-in-gits-order-2026-12-06.md`:
+the carried additions are now sorted into Git's own index order and a repeated path is dropped,
+so the shapes this page records all land the tree Git lands.
 
 ## Where the first case was mended
 

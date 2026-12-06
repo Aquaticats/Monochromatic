@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type RepairRequest = { manifestDirectories: Result<string[], string>; commonDirectory: Result<string, string>; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+//! type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: Result<string, string> | undefined; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 //! ```
 
 /// The two bounds one tool runs under.
@@ -322,21 +322,25 @@ const PATH_VARIABLE: &str = "PATH";
 ///   One request per new worktree keeps the call sites short,
 /// and the caller hands in what Git taught it,
 /// so the repair runs no Git and reads no module of this program.
+///  A fact the repair returns before it reads is handed as `None`, so the caller asks Git for no answer
+///  nobody reads: an add Git fills no files for pays no Git process for the repair it does not run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairRequest = { manifestDirectories: Result<string[], string>; commonDirectory: Result<string, string>; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: Result<string, string> | undefined; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 pub struct RepairRequest<'a> {
     /// The directories of the worktree's tracked `Cargo.toml` files,
     /// which the caller lists with `git ls-files` before it calls,
-    /// or the words that say why Git could not list them.
-    pub manifest_directories: Result<&'a [PathBuf], &'a str>,
+    /// or the words that say why Git could not list them,
+    /// and `None` where the caller asked Git for nothing because the repair returns before it reads one.
+    pub manifest_directories: Option<Result<&'a [PathBuf], &'a str>>,
     /// The repository's common Git directory,
     /// which the caller asks Git for before it calls,
-    /// or the words that say why Git did not name one.
+    /// or the words that say why Git did not name one,
+    /// and `None` where the caller asked Git for nothing because the repair returns before it reads it.
     /// The hand-over of a filling is queued under it.
-    pub common_directory: Result<&'a Path, &'a str>,
+    pub common_directory: Option<Result<&'a Path, &'a str>>,
     /// The real Git program the caller resolved,
     /// which the hand-over of a filling names to the route it wakes.
     /// The repair runs it for no other purpose.
@@ -350,4 +354,52 @@ pub struct RepairRequest<'a> {
     pub switch: RepairSwitch,
     /// What the repairs read from the process.
     pub environment: &'a RepairEnvironment,
+}
+
+/// What:
+///  The manifest folders a repair is given, lent from the owned answer a caller holds,
+///  or `None` where the caller asked Git for nothing.
+/// Why:
+///  A caller keeps each answer as an owned value and the request lends it,
+///  so the conversion is written once for both callers,
+///  and the state "the repair answers before it reads this" travels as `None` rather than as an answer:
+///  an add whose repair returns first pays no Git process for a fact nothing reads.
+///  No generic stands here:
+///  the two facts are one list of paths and one path,
+///  so each has its own two lines and a reader of either keeps one concrete type in mind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lent = (answer) => answer === undefined ? undefined : answer;
+/// ```
+pub(crate) fn lent_manifest_directories(
+    answer: &Option<Result<Vec<PathBuf>, String>>
+) -> Option<Result<&[PathBuf], &str>> {
+    // What: `as_ref` lends the answer instead of moving it, and `Result::as_deref` turns the owned list into the
+    //       slice the repair reads; `given` names the lent answer, because this crate refuses a shadowed binding.
+    // Why:  the caller keeps the answer for the length of the repair's call.
+    return answer
+        .as_ref()
+        .map(|given| return given.as_deref().map_err(String::as_str));
+}
+
+/// What:
+///  The repository's common Git directory a repair is given, lent from the owned answer a caller holds,
+///  or `None` where the caller asked Git for nothing.
+/// Why:
+///  The same lending as `lent_manifest_directories`, for the one path the hand-over queues its record under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lent = (answer) => answer === undefined ? undefined : answer;
+/// ```
+pub(crate) fn lent_common_directory(
+    answer: &Option<Result<PathBuf, String>>
+) -> Option<Result<&Path, &str>> {
+    // What: `as_ref` lends the answer, `as_deref` narrows the owned path to `&Path`, `map_err` lends the reason, and
+    //       `given` names the lent answer, because this crate refuses a shadowed binding.
+    // Why:  the caller keeps the answer for the length of the repair's call.
+    return answer
+        .as_ref()
+        .map(|given| return given.as_deref().map_err(String::as_str));
 }

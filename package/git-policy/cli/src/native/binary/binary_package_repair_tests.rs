@@ -54,7 +54,10 @@ use super::worktree_snapshot::{
     commit_all,
     subvolume_repository,
 };
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -309,6 +312,12 @@ fn wait_for_pnpm_runs(
 /// Why the states `service_handoff` and `promote` move records between are listed too:
 ///  a control that reads a queue at one moment names every state,
 ///  or a record it means could sit in a state the listing never asked about.
+/// Why this order:
+///  it is the order a claim moves a record through:
+///  `take_entry` writes `pending` into `recovering` and then into `claimed`,
+///  and a settlement writes `claimed` into `done` or `failed`;
+///  a reader that reads a folder before it lists the next one counts a record a claim takes
+///  while the reader reads (`queued_records_holding`).
 const WORK_STATES: &[&str] = &[
     git_policy_cli::work_item::PENDING,
     git_policy_cli::work_item::RECOVERING,
@@ -320,22 +329,120 @@ const WORK_STATES: &[&str] = &[
 ];
 
 /// What:
-///  Every record of a repository's work directory,
-///  as the state that holds it and the path it is filed at.
+///  A step a control runs before a record's line is read,
+///  given the path the queue listed the record at.
 /// Why:
-///  A control that reads what an add handed over reads the queue itself,
-///  and a queue read by one state's folder would miss a record the service has already claimed.
-fn queue_at(work: &Path) -> Vec<(String, PathBuf)> {
-    let mut found: Vec<(String, PathBuf)> = Vec::new();
+///  A reader of the queue takes a record's line after it has listed the record,
+///  so a record can move between the two,
+///  and this is the only point between them where a control can move one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BeforeARecordIsRead = (path: string) => void
+/// ```
+type BeforeARecordIsRead = fn(&Path);
+
+thread_local! {
+    /// The step the running control installed,
+    /// and nothing in an ordinary run.
+    static BEFORE_A_RECORD_IS_READ: std::cell::Cell<Option<BeforeARecordIsRead>> = const { std::cell::Cell::new(None) };
+}
+
+/// What:
+///  Install the step a reader of the queue runs before it reads each record's line,
+///  or take the step away with `None`.
+/// Why:
+///  A control that means to take a record away between the moment the queue listed it
+///  and the moment the queue reads it takes it here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// beforeEachRecordIsRead(step);
+/// ```
+fn run_before_each_record_is_read(step: Option<BeforeARecordIsRead>) {
+    BEFORE_A_RECORD_IS_READ.with(|installed| {
+        installed.set(step);
+    });
+}
+
+/// What:
+///  What one reading of a repository's work directory found:
+///  the records whose line holds the text the reading was asked for,
+///  each with the state that listed it and the line itself,
+///  and the records whose line was gone when the reading opened them,
+///  each with the state that listed it.
+/// Why:
+///  A red of a control that reads the queue names the state each record it counted sat in
+///  and names every record that moved away under it,
+///  so a person reading the log knows what the queue held and what left it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type QueueLook = { counted: {state, path, line}[]; moved: {state, path}[] };
+/// ```
+struct QueueLook {
+    /// The records whose line holds the wanted text.
+    counted: Vec<(String, PathBuf, String)>,
+    /// The records a folder listed and a read then found gone.
+    moved: Vec<(String, PathBuf)>,
+}
+
+/// What:
+///  Every record of a repository's work directory whose line holds `wanted`.
+/// Why:
+///   A control that reads what an add handed over reads the queue itself,
+///   and a queue read by one state's folder would miss a record the service has already claimed.
+///   The service takes a record with two renames (`take_entry`),
+///   from `pending` through `recovering` into `claimed`,
+///   and it can make them between the moment a reader lists a record and the moment the reader opens
+///   that record.
+///   A reader that listed every folder before opening any record opened a path the claim had already renamed away,
+///   and it counted none of a record that was there:
+///   `a_record_a_claim_takes_while_the_queue_is_read_is_still_counted` stages that take,
+///   and the whole run of 2026-12-06 failed this way.
+///   Reading a folder's records at the moment that folder is listed puts a record taken
+///   while the reading runs into a folder the reading has not opened yet,
+///   which is why the folders are read in the order a record moves through them.
+/// Gotcha:
+///  A record that moves back into a folder the reading has already opened is not counted.
+///  The moves back are a record a claim could not publish,
+///  a claim recovered once `CLAIM_LEASE` ran out,
+///  and the promotion of a held record,
+///  and no record of the queue this reader reads meets one.
+fn queued_records_holding(
+    work: &Path,
+    wanted: &str,
+) -> QueueLook {
+    let mut counted: Vec<(String, PathBuf, String)> = Vec::new();
+    let mut moved: Vec<(String, PathBuf)> = Vec::new();
     for &state in WORK_STATES {
         let Ok(listing) = std::fs::read_dir(work.join(state)) else {
             continue;
         };
         for entry in listing.flatten() {
-            found.push((String::from(state), entry.path()));
+            let path: PathBuf = entry.path();
+            let installed = BEFORE_A_RECORD_IS_READ.with(std::cell::Cell::get);
+            if let Some(step) = installed {
+                step(path.as_path());
+            }
+            match std::fs::read_to_string(path.as_path()) {
+                Ok(line) if line.contains(wanted) => {
+                    counted.push((String::from(state), path, line));
+                }
+                Ok(_line) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    moved.push((String::from(state), path));
+                }
+                Err(error) => {
+                    panic!("the record {} cannot be read: {error}", path.display());
+                }
+            }
         }
     }
-    return found;
+    return QueueLook {
+        counted,
+        moved,
+    };
 }
 
 /// What:
@@ -356,6 +463,9 @@ fn queue_at(work: &Path) -> Vec<(String, PathBuf)> {
 ///  A record's modification time is no measure of when it was written:
 ///  a claim stamps it again,
 ///  so what this control reads is the record's presence and not its time.
+///  The record can also be claimed between the moment the reading lists it
+///  and the moment the reading opens it,
+///  so the reading reads a folder's records at the moment it lists that folder (`queued_records_holding`).
 /// What it proves:
 ///  a command cannot be told that work the add handed over is done while no record of it exists.
 #[test]
@@ -367,27 +477,98 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
         .join(".git")
         .join(git_policy_cli::work_item::WORK_DIRECTORY);
     add_without_waiting_for_the_after_commit_work(&fixture, repo.as_path(), &[], "one", "../one");
-    // No wait of any kind stands between the add's answer and this reading.
-    let queued: Vec<(String, PathBuf)> = queue_at(work.as_path());
     let one: PathBuf = fixture.root.join("one");
-    let handed: Vec<&(String, PathBuf)> = queued
-        .iter()
-        .filter(|(_state, path)| {
-            return std::fs::read_to_string(path).is_ok_and(|text: String| {
-                return text.contains(one.to_str().expect("utf8"));
-            });
-        })
-        .collect();
+    // No wait of any kind stands between the add's answer and this reading.
+    let look: QueueLook = queued_records_holding(work.as_path(), one.to_str().expect("utf8"));
     assert_eq!(
-        handed.len(),
+        look.counted.len(),
         1,
-        "the add answered with no record of the relink it handed over for {} in {}: {queued:?}",
+        "the add answered with no record of the relink it handed over for {} in {}: counted {:?} moved {:?}",
         one.display(),
-        work.display()
+        work.display(),
+        look.counted,
+        look.moved
     );
     // The work is the service's from here, so the fixture goes only once the tool has run.
     wait_for_pnpm_runs(record.as_path(), 1);
     remove(&fixture);
+}
+
+/// What:
+///  A record a claim takes while a reader of the queue reads it is still counted.
+/// Why:
+///   `the_add_writes_the_record_it_hands_over_before_it_returns` failed once in a whole run of this target
+///   on 2026-12-06,
+///   and the queue that failure printed held the record in `pending`:
+///   the reader had listed the record and had then opened a path the claim had already renamed away.
+///   This control stages that take with the claim step the service itself makes (`claim_next`),
+///   and reads the queue with the same reader the add-record control reads with.
+///   The record is the producer's own (`item_of`),
+///   and no service runs here,
+///   because a service takes a real add's record before any take can be staged on it,
+///   so a control that waited for that moment would be red only now and then.
+/// What it proves:
+///  the reader counts a record that moves while it reads,
+///  so a red of the add-record control is the add's own answer and never the reader's timing.
+#[test]
+fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
+    let fixture: Fixture = fixture("repair-record-taken-while-read");
+    let common: PathBuf = fixture.root.join("repo/.git");
+    std::fs::create_dir_all(common.as_path()).expect("the repository's Git directory");
+    let one: PathBuf = fixture.root.join("one");
+    let work: PathBuf = common.join(git_policy_cli::work_item::WORK_DIRECTORY);
+    let entry: git_policy_cli::package_repair_relink::RelinkEntry =
+        git_policy_cli::package_repair_relink::RelinkEntry {
+            root: one.clone(),
+            search_path: git_policy_cli::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![git_policy_cli::package_repair_relink::RelinkTool::Pnpm],
+        };
+    let item: git_policy_cli::work_item::WorkItem = git_policy_cli::package_repair_relink::item_of(
+        common.as_path(),
+        one.as_path(),
+        &entry,
+        &git_policy_cli::start_directory::StartDirectory::unknown(),
+    )
+    .expect("the record an add of this worktree writes");
+    assert_eq!(
+        git_policy_cli::work_item::enqueue(work.as_path(), &item),
+        Ok(git_policy_cli::work_item::Enqueued::Added)
+    );
+    run_before_each_record_is_read(Some(claim_the_record_the_queue_listed));
+    let look: QueueLook = queued_records_holding(work.as_path(), one.to_str().expect("utf8"));
+    run_before_each_record_is_read(None);
+    assert_eq!(
+        look.counted.len(),
+        1,
+        "the reader lost the record a claim took for {} in {}: counted {:?} moved {:?}",
+        one.display(),
+        work.display(),
+        look.counted,
+        look.moved
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  Take the queue's oldest pending record:
+///  that take is the move the commit service makes between the moment a reader lists a record
+///  and the moment the reader opens it.
+/// Why:
+///  The control above installs this step for one reading and takes it away after,
+///  so the one record it queued is the record this takes;
+///  the reading opens no record still in `pending` to be taken twice.
+fn claim_the_record_the_queue_listed(record: &Path) {
+    let Some(state_folder) = record.parent() else {
+        return;
+    };
+    let Some(work) = state_folder.parent() else {
+        return;
+    };
+    let taken: Result<Option<git_policy_cli::work_item::Claimed>, String> =
+        git_policy_cli::work_item::claim_next(work, &git_policy_cli::claim_time::ClaimTime::read());
+    if let Err(reason) = taken {
+        panic!("the claim of the record {record:?} failed: {reason}");
+    }
 }
 
 /// Add a worktree from the repository and require success.
@@ -535,6 +716,182 @@ fn no_checkout_and_the_opt_out_start_nothing() {
             "{printed}"
         );
     }
+    remove(&fixture);
+}
+
+/// The words the ask for the worktree's tracked manifests carries.
+/// Why a copy and not a reference to the ask:
+///  the record is text a stand-in wrote, and this control reads it as text.
+const THE_MANIFEST_ASK: &str = "ls-files -z --full-name -- *Cargo.toml";
+
+/// The words the ask for the repository's common Git directory carries.
+/// Why a copy and not a reference to the ask, as `THE_MANIFEST_ASK` says:
+///  the control reads a record, not the request's own arguments.
+const THE_COMMON_DIRECTORY_ASK: &str = "rev-parse --path-format=absolute --git-common-dir";
+
+/// What:
+///  A `git` that records every start and then runs the real Git,
+///  as a stand-in for the real Git program the wrapper takes off the search path.
+/// Why:
+///  The Git processes the wrapper starts are the cost this control measures,
+///  and a program between the wrapper and the real Git is what counts them:
+///  the wrapper passes over the `git` that leads back to itself and takes this one.
+///  The stand-in is written by this control and is no program's own output;
+///  what it does is `exec` the real Git with the same arguments, so the add it serves is the real add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = join(fixture.root, 'git-starts');
+/// writeExecutable(join(fixture.root, 'standin/git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${record}'\nexec /usr/bin/git "$@"\n`);
+/// return record;
+/// ```
+fn record_every_git_start(fixture: &Fixture) -> PathBuf {
+    let record: PathBuf = fixture.root.join("git-starts");
+    let folder: PathBuf = fixture.root.join("standin");
+    std::fs::create_dir_all(folder.as_path()).expect("the stand-in's folder");
+    executable(
+        folder.join("git").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec /usr/bin/git \"$@\"\n",
+            record.display()
+        )
+        .as_bytes(),
+    );
+    return record;
+}
+
+/// What:
+///  The search path an add runs on with the stand-in between the wrapper and the real Git.
+/// Why:
+///  The wrapper takes the first `git` of this path that does not lead back to itself,
+///  so the stand-in is the second entry.
+///  The path names those two folders and nothing else, because a conventional install location that PATH exposes
+///  is promoted to the front of the wrapper's candidates (`invocation/real_git.rs`, `candidate_sequence`):
+///  a path holding `/usr/bin` would hand the wrapper the machine's own Git first and this control would read no start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = `${join(fixture.root, 'bin')}:${join(fixture.root, 'standin')}`;
+/// ```
+fn path_with_the_stand_in(fixture: &Fixture) -> OsString {
+    let mut path: OsString = fixture.root.join("bin").into_os_string();
+    path.push(":");
+    path.push(fixture.root.join("standin"));
+    return path;
+}
+
+/// What:
+///  One `git worktree add` through the wrapper, on the search path whose real Git records its starts.
+/// Why:
+///  `add` runs the fixture's own search path,
+///  so a control that counts the starts states the path itself,
+///  and a failed add is read here rather than in every control that adds with a counted Git.
+///  The run turns the wrapper's in-process answers off (`CLI_GIT_IN_PROCESS_READS`), so an ask that the readers could
+///  answer today is still a start this record shows:
+///  what the control counts is the process each ask costs, and not which reader answers it on the day it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = ['worktree', 'add', ...options, '-b', branch, destination];
+/// const observed = observe(bounded(fixture, join(fixture.root, 'bin/git'), pathWithTheStandIn(fixture)).env('CLI_GIT_IN_PROCESS_READS', 'off').currentDir(repo).args(args), b'');
+/// expect(observed.code).toBe(0);
+/// ```
+fn add_with_a_counted_git(
+    fixture: &Fixture,
+    repo: &Path,
+    options: &[&str],
+    branch: &str,
+    destination: &str,
+) -> Observed {
+    let mut arguments: Vec<&str> = vec!["worktree", "add"];
+    arguments.extend_from_slice(options);
+    arguments.extend_from_slice(&["-b", branch, destination]);
+    let path: OsString = path_with_the_stand_in(fixture);
+    let mut command: Command = bounded(
+        fixture,
+        fixture.root.join("bin/git").as_path(),
+        path.as_os_str(),
+    );
+    command
+        .env("CLI_GIT_IN_PROCESS_READS", "off")
+        .current_dir(repo)
+        .args(arguments.as_slice());
+    let created: Observed = observe(&mut command, b"");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    return created;
+}
+
+/// What:
+///  The recorded Git starts that ask for one of the package repair's two facts.
+/// Why:
+///  A fact a repair never reads costs a process,
+///  so a control reads the record for the two asks and for nothing else;
+///  a record that is not there yet holds no start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asked = readFileSync(record, 'utf8').split('\n').filter((line) => line.includes(MANIFEST_ASK) || line.includes(COMMON_ASK));
+/// ```
+fn the_repair_facts_asked(record: &Path) -> Vec<String> {
+    return std::fs::read_to_string(record)
+        .map(|text: String| {
+            return text
+                .lines()
+                .filter(|line: &&str| {
+                    return line.contains(THE_MANIFEST_ASK)
+                        || line.contains(THE_COMMON_DIRECTORY_ASK);
+                })
+                .map(str::to_owned)
+                .collect();
+        })
+        .unwrap_or_default();
+}
+
+/// What:
+///  A `--no-checkout` add asks Git for neither of the package repair's facts.
+/// Why:
+///  The repair of a `--no-checkout` add returns before it reads either fact,
+///  so a caller that asks Git for both before it calls starts two processes nothing reads an answer from;
+///  the arm that is checked out is the proof that this reading sees an ask at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// add({}); expect(asked(record)).toEqual(expect.arrayContaining([MANIFEST_ASK, COMMON_ASK]));
+/// writeFileSync(record, '');
+/// add({ '--no-checkout': true }); expect(asked(record)).toEqual([]);
+/// ```
+#[test]
+fn a_no_checkout_add_asks_git_for_no_repair_fact() {
+    let fixture: Fixture = fixture("repair-facts-not-asked");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let record: PathBuf = record_every_git_start(&fixture);
+    // What: the arm that is checked out, whose repair reads both facts.
+    // Why:  it shows this reading sees an ask, so the arm below that finds none has a probe behind it.
+    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
+    let asked_by_the_repair: Vec<String> = the_repair_facts_asked(record.as_path());
+    let the_manifests_were_asked: bool = asked_by_the_repair
+        .iter()
+        .any(|line: &String| return line.contains(THE_MANIFEST_ASK));
+    let the_common_directory_was_asked: bool = asked_by_the_repair
+        .iter()
+        .any(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK));
+    assert!(
+        the_manifests_were_asked && the_common_directory_was_asked,
+        "an add that is checked out asks Git for both facts, so this reading can see an ask: {asked_by_the_repair:?}"
+    );
+    std::fs::write(record.as_path(), b"").expect("the record of the checked-out add is cleared");
+    add_with_a_counted_git(
+        &fixture,
+        repo.as_path(),
+        &["--no-checkout"],
+        "two",
+        "../two",
+    );
+    let asked_by_the_bare_add: Vec<String> = the_repair_facts_asked(record.as_path());
+    assert!(
+        asked_by_the_bare_add.is_empty(),
+        "a --no-checkout add's repair returns before it reads a fact, and this add asked Git for {asked_by_the_bare_add:?}"
+    );
     remove(&fixture);
 }
 
