@@ -1389,10 +1389,15 @@ for (const amended of AMENDED) {
 }
 
 for (const problem of problems) console.error(problem);
-console.log(
-  `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`,
-);
-if (problems.length > 0 || AMENDED.length === 0) process.exitCode = 1;
+const summary = `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`;
+// A failing run says its own summary on the same stream as its findings, so a log holding both
+// streams in one file reads in one order rather than the summary standing among its findings.
+if (problems.length > 0 || AMENDED.length === 0) {
+  console.error(summary);
+  process.exitCode = 1;
+} else {
+  console.log(summary);
+}
 '''
 
 [tasks."lint:detekt"]
