@@ -58,7 +58,68 @@ export {
   stepsOf,
   type RecordTable,
 } from './ci-push-checks-records.ts';
+export {
+  RECORDED_BASELINE_VARIABLE,
+  recordedBaselineCandidateSource,
+  WORKFLOW_FILE_PATH,
+} from './forbidden-strings-scan-baseline.ts';
 export { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
+export {
+  FAST_SUBSET_MARKER,
+  fastSubsetTasksOf,
+  passedIdsOf,
+  runTasksInOrder,
+  selectedTasksOf,
+  type SubsetTask,
+  type TaskOutcome,
+  type TaskRunner,
+} from './ci-push-checks-heavy-linux-logic.ts';
+export {
+  listedPathsOf,
+  lintChangedFiles,
+  LintSelectionError,
+  STATIC_PATHSPECS,
+  staticFilesOf,
+  type GitAnswer,
+  type GitRunner,
+  type LintRunner,
+} from './ci-push-checks-lint-files.ts';
+export {
+  runTasks as runCheckTasks,
+  taskLinesOf,
+  wordsOf,
+} from './ci-push-checks-task-list-logic.ts';
+export {
+  checkNamed,
+  DRIFT_CHECKS,
+  runDriftCheck,
+  type DriftCheck,
+  type DriftCommand,
+} from './ci-push-checks-drift-check-logic.ts';
+export {
+  allJobs,
+  inputOf,
+  jobVariableOf,
+  recordOf,
+  reportOf,
+  verdictOf,
+  type CheckReport,
+  type CheckVerdict,
+  type JobAnswer,
+  type RunReport,
+  type StatusInput,
+} from './ci-push-checks-status-logic.ts';
+export {
+  archiveOf,
+  archiveUrlOf,
+  installScanner,
+  versionOfCargoToml,
+  type Download,
+  type Downloader,
+  type ProgramAnswer,
+  type ProgramRequest,
+  type ReleaseArchive,
+} from './forbidden-strings-cli-install-logic.ts';
 export {
   changedPathsReader,
   decideRun,
