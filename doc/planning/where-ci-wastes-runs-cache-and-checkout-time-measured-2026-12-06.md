@@ -884,6 +884,29 @@ none is approved by the owner yet.
   It gives up a green commit whose heavy checks never ran at exactly that commit;
   a failure shows on the later run.
   The owner ranked it over keeping the replaced commit red and over a heavy job per push.
+- Built on branch `feat/ci-push-checks-status-keeps-a-replaced-heavy-run-green`,
+  unapproved and non-final:
+  the last job reads the annotation on every cancelled job of its own run
+  (`ci-push-checks-status-annotations.ts`,
+  matched by the `name:` the workflow gives each job),
+  and calls a job replaced only when a message is exactly GitHub's replacement message
+  for that job's own concurrency group.
+  A replaced job's planned checks print as `moved`,
+  the run passes when nothing else failed,
+  and every other annotation,
+  an empty one,
+  and a failed read keep it red with the reason printed;
+  `push-checks.yml` gains `checks: read` and the status step's `GH_TOKEN`.
+  It covers every job that carries a concurrency group,
+  not the heavy Linux job alone.
+  Measured against the real API with run 47677572586's plan and job results:
+  `14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`,
+  exit 0;
+  a run id the API refuses and a ref that makes another group both exit 1.
+  The line names "a later run",
+  never a commit,
+  because an annotation names no run.
+  The package's README records the rule under "A replaced waiting job".
 - `81cac9779e` fixes the `env-local-json` container red:
   pnpm's relative store links climb one `..` per folder to the home folder,
   so a checkout mounted at `/workspace` resolves them to `/.local/share/pnpm/store`,
@@ -929,6 +952,118 @@ none is approved by the owner yet.
   in the jobs API.
   The store reads a separate `record <id> <marker>` step instead,
   which the wiring round must give its own `if:` on the check's outcome.
+- The lint step's `spawn E2BIG` is fixed on branch
+  `ci/push-checks-lint-step-lints-a-whole-tree-without-overflowing-one-argument`
+  (Pi round,
+  unapproved and non-final):
+  `ci-push-checks-lint-files.ts` starts `monochromatic-lint` by name instead of
+  through `task-run`,
+  a `whole-tree` range passes no path at all and says so,
+  and a range whose whole argument list the kernel refuses (`E2BIG`) is linted
+  as the whole tree,
+  which covers every file it names.
+  The limit is never written down:
+  the refusal is read from the failed start.
+  Its marker is bumped to `ci-push-checks-static-changed-v2`,
+  because what the step runs and what a whole-tree range covers both changed.
+  Measured 2026-12-06:
+  the task route joins 1,900 paths into one 127,511-byte `usage_args` string and
+  starts the linter,
+  and refuses 2,000 paths and the whole 11,914-path list with `spawn E2BIG`;
+  one argument of 131,071 bytes starts and one of 131,072 bytes does not;
+  the linter's whole-tree walk selects 11,847 of the 11,914 tracked static files,
+  and the 67 it leaves out are in the trees the linter's own configuration ignores.
+  A seven-day commit range named 2,610 static files,
+  200,245 bytes of path text,
+  which the task route could not have carried (it refused 2,000 paths,
+  measured),
+  and the step linted every one of them in 22 s.
+  `doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`
+  records the defect and the fix.
+  Not verified here:
+  no run of `push-checks.yml` on GitHub has taken these commits,
+  so the step's whole-tree arm is measured on this checkout alone.
+  Its whole-tree arm answered status 2 on this checkout,
+  with 12,689 error findings and 133,649 warnings,
+  of which 12,424 errors are `markdown/semantic-line-breaks` in 237 long prose pages
+  and 28 are `core/processing-failure` from the closure rule,
+  so the check cannot be green on a whole-tree range until those pages are formatted
+  and the closure rule gets its compiler.
+  That compiler is the second thing this round leaves open:
+  the closure rule runs `cargo dylint`,
+  which needs the locked toolchain in `RUSTUP_TOOLCHAIN` and the `rust-src` component,
+  `advisory-core.yml` installed both before its lint step,
+  and the `quick` job of `push-checks.yml` installs neither,
+  so a range holding a `.rs` file is red for that reason
+  (measured on one Rust file:
+  `cargo dylint exited with 1`,
+  status 2).
+  Giving the `quick` job that setup step amends the plan's line that setup only heavy jobs need.
+
+- 2026-12-06T17:55Z,
+  Pi round `ci-push-checks-record-reader-deepens-history-to-the-oldest-run-it-may-read`
+  (unapproved and non-final):
+  the plan reads its own records,
+  by giving the quick job's one-commit history the run it has to reach.
+  - `19cad13928` moves the stand-in `gh`,
+    the two reduced API answers,
+    one Git command in a fixture repository and the reader of a run's output into
+    `package/monorepo-task/core-exec/src/ci-push-checks-plan-fixture.ts`,
+    so the entry suite and the new history suite run one fixture instead of two copies of it.
+  - `05cd358608` adds `src/ci-push-checks-history.unit.test.ts`,
+    and it was red before the fix:
+    a source repository with dated commits,
+    `git clone --depth=1 --filter=blob:none` over `file://` with `uploadpack.allowFilter` on the source,
+    the workflow's own fetch step read out of `.github/workflows/push-checks.yml` and run as written,
+    then the plan run as the workflow runs it.
+    Red,
+    it measured the defect itself:
+    the clone stayed one commit deep,
+    the older run's record was not found,
+    the line said "0 run(s) read" with nothing about the run behind the boundary,
+    and the daily run found no commit to start its day at.
+  - `34f459ba1a` adds `src/ci-push-checks-history.ts` and makes the store use it.
+    After the run list is read and before any ancestry is asked,
+    one `git fetch --no-tags --prune --shallow-since=<the oldest run it may read less a day> origin +refs/heads/main:refs/remotes/origin/main`
+    runs,
+    and only when `git rev-parse --is-shallow-repository` says the checkout holds less than the whole history.
+    A recorded commit is then `ancestor`,
+    `elsewhere`,
+    or `missing`;
+    a missing run is counted and named as "k run(s) skipped:
+    head not in the fetched history",
+    and the checks read what they would read with no record at all.
+    The margin is a day because,
+    over the twenty newest push-checks runs on 2026-12-06,
+    each head commit was 4 to 8 seconds older than the run that pushed it.
+  - The `pull_request` and `merge_group` paths are unchanged:
+    they read no record and compare against the base the workflow names,
+    so they deepen nothing.
+    The daily run is better than it was:
+    it deepens to its own day before looking for the commit the day starts at,
+    which a depth-one clone answered nothing for,
+    so the daily run used to read every macOS and Windows check whole and now starts one only where something it reads
+    changed.
+  - Cost,
+    measured at 2026-12-06T17:52Z against GitHub's copy of `main`,
+    each arm on its own depth-one,
+    blobless,
+    no-checkout clone,
+    two rounds interleaved
+    (the runs the cut comes from are the twenty newest of `push-checks.yml`,
+    oldest created 2026-12-06T15:43:42Z,
+    so the cut is 2026-12-05T15:43:42Z):
+    the step's own fetch 204 ms and 209 ms for one commit and 1,323,580 bytes of `.git`;
+    the deepening 738 ms and 745 ms for 618 commits and 2,539,265 bytes;
+    a two-day margin 1,020 ms for 1,574 commits and 4,137,806 bytes;
+    `--shallow-since='3 days ago'` 1,157 ms and 1,243 ms for 2,283 commits and 5,189,721 bytes;
+    `--unshallow` 12,514 ms and 17,693 ms for 61,884 commits and 79,254,695 bytes.
+  - Open:
+    no run of `push-checks.yml` has exercised any of this on GitHub yet
+    (the workflow is `disabled_manually`),
+    so "1 run(s) read" on a real run is unobserved,
+    and the coordinating session is the one that enables it and reads that run.
+    Nothing here is approved or final.
 
 ## The gate read of the plan
 
