@@ -68,6 +68,20 @@ which is the safe side of the proof
 "What cannot be proven").
 The same was true before this change of every record past the 512th name.
 
+A record that names nobody is left out of the pass altogether,
+which is the state a writer leaves:
+`note` in `src/native/lock/lock_holder_records.rs` creates a record with one exclusive create
+and writes its first line afterwards,
+so a start in another process reads a zero-length file there,
+and a start that wrote its header and no line leaves one that still names nobody.
+The sweep removes what the reading put in its picture and has no explainable holder,
+so a record kept there with nobody in it would be unlinked,
+and the record of a holder that still runs would go:
+that holder's lock could never be cleared by a later pass,
+and its proof would wait for a person.
+The control `binary::killed_holder_lock::a_record_no_writer_has_written_a_holder_into_yet_survives_a_pass`
+stages both states and requires them to stand after a lock-taking start.
+
 ## The bound, and what sized it
 
 `MOST_ENTRIES_READ` is 512,
@@ -232,6 +246,18 @@ and it is named here so that a reader who meets the log knows what it measured.
   down to the record of a helper the control keeps alive.
   Its red is the sweep made to remove nothing for one run,
   which left the folder at 514 records through four passes.
+- `binary::killed_holder_lock::a_record_no_writer_has_written_a_holder_into_yet_survives_a_pass`
+  requires a zero-length record and a header-only one to stand after a lock-taking start.
+  Its red is the reading that kept a record naming nobody in the pass's picture,
+  which the sweep unlinked.
+- `binary::a_start_that_takes_no_lock::a_start_that_takes_a_lock_still_runs_the_pass`
+  is the positive control of the trace:
+  the same reader must see the record folder listed and a record opened for a command that takes a lock.
+  Its fixture now holds no filler record at all,
+  where it held 20,000,
+  because a reading lists a bounded window of the folder and the record a kill left is that control's whole question:
+  a folder of 20,000 gives the window a set this record need not be in,
+  and the control would then fail for the folder's order rather than for the proof.
 
 ## What this change does not decide
 

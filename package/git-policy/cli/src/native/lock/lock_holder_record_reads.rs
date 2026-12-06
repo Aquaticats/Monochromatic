@@ -195,7 +195,8 @@ pub(crate) struct RecordedHolders {
     /// Every record one reading listed that names a holder,
     ///  with the holders it names,
     ///  in file-name order,
-    ///  and a record that names nobody is left out, because a writer has one between its create and its first line.
+    ///  and a record that names nobody is left out,
+    ///  because a writer has one between its create and its first line.
     records: Vec<(PathBuf, Vec<(i64, String)>)>,
 }
 
