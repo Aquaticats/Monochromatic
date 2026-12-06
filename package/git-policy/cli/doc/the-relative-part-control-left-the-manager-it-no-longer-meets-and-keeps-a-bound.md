@@ -286,6 +286,27 @@ format check of the crate           exit 0   final-5-the-format-check-on-the-tip
 Each of those calls unpacked this worktree's whole tree and said so in its own line,
 so the crate compiled from the tip rather than from a tree an earlier call left.
 
+### The tip that holds the last merge of `main` of this round
+
+`main` moved once more while the round worked:
+it brings a change to the candidate reader of this crate.
+The last merge is `4cd2471969`.
+The five checks ran again on that tip:
+
+```text
+check, all targets                  exit 0   last-1-the-check-on-the-final-tip.txt
+clippy, all targets, -D warnings    exit 0   last-2-clippy-on-all-targets-on-the-final-tip.txt
+the whole source_guard module       exit 0   271 of 271 passed, no FAIL line
+                                             last-3-the-whole-source-guard-module-on-the-final-tip.txt
+the module long_runtime_directory   exit 0   4 of 4 passed, 1527 skipped
+                                             last-4-the-module-long-runtime-directory-on-the-final-tip.txt
+format check of the crate           exit 0   last-5-the-format-check-on-the-final-tip.txt
+```
+
+The machine was then destroyed (`last-6-the-destroy-of-de-r1-after-the-final-tip.txt`),
+and the listing the round typed answers that no VM begins its prefix
+(`last-7-the-listing-of-this-round-s-machines-after-the-final-destroy.txt`).
+
 ## The other guard this rewrite met, and its fix
 
 `source_guard::test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own` refused the tree on the
