@@ -127,7 +127,7 @@ pub const OBJECT_MISSING_PREFIX: &str =
 /// ```ts
 /// type ReaderPipes = { input: Writable; output: Readable };
 /// ```
-struct ReaderPipes {
+pub(super) struct ReaderPipes {
     /// Where request lines are written.
     pub(super) input: ChildStdin,
     /// Where replies are read,
