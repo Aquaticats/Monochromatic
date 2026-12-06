@@ -64,6 +64,9 @@ jobs:
           /^(msys2-pkg-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9]{4}-[0-9]{2}$/u,
           // The Rust trust cache of push-checks.yml: one family, the hash of every package's Cargo.lock being the superseded tail.
           /^(rust-catalog-trust)-[0-9a-f]{64}$/u,
+          // The wrapper fuzz sidecar's build folder, restored and saved by push-checks.yml: the file, the crate and the
+          // operating system are the family, and the toolchain lock's hash and the two lock hashes follow it.
+          /^(cargo-v2-cli-git-fuzz-[A-Za-z0-9]+)-/u,
         ]
         const api = `https://api.github.com/repos/${process.env.REPO}/actions/caches`
         const headers = {
