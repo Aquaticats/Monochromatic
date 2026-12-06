@@ -145,16 +145,30 @@ and every one of them printed the control's own name with its status.
   and the staged-take control `PASS [   0.451s] ( 838/1537)`,
   with no `FAIL` line in the whole log.
 
+The module of the file this page is about is `package_repair` of the executable's target,
+and it has 18 controls.
+The library has a module of the same word,
+`repair::package_repair`,
+with 13 controls of its own,
+and a filter of `package_repair::` on the library's target reaches those 13 and not these 18.
+
 ## The crate's other checks on that commit
 
+- The executable target's `package_repair` module on the final tip,
+  by its module path:
+  `Summary [   3.256s] 18 tests run: 18 passed, 1523 skipped`,
+  with this page's control `PASS [   0.590s] (13/18)`
+  and the staged-take control `PASS [   1.222s] ( 1/18)`.
 - `native:rented:check` ended with exit 0,
   and its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 6.57s``.
 - `native:rented:clippy` ended with exit 0,
   its last cargo line has the same shape with `28.20s` for the number,
   and no line of its log begins with `warning` or `error`.
 - The whole `source_guard` module ended with exit 0,
-  read by its module path:
-  `Summary [  21.209s] 272 tests run: 272 passed, 12273 skipped`.
+  read by its module path,
+  both on that commit and once more after the last commit that changed the page:
+  `Summary [  21.209s] 272 tests run: 272 passed, 12273 skipped`
+  and `Summary [  17.814s] 272 tests run: 272 passed, 12273 skipped`.
 - The package's `format:rust` task with `-- --check` ended with exit 0,
   and it printed no file it would rewrite.
 
