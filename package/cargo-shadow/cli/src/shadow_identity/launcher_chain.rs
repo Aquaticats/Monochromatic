@@ -39,7 +39,8 @@ pub const MAX_LAUNCHER_HOPS: usize = 8;
 
 /// What:
 /// `fn record_target(program: &Path) -> Option<PathBuf>` is the program that the launcher record beside `program` names,
-/// when there is one.
+/// when there is one,
+/// and a `real` field written as a relative path names a file in the folder the record lies in.
 /// Why:
 /// The toolchain puts a launcher (a copy of the `mpm-shadow` program,
 /// which carries the identity text) between a link and a tool;
@@ -48,13 +49,66 @@ pub const MAX_LAUNCHER_HOPS: usize = 8;
 /// names what it starts.
 /// A launcher is judged by where it leads,
 /// not by what it is.
+/// The folder the record lies in is the only folder a relative name in it can mean:
+/// the alternative is the folder this process happens to stand in,
+/// which made the resolve fail and the launcher be started by its path (issue 6768).
 /// An unreadable or unparsable record is not a launcher record.
 fn record_target(program: &Path) -> Option<PathBuf> {
     let mut record_name: OsString = program.as_os_str().to_os_string();
     record_name.push(LAUNCH_RECORD_SUFFIX);
     let text: String = fs::read_to_string(PathBuf::from(record_name)).ok()?;
     let value: serde_json::Value = serde_json::from_str(&text).ok()?;
-    return value.get("real")?.as_str().map(PathBuf::from);
+    // What: `value.get("real")?` is the record's target field as a `serde_json::Value`, and `?` hands back `None`
+    // when the record holds no such field; `.as_str()?` is that value as text, `None` when it is any other JSON type,
+    // and `PathBuf::from(named)` copies the text into the owning path type.
+    // Why: The record names a program as text, and a record whose field is missing or not text is no launcher record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = record.real;
+    // if (typeof named !== 'string') return undefined;
+    // const written: string = named;
+    // ```
+    let named: &str = value.get("real")?.as_str()?;
+    let written: PathBuf = PathBuf::from(named);
+    // What: `.is_absolute()` asks whether the written path starts at the file system's root (`/pnpm-shadow`), as opposed
+    // to starting anywhere else (`pnpm-shadow`, `../pnpm-shadow`).
+    // Why: A path written from the root means the same thing in every folder, so it is handed on as it stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isAbsolute(written)) return written;
+    // ```
+    if written.is_absolute() {
+        // What: `return Some(written)` hands the whole path back inside the present variant of `Option`.
+        // Why: The name needs no folder put in front of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return written;
+        // ```
+        return Some(written);
+    }
+    // What: `program.parent()` is the folder holding the program this record lies beside, or `None` when the path has no
+    // folder in it at all; `?` turns that `None` into this function's `None`.
+    // Why: The record's name is the launcher's name plus `.launch`, so the folder the record lies in is the launcher's
+    // own folder, and `parent()` is how that folder is named here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = dirnameOrUndefined(program);
+    // if (folder === undefined) return undefined;
+    // ```
+    let folder: &Path = program.parent()?;
+    // What: `folder.join(written)` puts the relative name at the end of that folder and adds the separator.
+    // Why: A relative name in a record can only mean a file beside that record, and joining the two makes the path
+    // the next resolve reads, whatever folder this process stands in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(folder, written);
+    // ```
+    return Some(folder.join(written));
 }
 
 /// What:
