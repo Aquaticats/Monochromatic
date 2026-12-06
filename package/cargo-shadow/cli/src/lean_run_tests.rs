@@ -76,6 +76,7 @@ use crate::lean_test_support::{
     age_everything,
     make_tree,
     real_environment,
+    set_the_links_own_time,
 };
 use crate::test_scratch::scratch;
 
@@ -1581,6 +1582,171 @@ fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_direc
     assert!(
         !cargos.exists(),
         "a directory holding the tag Cargo writes, which begins with the signature, is still a build tree and goes: {cargos:?} {:?}",
+        report.lines
+    );
+}
+
+/// The state the merge of `3a64bf384c` named and no recorded run has met:
+/// a directory of a person's under a shard of the base whose `CACHEDIR.TAG` is a symbolic link to a file that begins with the
+/// Cache Directory Tagging specification's header.
+/// The tag is read through `read_small_bytes`, which opens the path with the follow flag on
+/// (`src/lean_text.rs:192`, and `open_regular` adds `O_NOFOLLOW` only when its caller asks, `:209` to `:216`),
+/// so the bytes of the file the link names answered for a file the directory does not hold at that name
+/// (`src/lean_build_trees/what_a_build_tree_holds.rs:174`).
+/// The specification requires the tag to be "an ordinary file, not for example a symbolic link",
+/// at version 0.6 of `https://bford.info/cachedir/`,
+/// and Cargo's own reader refuses one before it opens anything
+/// (`src/ops/cargo_clean.rs:162` to `:165` at Cargo's commit `17f7fa48a1bc3040f13acd3dcc62f335db328c70`).
+/// So a directory of a person's holding such a link was judged a build tree nothing identifies,
+/// and removed once it had been idle longer than that bar.
+/// The control is two directories of one base and one age:
+/// the directory of a person's holding that link,
+/// which stays and is named as one the pass left alone,
+/// and one holding the very bytes Cargo writes in a regular file of that name,
+/// which is judged and goes as it did,
+/// so the question is about a link and not about the tag, its name or the header's bytes.
+/// The link's own record is dated thirty days back, because the age rule reads the times of the entries a folder holds:
+/// a link left at now is a directory the pass keeps for its freshness whatever it holds,
+/// and the control would show nothing.
+#[test]
+fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
+    // What: `stated_state_directory::own()` puts the records the pass reads in a state directory of this test's own.
+    // Why: this tool's state directory is read from the environment, which a test process takes from this account, so a verdict
+    // that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    // What: `scratch()` is a fixture root of this test's own, removed when its guard drops, and `base` is the one build base the
+    // pass reads.
+    // Why: a pass answers about the base it is given, so two directories of one base are the whole of the state this control is
+    // about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = scratch(); const base = join(root.path(), 'base');
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: `target` is a regular file outside the base whose first bytes are the ones Cargo writes into a `CACHEDIR.TAG`,
+    // and `.expect(...)` ends the test naming that write if the file cannot be made.
+    // Why: the link the directory of a person's holds must name a file that really begins with the header, or the read would
+    // answer the same for a reason this control is not about, and a target outside the base keeps the base's shards free of
+    // another tag.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const target = join(root.path(), 'a-file-that-begins-with-the-header'); writeFileSync(target, CARGOS_CACHEDIR_TAG);
+    // ```
+    let target: PathBuf = root.path().join("a-file-that-begins-with-the-header");
+    fs::write(&target, CARGOS_CACHEDIR_TAG).expect("a file that begins with the header Cargo writes");
+    // What: the directory of a person's, under a two-hex-digit shard of the base, holding one entry named `CACHEDIR.TAG` that is a
+    // symbolic link to that file, and nothing else;
+    // `&target` lends the path to the call, which copies nothing and answers once the link exists.
+    // Why: it is the state itself: the directory holds no regular file of Cargo's at that name, only a link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const persons = join(base, 'ab', 'notes-of-mine'); mkdirSync(persons, { recursive: true }); symlinkSync(target, join(persons, 'CACHEDIR.TAG'));
+    // ```
+    let persons: PathBuf = base.join("ab").join("notes-of-mine");
+    fs::create_dir_all(&persons).expect("the person's directory");
+    std::os::unix::fs::symlink(&target, persons.join("CACHEDIR.TAG")).expect("a link of the tag's name");
+    // What: `age_everything(&persons, now - 30 days)` dates that directory past every idle bar this tool has, and
+    // `set_the_links_own_time` dates the link's own record, because the age rule reads the times of the entries a folder holds and
+    // an open of the link would have dated the file it names instead.
+    // Why: the bar may not be what kept the directory, or a test of the link would pass on the age alone, and a link left at now is
+    // a directory the pass keeps for its freshness whatever it holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ageEverything(persons, nowSeconds() - 30 * DAY); setTheLinksOwnTime(join(persons, 'CACHEDIR.TAG'), nowSeconds() - 30 * DAY);
+    // ```
+    age_everything(&persons, now_seconds() - 30 * DAY);
+    set_the_links_own_time(
+        &persons.join("CACHEDIR.TAG"),
+        now_seconds() - 30 * DAY,
+    );
+    // What: a directory holding those same bytes in a regular file of the tag's name, and nothing else, at the same age.
+    // Why: it is the arm that still goes, so a rule that stopped reading the tag at all would fail here: the arrangement can tell
+    // the two directories apart, and the header's bytes are the same on both sides of the question.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cargos = join(base, 'ab', '00000000000019'); mkdirSync(cargos, { recursive: true }); writeFileSync(join(cargos, 'CACHEDIR.TAG'), CARGOS_CACHEDIR_TAG);
+    // ```
+    let cargos: PathBuf = base.join("ab").join("00000000000019");
+    fs::create_dir_all(&cargos).expect("the tree Cargo made and wrote nothing else into");
+    fs::write(cargos.join("CACHEDIR.TAG"), CARGOS_CACHEDIR_TAG).expect("the tag Cargo writes");
+    // What: `age_everything(&cargos, now - 30 days)` dates it by the same age, so both directories meet the same bar.
+    // Why: two arms of one question that are judged at different ages would differ for a reason the question is not about.
+    age_everything(&cargos, now_seconds() - 30 * DAY);
+    let report: MechanismReport = a_pass_over(&base);
+    // What: the directory of a person's is there after the pass ran, which is what being left alone means for a directory this
+    // pass removes.
+    // Why: a removal is the loss this control is about, and it is the one thing no line of the report can undo.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.ok(existsSync(persons), "a directory of a person's holding a link of the tag's name is not this pass's to remove");
+    // ```
+    assert!(
+        persons.exists(),
+        "a directory of a person's holding a link of the tag's name is not this pass's to remove: {persons:?} {:?}",
+        report.lines
+    );
+    // What: `.file_type().is_symlink()` reads the entry's own record without following the link, so the answer is about the entry
+    // the directory holds and not about the file it names.
+    // Why: the state is the link itself, and a pass that left the directory alone by replacing the link would have answered a
+    // different directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.ok(lstatSync(join(persons, 'CACHEDIR.TAG')).isSymbolicLink(), 'the entry of the tag\'s name is still a symbolic link');
+    // ```
+    assert!(
+        fs::symlink_metadata(persons.join("CACHEDIR.TAG"))
+            .expect("the entry of the tag's name")
+            .file_type()
+            .is_symlink(),
+        "the entry of the tag's name is still the symbolic link the directory held: {persons:?} {:?}",
+        report.lines
+    );
+    // What: a line names that directory, so a person reads which directory the pass kept out of its judgement and on what evidence.
+    // Why: a directory nothing is said about reads as one the pass forgot, and the sentence is the pass's own answer about it.
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains(&persons.display().to_string())
+                && line.contains("not a build tree")
+                && line.contains("left alone");
+        }),
+        "a line names the directory it left alone: {:?}",
+        report.lines
+    );
+    // What: the directory holding the tag Cargo writes, which begins with the same signature, is gone, as a tree nothing
+    // identifies goes after the idle bar.
+    // Why: the signature is what makes the file Cargo's, so a rule that answered no tag for every link by answering no tag at all
+    // would keep every real tree's folder too, and this directory is the arm that shows the read still happens.
+    assert!(
+        !cargos.exists(),
+        "a directory holding the tag Cargo writes in a regular file of that name is still a build tree and goes: {cargos:?} {:?}",
+        report.lines
+    );
+    // What: the pass judged one tree and removed one, where the base holds two directories of one age.
+    // Why: the count is what tells a directory the pass answered for from one it never looked at, and a run that judged the
+    // person's directory would count two here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.ok(report.lines.some((line) => line.includes('1 of 1 trees judged') && line.includes('removed 1')), 'only the tree holding Cargo\'s tag is judged and removed');
+    // ```
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains("1 of 1 trees judged") && line.contains("removed 1");
+        }),
+        "only the tree holding Cargo's tag is judged and removed: {:?}",
         report.lines
     );
 }
