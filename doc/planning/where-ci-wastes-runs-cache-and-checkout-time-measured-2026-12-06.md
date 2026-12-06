@@ -725,6 +725,30 @@ none is approved by the owner yet.
   `145d767a88`,
   which deletes the nine old workflows,
   waits until this workflow has passed on GitHub.
+- `e5a382c689`:
+  run 47671491057,
+  the first one GitHub accepted,
+  ended in its plan step on an unhandled "write EPIPE"
+  (a `git` child that ended before reading its input),
+  and in the status job on "Cannot find module",
+  because its sparse pattern read `node package/monorepo-task/core-exec/src`.
+  Both fixed,
+  each with a guard case shown red first.
+- Run 47671949236 planned all 30 checks ("0 of 30 checks hold a record",
+  as a first run should),
+  and its heavy Linux,
+  `env-local-json` and Linux host evidence jobs passed;
+  it still ended red:
+  the scanner install step had no `GH_TOKEN` for its provenance check,
+  which skipped the quick checks after it,
+  the heavy job's per-task outcomes did not meet the names the record steps and the status program read,
+  and the logger and toml-edit fuzz steps failed.
+  `push-checks.yml` is disabled on GitHub (`gh workflow disable`,
+  state `disabled_manually`) until those are fixed,
+  so a push stops paying for a red run;
+  the nine old workflows run as before.
+  The wiring round resumed from its own session at 16:26Z as `ci-push-checks-workflow-first-runs-on-github-are-made-green`,
+  on a branch from `main` that leaves the deletions out.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
