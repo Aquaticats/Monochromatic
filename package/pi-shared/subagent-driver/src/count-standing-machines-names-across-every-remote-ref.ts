@@ -28,7 +28,10 @@ import {
 } from './machines-standing-by-prefix.ts';
 import { optionIn, } from './option-in.ts';
 import { requiredText, } from './required-option-values.ts';
-import { runCommandWithChildProcess, } from './run-command.ts';
+import {
+  type CommandOutput,
+  runCommandWithChildProcess,
+} from './run-command.ts';
 import { complaintOf, } from './the-complaint-of-a-failed-command.ts';
 import {
   failedListingLineOf,
@@ -101,10 +104,11 @@ const LISTING_TIMEOUT_MILLISECONDS = 300_000;
 /**
  How long one read of git may take, in milliseconds.
 
- One grep reads the tree of every remote ref, and on 2026-12-06 a grep over the 1,096 refs of this checkout's remote took seven
- minutes and twenty-one seconds in a scope of four processors, while the read of those refs' names answered in well under a second
- (`doc/the-count-across-every-remote-ref-of-2026-12-06.md`). The bound ends a read that will not answer; it is not a budget, so it
- is set far above what the work costs and one slow host does not cut a count.
+ One grep reads the tree of every remote ref, and what it costs grows with the tree and with the refs: on 2026-12-06 a probe over
+ this checkout's 1,096 refs took seven minutes and twenty-one seconds in a scope of four processors, and the count's own grep over
+ 1,104 refs took about thirteen minutes and fifty seconds in a scope of two, while the read of the refs' names answered in under a
+ second (`doc/the-count-across-every-remote-ref-of-2026-12-06.md`). The bound ends a read that will not answer; it is not a budget,
+ so it is set far above what the work costs and one slow host does not cut a count.
  */
 const GIT_READ_TIMEOUT_MILLISECONDS = 3_600_000;
 
@@ -134,6 +138,29 @@ export class RemoteRefsCountOptionsError extends Error {
  */
 function remoteRefsCountOptionsErrorOf(message: string,): Error {
   return new RemoteRefsCountOptionsError(message,);
+}
+
+/**
+ Reads what a command that did not answer said, in one line.
+
+ A program that could not be started at all prints nothing on either stream and says why in the runner's own `problem`, so those
+ words are read in place of the error stream: `listing exit -1` alone would tell a caller nothing about a misspelled `--mvm`.
+
+ @param answered - what the command answered
+
+ @returns the first and the last line it printed, cut to the bytes a line keeps, or the words of a program that never ran
+
+ @example
+ ```ts
+ const complaint = complaintOfAnswer({ answered: listing });
+ ```
+ */
+function complaintOfAnswer({ answered, }: { readonly answered: CommandOutput },): string {
+  return complaintOf({ answered: {
+    status: answered.status,
+    stdout: answered.stdout,
+    stderr: answered.problem ?? answered.stderr,
+  }, },);
 }
 
 /**
@@ -198,7 +225,7 @@ async function countOfMachine({
     };
   }
   if (grepped.status !== 0) {
-    return { problem: complaintOf({ answered: grepped, },), };
+    return { problem: complaintOfAnswer({ answered: grepped, },), };
   }
   try {
     return refsAndFilesOf({ shown: grepped.stdout, },);
@@ -306,7 +333,7 @@ if (listing.status !== 0) {
   process.stdout
     .write(`${failedListingLineOf({
       status: listing.status,
-      complaint: complaintOf({ answered: listing, },),
+      complaint: complaintOfAnswer({ answered: listing, },),
     },)}\n`,);
   process.exitCode = 1;
 }
@@ -343,7 +370,7 @@ else {
 
   if (refs.status !== 0) {
     process.stdout
-      .write(`${refsFailedLineOf({ complaint: complaintOf({ answered: refs, },), },)}\n`,);
+      .write(`${refsFailedLineOf({ complaint: complaintOfAnswer({ answered: refs, },), },)}\n`,);
     process.exitCode = 1;
   }
   else {

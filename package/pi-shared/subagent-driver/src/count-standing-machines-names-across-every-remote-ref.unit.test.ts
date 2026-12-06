@@ -833,5 +833,27 @@ await describe({
         expect(ran.stdout,).not.toContain('refs holding its name',);
       },
     },),
+    it({
+      name: 'says why the program the caller named could not be started, and prints no count',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         A listing program that is not there, which is what a misspelled `--mvm` gives.
+         */
+        const mvm = join(folder.bins, 'a-program-that-was-never-written',);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${folder.path}`,],
+          folder,
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('LISTING FAILED, NO COUNT | listing exit -1 |');
+        // The runner's own words stand where a stream would, because a program that never ran printed nothing on either.
+        expect(ran.stdout,).toContain('ENOENT',);
+        expect(ran.stdout,).not.toContain('the program wrote no line on its error stream',);
+      },
+    },),
   ],
 },);
