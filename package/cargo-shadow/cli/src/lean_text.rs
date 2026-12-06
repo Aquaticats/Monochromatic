@@ -148,7 +148,8 @@ pub fn read_unlinked_small_text(
 /// and a record refused for outgrowing it would withhold every absence it qualifies.
 /// What it still refuses is what the bounded readers refuse:
 /// a link is not the tool's file,
-/// and a pipe, a folder or a device at the name is not a record,
+/// and a pipe,
+/// a folder or a device at the name is not a record,
 /// because the entry the open reached must be a regular file.
 ///
 /// In TS you'd write (pseudocode):

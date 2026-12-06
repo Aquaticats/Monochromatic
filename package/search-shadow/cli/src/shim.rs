@@ -92,7 +92,10 @@ use crate::stdin_kind::StdinKind;
 /// ```ts
 /// import { fromEnvironment, RipgrepConfig } from './rg-config.ts';
 /// ```
+/// Imports the reader of ripgrep's configuration file.
 use crate::rg_config;
+/// Imports the type the policy passes on,
+/// read from that configuration file.
 use crate::rg_config::RipgrepConfig;
 
 /// Imports the arrival rules:

@@ -44,7 +44,8 @@ use std::io;
 /// Its sibling `PathBuf` is the owned form,
 /// which the caller's state directory is.
 /// Why:
-/// The state directory is lent to the reader, not given to it.
+/// The state directory is lent to the reader,
+/// not given to it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,10 +76,14 @@ use crate::lean_clock::{
 /// `CLOCK_RECORD_BYTES` is how many bytes of the record are read:
 /// three tags and three numbers fit far inside this,
 /// and a file of another kind at the name is not read past it.
-/// Its siblings are `usize`, which is what an allocation and a comparison with a length want, and `u32` and `u64`, which a system
+/// Its siblings are `usize`,
+/// which is what an allocation and a comparison with a length want,
+/// and `u32` and `u64`,
+/// which a system
 /// call's own limit is sometimes stated in.
 /// Why:
-/// The bound is a property of the read, so it stands beside the read,
+/// The bound is a property of the read,
+/// so it stands beside the read,
 /// and a record that outgrew it would be answered as a file of another kind rather than read past its end.
 ///
 /// In TS you'd write (pseudocode):
@@ -130,7 +135,8 @@ pub enum WhetherALaterPassCanReadIt {
     /// the failure has an error number that is no mode or kind of the entry and no state of the process either,
     /// among them a file system's input error (`EIO`),
     /// a stale network file handle (`ESTALE`),
-    /// and a socket at the name (`ENXIO`, which the open of it answers),
+    /// and a socket at the name (`ENXIO`,
+    /// which the open of it answers),
     /// so the line says what this pass cannot weigh and leaves the file to be looked at
     /// (L-2 of the second-pass read of `0.1.5-alpha.31`).
     NotKnown,

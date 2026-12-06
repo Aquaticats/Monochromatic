@@ -202,7 +202,8 @@ pub enum TheEndOfAProgram {
     /// and its status is the one the answer carries.
     EndedOnItsOwn,
     /// The deadline passed,
-    /// this command sent a stop, and the program was gone inside the bound.
+    /// this command sent a stop,
+    /// and the program was gone inside the bound.
     StoppedAtTheDeadline(
         /// How long this command waited,
         /// from starting the program to the status it read.
@@ -210,7 +211,8 @@ pub enum TheEndOfAProgram {
     ),
     /// What:
     /// The deadline passed,
-    /// this command sent a stop, and the program was still there when the bound ran out.
+    /// this command sent a stop,
+    /// and the program was still there when the bound ran out.
     /// Why:
     /// Nothing this command can do ends such a program:
     /// one in an uninterruptible wait inside the kernel acts on no signal until that call returns.

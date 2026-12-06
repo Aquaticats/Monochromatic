@@ -124,6 +124,17 @@ pub struct DescriptorLimit {
 /// The test binary starts other work after the control that used this value,
 /// and one failing open of that work would be a failure of a control that never ran.
 impl Drop for DescriptorLimit {
+    /// What:
+    /// `fn drop(&mut self)` puts this process's limit on open files back as the value holds it.
+    /// Why:
+    /// Every test that takes the limit away runs this on the way out,
+    /// including one that failed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // A finalizer: the runtime calls it when the value goes out of scope.
+    /// setRlimit(RLIMIT_NOFILE, saved);
+    /// ```
     fn drop(&mut self) {
         // What: `rustix::process::setrlimit` asks the kernel for the saved limit, and `.expect` panics with the kernel's reason
         // when it refuses.

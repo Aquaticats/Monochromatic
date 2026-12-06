@@ -99,7 +99,8 @@ use crate::lean_text::read_small_bytes;
 /// A build that was cut short after Cargo made the directory and asked rustc who it is leaves this file and no profile
 /// directory beside it,
 /// so a tree holding only this is still a tree.
-/// It is a capture, not a guess:
+/// It is a capture,
+/// not a guess:
 /// a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this round rented left `.rustc_info.json`,
 /// `CACHEDIR.TAG` and `debug` at the top of that build directory.
 /// `doc/decision/cargo-build-dir-host-cache.md` records the same file from a build of 2026-09-19.
@@ -116,7 +117,8 @@ pub const RUSTC_INFORMATION_FILE: &str = ".rustc_info.json";
 /// Why:
 /// A tree Cargo has made and a build has not yet written a profile directory into holds this file,
 /// so it is a tree and not a directory of a person's.
-/// It is a capture, not a guess:
+/// It is a capture,
+/// not a guess:
 /// the same throwaway build the constant above names left this file at the top of its build directory,
 /// beside `.rustc_info.json` and `debug`.
 ///

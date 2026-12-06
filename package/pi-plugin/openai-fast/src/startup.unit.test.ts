@@ -36,6 +36,11 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
     await using home = await fixtureHome();
     /** Resolved host entry anchors the installed CLI and its native resource directory. */
     const hostEntry = new URL(import.meta.resolve('@earendil-works/pi-coding-agent'),);
+    /**
+     Package root the child receives as PI_PACKAGE_DIR, which `getPackageDir()` returns and
+     `getDocsPath()` joins `docs` under (pi-coding-agent 1.8.0 `dist/config.js:334-345,384-386`).
+     */
+    const packageRoot = fileURLToPath(new URL('../', hostEntry,),);
     /** Only the consumer artifact is loaded, not package TypeScript implementation. */
     const extension = fileURLToPath(new URL('../dist/final/node/index.mjs', import.meta.url,),);
     /** A shared model ID detects missing registration for either independent namespace. */
@@ -74,6 +79,21 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
     await writeFile(authPath, serializedAuth,);
     await writeFile(join(home.agentDir, 'settings.json',), JSON.stringify({ packages: [],
       enableAnalytics: false, },),);
+    /**
+     Pi's own no-models guidance, spelled as `dist/core/auth-guidance.js:4-13` spells it.
+     */
+    const noModelsGuidance = [
+      'No models available. Use /login to log into a provider via OAuth or API key. See:',
+      `  ${join(packageRoot, 'docs', 'providers.md',)}`,
+      `  ${join(packageRoot, 'docs', 'models.md',)}`,
+    ].join('\n',);
+    /**
+     With no source configured the runtime reports that guidance as a startup warning: `dist/main.js`
+     collects runtime diagnostics, `dist/main.js:811` writes them before listing, and
+     `dist/modes/diagnostics-stderr.js:4-9` prefixes `Warning: `. Any configured source resolves a
+     model, so Pi writes nothing there.
+     */
+    const expectedStderr = (nativeConfigured || legacyConfigured) ? '' : `Warning: ${noModelsGuidance}\n`;
     /** Listing initializes the real factory but sends no inference request. */
     const result = spawnSync(process.execPath, [fileURLToPath(new URL('cli.js', hostEntry,),),
       '--offline', '--no-approve', '--no-extensions', '--extension', extension,
@@ -81,7 +101,7 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
       '--list-models', model.id,], {
         cwd: home.cwd, timeout: 15_000, maxBuffer: 1_048_576, encoding: 'utf8',
         env: { PATH: process.env.PATH ?? '', HOME: home.root, PI_CODING_AGENT_DIR: home.agentDir,
-          PI_PACKAGE_DIR: fileURLToPath(new URL('../', hostEntry,),), PI_OFFLINE: '1',
+          PI_PACKAGE_DIR: packageRoot, PI_OFFLINE: '1',
           /** Disposable log directory keeps the fixture cwd's missing node_modules out of stderr. */
           MONOCHROMATIC_LOG_DIRECTORY: join(home.root, 'logs',),
           PI_OPENAI_FAST_AVAILABILITY_MARKER: marker,
@@ -98,7 +118,7 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
     expect(providers.has(CODEX_PROVIDER,),).toBe(legacyConfigured,);
     expect(providers.has('openai-fast',),).toBe(nativeConfigured,);
     expect(providers.has('openai-codex-fast',),).toBe(legacyConfigured,);
-    expect(result.stderr,).toBe('',);
+    expect(result.stderr,).toBe(expectedStderr,);
     expect(await readFile(authPath, 'utf8',),).toBe(serializedAuth,);
     expect(existsSync(marker,),).toBe(false,);
   }, timeout: 30_000, },);

@@ -1,7 +1,8 @@
 //! What:
 //! What one line of `/proc/self/mountinfo` says about the folder it mounts and about where that folder stands in its file
 //! system,
-//! and where a bind mount's line leads: the folder in this process's namespace whose contents the bind shows.
+//! and where a bind mount's line leads:
+//! the folder in this process's namespace whose contents the bind shows.
 //! Why:
 //! A line names the folder inside its file system that the mount shows,
 //! in the fourth field,
@@ -39,7 +40,9 @@
 /// ```
 use super::declared_and_mounted::unescaped;
 /// What:
-/// `use std::collections::HashMap;` imports the hash table that answers, for one mount point, the folders a bind of it shows.
+/// `use std::collections::HashMap;` imports the hash table that answers,
+/// for one mount point,
+/// the folders a bind of it shows.
 /// Why:
 /// The rule asks that question once for every folder above every path,
 /// so the answer has to be a lookup of the mount point's bytes rather than a walk over the table's lines.
@@ -225,7 +228,8 @@ pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine> {
 }
 
 /// What:
-/// `pub(super) struct WhereTheBindsLead` is, for every mount point the table names for a subtree of a file system,
+/// `pub(super) struct WhereTheBindsLead` is,
+/// for every mount point the table names for a subtree of a file system,
 /// the folders of this process's namespace that the mount shows.
 /// Why:
 /// The rule asks a mount point whether a file system is mounted there now,
@@ -327,7 +331,8 @@ impl WhereTheBindsLead {
 }
 
 /// What:
-/// `pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead` works out, for every line that mounts a
+/// `pub(super) fn where_the_binds_lead(lines: &[MountLine]) -> WhereTheBindsLead` works out,
+/// for every line that mounts a
 /// subtree,
 /// every folder of this namespace that its source stands at.
 /// Why:
