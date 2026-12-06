@@ -37,7 +37,11 @@ pub enum Target {
     /// Release the controller's current restrictions.
     Off,
     /// Keep feedback enabled at the given temperature in degrees Celsius.
-    Celsius(u16),
+    Celsius(
+        /// The wanted temperature in whole degrees Celsius,
+        /// read as millidegrees once the controller runs.
+        u16,
+    ),
 }
 
 /// Runtime filename exchanged between the command and service.
