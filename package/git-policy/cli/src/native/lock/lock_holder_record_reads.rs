@@ -58,7 +58,7 @@ use std::path::{
 ///  as it always was,
 ///  and the bound now falls on the reading rather than on the taking.
 ///  A folder a broken command filled buys one window of records per pass:
-///  the 1,756,015 records of issue 6923 go in 3,431 passes at this bound.
+///  the 1,756,015 records of issue 6923 go in 3,430 passes at this bound.
 ///  Measured on a rented machine's btrfs,
 ///  one reading of a folder of 20,000 records lists it in the same number of listing calls as one of 4,000,
 ///  which is the count this bound and not the folder sets;
@@ -156,9 +156,14 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
         };
         let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
         let holders: Vec<(i64, String)> = holders_of(text.as_ref());
-        // A record that was read and names nobody is kept in the picture with nobody in it, so the sweep removes it: a
-        //  kill between the name and the first line leaves one, and a record naming nobody explains no lock.
-        records.push((path, holders));
+        // A record that names nobody explains no lock, and it is also the state a writer leaves: `note` in
+        //  `lock_holder_records.rs` creates a record with one exclusive create and writes its first line afterwards, so a
+        //  start in another process reads a zero-length file there. The sweep removes what is in this picture and has no
+        //  explainable holder, so a record kept here with nobody in it would be unlinked: the record of a holder that
+        //  still runs would go, and the proof of that holder's lock could never come back. So the reading leaves it out.
+        if !holders.is_empty() {
+            records.push((path, holders));
+        }
     }
     return records;
 }
@@ -187,10 +192,10 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
 /// const records = RecordedHolders.read(commonDir); records.identitiesOf(42); records.provedGone(42);
 /// ```
 pub(crate) struct RecordedHolders {
-    /// Every record one reading listed,
+    /// Every record one reading listed that names a holder,
     ///  with the holders it names,
     ///  in file-name order,
-    ///  and one that names nobody keeps its empty list so the sweep removes it.
+    ///  and a record that names nobody is left out, because a writer has one between its create and its first line.
     records: Vec<(PathBuf, Vec<(i64, String)>)>,
 }
 
