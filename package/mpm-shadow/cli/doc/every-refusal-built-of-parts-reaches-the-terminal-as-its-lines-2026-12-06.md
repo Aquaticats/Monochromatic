@@ -225,9 +225,13 @@ Every figure is therefore written here beside the log's name.
   The path-limited diff counted 0 files.
 - The check and clippy after that merge exited 0.
   Its log is `check-and-clippy-after-the-merge-of-main.log`.
-- The crate suite ran three times in all and never again.
+- The crate suite ran four times in all and never again.
   Every run was `mise run //package/mpm-shadow/cli:test`.
-  No code changed between them and every run printed the same count.
+  The first three came after merges of `main` that changed no code of this round,
+  and each printed the same count.
+  The fourth came after the third merge,
+  which brought another round's work into the crate and one test with it.
+  Every run exited 0.
   The first came after the first merge of `main` and the last change to code.
   It exited 0 with `Summary [ 75.612s] 1506 tests run: 1506 passed, 6 skipped`.
   Its log is `the-whole-suite-after-the-merge-of-main.log`.
@@ -238,9 +242,13 @@ Every figure is therefore written here beside the log's name.
   which changed no file of this crate.
   It exited 0 with `Summary [ 78.480s] 1506 tests run: 1506 passed, 6 skipped`.
   Its log is `the-whole-suite-after-the-second-merge.log`.
-  The printed names of all three include the four controls of `toolchain::error::tests`.
+  The fourth came after the third merge of `main`,
+  which brought a sweep of abandoned start folders and its control and its README sentence.
+  It exited 0 with `Summary [ 71.068s] 1507 tests run: 1507 passed, 6 skipped`.
+  Its log is `the-whole-suite-after-the-third-merge.log`.
+  The printed names of every run include the four controls of `toolchain::error::tests`.
   They also include the three program controls above.
-  The only commits after the third run change this record's prose.
+  The only commits after the fourth run change this record's prose.
 - The format check was `mise run //package/mpm-shadow/cli:format:rust -- --check`.
   It exited 0.
   Its log is `format-check-after-the-mend.log`.
@@ -333,6 +341,10 @@ The round started no container and no guest.
   `src/toolchain/error_tests.rs`.
   The commit before it named that file and did not carry it.
   A commit whose paths name a folder carries only files git already tracks.
-- `3c1f7105c0`:
-  the merge of `origin/main`.
+- `3c1f7105c0` and `0616c505c1`:
+  two merges of `origin/main`,
+  neither of which changed a file of this crate.
+- `5426e0adf7`:
+  the third merge of `origin/main`,
+  which brought another round's sweep of abandoned start folders into the crate.
 - The last commit of this round carries this record's final numbers.
