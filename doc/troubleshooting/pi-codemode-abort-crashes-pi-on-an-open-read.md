@@ -615,7 +615,7 @@ $ echo $?
 ### Pin `1.5.0` until a release carries `ef9361ab`
 
 ```console
-$ npm install @earendil-works/pi-coding-agent@1.5.0
+npm install @earendil-works/pi-coding-agent@1.5.0
 ```
 
 Measured above:
