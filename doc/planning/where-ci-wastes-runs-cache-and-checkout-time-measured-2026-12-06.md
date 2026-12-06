@@ -248,3 +248,45 @@ and a high one for runs whose only job was skipped):
   "Not now (Recommended)".
 - A rule in `AGENTS.md` about asking the owner in outcomes:
   "Don't".
+
+### What round three rests on, measured 2026-12-06T11:24Z
+
+- The Git wrapper already runs two of the per-push checks inside every commit it makes:
+  `"security/forbidden-strings"` and `"mono/catalog-specifiers"`, both at `"error"`
+  (`monochromatic-git-policy-cli.config.jsonc`).
+- On this machine,
+  `file-enforcer check --outputs committed` took 1.04 s, 0.67 s and 0.75 s,
+  and `monochromatic-lint` on two Markdown files took 0.03 s, 0.02 s and 0.01 s and printed real findings,
+  each run in its own capped scope.
+- The advisory profile on a runner spends most of its time compiling two Rust tools from source:
+  `Build fast subset` took 360 s and 377 s in runs 46257259129 and 46258168787,
+  of which `forbidden-strings/cli` took 123 s and 128 s and the linter 236 s and 247 s
+  ([the hosted runners proposal](github-hosted-runners-for-package-checks-and-a-guest.md),
+  "What the 2026-11-29 runs measured").
+  The fast subsets are fixed task lists,
+  run whatever a push changed.
+- 105 of the 222 first-parent commits in the window touched only `doc/` or Markdown files;
+  111 touched something under `package/` other than Markdown;
+  4 touched the toolchain plan or lock,
+  5 a `Cargo.toml`, a `Cargo.lock` or `rust-catalog.toml`,
+  and 2 a `package.json` or a pnpm root file.
+- A tested path scope program already exists:
+  `package/toml-edit/core.fuzz/src/ci-scope.ts`,
+  which `git-policy-cli-fuzz.yml` reuses and which fails closed
+  ([the toml-edit CI scope decision](../decision/toml-edit-ci-scope.md)).
+- GitHub's hardening guide:
+  "self-hosted runners should almost never be used for public repositories on GitHub,
+  because any user can open pull requests against the repository and compromise the environment"
+  ([Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners)).
+- Running a check before the push was weighed against the owner's rule of 2026-11-23,
+  "Merging to main shouldn't need a gate or a pass."
+  ([the merge rule](../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md)):
+  a check inside the commit that only warns never stops a merge.
+
+### Round three, asked 2026-12-06
+
+- Where the advisory checks run:
+  inside the commit and after the push, after the push only, or hourly,
+  each running only what changed.
+- Whether to rent a machine for the per-push jobs now,
+  or only make moving them a one-setting change.
