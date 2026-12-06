@@ -42,6 +42,7 @@ use super::super::scope::{
     EnvMap,
     Scope,
 };
+/// Imports the builder of the command a remedy prints.
 use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the argument reader,
 /// the selection a command line makes,
