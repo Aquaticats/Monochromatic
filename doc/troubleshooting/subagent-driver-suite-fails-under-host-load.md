@@ -2475,3 +2475,313 @@ the cause was the plan and the bounds were the detectors that found it.
 - These are one machine's figures.
   Another package's suite has other file counts and other caps,
   and a run capped at 1000 percent plans 10 workers by the same reading.
+
+## The wall clock case's sizing run that lost its waiting line, staged on 2026-12-06T10:35:13-05:00
+
+This section answers issue 6416 for one case,
+`ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for`
+in `package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts`.
+It states the state the suite met,
+the mechanism the case rests on,
+the change,
+a control that stages the state with a fixture and no host load,
+that control's red and its green,
+the case's and its two neighbours' results,
+and what it does not prove.
+It is unapproved and non-final:
+the owner declares completion.
+
+### The state, and the run that met it
+
+A merge owner's whole `test:unit` run of this package on 2026-12-06 wrote 482 `[PASS]` lines and 2 `[FAIL]` lines,
+both lines of this one case,
+in an arm started at 14:44 with the load average at 31.22 before it.
+Its `test-unit.A.log` line 261 is the case's own failure:
+
+```text
+[error] [2026-12-06T14:44:54.979Z] [drive-pi-subagent] [ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for] [FAIL] (24.2s) Error: the run that was to size a wall clock showed no waiting: it ended idle with 15 lines on its feed  @drive-pi-subagent.unit.test.ts:1165 throw new Error( at wallClockMillisecondsToReach (file://package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts:1165:11) at async fn (file://package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts:1577:13)
+```
+
+Line 406 of the same log is the file's rollup naming it,
+and line 407 the cause that rollup carries:
+
+```text
+[error] [2026-12-06T14:47:01.148Z] [drive-pi-subagent] [FAIL] (150.6s) Error: ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for
+Caused by: Error: the run that was to size a wall clock showed no waiting: it ended idle with 15 lines on its feed  @drive-pi-subagent.unit.test.ts:1165 throw new Error( at wallClockMillisecondsToReach (file://package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts:1165:11) at async fn (file://package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts:1577:13)
+```
+
+The same file alone passed all 98 of its cases in both arms of that check,
+and each arm's suite line names every one of the 98,
+so the state showed in the whole run and in neither arm where the file ran alone,
+and every change to this package pays a rerun of a case that cannot size its own clock.
+A reader who meets it also cannot tell a test defect from a driver defect,
+which is what the message is for;
+`AGENTS.md` rules `SUF` and `SLW` are what say the test is the defect:
+
+```text
+ A test that passes alone but fails in its suite is a contention or ordering defect until measured otherwise;
+ report the measured cause,
+ never host load.
+```
+
+```text
+ Slower under host pressure is our defect:
+ measure,
+ under that pressure,
+ what we add over the baseline (native tool,
+ last release);
+ remove it,
+ make it cheaper,
+ or move it off the waiting path.
+```
+
+### The mechanism
+
+The case has no wall clock of its own.
+It asks `wallClockMillisecondsToReach` (`src/drive-pi-subagent.unit.test.ts:1157`) to size one from another run of the same driver and the same stand-in,
+and reads the moment `t` of that run's feed line whose kind is `waiting`;
+a feed with no such line makes the helper throw
+(`src/drive-pi-subagent.unit.test.ts:1196` to `:1198`),
+and the clock is `t * (1 + WALL_CLOCK_ROOM_SHARE)`.
+
+What the sizing run gives rests on one interval this host sets and nothing bounds:
+from the stand-in's start of its work to the driver's single ask for that work.
+The work is a real `sleep` whose life is `WORK_MILLISECONDS`,
+1,500 ms
+(`src/stand-in-pi-work-plays-fixture.ts:29`),
+started by the stand-in when it takes the prompt
+and reported through the `process` tool's own record.
+The driver writes its `waiting` line only where a read of that work finds the process still there:
+
+```text
+      // One line at the start of the wait names what is waited for, so a reader of the feed sees why the run is still up.
+      waited.work = work;
+      watch.record
+        .note({
+          kind: 'waiting',
+          work,
+          problem: `the agent ended its turn while work it started still runs, so the run is kept until it ends: ${work.join(', ',)}`,
+        },);
+```
+
+With `idleSeconds: 0`,
+`mayEndIdle` is true at the first settle
+(`src/when-a-run-may-end.ts:40`,
+its `idleSeconds === 0` branch),
+so the driver asks once what the run left running
+(`src/watch-pi-run.ts:445`),
+and a read that finds nothing ends the run `idle` at `src/watch-pi-run.ts:459` and `:460`
+and never looks again:
+
+```text
+      const asked = await askAboutItsWorkOrReportAFailure({
+        watch,
+        waited,
+      },);
+```
+
+```text
+      return watch.record
+        .lastAnswerWasEmpty() ? 'empty-answer' : 'idle';
+```
+
+The ask follows one `wait(POLL_MILLISECONDS)` of 300 ms (`src/driver-constants.ts:32`) and costs a read of `feed.jsonl`,
+one `/proc` read per process the tool's answer named,
+and the process-table scan in `src/work-the-run-left-running.ts`.
+A host that stretches that interval past the work's life empties the process table before the ask,
+and the run the clock was to be sized from ends `idle`.
+
+`README.md` states the two states the run's summary keeps apart:
+
+```text
+`idle` means the agent ended its turn with nothing of its own still running.
+```
+
+```text
+The feed holds one `waiting` line when the wait begins,
+which names every process it waits for;
+```
+
+### The change
+
+The sizing run now starts its work with `WORK_BEYOND_THE_RUN_MILLISECONDS`
+(`src/stand-in-pi-work-plays-fixture.ts:36`),
+30,000 ms,
+the life the fixture ships for work that outlasts a run,
+and the helper ends that run with the stop file as soon as the line is on its feed.
+So the line is written whatever this host gave the interval from the work's start to the single ask,
+and no run waits out a `RUN_WALL_SECONDS` clock it no longer needs.
+Whatever the run left running is ended by the number the stand-in logged,
+through `endTheWorkLeftRunning`,
+which is how the case already ended its own run's work,
+so no `sleep` outlives the case.
+The case passes the scenario that reads that life,
+`leaves-work-running-past-its-wall-clock`,
+to the helper.
+
+Two ends of the sizing run were possible,
+and this round chose the stop file.
+The stop file costs one look of the driver's own poll.
+Ending the work instead would send the stand-in back to the agent for a wake the clock does not need,
+which is the `WAKE_ANSWER_MILLISECONDS` path,
+and it keeps a wake's own assertions out of a run whose subject is the moment of a line.
+What the stop file gives up is the helper's former claim that the sizing run ends of its own accord,
+and the helper's comment now says what it does instead.
+
+A probe of the sizing run's two shapes,
+three runs of each interleaved in one scope at `CPUQuota=100%`,
+at 2026-12-06T10:50-05:00,
+measured what the change costs:
+
+```text
+arm=a run=1 t=1882 end=idle outlasted_its_bound=false cost_ms=9006
+arm=b run=1 t=1229 end=stop-file outlasted_its_bound=false cost_ms=2377
+arm=a run=2 t=941 end=idle outlasted_its_bound=false cost_ms=4090
+arm=b run=2 t=1050 end=stop-file outlasted_its_bound=false cost_ms=2491
+arm=a run=3 t=1502 end=idle outlasted_its_bound=false cost_ms=4416
+arm=b run=3 t=1048 end=stop-file outlasted_its_bound=false cost_ms=3301
+```
+
+Arm `a` is the shape `main` had,
+arm `b` the shape this round gives it.
+The new shape cost 1.34,
+1.64 and 3.79 times less than the run beside it,
+and the line's own moment came at 941 to 1,882 ms in arm `a`
+and 1,048 to 1,229 ms in arm `b`,
+so the clock is sized from a moment of the same shape and the run costs less.
+The case's own duration in the file-alone run at `CPUQuota=200%` was 58.7 s before the change and 52.8 s after it,
+and the compaction control's,
+54.7 s and 49.7 s,
+which are that concurrency's figures and not a rate.
+
+### The control's red and its green
+
+The control is `sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind`
+(`src/drive-pi-subagent.unit.test.ts:1656`).
+It calls the same helper with the scenario `leaves-work-running-behind-a-planted-pause`,
+whose play starts its work with the life a test names
+and then holds the stand-in's turn `2 * WORK_MILLISECONDS` before it ends it
+(`PLANTED_PAUSE_MILLISECONDS`,
+`src/stand-in-pi-work-plays-fixture.ts:49`).
+The driver's single ask therefore arrives after the work would have ended at the figure the play ships,
+which is the interval a loaded host stretched on 2026-12-06,
+planted in the stand-in instead of waited for,
+and no load runs.
+
+The control was committed first and alone,
+as `6a66d73293`,
+and was red on the code `main` had.
+The file alone at 2026-12-06T10:35:13-05:00,
+its own messages:
+
+```text
+[error] [2026-12-06T15:36:10.806Z] [drive-pi-subagent] [sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind] [FAIL] (20.6s) Error: the run that was to size a wall clock showed no waiting: it ended idle with 15 lines on its feed  @drive-pi-subagent.unit.test.ts:1166 throw new Error( at wallClockMillisecondsToReach (file://package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts:1166:11) at async fn (file://package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts:1632:13)
+```
+
+```text
+[error] [2026-12-06T15:37:35.617Z] [drive-pi-subagent] [FAIL] (121.1s) Error: sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind
+```
+
+The task ended `exit-status=1` at that commit,
+with `Error: test files failed: .../src/drive-pi-subagent.unit.test.ts`,
+and every other case of the file passed in that run.
+The state the red names is the 2026-12-06 run's,
+down to the line count,
+because the pause empties the process table before the ask as that host did.
+
+Green,
+the same control after the change,
+in the file-alone run at 2026-12-06T10:40:54-05:00,
+which ended `exit-status=0` and `Finished in 128.07s` with no `[FAIL]` line:
+
+```text
+[debug] [2026-12-06T15:41:42.506Z] [drive-pi-subagent] [sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind] [PASS] (17.6s)
+```
+
+### The case and its two neighbours, each in a run of the file alone
+
+This package's harness runs whole test files and takes no case filter,
+so "alone" is the file,
+which is how the record above counts its own rounds.
+The case itself:
+
+```text
+[debug] [2026-12-06T15:42:03.106Z] [drive-pi-subagent] [ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for] [PASS] (52.8s)
+```
+
+The helper's other caller,
+`a Pi whose compaction outlives the run ends at the wall clock, and the summary and the message name the compaction`
+(`src/drive-pi-subagent.unit.test.ts:1684`),
+whose sizing run is now ended at its line the same way:
+
+```text
+[debug] [2026-12-06T15:42:14.609Z] [drive-pi-subagent] [a Pi whose compaction outlives the run ends at the wall clock, and the summary and the message name the compaction] [PASS] (49.7s)
+```
+
+And the file's other case of the `leaves-work-running` scenario,
+`with a zero idle window, keeps a run until its build ends, sends the agent back and reads its reply`
+(`src/drive-pi-subagent.unit.test.ts:1520`),
+whose own run and assertions did not change:
+
+```text
+[debug] [2026-12-06T15:41:28.103Z] [drive-pi-subagent] [with a zero idle window, keeps a run until its build ends, sends the agent back and reads its reply] [PASS] (17.8s)
+```
+
+The file's whole run named all 98 of its cases in the suite's `[PASS]` line,
+and the first run of that file,
+before any change,
+also ended `exit-status=0`.
+
+### What this section does not prove
+
+- The rate.
+  One whole run of the file recorded the loss on 2026-12-06,
+  and this round made one red and one green of each arm.
+  No loop measures a rate here,
+  because the rules file bans repeated runs of a module or a suite as the load they are,
+  and none ran.
+  What would settle it is a run of the whole package suite on a loaded host,
+  which is the merge owner's to make.
+- That a loaded host can no longer lose the line.
+  The work now lives 30,000 ms.
+  A host that stretches the interval from the work's start to the driver's single ask past that still empties the table first,
+  and the helper then throws its own message with the feed's length and the end reason.
+  The way not taken was a life derived from the driver's shipped start-up bound,
+  `START_UP_ANSWER_MILLISECONDS`,
+  which the record above refuses for the wait it adds to every round.
+- Whether a second look of the driver could still find nothing while the work runs.
+  The driver asks once here,
+  and a read that fails is answered by the span of failed reads,
+  which keeps the run rather than ending it,
+  so a successful read that finds a live work as none is not staged.
+  What would settle it is a control over `workLeftRunning` at the seam `watch-pi-run.unit.test.ts` uses,
+  with the tool's own record read for a live process.
+- That the whole package suite passes on a loaded host.
+  This round gave the whole package suite one run,
+  on the tree that merged `main` at `efee6ce894`,
+  and it ended `exit-status=0` with `Finished in 378.34s`,
+  483 `[PASS]` lines and no `[FAIL]` line,
+  so no failure of another file stands here to weigh with `SUF`.
+  That run met this workstation's load as it stood,
+  which is not the load the 2026-12-06 run met,
+  and the package's whole suite on such a host is the merge owner's to run.
+- That the plant is a loaded host.
+  The pause holds the stand-in's turn and not the driver's read,
+  so it proves the ask can arrive after the work ended and not how a host stretches the read itself.
+
+### The second case of the same family, whose cause is another
+
+`work-the-run-left-running.unit.test.ts` holds a case that failed once in a whole run and passed alone and in the next run:
+`never names a real process the run left behind that has left its own process tree, though it works in the run folder`
+(`src/work-the-run-left-running.unit.test.ts:2052`).
+Its last assertion reads `/proc/<pid>/cgroup` once after `left.stop()`,
+and `stop()` returns at the state letter `Z`,
+which the kernel writes for a process that ended and is not yet reaped.
+The record between those two states is the user manager's to move,
+so the read races the reaping.
+That is not the assumption this section's case rests on:
+here a typed figure stood where a host-set interval belonged,
+and there a read assumes a third party has already acted.
+The section of this record that opens "The wait for the work a run left behind" measured the wait and left this read passing under both evidences,
+and no fixture of that file can plant a late reaping without either host load or a fixture that no longer leaves the run.
+This round changed nothing of it.

@@ -543,6 +543,62 @@ await describe({
             expect(refused,).toEqual([],);
           },
         },),
+        it({
+          name: 'checks out, in every job that runs a program from the repository, a sparse pattern that covers that program',
+          fn: async () => {
+            /**
+             Each job's program that its own checkout leaves out, as job id and program path.
+             */
+            const uncovered: string[] = [];
+            for (const job of JOBS) {
+              /**
+               The repository programs the job's steps run with node.
+               */
+              const programs = job.lines.flatMap(function programOf(line: string,): readonly string[] {
+                const run = /run: node (\S+\.ts)\b/u.exec(line,);
+                return run === null ? [] : [run[1] ?? '',];
+              },);
+              /**
+               Where the job's sparse-checkout list starts, when its checkout narrows the tree at all.
+               */
+              const sparseAt = job.lines.findIndex(function isSparseList(line: string,): boolean {
+                return line.trim()
+                  .startsWith('sparse-checkout:',);
+              },);
+              if (sparseAt === (-1)) continue;
+              /**
+               The patterns the list holds: the value on its own line, or the deeper lines of its block, comments left out.
+               */
+              const inline = (job.lines[sparseAt] ?? '').trim()
+                .slice('sparse-checkout:'.length,)
+                .trim();
+              const patterns = (inline !== '') && (inline !== '|')
+                ? [inline,]
+                : children({ lines: job.lines, keyAt: sparseAt, },)
+                  .map(function trimmed(line: string,): string {
+                    return line.trim();
+                  },)
+                  .filter(function isPattern(line: string,): boolean {
+                    return (line !== '') && (!line.startsWith('#',));
+                  },);
+              for (const program of programs) {
+                /**
+                 Whether one pattern names the program's folder or a folder above it.
+                 */
+                const covered = patterns.some(function covers(pattern: string,): boolean {
+                  /**
+                   The pattern without the trailing slash or the trailing double star that marks a folder.
+                   */
+                  const folder = pattern.replace(/\/\*\*$/u, '',)
+                    .replace(/\/$/u, '',);
+                  return program.startsWith(`${folder}/`,);
+                },);
+                if (!covered) uncovered.push(`${job.id}: ${program}`,);
+              }
+            }
+            expect(uncovered,).toEqual([],);
+          },
+        },),
       ],
     },),
     //endregion The controls
