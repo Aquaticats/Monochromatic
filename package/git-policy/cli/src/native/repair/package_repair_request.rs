@@ -15,21 +15,23 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type RepairRequest = { git: GitContext; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+//! type RepairRequest = { manifestDirectories: Result<string[], string>; commonDirectory: Result<string, string>; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 //! ```
 
 /// The two bounds one tool runs under.
 use crate::package_repair_command::ToolLimits;
-/// The real Git and its overlay.
-use crate::transaction_git::GitContext;
 /// Operating-system text,
 /// and its borrowed form.
 use std::ffi::{
     OsStr,
     OsString,
 };
-/// A borrowed filesystem path.
-use std::path::Path;
+/// A borrowed filesystem path,
+/// and the owned one the request's list travels as.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// A length of time.
 use std::time::Duration;
 
@@ -317,16 +319,28 @@ const PATH_VARIABLE: &str = "PATH";
 /// What:
 ///  Everything one repair needs.
 /// Why:
-///   One request per new worktree keeps the call sites short.
+///   One request per new worktree keeps the call sites short,
+/// and the caller hands in what Git taught it,
+/// so the repair runs no Git and reads no module of this program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairRequest = { git: GitContext; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type RepairRequest = { manifestDirectories: Result<string[], string>; commonDirectory: Result<string, string>; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 pub struct RepairRequest<'a> {
-    /// The real Git and its overlay,
-    /// used to list the worktree's tracked files.
-    pub git: &'a GitContext,
+    /// The directories of the worktree's tracked `Cargo.toml` files,
+    /// which the caller lists with `git ls-files` before it calls,
+    /// or the words that say why Git could not list them.
+    pub manifest_directories: Result<&'a [PathBuf], &'a str>,
+    /// The repository's common Git directory,
+    /// which the caller asks Git for before it calls,
+    /// or the words that say why Git did not name one.
+    /// The hand-over of a filling is queued under it.
+    pub common_directory: Result<&'a Path, &'a str>,
+    /// The real Git program the caller resolved,
+    /// which the hand-over of a filling names to the route it wakes.
+    /// The repair runs it for no other purpose.
+    pub git_program: &'a Path,
     /// The checkout the ignored files came from;
     /// never written.
     pub source: &'a Path,

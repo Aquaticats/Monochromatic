@@ -52,6 +52,12 @@ never off a default.
 
 ### The handler lookup
 
+Moved on 2026-12-06:
+the host reads a handler only where exactly one is registered,
+`lookup` is gone,
+and a plugin that wants one of several reads `handlersFor()`.
+The statements below name the lookups as they stood on the day of this round.
+
 - `agent-settled-notification` states `exactly-one` at `src/mise.verify-extension.ts:221` (the factory's registration) and at line 253 (the registration carrying the injected delivery boundary).
   Its old file threw `built default extension did not register exactly one agent_settled handler` at line 183 when the event carried more than one,
   which is that lookup.

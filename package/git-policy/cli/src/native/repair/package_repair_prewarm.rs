@@ -24,14 +24,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! handOverPrewarm({ context, commonDir, destination, entries, notices }); // enqueue one `prewarm` item, wake the service
+//! handOverPrewarm({ realGit, commonDir, destination, entries, notices }); // enqueue one `prewarm` item, wake the service
 //! ```
 
 use crate::diagnostic_log::debug;
-use crate::hooks_path_values::{
-    path_answer,
-    without_the_terminator,
-};
 use crate::iso_time::now_iso_never_the_same_twice;
 use crate::service_client::wake;
 use crate::service_commit_input_notes_and_embedded_commit::managed_client_config;
@@ -41,11 +37,6 @@ use crate::service_messages::{
 };
 use crate::service_route::route_from_environment;
 use crate::service_work::work_directory;
-use crate::transaction_git::{
-    GitContext,
-    GitRequest,
-};
-use crate::transaction_git_awaiting::run_git_awaiting;
 use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use crate::work_item::{
     WorkItem,
@@ -350,16 +341,16 @@ pub fn item_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// handOverToTheService({ context, commonDir, destination, entries });
+/// handOverToTheService({ realGit, commonDir, destination, entries });
 /// ```
 pub fn hand_over_to_the_service(
-    context: &GitContext,
+    real_git: &Path,
     common_dir: &Path,
     destination: &Path,
     entries: &[PrewarmEntry],
 ) -> Result<(), String> {
     return hand_over_with(
-        context,
+        real_git,
         common_dir,
         destination,
         entries,
@@ -380,10 +371,10 @@ pub fn hand_over_to_the_service(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// handOverWith({ context, commonDir, destination, entries, reach });
+/// handOverWith({ realGit, commonDir, destination, entries, reach });
 /// ```
 pub fn hand_over_with(
-    context: &GitContext,
+    real_git: &Path,
     common_dir: &Path,
     destination: &Path,
     entries: &[PrewarmEntry],
@@ -400,7 +391,7 @@ pub fn hand_over_with(
         );
         return Err(format!("the work item could not be written: {reason}"));
     }
-    let Some(route) = (reach.router)(context.real_git.as_path(), common_dir) else {
+    let Some(route) = (reach.router)(real_git, common_dir) else {
         return Err(String::from(
             "no commit service can be started from this session",
         ));
@@ -448,55 +439,6 @@ fn render_failure(failure: ClientFailure) -> String {
 type ClientConfig = crate::service_client::ClientConfig;
 
 /// What:
-///  The repository's common Git directory,
-/// as Git names it for a worktree,
-/// with the child awaited on the runtime.
-/// Why:
-///  The prewarm's record lives where the repository's service drains its work,
-/// and `is_acceptable` refuses a record whose Git directory is not the one it was read from,
-/// so the common directory is asked of Git rather than assembled from paths.
-/// `--path-format=absolute` answers an absolute path even when Git's answer is relative.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function commonDirectoryAwaiting(git, destination): Promise<string>;
-/// ```
-pub async fn common_directory_awaiting(
-    git: &GitContext,
-    destination: &Path,
-) -> Result<PathBuf, String> {
-    let request: GitRequest = GitRequest::new(
-        destination,
-        &["rev-parse", "--path-format=absolute", "--git-common-dir"],
-    );
-    let output = match run_git_awaiting(git, &request).await {
-        Ok(done) => done,
-        Err(error) => {
-            return Err(format!(
-                "git could not name the repository's common directory ({error})"
-            ));
-        }
-    };
-    if !output.succeeded() {
-        return Err(format!(
-            "git could not name the repository's common directory: {}",
-            output.error_text()
-        ));
-    }
-    // Git ends the path with one line feed; every other byte is the path's own, so only that terminator goes.
-    //  A directory whose name ends in a space is that directory, and the record is queued there.
-    let named: &[u8] = without_the_terminator(output.stdout.as_slice());
-    return if named.is_empty() {
-        Err(String::from(
-            "git named no common directory for the worktree",
-        ))
-    } else {
-        // The answer is a pathname, and a pathname is bytes: decoding it replaced a byte that is not UTF-8.
-        Ok(path_answer(named))
-    };
-}
-
-/// What:
 ///  The hand-over of a prewarm record as a job of the process's blocking pool.
 /// Why:
 ///  Writing a record and waking a service that may have to be started are storage and socket waits,
@@ -505,12 +447,12 @@ pub async fn common_directory_awaiting(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const handOverInAJob = ([context, commonDir, destination, entries]) => handOverToTheService(context, commonDir, destination, entries);
+/// const handOverInAJob = ([realGit, commonDir, destination, entries]) => handOverToTheService(realGit, commonDir, destination, entries);
 /// ```
 pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<(), String> {
-    let (context, common_dir, destination, entries): TheHandOver = state;
+    let (real_git, common_dir, destination, entries): TheHandOver = state;
     return hand_over_to_the_service(
-        &context,
+        real_git.as_path(),
         common_dir.as_path(),
         destination.as_path(),
         entries.as_slice(),
@@ -528,9 +470,9 @@ pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<(), String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHandOver = [GitContext, string, string, PrewarmEntry[]];
+/// type TheHandOver = [string, string, string, PrewarmEntry[]];
 /// ```
-pub(super) type TheHandOver = (GitContext, PathBuf, PathBuf, Vec<PrewarmEntry>);
+pub(super) type TheHandOver = (PathBuf, PathBuf, PathBuf, Vec<PrewarmEntry>);
 
 /// Prewarm controls stay out of the release executable.
 #[cfg(test)]

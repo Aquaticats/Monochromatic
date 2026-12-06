@@ -1715,7 +1715,7 @@ description = "Regenerate every derived file (CLAUDE.md, LICENSE, Cargo.toml key
 run = "file-enforcer write"
 
 [tasks."check:files"]
-description = "Report drift in derived files without writing (exits non-zero on drift); CI checks committed outputs first, see .github/workflows/advisory-core.yml"
+description = "Report drift in derived files without writing (exits non-zero on drift); CI checks committed outputs first through the committed-file-drift check of .github/workflows/push-checks.yml, whose step was advisory-core.yml's until 2026-12-06"
 run = "file-enforcer check"
 
 [tasks."watch:sync:files"]

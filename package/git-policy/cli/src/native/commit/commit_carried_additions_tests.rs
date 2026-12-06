@@ -9,10 +9,12 @@
 //!  which `carry_selected_staged_additions` in `commit_index_checks.rs` reaches.
 //!  The real index the person staged into keeps its bytes,
 //!  which `package/git-policy/cli/SPEC.md` states as the baseline.
+//!  The published file takes the times of the index its records came from,
+//!  so Git's racy rule judges the files the same way it judges them through the person's own index.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const whole = writeCarriedAdditions(privateIndex, additions); // true: the file parses whole
+//! const whole = writeCarriedAdditions(privateIndex, additions, realIndexTimes); // true: the file parses whole
 //! ```
 
 use super::*;
@@ -94,6 +96,20 @@ fn one_addition(path: &[u8]) -> CarriedAdditions {
     };
 }
 
+/// The times the carry is given,
+/// which are the times of the index the records it writes were read from:
+/// one made-up instant,
+/// as nothing here is a claim about the clock.
+fn the_one_tick() -> (std::time::SystemTime, std::time::SystemTime) {
+    // What: the epoch plus the made-up seconds, which is one absolute instant.
+    // Why:  a publication sets absolute times, and every file time counts from the epoch.
+    let moment: std::time::SystemTime =
+        std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    // What: one pair holding that instant as both times, which is the answer.
+    // Why:  the carry takes the access and modification times in one value.
+    return (moment, moment);
+}
+
 /// The names in a folder,
 /// sorted,
 /// so a file a publication left beside its target shows.
@@ -132,8 +148,23 @@ fn an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted() {
     std::fs::write(&real_index, real.as_slice()).expect("the real index");
     // What: the carry writes, with the private copy this command holds as the file it lands.
     assert!(
-        write_carried_additions(private_index.as_path(), &one_addition(THE_CARRIED_PATH)),
+        write_carried_additions(
+            private_index.as_path(),
+            &one_addition(THE_CARRIED_PATH),
+            the_one_tick()
+        ),
         "the carry wrote the private index"
+    );
+    // What: the published file's own modification time, which Git compares with every record it holds.
+    // Why:  the write takes the times of the index the records came from, so a file rewritten inside the record's
+    //  tick is still one Git hashes rather than trusts.
+    assert_eq!(
+        std::fs::metadata(&private_index)
+            .expect("the private index")
+            .modified()
+            .expect("its modification time"),
+        the_one_tick().1,
+        "the published index carries the times the records were taken under"
     );
     let written: Vec<u8> = std::fs::read(&private_index).expect("the private index");
     let whole: FullIndex = parse_full_index(written.as_slice(), SHA1_NAME_LENGTH)
@@ -176,7 +207,11 @@ fn an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted() {
     // What: a power cut's empty copy, which is a file with nothing in it at all.
     std::fs::write(&private_index, b"").expect("an empty private index");
     assert!(
-        !write_carried_additions(private_index.as_path(), &one_addition(THE_CARRIED_PATH)),
+        !write_carried_additions(
+            private_index.as_path(),
+            &one_addition(THE_CARRIED_PATH),
+            the_one_tick()
+        ),
         "an empty private index is not trusted"
     );
     assert_eq!(
@@ -191,7 +226,11 @@ fn an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted() {
         .to_vec();
     std::fs::write(&private_index, torn.as_slice()).expect("a torn private index");
     assert!(
-        !write_carried_additions(private_index.as_path(), &one_addition(THE_CARRIED_PATH)),
+        !write_carried_additions(
+            private_index.as_path(),
+            &one_addition(THE_CARRIED_PATH),
+            the_one_tick()
+        ),
         "a torn private index is not trusted"
     );
     assert_eq!(
@@ -202,7 +241,11 @@ fn an_index_the_carry_writes_lands_whole_and_a_torn_one_is_not_trusted() {
     // What: the same cut with nothing left of the file.
     std::fs::remove_file(&private_index).expect("the private index goes");
     assert!(
-        !write_carried_additions(private_index.as_path(), &one_addition(THE_CARRIED_PATH)),
+        !write_carried_additions(
+            private_index.as_path(),
+            &one_addition(THE_CARRIED_PATH),
+            the_one_tick()
+        ),
         "an absent private index is not trusted"
     );
     assert!(

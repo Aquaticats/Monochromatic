@@ -394,7 +394,6 @@ async function driveSessionStart(
    */
   const sessionStart = host.handlerFor<DrivenSessionStartHandler>({
     event: 'session_start',
-    lookup: 'exactly-one',
   },);
   await sessionStart(
     {

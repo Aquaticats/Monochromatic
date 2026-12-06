@@ -78,6 +78,15 @@ seam exports in `src/index.ts`,
  and the workflow
 `.github/workflows/toml-edit-fuzz.yml`.
 
+Note 2026-12-06T15:42:00-05:00:
+the workflow that list names was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
+Its steps,
+the path filter and the merge-queue scope step included,
+live on as the `toml-edit-fuzz` check of that workflow,
+which runs the same tasks in the same order with the same budgets.
+The lines below that name the file record the campaign as it ran.
+
 Six real bugs found:
  four fixed in scope (the `RangeError` parse contract,
  the

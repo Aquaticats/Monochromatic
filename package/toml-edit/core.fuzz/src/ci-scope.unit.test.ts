@@ -20,7 +20,10 @@ const GIT = '/usr/bin/git';
 const SCOPE_NODE = process.env.SCOPE_TEST_NODE ?? process.execPath;
 /** Preexisting output proves failure did not append a false success result. */
 const OUTPUT_SENTINEL = 'previous=value\n';
-/** Paths declared in both workflow event filters. Each is also tested through the command. */
+/**
+ Paths the deleted workflow's two event filters declared, which are also the program's defaults. Each is tested through the
+ command below.
+ */
 const FILTERS = [
   'package/toml-edit/core/**',
   'package/toml-edit/core.fuzz/**',
@@ -28,24 +31,22 @@ const FILTERS = [
   'doc/decision/toml-edit-fuzzing.md',
   '.github/workflows/toml-edit-fuzz.yml',
 ] as const;
-/** Workflow source, not a second hand-maintained launcher. */
-const workflow = readFileSync(new URL('../../../../.github/workflows/toml-edit-fuzz.yml', import.meta.url,), 'utf8',);
-/** Scope step starts before its shell, environment, and run fields. */
-const scopeStart = workflow.indexOf('      id: scope\n',);
-/** Scope step ends before another step can contribute a shell or environment binding. */
-const scopeEnd = workflow.indexOf('\n    - name:', scopeStart,);
-if ((scopeStart === (-1)) || (scopeEnd === (-1))) throw new Error('Scope step boundaries changed',);
-/** Fixed workflow step whose formatting is deliberately part of this integration fixture. */
-const scopeStep = workflow.slice(scopeStart, scopeEnd,);
-/** Scope body must exist before any fixture executes extracted code. */
-const runStart = scopeStep.indexOf('      run: |\n',);
-if (runStart === (-1)) throw new Error('Scope run body is missing',);
-/** Source lines following the scope run field, terminated explicitly for the final body line. */
-const runLines = `${scopeStep.slice(runStart + '      run: |\n'.length,)}\n`.split('\n',);
-/** The first dedented line ends this fixed workflow body. */
-const bodyEnd = runLines.findIndex(line => !line.startsWith('        ',));
-/** Exact Node body written to an extensionless file as the Actions runner does. */
-const launcher = runLines.slice(0, bodyEnd,).map(line => line.slice(8,),).join('\n',);
+/**
+ Exact Node body written to an extensionless file as the Actions runner does.
+
+ This is the step body `.github/workflows/toml-edit-fuzz.yml` ran, copied from that file's last version before it was
+ deleted on 2026-12-06, when `.github/workflows/push-checks.yml` replaced it:
+ `git show 9acd8e7afe:.github/workflows/toml-edit-fuzz.yml`. No workflow calls the program today, so the launcher is a
+ fixture of this suite rather than text read out of a file: what it still proves is the shape the program is started
+ through, which a later workflow that needs a scope decision will reuse.
+ */
+const launcher = [
+  "require('node:child_process').execFileSync(",
+  '  process.execPath,',
+  "  ['package/toml-edit/core.fuzz/src/ci-scope.ts'],",
+  "  { stdio: 'inherit' },",
+  ')',
+].join('\n',);
 
 /** Captured consumer-boundary result without throwing away failed subprocess output. */
 type ScopeResult = { readonly status: number; readonly stdout: string; readonly stderr: string; readonly output: string; };
@@ -161,21 +162,12 @@ await describe({
   name: 'pre-install workflow scope',
   concurrency: 1,
   children: [
-    it({ name: 'keeps event path filters and the Node launcher contract explicit', fn: async () => {
-      expect(scopeStart,).not.toBe(-1,);
+    it({ name: 'keeps the Node launcher contract the deleted workflow ran', fn: async () => {
+      /** The launcher starts the checked-in program by name, as the runner's own Node does before any install. */
       expect(launcher,).toContain("require('node:child_process').execFileSync",);
-      expect(scopeStep,).toContain('      shell: node {0}\n',);
-      expect(scopeStep,).toContain(`SCOPE_BASE_SHA: \${{ github.event.merge_group.base_sha }}`,);
-      expect(scopeStep,).toContain(`SCOPE_HEAD_SHA: \${{ github.event.merge_group.head_sha }}`,);
-      /** Each current paths block must contain exactly the tested scope set. */
-      const blocks = workflow.split('    paths:\n',).slice(1,);
-      expect(blocks,).toHaveLength(2,);
-      for (const block of blocks) {
-        /** Consecutive list entries end at the next event or workflow field. */
-        const paths = block.split('\n',).filter(line => line.startsWith("    - '",),)
-          .map(line => line.slice("    - '".length, -1,),);
-        expect(paths,).toEqual([...FILTERS,],);
-      }
+      expect(launcher,).toContain('process.execPath',);
+      expect(launcher,).toContain('package/toml-edit/core.fuzz/src/ci-scope.ts',);
+      expect(launcher,).not.toContain('node --input-type',);
     }, },),
     ...FILTERS.map(path => it({ name: `runs for ${path}`, fn: async () => {
       using state = fixture();

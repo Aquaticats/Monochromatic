@@ -111,6 +111,19 @@ This stays within hosted-runner limits if the workflows follow three rules:
    Stryker incremental) so the per-push job stays short.
 - **Put `concurrency:` groups with `cancel-in-progress: true` on per-push workflows**
   so a burst of auto-pushes cancels stale runs instead of queueing them.
+  (Amended 2026-12-06:
+   the one workflow that runs the push checks,
+   `.github/workflows/push-checks.yml`,
+   is the exception.
+   Its quick job takes no concurrency at all,
+   because it makes the one checkout that decides what the push needs,
+   and its heavy jobs keep one running and one waiting under
+   `cancel-in-progress: false`,
+   so a pushed run loses nothing:
+   the next run covers its range
+   (owner's answer of 2026-12-06,
+   the plan's round five).
+   The rule above still stands for every other per-push workflow.)
   (`cargo-publish.yml` deliberately sets `cancel-in-progress: false`
   because publishes must not race;
    that exception stands.

@@ -62,8 +62,22 @@ pub(super) fn finish_the_add(
     {
         let environment: crate::package_repair::RepairEnvironment =
             crate::package_repair::RepairEnvironment::from_process();
+        // The manifests and the common directory are read with Git here, before the repair is called, so no file of
+        //  the repair runs Git (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders").
+        let manifest_directories: Result<Vec<std::path::PathBuf>, String> =
+            crate::the_git_facts_a_package_repair_is_given::manifest_directories(
+                steps.context,
+                steps.route.destination.as_path(),
+            );
+        let common_directory: Result<std::path::PathBuf, String> =
+            crate::the_git_facts_a_package_repair_is_given::common_directory(
+                steps.context,
+                steps.route.destination.as_path(),
+            );
         let request = crate::package_repair::RepairRequest {
-            git: steps.context,
+            manifest_directories: manifest_directories.as_deref().map_err(String::as_str),
+            common_directory: common_directory.as_deref().map_err(String::as_str),
+            git_program: steps.context.real_git.as_path(),
             source: steps.route.source_root.as_path(),
             destination: steps.route.destination.as_path(),
             switch: crate::package_repair::RepairSwitch::from_arguments(steps.arguments),

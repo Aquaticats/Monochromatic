@@ -1,6 +1,6 @@
 /**
  The choices this package leaves to the plugin whose verification calls it, and
- the one point where the host's own behaviour decides.
+ the points where the host's own behaviour decides.
 
  Pi's extension interface was faked differently in four places, and issue 621
  lists them as defects or names them in its triage comment:
@@ -11,10 +11,11 @@
 A fifth point, the thinking level a host reports before an extension sets one,
 is answered two ways by the fakes counted on 2026-12-01.
 
- How a provider registration is recorded is no longer a choice: a provider
- object names itself by its `id`, so that is the identity a registration
- records, and the host offers no other rendering.
-The other four points stay a field a caller states,
+ Two of those points are no longer a choice. A provider object names itself by
+ its `id`, so that is the identity a registration records, and the host offers
+ no other rendering. An event's handler is read only where exactly one is
+ registered, so the host offers no lookup that picks one out of several.
+The other three points stay a field a caller states,
 and every value here is one a fake of 2026-12-01 already behaved like.
 
 The doc comment of each value names the plugins that behave that way, so a
@@ -94,28 +95,6 @@ export function providerIdentity(providerOrName: Provider | string,): string {
 export const COMPLETE_PROVIDER_MARKER = 'complete-provider';
 
 //endregion How a provider registration is recorded
-
-//region How a handler is looked up
-
-/**
- How a verification reads the handler one event carries.
-
- `agent-settled-notification` required exactly one handler and threw when a
- second was registered on 2026-12-01, which is `'exactly-one'`.
- `current-time-context`, `spawn`, `statusline` and `terminal-title` took the
- first of however many were registered, which is `'first'`.
-
- A plugin that wants another reading, such as the last handler registered,
- reads `handlersFor()` and picks its own.
-
- @example
- ```ts
- const lookup: HandlerLookup = 'exactly-one';
- ```
- */
-export type HandlerLookup = 'exactly-one' | 'first';
-
-//endregion How a handler is looked up
 
 //region What a verification does about what it did not expect
 

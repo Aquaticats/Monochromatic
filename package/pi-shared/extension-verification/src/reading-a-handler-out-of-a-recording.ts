@@ -1,16 +1,17 @@
 /**
- Reading one handler out of a recording, by the lookup the plugin states.
+ Reading the one handler a recording holds for an event.
 
  The fakes counted on 2026-12-01 answered this point two ways: one required
  exactly one handler for an event and threw on a second, and four took the first
- of however many were registered. This package takes the lookup as a value, so
- neither answer is imposed on a plugin.
+ of however many were registered. This package decides the strict reading: a
+ verification reads a handler only where exactly one is registered, and an event
+ that carries none or more than one throws. A plugin that wants another reading,
+ such as the last handler registered, reads `handlersFor()` and picks its own.
 
  @module
  */
 
 import { HandlerLookupError, } from './a-handler-the-lookup-could-not-read.ts';
-import type { HandlerLookup, } from './policy.ts';
 import type {
   ExtensionEventName,
   RecordedHandler,
@@ -22,6 +23,9 @@ import type { HostRecording, } from './the-recording-a-host-keeps.ts';
 /* oxlint-disable typescript/no-unnecessary-type-parameters -- The type parameter is the whole point of this reader: it is where a plugin names the event payload type it registered against, and the recording cannot know it. */
 /**
  A reader that answers one event's handler, named as the plugin names its event.
+
+ The event must carry exactly one handler. A plugin that wants to pick among
+ several reads `handlersFor()`.
 
  The type parameter is the event's payload and answer, which only the plugin
  knows: it names what it registered the handler for, and the host answers the
@@ -38,10 +42,6 @@ export type HandlerReader = <THandler extends RecordedHandler>(
      Event whose handler the plugin needs.
      */
     readonly event: ExtensionEventName;
-    /**
-     How many handlers the plugin accepts for that event.
-     */
-    readonly lookup: HandlerLookup;
   },
 ) => THandler;
 /* oxlint-enable typescript/no-unnecessary-type-parameters */
@@ -51,12 +51,13 @@ export type HandlerReader = <THandler extends RecordedHandler>(
 
  @param recording - the recording the host keeps
 
- @returns a reader that answers one event's handler or throws
+ @returns a reader that answers the one handler an event carries, and throws
+ when it carries none or more than one
 
  @example
  ```ts
  const handlerFor = readingAHandlerOutOf(recording);
- const handler = handlerFor({ event: 'agent_settled', lookup: 'exactly-one' });
+ const handler = handlerFor({ event: 'agent_settled' });
  ```
  */
 export function readingAHandlerOutOf(
@@ -64,13 +65,7 @@ export function readingAHandlerOutOf(
 ): HandlerReader {
   /* oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- the reader's public type is where a plugin names its event payload, so the implementation's type parameter mirrors it. */
   return function handlerOf<THandler extends RecordedHandler>(
-    {
-      event,
-      lookup,
-    }: {
-      readonly event: ExtensionEventName;
-      readonly lookup: HandlerLookup;
-    },
+    { event, }: { readonly event: ExtensionEventName; },
   ): THandler {
     /**
      Handlers the extension registered for the event.
@@ -78,22 +73,14 @@ export function readingAHandlerOutOf(
     const registered = recording.handlersByEvent
       .get(event,)
       ?? [];
-    if ((registered.length === 0) || ((lookup === 'exactly-one') && (registered.length !== 1))) {
-      throw new HandlerLookupError({
-        event,
-        registered: registered.length,
-        lookup,
-      },);
-    }
     /**
-     Handler the stated lookup reads from the registration order.
+     The one handler the event carries, when it carries one.
      */
     const [handler,] = registered;
-    if (handler === undefined) {
+    if ((handler === undefined) || (registered.length > 1)) {
       throw new HandlerLookupError({
         event,
         registered: registered.length,
-        lookup,
       },);
     }
     // The host keeps every handler Pi was given without naming an event's

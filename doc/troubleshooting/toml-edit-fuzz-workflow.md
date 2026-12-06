@@ -2,6 +2,15 @@
 
 ## Scope
 
+Note 2026-12-06T15:44:00-05:00:
+the workflow this record is about was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
+Its steps live on as that workflow's `toml-edit-fuzz` check,
+run by `package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts`,
+and the bootstrap this record repaired is the task CLI's setup step there.
+The record keeps the failures as they were met,
+and every line it quotes from the file names the shape of its time.
+
 This document records the two failures exposed while restoring
 `.github/workflows/toml-edit-fuzz.yml` on 2026-08-19.
 The workflow had not reached its package checks in retained history because its tool bootstrap stopped first.

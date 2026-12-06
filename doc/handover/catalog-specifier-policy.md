@@ -813,6 +813,12 @@ a `check` subcommand that CI and a mise lint task call without pnpm.
   `pnpr config drift`)
   that print `::error::` with the remedy;
   this is the existing precedent for a check step.
+  Note 2026-12-06T15:45:00-05:00:
+  that workflow was deleted this day,
+  and the precedent is the quick job of `.github/workflows/push-checks.yml`,
+  whose drift checks carry `continue-on-error: true` and the same
+  `::error::` remedy lines.
+  The `gate` job that the section "Two gaps found after the behavior round" describes went with it.
 - `prepare:pnpm` runs `prepare:pnpm:install` (`pnpm install`,
   alias `pi`) then `prepare:pnpm:others:*` (`mise.toml`).
 - CI builds Rust crates through `task-run //package/<crate>:build`,
@@ -1006,6 +1012,20 @@ a `check` subcommand that CI and a mise lint task call without pnpm.
 - CI home:
   a separate always-run workflow on push and pull request to `main` with `cancel-in-progress`,
   failing the job on a violation.
+  Amended 2026-12-06,
+  by the owner's answer that day (the plan's round four,
+  "Inputs + daily (Recommended)"):
+  the separate workflow `.github/workflows/catalog-specifiers.yml` was deleted,
+  and the check is now the `catalog-specifiers` check of `.github/workflows/push-checks.yml`,
+  which runs when a manifest,
+  its settings file,
+  the toolchain lock,
+  its installer files or the workflow changed,
+  plus one full check a day.
+  It still fails the run on a violation,
+  through the one status the last job gives the commit
+  (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
+  "One workflow for every push check").
 - Adopted with a veto window,
   not vetoed:
   the shared library crate is `package/catalog-specifier/core-rust`,

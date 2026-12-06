@@ -325,7 +325,9 @@ pub mod package_repair_cargo_lock;
 /// once its links are followed.
 pub mod package_repair_touches_only_its_own_worktree;
 
-/// The Cargo workspaces of a new worktree and the manifests that lead to them.
+/// The Cargo workspaces of a new worktree:
+/// what `cargo metadata --no-deps` says about one,
+/// and the order and uniqueness of the workspaces found.
 pub mod package_repair_cargo_workspaces;
 
 /// The command a person runs to finish a toolchain repair,

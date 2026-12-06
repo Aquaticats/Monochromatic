@@ -347,8 +347,9 @@ export function dailyUpdateGroups({
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
             // The proof that every Cargo.lock satisfies the manifests `sync:files` just rendered: the frozen install the
-            // repository's CI gate runs on every push (`.github/workflows/advisory-core.yml`, "Rust lockfile frozen
-            // install"), so a lock left stale after the catalog floor moved fails here and the tail lands nothing
+            // repository's CI gate runs on a push that touches a Cargo file (`rust-frozen-lockfile` in
+            // `.github/workflows/push-checks.yml`, whose step was `advisory-core.yml`'s "Rust lockfile frozen install"
+            // until 2026-12-06), so a lock left stale after the catalog floor moved fails here and the tail lands nothing
             // instead of landing the floor with a lock that refuses it (issue 6398). `sync:files` and
             // `cargo-shadow install` are the writers; `check:files` and this command are their frozen checks, and no
             // rule in `file-enforcer.config.jsonc` covers a `Cargo.lock`, so `check:files` cannot see one.

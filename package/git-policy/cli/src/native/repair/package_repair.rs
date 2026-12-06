@@ -106,16 +106,24 @@ use std::time::Instant;
 /// Why:
 ///   The repairs are futures the runtime drives,
 /// and one of them holds its facts across the waits of a task;
-/// the four facts are a Git context and two paths,
+/// the facts are the caller's Git answers,
+/// the Git program its hand-over names,
+/// and two paths,
 /// which are cheap to hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OwnedRequest = { git: GitContext; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type OwnedRequest = { manifestDirectories: Result<string[], string>; commonDirectory: Result<string, string>; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 struct OwnedRequest {
-    /// The real Git and its overlay.
-    git: crate::transaction_git::GitContext,
+    /// The directories of the tracked manifests,
+    /// or why Git could not list them.
+    manifest_directories: Result<Vec<PathBuf>, String>,
+    /// The repository's common Git directory,
+    /// or why Git did not name one.
+    common_directory: Result<PathBuf, String>,
+    /// The real Git program the hand-over names to the route it wakes.
+    git_program: PathBuf,
     /// The checkout the ignored files came from.
     source: PathBuf,
     /// The new worktree.
@@ -130,7 +138,15 @@ impl OwnedRequest {
     /// Take what the caller lent for the length of the repairs.
     fn of_the_caller(request: &RepairRequest<'_>) -> OwnedRequest {
         return OwnedRequest {
-            git: request.git.clone(),
+            manifest_directories: request
+                .manifest_directories
+                .map(<[PathBuf]>::to_vec)
+                .map_err(str::to_owned),
+            common_directory: request
+                .common_directory
+                .map(Path::to_path_buf)
+                .map_err(str::to_owned),
+            git_program: request.git_program.to_path_buf(),
             source: request.source.to_path_buf(),
             destination: request.destination.to_path_buf(),
             switch: request.switch,
@@ -142,7 +158,9 @@ impl OwnedRequest {
     /// lent for the length of its own work.
     fn lent(&self) -> RepairRequest<'_> {
         return RepairRequest {
-            git: &self.git,
+            manifest_directories: self.manifest_directories.as_deref().map_err(String::as_str),
+            common_directory: self.common_directory.as_deref().map_err(String::as_str),
+            git_program: self.git_program.as_path(),
             source: self.source.as_path(),
             destination: self.destination.as_path(),
             switch: self.switch,

@@ -222,7 +222,7 @@ export async function commitDescends(
 
  @example
  ```ts
- const revision = await committedFileText({ commit: candidate, path: '.github/workflows/forbidden-strings.yml', cwd, });
+ const revision = await committedFileText({ commit: candidate, path: '.github/workflows/push-checks.yml', cwd, });
  ```
  */
 export async function committedFileText(
