@@ -1,10 +1,13 @@
 // /etc/polkit-1/rules.d/50-aquati.cat-sysupdate-webhook.rules
-// Lets the webhook receiver's user start the site update and do nothing else with systemd (owner, 2026-12-05:
-// "Webhook through Caddy"). systemd hands polkit the unit and the verb of every manage-units request
+// Lets the webhook receiver's user start aquati.cat-sysupdate-release@<build>.service and do nothing else with systemd
+// (owner, 2026-12-05: "Webhook through Caddy"; 2026-12-06: "Retry until it lands (Recommended)"). The instance must be a
+// build id in the shape the publish workflow's release job checks (BUILD_PATTERN in .github/workflows/site-publish.yml;
+// a test keeps the two equal). systemd hands polkit the unit and the verb of every manage-units request
 // (systemd v255, src/core/dbus-util.c, lines 160 to 176).
+var RELEASE_UNIT = /^aquati[.]cat-sysupdate-release@[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}[.]service$/;
 polkit.addRule(function (action, subject) {
   if (action.id === "org.freedesktop.systemd1.manage-units"
-    && action.lookup("unit") === "aquati.cat-sysupdate.service"
+    && RELEASE_UNIT.test(String(action.lookup("unit")))
     && action.lookup("verb") === "start"
     && subject.user === "aquati-cat-webhook") {
     return polkit.Result.YES;

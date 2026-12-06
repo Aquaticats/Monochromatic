@@ -940,7 +940,51 @@ Fastly or the server.
   and `verify` passed on all five names.
   `ccbf5039ec` corrects the wait's failure message,
   which still said no mirror was written.
+  Two more publishes that morning measured the webhook again.
+  In run 47641525550 the `published` delivery answered `200` at 11:07:16Z,
+  yet the origin served the new build only at 11:12:58Z,
+  about when the timer next fired.
+  In run 47643024240 it answered `200` at 11:23:49Z,
+  and the origin served the build by 11:23:53Z.
+  A poller on the workstation during that run saw GitHub's `releases/latest` name the new release only at 11:24:04Z,
+  17 s after it was published and after the origin already had it,
+  so the pointer the server reads moves at different times in different places.
+  That the miss at 11:07Z was the server reading `latest` before it moved is inferred,
+  not confirmed:
+  the journal of `aquati.cat-sysupdate.service` for that minute would show it.
+- `af223dd344` runs `fastly` beside `aws`,
+  both after the release
+  (run 47641525550:
+  `fastly` from 11:07:20Z to 11:08:08Z while `aws` ran),
+  so an `aws` failure no longer holds the Fastly name back.
+  `164c56d938` runs the S3 uploads and deletes side by side,
+  as many as the runner has processors,
+  with tests shown red against a missing barrier,
+  a missing stop after a failure and a missing refusal of zero.
+  The S3 write took 81 s in run 47643024240,
+  against 201 s and 243 s one at a time in runs 47640041787 and 47641525550,
+  and that publish took 9 min 10 s from dispatch to the end of `verify`,
+  against 12 min 15 s and 12 min 31 s.
+- On the miss the owner chose "Retry until it lands (Recommended)",
+  2026-12-06.
+  `276f2bf88b` adds `aquati.cat-sysupdate-release@.service`,
+  started by the webhook with the build id as its instance:
+  each run starts the update and succeeds only once the releases folder holds that build,
+  otherwise again 15 s later,
+  eight runs at most.
+  The hooks file also requires the tag to match the release job's `BUILD_PATTERN`,
+  and the polkit rule now lets the receiver start only those instances;
+  a test keeps the three copies of the pattern equal.
+  In an `ubuntu:24.04` container with systemd 255.4-1ubuntu8.19 and a stand-in update,
+  a release landing on the third run failed twice and then succeeded,
+  a release that never landed stopped after eight runs,
+  bad tags,
+  unsigned requests and `edited` releases got `403`,
+  and polkit refused the receiver's user the plain update and a non-build instance.
+  The receiver unit and `polkit.service` could not start under rootless podman,
+  so both ran by hand there.
 - Next:
+  the owner runs the runbook section "The update that retries until the release lands";
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building

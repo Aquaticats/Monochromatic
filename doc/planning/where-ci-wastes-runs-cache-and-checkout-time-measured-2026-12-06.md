@@ -11,11 +11,14 @@ each fix waits for the owner's answers recorded under "Answers".
 
 - `gh run list --limit 1000` at 2026-12-06T10:52Z:
   1000 runs from 2026-12-04T15:07:14Z to 2026-12-06T10:50:18Z,
-  every one started by a `push`, a `schedule`, a `workflow_dispatch` or an issue event;
+  every one started by a `push`,
+  a `schedule`,
+  a `workflow_dispatch` or an issue event;
   none by a `pull_request` or a `merge_group`.
 - `gh run list --workflow advisory-core.yml --limit 1000`:
   1000 runs from 2026-12-01T10:23:55Z to 2026-12-06T10:53:04Z.
-- `gh api repos/{owner}/{repo}/actions/cache/usage` and the cache listing, both at 2026-12-06T10:52Z.
+- `gh api repos/{owner}/{repo}/actions/cache/usage` and the cache listing,
+  both at 2026-12-06T10:52Z.
 - `gh run view --json jobs` for one green run of each per-push workflow,
   and `gh run view --log-failed` for the newest failures of three of them.
 - Every file in `.github/workflows/`,
@@ -44,7 +47,8 @@ and the time was the gate job waiting in its own concurrency group
 (214 s against a 3 s counting step in run 47242616744).
 The cause was already measured and written in
 [the hosted runners proposal](github-hosted-runners-for-package-checks-and-a-guest.md),
-"What a push does today, measured":
+"What a push does today,
+measured":
 the gate counts every run of the workflow,
 including the runs it refused,
 against a window of 8 a day,
@@ -92,23 +96,45 @@ the gate's budget of 8 a day working as written.
 ### What a push starts
 
 222 pushes to `main` in the window.
-Each starts `forbidden-strings`, `catalog-specifiers`, `advisory-core` and `Scorecard supply-chain security`,
+Each starts `forbidden-strings`,
+`catalog-specifiers`,
+`advisory-core` and `Scorecard supply-chain security`,
 and path filters add others:
 
-- `forbidden-strings`: 221 runs, 260 runner minutes, 55 cancelled by a newer push.
-- `git-policy-cli-fuzz`: 67 runs, 267 runner minutes, 12 cancelled.
-- `catalog-specifiers`: 222 runs, 153 runner minutes, 30 cancelled.
-- `Scorecard supply-chain security`: 223 runs, 119 runner minutes.
-- `advisory-core`: 222 runs, 34 runner minutes, nearly all of it the gate job.
+- `forbidden-strings`:
+  221 runs,
+  260 runner minutes,
+  55 cancelled by a newer push.
+- `git-policy-cli-fuzz`:
+  67 runs,
+  267 runner minutes,
+  12 cancelled.
+- `catalog-specifiers`:
+  222 runs,
+  153 runner minutes,
+  30 cancelled.
+- `Scorecard supply-chain security`:
+  223 runs,
+  119 runner minutes.
+- `advisory-core`:
+  222 runs,
+  34 runner minutes,
+  nearly all of it the gate job.
 
 ### Checkout is most of each per-push job
 
-One green run each, so no spread is known yet:
+One green run each,
+so no spread is known yet:
 
-- `forbidden-strings` (run 47640569679): checkout 41 s of a 53 s job, with `fetch-depth: 0`.
-- `catalog-specifiers` (run 47640569603): checkout 31 s of a 42 s job at the default depth;
+- `forbidden-strings` (run 47640569679):
+  checkout 41 s of a 53 s job,
+  with `fetch-depth: 0`.
+- `catalog-specifiers` (run 47640569603):
+  checkout 31 s of a 42 s job at the default depth;
   its log spends 24 s in "Fetching the repository" and then writes 35,000 files.
-- `git-policy-cli-fuzz` (run 47639070337): checkout 42 s of a 227 s job, with `fetch-depth: 0`.
+- `git-policy-cli-fuzz` (run 47639070337):
+  checkout 42 s of a 227 s job,
+  with `fetch-depth: 0`.
 
 The tree at `HEAD` holds 35,001 files and 649,990,537 bytes (`git ls-tree -r -l HEAD`).
 The largest are design question pages under `package/music-player/design/questions/` (about 20 MB each)
@@ -117,7 +143,10 @@ and evidence files under `doc/audit/` (up to 18.7 MB).
 ### Release workflow size
 
 `cargo-publish.yml` is 4,254 lines with 57 jobs,
-most of them per-crate copies of the same detect, publish, release-state, build and release jobs.
+most of them per-crate copies of the same detect,
+publish,
+release-state,
+build and release jobs.
 `music-player-release.yml` is 2,863 lines.
 They ran 3 and 5 times in the window.
 
@@ -135,15 +164,18 @@ not a check that wastes runs.
 
 - Standard hosted runners stay
   ([the CI provider decision](../decision/ci-provider.md)).
-- Per-push workflows keep `cancel-in-progress: true` (the same decision, "Scaling plan").
-- No pnpm store cache ([the CI caching policy](../decision/ci-caching.md), "pnpm store").
+- Per-push workflows keep `cancel-in-progress: true` (the same decision,
+  "Scaling plan").
+- No pnpm store cache ([the CI caching policy](../decision/ci-caching.md),
+  "pnpm store").
 - The dead branch entries are deleted,
   and `cache-prune.yml` gains a pass that deletes the entries of any ref that no longer exists,
   which is the caching policy's own rule carried out by the workflow that already owns pruning.
 
 ## Questions put to the owner
 
-Round one, asked 2026-12-06:
+Round one,
+asked 2026-12-06:
 
 - Which costs count when minutes are free.
 - How the advisory-core gate is fixed (the hosted runners proposal's question 1a).
@@ -167,7 +199,8 @@ Through the question tool:
 - The advisory-core gate,
   Scorecard's trigger,
   and whether restructuring `cargo-publish.yml` is part of this work:
-  "Can't answer." to each.
+  "Can't answer."
+  to each.
   The owner gave no reason.
   Every ranking in those three questions assumed free minutes,
   which the first answer withdrew,
@@ -187,13 +220,20 @@ each run's wall time rounded up to a whole minute
 (a low estimate for runs with several jobs,
 and a high one for runs whose only job was skipped):
 
-- `forbidden-strings`: 210
-- `git-policy-cli-fuzz`: 166
-- `Scorecard supply-chain security`: 157
-- `catalog-specifiers`: 124
-- `advisory-core`: 122
-- `music-player-release`: 69 by wall time;
-  its jobs run in parallel on Linux, macOS and Windows,
+- `forbidden-strings`:
+  210
+- `git-policy-cli-fuzz`:
+  166
+- `Scorecard supply-chain security`:
+  157
+- `catalog-specifiers`:
+  124
+- `advisory-core`:
+  122
+- `music-player-release`:
+  69 by wall time;
+  its jobs run in parallel on Linux,
+  macOS and Windows,
   so its billed minutes are higher and are being measured by job.
 
 ### Adopted from the stated principle, with the owner's veto open
@@ -204,13 +244,21 @@ and a high one for runs whose only job was skipped):
   The workflow's own comments justify only the schedule and the branch protection trigger,
   and every push now bills at least one minute for the gate.
   The repository already made the same move for CodeQL:
-  "The advanced workflow batches direct-main coverage daily, ... and has no `push` trigger"
+  "The advanced workflow batches direct-main coverage daily,
+  ... and has no `push` trigger"
   ([the CodeQL run amplification record](../troubleshooting/github-codeql-protected-branch-run-amplification.md),
   "Resolution status").
-- `catalog-specifiers` gains a path filter on what it reads:
-  every `package.json`, `package.json5`, `package.yaml` and `package.yml` (the last three are what it refuses by name),
-  `pnpm-workspace.yaml`, `monochromatic-git-policy-cli.config.jsonc`, `toolchain.lock.json`,
-  `.github/actions/repo-tools-setup`, its own workflow file and its negative control script.
+- Withdrawn 2026-12-06T11:52Z,
+  see "The gate read of the plan":
+  `catalog-specifiers` gains a path filter on what it reads:
+  every `package.json`,
+  `package.json5`,
+  `package.yaml` and `package.yml` (the last three are what it refuses by name),
+  `pnpm-workspace.yaml`,
+  `monochromatic-git-policy-cli.config.jsonc`,
+  `toolchain.lock.json`,
+  `.github/actions/repo-tools-setup`,
+  its own workflow file and its negative control script.
   The Git wrapper already runs the same check inside every commit it makes
   (`"mono/catalog-specifiers": "error"` in `monochromatic-git-policy-cli.config.jsonc`),
   so this workflow is the backstop for commits made without it.
@@ -231,7 +279,8 @@ and a high one for runs whose only job was skipped):
 
 ### Round two, asked 2026-12-06
 
-- How soon after a push the advisory checks must report, against what each schedule bills.
+- How soon after a push the advisory checks must report,
+  against what each schedule bills.
 - Whether to write a proposal for moving the largest files out of the tree.
 
 ### Round two, answered 2026-12-06T11:17:43Z
@@ -252,11 +301,14 @@ and a high one for runs whose only job was skipped):
 ### What round three rests on, measured 2026-12-06T11:24Z
 
 - The Git wrapper already runs two of the per-push checks inside every commit it makes:
-  `"security/forbidden-strings"` and `"mono/catalog-specifiers"`, both at `"error"`
+  `"security/forbidden-strings"` and `"mono/catalog-specifiers"`,
+  both at `"error"`
   (`monochromatic-git-policy-cli.config.jsonc`).
 - On this machine,
-  `file-enforcer check --outputs committed` took 1.04 s, 0.67 s and 0.75 s,
-  and `monochromatic-lint` on two Markdown files took 0.03 s, 0.02 s and 0.01 s and printed real findings,
+  `file-enforcer check --outputs committed` took 1.04 s,
+  0.67 s and 0.75 s,
+  and `monochromatic-lint` on two Markdown files took 0.03 s,
+  0.02 s and 0.01 s and printed real findings,
   each run in its own capped scope.
 - The advisory profile on a runner spends most of its time compiling two Rust tools from source:
   `Build fast subset` took 360 s and 377 s in runs 46257259129 and 46258168787,
@@ -268,7 +320,8 @@ and a high one for runs whose only job was skipped):
 - 105 of the 222 first-parent commits in the window touched only `doc/` or Markdown files;
   111 touched something under `package/` other than Markdown;
   4 touched the toolchain plan or lock,
-  5 a `Cargo.toml`, a `Cargo.lock` or `rust-catalog.toml`,
+  5 a `Cargo.toml`,
+  a `Cargo.lock` or `rust-catalog.toml`,
   and 2 a `package.json` or a pnpm root file.
 - A tested path scope program already exists:
   `package/toml-edit/core.fuzz/src/ci-scope.ts`,
@@ -286,7 +339,204 @@ and a high one for runs whose only job was skipped):
 ### Round three, asked 2026-12-06
 
 - Where the advisory checks run:
-  inside the commit and after the push, after the push only, or hourly,
+  inside the commit and after the push,
+  after the push only,
+  or hourly,
   each running only what changed.
 - Whether to rent a machine for the per-push jobs now,
   or only make moving them a one-setting change.
+
+### Round three, answered 2026-12-06T11:27:39Z
+
+- Where the advisory checks run:
+  "We're focusing on CI this session."
+  So the Git wrapper is not changed,
+  and of the options that stay in CI the one ranked first is taken with the owner's veto open:
+  one job per push that runs only what the push changed.
+- A rented machine for the per-push jobs:
+  "We're focusing on gh actions with gh only this session."
+  So every job stays on GitHub's hosted runners,
+  and no runner setting is added for a later move.
+
+## The plan, as it stands for the owner's confirmation
+
+Ordered by the costs the owner counts:
+results that never arrive,
+then the cache,
+then the wait on a push,
+then file upkeep,
+with every runner minute counted as if billed.
+"Owner" marks the owner's own answer;
+"taken,
+veto open" marks the session's reading.
+Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan".
+
+### Step zero
+
+- One manual dispatch of `advisory-core.yml` as it stands,
+  to learn whether the profile can pass at all:
+  all six dispatches and all eight pull-request runs on record failed,
+  the newest (46328522201,
+  2026-11-30) in `Unit fast subset`.
+  A red found there is fixed before the per-push job relies on a passing baseline.
+
+### Results that never arrive
+
+- `advisory-core.yml` (taken,
+  veto open,
+  after the owner's "We're focusing on CI this session."):
+  - The gate job goes.
+    One job per push to `main`,
+    one running and one waiting,
+    an exception to the per-push `cancel-in-progress: true` rule of the CI provider decision,
+    named as such in the file.
+  - The cheap checks run on every push:
+    the four drift checks (5 s together in run 46258168787)
+    and the lint of the files the range changed.
+  - Only the expensive checks are chosen by what changed:
+    each build and unit task when its package or anything it depends on changed
+    (`workspace:*` and Cargo `path =` entries followed),
+    the Rust frozen-lockfile check when a Cargo file or `toolchain.lock.json` changed,
+    and every one of them when a shared input changed
+    (root configs,
+    lock files,
+    the workflow,
+    the composite actions,
+    `package/monorepo-task`).
+    `container-limit/core:test:unit` reads every tracked file,
+    so it runs on every push.
+    The setup steps only those checks need (`pkg-config`,
+    the Rust toolchain,
+    the trust cache) run only with them,
+    so a push that changes only documents stays one billed minute.
+  - The range starts at the last head whose run passed under this revision of the workflow,
+    stamped the way `forbidden-strings.yml` stamps its validated heads;
+    a failed check stays selected until a run passes;
+    with no such head,
+    the run checks everything.
+  - The selection and the range are a new tested Node program,
+    not workflow shell (the repository's shell line cap on this workflow)
+    and not `ci-scope.ts`,
+    whose decision keeps push events unscoped.
+    The two unit tests that pin today's fast-subset loop and lint selection change with it.
+  - A daily scheduled run of the whole profile catches what a selection misses.
+- `scorecard.yml` (taken,
+  veto open):
+  a daily schedule and `branch_protection_rule`,
+  the triggers the pinned action supports;
+  the push trigger,
+  the rate-limit job,
+  and the analysis job's `needs` and `if` on it go.
+
+### The cache
+
+- The 11 entries of the merged music player branch are deleted
+  (the caching policy's rule,
+  "Delete the entries a feature branch wrote once the branch has merged or been dropped.").
+- `cache-prune.yml` gains a pass that deletes the entries of a branch only on an exact-ref 404,
+  never on an error body,
+  never for pull request or tag refs,
+  with the dry-run default kept.
+- The advisory job's `rust-catalog-trust` cache saves only from `main`,
+  is measured,
+  and joins `FAMILIES` and the caching policy.
+
+### The wait on a push
+
+- `forbidden-strings.yml` fetches `main`'s history alone with its own `git fetch`
+  instead of all heads and tags,
+  and the per-push checkouts take a partial clone where their steps allow it;
+  each change is timed against an unchanged control run in the same round before it is kept.
+- `git-policy-cli-fuzz.yml`:
+  a target cache saved from `main` alone is measured,
+  and kept with an edit to the caching policy only if it pays for its restore and its share of the cap.
+
+### File upkeep
+
+- `music-player-release.yml` (owner,
+  "Touched only (Recommended)"):
+  a dry-run dispatch takes the platforms to build;
+  a change to a shared input selects every platform;
+  `checksums` and `release` accept the subset on dry runs only,
+  and a real release refuses one;
+  [the release runbook](../runbook/release-the-music-player.md) is amended where it says a dry run builds every file.
+- `cargo-publish.yml`:
+  a separate proposal after this work (taken,
+  veto open).
+
+## The gate read of the plan
+
+A Claude Sonnet subagent read the plan and every file it rests on on 2026-12-06,
+finishing at 11:52Z after 302 tool calls:
+a same-vendor second pass,
+not an independent review.
+Its findings and what became of each:
+
+- High,
+  the range had no safe start:
+  the record's 998 "successful" runs all skipped the checks,
+  and the profile has never passed.
+  Taken:
+  a passing,
+  stamped baseline,
+  reds stay selected,
+  and step zero.
+- High,
+  "only when its package changed" misses dependencies and the container ledger's tree-wide input.
+  Taken.
+- Medium,
+  `ci-scope.ts` scopes merge groups only.
+  Taken:
+  a new tested program.
+- Medium,
+  scoping the drift checks saves nothing.
+  Taken.
+- Medium,
+  the `catalog-specifiers` path filter contradicts the recorded answer
+  "CI home:
+  a separate always-run workflow on push and pull request to main"
+  (`doc/handover/catalog-specifier-policy.md`,
+  "Last design round (user answers)"),
+  misses the installer files its action runs,
+  and skips silently past GitHub's 3,000-file diff limit.
+  Withdrawn from the plan and put to the owner in round four.
+- Medium,
+  a platform subset breaks `checksums` and `release`.
+  Taken.
+- Medium,
+  a documents-only run could bill two minutes.
+  Taken:
+  setup steps follow the selection.
+- Medium,
+  the trust cache would be a new unpruned family.
+  Taken.
+- Low,
+  the prune pass needs a fail-safe "gone",
+  the concurrency exception is unstated,
+  two unit tests and the shell cap constrain the rewrite,
+  "Decided" labels overstated the owner's words,
+  Scorecard's job wiring and supported triggers,
+  and the `forbidden-strings` fetch needs its own command.
+  Taken.
+- Its better options:
+  a daily whole-profile run (taken),
+  a dispatch first (taken as step zero),
+  scoping only the expensive steps (taken),
+  and making branch dispatches of the music player release restore-only,
+  which changes the caching policy's "Save only on `main` and on dispatch":
+  put to the owner in round four.
+
+### Round four, asked 2026-12-06
+
+- Whether `catalog-specifiers` stays an always-run check or runs on its inputs plus once a day.
+- Whether branch dispatches of the music player release stop saving build caches.
+
+### Not in this work
+
+- Checks inside the commit through the Git wrapper (round three).
+- A rented or self-hosted runner,
+  and a setting to move to one (round three).
+- Moving the largest files out of the tree (round two,
+  "Not now").
+- A new `AGENTS.md` rule on asking the owner (round two,
+  "Don't").
