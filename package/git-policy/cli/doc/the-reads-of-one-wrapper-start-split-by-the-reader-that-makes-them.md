@@ -152,17 +152,210 @@ which the section "The arm that skips the pass" says.
 
 The figures are the traced calls' own,
 in the order the trace printed them.
-Each row is one reader:
+Each line is one reader:
 the bytes its calls returned,
 the calls it made,
-and the time those calls spent inside the kernel.
-The four columns are the four starts.
+and the time those calls spent inside the kernel,
+first in round 1 and then in round 2.
 
-<!-- STEP3-TABLE -->
+First the arm whose answer takes a lock,
+`git status --short`:
 
-The same figures as shares of each start's own bytes:
+- the record folder,
+  listed:
+  115,258,728 bytes in 3,522 calls,
+  793.7 ms;
+  the second start 115,264,040 bytes in 3,522 calls,
+  848.1 ms.
+- the wrapper in the common Git directory before Git runs:
+  6,043,822 bytes in 17,192 calls,
+  146.0 ms;
+  the second start 6,043,822 bytes in 17,192 calls,
+  161.4 ms.
+- real Git,
+  after the replacement:
+  the common Git directory:
+  882,027 bytes in 153 calls,
+  1.4 ms;
+  the second start 882,027 bytes in 153 calls,
+  3.5 ms.
+- the walk of `.git/monochromatic-git-policy-cli-worktree-copy`:
+  491,336 bytes in 60 calls,
+  1.7 ms;
+  the second start 491,336 bytes in 60 calls,
+  2.0 ms.
+- the walk of `.git/rr-cache`:
+  367,360 bytes in 6,154 calls,
+  51.9 ms;
+  the second start 367,360 bytes in 6,154 calls,
+  64.4 ms.
+- a record,
+  opened and read:
+  103,712 bytes in 3,784 calls,
+  25.6 ms;
+  the second start 103,712 bytes in 3,784 calls,
+  28.6 ms.
+- the walk of `.git/worktrees`,
+  the other worktrees:
+  87,478 bytes in 1,019 calls,
+  8.0 ms;
+  the second start 87,478 bytes in 1,019 calls,
+  8.9 ms.
+- the loader and the wrapper's own release:
+  84,479 bytes in 120 calls,
+  2.6 ms;
+  the second start 84,478 bytes in 120 calls,
+  1.2 ms.
+- the wrapper,
+  everything else:
+  37,118 bytes in 214 calls,
+  2.7 ms;
+  the second start 37,118 bytes in 215 calls,
+  2.5 ms.
+- real Git,
+  after the replacement:
+  this worktree's own files:
+  12,518 bytes in 52 calls,
+  5.2 ms;
+  the second start 12,518 bytes in 52 calls,
+  11.6 ms.
+- real Git,
+  after the replacement:
+  everything else:
+  5,010 bytes in 25 calls,
+  0.3 ms;
+  the second start 5,010 bytes in 24 calls,
+  0.2 ms.
+- the walk of this worktree's Git directory:
+  992 bytes in 72 calls,
+  0.5 ms;
+  the second start 992 bytes in 72 calls,
+  2.6 ms.
+- real Git,
+  after the replacement:
+  this worktree's Git directory:
+  624 bytes in 32 calls,
+  0.3 ms;
+  the second start 624 bytes in 32 calls,
+  1.5 ms.
+- the wrapper,
+  this worktree's own files:
+  300 bytes in 20 calls,
+  0.1 ms;
+  the second start 300 bytes in 20 calls,
+  0.2 ms.
 
-<!-- STEP3-SHARES -->
+The whole start:
+123,375,504 bytes in 32,419 calls,
+1040.1 ms of call time;
+the second start 123,380,815 bytes in 32,419 calls,
+1136.7 ms.
+
+Then the arm that queries the program,
+`git --version`,
+which on this host runs the pass too:
+
+- the record folder,
+  listed:
+  115,260,712 bytes in 3,522 calls,
+  946.9 ms;
+  the second start 115,262,632 bytes in 3,522 calls,
+  684.5 ms.
+- the wrapper in the common Git directory before Git runs:
+  66,120 bytes in 135 calls,
+  2.7 ms;
+  the second start 66,120 bytes in 135 calls,
+  1.2 ms.
+- the walk of `.git/monochromatic-git-policy-cli-worktree-copy`:
+  72 bytes in 2 calls,
+  0.0 ms;
+  the second start 72 bytes in 2 calls,
+  0.0 ms.
+- the walk of `.git/rr-cache`:
+  367,360 bytes in 6,154 calls,
+  58.0 ms;
+  the second start 367,360 bytes in 6,154 calls,
+  51.5 ms.
+- a record,
+  opened and read:
+  103,712 bytes in 3,784 calls,
+  25.6 ms;
+  the second start 103,712 bytes in 3,784 calls,
+  29.4 ms.
+- the walk of `.git/worktrees`,
+  the other worktrees:
+  81,072 bytes in 939 calls,
+  9.0 ms;
+  the second start 81,072 bytes in 939 calls,
+  10.3 ms.
+- the loader and the wrapper's own release:
+  83,794 bytes in 106 calls,
+  1.3 ms;
+  the second start 83,792 bytes in 106 calls,
+  0.8 ms.
+- the wrapper,
+  everything else:
+  34,714 bytes in 78 calls,
+  2.9 ms;
+  the second start 34,714 bytes in 78 calls,
+  0.5 ms.
+- real Git,
+  after the replacement:
+  everything else:
+  669 bytes in 6 calls,
+  0.1 ms;
+  the second start 669 bytes in 6 calls,
+  0.0 ms.
+- the walk of this worktree's Git directory:
+  866 bytes in 24 calls,
+  0.2 ms;
+  the second start 866 bytes in 24 calls,
+  0.2 ms.
+- the wrapper,
+  this worktree's own files:
+  150 bytes in 8 calls,
+  0.1 ms;
+  the second start 150 bytes in 8 calls,
+  0.1 ms.
+
+The whole start:
+115,999,241 bytes in 14,758 calls,
+1046.6 ms of call time;
+the second start 116,001,159 bytes in 14,758 calls,
+778.4 ms.
+
+The same figures as shares of each start's own bytes,
+round 1's:
+
+- the record folder,
+  listed:
+  93.42 percent of the lock-taking start and 99.36 percent of the querying start.
+- the wrapper in the common Git directory before Git runs:
+  4.90 percent of the lock-taking start and 0.06 percent of the querying start.
+- the walk of `.git/monochromatic-git-policy-cli-worktree-copy`:
+  0.40 percent of the lock-taking start and 0.00 percent of the querying start.
+- the walk of `.git/rr-cache`:
+  0.30 percent of the lock-taking start and 0.32 percent of the querying start.
+- a record,
+  opened and read:
+  0.08 percent of the lock-taking start and 0.09 percent of the querying start.
+- the walk of `.git/worktrees`,
+  the other worktrees:
+  0.07 percent of the lock-taking start and 0.07 percent of the querying start.
+- the loader and the wrapper's own release:
+  0.07 percent of the lock-taking start and 0.07 percent of the querying start.
+- the wrapper,
+  everything else:
+  0.03 percent of the lock-taking start and 0.03 percent of the querying start.
+- real Git,
+  after the replacement:
+  everything else:
+  0.00 percent of the lock-taking start and 0.00 percent of the querying start.
+- the walk of this worktree's Git directory:
+  0.00 percent of the lock-taking start and 0.00 percent of the querying start.
+- the wrapper,
+  this worktree's own files:
+  0.00 percent of the lock-taking start and 0.00 percent of the querying start.
 
 ### The record folder's own listing
 
