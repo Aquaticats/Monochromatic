@@ -560,6 +560,40 @@ Its findings and what became of each:
   a dispatch from a branch restores `main`'s caches and saves none,
   which changes the caching policy's "Save only on `main` and on dispatch" to saving on `main` alone.
 
+### Confirmation asked, answered 2026-12-06T12:31:19Z
+
+"Not yet.
+I was also thinking how so many jobs are separate jobs in separate workflows when they can reuse one checkout,
+and the like."
+
+### What separate jobs cost, measured 2026-12-06T12:32Z
+
+GitHub bills each job rounded up to a whole minute,
+and each job here makes its own checkout and its own setup.
+
+- A push to `main` starts `forbidden-strings`,
+  `catalog-specifiers` and the gates of `advisory-core` and Scorecard as four workflows,
+  two of them with a checkout of 28 to 49 s,
+  and each fuzz or package workflow whose paths changed adds its own job and checkout.
+- `cargo-publish.yml` started 17 or 18 detect jobs in each of its 3 runs,
+  one per crate,
+  each with its own checkout:
+  17 or 18 billed minutes per run spent learning which crate changed,
+  and 427 to 588 s of checkout per run.
+- `site-publish.yml` ran 8 jobs with 7 checkouts in run 47640041787,
+  237 s of checkout and 16 billed minutes.
+  Its AWS and Fastly jobs each hold their own cloud role,
+  a separation that keeps one credential out of the other job.
+- The `forbidden-strings` scan keeps its place by "the head of a successful `push` run of this exact workflow"
+  ([the watermark decision](../decision/forbidden-strings-ci-scan-watermark.md)),
+  so a shared job has to keep each check's last passing commit apart,
+  or one check's red would hold the scan's place back.
+
+### Round five, asked 2026-12-06
+
+- Whether the per-push checks share one workflow and one checkout.
+- Whether `cargo-publish.yml`'s per-crate detect jobs become one in this work.
+
 ### Not in this work
 
 - Checks inside the commit through the Git wrapper (round three).
