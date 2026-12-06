@@ -117,7 +117,8 @@ pub enum LfsImageTarget {
 ///  The rule reads one byte past the bound,
 ///  so it can refuse an image that is over the bound,
 ///  and `u64::MAX + 1` has no answer:
-///  a release build wraps it to zero, reads no byte at all and hashes empty input.
+///  a release build wraps it to zero,
+///  reads no byte at all and hashes empty input.
 ///  A configuration asking for more is refused when it loads,
 ///  naming this value as the largest one it takes.
 ///  `u64` rather than `usize` is the bound's own type,

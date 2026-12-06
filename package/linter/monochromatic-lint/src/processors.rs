@@ -90,7 +90,8 @@ impl VirtualSource {
     ///  The most characters the host file writes before one line of this virtual source's text.
     /// Why:
     ///  A rule that bounds a line it writes needs the length the reader of the host sees,
-    ///  and the marker, decoration or indent the host repeats before each line is that difference;
+    ///  and the marker,
+    ///  decoration or indent the host repeats before each line is that difference;
     ///  the widest prefix is a bound no written line can pass.
     ///
     /// In TS you'd write (pseudocode):

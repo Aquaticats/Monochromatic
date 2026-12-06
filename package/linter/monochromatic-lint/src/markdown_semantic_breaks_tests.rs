@@ -41,7 +41,8 @@ fn check(source: &str) -> Vec<Diagnostic> {
     return semantic_line_breaks(&context, Severity::Error);
 }
 
-/// The rule as the fix loop's checker, so a test counts the passes a run of it changes.
+/// The rule as the fix loop's checker,
+/// so a test counts the passes a run of it changes.
 struct RuleChecker;
 
 /// Reparse each submitted snapshot and answer the rule's findings on it.
@@ -63,7 +64,8 @@ impl SourceChecker for RuleChecker {
     }
 }
 
-/// Run the whole bounded fix loop over one source, as one `--fix` run does.
+/// Run the whole bounded fix loop over one source,
+/// as one `--fix` run does.
 fn fix_loop(source: &str) -> FixedSource {
     let mut checker: RuleChecker = RuleChecker;
     return fix_source(source, &mut checker).expect("fix");
@@ -351,7 +353,8 @@ fn a_fragment_ending_inside_closing_emphasis_stays_and_the_fix_settles() {
     }
 }
 
-/// A star, an underscore or a bracket that closes nothing is not a delimiter the rule breaks past,
+/// A star,
+///  an underscore or a bracket that closes nothing is not a delimiter the rule breaks past,
 ///  so the fragment joins the line that continues its clause and the run settles in one pass;
 ///  only the parsed tree tells that star from one that closes an emphasis.
 #[test]
@@ -379,7 +382,8 @@ fn a_delimiter_that_closes_nothing_joins_in_one_pass() {
 }
 
 /// Two breaks on one line leave two fragments that end at one line ending,
-///  and one line ending takes one join, so the pass settles where the fixes would otherwise compete.
+///  and one line ending takes one join,
+///  so the pass settles where the fixes would otherwise compete.
 #[test]
 fn two_breaks_sharing_a_line_ending_settle_in_one_pass() {
     for (source, expected) in [
@@ -399,7 +403,8 @@ fn two_breaks_sharing_a_line_ending_settle_in_one_pass() {
 /// What:
 ///  The passes one `--fix` run changes on inputs that hold both shapes of a join the rule declines late.
 /// Why:
-///  A join the next pass would undo costs a second pass, and a paragraph of fifteen such lines
+///  A join the next pass would undo costs a second pass,
+///  and a paragraph of fifteen such lines
 ///  spends the loop's whole budget and leaves a finding after the first run;
 ///  counting changed passes is what shows one pass settles.
 #[test]

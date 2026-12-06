@@ -1125,8 +1125,10 @@ fn a_large_lfs_image_is_refused_until_configuration_raises_the_bound() {
 ///  naming the option and the largest bound the reader can probe past,
 ///  and the largest bound it does take reads the image and rewrites its link.
 /// Why the boundary is here:
-///  the rule reads one byte past the bound, so a bound at the platform's maximum
-///  wraps to zero in a build without overflow checks, reads no byte and hashes empty input.
+///  the rule reads one byte past the bound,
+///  so a bound at the platform's maximum
+///  wraps to zero in a build without overflow checks,
+///  reads no byte and hashes empty input.
 #[test]
 fn an_image_bound_the_probe_cannot_pass_is_refused_at_load() {
     let repository: Fixture = Fixture::new();
@@ -2093,7 +2095,8 @@ fn layout_a_file_name_holding_a_space_is_refused_in_the_built_executable() {
     );
 }
 
-/// A module file whose name ends in a space, a tab or a no-break space is refused before either rule runs,
+/// A module file whose name ends in a space,
+///  a tab or a no-break space is refused before either rule runs,
 ///  because the list reader trims each line,
 ///  so no line could hold a key ending in that name.
 #[test]
@@ -2134,8 +2137,10 @@ fn layout_a_module_file_name_that_ends_in_whitespace_is_refused() {
 }
 
 /// A `mod.rs` that no `mod` line declares is not its folder's index:
-///  the layout rules read the module tree, so a leftover file moves no key,
-///  hides no code check of the folder's real index, and makes no group.
+///  the layout rules read the module tree,
+///  so a leftover file moves no key,
+///  hides no code check of the folder's real index,
+///  and makes no group.
 #[test]
 fn layout_an_undeclared_index_file_changes_nothing() {
     let fixture: Fixture = Fixture::new();
@@ -2296,9 +2301,11 @@ fn layout_a_module_file_in_the_package_folder_has_a_matchable_key() {
     );
 }
 
-/// A module file whose name holds a space stays in the list, loop and order checks:
+/// A module file whose name holds a space stays in the list,
+///  loop and order checks:
 ///  a loop through it is reported,
-///  and its key names the file, so a list line never tolerates a rename.
+///  and its key names the file,
+///  so a list line never tolerates a rename.
 #[test]
 fn layout_a_file_name_holding_a_space_stays_in_every_check() {
     let fixture: Fixture = Fixture::new();
@@ -2593,7 +2600,8 @@ fn layout_a_config_allow_path_is_read_from_the_working_directory() {
     );
 }
 
-/// A `file-uses` file word is read as written, backslash and all,
+/// A `file-uses` file word is read as written,
+///  backslash and all,
 ///  because a file name is not a path and a key keeps its backslash too.
 #[cfg(unix)]
 #[test]
@@ -2811,7 +2819,8 @@ fn layout_a_nested_groups_own_file_use_that_closes_a_loop_is_reported() {
     );
 }
 
-/// The own-file loop's key names the used folder, not the entry it belongs to,
+/// The own-file loop's key names the used folder,
+///  not the entry it belongs to,
 ///  so a line records exactly the use the finding reports.
 #[test]
 fn layout_the_own_file_loop_key_names_the_used_folder() {
@@ -2858,7 +2867,8 @@ fn layout_the_own_file_loop_key_names_the_used_folder() {
 }
 
 /// A glob that two module contexts resolve to two different folders is reported
-///  with one message, naming the folder whose text sorts first,
+///  with one message,
+///  naming the folder whose text sorts first,
 ///  so the report never depends on which `mod` line stands first.
 #[test]
 fn layout_a_glob_names_the_same_folder_whichever_mod_line_comes_first() {
@@ -2931,7 +2941,8 @@ fn layout_a_folder_name_that_ends_in_whitespace_is_refused() {
 }
 
 /// Every whitespace character the list reader trims ends a name the refusal reports,
-///  not only a space, a tab and a no-break space.
+///  not only a space,
+///  a tab and a no-break space.
 #[test]
 fn layout_a_name_that_ends_in_any_other_whitespace_is_refused() {
     for (name, escaped) in [
@@ -2971,7 +2982,8 @@ fn layout_a_name_that_ends_in_any_other_whitespace_is_refused() {
 }
 
 /// A name that holds a line break is refused before any check,
-///  because a list line ends at a newline, so no key could name the file.
+///  because a list line ends at a newline,
+///  so no key could name the file.
 #[test]
 fn layout_a_name_that_holds_a_line_break_is_refused() {
     let fixture: Fixture = Fixture::new();
@@ -3000,7 +3012,8 @@ fn layout_a_name_that_holds_a_line_break_is_refused() {
     assert_eq!(reported[0]["code"], PROCESSING_FAILURE, "{message}");
 }
 
-/// The walk back is breadth first, so a loop finding spells the fewest uses that lead back,
+/// The walk back is breadth first,
+///  so a loop finding spells the fewest uses that lead back,
 ///  not any path the walk happened to take.
 #[test]
 fn layout_the_own_file_loop_spells_the_fewest_uses_back() {
@@ -3103,7 +3116,8 @@ const FOLDER_RULES: &str = r#"[{ "files": ["src/**/*.rs"], "rules": { "rust/fold
 const FILE_RULES: &str = r#"[{ "files": ["src/**/*.rs"], "rules": { "rust/file-order-in-folder": { "severity": "error", "allow": "file.txt" } } }]"#;
 
 /// Write the package of a group whose own file closes a loop that two routes reach `g` by:
-///  one through `a`, one through `c` and `d`.
+///  one through `a`,
+///  one through `c` and `d`.
 fn write_two_route_loop(fixture: &Fixture) {
     fixture.write(
         "Cargo.toml",
@@ -3142,7 +3156,8 @@ const TWO_ROUTE_USES: [&str; 5] = [
 ];
 
 /// Write the smallest package the release pass made for this defect:
-///  a group's own file uses `x`, `x` reaches `g` by two routes,
+///  a group's own file uses `x`,
+///  `x` reaches `g` by two routes,
 ///  one directly and one through `a`.
 fn write_two_route_min(fixture: &Fixture) {
     fixture.write(
@@ -3298,7 +3313,8 @@ fn layout_a_use_added_between_two_entries_a_recorded_loop_names_is_reported() {
 }
 
 /// A dense loop that many groups close through one folder is written down in one round:
-///  every use inside it is printed as the line that records it, and the second run is clean.
+///  every use inside it is printed as the line that records it,
+///  and the second run is clean.
 #[cfg(unix)]
 #[test]
 fn layout_the_printed_keys_hold_a_dense_own_file_loop() {
@@ -3932,7 +3948,8 @@ fn layout_a_folder_name_that_sets_its_arrow_off_with_a_tab_is_refused() {
 /// A tree that holds both a folder whose name an allow-list line cannot carry and an entry of a `uses` folder
 ///  is refused for the folder,
 ///  because the folders of the tree are checked before the entries of its `uses` folders:
-///  the entry check reads those folders too, and only the order makes its answer the same either way.
+///  the entry check reads those folders too,
+///  and only the order makes its answer the same either way.
 #[cfg(unix)]
 #[test]
 fn layout_a_folder_name_no_line_could_hold_is_refused_before_a_uses_folder_entry() {
@@ -3971,7 +3988,8 @@ fn layout_a_folder_name_no_line_could_hold_is_refused_before_a_uses_folder_entry
 
 /// Every arrow shape of a folder name is read when the file rule alone is selected,
 ///  which is the fourth shape a name can have that a `uses` line could not carry:
-///  this rule reads no such line, it names such a folder in a key,
+///  this rule reads no such line,
+///  it names such a folder in a key,
 ///  and every key it prints is a line its reader reads back.
 #[cfg(unix)]
 #[test]
@@ -4076,8 +4094,10 @@ fn layout_the_file_rule_alone_reads_a_folder_named_the_arrow() {
     );
 }
 
-/// Write a package of two folders that use each other, with the list of one shape of `uses` line:
-///  the loop itself is recorded, so a run reports only what the line handed in changes.
+/// Write a package of two folders that use each other,
+///  with the list of one shape of `uses` line:
+///  the loop itself is recorded,
+///  so a run reports only what the line handed in changes.
 #[cfg(unix)]
 fn write_two_folder_loop(
     fixture: &Fixture,
@@ -4200,7 +4220,9 @@ fn layout_a_folder_name_that_is_the_arrow_is_refused() {
 }
 
 /// A folder ending in the arrow beside one beginning with it is refused whichever comes first,
-///  because one printed line, `uses src/a -> -> -> src/b`, could name two pairs at once.
+///  because one printed line,
+///  `uses src/a -> -> -> src/b`,
+///  could name two pairs at once.
 #[cfg(unix)]
 #[test]
 fn layout_two_folder_names_that_could_share_one_uses_line_are_refused() {
@@ -4236,7 +4258,8 @@ fn layout_two_folder_names_that_could_share_one_uses_line_are_refused() {
 
 /// A `uses` line whose spacing leaves the name before the arrow ending in whitespace names a folder the package lacks,
 ///  because no folder name of a tree the rules accept ends in whitespace:
-///  the run reports that one line dead, naming the folder it read,
+///  the run reports that one line dead,
+///  naming the folder it read,
 ///  and goes on reading the rest of the list rather than hiding every other finding of the rule.
 #[cfg(unix)]
 #[test]
@@ -4400,7 +4423,8 @@ fn layout_a_uses_entry_name_that_holds_the_arrow_words_keeps_its_name_in_its_key
     );
 }
 
-/// A file name is no path, so a key about a file whose name holds a backslash keeps that name,
+/// A file name is no path,
+///  so a key about a file whose name holds a backslash keeps that name,
 ///  and the key the rule prints is the line the next run reads back.
 #[test]
 fn layout_a_glob_key_about_a_file_name_that_holds_a_backslash_keeps_its_name() {
@@ -4430,7 +4454,8 @@ fn layout_a_glob_key_about_a_file_name_that_holds_a_backslash_keeps_its_name() {
 
 /// A `file-uses` line is five words set off with one whitespace character each,
 ///  so a folder whose name holds a space makes six words and the whole list is refused.
-///  The refusal names that folder and the space in its name, and what to do about it,
+///  The refusal names that folder and the space in its name,
+///  and what to do about it,
 ///  because the line it was given reads as the shape the refusal would otherwise only spell out.
 ///  This is the limit the README's "Known limits" sentence states for the file rule.
 #[cfg(unix)]
@@ -4545,7 +4570,8 @@ fn layout_a_uses_entry_name_that_ends_in_a_space_is_refused() {
 }
 
 /// An `extern` block's ABI string is keyed with every run of whitespace squeezed to one space,
-///  so a key never holds a tab, a no-break space or another character a list line reads away.
+///  so a key never holds a tab,
+///  a no-break space or another character a list line reads away.
 #[test]
 fn layout_an_extern_block_abi_string_holding_a_tab_is_keyed_with_one_space() {
     let fixture: Fixture = Fixture::new();
@@ -4577,7 +4603,8 @@ fn layout_an_extern_block_abi_string_holding_a_tab_is_keyed_with_one_space() {
 }
 
 /// A folder whose name starts with a space still records a loop its group's own file closes:
-///  the key the rule prints puts that one space after the word `uses`, and the reader reads the space back as part of the name.
+///  the key the rule prints puts that one space after the word `uses`,
+///  and the reader reads the space back as part of the name.
 #[cfg(unix)]
 #[test]
 fn layout_the_printed_keys_hold_a_loop_through_a_folder_whose_name_starts_with_a_space() {
@@ -4621,7 +4648,8 @@ fn layout_the_printed_keys_hold_a_loop_through_a_folder_whose_name_starts_with_a
     );
 }
 
-/// The allow-list keys one `--debug` run printed, in the order it printed them.
+/// The allow-list keys one `--debug` run printed,
+/// in the order it printed them.
 fn printed_keys(text: &str) -> Vec<String> {
     let mut keys: Vec<String> = Vec::<String>::new();
     for line in text.lines() {
@@ -4632,11 +4660,13 @@ fn printed_keys(text: &str) -> Vec<String> {
     return keys;
 }
 
-/// Write the keys a `--debug` run printed as the fixture's list, then run again.
+/// Write the keys a `--debug` run printed as the fixture's list,
+/// then run again.
 /// Why:
 ///  This is what a round does with a rule it switches on,
 ///  and a tree's own findings must survive it.
-///  The list starts empty, so the first run reports every finding of the tree.
+///  The list starts empty,
+/// so the first run reports every finding of the tree.
 fn run_with_its_printed_keys(
     fixture: &Fixture,
     list: &str,

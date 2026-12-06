@@ -5,7 +5,8 @@
 //!  a line and a message,
 //!  and the step that runs them adds the severity and the diagnostic code.
 //!  A finding also carries the key that an allow-list entry writes to tolerate it.
-//!  A loop of folders, of entries or of files carries none,
+//!  A loop of folders,
+//!  of entries or of files carries none,
 //!  because it is tolerated one use at a time and never as a whole;
 //!  the one loop finding with a key is the use written in a group's own file,
 //!  which no `uses` line can record.
@@ -44,7 +45,8 @@ pub struct LayoutFinding {
     /// The stable name of this one finding,
     ///  which an allow-list entry writes to tolerate it;
     ///  empty for a finding no list may tolerate,
-    ///  such as a loop of folders, entries or files,
+    ///  such as a loop of folders,
+    ///  entries or files,
     ///  which is tolerated by listing the uses inside it;
     ///  the loop a group's own file closes carries one,
     ///  because no `uses` line can name that use.
@@ -75,13 +77,17 @@ pub fn shown(
 ///  A name with the whitespace a reader cannot see spelled as its code point,
 ///  and the characters that print as nothing wherever they stand.
 /// Why:
-///  A message names a folder, a file or an entry so its reader can find it,
-///  and a tab, a no-break space or a space at either end of a name prints as nothing a reader can see:
+///  A message names a folder,
+///  a file or an entry so its reader can find it,
+///  and a tab,
+///  a no-break space or a space at either end of a name prints as nothing a reader can see:
 ///  a message that showed `src/a` for a folder named `src/a ` would send its reader to a name the package does hold.
-///  A byte order mark, a zero-width space or a soft hyphen prints as nothing wherever it stands,
+///  A byte order mark,
+///  a zero-width space or a soft hyphen prints as nothing wherever it stands,
 ///  and a name holding one is no name the reader can compare with the names on disk,
 ///  so each is spelled too.
-///  A space between two words stays a space, because the message already reads as words.
+///  A space between two words stays a space,
+///  because the message already reads as words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,11 +119,13 @@ pub(crate) fn spelled_unreadable(name: &str) -> String {
 
 /// What:
 ///  The phrase a message calls one character a reader cannot see:
-///  its plain name where this crate has one, and the character's code point either way.
+///  its plain name where this crate has one,
+///  and the character's code point either way.
 /// Why:
 ///  A reader told only that a character cannot be seen has nothing to search for,
 ///  and a character with no common name is still found by its code point in the line.
-///  The two spellings differ, so the phrase keeps the name where one exists and never invents one.
+///  The two spellings differ,
+///  so the phrase keeps the name where one exists and never invents one.
 ///  A character with no name is called `a character` and nothing more,
 ///  because every sentence that prints the phrase goes on to say that a reader cannot see it:
 ///  a phrase that said so itself printed the same words twice in one sentence.
@@ -139,13 +147,16 @@ pub(crate) fn unseen_character_phrase(letter: char) -> String {
 ///  so a name holding one is no name a reader can see.
 /// Why:
 ///  A byte order mark before a line's first word makes that word `\u{feff}uses`,
-///  which is no word the reader knows, a zero-width space inside a name is no separator it reads,
+///  which is no word the reader knows,
+///  a zero-width space inside a name is no separator it reads,
 ///  and a right-to-left override reorders every character after it on a terminal that draws bidirectional text;
-///  each is a character a person cannot see, so a message about one must spell it.
+///  each is a character a person cannot see,
+///  so a message about one must spell it.
 ///  Which characters those are is `layout_unseen_characters`'s answer,
 ///  which takes the format and control categories from the Unicode tables this crate links
 ///  and the rest of Unicode's `Default_Ignorable_Code_Point` from the data file it names:
-///  a list written here by hand missed the marks, the embeddings and the overrides a copied line carries.
+///  a list written here by hand missed the marks,
+///  the embeddings and the overrides a copied line carries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,13 +167,17 @@ pub(crate) fn prints_as_nothing(letter: char) -> bool {
 }
 
 /// What:
-///  The plain name of a character a reader cannot see, with its code point,
+///  The plain name of a character a reader cannot see,
+///  with its code point,
 ///  or nothing when this crate has no plain name for it.
 /// Why:
 ///  A sentence that called a byte order mark "a character a reader cannot see" would leave its reader no way to tell it from a zero-width space,
-///  and the two need different edits: a byte order mark at the start of a line is taken out, a zero-width space where a separator belongs is replaced by one.
+///  and the two need different edits:
+///  a byte order mark at the start of a line is taken out,
+///  a zero-width space where a separator belongs is replaced by one.
 ///  The name given covers the characters a copied line carries:
-///  what a word processor and a web page put in front of, inside and around a word,
+///  what a word processor and a web page put in front of,
+///  inside and around a word,
 ///  which is where such a line comes from.
 ///  A character with no name here is still spelled with its code point by the message,
 ///  so its reader can find it even though the sentence cannot call it anything.
@@ -199,14 +214,17 @@ pub(crate) fn unseen_character_name(letter: char) -> Option<&'static str> {
 }
 
 /// What:
-///  The first character of a text that a reader cannot see, with its one-based position among the text's characters,
+///  The first character of a text that a reader cannot see,
+///  with its one-based position among the text's characters,
 ///  or nothing when every character of the text is one a reader can see.
 /// Why:
 ///  A message that names such a character must say where it stands,
 ///  because the line's words look right without it and its reader has to know which character to take out.
 ///  The position counts characters rather than bytes,
-///  because a byte offset names a place no person can count, and an editor may show a tab as several cells or a letter as more than one byte:
-///  `usés` holds five characters and six bytes, and a byte offset would name a place the file does not hold.
+///  because a byte offset names a place no person can count,
+///  and an editor may show a tab as several cells or a letter as more than one byte:
+///  `usés` holds five characters and six bytes,
+///  and a byte offset would name a place the file does not hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,7 +282,10 @@ pub(crate) fn characters_beside_the_first(count: usize) -> String {
 }
 
 /// What:
-///  The characters a sentence names as the ones its edit changes: one, both of two, or every one of more.
+///  The characters a sentence names as the ones its edit changes:
+///  one,
+///  both of two,
+///  or every one of more.
 /// Why:
 ///  A sentence that said "that character" about two of them sent its reader after the first and left the other,
 ///  and the next run named the other again.
@@ -347,7 +368,8 @@ pub fn key_path(
 
 /// What:
 ///  How one folder is written from another:
-///  one `..` for each folder they do not share, then the folders of `path` below that.
+///  one `..` for each folder they do not share,
+///  then the folders of `path` below that.
 /// Why:
 ///  A key must read the same in every checkout,
 ///  and only the distance between two folders of one package is the same everywhere.
@@ -389,7 +411,8 @@ fn climbing_parts(
 }
 
 /// What:
-///  Every part of one path below a folder, as the file system spells it.
+///  Every part of one path below a folder,
+///  as the file system spells it.
 /// Why:
 ///  The folders below the package folder are the names a key writes,
 ///  and a name's own backslash must stay visible to the check that refuses it.
@@ -407,7 +430,8 @@ fn names_of(path: &std::path::Path) -> Vec<String> {
 }
 
 /// What:
-///  Each name a key writes for one path, in order,
+///  Each name a key writes for one path,
+///  in order,
 ///  with a name's own backslash kept instead of being spelled as a separator.
 /// Why:
 ///  A key writes `/` for every separator,

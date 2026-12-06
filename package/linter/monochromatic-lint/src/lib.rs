@@ -50,6 +50,9 @@ pub use directive_findings::{
 
 /// The `cargo` processes of the closure check.
 mod closure_cargo;
+/// The offline dependency probe of the closure check:
+///  whether every platform's dependencies are already in the cargo cache.
+mod closure_cargo_dependencies;
 /// The offline check that the Dylint driver exists or can be built from the cargo cache.
 mod closure_driver;
 /// Where this machine keeps its Dylint driver,
@@ -137,11 +140,25 @@ pub mod gitignore_pattern;
 /// One line of a layout rule's allow list:
 ///  the shape it reads as and the words that spell it.
 mod layout_allow_entries;
+/// The words that spell each shape of a line,
+///  and the reading of an arrow a name holding a space sets off with whitespace.
+mod layout_allow_entries_arrows;
+/// The package folder a list is read against,
+///  with the longest name it holds and whether a folder holds a module file.
+mod layout_allow_entries_package_folder;
+/// The notes a message writes when a line or a folder name holds a character a reader cannot see.
+mod layout_allow_entries_unseen_character_notes;
 /// The findings a layout rule tolerates today,
 ///  read from the file its `allow` option names.
 mod layout_allow_list;
+/// The reading of a dead line one edit would leave,
+///  and the words and runs that reading is built from.
+mod layout_allow_list_dead_entry_edits;
 /// The findings for the allow-list entries that tolerate nothing.
 mod layout_allow_list_dead_entry_findings;
+/// The sentences a dead line earns:
+///  the file name advice and the characters a repair takes out.
+mod layout_allow_list_dead_entry_messages;
 /// Reading one allow-list file,
 ///  under the byte cap its reader accepts.
 mod layout_allow_list_reading;
