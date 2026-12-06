@@ -1198,7 +1198,7 @@ which holds the locked ripgrep.
   the policy refused the walk (or a bad `search-shadow` command line).
 - `2` also:
   a shadow started this one as the real tool under the same name,
-  or a chain of starts changed names as many times as one chain may
+  or a chain of starts has made as many shadow starts as one chain of starts may
   (the arrival stop in "Never starts a shadow").
 - `124`:
   the cap stopped the real tool after one of its streams printed past 8,388,608 bytes,
