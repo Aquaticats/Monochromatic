@@ -285,7 +285,8 @@ fn a_commit_whose_record_folder_was_taken_away_lands_anyway() {
 
 /// What:
 ///  The same refusal for a second cause the folder can meet:
-///  the folder cannot be made, because a plain file stands at its name.
+///  the folder cannot be made,
+///  because a plain file stands at its name.
 /// Why:
 ///  A sentence that named one fixed cause would read the same here,
 ///  and the answer must be the system's own,

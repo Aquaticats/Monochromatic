@@ -269,10 +269,12 @@ pub(crate) fn the_answer_in_plain_words(met: &std::io::Error) -> String {
 
 impl LandingBoard {
     /// What:
-    ///  The folder this board owns, made if it is not there.
+    ///  The folder this board owns,
+    ///  made if it is not there.
     /// Why:
-    ///  Every file in it is this board's own, so a folder that has gone is a state this board can mend rather than a
-    ///  reason to refuse a commit: the folder is made for the write that needs it.
+    ///  Every file in it is this board's own,
+    ///  so a folder that has gone is a state this board can mend rather than a reason to refuse a commit:
+    ///  the folder is made for the write that needs it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -284,12 +286,10 @@ impl LandingBoard {
 
     /// A board for the service whose journal is `journal`,
     /// where a write counts as stuck after `slow_after`.
-    /// Whatever an earlier
-    ///  service left in the record's directory is removed,
+    /// Whatever an earlier service left in the record's directory is removed,
     /// and the directory is made;
     /// none of what it held describes a running thread,
-    /// and a normal withdrawal's memory
-    ///  does not outlive the service either.
+    /// and a normal withdrawal's memory does not outlive the service either.
     /// Both answers are read,
     /// so a folder this service could not clear or make says so when it starts
     /// instead of making every request of this service answer unavailable with nothing said.
@@ -393,7 +393,8 @@ impl LandingBoard {
     ///  Write `outcome` as the decision at `decision` without replacing anything there,
     ///  and read what the name holds when another writer took it.
     /// Why:
-    ///   `decide` makes the same publish twice, once as it is and once after the folder was made again,
+    ///   `decide` makes the same publish twice,
+    ///   once as it is and once after the folder was made again,
     ///  and both must refuse a name another thread took rather than overwrite a decision.
     ///
     /// In TS you'd write (pseudocode):
