@@ -168,7 +168,7 @@ So no value of the parameter changes what any of the four verifications proves,
 and all four now state the shared default `'off'`,
 each with a sentence beside the value saying what its extension does with the level.
 `policy.ts` documents `'off'` as the shared default and says when a verification may state another value;
-the README's answer is that all sixteen verifications that call this runner state `'off'`.
+the README's answer is that all seventeen verifications that call this runner state `'off'`.
 
 What that changes for a plugin that does read the level before a session selects one:
 nothing today,
