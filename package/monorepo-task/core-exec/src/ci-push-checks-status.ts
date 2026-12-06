@@ -17,10 +17,10 @@
  */
 
 import {
-  inputOf,
   verdictOf,
   type CheckReport,
 } from './ci-push-checks-status-logic.ts';
+import { inputOf, } from './ci-push-checks-status-input.ts';
 import { withAnnotations, } from './ci-push-checks-status-annotations.ts';
 import { runProgram, } from './ci-push-checks-run.ts';
 import {

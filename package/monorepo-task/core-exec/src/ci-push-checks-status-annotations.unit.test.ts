@@ -418,7 +418,7 @@ await describe({
         },);
         expect(Object.keys(read.annotations,).toSorted(),).toStrictEqual(grouped.toSorted(),);
         // The quick job takes no group, so its cancel is never something an annotation could explain.
-        expect(read.annotations['quick'],).toBeUndefined();
+        expect(read.annotations.quick,).toBeUndefined();
         expect(scripted.asked.length,).toBe(1 + grouped.length,);
       },
     },),
