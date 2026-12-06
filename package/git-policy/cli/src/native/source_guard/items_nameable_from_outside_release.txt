@@ -51,7 +51,6 @@
 #       the list and none left it. `landing::service_route` gained the field that names what starting the server
 #       itself needs (`Route::host`, of the published type `service::service_host_of_a_worktree struct ServiceHost`)
 #       and the field that reads `XDG_STATE_HOME`, and the start itself is published for the same reason
-#       `service::service_provision_host_and_manager` is: the executable's own control target, another crate,
 #       hands `ServerToStart` in and reads `start`'s answer. Everything else the three new files hold takes
 #       `pub(crate)`, because nothing outside this crate reads it.
 #
@@ -3599,7 +3598,6 @@ invocation::real_git field ResolutionInputs::path
 invocation::real_git field ResolutionInputs::path_extensions
 invocation::real_git field ResolutionInputs::platform
 invocation::real_git field ResolutionInputs::record_folder
-invocation::real_git field ResolutionInputs::service_unit
 invocation::real_git field SearchedCandidate::kind
 invocation::real_git field SearchedCandidate::path
 invocation::real_git fn candidate_sequence
@@ -3623,8 +3621,6 @@ invocation::real_git_candidate fn is_wrapper_launcher
 invocation::real_git_candidate fn record_names_this_wrapper
 invocation::real_git_candidate fn same_file
 invocation::real_git_record fn read_recorded_git
-invocation::real_git_record fn recorded_git_path
-invocation::real_git_record fn service_unit_file
 invocation::real_git_resolution field RecordedGit::candidate
 invocation::real_git_resolution field RecordedGit::record_file
 invocation::real_git_resolution field ResolvedGit::notice
@@ -7216,7 +7212,6 @@ service::service_files_of_a_stopped_instance_note_beside_socket const NOTE_ENDIN
 service::service_files_of_a_stopped_instance_note_beside_socket fn note_path
 service::service_files_of_a_stopped_instance_note_beside_socket fn note_worktree
 service::service_files_of_a_stopped_instance_note_beside_socket fn record_worktree
-service::service_instance const EARLIER_RELEASES_PROGRAM_POINTER
 service::service_instance const INSTANCE_LENGTH
 service::service_instance const LEGACY_SOCKET_RELATIVE
 service::service_instance const LONGEST_SOCKET_PATH
@@ -7226,7 +7221,6 @@ service::service_instance const SOCKET_DIRECTORY
 service::service_instance field GitDirUnreachable::path
 service::service_instance field GitDirUnreachable::reason
 service::service_instance fn digest_of_bytes
-service::service_instance fn earlier_releases_program_pointer
 service::service_instance fn earlier_service_unit_instance
 service::service_instance fn earlier_socket_path
 service::service_instance fn earlier_socket_unit_instance
@@ -7325,7 +7319,6 @@ service::service_own_worktree_gone_and_the_stop_of_its_socket enum OwnWorktree
 service::service_own_worktree_gone_and_the_stop_of_its_socket fn journals_folder_in_words
 service::service_own_worktree_gone_and_the_stop_of_its_socket fn own_worktree_gone
 service::service_own_worktree_gone_and_the_stop_of_its_socket fn own_worktree_state
-service::service_own_worktree_gone_and_the_stop_of_its_socket fn stop_own_socket_of_a_gone_worktree
 service::service_own_worktree_gone_and_the_stop_of_its_socket fn stop_own_socket_when_the_worktree_is_gone
 service::service_plans_of_a_gone_repository fn end_plans_of_gone_repositories
 service::service_protocol_decode_lines_to_messages fn decode_client
@@ -7400,42 +7393,6 @@ service::service_protocol_messages_and_name_checks struct CommitRequest
 service::service_protocol_messages_and_name_checks struct LandedCapture
 service::service_protocol_messages_and_name_checks struct LandingFigures
 service::service_protocol_messages_and_name_checks struct LandingSync
-service::service_provision fn provision
-service::service_provision fn provision_with
-service::service_provision_host_and_manager const LEGACY_SERVICE_UNIT_NAME
-service::service_provision_host_and_manager const LEGACY_SOCKET_UNIT_NAME
-service::service_provision_host_and_manager const RETIREMENT_WAIT
-service::service_provision_host_and_manager const STOP_TIMEOUT_SECONDS
-service::service_provision_host_and_manager field ProvisionHost::bus
-service::service_provision_host_and_manager field ProvisionHost::git
-service::service_provision_host_and_manager field ProvisionHost::git_dir
-service::service_provision_host_and_manager field ProvisionHost::instance
-service::service_provision_host_and_manager field ProvisionHost::retirement_wait
-service::service_provision_host_and_manager field ProvisionHost::runtime_dir
-service::service_provision_host_and_manager field ProvisionHost::service_binary
-service::service_provision_host_and_manager field ProvisionHost::user_unit_dir
-service::service_provision_host_and_manager fn platform_without_manager
-service::service_provision_host_and_manager fn runtime_unit_dir
-service::service_provision_host_and_manager struct ProvisionHost
-service::service_provision_host_and_manager trait Manager
-service::service_provision_instance_unloaded const UNLOAD_WAIT
-service::service_provision_loaded_unit_texts const LOADED_TEXTS_ENDING
-service::service_provision_loaded_unit_texts fn forget
-service::service_provision_loaded_unit_texts fn record
-service::service_provision_loaded_unit_texts fn record_path
-service::service_provision_loaded_unit_texts fn remembers
-service::service_provision_refusals_before_the_wait fn in_plain_words
-service::service_provision_refusals_before_the_wait fn runtime_directory_of_an_address
-service::service_provision_slow_manager_notice const SLOW_MANAGER_NOTICE_AFTER
-service::service_provision_slow_manager_notice fn slow_manager_notice
-service::service_provision_the_unit_texts const SERVICE_UNIT
-service::service_provision_the_unit_texts const SERVICE_UNIT_NAME
-service::service_provision_the_unit_texts const SOCKET_UNIT
-service::service_provision_the_unit_texts const SOCKET_UNIT_NAME
-service::service_provision_the_unit_texts fn unit_texts
-service::service_provision_unit_file_ownership_and_writes const OWN_MARKERS
-service::service_provision_what_is_already_in_place fn in_place
-service::service_provision_what_is_already_in_place fn in_place_with
 service::service_push_programs_held_in_memory const CARRIED
 service::service_push_programs_held_in_memory const FROM_THE_REQUEST
 service::service_push_programs_held_in_memory const FROM_THE_SERVICE
@@ -7609,6 +7566,8 @@ service::service_units_of_removed_worktrees struct SweepOutcome
 service::service_warm_request fn ask_running_service_to_warm
 service::service_warm_request fn service_process_runs
 service::service_warm_request::the_controls_window const PARK_VARIABLE
+service::the_earlier_releases_unit_files_and_their_markers const LEGACY_SERVICE_UNIT_NAME
+service::the_earlier_releases_unit_files_and_their_markers const LEGACY_SOCKET_UNIT_NAME
 service::systemd_dbus fn Bus::active_state
 service::systemd_dbus fn Bus::connect
 service::systemd_dbus fn Bus::listen_addresses

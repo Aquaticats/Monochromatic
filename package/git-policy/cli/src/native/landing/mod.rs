@@ -35,6 +35,11 @@
 //!   and the facts its text names.
 //! - `service_messages_what_a_failure_gives_a_person.rs`:
 //!   the commands and words a failure hands a person to act on.
+//! - `service_messages_of_a_start_the_manager_did_not_finish.rs`:
+//!   the words of a start the service manager did not finish,
+//!   and of a work that was not handed over,
+//!   which two files held until this release merged them
+//!   because a start the wrapper asks a manager for still has to name what happened.
 //! - `conclusion_state_copy.rs`:
 //!   the copy the service keeps of the conclusion state a landed commit removes.
 //! - `earlier_service_look_paths.rs`:
@@ -209,9 +214,6 @@
 //! - `service_messages_of_a_failure.rs`:
 //!   the word each failure of a commit goes by in the timing record,
 //!   declared beside the renderings because they are at their line bound.
-//! - `service_messages_of_a_manager_that_did_not_answer.rs`:
-//!   the words for a manager that answered nothing in the time one exchange is given,
-//!   which says nothing about whether it is there.
 //! - `service_messages_of_a_platform.rs`:
 //!   the sentence a platform without a user service manager leaves the person,
 //!   used by every failure that needed one.
@@ -222,11 +224,6 @@
 //! - `service_messages_of_a_start_that_cannot_come.rs`:
 //!   the words for a start that cannot come at all,
 //!   because the address cannot exist or the manager made the service listen elsewhere.
-//! - `service_messages_of_a_start_that_was_asked_and_did_not_come.rs`:
-//!   the words for a wait that ended without a greeting,
-//!   built from the unit the manager was asked about,
-//!   what it answered,
-//!   and what this command asked it to do.
 //! - `service_messages_of_a_wait_for_the_service.rs`:
 //!   what a commit says while it waits for the service,
 //!   and that the commit is built again.
@@ -939,6 +936,9 @@ pub mod service_messages_of_a_record_that_could_not_be_written;
 /// What the user is told when the commit service cannot land a commit.
 pub mod service_messages;
 
+/// The words of a start the service manager did not finish.
+pub mod service_messages_of_a_start_the_manager_did_not_finish;
+
 /// The word each failure of a commit goes by in the timing record,
 /// declared beside the renderings because they are at their line bound.
 pub mod service_messages_of_a_failure;
@@ -946,16 +946,6 @@ pub mod service_messages_of_a_failure;
 /// The words for a start that cannot come at all,
 /// because the address cannot exist or the manager made the service listen elsewhere.
 pub mod service_messages_of_a_start_that_cannot_come;
-
-/// The words for a manager that answered nothing in the time one exchange is given,
-/// which says nothing about whether it is there.
-pub mod service_messages_of_a_manager_that_did_not_answer;
-
-/// The words for a wait that ended without a greeting,
-/// built from the unit the manager was asked about,
-/// what it answered,
-/// and what this command asked it to do.
-pub mod service_messages_of_a_start_that_was_asked_and_did_not_come;
 
 /// The words for work a hand-off could not hand to the commit service,
 /// in the words of what stopped it.

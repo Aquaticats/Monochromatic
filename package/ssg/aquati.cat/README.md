@@ -380,3 +380,41 @@ The post card's tag links still read `--color-subtle`
 and still measure 3.34:1 in the light scheme;
 the design does not name them,
 so they are left open.
+
+## The page of other people's sites, built 2026-12-06
+
+Unapproved and non-final:
+built from the owner's answers of 2026-12-06
+(`TODO.site-update-decisions-and-open-questions.md`,
+"The page of other people's sites");
+the owner has declared none of it complete.
+
+`/<lang>/links` lists sites the owner finds worth a visit,
+once per locale,
+from `INTERESTING_SITES` in `src/page/interesting-sites.ts`.
+It is not a post:
+it has no MDX,
+dates or tags.
+Each entry is the site's own name from its main heading,
+with the site's own `<html lang>`,
+then one line in the page's language,
+then the host the link leads to
+(`src/component/site-link-list.ts`).
+
+To add a site,
+add an entry to `INTERESTING_SITES` with a line in every locale,
+read the name and language from the site itself,
+and put the lines to the owner before they are published:
+they describe real people.
+
+Every page's header links the page with a chain-link icon,
+named by the label `interestingSitesTitle` for screen readers and on hover.
+Every header control is one touch target square,
+the theme toggle included,
+and when the brand and the controls do not fit on one line the nav wraps to a line of its own,
+as it does at 320 pixels.
+
+The page shares the posts' folder,
+so the build refuses a post named like it
+(`PostNamedLikeTheSitesPageError`);
+`INTERESTING_SITES_PAGE_NAME` in `src/lib/interesting-sites-page-name.ts` holds the name.

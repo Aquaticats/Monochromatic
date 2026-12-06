@@ -34,7 +34,6 @@ use crate::service_journal_folder_of_an_instance::{
     journal_of,
     state_dir_of_journal,
 };
-use crate::service_provision_host_and_manager::Manager;
 use crate::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
@@ -45,8 +44,11 @@ use crate::systemd_dbus::{
     Bus,
     CallError,
     EXCHANGE_WAIT,
-    NO_SUCH_UNIT,
     session_bus_path,
+};
+use crate::systemd_dbus_the_calls_a_stop_asks::{
+    Manager,
+    stop_one_unit_alone,
 };
 use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::{
@@ -142,28 +144,13 @@ pub fn own_worktree_state(
     };
 }
 
-/// One stop of the named unit and of nothing that requires it,
-/// where a unit the manager does not hold is stopped already.
-fn stop_one_alone(
-    manager: &mut dyn Manager,
-    unit: &str,
-) -> Result<(), CallError> {
-    return match manager.stop_alone(unit) {
-        Err(CallError::Manager {
-            name,
-            ..
-        }) if name == NO_SUCH_UNIT => Ok(()),
-        other => other,
-    };
-}
-
 /// One stop of an instance's socket through the manager.
 fn stop_own_socket(
     instance: &str,
     manager: &mut dyn Manager,
 ) -> Result<(), CallError> {
     manager.within(EXCHANGE_WAIT);
-    return stop_one_alone(manager, socket_unit_instance(instance).as_str());
+    return stop_one_unit_alone(manager, socket_unit_instance(instance).as_str());
 }
 
 /// What:
@@ -197,7 +184,7 @@ fn stop_own_socket(
 /// ```ts
 /// await stopOwnSocketOfAGoneWorktree(folders, instance, manager) // the Git directory, or undefined
 /// ```
-pub fn stop_own_socket_of_a_gone_worktree(
+pub(crate) fn stop_own_socket_of_a_gone_worktree(
     folders: &UnitFolders<'_>,
     instance: &str,
     manager: &mut dyn Manager,

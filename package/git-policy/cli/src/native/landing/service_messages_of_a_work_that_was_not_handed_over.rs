@@ -41,7 +41,7 @@ use crate::service_messages::ClientFailure;
 /// ```
 pub(crate) fn not_handed_over(failure: ClientFailure) -> ClientFailure {
     if let Some(worded) =
-        crate::service_messages_of_a_start_that_was_asked_and_did_not_come::work_not_handed_over(
+        crate::service_messages_of_a_start_the_manager_did_not_finish::work_not_handed_over(
             &failure,
         )
     {

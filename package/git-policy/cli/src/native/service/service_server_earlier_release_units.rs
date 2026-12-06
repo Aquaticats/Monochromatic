@@ -30,12 +30,11 @@
 //!  the client says which release served it,
 //!  and the next command tries again.
 //!  Nothing here writes a unit file and nothing here asks for a reload.
-//!  A machine that provisions retires the earlier single service itself,
-//!  before it writes this release's two units
-//!  (`service_provision_earlier_service_retirement.rs`),
+//!  A machine that carries an earlier release's units retires the earlier single service here,
+//!  before this release's service starts beside it,
 //!  and that path is left exactly as it is:
-//!  this file is the base start's own answer,
-//!  for the machines where provisioning never runs.
+//!  this file is every start's own answer now:
+//!  the layer that provisioned a machine before a start existed is deleted.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -134,32 +133,6 @@ use crate::service_protocol::{
     ServiceMessage,
 };
 /// What:
-///  The folder the manager reads one instance's unit files from.
-/// Why:
-///  An earlier release wrote its units there,
-/// and nothing outside the runtime directory is this command's to remove.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runtimeUnitDir } from './service_provision_host_and_manager.js';
-/// ```
-use crate::service_provision_host_and_manager::runtime_unit_dir;
-/// What:
-///  Whether a unit file's text carries one of this program's markers,
-///  and the removal that treats a file already gone as a removal someone else finished.
-/// Why:
-///  A file of the earlier release's name that carries no marker is somebody else's,
-///  and this release never removes a file it did not write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { carriesOwnMarker, removeSettled } from './service_provision_unit_file_ownership_and_writes.js';
-/// ```
-use crate::service_provision_unit_file_ownership_and_writes::{
-    carries_own_marker,
-    remove_settled,
-};
-/// What:
 ///  Which of two release texts is the newer one.
 /// Why:
 ///  A service of a newer release is a better program that is running,
@@ -213,6 +186,32 @@ use crate::service_server_start_greeting::GREETING_READ;
 /// import type { ServerToStart } from './service_server_start_what_a_start_needs.js';
 /// ```
 use crate::service_server_start_what_a_start_needs::ServerToStart;
+/// What:
+///  The folder the manager reads one instance's unit files from.
+/// Why:
+///  An earlier release wrote its units there,
+/// and nothing outside the runtime directory is this command's to remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runtimeUnitDir } from './theEarlierReleasesUnitFilesAndTheirMarkers.js';
+/// ```
+use crate::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir;
+/// What:
+///  Whether a unit file's text carries one of this program's markers,
+///  and the removal that treats a file already gone as a removal someone else finished.
+/// Why:
+///  A file of the earlier release's name that carries no marker is somebody else's,
+///  and this release never removes a file it did not write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { carriesOwnMarker, removeSettled } from './theEarlierReleasesUnitFilesAndTheirMarkers.js';
+/// ```
+use crate::the_earlier_releases_unit_files_and_their_markers::{
+    carries_own_marker,
+    remove_settled,
+};
 /// What:
 ///  The pair of unit name spellings this release writes and the earlier releases wrote.
 /// Why:
