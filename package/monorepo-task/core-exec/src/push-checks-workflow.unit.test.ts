@@ -1211,7 +1211,7 @@ await describe({
       name: 'the setup that only the heavy jobs need',
       children: [
         it({
-          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the components its checks read: the linter\'s rust-src and the wrapper fuzz type check\'s clippy',
+          name: 'runs in the heavy Linux job alone for the components its checks read, and in the quick job only when the plan says the lint range holds a Rust file, which is the linter\'s rust-src either way',
           fn: async () => {
             /**
              The heavy Linux job's text.
@@ -1223,7 +1223,46 @@ await describe({
             // "'cargo-clippy' is not installed for the toolchain".
             expect(heavy,).toContain('components: rust-src clippy',);
             expect(heavy,).toContain('pkg-config',);
-            expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('rust-toolchain-setup',);
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where the quick job installs the Rust toolchain.
+             */
+            const toolchainAt = steps.findIndex(function isToolchain(step: WorkflowStep,): boolean {
+              return (step.fields.get('uses',) ?? '') === './.github/actions/rust-toolchain-setup';
+            },);
+            expect(toolchainAt,).toBeGreaterThan((-1),);
+            /**
+             The step itself.
+             */
+            const toolchain = steps[toolchainAt];
+            // Only the linter's closure rule needs a compiler in this job, and its rust-src is the component the semantic
+            // rule reads; the wrapper fuzz sidecar's Clippy run is a heavy-job task.
+            expect((toolchain?.lines ?? []).join('\n',),).toContain('components: rust-src',);
+            expect((toolchain?.lines ?? []).join('\n',),).not.toContain('clippy',);
+            // The guard is the plan's own answer for the lint check's range, and nothing else: a documents-only push
+            // installs no toolchain (owner, 2026-12-06T18:22Z: "Quick job, when needed").
+            expect(toolchain?.fields.get('if',) ?? '',).toBe(
+              '${{ !cancelled() && steps.plan.outputs.check-lint-reads-rust == \'true\' }}',
+            );
+            // The lint step reads RUSTUP_TOOLCHAIN, which the action appends to GITHUB_ENV for the steps after it, so the
+            // install stands before the lint and after the plan whose answer guards it.
+            /**
+             Where the plan step stands.
+             */
+            const planAt = steps.findIndex(function isPlan(step: WorkflowStep,): boolean {
+              return (step.fields.get('run',) ?? '') === 'node package/monorepo-task/core-exec/src/ci-push-checks.ts';
+            },);
+            /**
+             Where the lint check's own step stands.
+             */
+            const lintAt = steps.findIndex(function isLint(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'lint';
+            },);
+            expect(planAt,).toBeLessThan(toolchainAt,);
+            expect(toolchainAt,).toBeLessThan(lintAt,);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('pkg-config',);
           },
         },),
@@ -1423,6 +1462,9 @@ await describe({
             for (const key of ['event', 'head', 'records', 'checks-run', 'checks-failed',]) {
               expect(outputs,).toContain(`      ${key}: \${{ steps.plan.outputs.${key} }}`,);
             }
+            // The toolchain step's guard reads this one, so the job must publish it; the name is the plan's own line for
+            // whether the lint check's range holds a Rust file.
+            expect(outputs,).toContain('      check-lint-reads-rust: ${{ steps.plan.outputs.check-lint-reads-rust }}',);
             for (const check of CHECK_CATALOGUE) {
               for (const part of ['runs', 'since', 'record', 'fail', 'reason',]) {
                 expect(outputs,).toContain(`      check-${check.id}-${part}: \${{ steps.plan.outputs.check-${check.id}-${part} }}`,);

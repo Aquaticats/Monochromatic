@@ -894,6 +894,18 @@ no reviewer from another vendor has read it.
   and the wrapper fuzz sidecar's type check is a Clippy run),
   and the Rust trust cache are installed in the heavy Linux job alone,
   and the trust cache is saved only from `main`.
+  Amended 2026-12-06T18:22Z by the owner's answer "Quick job, when needed":
+  the `quick` job now also installs the pinned Rust toolchain with `rust-src`
+  and no other toolchain setup,
+  which amends this list's "only heavy jobs need setup" reading.
+  It runs under `if: ${{ !cancelled() && steps.plan.outputs.check-lint-reads-rust == 'true' }}`
+  and stands before the lint step,
+  so a push whose lint range holds no `.rs` file pays nothing for a toolchain it never uses
+  (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
+  "Owner decisions, 2026-12-06T18:22Z").
+  `pkg-config` and the trust cache stay in the heavy job:
+  neither is a program the closure rule runs.
+  What the step still cannot do is written under "How the lint step reaches the linter".
 - `status` needs every other job and runs with `if: always()`.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
   and with the quick job's own conclusion,
@@ -918,6 +930,7 @@ no reviewer from another vendor has read it.
   every quick check's own `if`,
   the scanner install's token,
   the toolchain's components,
+  the quick job's toolchain step with its guard and its place between the plan and the lint step,
   that every `outputs:` entry reads a step the job declares,
   that every value naming a runner value is an expression,
   each heavy job's `if`,
@@ -1068,14 +1081,14 @@ and the log says which one ran:
   so a runner with other limits needs no change here.
 
 One thing the step still needs from the job,
-recorded here because it is a red
-the check cannot mend by itself:
+and what the job now gives it,
+recorded here because it is a red the check cannot mend by itself:
 the linter's closure rule `rust/avoidable-closure` runs `cargo dylint`,
 which needs the compiler `toolchain.lock.json` names in `RUSTUP_TOOLCHAIN`,
 plus the `rust-src` component.
 `advisory-core.yml` gave both,
 through `./.github/actions/rust-toolchain-setup` with `components: rust-src`,
-and the `quick` job of `push-checks.yml` installs neither.
+and the `quick` job of `push-checks.yml` installed neither.
 Measured 2026-12-06 on this checkout with the locked toolchain unset,
 on one Rust file and on the whole tree:
 `rust/avoidable-closure could not check this package: cargo dylint exited with 1`,
@@ -1083,10 +1096,35 @@ on one Rust file and on the whole tree:
 and the linter ends with status 2,
 so a range holding a `.rs` file is red for the missing toolchain and not for its own change.
 A range of Markdown and workflow files alone never loads the Rust rules and passes.
-The two ways to close it:
-give the `quick` job that setup step,
-which the plan's "setup only where heavy jobs need it" line then has to be amended for,
-or run this check where the toolchain already is.
+
+Amended 2026-12-06 by this round,
+unapproved and non-final:
+the `quick` job now gives that step the toolchain under the plan's own guard,
+which answers the first half.
+Three facts measured then on this checkout say what is still missing,
+each with the linter's own lines in the round's kept logs:
+
+- With the toolchain unset and `cargo-dylint` reachable,
+  one Rust file ends at status 2 with
+  `rust/avoidable-closure could not check this package: `cargo dylint` exited with 1`
+  and, at the end of cargo's messages,
+  dylint-link's `Error: environment variable not found: RUSTUP_TOOLCHAIN`.
+- With `RUSTUP_TOOLCHAIN` set to the lock's nightly,
+  the rustup proxies first on `PATH`, and `cargo-dylint` and `dylint-link` reachable,
+  the same file still ends at status 2,
+  because `dylint_linting` 6.4.0 does not compile on a nightly at or past 2026-11-24:
+  the recorded defect and its unapproved workarounds are
+  `doc/troubleshooting/dylint-linting-6-4-0-does-not-compile-on-a-nightly-where-erroroutputtype-is-private.md`.
+- With no `cargo-dylint` on `PATH`, which is every CI job today,
+  the rule is skipped instead of failing:
+  `rust/avoidable-closure skipped package/mpm-shadow/cli: cargo dylint --version failed (exit status: 101)`
+  as a warning, and the linter ends at status 0.
+  So the toolchain alone does not make the rule run in CI either:
+  `cargo-dylint` and `dylint-link` are two more tools no job installs,
+  and `repo-tools-setup` knows no name for either.
+  This round left that out of the change: the owner's answer named the toolchain step,
+  and installing those two tools turns a Rust range red until upstream releases the fix above.
+  The question and the numbers are in the round's report.
 
 ### A replaced waiting job
 
@@ -1226,6 +1264,16 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
   `checks-failed`:
   the checks to run and the checks reported as failed without running,
   one space-separated list each.
+- `check-lint-reads-rust`:
+  `true` or `false`,
+  whether the lint check's range holds a Rust source file,
+  which is what the `quick` job's Rust toolchain step is guarded by.
+  It is `true` for a whole-tree range and for a commit range holding a path a Rust pathspec of
+  `STATIC_PATHSPECS` names,
+  and `false` when the check does not run.
+  The line's name derives from the check's id,
+  so a renamed check renames the line with it:
+  `src/ci-push-checks-rust-range.ts`.
 - `check-<id>-runs`:
   `true` or `false`,
   whether the workflow must run the check.
@@ -1332,11 +1380,14 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v2`:
+- `ci-push-checks-static-changed-v3`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
-  or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
+  or the whole tree when the plan's range is the whole tree or the range's argument list is refused,
+  and now with the Rust toolchain installed before the step when the plan says that range holds a `.rs` file.
+  `v3` is the bump the toolchain step took on 2026-12-06:
+  a `v2` record was written by a job that installed no toolchain before the step.
   `v2` is the bump that route and that whole-tree coverage took:
   a `v1` record was written by a step that handed a task runner the paths.
 - `ci-push-checks-committed-outputs-v1`:

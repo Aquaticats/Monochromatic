@@ -17,6 +17,11 @@ import {
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
+  LINT_CHECK_ID,
+  LINT_READS_RUST_LINE,
+  lintRangeHoldsRust,
+} from './ci-push-checks-rust-range.ts';
+import {
   type ChangedPaths,
   type CheckDecision,
   type PushCheck,
@@ -121,18 +126,35 @@ export type PlanInput = {
 };
 
 /**
+ Every check's answer for one run, and whether the lint check's range holds a Rust file.
+
+ The toolchain answer travels with the answers rather than being read out of them afterwards, because only the plan kept
+ the ranges each check read and the decisions carry three paths of a range at most.
+ */
+export type Plan = {
+  /**
+   Each check's decision, in the order the catalogue lists them.
+   */
+  readonly decisions: readonly CheckDecision[];
+  /**
+   Whether the lint check's range holds a Rust source file, which the quick job's toolchain step is guarded by.
+   */
+  readonly lintRangeHoldsRust: boolean;
+};
+
+/**
  Every check's answer for one run.
 
  @param input - the kind of run, this head, the anchors, the checks and the reads
 
- @returns each check's decision, in the order the catalogue lists them
+ @returns each check's decision, in the order the catalogue lists them, and whether the lint check's range holds Rust
 
  @example
  ```ts
  await planOf({ kind: 'push-main', headCommit, baseCommit: '', dayStart: '', checks, graph, recordOf, changedPathsFrom });
  ```
  */
-export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[]> {
+export async function planOf(input: PlanInput,): Promise<Plan> {
   /**
    Each anchor's range, kept because several checks usually anchor at the same commit and one read answers them all.
    */
@@ -175,21 +197,89 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
   const decisions: CheckDecision[] = [];
+  /**
+   What the lint check was decided from, kept because the toolchain line needs the range it read and not only its answer.
+   */
+  const lintSeen: {
+    decision?: CheckDecision;
+    changed?: ChangedPaths;
+  } = {};
   /* oxlint-disable eslint/no-await-in-loop -- each check's range is read once and kept, so a concurrent read would ask the same question twice for the checks that share an anchor. */
   for (const check of input.checks) {
-    decisions.push(decideCheck({
+    /**
+     This check's answer, and the range it was decided from.
+     */
+    const decided = await decisionAndRangeOf({
       check,
-      kind: input.kind,
-      evidence: await evidenceOf({
-        check,
-        input,
-        requestChanged,
-        rangeAt,
-      },),
-    },),);
+      input,
+      requestChanged,
+      rangeAt,
+    },);
+    decisions.push(decided.decision,);
+    if (check.id === LINT_CHECK_ID) {
+      lintSeen.decision = decided.decision;
+      if (decided.changed !== undefined) lintSeen.changed = decided.changed;
+    }
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  return decisions;
+  return {
+    decisions,
+    lintRangeHoldsRust: lintSeen.decision !== undefined && lintRangeHoldsRust({
+      decision: lintSeen.decision,
+      ...(lintSeen.changed === undefined ? {} : { changed: lintSeen.changed, }),
+    },),
+  };
+}
+
+/**
+ One check's answer, and the range it was decided from.
+
+ @param check - the check being decided
+
+ @param input - the plan's own input
+
+ @param requestChanged - the range of a request's cumulative comparison, or no range when it has no base
+
+ @param rangeAt - reads one anchor commit's range, at most once per commit
+
+ @returns the check's answer and the range it read, or no range when nothing was anchored
+
+ @example
+ ```ts
+ await decisionAndRangeOf({ check, input, requestChanged: NO_RANGE, rangeAt });
+ ```
+ */
+async function decisionAndRangeOf({
+  check,
+  input,
+  requestChanged,
+  rangeAt,
+}: {
+  readonly check: PushCheck;
+  readonly input: PlanInput;
+  readonly requestChanged: ChangedPaths;
+  readonly rangeAt: (start: string,) => Promise<ChangedPaths>;
+},): Promise<{
+  readonly decision: CheckDecision;
+  readonly changed?: ChangedPaths;
+}> {
+  /**
+   What the store answered and what the check reads out of its range.
+   */
+  const read = await evidenceOf({
+    check,
+    input,
+    requestChanged,
+    rangeAt,
+  },);
+  return {
+    decision: decideCheck({
+      check,
+      kind: input.kind,
+      evidence: read.evidence,
+    },),
+    ...(read.changed === undefined ? {} : { changed: read.changed, }),
+  };
 }
 
 /**
@@ -203,7 +293,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
 
  @param rangeAt - reads one anchor commit's range, at most once per commit
 
- @returns the store's answer and the check's coverage
+ @returns the store's answer, the check's coverage, and the range the coverage matchers read
 
  @example
  ```ts
@@ -220,27 +310,40 @@ async function evidenceOf({
   readonly input: PlanInput;
   readonly requestChanged: ChangedPaths;
   readonly rangeAt: (start: string,) => Promise<ChangedPaths>;
-},): Promise<CheckEvidence> {
+},): Promise<{
+  readonly evidence: CheckEvidence;
+  readonly changed?: ChangedPaths;
+}> {
   if (requestChanged.start !== WHOLE_TREE_START) {
     return {
-      record: NO_RECORD,
-      coverage: coverageOf({
-        check,
-        changed: requestChanged,
-        graph: input.graph,
-      },),
+      evidence: {
+        record: NO_RECORD,
+        coverage: coverageOf({
+          check,
+          changed: requestChanged,
+          graph: input.graph,
+        },),
+      },
+      changed: requestChanged,
     };
   }
-  if ((input.kind === 'request') || (input.kind === 'dispatch')) return { record: NO_RECORD, };
+  if ((input.kind === 'request') || (input.kind === 'dispatch')) return { evidence: { record: NO_RECORD, }, };
   if (input.kind === 'schedule') {
-    if ((check.platform === 'linux') || (input.dayStart === '')) return { record: NO_RECORD, };
+    if ((check.platform === 'linux') || (input.dayStart === '')) return { evidence: { record: NO_RECORD, }, };
+    /**
+     The day this check's range covers.
+     */
+    const day = await input.changedPathsFrom(input.dayStart,);
     return {
-      record: NO_RECORD,
-      coverage: coverageOf({
-        check,
-        changed: await input.changedPathsFrom(input.dayStart,),
-        graph: input.graph,
-      },),
+      evidence: {
+        record: NO_RECORD,
+        coverage: coverageOf({
+          check,
+          changed: day,
+          graph: input.graph,
+        },),
+      },
+      changed: day,
     };
   }
   /**
@@ -248,14 +351,21 @@ async function evidenceOf({
    that ask about.
    */
   const record = input.recordOf(check.id,);
-  if (record.kind !== 'found') return { record, };
+  if (record.kind !== 'found') return { evidence: { record, }, };
+  /**
+   What the check reads out of the range its record anchors.
+   */
+  const anchored = await rangeAt(record.commit,);
   return {
-    record,
-    coverage: coverageOf({
-      check,
-      changed: await rangeAt(record.commit,),
-      graph: input.graph,
-    },),
+    evidence: {
+      record,
+      coverage: coverageOf({
+        check,
+        changed: anchored,
+        graph: input.graph,
+      },),
+    },
+    changed: anchored,
   };
 }
 
@@ -278,11 +388,13 @@ async function evidenceOf({
 
  @param recordsDetail - the store's own line, or why this run read none
 
- @returns the lines, in a stable order: the run's own facts, then each check's
+ @param lintReadsRust - whether the lint check's range holds a Rust source file, which the toolchain step is guarded by
+
+ @returns the lines, in a stable order: the run's own facts, whether the toolchain is needed, then each check's
 
  @example
  ```ts
- outputLinesOf({ event: 'push', headCommit, decisions, recordsDetail: '2 run(s) read' });
+ outputLinesOf({ event: 'push', headCommit, decisions, recordsDetail: '2 run(s) read', lintReadsRust: false });
  ```
  */
 export function outputLinesOf({
@@ -290,11 +402,13 @@ export function outputLinesOf({
   headCommit,
   decisions,
   recordsDetail,
+  lintReadsRust,
 }: {
   readonly event: WorkflowEventName;
   readonly headCommit: string;
   readonly decisions: readonly CheckDecision[];
   readonly recordsDetail: string;
+  readonly lintReadsRust: boolean;
 },): readonly string[] {
   /**
    The checks the workflow must run, in catalogue order.
@@ -309,7 +423,7 @@ export function outputLinesOf({
     return decision.fail;
   },);
   /**
-   The run's own facts, which a workflow reads once, and then each check's answer.
+   The run's own facts, which a workflow reads once, then whether the toolchain is needed, and then each check's answer.
    */
   const lines = [
     `event=${event}`,
@@ -317,6 +431,7 @@ export function outputLinesOf({
     `records=${recordsDetail}`,
     `checks-run=${idsOf(running,)}`,
     `checks-failed=${idsOf(failing,)}`,
+    `${LINT_READS_RUST_LINE}=${String(lintReadsRust,)}`,
   ];
   for (const decision of decisions) {
     lines.push(

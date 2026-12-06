@@ -26,10 +26,15 @@ import {
   folderOfPath,
   folderOfPattern,
   isFolderPath,
+  LINT_CHECK_ID,
+  LINT_READS_RUST_LINE,
+  lintRangeHoldsRust,
   manifestGraphOf,
   nameOfPackageManifest,
   NOTHING_FOUND,
   outputLinesOf,
+  pathIsRust,
+  pathsHoldRust,
   pathMatches,
   planOf,
   present,
@@ -39,6 +44,9 @@ import {
   recordStepNameOf,
   runKindOf,
   runsOf,
+  RUST_PATH_SUFFIXES,
+  RUST_PATHSPECS,
+  RUST_SOURCE_SUFFIX,
   type ChangedPaths,
   type CheckDecision,
   type DependencyGraph,
@@ -208,6 +216,40 @@ function checkOfCatalogue(id: string,): PushCheck {
     if (check.id === id) return check;
   }
   throw new Error(`the catalogue holds no check named ${id}`,);
+}
+
+/**
+ One check decision, as the toolchain question reads it.
+
+ This is a boundary input and not a program's output: the arms beside it ask what a decision's two words mean to the
+ toolchain question, so the rest of a decision is filled in with values no arm reads.
+
+ @param run - whether the check runs at this head
+
+ @param start - the commit its range starts at, or the whole tree
+
+ @returns a decision carrying those two words
+
+ @example
+ ```ts
+ decisionOf({ run: true, start: 'whole-tree' });
+ ```
+ */
+function decisionOf({
+  run,
+  start,
+}: {
+  readonly run: boolean;
+  readonly start: string;
+},): CheckDecision {
+  return {
+    id: LINT_CHECK_ID,
+    run,
+    start,
+    reason: 'a fixture decision',
+    record: 'on-success',
+    fail: false,
+  };
 }
 
 /**
@@ -997,7 +1039,7 @@ await describe({
             /**
              What the plan decided for the two fixture checks.
              */
-            const decisions = await planOf({
+            const { decisions, } = await planOf({
               kind: 'push-main',
               headCommit: HEAD,
               baseCommit: '',
@@ -1033,7 +1075,7 @@ await describe({
             /**
              What the plan decided for a pull request whose base holds one changed path.
              */
-            const decisions = await planOf({
+            const { decisions, } = await planOf({
               kind: 'request',
               headCommit: HEAD,
               baseCommit: BASE,
@@ -1066,7 +1108,7 @@ await describe({
             /**
              What the daily run decided for a macOS check whose dependency changed during the day.
              */
-            const decisions = await planOf({
+            const { decisions, } = await planOf({
               kind: 'schedule',
               headCommit: HEAD,
               baseCommit: '',
@@ -1087,6 +1129,120 @@ await describe({
             expect(decisions[0]?.start,).toBe(OLDER,);
           },
         },),
+        //region The Rust toolchain's own line
+
+        it({
+          name: 'asks for the Rust toolchain when the lint check reads the whole tree, where every Rust file of the checkout is in its range',
+          fn: async () => {
+            /**
+             What a push with no recorded pass of the lint check planned.
+             */
+            const plan = await planOf({
+              kind: 'push-main',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: [checkOfCatalogue('lint',),],
+              graph: GRAPH,
+              recordOf: function recordOf(): RecordState {
+                return { kind: 'absent', };
+              },
+              changedPathsFrom: async function changed(start: string,) {
+                return rangeOf({
+                  start,
+                  paths: [],
+                },);
+              },
+            },);
+            expect(plan.decisions[0]?.start,).toBe(WHOLE_TREE_START,);
+            expect(plan.lintRangeHoldsRust,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'asks for the Rust toolchain when one changed file of the lint check\'s range is a Rust file',
+          fn: async () => {
+            /**
+             What a push planned whose range holds one Rust file beside one prose page.
+             */
+            const plan = await planOf({
+              kind: 'push-main',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: [checkOfCatalogue('lint',),],
+              graph: GRAPH,
+              recordOf: function recordOf(): RecordState {
+                return { kind: 'found', commit: RECORDED, };
+              },
+              changedPathsFrom: async function changed(start: string,) {
+                return rangeOf({
+                  start,
+                  paths: ['doc/planning/a-page.md', 'package/mpm-shadow/cli/src/error.rs',],
+                },);
+              },
+            },);
+            expect(plan.decisions[0]?.run,).toBe(true,);
+            expect(plan.decisions[0]?.start,).toBe(RECORDED,);
+            expect(plan.lintRangeHoldsRust,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'asks for no Rust toolchain when the lint check\'s range holds Markdown and a workflow file alone',
+          fn: async () => {
+            /**
+             What a documents-and-workflow push planned.
+             */
+            const plan = await planOf({
+              kind: 'push-main',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: [checkOfCatalogue('lint',),],
+              graph: GRAPH,
+              recordOf: function recordOf(): RecordState {
+                return { kind: 'found', commit: RECORDED, };
+              },
+              changedPathsFrom: async function changed(start: string,) {
+                return rangeOf({
+                  start,
+                  paths: ['doc/planning/a-page.md', '.github/workflows/push-checks.yml',],
+                },);
+              },
+            },);
+            expect(plan.decisions[0]?.run,).toBe(true,);
+            expect(plan.lintRangeHoldsRust,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'asks for no Rust toolchain when the lint check does not run at this head, whose range is then not linted',
+          fn: async () => {
+            /**
+             What a pull request planned whose changed paths the lint check does not read: a quick check that always runs
+             is still not run on a cumulative comparison nothing of its own changed in.
+             */
+            const plan = await planOf({
+              kind: 'request',
+              headCommit: HEAD,
+              baseCommit: BASE,
+              dayStart: '',
+              checks: [checkOfCatalogue('lint',),],
+              graph: GRAPH,
+              recordOf: function recordOf(): RecordState {
+                return { kind: 'found', commit: RECORDED, };
+              },
+              changedPathsFrom: async function changed(start: string,) {
+                return rangeOf({
+                  start,
+                  paths: ['package/logger/core/src/wait.ts', 'package/logger/core/package.json',],
+                },);
+              },
+            },);
+            expect(plan.decisions[0]?.run,).toBe(false,);
+            expect(plan.lintRangeHoldsRust,).toBe(false,);
+          },
+        },),
+
+        //endregion The Rust toolchain's own line
       ],
     },),
 
@@ -1102,6 +1258,7 @@ await describe({
             const lines = outputLinesOf({
               event: 'push',
               headCommit: HEAD,
+              lintReadsRust: true,
               decisions: [
                 {
                   id: 'build-consumer-core',
@@ -1128,6 +1285,7 @@ await describe({
               'records=1 run(s) read',
               'checks-run=build-consumer-core',
               'checks-failed=semantic-bridge-macos',
+              'check-lint-reads-rust=true',
               'check-build-consumer-core-runs=true',
               `check-build-consumer-core-since=${RECORDED}`,
               'check-build-consumer-core-record=on-success',
@@ -1149,11 +1307,139 @@ await describe({
 
     //endregion The plan and its lines
 
+    //region The paths a range holds that decide the Rust toolchain
+
+    describe({
+      name: 'RUST_PATHSPECS',
+      children: [
+        it({
+          name: 'is read out of the lint check\'s own pathspec list, so a Rust pathspec added there needs no second edit',
+          fn: async () => {
+            expect(RUST_PATHSPECS,).toStrictEqual(['*.rs',],);
+            expect(RUST_PATH_SUFFIXES,).toStrictEqual([RUST_SOURCE_SUFFIX,],);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: pathIsRust.name,
+      children: [
+        it({
+          name: 'reads a Rust file at any depth, and no file ending another way',
+          fn: async () => {
+            expect(pathIsRust({ path: 'package/mpm-shadow/cli/src/error.rs', },),).toBe(true,);
+            expect(pathIsRust({ path: 'error.rs', },),).toBe(true,);
+            expect(pathIsRust({ path: 'doc/troubleshooting/a-page.md', },),).toBe(false,);
+            expect(pathIsRust({ path: 'package/logger/core/Cargo.toml', },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: pathsHoldRust.name,
+      children: [
+        it({
+          name: 'answers no for a range of no path and for a range of files that are not Rust',
+          fn: async () => {
+            expect(pathsHoldRust({ paths: [], },),).toBe(false,);
+            expect(pathsHoldRust({ paths: ['a.md', '.github/workflows/push-checks.yml',], },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'answers yes for a range holding one Rust file beside files that are not',
+          fn: async () => {
+            expect(pathsHoldRust({ paths: ['a.md', 'package/logger/core/src/wait.rs',], },),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: lintRangeHoldsRust.name,
+      children: [
+        it({
+          name: 'answers yes without reading a path when the range is the whole tree, where every Rust file of the checkout is',
+          fn: async () => {
+            expect(lintRangeHoldsRust({
+              decision: decisionOf({
+                run: true,
+                start: WHOLE_TREE_START,
+              },),
+            },),).toBe(true,);
+          },
+        }),
+        it({
+          name: 'answers no without reading a path when the check does not run, whose range is then empty',
+          fn: async () => {
+            expect(lintRangeHoldsRust({
+              decision: decisionOf({
+                run: false,
+                start: RECORDED,
+              },),
+              changed: rangeOf({
+                start: RECORDED,
+                paths: ['package/logger/core/src/wait.rs',],
+              },),
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'answers yes for a commit range the caller kept no paths for, so a range that might hold Rust is never checked without a toolchain',
+          fn: async () => {
+            expect(lintRangeHoldsRust({
+              decision: decisionOf({
+                run: true,
+                start: RECORDED,
+              },),
+            },),).toBe(true,);
+          },
+        }),
+        it({
+          name: 'reads the paths of a commit range and answers whether one of them is a Rust file',
+          fn: async () => {
+            expect(lintRangeHoldsRust({
+              decision: decisionOf({
+                run: true,
+                start: RECORDED,
+              },),
+              changed: rangeOf({
+                start: RECORDED,
+                paths: ['doc/planning/a-page.md', 'package/logger/core/src/wait.rs',],
+              },),
+            },),).toBe(true,);
+            expect(lintRangeHoldsRust({
+              decision: decisionOf({
+                run: true,
+                start: RECORDED,
+              },),
+              changed: rangeOf({
+                start: RECORDED,
+                paths: ['doc/planning/a-page.md',],
+              },),
+            },),).toBe(false,);
+          },
+        }),
+      ],
+    },),
+
+    //endregion The paths a range holds that decide the Rust toolchain
+
     //region The catalogue's own invariants
 
     describe({
       name: 'CHECK_CATALOGUE',
       children: [
+        it({
+          name: 'holds the check the plan names as the one whose range decides whether the job needs the Rust toolchain, and publishes that answer under its own id',
+          fn: async () => {
+            expect(CHECK_CATALOGUE.map(function idOf(check: PushCheck,): string {
+              return check.id;
+            },),).toContain(LINT_CHECK_ID,);
+            expect(LINT_READS_RUST_LINE,).toBe(`check-${LINT_CHECK_ID}-reads-rust`,);
+          },
+        },),
         it({
           name: 'names each check once, gives each one a marker and a record step name, and marks every check with the catalogue masthead',
           fn: async () => {

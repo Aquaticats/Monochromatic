@@ -657,9 +657,9 @@ export async function decideRun({
     : NOTHING_FOUND;
 
   /**
-   Every check's answer for this run.
+   Every check's answer for this run, and whether the lint check's range holds a Rust file.
    */
-  const decisions = await planOf({
+  const plan = await planOf({
     kind,
     headCommit: head,
     baseCommit: firstOf(['CI_PUSH_CHECKS_BASE',],),
@@ -683,13 +683,14 @@ export async function decideRun({
     `${outputLinesOf({
     event,
     headCommit: head,
-    decisions,
+    decisions: plan.decisions,
     recordsDetail: records.detail,
+    lintReadsRust: plan.lintRangeHoldsRust,
   },)
       .join('\n',)}\n`,
     'utf8',
   );
-  return `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`;
+  return `planned ${String(plan.decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`;
 }
 
 //endregion The plan

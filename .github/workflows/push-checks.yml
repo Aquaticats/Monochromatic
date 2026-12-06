@@ -47,6 +47,7 @@ jobs:
       records: ${{ steps.plan.outputs.records }}
       checks-run: ${{ steps.plan.outputs.checks-run }}
       checks-failed: ${{ steps.plan.outputs.checks-failed }}
+      check-lint-reads-rust: ${{ steps.plan.outputs.check-lint-reads-rust }}
       check-build-forbidden-strings-cli-runs: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-runs }}
       check-build-forbidden-strings-cli-since: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-since }}
       check-build-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-record }}
@@ -275,6 +276,21 @@ jobs:
       - name: record toolchain-lock-drift ci-push-checks-plan-lock-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-record == 'on-success' && steps.toolchain-lock-drift.outcome == 'success' }}
         run: echo The toolchain plan and lock passed at this commit
+      - name: Install the pinned Rust toolchain and the linter's rust-src
+# The linter's closure rule runs `cargo dylint`, which compiles each Cargo package it is handed a `.rs` file of, and that
+# needs the compiler `toolchain.lock.json` names in `RUSTUP_TOOLCHAIN` plus the `rust-src` component
+# (package/linter/monochromatic-lint/README.md, "Closure check"). Only a range holding a Rust file loads that rule, so the
+# plan's own answer guards this step and a push touching no `.rs` file pays nothing for a toolchain it never uses (owner,
+# 2026-12-06T18:22Z: "Quick job, when needed";
+# doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md, "Owner decisions, 2026-12-06T18:22Z").
+# `continue-on-error` keeps a failed install out of this job: the lint step then fails by itself, naming the gap it meets,
+# and the last job reports that one check red instead of every check behind the failing install.
+        id: rust-toolchain
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-reads-rust == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rust-src
       - name: Lint the changed Markdown, Rust and workflow files
         id: lint
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-runs == 'true' }}
@@ -282,7 +298,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-lint-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
-      - name: record lint ci-push-checks-static-changed-v2
+      - name: record lint ci-push-checks-static-changed-v3
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs

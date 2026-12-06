@@ -46,6 +46,7 @@ export {
   outputLinesOf,
   planOf,
   runKindOf,
+  type Plan,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
@@ -74,6 +75,16 @@ export {
   type TaskOutcome,
   type TaskRunner,
 } from './ci-push-checks-heavy-linux-logic.ts';
+export {
+  lintRangeHoldsRust,
+  LINT_CHECK_ID,
+  LINT_READS_RUST_LINE,
+  pathIsRust,
+  pathsHoldRust,
+  RUST_PATH_SUFFIXES,
+  RUST_PATHSPECS,
+  RUST_SOURCE_SUFFIX,
+} from './ci-push-checks-rust-range.ts';
 export {
   ARGUMENT_LIST_REFUSED,
   listedPathsOf,
