@@ -662,12 +662,15 @@ fn the_clause_with_no_plan_written_claims_no_other_change() {
 ///  The clause of the sentence that names the processes it ended claims no ending,
 ///  in the state before any act of force and in the state after one.
 /// Why:
-///  That sentence prints "It ended:" and the lines of the processes it ended above this clause,
+///  That sentence prints "It ended:"
+///  and the lines of the processes it ended above this clause,
 ///  so a clause that said nothing was ended would contradict the same message.
 ///  A two-force removal that lost no lock stands in the first state and one that deleted a lock in the second,
 ///  and a removal that ended a holder and then met a holder it could not end is in one of the two,
 ///  which is why both lose the claim and not the state of force alone.
-///  The claim about the clone, its snapshots and the Git registration stays: what a person acts on does not change.
+///  The claim about the clone,
+///  its snapshots and the Git registration stays:
+///  what a person acts on does not change.
 #[test]
 fn the_clause_beside_the_endings_never_says_nothing_was_ended() {
     for changed in [
