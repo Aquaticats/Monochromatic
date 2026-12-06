@@ -1544,7 +1544,7 @@ fn an_explicit_path_commit_hashes_a_file_rewritten_inside_the_tick_its_index_rec
             repo.as_path(),
             &["diff-files", "--name-status", "--", "f.txt"]
         ),
-        "M\tf.txt",
+        "M\tf.txt\n",
         "the person's index is racy for this file, so Git hashes the rewrite"
     );
     let landed: Observed = run_commit(
