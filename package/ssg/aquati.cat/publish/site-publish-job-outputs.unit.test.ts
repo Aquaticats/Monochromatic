@@ -5,7 +5,8 @@
  the reading job's `needs`; anything else expands to an empty string without an error. On 2026-12-06 the merged `build`
  job's manifest step read `needs.build.outputs.build`, its own output, and dry run 47660682514 stopped on
  "the build id is empty" (a step reads its own job's outputs as `steps.<id>.outputs.<name>`). So this suite fails when a
- job reads its own outputs through `needs`, or reads a job it does not list in `needs`.
+ job reads its own outputs through `needs`, reads a job it does not list in `needs`, or reads `steps.<id>.outputs` of a
+ step id its own steps do not declare, which expands to an empty string the same way.
 
  The readers scan strings rather than use regular expressions, as `no-restricted-syntax/no-regex` asks.
 
@@ -44,7 +45,22 @@ const WORKFLOW_PATH = join(
 const NEEDS_PREFIX = 'needs.';
 
 /**
- The text between a job's name and the output's name in such a read.
+ The text that opens a read of a step's output in the same job.
+ */
+const STEPS_PREFIX = 'steps.';
+
+/**
+ The key that names a step, so its outputs can be read.
+ */
+const STEP_ID_KEY = 'id:';
+
+/**
+ Indentation of a step's own settings, such as `id:`, under its `- name:` line.
+ */
+const STEP_SETTING_INDENT = 6;
+
+/**
+ The text between a job's or a step's name and the output's name in such a read.
  */
 const OUTPUTS_INFIX = '.outputs.';
 
@@ -83,6 +99,14 @@ type JobReads = {
    The jobs whose outputs its lines read through `needs.<job>.outputs`.
    */
   readonly reads: readonly string[];
+  /**
+   The step ids its steps declare.
+   */
+  readonly stepIds: readonly string[];
+  /**
+   The step ids whose outputs its lines read through `steps.<id>.outputs`.
+   */
+  readonly stepReads: readonly string[];
 };
 
 /**
@@ -97,49 +121,40 @@ function indentOf(line: string,): number {
 }
 
 /**
- The job names one line reads outputs of, in the order they appear.
+ The job or step names one line reads outputs of, in the order they appear.
 
  @param line - one line of the workflow
 
- @returns each `<job>` of a `needs.<job>.outputs.` read on the line
+ @param prefix - `needs.` for another job's outputs, `steps.` for a step's
+
+ @returns each `<name>` of a `<prefix><name>.outputs.` read on the line
  */
-function outputReadsOf(line: string,): readonly string[] {
-  /**
-   The names found so far.
-   */
-  const found: string[] = [];
-  /**
-   Where the scan resumes.
-   */
-  let from = 0;
-  for (;;) {
-    /**
-     Where the next read opens, or -1.
-     */
-    const start = line.indexOf(
-      NEEDS_PREFIX,
-      from,
-    );
-    if (start === (-1))
-      return found;
-    /**
-     Where the job's name ends, or -1 when this `needs.` is no output read.
-     */
-    const infix = line.indexOf(
-      OUTPUTS_INFIX,
-      start,
-    );
-    /**
-     The text between the prefix and the infix, which is a job's name when it holds no dot or space.
-     */
-    const name = infix === (-1) ? '' : line.slice(
-      start + NEEDS_PREFIX.length,
-      infix,
-    );
-    if ((name !== '') && (!name.includes('.',)) && (!name.includes(' ',)))
-      found.push(name,);
-    from = start + NEEDS_PREFIX.length;
-  }
+function outputReadsOf(
+  {
+    line,
+    prefix,
+  }: {
+    readonly line: string;
+    readonly prefix: string;
+  },
+): readonly string[] {
+  return line
+    .split(prefix,)
+    .slice(1,)
+    .flatMap(function jobNameOf(rest: string,) {
+      /**
+       Where the name ends, or -1 when this prefix opens no output read.
+       */
+      const end = rest.indexOf(OUTPUTS_INFIX,);
+      /**
+       The text before the infix, which is a name when it holds no dot or space.
+       */
+      const name = end === (-1) ? '' : rest.slice(
+        0,
+        end,
+      );
+      return ((name !== '') && (!name.includes('.',)) && (!name.includes(' ',))) ? [name,] : [];
+    },);
 }
 
 /**
@@ -178,20 +193,18 @@ function jobReads(lines: readonly string[],): readonly JobReads[] {
   /**
    The jobs found so far, each with its mutable lists.
    */
-  const jobs: { job: string; needs: string[]; reads: string[]; }[] = [];
+  const jobs: { job: string; needs: string[]; reads: string[]; stepIds: string[]; stepReads: string[]; }[] = [];
   /**
-   Whether the scan has passed the `jobs:` key.
+   Where the `jobs:` key is; every job comes after it.
    */
-  let inJobs = false;
-  for (const line of lines) {
-    if (line.trimEnd() === 'jobs:') {
-      inJobs = true;
-      continue;
-    }
-    if (!inJobs || line.trimStart().startsWith('#',))
+  const jobsKey = lines.findIndex(function isJobsKey(line: string,) {
+    return line.trimEnd() === 'jobs:';
+  },);
+  for (const line of lines.slice(jobsKey + 1,)) {
+    if (line.trimStart().startsWith('#',))
       continue;
     if ((indentOf(line,) === JOB_INDENT) && line.trimEnd().endsWith(':',)) {
-      jobs.push({ job: line.trim().slice(0, -1,), needs: [], reads: [], },);
+      jobs.push({ job: line.trim().slice(0, -1,), needs: [], reads: [], stepIds: [], stepReads: [], },);
       continue;
     }
     /**
@@ -200,9 +213,27 @@ function jobReads(lines: readonly string[],): readonly JobReads[] {
     const current = jobs.at(-1,);
     if (current === undefined)
       continue;
-    if ((indentOf(line,) === JOB_SETTING_INDENT) && line.trimStart().startsWith(NEEDS_KEY,))
-      current.needs.push(...needsOf(line.trim(),),);
-    current.reads.push(...outputReadsOf(line,),);
+    if ((indentOf(line,) === JOB_SETTING_INDENT) && line.trimStart().startsWith(NEEDS_KEY,)) {
+      /**
+       The jobs this `needs:` line lists.
+       */
+      const listed = needsOf(line.trim(),);
+      current.needs.push(...listed,);
+    }
+    if ((indentOf(line,) === STEP_SETTING_INDENT) && line.trimStart().startsWith(STEP_ID_KEY,))
+      current.stepIds.push(line.trim().slice(STEP_ID_KEY.length,).trim(),);
+    {
+      /**
+       Reads of other jobs' outputs on this line.
+       */
+      const jobOutputs = outputReadsOf({ line, prefix: NEEDS_PREFIX, },);
+      /**
+       Reads of this job's step outputs on this line.
+       */
+      const stepOutputs = outputReadsOf({ line, prefix: STEPS_PREFIX, },);
+      current.reads.push(...jobOutputs,);
+      current.stepReads.push(...stepOutputs,);
+    }
   }
   return jobs;
 }
@@ -213,7 +244,7 @@ await describe({
   name: 'the site-publish workflow\'s reads of job outputs',
   children: [
     it({
-      name: 'read another job\'s outputs only through a job the reading job needs, and never its own',
+      name: 'read another job\'s outputs only through a job the reading job needs, never its own, and only steps the job declares',
       fn: async () => {
         /**
          Every job with its needs and reads.
@@ -233,7 +264,13 @@ await describe({
           const unfilled = job.reads.filter(function isUnfilled(read: string,) {
             return (read === job.job) || (!job.needs.includes(read,));
           },);
-          expect({ job: job.job, unfilled, },).toStrictEqual({ job: job.job, unfilled: [], },);
+          /**
+           The step reads that name no step id of the reading job.
+           */
+          const undeclared = job.stepReads.filter(function isUndeclared(read: string,) {
+            return !job.stepIds.includes(read,);
+          },);
+          expect({ job: job.job, unfilled, undeclared, },).toStrictEqual({ job: job.job, unfilled: [], undeclared: [], },);
         }
       },
     },),

@@ -9,8 +9,7 @@ an `oxlint` wrapper that augments diagnostics while preserving every finding and
 the pull-or-build step for the Playwright container image,
 the runner of the lock's `mpm-shadow`,
 and the daily update of every lock,
-which checks every package before and after it and opens a fix-forward issue for
-each package it breaks.
+which checks every package before and after it and opens a fix-forward issue for each package it breaks.
 
 ## Orchestration regression tests
 
@@ -20,8 +19,7 @@ It checks that tests still run after build failure,
 that either phase failing makes the aggregate fail,
 and that explicitly tolerant tasks remain tolerant.
 
-`src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a
-disposable repository.
+`src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
 It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
 that root unit discovery leaves that package's `*.unit.test.ts` files to that package,
 that it keeps the files of a package that declares no `test` task,
@@ -42,8 +40,7 @@ mise run buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit
 
 Wraps command execution to work around task runner limitations where tasks with
 `allowFailure: true` can't be dependencies.
- Controls exit codes while preserving
-all output and errors.
+ Controls exit codes while preserving all output and errors.
 
 ```sh
 # Exit with the command's exit code
@@ -70,8 +67,7 @@ The `--` separator is required to distinguish script flags from command argument
 ### task-append
 
 Appends text lines to a file.
- Validates that the target file exists and has write
-permissions before appending.
+ Validates that the target file exists and has write permissions before appending.
 
 ```sh
 # Append a single line
@@ -141,8 +137,7 @@ Wrapper for `tsc` that cleans stale incremental caches and
 filters out diagnostics originating from `node_modules/` paths.
 
 **Incremental cache cleanup.
-**
-The shared tsconfig sets `composite: true`,
+** The shared tsconfig sets `composite: true`,
  which implies `incremental: true`.
 This is intentional;
  `composite` provides valuable constraints
@@ -159,12 +154,10 @@ before each invocation,
  forcing a clean check every time.
 
 **`node_modules` diagnostic filtering.
-**
-JSR packages ship `.ts` source files instead of `.d.ts` declarations.
+** JSR packages ship `.ts` source files instead of `.d.ts` declarations.
 TypeScript's resolver prefers `.ts` siblings over `.js` exports,
 and `skipLibCheck` only covers `.d.ts` files.
-This causes `tsc --build` to type-check JSR package source
-under the consumer's tsconfig,
+This causes `tsc --build` to type-check JSR package source under the consumer's tsconfig,
  producing false positives
 (e.g. `noUncheckedIndexedAccess` violations in `@jsr/zod__zod`).
 The wrapper drops diagnostic lines whose file path contains `/node_modules/`
@@ -196,16 +189,13 @@ task-tsc
 When set to a truthy value,
 the wrapper injects `--singleThreaded` unless the caller already passed it.
 The root `mise run lint` fanout sets this env var beside `OXLINT_THREADS`,
-so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top
-of mise's package-level parallelism.
+so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of mise's package-level parallelism.
 Values `0`,
 `false`,
 `no`,
 and `off` opt out.
 
-See `TROUBLESHOOTING.typescript.md` section
-"JSR packages ship `.ts` source files that `skipLibCheck` cannot skip"
-for the full root cause analysis.
+See `TROUBLESHOOTING.typescript.md` section "JSR packages ship `.ts` source files that `skipLibCheck` cannot skip" for the full root cause analysis.
 
 ### task-playwright-image
 
@@ -287,8 +277,7 @@ then pre-releases by SemVer 2.0.0 precedence
 (`rc.2` below `rc.10`).
 A failure the command reports itself (an unreadable lock,
 a failed download or checksum,
-a copy that does not run)
-prints one line and exits 1,
+a copy that does not run) prints one line and exits 1,
 and asking a copy for its version gives up after 10 seconds.
 The command needs Node 24 or newer
 (`import.meta.main` and `Error.isError`;
@@ -320,13 +309,11 @@ the measured caps and the check bounds are in
 
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,
-the machine-global group runs no step and writes one journal line naming the
-missing plan,
+the machine-global group runs no step and writes one journal line naming the missing plan,
 and the run goes on to the dependency group.
 A throw anywhere in a group is that group's failure and nothing else:
 nothing from the group lands,
-its files go back to the state read before it began (a file that was not there is
-removed again),
+its files go back to the state read before it began (a file that was not there is removed again),
 the notification names the group,
 the groups after it run,
 and the exit status is the failed-group status.
@@ -486,8 +473,7 @@ the update tells the owner what the update broke:
   (`doc/agent/triage-labels.md`).
   It names the update commits,
   what moved in the package's lock and in the toolchain locks,
-  the first error with its
-  code,
+  the first error with its code,
   which for a check stopped at its time bound is the error it printed before the stop,
   and the command that reproduces it.
   An open issue with the same package,
@@ -543,8 +529,7 @@ Every read is the program that owns the answer,
 and each unread answer is said rather than guessed:
 
 - The timer's state,
-  its `TimersCalendar` and its `RandomizedDelayUSec`
-  come from `systemctl --user show toolchain-daily-update.timer`,
+  its `TimersCalendar` and its `RandomizedDelayUSec` come from `systemctl --user show toolchain-daily-update.timer`,
   a read-only call.
 - The delay is converted to microseconds by `systemd-analyze timespan`,
   so no time span is parsed here.
@@ -562,8 +547,7 @@ and each unread answer is said rather than guessed:
 
 ### task-oxlint
 
-Wrapper for `oxlint` that augments diagnostics with extra guidance
-from `oxlint-augment.ts`.
+Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
 The repository runs lint through this wrapper,
 so the mise `lint:oxlint` task is the consumer boundary that matters.
 The wrapper never removes diagnostics or converts Oxlint failures to success.
@@ -584,8 +568,7 @@ Several behaviors differ from invoking `oxlint` directly.
 this list exists so they are not mistaken for bugs.
 
 **`--fix` loops until the tree reaches a fixpoint instead of running one pass.
-**
-Oxlint applies at most one fix per overlapping byte region per pass
+** Oxlint applies at most one fix per overlapping byte region per pass
 and does not re-lint the file it just rewrote,
 so a fix that uncovers a fresh fixable violation would wait for the next invocation.
 `--fix` therefore repeats the pass:
@@ -619,9 +602,7 @@ because the oracle is not verified to track suggestion-applied changes
 and behavior-changing fixes should not be iterated on their own.
 
 **Forces `--format=default`.
-**
-The wrapper prepends `--format=default` unless the caller passes an explicit
-`--format` or `-f`.
+** The wrapper prepends `--format=default` unless the caller passes an explicit `--format` or `-f`.
 Oxlint's piped default reporter is not stable across versions.
 The guidance injector needs graphical diagnostic boundaries to place notes beside their matching findings.
 Consequently,
@@ -634,14 +615,11 @@ but their diagnostics and exit status still pass through unchanged.
 **
 When set,
  the wrapper injects `--threads <value>`.
- oxlint ignores
-`RAYON_NUM_THREADS`,
- so this env var is the only way to pin threads without
-editing every call site.
+ oxlint ignores `RAYON_NUM_THREADS`,
+ so this env var is the only way to pin threads without editing every call site.
 
 **A crashed analysis child fails the run.
-**
-Oxlint's type-aware pass runs helper programs beside itself:
+** Oxlint's type-aware pass runs helper programs beside itself:
 `tsgolint`
 for the `typescript/*` rules,
 and the TypeScript API server a JavaScript plugin reaches through `typescript/sync`.
@@ -652,8 +630,7 @@ A run like that looks clean and is not.
 The wrapper reads the crash report the dying child writes to the inherited standard error
 and throws instead of reporting success,
 so the task fails with a message saying the run's findings are incomplete.
-Recognition needs the crash header together with the Go runtime's goroutine dump or signal
-line,
+Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
 so output that merely mentions a panic is not treated as a crash.
 Every pass forwards Oxlint's own output first,
 so the findings that did survive are still shown.
@@ -666,8 +643,7 @@ Mise's built-in `depends` has three problems that make it unsuitable for
 environment prerequisites like container image builds.
 
 **`depends` always re-runs.
-**
-Mise's `depends` field unconditionally re-executes every listed task on every invocation.
+** Mise's `depends` field unconditionally re-executes every listed task on every invocation.
 A `podman build` that takes 30 seconds runs before every test,
  even when the image already exists.
 Mise does offer `sources`/`outputs` for staleness checking,
@@ -677,8 +653,7 @@ they cannot check whether a container image,
  or a running service exists.
 
 **`sources`/`outputs` is file-only.
-**
-Mise's staleness detection compares file modification times and metadata hashes.
+** Mise's staleness detection compares file modification times and metadata hashes.
 This works for source-to-artifact builds but cannot express conditions like
 "does this container image exist" (`podman image exists`) or
 "is this service healthy" (`curl --fail http://localhost:8080/health`).
@@ -823,6 +798,283 @@ every argument is passed to `mpm-shadow`.
 
 No flags of its own;
  all arguments are forwarded to `oxlint`.
- The wrapper
-prepends `--format=default` unless an explicit `--format`/`-f` is present,
+ The wrapper prepends `--format=default` unless an explicit `--format`/`-f` is present,
 and reads the `OXLINT_THREADS` env var to inject `--threads <value>`.
+
+## The push-checks plan
+
+Status:
+unapproved and non-final,
+written by the round that built it on 2026-12-06,
+no review by another vendor has read it.
+
+`src/ci-push-checks.ts` decides,
+for one run of the push-checks workflow,
+which checks the run needs,
+where each check's range starts,
+and what each check's record step must do.
+The workflow runs it right after the one checkout,
+on the runner's own Node and with no dependency installed,
+so the checked-in TypeScript is the artifact that ships and every module it loads is a Node builtin.
+
+It reads three things:
+GitHub's own event variables,
+the checkout's history through `git`,
+and the Actions API through `gh api` with `actions: read`.
+It writes only `GITHUB_OUTPUT`.
+Nothing in it writes to GitHub,
+a status,
+or a tag.
+
+The work it does comes from the plan `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
+whose owner answers of 2026-12-06 are:
+one workflow with a quick job and heavy jobs,
+`catalog-specifiers` on its inputs plus once a day,
+builds and tests chosen among the eleven fast-subset tasks,
+and other operating systems only where relevant.
+
+### What the step is given
+
+The step that runs the program sets these,
+from GitHub's own variables unless it says otherwise:
+
+- `GITHUB_EVENT_NAME`:
+  the event the run was started by.
+  The program has a rule for `push`,
+  `pull_request`,
+  `merge_group`,
+  `schedule` and `workflow_dispatch`,
+  and refuses any other name without writing a line.
+- `GITHUB_SHA`:
+  the commit this run validates,
+  which the checkout must hold.
+- `GITHUB_REF`:
+  the ref the run was started for.
+  Only `refs/heads/main` writes records.
+- `GITHUB_REPOSITORY` and `GITHUB_RUN_ID`:
+  the repository the API is read from,
+  and this run's own identifier,
+  which is never read as a record of itself.
+- `GITHUB_WORKFLOW_REF`:
+  GitHub's own reference for the run,
+  whose file name the program takes as the workflow whose past runs it lists.
+- `GITHUB_OUTPUT`:
+  where the answers are appended,
+  once,
+  after every check has one.
+  A refusal writes nothing there.
+- `GITHUB_TOKEN` in `GH_TOKEN`,
+  with `actions: read`,
+  which `gh` reads and the program never prints.
+
+Four overrides exist for a replay and for a test:
+`CI_PUSH_CHECKS_EVENT`,
+`CI_PUSH_CHECKS_REF`,
+`CI_PUSH_CHECKS_HEAD`,
+`CI_PUSH_CHECKS_BASE`,
+`CI_PUSH_CHECKS_RUN_ID`,
+`CI_PUSH_CHECKS_NOW`,
+`CI_PUSH_CHECKS_RUNS` and `CI_PUSH_CHECKS_WORKFLOW_FILE`.
+Each replaces the variable named before it,
+and none is meant to be set by a workflow.
+
+### What the step writes
+
+One line per answer,
+in `name=value` form,
+so a workflow reads them with `steps.plan.outputs.<name>`:
+
+- `event`,
+  `head`,
+  `records`:
+  the event,
+  the commit,
+  and one line saying how many runs of the record store were read and how many checks they settled.
+- `checks-run`,
+  `checks-failed`:
+  the checks to run and the checks reported as failed without running,
+  one space-separated list each.
+- `check-<id>-runs`:
+  `true` or `false`,
+  whether the workflow must run the check.
+- `check-<id>-since`:
+  the commit the check's range starts at,
+  or `whole-tree` when its range is the whole tree.
+- `check-<id>-record`:
+  `on-success`,
+  `always`,
+  or `never`,
+  what the check's record step must do at this head.
+- `check-<id>-fail`:
+  `true` only for a heavy check whose record could not be read,
+  which must be reported as failed rather than run.
+- `check-<id>-reason`:
+  one sentence,
+  in words a person reads,
+  saying why.
+
+A reason line and every other value hold no newline,
+so the step appends plain lines rather than a heredoc.
+
+### The record contract
+
+Each check keeps its own last passing commit,
+and the store is the workflow's own past runs,
+read with `actions: read`.
+A commit status could forge a required check and a tag could rewrite a branch,
+which is why the watermark decision rejects both (`doc/decision/forbidden-strings-ci-scan-watermark.md`,
+"Rejected alternatives").
+
+The contract is five rules,
+and the wiring round must keep all five:
+
+1. A check's record step is named `record <id> <marker>`,
+   spelled exactly as `node src/ci-push-checks.ts --print-record-steps` prints it,
+   and it is a step of its own,
+   never the step that runs the check.
+   The program reads a run's jobs and steps and takes,
+   for each check,
+   the newest run of this workflow on `main` whose head is an ancestor of this head and whose job holds a step of that exact name with conclusion `success`.
+   A skipped twin of the same name never counts.
+1. Only a push to `main` writes a record.
+   Pull requests and merge groups never establish one,
+   because a pull-request head can sit in `main`'s ancestry after a merge while having been validated for its own diff alone.
+1. A record is written after the result is known,
+   never from the selection:
+   `on-success` asks the step to write it only when the check passed.
+1. A check the push did not need is recorded as passing at that head (`always`),
+   because nothing it reads changed since its last pass,
+   so an unselected check never ages out of the window the store is read from.
+   A check that FAILED writes nothing,
+   so it stays selected until it passes.
+1. A check on macOS or Windows writes nothing when something it reads changed (`never`),
+   so the daily run still finds the older anchor and starts it.
+
+The check's own step conclusion is not a usable record.
+In `advisory-core.yml` run 47659907688 the step `pnpr config drift` carries `continue-on-error: true`,
+its outcome was `failure`,
+and the step that enforces the profile printed `The PNPR_CONFIG_DRIFT step failed`,
+while `gh run view --json jobs` reported that same step's conclusion as `success`
+(measured by the coordinating session on 2026-12-06T14:31Z).
+A step that continues on error ends the job green,
+so the jobs API cannot tell a failed check from a passed one.
+What the store reads is therefore a step that exists only to write the record:
+it carries no `continue-on-error`,
+and its own `if:` tests the check's outcome
+(`success() && steps.<id>.outcome == 'success'`,
+or the outcome of the loop that ran the heavy job's tasks),
+so a run of a check that failed writes nothing at all.
+
+A read that fails is retried three times and told apart from an empty read:
+
+- With no record at all,
+  a quick or Linux heavy check reads the whole tree,
+  because "nothing on record" is the coverage-safe answer.
+- With a record read that failed every attempt,
+  a quick check reads the whole tree and a heavy check is reported as failed without running (`check-<id>-fail=true`),
+  because running blind on billed minutes is the one thing the plan refuses.
+- Checks that were already settled by an earlier run keep their record:
+  a partial read is still evidence.
+
+### The semantics markers
+
+A marker is the handshake a record must carry.
+It is bumped in the same commit as any change to what the check covers:
+its `reads` patterns,
+its `wholeTree` flag,
+or what its own steps run.
+A record written under an older marker never satisfies a newer one,
+so a bump makes the check read the whole tree once and then record again.
+
+Every marker starts with `ci-push-checks-`,
+which names the catalogue that wrote it.
+Checks that read the same thing on purpose share a marker,
+and the id in the step's name is what tells their records apart:
+
+- `ci-push-checks-changed-tree-v1`:
+  `forbidden-strings`,
+  the whole tree.
+- `ci-push-checks-static-changed-v1`:
+  `lint`,
+  the changed Markdown,
+  Rust and workflow files.
+- `ci-push-checks-committed-outputs-v1`:
+  `committed-file-drift`.
+- `ci-push-checks-plan-lock-v1`:
+  `toolchain-lock-drift`.
+- `ci-push-checks-local-outputs-v1`:
+  `local-file-drift`.
+- `ci-push-checks-pnpr-config-v1`:
+  `pnpr-config-drift`.
+- `ci-push-checks-manifests-v1`:
+  `catalog-specifiers`.
+- `ci-push-checks-task-v1`:
+  the eleven fast-subset tasks,
+  `build-` and `unit-` by id.
+- `ci-push-checks-cargo-and-catalog-v1`:
+  `rust-frozen-lockfile`.
+- `ci-push-checks-logger-fuzz-v1`:
+  `logger-fuzz`.
+- `ci-push-checks-toml-edit-fuzz-v1`:
+  `toml-edit-fuzz`.
+- `ci-push-checks-git-policy-fuzz-v1`:
+  `git-policy-cli-fuzz`.
+- `ci-push-checks-semantic-bridge-v1`:
+  the three `semantic-bridge-<platform>` checks.
+- `ci-push-checks-fs-id-v1`:
+  the three `fs-id-<platform>` checks.
+- `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
+  the two `env-local-json` jobs.
+
+### What selects a check
+
+A check runs when anything it reads changed in its range.
+What it reads is the union of three things:
+
+- Its `reads` patterns.
+  A pattern ending in a folder separator reads every path under that folder;
+  a star pair crosses folders and a single star stops at one.
+- The dependency graph:
+  every package and crate folder its named folders declare through `workspace:*` entries in `package.json` files and `path =` entries in the dependency tables of `Cargo. toml` files,
+  closed over the whole graph.
+  The graph is read from the commit's own tree,
+  so a generated file no commit tracked can never add an edge.
+- The shared inputs,
+  which select every check:
+  the `.github/workflows/` and `.github/actions/` folders,
+  `package/monorepo-task/`,
+  and the repository's root configuration and lock files.
+
+Every replaced workflow's own `paths:` list is kept path by path,
+and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.
+
+`unit-container-limit-core` runs on every push,
+because the ledger it tests reads every tracked file.
+
+### How each event decides
+
+- A push to `main` reads the record store and gives each check the range from its own record to this head.
+- A push to any other branch runs the same selection as `main` and records nothing,
+  because only `main`'s pushes write records;
+  the workflow does not start on such a branch today.
+- A pull request and a merge group compare cumulatively against their base,
+  with the merge base as the range's start,
+  and record nothing.
+- The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
+  and starts a macOS or Windows job only when something it reads changed in the range its own record anchors.
+- A manual dispatch starts every check over the whole tree,
+  which is what makes it the qualification run the plan's step zero asks for.
+
+### Limits
+
+- The store is read from the newest runs of this workflow on `main`,
+  at most twenty of them,
+  which `CI_PUSH_CHECKS_RUNS` lowers for a test.
+  Each read lists one page of a hundred jobs.
+- The checkout must hold the commits the store names,
+  which is why the plan's own step needs `fetch-depth: 0` on the one checkout.
+  A commit the checkout does not hold is never treated as "not an ancestor".
+- `gh` must be on `PATH` with a token that carries `actions: read`.
+- The program reads the tree of the commit under test,
+  not the working tree,
+  so a dirty checkout changes nothing it decides.
