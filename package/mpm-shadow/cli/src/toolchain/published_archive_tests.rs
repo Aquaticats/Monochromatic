@@ -995,7 +995,7 @@ fn a_failure_after_the_crate_deletions_names_what_was_removed() {
         "the crate version was removed before the archive step: {error}"
     );
     assert!(
-        error.message.contains(&gone.display().to_string()),
+        error.text().contains(&gone.display().to_string()),
         "the report names what was removed: {error}"
     );
 }
@@ -1022,7 +1022,7 @@ fn an_archive_prune_that_cannot_repoint_current_deletes_no_version() {
     let pruned = prune_toolchain(&rig.scope, &rig.runner, &[], false);
     let error = pruned.expect_err("the link cannot be written over a directory");
     assert!(
-        error.message.contains("current"),
+        error.text().contains("current"),
         "the message names the link: {error}"
     );
     assert!(

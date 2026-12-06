@@ -225,7 +225,7 @@ fn visible_checkouts(
                 }
             }
         }
-        Err(error) => places.incomplete.push(error.message),
+        Err(error) => places.incomplete.push(error.text()),
     }
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
     let mut distinct: Vec<PathBuf> = Vec::new();
@@ -271,7 +271,7 @@ pub fn known_places(
                 directory: cargo_bin_dir(env, &global.home),
             });
         }
-        Err(error) => places.incomplete.push(error.message),
+        Err(error) => places.incomplete.push(error.text()),
     }
     for checkout in visible_checkouts(scope, runner, &mut places) {
         add_checkout_directories(&checkout, &mut places);

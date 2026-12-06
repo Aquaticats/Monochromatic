@@ -341,10 +341,10 @@ fn update_refuses_a_hand_edited_lock() {
     let error = run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false)
         .expect_err("the digest fails");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.message.contains("edited by hand"), "{error}");
+    assert!(error.text().contains("edited by hand"), "{error}");
     assert!(
         error
-            .message
+            .text()
             .contains("delete it and run `mpm-shadow update`"),
         "{error}"
     );
@@ -663,7 +663,7 @@ fn an_update_does_not_publish_over_a_plan_that_changed_while_it_ran() {
         .expect_err("the plan moved");
     assert!(
         error
-            .message
+            .text()
             .contains("toolchain.plan.jsonc changed while this command was running"),
         "{error}"
     );

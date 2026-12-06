@@ -731,7 +731,7 @@ fn an_unreadable_known_lock_refuses_the_prune_before_any_route_directory_is_remo
 
     let error: super::error::ToolchainError =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("the lock cannot be read");
-    assert!(error.message.contains("not JSON"), "{error}");
+    assert!(error.text().contains("not JSON"), "{error}");
     assert!(archive.is_dir(), "nothing was deleted");
     assert!(go.is_dir(), "nothing was deleted");
     assert!(android.is_dir(), "nothing was deleted");
@@ -1299,17 +1299,17 @@ fn a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_i
     fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).expect("give the root back");
 
     assert!(
-        failure.message.contains("nothing was deleted"),
+        failure.text().contains("nothing was deleted"),
         "a deletion command says nothing was deleted: {failure}"
     );
     assert!(
         failure
-            .message
+            .text()
             .contains("the version directories the other routes install into"),
         "the failure names the pass that needed the listing: {failure}"
     );
     assert!(
-        failure.message.contains(root.to_str().expect("utf-8")),
+        failure.text().contains(root.to_str().expect("utf-8")),
         "the failure names the folder it could not list: {failure}"
     );
     assert!(copy.is_dir(), "nothing was deleted");
@@ -1408,7 +1408,7 @@ fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
 ///   const takenAside = hiddenSibling(victim, REMOVING_PURPOSE, here());
 ///   const failure = expectErr(pruneToolchain(scope, runner, [], false));
 ///   chmodSync(takenAside.isDirectory() ? join(takenAside, 'bin', 'held') : held, 0o755);
-///   return failure.message;
+///   return failure.text();
 /// }
 /// ```
 fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
@@ -1487,10 +1487,10 @@ fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
         "the copy waits under a name the pass over hidden names judges: {failure}"
     );
     assert!(
-        failure.message.contains(&taken_aside.display().to_string()),
+        failure.text().contains(&taken_aside.display().to_string()),
         "the failure names the name it left: {failure}"
     );
-    return failure.message;
+    return failure.text();
 }
 
 /// A removal this run cannot finish leaves the copy under a hidden name and says which one,

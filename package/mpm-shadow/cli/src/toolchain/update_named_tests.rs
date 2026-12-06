@@ -220,13 +220,13 @@ fn an_unknown_name_is_refused_with_every_valid_id_listed() {
         assert_eq!(error.kind, ErrorKind::Config, "{patterns:?}");
         assert_eq!(error.exit_code(), crate::constants::USAGE_EXIT_CODE);
         assert!(
-            error.message.contains("update names no tool of the plan"),
+            error.text().contains("update names no tool of the plan"),
             "{error}"
         );
         let plan: Plan = registry_plan();
         for declaration in &plan.tools {
             assert!(
-                error.message.contains(declaration.id.as_str()),
+                error.text().contains(declaration.id.as_str()),
                 "{} is a valid id and must be listed: {error}",
                 declaration.id
             );
@@ -387,9 +387,9 @@ fn an_unknown_name_is_refused_before_any_lookup_and_changes_nothing() {
     )
     .expect_err("refused");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.message.contains("npm:wranglr"), "{error}");
+    assert!(error.text().contains("npm:wranglr"), "{error}");
     assert!(
-        error.message.contains("cargo:fd-find") && error.message.contains("pipx:slopo"),
+        error.text().contains("cargo:fd-find") && error.text().contains("pipx:slopo"),
         "{error}"
     );
     assert!(
@@ -460,9 +460,9 @@ fn a_new_entry_the_names_left_out_is_refused_naming_it_and_looks_nothing_up() {
     )
     .expect_err("refused");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.message.contains("npm:vite"), "{error}");
+    assert!(error.text().contains("npm:vite"), "{error}");
     assert!(
-        error.message.contains("mpm-shadow update ... npm:vite"),
+        error.text().contains("mpm-shadow update ... npm:vite"),
         "{error}"
     );
     assert!(http.requests().is_empty());
@@ -477,7 +477,7 @@ fn a_new_entry_the_names_left_out_is_refused_naming_it_and_looks_nothing_up() {
         &names(&["npm:wrangler"]),
     )
     .expect_err("check refuses too");
-    assert!(checked.message.contains("npm:vite"), "{checked}");
+    assert!(checked.text().contains("npm:vite"), "{checked}");
 }
 
 #[test]
@@ -501,7 +501,7 @@ fn an_unnamed_tool_with_a_changed_pin_is_refused_but_an_unnamed_tool_with_a_chan
         &names(&["pipx:slopo"]),
     )
     .expect_err("refused");
-    assert!(error.message.contains("npm:wrangler"), "{error}");
+    assert!(error.text().contains("npm:wrangler"), "{error}");
     assert!(http.requests().is_empty());
 
     // Restore the pin and change only what installs and links: a row the lock can hold as it is.
@@ -551,7 +551,7 @@ fn without_a_lock_a_named_update_must_name_every_tool_it_cannot_keep() {
     .expect_err("refused");
     assert_eq!(error.kind, ErrorKind::Drift);
     for id in ["cargo:fd-find", "pipx:slopo", "rust"] {
-        assert!(error.message.contains(id), "{id}: {error}");
+        assert!(error.text().contains(id), "{id}: {error}");
     }
     assert!(http.requests().is_empty());
     assert!(!scope.lock_file.exists());
@@ -607,7 +607,7 @@ fn offline_lock_and_the_gate_name_update_with_the_new_tool_id() {
     for mode in [LockMode::Write, LockMode::Check] {
         let error = run_lock(&scope, mode).expect_err("refused");
         assert!(
-            error.message.contains("`mpm-shadow update npm:vite`"),
+            error.text().contains("`mpm-shadow update npm:vite`"),
             "{error}"
         );
     }
@@ -851,12 +851,12 @@ fn a_version_naming_a_tool_the_plan_does_not_hold_is_refused_before_any_lookup()
     assert_eq!(error.exit_code(), crate::constants::USAGE_EXIT_CODE);
     assert!(
         error
-            .message
+            .text()
             .contains("update names no tool of the plan: cargo:nope"),
         "{error}"
     );
     assert!(
-        error.message.contains("npm:wrangler"),
+        error.text().contains("npm:wrangler"),
         "every valid id is listed: {error}"
     );
     assert!(
@@ -871,11 +871,11 @@ fn a_version_naming_a_tool_the_plan_does_not_hold_is_refused_before_any_lookup()
 fn an_argument_with_no_version_after_the_at_is_refused() {
     let empty = read_names(&names(&["npm:wrangler@"])).expect_err("refused");
     assert_eq!(empty.kind, ErrorKind::Config);
-    assert!(empty.message.contains("names no version after"), "{empty}");
+    assert!(empty.text().contains("names no version after"), "{empty}");
     let spaced = read_names(&names(&["npm:wrangler@4.1 5.0"])).expect_err("refused");
     assert_eq!(spaced.kind, ErrorKind::Config);
     assert!(
-        spaced.message.contains("holds a space in its version"),
+        spaced.text().contains("holds a space in its version"),
         "{spaced}"
     );
 }

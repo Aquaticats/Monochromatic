@@ -242,7 +242,7 @@ fn the_plan_accepts_a_tag_prefix_and_refuses_one_that_is_not_the_start_of_a_tag(
         let source = accepted.replace("tool-v", bad);
         let error = parse_plan(ScopeKind::Repo, &source, "toolchain.plan.jsonc").expect_err(bad);
         assert_eq!(error.kind, ErrorKind::Config, "{bad:?}");
-        assert!(error.message.contains("tagPrefix"), "{error}");
+        assert!(error.text().contains("tagPrefix"), "{error}");
     }
 }
 

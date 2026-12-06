@@ -318,7 +318,7 @@ fn a_value_that_leaves_the_root_or_that_mise_would_template_or_expand_is_refused
             Err(error) => {
                 assert_eq!(error.kind, ErrorKind::Failure, "{value}");
                 assert!(
-                    error.message.contains("android-sdk") && error.message.contains("ANDROID_HOME"),
+                    error.text().contains("android-sdk") && error.text().contains("ANDROID_HOME"),
                     "{value}: {error}"
                 );
                 assert!(
@@ -339,7 +339,7 @@ fn a_relative_toolchain_root_cannot_make_a_value_absolute_and_is_refused() {
     let mut rig = rig_exporting(&[("ANDROID_HOME", "android-sdk/23.0")]);
     rig.scope.toolchain_root = std::path::PathBuf::from("relative/root");
     let error = write_tool_env(&rig.context()).expect_err("the root is relative");
-    assert!(error.message.contains("not an absolute path"), "{error}");
+    assert!(error.text().contains("not an absolute path"), "{error}");
 }
 
 #[test]
@@ -369,7 +369,7 @@ fn a_variable_name_that_is_not_a_plain_identifier_is_refused() {
         match write_tool_env(&rig.context()) {
             Ok(_) => accepted.push(name),
             Err(error) => {
-                assert!(error.message.contains("android-sdk"), "{name:?}: {error}");
+                assert!(error.text().contains("android-sdk"), "{name:?}: {error}");
                 assert!(
                     !fragment_path(&rig).exists(),
                     "{name:?}: nothing may be written"
@@ -393,7 +393,7 @@ fn two_tools_that_export_one_name_with_different_values_are_refused_and_equal_va
     );
     let error = write_tool_env(&rig.context()).expect_err("the two tools disagree");
     assert!(
-        error.message.contains("rust") && error.message.contains("android-sdk"),
+        error.text().contains("rust") && error.text().contains("android-sdk"),
         "{error}"
     );
     set_env(

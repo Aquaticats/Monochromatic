@@ -125,9 +125,9 @@ fn a_tool_the_plan_does_not_hold_is_refused_by_name() {
     let refused = plan_with_the_request_of(ScopeKind::Repo, PLAN, "the fixture's plan", &requests)
         .expect_err("a tool the plan does not hold is refused");
     assert!(
-        refused.message.contains("holds no tool named cargo:nope"),
+        refused.text().contains("holds no tool named cargo:nope"),
         "{}",
-        refused.message
+        refused.text()
     );
 }
 
@@ -175,9 +175,9 @@ fn a_plan_that_is_not_jsonc_is_refused_naming_the_file() {
     .expect_err("a broken plan is refused");
     assert!(
         refused
-            .message
+            .text()
             .contains("the broken plan is not valid JSONC"),
         "{}",
-        refused.message
+        refused.text()
     );
 }

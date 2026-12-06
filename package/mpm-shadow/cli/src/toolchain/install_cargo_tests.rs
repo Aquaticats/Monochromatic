@@ -201,7 +201,7 @@ fn failure_message(
     rig.runner.fail("cargo binstall", output);
     let error = install_tool(&rig.context(), &rig.tool(id)).expect_err("the install fails");
     assert_eq!(error.kind, ErrorKind::Failure);
-    return error.message;
+    return error.text();
 }
 
 #[test]

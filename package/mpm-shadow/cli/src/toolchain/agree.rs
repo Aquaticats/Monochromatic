@@ -410,11 +410,16 @@ pub fn project(
 /// The error `install` and `list` return when the plan and lock disagree:
 /// every difference,
 /// and the command
-///           that resolves it.
+///           that resolves it,
+/// one part per line.
 /// Why:
 /// Acting on a lock that does not describe the plan would install the wrong tools,
 /// so these commands refuse
 ///           and say which of `install --lockfile-only` or `update` fixes it.
+/// The opening,
+/// the differences and the remedy are parts of their own rather than one text with breaks in it,
+/// because only this builder knows which breaks are the refusal's and which are a character of a tool's id
+/// (issue 6882).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -446,12 +451,32 @@ pub fn refusal(
             the_command(scope, "install", "--lockfile-only --offline")
         )
     };
-    let mut message: String = String::from("the toolchain plan and lock disagree:\n");
+    // What:     the parts of the refusal, in the order a person reads them: the opening sentence, one line per
+    //           disagreement, and the command that resolves them.
+    // Why:      each part is a line of its own, so the writer's escape of a line's characters never has to carry one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts: string[] = ['the toolchain plan and lock disagree:'];
+    // ```
+    let mut parts: Vec<String> = vec![String::from("the toolchain plan and lock disagree:")];
+    // What:     one line per difference the plan and the lock hold, indented by the two spaces every later part begins with.
+    // Why:      a person reads what disagrees first and the remedy second.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of disagreement.describe()) parts.push(`  ${line}`);
+    // ```
     for line in disagreement.describe() {
-        message.push_str("  ");
-        message.push_str(&line);
-        message.push('\n');
+        parts.push(format!("  {line}"));
     }
-    message.push_str(&remedy);
-    return ToolchainError::drift(message);
+    // What:     the command that resolves the disagreement, as the last part.
+    // Why:      the remedy is what a person acts on, so it ends the refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // parts.push(remedy); return new ToolchainError('drift', parts);
+    // ```
+    parts.push(remedy);
+    return ToolchainError::drift_lines(parts);
 }

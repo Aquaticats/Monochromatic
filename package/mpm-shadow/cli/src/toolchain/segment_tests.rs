@@ -166,7 +166,7 @@ fn the_path_builders_refuse_a_name_that_leaves_the_directory() {
     }
     for version in ["", ".", "..", "../x", "a/b", "a\\b", "a\0b", "current"] {
         let error = tool_install_dir(root, "node", version).expect_err(version);
-        assert!(error.message.contains(&format!("{version:?}")), "{error}");
+        assert!(error.text().contains(&format!("{version:?}")), "{error}");
         assert!(
             tool_downloads_dir(root, "node", version).is_err(),
             "{version:?}"
@@ -206,7 +206,7 @@ fn the_plan_refuses_a_crafted_tool_id_bin_name_alias_or_package_name() {
             parse_plan(ScopeKind::Repo, &source, "toolchain.plan.jsonc").expect_err(&source);
         assert_eq!(error.kind, ErrorKind::Config, "{source}");
         assert!(
-            error.message.contains(&format!("{named:?}")),
+            error.text().contains(&format!("{named:?}")),
             "the message names {named:?}: {error}"
         );
     }
@@ -228,9 +228,9 @@ fn the_lock_refuses_a_version_or_id_that_leaves_the_tool_directory() {
             1,
         );
         let error = parse_lock(ScopeKind::Repo, &source, "toolchain.lock.json").expect_err(crafted);
-        assert!(error.message.contains(&format!("{crafted:?}")), "{error}");
+        assert!(error.text().contains(&format!("{crafted:?}")), "{error}");
         assert!(
-            error.message.contains(".version"),
+            error.text().contains(".version"),
             "the message names the field: {error}"
         );
     }
@@ -271,10 +271,10 @@ fn the_cleanup_refuses_a_lock_that_names_a_release_archive_under_a_crafted_name(
         )
         .expect_err(id);
         assert!(
-            error.message.contains("/work/toolchain.lock.json"),
+            error.text().contains("/work/toolchain.lock.json"),
             "the message names the lock: {error}"
         );
-        assert!(error.message.contains("nothing was deleted"), "{error}");
+        assert!(error.text().contains("nothing was deleted"), "{error}");
     }
     // A crafted entry that is not a repository release names nothing, so it is not judged and does not stop the cleanup.
     let foreign =
@@ -314,7 +314,7 @@ fn a_crafted_lock_cannot_make_the_cleanup_delete_the_toolchain_root() {
     );
 
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refused");
-    assert!(error.message.contains("tools.."), "{error}");
+    assert!(error.text().contains("tools.."), "{error}");
     assert!(
         precious.is_file(),
         "the toolchain root and what is in it are untouched"

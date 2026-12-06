@@ -671,6 +671,10 @@ names the shadow,
 directly or through further launchers,
 before it is run:
 the shadow does not start itself a second time.
+A `real` field written as a relative name is read in the folder the record lies in,
+as `0.1.5-alpha.35` and later read it (issue 6768);
+`0.1.5-alpha.34` and older read it against the working folder,
+so from another folder such a record led nowhere and the launcher started by its own path.
 A shadow of any other version (or of another crate:
 `mpm-shadow`,
 `pnpm-shadow`,
@@ -4811,8 +4815,11 @@ two runs of the whole `test` task,
 each output kept for the round that measured them.
 With neither variable set,
 171 tests were left out,
-and among them is that control,
-which now says why in a line of its own:
+and among them is that control:
+the run names it once in its list of the tests left out,
+under the one reason line that list shares.
+Run alone,
+the control says why in a line of its own:
 
 ```text
 cargo-shadow tests: not run [control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope]: this host cannot give it a delegated control group (the user manager cannot be asked where app.slice is (systemctl failed (Failed to connect to user scope bus via local transport: Argument list too long))); it runs where a user manager answers on a cgroup v2 mount, for example inside `systemd-run --user --scope --property=Delegate=yes -- mise run //package/cargo-shadow/cli:test`

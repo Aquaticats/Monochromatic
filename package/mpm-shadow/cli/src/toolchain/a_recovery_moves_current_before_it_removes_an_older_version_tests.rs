@@ -1475,12 +1475,12 @@ fn a_link_move_the_kernel_refuses_leaves_no_temporary_name() {
         .expect_err("a rename onto a directory is refused by the kernel");
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("cannot place the link {}", link.display())),
         "the failure names the link it could not place: {error}"
     );
     assert!(
-        error.message.contains("Is a directory"),
+        error.text().contains("Is a directory"),
         "the kernel refused the rename, not a planted refusal: {error}"
     );
     let temporary: PathBuf = link.with_file_name(format!(".name.{}.tmp", std::process::id()));

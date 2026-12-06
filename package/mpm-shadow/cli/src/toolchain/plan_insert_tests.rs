@@ -252,8 +252,8 @@ fn an_entry_whose_binary_name_is_taken_is_refused_and_no_text_comes_back() {
     );
     let error = plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[collides])
         .expect_err("the binary name is taken");
-    assert!(error.message.contains("tokei"), "{error}");
-    assert!(error.message.contains("declared by both"), "{error}");
+    assert!(error.text().contains("tokei"), "{error}");
+    assert!(error.text().contains("declared by both"), "{error}");
 }
 
 #[test]
@@ -266,7 +266,7 @@ fn an_entry_whose_id_is_taken_is_refused_and_no_text_comes_back() {
     );
     let error =
         plan_with_entries(ScopeKind::Repo, PLAN, "plan", &[twice]).expect_err("the id is taken");
-    assert!(error.message.contains("\"tokei\""), "{error}");
+    assert!(error.text().contains("\"tokei\""), "{error}");
 }
 
 #[test]
@@ -278,7 +278,7 @@ fn a_plan_without_a_tools_object_is_refused_by_name() {
         &[fastmod()],
     )
     .expect_err("no tools");
-    assert!(error.message.contains("no \"tools\" object"), "{error}");
+    assert!(error.text().contains("no \"tools\" object"), "{error}");
 }
 
 #[test]
@@ -290,7 +290,7 @@ fn a_plan_that_does_not_parse_is_refused_before_anything_is_added() {
         &[fastmod()],
     )
     .expect_err("broken");
-    assert!(error.message.contains("is not valid JSONC"), "{error}");
+    assert!(error.text().contains("is not valid JSONC"), "{error}");
 }
 
 #[test]
