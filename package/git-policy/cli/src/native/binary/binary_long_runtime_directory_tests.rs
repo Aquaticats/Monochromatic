@@ -13,44 +13,46 @@
 //!  "Commits should never fail").
 //! Each control runs the built wrapper through `git` on a fixture PATH,
 //!  with a service the fixture starts in a runtime directory the control chose,
+//!  or, where the control's subject is the start a command makes itself,
+//!  with no service of the fixture's at all,
 //!  so what is checked is the program a person runs and the address it really reaches.
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
 };
 use super::support::{
     Fixture,
+    end_what_answers,
     fixture,
     git,
     repository,
-    short_runtime_directory,
     start_fixture_service,
     start_fixture_service_in,
 };
-use git_policy_cli::service_address_of_a_worktree::socket_address_of;
+use git_policy_cli::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::service_address_of_a_worktree::{
+    socket_address_of,
+    the_address_is_there,
+};
 use git_policy_cli::service_instance::{
     instance_of,
     longest_runtime_directory,
     socket_path,
 };
-use git_policy_cli::service_server::Bind;
+use git_policy_cli::service_server::{
+    Bind,
+    address_text,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::{
-    Child,
-    Command,
-    Output,
-    Stdio,
-};
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::process::Output;
+use std::time::Duration;
 
 /// The subject of the newest commit,
 /// which is what says the commit was made.
@@ -270,17 +272,22 @@ fn a_commit_with_a_short_runtime_directory_is_made_as_it_is_today() {
 /// What:
 ///  A first commit is made where the long runtime directory is spelled with a `..` part and is not there yet.
 /// Why:
-///   The client's abstract name is made before anything is created,
-///  and the socket unit's a moment later,
-/// after provisioning has made the directory.
-/// A `..` part over a directory that was not there gave those two names different places,
-/// so the stand-in manager started the service where the unit names it and the commit waited at an address nothing
+///  The client's address and the service's bind are one name made from one spelling
+///  (`the_place_a_directory_names`),
+///  and the client makes its name before anything exists.
+/// A `..` part over a directory that was not there gave those two names different places once,
+/// so the stand-in manager started the service where the unit named it and the commit waited at an address nothing
 /// held,
 ///  which is a commit real Git makes in the same directory.
-/// The stand-in for the manager is the package's own:
-///  a bus of the fixture's,
-///  and the service started at whatever
-/// address the wrapper's own function gives the runtime directory when the unit is started.
+/// The command starts its own service now
+///  (`service_server_start_by_the_wrapper.rs`),
+///  so what this control reads is both ends of the spelling inside one program:
+///  the commit lands,
+///  and the service answers at the name the folded place makes.
+/// The manager stand-in and its bus are gone with the layer that provisioned a service through a manager:
+///  the wait they kept had no end, because no command connects to a bus its start no longer asks.
+/// That measurement is in
+/// `doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound.md`.
 #[test]
 #[cfg(target_os = "linux")]
 fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet()
@@ -288,108 +295,99 @@ fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_a
     let (fixture, repo) = edited("long-runtime-relative-part");
     let instance: String = instance_of(repo.join(".git").as_path());
     let (holder, runtime): (PathBuf, PathBuf) =
-        runtime_directory_spelled_through_a_missing_directory(&instance, "relative-part");
+        runtime_directory_spelled_through_a_missing_directory(&fixture, &instance, "relative-part");
+    // What: the place the spelling names once the file system walks its `..` part, which is the place the address is
+    //  a name of.
+    // Why:  the `..` steps back over the missing directory to the one that holds it, so the place is
+    //  `<holder>/name/run` and not `<holder>/run`;
+    //  a control that read the other one would assert on a directory nothing makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const place = join(holder, 'name', 'run');
+    // ```
+    let place: PathBuf = holder.join("name").join("run");
     assert!(
-        !runtime.exists(),
-        "the spelling's directory is not there when the first commit starts"
+        !runtime.exists() && !place.exists(),
+        "neither the spelling nor the place it names is there when the first commit starts: {} and {}",
+        runtime.display(),
+        place.display()
     );
-    // The stand-in manager's bus stands in a directory of its own, because a bus inside the spelling would make the
-    // directory the commit has not made yet.
-    let bus_directory: PathBuf = short_runtime_directory(&fixture);
-    let services: Arc<Mutex<Vec<Child>>> = Arc::new(Mutex::new(Vec::new()));
-    let start: Box<dyn Fn() + Send> = {
-        // What the stand-in manager's start needs of its own: the spelling it starts a service at, and the instance.
-        let started_at: PathBuf = runtime.clone();
-        let started_for: String = instance.clone();
-        let journal: PathBuf = fixture.root.join("journal");
-        let home: PathBuf = fixture.root.join("home");
-        let started: Arc<Mutex<Vec<Child>>> = Arc::clone(&services);
-        Box::new(move || {
-            let address: Bind = socket_address_of(started_at.as_path(), started_for.as_str());
-            // A manager asked to start a unit that already runs starts nothing: the stand-in asks for a service only where
-            // one is not answering.
-            if git_policy_cli::service_address_of_a_worktree::the_address_is_there(&address) {
-                return;
-            }
-            let mut command: Command = super::support::service_command();
-            command
-                .args(["--journal"])
-                .arg(journal.to_str().expect("a UTF-8 fixture path"));
-            match &address {
-                Bind::Path(path) => {
-                    command.arg("--path").arg(path);
-                }
-                Bind::Abstract(name) => {
-                    command.arg("--abstract").arg(name);
-                }
-                Bind::Inherited => {
-                    panic!("the stand-in manager names the address it starts a service at")
-                }
-            }
-            command
-                .args(["--instance", started_for.as_str()])
-                .env_clear()
-                .env("PATH", "/usr/bin:/bin")
-                .env("HOME", home.as_path())
-                .env("GIT_CONFIG_NOSYSTEM", "1")
-                .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-                // The road of the service's own entries to the journal's native socket, which this environment clears
-                //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
-                .env(
-                    git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
-                    super::support::journal_nobody_listens_at(),
-                )
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(super::support::the_stream_a_fixture_service_writes_to());
-            let child: Child = command
-                .spawn()
-                .expect("the service the stand-in manager starts");
-            started.lock().expect("the started services").push(child);
-        })
-    };
-    let bus = super::binary_support_a_session_bus_that_answers_for_a_manager::fake_bus(
-        bus_directory.as_path(),
-        start,
+    assert!(
+        !holder.join("name").exists(),
+        "the directory the `..` part steps back over is not there either: {}",
+        holder.join("name").display()
     );
+    // What: the commit the built wrapper makes, with this spelling as its runtime directory and no session bus named.
+    // Why:  the gate asks a manager only where the named bus sits inside this command's own runtime directory
+    //  (`service_server_start_through_the_manager.rs`),
+    //  and a command whose directory carries a `..` part the file system has to fold has no such bus to name,
+    //  so the service the command starts is the whole of what answers here.
     let mut command = wrapped_commit(
         &fixture,
         &repo,
         &["commit", "--message", SUBJECT, "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", runtime.as_path());
-    command.env(
-        "DBUS_SESSION_BUS_ADDRESS",
-        format!("unix:path={}", bus_directory.join("bus").display()),
+    // What: `Duration` is a span of time (siblings: an `Instant`, a reading of the clock; a `SystemTime`), and
+    //  `output_of_within_bound` is the package's command wait that carries a ceiling of its own.
+    // Why:  the wait this control used to keep had no end at all, so a commit that never ends must fail here
+    //  and not at the run's own bound;
+    //  the ceiling is the bound every commit of this target already runs under, and the command's own supervisor
+    //  ends it at that same bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, seconds(COMMIT_BOUND_SECONDS));
+    // ```
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
     );
-    let output: Output = command.output().expect("the wrapped commit runs");
+    let output: Output = output_of_within_bound(&mut command, ceiling).expect(
+        "the wrapped commit runs, and ends within the bound every commit of this target carries",
+    );
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
-    let asked: Vec<String> = bus.join().expect("the stand-in bus answers");
     assert_eq!(
         output.status.code(),
         Some(0),
-        "the commit was made: {stderr}\nthe manager was asked {asked:?}"
+        "the commit was made: {stderr}"
     );
     assert_eq!(
         git_text(&fixture, &repo, &["log", "-1", "--format=%s"]).trim(),
         SUBJECT,
         "the commit was made"
     );
-    // A listener holds the address this spelling names: the place it resolves to, which is also the name the client made
-    // from the spelling before the directory existed.
     assert!(
-        git_policy_cli::service_address_of_a_worktree::the_address_is_there(&socket_address_of(
-            runtime.as_path(),
-            instance.as_str()
-        )),
-        "the service answers at the address this spelling names: {}",
-        runtime.display()
+        place.is_dir(),
+        "the commit made the directory this spelling names: {}",
+        place.display()
     );
-    for service in services.lock().expect("the started services").iter_mut() {
-        let _killed = service.kill();
-        let _waited = service.wait();
-    }
-    let _removed = std::fs::remove_dir_all(&holder);
+    // What: one address, asked of the spelling and of the place the file system folds it to.
+    // Why:  a client that connected from the spelling and a service that bound from the folded place are one name
+    //  only where these two answers are equal, which is the whole of what this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(socketAddressOf(place, instance)).toEqual(socketAddressOf(spelling, instance));
+    // ```
+    let at_the_place: Bind = socket_address_of(place.as_path(), instance.as_str());
+    assert_eq!(
+        at_the_place,
+        socket_address_of(runtime.as_path(), instance.as_str()),
+        "one address from the spelling and from the place it folds to"
+    );
+    assert!(
+        the_address_is_there(&at_the_place),
+        "the service the commit started answers at {} while the directory this spelling names is {}",
+        address_text(&at_the_place),
+        place.display()
+    );
+    // What: `end_what_answers` asks whatever answers at an address to retire, and returns once nothing does.
+    // Why:  the service the command started outlives the command by design, so a control that ended here and left
+    //  it listening would hold an address of a fixture that is gone.
+    end_what_answers(&at_the_place);
     remove_settled(&fixture);
 }
 
@@ -398,20 +396,36 @@ fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_a
 /// and the holder of that spelling,
 /// long enough that no socket path carries its socket.
 /// Why:
-///   A runtime directory of forty bytes leaves no room for the socket's name,
-/// so the address is an abstract name;
+///   The holder is one byte longer than the longest runtime directory whose socket keeps the path form,
+/// so the spelling past it is an abstract name whatever this account's paths are;
 /// the plain spelling is what the other controls use,
 ///  and this one is the spelling the file system has to fold.
+/// At a holder this long the address is an abstract name,
+/// because the socket's own folder and name are past the runtime directory.
+/// The holder is the fixture's own folder,
+/// so it goes with the fixture however the control ends:
+/// a folder under the account's home stayed behind on every run of this control that failed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { holder, spelled } = runtimeDirectorySpelledThroughAMissingDirectory(fixture, instance, 'relative-part');
+/// // holder: the fixture's own folder, one byte longer than a runtime directory whose socket keeps the path form
+/// // spelled: `${holder}/name/missing/../run`, a directory the file system has to fold
+/// ```
 fn runtime_directory_spelled_through_a_missing_directory(
+    fixture: &Fixture,
     instance: &str,
     tag: &str,
 ) -> (PathBuf, PathBuf) {
-    let base: PathBuf =
-        PathBuf::from(std::env::var_os("HOME").expect("a home directory")).join("temp/agent");
-    std::fs::create_dir_all(&base).expect("the scratch directory");
-    // `<holder>` exists; `<holder>/<name>/missing` does not, and `..` steps back over it.
-    let holder: PathBuf = base.join(format!("{tag}-{}", std::process::id()));
-    std::fs::create_dir_all(&holder).expect("the holder of the spelling");
+    // What: the holder of the spelling, exactly one byte longer than the longest runtime directory a socket path
+    //  carries.
+    // Why:  the socket's own folder and name come after the runtime directory, so a holder this long leaves the path
+    //  form no room and the address is the abstract name this control is about.
+    let holder: PathBuf =
+        runtime_directory_of_length(fixture, longest_runtime_directory(instance) + 1, tag);
+    // What: `<holder>/name/missing` does not exist, and the `..` after it steps back over that name.
+    // Why:  a `..` part the file system has to walk before the directory exists is the state the two ends of a commit
+    //  once disagreed about.
     let spelled: PathBuf = holder.join("name").join("missing").join("..").join("run");
     assert!(
         spelled.as_os_str().len() > longest_runtime_directory(instance),
