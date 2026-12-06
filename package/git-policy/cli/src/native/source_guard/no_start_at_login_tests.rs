@@ -1128,7 +1128,7 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
         .expect("the manager's client");
     let source: String = code_lines(text.as_str())
         .iter()
-        .map(|(_, line)| *line)
+        .map(|(_, line)| return *line)
         .collect::<Vec<&str>>()
         .join("\n");
     assert!(
