@@ -302,6 +302,11 @@ Issues whose named module is gone but whose behaviour is not were marked
 - `#6187`:
   the scanner's test suite hardcodes `/usr/bin/git`,
  `package/forbidden-strings/cli/tests/ci_scan_scope.rs:33`.
+  Note 2026-12-06T09:20:00-05:00:
+  that file is gone;
+  the workflow's scan steps are one Node program now and its suite is
+  `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`,
+  which runs the system Git the same way.
 
 ## Needing a decision
 

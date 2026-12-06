@@ -1593,6 +1593,29 @@ because the `needs` context holds the outputs of a job's direct dependencies and
 dependency (second gate read,
 B6;
 GitHub's contexts page).
+
+Amended 2026-12-06T09:19:45-05:00,
+the owner's answers "Merge them (Recommended)" and "Fold it in (Recommended)":
+`version`,
+`build` and `sweep` are one job,
+`build`,
+and `wait-origin` is a step of `verify`.
+The jobs now run `build`,
+then `release`,
+then `aws` and `fastly` side by side,
+then `verify`,
+which needs `build`,
+`release`,
+`aws` and `fastly`.
+`release`,
+`aws` and `fastly` stay apart because each holds its own credential
+(the owner,
+the same day:
+"Neither now").
+The job list and the chain in this section are the design as it stood before;
+the decisions file holds the measurements
+(`TODO.site-update-decisions-and-open-questions.md`,
+"Faster publishes by merging jobs").
 Each job after `sweep` carries `if: ${{ ! inputs.dry-run }}` on its own job block,
 so a dry run builds and sweeps
 and stops before `release`,
