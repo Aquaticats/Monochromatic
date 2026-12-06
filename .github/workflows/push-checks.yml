@@ -25,10 +25,13 @@ on:
   workflow_dispatch:
 
 permissions:
-# actions: read lets the plan read this workflow's own past runs for each check's last passing commit, and lets the
-# scan read the baseline its own record names. Read-only: nothing here writes a status or a tag.
+# actions: read lets the plan read this workflow's own past runs for each check's last passing commit, the scan read the
+# baseline its own record names, and the last job list the jobs of its own run; checks: read lets that last job read the
+# annotation GitHub wrote on a job it replaced while it waited, which is the only thing that tells a replacement from a
+# cancel (owner, 2026-12-06: "Not red"). Read-only: nothing here writes a status or a tag.
   actions: read
   attestations: read
+  checks: read
   contents: read
 
 jobs:
@@ -279,7 +282,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-lint-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
-      - name: record lint ci-push-checks-static-changed-v1
+      - name: record lint ci-push-checks-static-changed-v2
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
@@ -852,6 +855,10 @@ jobs:
         env:
 # One value per job, each exactly as the workflow above names it: the plan's own answers from the quick job, that job's
 # own conclusion, and every other job's conclusion and its checks' own outcomes.
+#
+# GH_TOKEN reads this run's own jobs and the annotations on a job GitHub replaced, which is what tells a replacement from
+# a cancel; `checks: read` and `actions: read` are the permissions that read needs.
+          GH_TOKEN: ${{ github.token }}
           PLAN: ${{ toJSON(needs.quick.outputs) }}
           QUICK_RESULT: ${{ needs.quick.result }}
           ENV_LOCAL_JSON_CONTAINER_RESULT: ${{ needs.env-local-json-container.result }}

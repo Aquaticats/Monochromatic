@@ -379,6 +379,21 @@ a failed group never stops the next one.
     `cargo-shadow install --frozen-lockfile` (the check the repository's CI gate runs on every push,
     so a lock left stale after the floor moved fails this step and lands nothing),
     `check:files` (nothing generated is stale).
+    Then one more hard step,
+    `fill the metadata mirror the offline lockfile regeneration reads, and prove the lock against it`:
+    `pnpm install --lockfile-only` (the online regeneration,
+    which writes the two pnpm metadata-mirror namespaces the offline read uses),
+    then `pnpm install --lockfile-only --offline` (the command a merge owner runs,
+    which is the group's own proof that the mirror and the lock are in step).
+    Both carry `--config.optimisticRepeatInstall=false`,
+    so neither answers "Already up to date" before it reaches the verifier,
+    and a fixed `--config.referenceTime`,
+    so neither answers from a verdict pnpm recorded for the same lockfile content;
+    the proof's instant is one second earlier than the writer's,
+    because a verdict recorded later than the reader's does not answer for it.
+    The proof also carries `--reporter=ndjson`,
+    the only reporter that prints whether the gate ran or a verdict answered it.
+    Recorded 2026-12-06T12:37:32-05:00.
     The two updates are soft steps:
     if one fails,
     its own files are put back,
@@ -387,6 +402,13 @@ a failed group never stops the next one.
     The tail is a hard step:
     if it fails,
     every dependency file is put back and nothing from the group lands.
+    The mirror step is hard for the same reason:
+    a night whose mirror cannot vouch for its own lock lands nothing,
+    instead of landing a lock whose offline regeneration a merge owner cannot run.
+    Section "Dependency locks:
+    what the daily update changes and what usually breaks" says which namespace the night
+    writes and which one the offline read reads;
+    `doc/troubleshooting/pnpm-offline-lockfile-regeneration-tarball-url-mismatch.md` has the measurement.
     A pnpm command that fails with `ERR_PNPM_PEER_DEP_ISSUES` is retried once with the package it names put back to the version the lock's `catalogs.default` record holds,
     and the declared value is written back before the group's files are read for the commit;
     the tail's plain `pnpm install` then re-records the declarations and the frozen install proves the pair.
@@ -1573,6 +1595,27 @@ never by hand:
   version;
   `mise run sync:files` renders `rust-catalog.toml` into the generated tables of the crate manifests.
 - `pnpm install` and `cargo-shadow install` then make each lock satisfy the new floors.
+- `pnpm install --lockfile-only` then writes the pnpm metadata mirror the offline lockfile regeneration reads.
+  This repository's settings put the night's writes and the offline read in different namespaces:
+  with `trustPolicy: no-downgrade` and `minimumReleaseAge: 1440` a resolution reads the full packument and `mirror_path_for`
+  stores it filtered,
+  in `v12/metadata-full-filtered`,
+  while the offline read answers the tarball-URL binding from `v12/metadata` and the trust check from `v12/metadata-full`
+  (`pnpm/crates/resolving-npm-resolver/src/mirror.rs:149-161`,
+  `pnpm/crates/resolving-npm-resolver/src/fetch_full_metadata_cached.rs:377-384`,
+  `pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier/metadata_fetch.rs:405-428`,
+  tag `v12.26.0`).
+  An entry the resolving process has just resolved is answered from memory
+  (`metadata_fetch.rs:179-188`),
+  so a night that moves entries writes neither slot the offline read uses,
+  and `pnpm install --lockfile-only --offline` then refuses those entries with `ERR_PNPM_TARBALL_URL_MISMATCH`
+  until something online fetches them.
+  The two commands carry `--config.optimisticRepeatInstall=false` and a fixed `--config.referenceTime` so both reach the
+  verifier and neither answers from a verdict;
+  the offline one is the group's proof,
+  and its `--reporter=ndjson` prints `"status":"done"` with the entry count.
+  Recorded 2026-12-06T12:37:32-05:00;
+  `doc/troubleshooting/pnpm-offline-lockfile-regeneration-tarball-url-mismatch.md` has the measurement.
 
 What usually breaks,
 with what the first update showed:
