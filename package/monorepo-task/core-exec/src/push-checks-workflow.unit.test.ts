@@ -501,6 +501,104 @@ await describe({
             expect(recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
           },
         },),
+        it({
+          name: 'gives every job only keys GitHub accepts, and no key that opens an empty block, so the file is never refused at startup',
+          fn: async () => {
+            /**
+             The keys GitHub's workflow syntax accepts under one job.
+             */
+            const acceptedJobKeys = new Set<string>([
+              'name', 'permissions', 'needs', 'if', 'runs-on', 'snapshot', 'environment', 'concurrency', 'outputs', 'env',
+              'defaults', 'steps', 'timeout-minutes', 'strategy', 'continue-on-error', 'container', 'services', 'uses',
+              'with', 'secrets',
+            ],);
+            /**
+             What each job holds that GitHub would refuse, as job id and the offending key.
+             */
+            const refused: string[] = [];
+            for (const job of JOBS) {
+              for (const [at, line,] of job.lines.entries()) {
+                /**
+                 A field of the job itself: exactly one depth below the job's key.
+                 */
+                const field = /^ {4}([A-Za-z_][\w-]*):(.*)$/u.exec(line,);
+                if (field === null) continue;
+                /**
+                 The field's key.
+                 */
+                const key = field[1] ?? '';
+                if (!acceptedJobKeys.has(key,)) refused.push(`${job.id}: ${key} is not a job key`,);
+                if ((field[2] ?? '').trim() !== '') continue;
+                /**
+                 The first line after the field that is part of the structure, which YAML reads without comments.
+                 */
+                const next = job.lines.slice(at + 1,)
+                  .find(function isStructure(candidate: string,): boolean {
+                    return (candidate.trim() !== '') && (!candidate.trim()
+                      .startsWith('#',));
+                  },);
+                if ((next === undefined) || (indentOf(next,) <= indentOf(line,))) refused.push(`${job.id}: ${key} opens an empty block`,);
+              }
+            }
+            expect(refused,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'checks out, in every job that runs a program from the repository, a sparse pattern that covers that program',
+          fn: async () => {
+            /**
+             Each job's program that its own checkout leaves out, as job id and program path.
+             */
+            const uncovered: string[] = [];
+            for (const job of JOBS) {
+              /**
+               The repository programs the job's steps run with node.
+               */
+              const programs = job.lines.flatMap(function programOf(line: string,): readonly string[] {
+                const run = /run: node (\S+\.ts)\b/u.exec(line,);
+                return run === null ? [] : [run[1] ?? '',];
+              },);
+              /**
+               Where the job's sparse-checkout list starts, when its checkout narrows the tree at all.
+               */
+              const sparseAt = job.lines.findIndex(function isSparseList(line: string,): boolean {
+                return line.trim()
+                  .startsWith('sparse-checkout:',);
+              },);
+              if (sparseAt === (-1)) continue;
+              /**
+               The patterns the list holds: the value on its own line, or the deeper lines of its block, comments left out.
+               */
+              const inline = (job.lines[sparseAt] ?? '').trim()
+                .slice('sparse-checkout:'.length,)
+                .trim();
+              const patterns = (inline !== '') && (inline !== '|')
+                ? [inline,]
+                : children({ lines: job.lines, keyAt: sparseAt, },)
+                  .map(function trimmed(line: string,): string {
+                    return line.trim();
+                  },)
+                  .filter(function isPattern(line: string,): boolean {
+                    return (line !== '') && (!line.startsWith('#',));
+                  },);
+              for (const program of programs) {
+                /**
+                 Whether one pattern names the program's folder or a folder above it.
+                 */
+                const covered = patterns.some(function covers(pattern: string,): boolean {
+                  /**
+                   The pattern without the trailing slash or the trailing double star that marks a folder.
+                   */
+                  const folder = pattern.replace(/\/\*\*$/u, '',)
+                    .replace(/\/$/u, '',);
+                  return program.startsWith(`${folder}/`,);
+                },);
+                if (!covered) uncovered.push(`${job.id}: ${program}`,);
+              }
+            }
+            expect(uncovered,).toEqual([],);
+          },
+        },),
       ],
     },),
     //endregion The controls
