@@ -393,7 +393,10 @@ impl HandoverSteps {
     ///   A hand-over that was recorded and not woken is the one state where nothing will ever claim the record,
     ///  and the merge's warning is the only word that says so,
     ///  so the trace keeps it beside the queue's own progress.
-    fn beginning_at_the_merge(said: &str) -> HandoverSteps {
+    fn beginning_at_the_merge(
+        said: &str,
+        command_took: u128,
+    ) -> HandoverSteps {
         let wake_failed: Option<String> = said
             .lines()
             .find(|line| {
@@ -402,13 +405,28 @@ impl HandoverSteps {
             .map(|line| {
                 return line.trim().to_string();
             });
+        // What the sweep did with the candidate, which is the line that says whether there is a record to wait for at all.
+        let route: Option<String> = said
+            .lines()
+            .find(|line| {
+                return line.contains("handed the removal of the worktree")
+                    || line.contains("removed the worktree")
+                    || line.contains("kept the worktree");
+            })
+            .map(|line| {
+                return line.trim().to_string();
+            });
         eprintln!(
-            "[handed-over-removal] the merge returned, and {}: {}",
+            "[handed-over-removal] the merge took {command_took} ms and {}: {}",
             match wake_failed {
                 Some(_) => "its own line says the removal was recorded and not woken",
                 None => "it printed no line saying the removal was not woken",
             },
             wake_failed.as_deref().unwrap_or("")
+        );
+        eprintln!(
+            "[handed-over-removal] what the sweep said it did: {}",
+            route.as_deref().unwrap_or("(no line about a worktree)")
         );
         return HandoverSteps {
             began: std::time::Instant::now(),
@@ -544,12 +562,18 @@ fn millis_or_never(moment: Option<u128>) -> String {
 fn the_handed_over_removal_finishes(
     scene: &HeldScene,
     said: &str,
+    command_took: u128,
 ) -> Result<(), String> {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let work: PathBuf = work_directory(scene.common.as_path());
-    let mut steps: HandoverSteps = HandoverSteps::beginning_at_the_merge(said);
+    let mut steps: HandoverSteps = HandoverSteps::beginning_at_the_merge(said, command_took);
     while steps.began.elapsed() < HANDOVER_PATIENCE {
         if !scene.linked.exists() && !registration.exists() {
+            steps.look(
+                work.as_path(),
+                scene.linked.as_path(),
+                registration.as_path(),
+            );
             eprintln!("{}", steps.finished());
             return Ok(());
         }
@@ -1035,6 +1059,7 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
         format!("refs/worktree/cli-git-service/{SEQ}"),
         "the worktree's own reference is the only thing that names the commit the removal would take"
     );
+    let began_at_the_command: std::time::Instant = std::time::Instant::now();
     let ran: Observed = observe(
         &mut wrapped_commit(
             &scene.fixture,
@@ -1049,6 +1074,7 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
         ),
         b"",
     );
+    let command_took: u128 = began_at_the_command.elapsed().as_millis();
     let said: String = stderr_of(&ran);
     assert_eq!(ran.code, Some(0), "the merge ran: {said}");
     assert!(
@@ -1058,7 +1084,7 @@ fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes(
     // The merge records the removal for the commit service and returns, so the worktree stands until that service has
     // run Git there: the control waits for the outcome the merge named instead of reading the state the merge may
     // leave (issue 6345), and a worktree that stays is the product's own answer, with its words below.
-    the_handed_over_removal_finishes(&scene, said.as_str())
+    the_handed_over_removal_finishes(&scene, said.as_str(), command_took)
         .expect("the removal the merge handed over finished");
     assert!(
         !scene.linked.exists(),
