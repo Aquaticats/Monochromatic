@@ -4386,12 +4386,13 @@ fn a_commit_nothing_answers_states_the_bound_that_ran_out() {
 //  refusing or in error",
 //  at lines 140 to 142 of
 //  `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`.
-//  A commit whose manager answers nothing is served by that base, the wrapper's own start, and lands.
-//  This fixture's command carries no session bus address at all,
-//  and a manager is asked only for a bus inside the session's own runtime directory,
-//  so no manager is asked on this path and none can be made to answer nothing.
+//  A commit whose manager answers nothing is served by that base, the wrapper's own start, and lands,
+//  which `a_commit_whose_manager_answers_nothing_lands` holds.
+//  The deleted control's own arrangement could no longer reach a manager:
+//  its command carried no session bus address,
+//  and a manager is asked only for a bus inside the session's own runtime directory.
 //  The bound a commit states when nothing answers is the client's own start wait,
-//  which `a_commit_nothing_answers_states_the_bound_that_ran_out` above holds.
+//  which `a_commit_nothing_answers_states_the_bound_that_ran_out` holds.
 
 /// What:
 ///  A commit whose service manager answers nothing lands,
