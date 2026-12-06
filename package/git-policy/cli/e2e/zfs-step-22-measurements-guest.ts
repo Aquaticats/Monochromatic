@@ -47,6 +47,7 @@ import {
 import {
   runWholeGuestRun,
 } from '../bin/mvm-guest-whole-run.ts';
+import { theHomeAGuestDriverReadsTheShareUnder, } from '../bin/the-home-a-check-gives-its-children-for-tests.ts';
 
 
 
@@ -183,10 +184,22 @@ async function prepare(chosen: GuestFacts,): Promise<void> {
  ```
  */
 async function run(chosen: GuestFacts,): Promise<void> {
-  await buildInGuest({ chosen, },);
-  await layThePools({ chosen, },);
-  await measureStep22({ chosen, },);
-  await measureTheHolderScan({ chosen, },);
+  await buildInGuest({
+    chosen,
+    home: THE_HOME_THE_SHARE_IS_READ_UNDER,
+  },);
+  await layThePools({
+    chosen,
+    home: THE_HOME_THE_SHARE_IS_READ_UNDER,
+  },);
+  await measureStep22({
+    chosen,
+    home: THE_HOME_THE_SHARE_IS_READ_UNDER,
+  },);
+  await measureTheHolderScan({
+    chosen,
+    home: THE_HOME_THE_SHARE_IS_READ_UNDER,
+  },);
 }
 
 /**
@@ -371,6 +384,13 @@ async function runTheStep(chosen: Options,): Promise<void> {
 /**
  The run's own folder, which every step's logs land in.
  */
+/**
+ The home the guest's machine store stands under, which the host's own side of its shared folder is read from.
+
+ It is the home a run named in `CHECK_HOME`, so a check reads the store a subject it started wrote, and the account's own
+ home for a real run (`bin/the-home-a-check-gives-its-children-for-tests.ts`).
+ */
+const THE_HOME_THE_SHARE_IS_READ_UNDER: string = await theHomeAGuestDriverReadsTheShareUnder();
 /**
  The words the command line gave, after the script's path.
  */

@@ -3,6 +3,11 @@
 What the second pass over each alpha release of this package confirmed with the released binaries,
 one section per release.
 
+The sections stop at `0.1.5-alpha.30`
+(a note of 2026-12-06):
+each read from `0.1.5-alpha.31` on is a page of its own beside this one,
+named `second-pass-read-of-<version>-of-<date>.md`.
+
 Status:
 **unapproved and non-final**.
 Written by the coordinating session from the second passes' reports,
