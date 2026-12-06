@@ -2,8 +2,9 @@
  The site-publish workflow's sparse checkouts against the folders the site needs.
 
  Since 2026-12-06 every job of `.github/workflows/site-publish.yml` but `build` checks out only the folders it reads,
- with a partial clone (the owner: "Sparse checkouts (Recommended)"): on a trial branch's dry runs `version`'s checkout
- took 4 s and 6 s instead of 55 s, and `sweep`'s 2 s and 6 s instead of 29 s. `build` keeps its whole checkout,
+ with a blob-less partial clone (the owner: "Sparse checkouts (Recommended)"): on a trial branch's dry runs the then
+ separate `version` job's checkout took 4 s and 6 s instead of 55 s, and the `sweep` job's 2 s and 6 s instead of 29 s.
+ `build`, which has held both since the owner's "Merge them (Recommended)" the same day, keeps its whole checkout,
  because in a blob-less clone its Git LFS pull took 287 s instead of about 1 s.
 
  A folder missing from a list fails that job's install, so this suite computes what each list must hold and compares:
@@ -80,19 +81,9 @@ const SETUP_FOLDERS = [
 const WHOLE_CHECKOUT_JOB = 'build';
 
 /**
- The job whose checkout keeps every commit and no file contents, for its ancestry check.
- */
-const TREELESS_JOB = 'version';
-
-/**
- The partial-clone filter of every other sparse job.
+ The partial-clone filter of every sparse job.
  */
 const BLOBLESS_FILTER = 'filter: blob:none';
-
-/**
- The partial-clone filter of {@link TREELESS_JOB}.
- */
-const TREELESS_FILTER = 'filter: tree:0';
 
 /**
  The line that opens a checkout step's sparse list.
@@ -416,7 +407,7 @@ await describe({
             job: step.job,
             sparse: expected,
           },);
-          expect({ job: step.job, filter: step.withLines.includes(step.job === TREELESS_JOB ? TREELESS_FILTER : BLOBLESS_FILTER,), },)
+          expect({ job: step.job, filter: step.withLines.includes(BLOBLESS_FILTER,), },)
             .toStrictEqual({ job: step.job, filter: true, },);
         }
       },
