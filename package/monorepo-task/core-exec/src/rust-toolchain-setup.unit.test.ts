@@ -82,19 +82,28 @@ function lockWithRustVersion(
   /**
    The lock's row for the Rust toolchain, built field by field so a test can leave the options out.
    */
-  const rustTool: Record<string, unknown> = {
+  const rustTool: {
+    readonly request: string;
+    readonly version: unknown;
+    readonly manager: string;
+    readonly packageId: unknown;
+    readonly options?: { readonly rustComponents: unknown };
+  } = {
     request: 'rust@nightly',
     version,
     manager: 'rustup',
     packageId: version,
   };
-  if (components !== undefined)
-    rustTool['options'] = {
-      rustComponents: components,
-    };
   return {
     tools: {
-      rust: rustTool,
+      rust: components === undefined
+        ? rustTool
+        : {
+          ...rustTool,
+          options: {
+            rustComponents: components,
+          },
+        },
     },
   };
 }

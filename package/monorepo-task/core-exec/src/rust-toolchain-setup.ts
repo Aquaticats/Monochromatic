@@ -95,8 +95,8 @@ const REMEDY = 'Re-resolve the lock with `mise run toolchain:update`, then run t
 //region The components a calling job asks for
 
 /**
- Splits the `components` input into names, the way the shell splits words: any run of spaces, tabs or line breaks
- separates two names, and leading or trailing whitespace names nothing.
+ Splits the `components` input into names, the way the shell step this program replaced split its own input: any run of
+ spaces, tabs or line breaks separates two names, and leading or trailing whitespace names nothing.
 
  @param text - The input's value
 
@@ -108,8 +108,17 @@ const REMEDY = 'Re-resolve the lock with `mise run toolchain:update`, then run t
  ```
  */
 function wordsOfInput(text: string,): readonly string[] {
+  // The shell step this program replaced split the input on blanks and line breaks.
   return text
-    .split(/\s+/u,)
+    .replaceAll(
+    '\t',
+    ' ',
+    )
+    .replaceAll(
+    '\n',
+    ' ',
+    )
+    .split(' ',)
     .filter(function isName(word: string,) {
       return word !== '';
     },);
