@@ -225,13 +225,17 @@ Every figure is therefore written here beside the log's name.
   The path-limited diff counted 0 files.
 - The check and clippy after that merge exited 0.
   Its log is `check-and-clippy-after-the-merge-of-main.log`.
-- The crate suite ran once.
-  It ran after the merge and after the last change to code.
-  The command was `mise run //package/mpm-shadow/cli:test`.
+- The crate suite ran twice in all and never again.
+  Both runs were `mise run //package/mpm-shadow/cli:test`.
+  The first came after the merge of `main` and the last change to code.
   It exited 0 with `Summary [ 75.612s] 1506 tests run: 1506 passed, 6 skipped`.
-  The log is `the-whole-suite-after-the-merge-of-main.log`.
-  Its printed names include the four controls of `toolchain::error::tests`.
+  Its log is `the-whole-suite-after-the-merge-of-main.log`.
+  The second came after the commit that mended the doc lines the linter named.
+  It exited 0 with `Summary [ 78.614s] 1506 tests run: 1506 passed, 6 skipped`.
+  Its log is `the-whole-suite-of-the-last-commit.log`.
+  The printed names of both include the four controls of `toolchain::error::tests`.
   They also include the three program controls above.
+  The only commit after the second run changes this record's prose.
 - The format check was `mise run //package/mpm-shadow/cli:format:rust -- --check`.
   It exited 0.
   Its log is `format-check-after-the-mend.log`.
