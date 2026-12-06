@@ -17823,16 +17823,23 @@ which is 40,000 reads of its 200 files,
 and the pass reads it once.
 Those reads are cheap while the folder is in the page cache,
 which is why the ratio stays at one at these sizes.
-The one invocation the pass skips is the namespace's own help question,
-`git monochromatic-git-policy-cli --help` in either spelling of its word and flag:
-its whole answer is a constant that touches no lock and no repository,
+The invocations the pass skips are the answers that take no lock of the repository,
+listed with the evidence for each word in `doc/which-forwarded-commands-take-no-lock.md`:
+Git's own global queries,
+which Git answers before it reads a repository,
+and a read-only subcommand that writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list,
+beside the namespace's own help question,
+`git monochromatic-git-policy-cli --help` in either spelling of its word and flag.
+That question's whole answer is a constant that touches no lock and no repository,
 and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the same question outside any repository took
 5.1 ms
 (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 "A start refused because the wrapper answered slowly").
-`wrapper_invocation::asks_for_the_namespace_help` reads the words the way Git's own global options leave them and asks the
-namespace's grammar whether they are that question,
-so no spelling of a command that reads the repository is skipped.
+`wrapper_invocation::the_answer_takes_no_lock` is the one question the start asks:
+it reads the words the way Git's own global options leave them,
+asks the namespace's grammar whether they are its help question,
+and compares the subcommand against the words that take no lock,
+so no spelling of a command that writes or meets a lock is skipped.
 A command that removed a lock prints one line naming the file,
 the number its PID file held,
 and what the record proved,
