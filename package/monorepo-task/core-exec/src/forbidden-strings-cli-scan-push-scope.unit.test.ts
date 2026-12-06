@@ -121,10 +121,10 @@ await describe({
         // Three near-miss rows sit at head B beside the one real baseline at head A: a cancelled run never proved its
         // head, another workflow's run proves nothing about this scan, and a pull-request run proved only its own diff.
         await fixture.writeRuns([
-          { conclusion: 'cancelled', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'cancelled', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('B',), },
           { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'other-gate.yml', headSha: await fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'pull_request', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
+          { conclusion: 'success', event: 'pull_request', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const run = await scan({ fixture, eventName: 'push', headLabel: 'C', branch: 'main', },);
@@ -150,8 +150,8 @@ await describe({
         await fixture.repository.put({ path: 'z.txt', content: 'clean\nchanged by the push to C\n', },);
         await fixture.repository.commit('C',);
         await fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const first = await scan({ fixture, eventName: 'push', headLabel: 'C', branch: 'main', },);
@@ -164,9 +164,9 @@ await describe({
         await fixture.repository.put({ path: 'x.txt', content: 'clean\nchanged by the push to D\n', },);
         await fixture.repository.commit('D',);
         await fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('C',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('B',), },
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('C',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('B',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const second = await scan({ fixture, eventName: 'push', headLabel: 'D', branch: 'main', },);
@@ -189,7 +189,7 @@ await describe({
         await fixture.repository.put({ path: 'y.txt', content: 'clean\nchanged by the surviving push\n', },);
         await fixture.repository.commit('B',);
         await fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const run = await scan({ fixture, eventName: 'push', headLabel: 'B', branch: 'main', },);
@@ -234,7 +234,7 @@ await describe({
         await fixture.repository.commit('S',);
         await fixture.repository.git([ 'switch', 'main', ],);
         await fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('S',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('S',), },
         ],);
 
         const run = await scan({ fixture, eventName: 'push', headLabel: 'B', branch: 'main', },);
@@ -254,7 +254,7 @@ await describe({
         await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
         await fixture.repository.commit('B',);
         await fixture.writeRuns([
-          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'forbidden-strings.yml', headSha: await fixture.repository.sha('A',), },
+          { conclusion: 'success', event: 'push', headBranch: 'main', workflow: 'push-checks.yml', headSha: await fixture.repository.sha('A',), },
         ],);
 
         const run = await fixture.runScan({ eventName: 'push', headLabel: 'B', branch: 'main', runListFails: true, },);
@@ -285,7 +285,7 @@ await describe({
             '--repo',
             'fixture/fixture',
             '--workflow',
-            'forbidden-strings.yml',
+            'push-checks.yml',
             '--branch',
             'main',
             '--event',

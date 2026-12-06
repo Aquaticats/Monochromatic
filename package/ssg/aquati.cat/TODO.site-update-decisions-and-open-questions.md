@@ -1581,8 +1581,7 @@ after it was sent the caching policy and the CI plan of the same day
 Research,
 answered:
 `RESEARCH.merging-site-publish-jobs-without-sharing-credentials-2026-12-06.md` (merged as `af49c91a86`;
-two of its citations checked against their sources by the coordinating session)
-finds that no merge of `release`,
+two of its citations checked against their sources by the coordinating session) finds that no merge of `release`,
 `aws`,
 `fastly` or `verify` keeps each credential from the other job's code,
 because permissions,
@@ -1616,8 +1615,7 @@ to the research's open choices:
   "Move it (Recommended)".
   The session created the environment `site-publish-fastly`
   (deployment branch policy `main`,
-  no reviewer)
-  and `22ff4acb30` makes the `fastly` job name it;
+  no reviewer) and `22ff4acb30` makes the `fastly` job name it;
   GitHub hands the job the repository secret until the token is set in the environment,
   which `HANDOVER.fastly-token-environment.md` has the owner do.
 
@@ -1641,6 +1639,19 @@ about 30 KB with the zstd the site serves,
 fetched once per visitor and then cached as an immutable fingerprinted file.
 The generator now ends `manifest.webmanifest` with a newline,
 as the committed copy does.
+
+Published,
+with the new logo:
+run 47669131138 of `site-publish` built `d4134879c4` as `2026.12.06.154901-d4134879c434`
+and passed every job in 4 minutes 6 seconds.
+`release`'s checkout took 2 seconds,
+against 3 and 6 seconds in the two runs before the trim.
+GitHub recorded the `fastly` job's deployment under `site-publish-fastly`,
+so the environment applies;
+the token it read is still the repository secret until the owner runs the Fastly runbook.
+`https://aquati.cat/en` was then read in agent-browser:
+the header logo and every favicon link name the new fingerprinted files,
+and the SVG is served with zstd at 30,558 bytes.
 
 ## Open questions
 
