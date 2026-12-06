@@ -185,15 +185,18 @@ The second prints the finding the test expects and the probe of the failing stat
 
 The test itself,
 run under the same two states,
-is the pair the record's run folder keeps:
+is the pair the failure and the fix were read from:
 
-- `RUSTUP_TOOLCHAIN=nightly` (no `rust-src`) with `PATH=/usr/bin:/bin`:
-  `FAILED. 0 passed; 1 failed`,
-  `left: ["core/processing-failure@1"]`,
+- `RUSTUP_TOOLCHAIN=nightly` (no `rust-src`) with `PATH=/usr/bin:/bin` and the machine's own rustup home:
+  `test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1249 filtered out; finished in 0.13s`,
+  with `left: ["core/processing-failure@1"]`,
   which is run 47654892146's line verbatim;
-- the machine's own resolution (a toolchain with `rust-src`):
-  `PASS [ 28.051s]`,
-  `1 test run: 1 passed`.
+  the same run under the toolchain's own selection takes 24 to 28 s,
+  so the failing arm ends before the fixture asks `cargo metadata` at all;
+- the machine's own selection (a toolchain with `rust-src`),
+  as `//package/linter/monochromatic-lint:test`:
+  `PASS [  24.388s] (1086/1376) monochromatic-lint run_directive_tests::semantic_findings_follow_the_same_directive_rules`,
+  and the run's summary `1376 tests run: 1376 passed, 3 skipped`.
 
 ## Verified workarounds
 
