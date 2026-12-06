@@ -440,39 +440,41 @@ await describe({
         const folderBefore = process.cwd();
 
         for (const processState of PROCESS_STATE_HANDLINGS) {
-          try {
-            await verifyBuiltExtension({
-              ...ONE_TOOL_VERIFICATION,
-              processState,
-            },);
+          // A run that fails must leave this suite where it found it: a value that
+          // leaves the working folder in the throwaway folder would otherwise hand
+          // every later case a folder this one made.
+          using _putBack = {
+            [Symbol.dispose]: function putBackProcessState(): void {
+              process.chdir(folderBefore,);
+              if (homeBefore === undefined)
+                Reflect.deleteProperty(
+                  process.env,
+                  'HOME',
+                );
+              else
+                process.env.HOME = homeBefore;
+            },
+          };
 
-            /**
-             `HOME` this run left, named by the state the run stated.
-             */
-            const homeLeft = `${processState}: HOME ${process.env.HOME ?? 'was unset'}`;
-            /**
-             Working folder this run left, named by the state the run stated.
-             */
-            const folderLeft = `${processState}: folder ${process.cwd()}`;
+          // oxlint-disable-next-line no-await-in-loop -- Each run puts back the HOME it found, so a run started beside another would restore the other's state; `lint-boundaries.md` says why.
+          await verifyBuiltExtension({
+            ...ONE_TOOL_VERIFICATION,
+            processState,
+          },);
 
-            // The state is part of each line, so a run that leaves the process
-            // changed fails naming the value it stated.
-            expect(homeLeft,).toBe(`${processState}: HOME ${homeBefore ?? 'was unset'}`,);
-            expect(folderLeft,).toBe(`${processState}: folder ${folderBefore}`,);
-          }
-          finally {
-            // A failing run must leave this suite where it found it: a value that
-            // leaves the working folder in the throwaway folder would otherwise
-            // hand every later case a folder this one made.
-            process.chdir(folderBefore,);
-            if (homeBefore === undefined)
-              Reflect.deleteProperty(
-                process.env,
-                'HOME',
-              );
-            else
-              process.env.HOME = homeBefore;
-          }
+          /**
+           `HOME` this run left, named by the state the run stated.
+           */
+          const homeLeft = `${processState}: HOME ${process.env.HOME ?? 'was unset'}`;
+          /**
+           Working folder this run left, named by the state the run stated.
+           */
+          const folderLeft = `${processState}: folder ${process.cwd()}`;
+
+          // The state is part of each line, so a run that leaves the process
+          // changed fails naming the value it stated.
+          expect(homeLeft,).toBe(`${processState}: HOME ${homeBefore ?? 'was unset'}`,);
+          expect(folderLeft,).toBe(`${processState}: folder ${folderBefore}`,);
         }
       },
     },),
