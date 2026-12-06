@@ -17,7 +17,7 @@ with no wait of any kind between the wrapper's answer and its reading,
 and it asserts that exactly one record of the repository's queue names the new worktree.
 
 The record is written by the wrapper's own process.
-`hand_over_with` (`src/native/repair/package_repair_relink.rs:167`)
+`hand_over_with` (`src/native/repair/package_repair_relink.rs:165`)
 writes the item as `pending/<id>` through `enqueue`,
 which is `src/native/landing/work_item_enqueue.rs:218`.
 That write publishes each record whole through a link from a staging name,
@@ -116,7 +116,7 @@ A record that moves back into a folder the reading has already opened is not cou
 The moves back are a record a claim could not publish,
 a claim recovered once `CLAIM_LEASE` ran out,
 and the promotion of a held record,
-and no record that reading counts was just written into `pending`,
+and every record this reading counts was just written into `pending`,
 so no move back can reach one.
 
 ## The runs that prove it
