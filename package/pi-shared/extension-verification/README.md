@@ -105,8 +105,20 @@ and the thinking level a host reports before an extension sets one:
 - `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one:
   `'high'` in four fakes of 2026-12-01 and `'off'` in four.
 - `unexpectedRegistrations` is what a verification does with a registration it did not expect:
-  `refused` (`search-fetch`) or `accepted`,
-  which is what every other verification of that date did.
+  `refused` in fourteen of the fifteen verifications that call this runner,
+  each of which names every registration its built extension makes,
+  so a name nobody reviewed and a second handler on a listed event are both refused.
+  `advisor` states `'accepted'`,
+  and the reason it allows one sits beside that value,
+  in its own verification file,
+  naming the case in `package/pi-plugin/advisor/src/extension.unit.test.ts`
+  that compares the recorded tools,
+  commands,
+  renderers and events exactly,
+  at lines 309 to 317.
+  A plugin that tolerates an unexpected registration records its own such check,
+  in its own file,
+  beside the value.
 - `processState` is what a verification does with the process-wide state it runs under:
   `unchanged`,
   which twelve of the fourteen verifications that faked the host did,
@@ -131,7 +143,11 @@ const { message } = await verifyBuiltExtension({
     'renderer:pi-advisor.review',
     'event:session_start',
     'event:before_agent_start',
+    'event:tool_result',
+    'event:session_shutdown',
   ],
+  // `advisor` allows a registration its list does not name, and the case in
+  // `src/extension.unit.test.ts` beside this file is what refuses one.
   unexpectedRegistrations: 'accepted',
   processState: 'home-restored',
   host: { thinkingLevel: 'off' },
@@ -174,6 +190,18 @@ mise run //package/pi-shared/extension-verification:test:unit
   not a default.
   `'accepted'` still refuses a name the expectation states once and the extension registers twice,
   because the expectation states the count.
+- Fourteen of the fifteen verifications that call this runner today state `'refused'`
+  and name every registration their built extension makes,
+  so a registration nobody named and a repeated one are both refused.
+  `advisor` states `'accepted'`,
+  because its own `extension.unit.test.ts` compares the recorded tools,
+  commands,
+  renderers and events exactly;
+  the reason sits beside the value in that plugin's verification file.
+  A plugin that comes to tolerate an unexpected one states `'accepted'`,
+  and beside the value it records the check that notices such a registration,
+  naming that check's file,
+  test name and line.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   `guardrail` and `search-fetch` state `'home-restored'`,
   and no value leaves `HOME` changed.

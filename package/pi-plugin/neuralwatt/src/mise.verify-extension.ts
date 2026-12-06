@@ -8,16 +8,14 @@
  file, calls its factory against one fake host, and compares what the factory
  registered.
 
- Three points this package's own fake answered stay this package's answers, all
- three as it answered them on 2026-12-01: the host reports the level `'high'`
- before an extension sets a level; a registration the expected list does not name
- is accepted, because the old verification compared no list it did not expect;
- and the process-wide state the verification runs under is left unchanged, no
- `HOME` set. A provider registration is no point of this file's: the host records
- the object the factory passes under its own `id`, which is the
- `provider:neuralwatt` its expected list names. Which registrations a
- verification refuses is one of the four open defects issue 621 lists, so this
- file states the answer it had and decides nothing.
+ Two points this package's own fake answered stay this package's answers, both as
+ it answered them on 2026-12-01: the host reports the level `'high'` before an
+ extension sets a level, and the process-wide state the verification runs under
+ is left unchanged, no `HOME` set. A provider registration is no point of this
+ file's: the host records the object the factory passes under its own `id`, which
+ is the `provider:neuralwatt` its expected list names. That list names every
+ registration the built extension makes, so a registration nobody named is
+ refused.
 
  The factory reads the provider's live listing before it registers anything, so
  the runner's call is raced against this file's own bound: a read that never
@@ -154,8 +152,9 @@ async function verifyExtension(): Promise<string> {
     subject: `NeuralWatt extension (route ${NEURALWATT_ROUTE})`,
     builtExtensionUrl: BUILT_EXTENSION_URL,
     expectedRegistrations: EXPECTED_REGISTRATIONS,
-    // This package reported only the registrations it expected before 2026-12-01.
-    unexpectedRegistrations: 'accepted',
+    // The list names every registration the built extension makes, so a name
+    // nobody reviewed and a second handler on a listed event are both refused.
+    unexpectedRegistrations: 'refused',
     // This package's fake set no `HOME` and changed no working folder.
     processState: 'unchanged',
     host: {
