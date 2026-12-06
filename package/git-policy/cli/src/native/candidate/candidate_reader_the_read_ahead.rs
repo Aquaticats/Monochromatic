@@ -12,6 +12,11 @@
 //! // reader.readAhead(objects): send each window, then keep one reply per name.
 //! ```
 
+/// Import the turn counter,
+///  which a window adds one to in a build made for controls,
+///  and which the reader's own file keeps beside the value it counts.
+#[cfg(test)]
+use super::candidate_reader::note_a_turn;
 /// Import the reader value whose fields a window advances,
 ///  the validated object name every request line holds,
 ///  and the window of names one turn carries,
@@ -31,11 +36,6 @@ use crate::candidate_batch::{
 /// Import the layer's failure type,
 ///  so a reply that failed is kept under its own object name.
 use crate::candidate_error::CandidateError;
-/// Import the turn counter,
-///  which a window adds one to in a build made for controls,
-///  and which the reader's own file keeps beside the value it counts.
-#[cfg(test)]
-use super::candidate_reader::note_a_turn;
 /// Import the length one request line reaches,
 ///  which sizes the buffer a whole window is written from in one write.
 use crate::candidate_object::SHA256_HEX_LENGTH;

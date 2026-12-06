@@ -14,15 +14,15 @@
 //! // reader.keepReply(object, reply): remember the bytes, or build the failure they carry.
 //! ```
 
+/// Import the start of the message for an object Git does not have,
+///  which the commit path recognizes by that same start.
+use super::candidate_reader::OBJECT_MISSING_PREFIX;
 /// Import the reader value whose remembered blobs a reply fills,
 ///  and the validated object name that reply answers.
 use super::candidate_reader::{
     ObjectId,
     ObjectReader,
 };
-/// Import the start of the message for an object Git does not have,
-///  which the commit path recognizes by that same start.
-use super::candidate_reader::OBJECT_MISSING_PREFIX;
 /// Import the reply shape a window and a single read both hand in,
 ///  and the object kinds a reply can name.
 use crate::candidate_batch::{
