@@ -51,7 +51,7 @@
 //! - `transaction_git_awaiting.rs`:
 //!   running real Git for a caller that is itself a task of the runtime.
 //! - `the_git_facts_a_package_repair_is_given.rs`:
-//!   the directories of a worktree's tracked manifests,
+//!   the directories of a worktree's tracked manifests and the repository's common Git directory,
 //!   which a package repair's caller asks Git for before it calls the repair.
 //!
 //! In TS you'd write (pseudocode):
@@ -75,7 +75,7 @@ pub mod transaction_git;
 /// Running real Git for a caller that is itself a task of the runtime.
 pub mod transaction_git_awaiting;
 
-/// The directories of a worktree's tracked manifests,
+/// The directories of a worktree's tracked manifests and the repository's common Git directory,
 /// which a package repair's caller asks Git for before it calls the repair.
 pub mod the_git_facts_a_package_repair_is_given;
 

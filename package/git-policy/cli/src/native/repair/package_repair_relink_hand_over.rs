@@ -34,9 +34,6 @@ use crate::package_repair_pnpm::{
     PnpmNeed,
     repair_pnpm_awaiting,
 };
-/// Import the directory the repository's Git answers with,
-/// which a record is written beside.
-use crate::package_repair_prewarm::common_directory_awaiting;
 /// Import the relink request,
 /// its tools,
 /// the record a service is given,
@@ -210,12 +207,16 @@ async fn hand_over_the_record(
     entry: &RelinkEntry,
 ) -> Told {
     let began: Instant = begin_work();
-    let common_dir: Result<PathBuf, String> =
-        common_directory_awaiting(request.git, request.destination).await;
+    // The common Git directory, which the caller asked Git for before this repair was called: a record is written
+    //  beside it.
+    let common_dir: Result<PathBuf, String> = request
+        .common_directory
+        .map(|named| named.to_path_buf())
+        .map_err(str::to_owned);
     let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
         Ok(common) => {
             let state: crate::package_repair_relink::TheHandOver = (
-                request.git.clone(),
+                request.git_program.to_path_buf(),
                 common,
                 request.destination.to_path_buf(),
                 entry.clone(),

@@ -72,12 +72,8 @@ use crate::package_repair_cargo_workspaces::{
     Workspace,
     distinct_workspaces,
 };
-/// Import what the commit service is asked to fill,
-/// and the directory one Git answers with.
-use crate::package_repair_prewarm::{
-    PrewarmEntry,
-    common_directory_awaiting,
-};
+/// Import what the commit service is asked to fill.
+use crate::package_repair_prewarm::PrewarmEntry;
 /// Import what a repair reports and the line of a tool that is not there.
 use crate::package_repair_report::{
     Finding,
@@ -228,11 +224,9 @@ pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> 
             "cargo clean --offline --package <member> in each Cargo workspace of the worktree",
         )];
     };
-    // The repository's common Git directory, asked once for the whole lane: a moved-aside build state waits under it, out of the
-    //  worktree, and the lock bytes a clean displaces are kept under it too.
-    let common_dir: Option<PathBuf> = common_directory_awaiting(request.git, request.destination)
-        .await
-        .ok();
+    // The repository's common Git directory, which the caller asked Git for before this repair was called: a moved-aside
+    //  build state waits under it, out of the worktree, and the lock bytes a clean displaces are kept under it too.
+    let common_dir: Option<PathBuf> = request.common_directory.ok().map(|named| named.to_path_buf());
     let workers: usize = request.environment.workers;
     let tool: CargoTool = CargoTool {
         program: cargo,

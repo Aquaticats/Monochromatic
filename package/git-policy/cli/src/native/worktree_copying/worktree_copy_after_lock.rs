@@ -104,16 +104,22 @@ fn repair_created(
     };
     let environment: RepairEnvironment = RepairEnvironment::from_process();
     for root in &after.created {
-        // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
-        //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders").
+        // The manifests and the common directory are read with Git here, before the repair is called, so no file of
+        //  the repair runs Git (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders").
         let manifest_directories: Result<Vec<PathBuf>, String> =
             crate::the_git_facts_a_package_repair_is_given::manifest_directories(
                 &invocation.context,
                 root.as_path(),
             );
+        let common_directory: Result<PathBuf, String> =
+            crate::the_git_facts_a_package_repair_is_given::common_directory(
+                &invocation.context,
+                root.as_path(),
+            );
         let request: RepairRequest<'_> = RepairRequest {
-            git: &invocation.context,
             manifest_directories: manifest_directories.as_deref().map_err(String::as_str),
+            common_directory: common_directory.as_deref().map_err(String::as_str),
+            git_program: invocation.context.real_git.as_path(),
             source,
             destination: root.as_path(),
             switch: invocation.repair,

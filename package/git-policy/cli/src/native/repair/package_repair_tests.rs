@@ -225,9 +225,15 @@ fn repair(
             &context,
             scene.destination.as_path(),
         );
+    let common_directory: Result<PathBuf, String> =
+        crate::the_git_facts_a_package_repair_is_given::common_directory(
+            &context,
+            scene.destination.as_path(),
+        );
     let request: RepairRequest<'_> = RepairRequest {
-        git: &context,
         manifest_directories: manifest_directories.as_deref().map_err(String::as_str),
+        common_directory: common_directory.as_deref().map_err(String::as_str),
+        git_program: context.real_git.as_path(),
         source: scene.source.as_path(),
         destination: scene.destination.as_path(),
         switch,

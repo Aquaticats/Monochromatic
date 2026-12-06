@@ -6688,7 +6688,6 @@ repair::package_repair_prewarm field PrewarmEntry::members
 repair::package_repair_prewarm field PrewarmEntry::root
 repair::package_repair_prewarm field PrewarmEntry::staged_in
 repair::package_repair_prewarm field PrewarmEntry::to
-repair::package_repair_prewarm fn common_directory_awaiting
 repair::package_repair_prewarm fn decode
 repair::package_repair_prewarm fn encode
 repair::package_repair_prewarm fn hand_over_to_the_service
@@ -6745,9 +6744,10 @@ repair::package_repair_request field RepairEnvironment::quiet_window
 repair::package_repair_request field RepairEnvironment::search_path
 repair::package_repair_request field RepairEnvironment::start_directory
 repair::package_repair_request field RepairEnvironment::workers
+repair::package_repair_request field RepairRequest::common_directory
 repair::package_repair_request field RepairRequest::destination
 repair::package_repair_request field RepairRequest::environment
-repair::package_repair_request field RepairRequest::git
+repair::package_repair_request field RepairRequest::git_program
 repair::package_repair_request field RepairRequest::manifest_directories
 repair::package_repair_request field RepairRequest::source
 repair::package_repair_request field RepairRequest::switch
