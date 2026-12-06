@@ -826,7 +826,7 @@ jobs:
         with:
 # Only the folder the comparison program loads: this job reads no file of the tree it judges.
           sparse-checkout: |
-            node package/monorepo-task/core-exec/src
+            package/monorepo-task/core-exec/src/
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Compare what was planned with what concluded

@@ -153,6 +153,18 @@ export async function runProgram({
       windowsHide: true,
     },
   );
+  /**
+   What writing the child's input raised, if anything. A child that ends before it reads its input closes the pipe, and
+   the write then fails with EPIPE; that child's own status and standard error say why it ended. Run 47671491057 lost
+   Git's message because the EPIPE had no listener and ended this program before the child's answer was read.
+   */
+  let inputError: NodeJS.ErrnoException | undefined;
+  child.stdin.on(
+    'error',
+    function keepInputError(error: NodeJS.ErrnoException,): void {
+      inputError = error;
+    },
+  );
   child.stdin
     .end(
     input,
@@ -180,6 +192,9 @@ export async function runProgram({
     const code = (typeof outcome[0]) === 'number' ? outcome[0] : UNREADABLE_STATUS;
     if ((stdout.length > MAX_OUTPUT_BYTES) || (stderr.length > MAX_OUTPUT_BYTES)) {
       throw new SelectionError(`${program} answered more than ${String(MAX_OUTPUT_BYTES,)} bytes`,);
+    }
+    if ((inputError !== undefined) && (inputError.code !== 'EPIPE')) {
+      throw new SelectionError(`${program} could not be given its input: ${String(inputError,)}`,);
     }
     return {
       code,
