@@ -1555,7 +1555,7 @@ fn an_explicit_path_commit_hashes_a_file_rewritten_inside_the_tick_its_index_rec
     assert_eq!(landed.code, Some(0), "{}", stderr_of(&landed));
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["show", "HEAD:f.txt"]),
-        "bbbb",
+        "bbbb\n",
         "the commit holds the bytes the file was rewritten to: {}",
         stdout_and_stderr(&landed)
     );
