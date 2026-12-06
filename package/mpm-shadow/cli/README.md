@@ -3053,7 +3053,8 @@ and what it removes.
 Three records decide it,
 and they are not one rule:
 
-- **Any tool keeps at most its two newest finished versions and every version a known lock pins.**
+- **Any tool keeps its two newest finished versions and every version a known lock pins,
+  and at most those wherever the pass can place every name it holds.**
   That is the owner's answer of 2026-11-15,
   a limit:
   "Only keep the newest 2 of any tool",
@@ -3114,15 +3115,16 @@ and a copy whose install did not finish takes no place among the two and is judg
 **A name the version order cannot place is ordered by the number it ends with,
 and one it still cannot place is kept and named in one line.**
 A name is compared as a version first (`compare_versions`),
-and that order answers Equal for a name that is not a dotted number:
+and that order answers Equal for many names that are not dotted numbers:
 `b1391` and `b1399` are one version to it,
-and so are `b1398` and a pair of 40-digit Git revisions.
+and so are two 40-digit Git revisions.
 So the count reads a name that is a common prefix followed by a whole number,
 `b1398` or `b9829`,
 by those numbers against a name of the same prefix,
 which makes `b1399` newer than `b1398`,
 and `b1398` newer than `b1392`.
-A name this still cannot place against a name the tool keeps is kept rather than deleted,
+A name goes for being outside the two newest only when two names that stay are provably newer than it,
+so a name this still cannot place is kept rather than deleted,
 because deleting it could delete the newer of two builds,
 and the pass says one line naming the tool and those names,
 as it says one line about a copy it keeps for want of a completion marker:
@@ -3131,6 +3133,14 @@ once no lock of theirs wants it.
 A name the count cannot place is therefore never deleted for being outside the two newest,
 so a store whose version names are Git revisions keeps every revision,
 and each pass says the one line about them.
+The order by number reaches only names `compare_versions` answers Equal:
+a name it places the wrong way round without answering Equal,
+such as `v2.0.0` against `v1.9.0`,
+or `r-b1001` against `r-b999`,
+is still ordered wrongly
+(the second-pass read of `0.2.7-alpha.36`,
+L1;
+no lock or store of this repository's account holds such a name).
 That order is the keep rule's own and not `compare_versions`',
 because a lock's update reads that order too,
 and a build number is no version's precedence.
