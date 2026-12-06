@@ -419,13 +419,17 @@ pub(super) fn a_holder_could_not_be_weighed(
 ///  The clause about what the removal had already changed,
 ///  for the one sentence that names the processes it ended itself.
 /// Why:
-///  Both clauses of the sentence about a clone still at its slot say nothing was ended,
+///  The clause of a clone still at its slot says nothing was changed and nothing was ended,
 ///  which is true of a refusal made before any signal
 ///  and false of the sentence that prints the lines of the holders it ended above the clause.
-///  So that sentence asks for the same state without the claim about endings,
+///  So that sentence asks for a claim it can check: nothing was destroyed,
 ///  and the sentence itself is what says which processes went.
-///  A removal that ended a holder and lost no lock stands in the first of those states,
-///  so both states lose the claim and not only the state force made.
+///  Both states of a clone still at its slot answer that one claim,
+///  because a two-force removal that lost no lock stands in the state before any act of force
+///  and makes its endings after that state was read:
+///  the state and the endings are one message, so the state's own "nothing was changed" would deny them.
+///  The two disagree on one fact only, the destruction plan an earlier run may have left,
+///  and the clause names it.
 ///  A state whose clone never stands at its slot keeps the clause it had,
 ///  because no sentence after an ending reaches that state.
 ///
@@ -437,24 +441,30 @@ pub(crate) fn what_the_removal_has_changed_beside_the_endings(
     slot: &str,
     changed: WhatTheRemovalHasChanged,
 ) -> String {
-    return match changed {
-        WhatTheRemovalHasChanged::NothingYet => format!(
-            "Nothing was changed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and no destruction plan was written.",
-            slot = quoted(slot)
-        ),
+    // What: whether a destruction plan an earlier run left stands, which is the one fact the two states of a clone
+    //       still at its slot disagree on here.
+    // Why:  an ended process is a change no later command restores, so this clause claims only what it checked,
+    //  nothing destroyed; a state whose clone has left its slot keeps the clause it had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const earlierPlanStands = changed.kind === 'the-clone-stands-at-its-slot' && changed.anEarlierRunsPlanStands;
+    // if (changed.kind === 'the-clone-left-its-slot-and-a-plan-stands') return whatTheRemovalHasChanged(slot, changed);
+    // ```
+    let an_earlier_runs_plan_stands: bool = match changed {
+        WhatTheRemovalHasChanged::NothingYet => false,
         WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
             an_earlier_runs_plan_stands,
-        } => {
-            format!(
-                "Nothing was destroyed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
-                slot = quoted(slot),
-                plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
-            )
-        }
+        } => an_earlier_runs_plan_stands,
         WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => {
-            what_the_removal_has_changed(slot, changed)
+            return what_the_removal_has_changed(slot, changed);
         }
     };
+    return format!(
+        "Nothing was destroyed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
+        slot = quoted(slot),
+        plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
+    );
 }
 
 /// Controls stay out of the release executable.
