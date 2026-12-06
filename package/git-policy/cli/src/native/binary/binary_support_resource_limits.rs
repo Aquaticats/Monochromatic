@@ -136,6 +136,16 @@ pub struct ServiceLaunch {
     /// Whether the service is started with the command word an earlier release wrote in its unit files,
     ///  as a helper that an older program started is.
     pub earlier_command_word: bool,
+    /// What:
+    ///  Whether the fixture starts no service for a worktree and leaves that start to the command.
+    /// Why:
+    ///  A control whose fault must reach the process that writes a commit arms it on the start the command makes
+    ///  itself,
+    ///  which is the start a machine with no service manager makes
+    ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`).
+    ///  The fixture still remembers the worktree,
+    ///  so its stop retires whatever answers at that worktree's address.
+    pub the_command_starts_it: bool,
 }
 
 /// Restricts the calling process,
