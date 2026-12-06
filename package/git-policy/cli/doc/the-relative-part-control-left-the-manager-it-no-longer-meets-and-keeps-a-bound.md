@@ -23,8 +23,12 @@ Run alone on the rented machine, under nextest's own five minutes and nothing el
      Summary [ 300.008s] 1 test run: 0 passed, 1 timed out, 1531 skipped
 ```
 
-That is the last page of `red-1-the-control-s-timed-out-run-on-de-r1-2026-12-06.txt`.
-The whole call is kept there: the machine's preparation, the build, and the run.
+That is the last page of `red-1-the-control-s-timed-out-run-on-de-r1-2026-12-06.txt`,
+which holds the run's own part of the call: the push, the build of the binary, the run and the call's closing lines.
+The call's whole output is kept with the round's logs,
+`red-1-the-whole-output-of-the-call-before-the-preparation-was-left-out.log`,
+because the machine's preparation is the recipe's own work and its apt output names a public Ubuntu archive,
+which the branch scan reads as an address; the file's own first lines say what was left out.
 
 ## What the machine showed, thread by thread
 
