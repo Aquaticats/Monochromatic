@@ -33,6 +33,7 @@ use crate::shadow_identity::{
     ArrivalStop,
     IDENTITY_PREFIX,
     IDENTITY_SECTION,
+    LAUNCH_RECORD_SUFFIX,
     MAX_ARRIVAL_HOPS,
     MAX_LAUNCHER_HOPS,
     StartMode,
@@ -147,6 +148,56 @@ fn write_record(
         format!(
             r#"{{"toolId":"t","lockFile":"/dev/null","real":{},"scope":"repo"}}"#,
             serde_json::Value::String(real.display().to_string())
+        ),
+    )
+    .expect("write the record");
+}
+
+/// What:
+/// `fn write_record_naming_a_program(launcher: &Path, real: &str)` writes the launcher record beside `launcher`
+/// with the text `real` copied into its `real` field exactly as given,
+/// so a record can name its target relatively (`pnpm-shadow`) or by an absolute path.
+/// Why:
+/// `write_record` takes a `Path` and writes that path's own spelling,
+/// which is absolute for every fixture it builds,
+/// so the relative spelling the issue is about has no way to be written through it.
+/// The value is a program's name as the record writes it, not a path this test resolved,
+/// so it is a text argument rather than a path argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeRecordNamingAProgram(launcher: string, real: string): void {
+///   writeFileSync(`${launcher}.launch`, JSON.stringify({ toolId: 't', lockFile: '/dev/null', real, scope: 'repo' }));
+/// }
+/// ```
+fn write_record_naming_a_program(
+    launcher: &Path,
+    real: &str,
+) {
+    // What: `launcher.as_os_str().to_os_string()` copies the launcher's path into an owning `OsString`,
+    // and `.push(LAUNCH_RECORD_SUFFIX)` appends `.launch` to it.
+    // Why: The record's name is the launcher's name plus the suffix, and the launcher's own path is still needed below
+    // by the caller, so the path is copied rather than moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recordName: string = launcher + '.launch';
+    // ```
+    let mut record_name: std::ffi::OsString = launcher.as_os_str().to_os_string();
+    record_name.push(LAUNCH_RECORD_SUFFIX);
+    // What: `serde_json::Value::String(real.to_string())` builds a JSON string value out of the text,
+    // so a name holding a quote or a backslash is escaped by the writer instead of breaking the record.
+    // Why: The fixture's record must be one a real writer could have written, and hand-escaped text would not be.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(recordName, `{"toolId":"t","lockFile":"/dev/null","real":${JSON.stringify(real)},"scope":"repo"}`);
+    // ```
+    fs::write(
+        record_name,
+        format!(
+            r#"{{"toolId":"t","lockFile":"/dev/null","real":{},"scope":"repo"}}"#,
+            serde_json::Value::String(real.to_string())
         ),
     )
     .expect("write the record");
@@ -372,6 +423,102 @@ fn a_record_that_cannot_be_followed_is_not_a_verdict() {
     assert_eq!(shadow_behind(&missing), None);
     assert_eq!(shadow_behind(&broken), None);
     assert_eq!(shadow_behind(&folder.path().join("no-such-file")), None);
+}
+
+#[test]
+fn a_record_naming_its_target_relatively_leads_to_the_shadow_beside_it() {
+    // What: a scratch folder of this control's own, with one subfolder per fixture.
+    // Why: The two fixtures own their folders and share no file with any other control,
+    // so a launcher, a record or a shadow cannot be read as another control's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = scratch();
+    // ```
+    let folder = scratch();
+    // What: the fixture whose record names its target relatively:
+    // a launcher `pnpm`, a record beside it reading `"real":"pnpm-shadow"`, and `pnpm-shadow` beside both,
+    // which is the shadow the record leads to.
+    // Why: This is the arrangement issue 6768 was filed with, and the name in the record is resolved against the folder
+    // the record lies in, never against the folder this test process happens to stand in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const relativeFolder = join(folder.path, 'relative');
+    // const relativeShadow = copyProgram(testProgram(), join(relativeFolder, 'pnpm-shadow'));
+    // const relativeLauncher = copyProgram('/usr/bin/true', join(relativeFolder, 'pnpm'));
+    // writeRecordNamingAProgram(relativeLauncher, 'pnpm-shadow');
+    // ```
+    let relative_folder: PathBuf = folder.path().join("relative");
+    let relative_shadow: PathBuf =
+        copy_program(&test_program(), &relative_folder.join("pnpm-shadow"));
+    let relative_launcher: PathBuf =
+        copy_program(Path::new("/usr/bin/true"), &relative_folder.join("pnpm"));
+    write_record_naming_a_program(&relative_launcher, "pnpm-shadow");
+    // What: the fixture whose record names its target by its absolute path, built the same way.
+    // Why: The same arrangement with an absolute path in the record is already followed today,
+    // and it is asserted first so a fix that broke it would fail in front of the reader
+    // rather than be hidden behind the relative one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absoluteFolder = join(folder.path, 'absolute');
+    // const absoluteShadow = copyProgram(testProgram(), join(absoluteFolder, 'pnpm-shadow'));
+    // const absoluteLauncher = copyProgram('/usr/bin/true', join(absoluteFolder, 'pnpm'));
+    // writeRecordNamingAProgram(absoluteLauncher, absoluteShadow);
+    // ```
+    let absolute_folder: PathBuf = folder.path().join("absolute");
+    let absolute_shadow: PathBuf =
+        copy_program(&test_program(), &absolute_folder.join("pnpm-shadow"));
+    let absolute_launcher: PathBuf =
+        copy_program(Path::new("/usr/bin/true"), &absolute_folder.join("pnpm"));
+    write_record_naming_a_program(&absolute_launcher, &absolute_shadow.display().to_string());
+
+    // What: `.as_deref()` turns the `Option<String>` the answer is into an `Option<&str>`,
+    // so it can be compared with the borrowed identity text.
+    // Why: The absolute record leads to the shadow beside it, which is the test program, so the answer is this crate's
+    // own identity text; `None` here would mean the absolute fixture stopped being followed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shadowBehind(absoluteLauncher)).toBe(ownIdentity());
+    // ```
+    assert_eq!(
+        shadow_behind(&absolute_launcher).as_deref(),
+        Some(own_identity()),
+        "the record beside {} names its target by absolute path, so the shadow beside it is the program it leads to",
+        absolute_launcher.display()
+    );
+    // What: the same question asked of the relative record.
+    // Why: A relative name is resolved against the folder the record lies in;
+    // resolved against the folder this test process stands in, `pnpm-shadow` names nothing,
+    // and the failed resolve would answer `None`,
+    // which the module reads as "cannot tell" and starts the launcher by its path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shadowBehind(relativeLauncher)).toBe(ownIdentity()); // the shadow beside the record
+    // ```
+    assert_eq!(
+        shadow_behind(&relative_launcher).as_deref(),
+        Some(own_identity()),
+        "the record beside {} names its target relatively, so it is read in the folder the record lies in, {}",
+        relative_launcher.display(),
+        relative_folder.display()
+    );
+    // What: whether the shadow the relative record leads to is the file beside the record.
+    // Why: The two assertions above would also pass on a fixture whose shadow was somewhere else,
+    // and the rule under test is that the record's own folder is what a relative name is read in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(isSameFile(relativeShadow, join(relativeFolder, 'pnpm-shadow'))).toBe(true);
+    // ```
+    assert!(
+        relative_shadow.is_file(),
+        "{} is the shadow the relative record names",
+        relative_shadow.display()
+    );
 }
 
 #[test]
