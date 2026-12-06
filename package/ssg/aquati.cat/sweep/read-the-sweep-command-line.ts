@@ -58,7 +58,7 @@ export const DEFAULT_COLOUR_SCHEMES = [
 ] as const;
 
 /**
- The browser session the arms share, closed when the sweep ends.
+ The prefix of the arms' browser sessions, one per arm, each closed when the sweep ends.
  */
 const DEFAULT_SESSION_NAME = 'aquati-cat-sweep';
 
@@ -95,7 +95,7 @@ export type SweepRunOptions = {
    */
   readonly colourSchemes: readonly ('light' | 'dark')[];
   /**
-   The browser session the arms share.
+   The prefix of the arms' browser sessions, one per arm.
    */
   readonly sessionName: string;
   /**
