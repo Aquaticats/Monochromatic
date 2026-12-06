@@ -1,6 +1,7 @@
 //! What:
 //!  The names' controls:
 //!  the mount unit name a checkout path escapes to,
+//!  the key-loading unit name an encryption root escapes to,
 //!  the gate's own path,
 //!  the drop-in folders,
 //!  and what a unit line can carry as one word.
@@ -27,6 +28,7 @@ use crate::checkout_boot_units::boot_unit_names::{
     drop_in_path,
     is_one_unit_name,
     is_one_word,
+    key_load_unit_name,
     mount_unit_name,
     nested_unit_name,
     path_as_one_word,
@@ -68,6 +70,26 @@ fn a_trailing_slash_and_a_doubled_slash_change_no_name() {
         mount_unit_name(Path::new("/home/user/mono-chrome")),
         r"home-user-mono\x2dchrome.mount",
         "the separator's own byte is escaped"
+    );
+}
+
+#[test]
+fn the_key_loading_unit_name_is_the_one_the_generator_wrote() {
+    // What:     the unit name a design guest's journal shows for its own encryption root, which is a real capture rather than a spelling of this file's.
+    // Why:      A name one byte off names a unit no boot starts, and the gate would then stay inactive with no journal line at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(keyLoadUnitName('zfsstep19/home/monochromatic-git-checkout')).toBe('zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service');
+    // ```
+    assert_eq!(
+        key_load_unit_name("zfsstep19/home/monochromatic-git-checkout"),
+        r"zfs-load-key@zfsstep19-home-monochromatic\x2dgit\x2dcheckout.service"
+    );
+    assert_eq!(
+        key_load_unit_name("zpcachyos/nosnap/home"),
+        "zfs-load-key@zpcachyos-nosnap-home.service",
+        "a name with no dash or other escaped byte is itself"
     );
 }
 

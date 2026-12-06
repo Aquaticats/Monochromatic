@@ -66,13 +66,13 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Places = { record: '/var/lib/…/git-worktree-clone-checkout.json'; unitRoot: '/' };
+/// type Places = { record: '/var/lib/…/git-worktree-clone-checkout.json'; unitRoot: '/etc/systemd/system' };
 /// ```
 pub struct WriteBootUnitsPlaces {
     /// The checkout record the facts are read from.
     pub record: PathBuf,
-    /// The root the plan's paths are written under,
-    /// which is `/` for the release and a fixture folder for a control.
+    /// The folder that stands in for the plan's own folder,
+    /// which is `/etc/systemd/system` for the release and a fixture's folder for a control.
     pub unit_root: PathBuf,
 }
 
@@ -82,7 +82,7 @@ impl WriteBootUnitsPlaces {
     pub fn installed() -> Self {
         return WriteBootUnitsPlaces {
             record: PathBuf::from(CHECKOUT_RECORD_PATH),
-            unit_root: PathBuf::from("/"),
+            unit_root: PathBuf::from(SYSTEM_UNIT_DIRECTORY),
         };
     }
 }
