@@ -36,6 +36,8 @@ const LABEL_KEYS = [
   'postNotInLangBody',
   'notFoundTitle',
   'notFoundBody',
+  'interestingSitesTitle',
+  'interestingSitesIntro',
   'themeToggle',
   'langSwitcher',
   'published',
