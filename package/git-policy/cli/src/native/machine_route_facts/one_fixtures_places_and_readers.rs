@@ -650,7 +650,8 @@ impl AStatedEntry {
 }
 
 impl EntryReader for AStatedEntry {
-    /// The stated facts or refusal, for any path the caller names.
+    /// The stated facts or refusal,
+    /// for any path the caller names.
     fn read(
         &self,
         _path: &Path,

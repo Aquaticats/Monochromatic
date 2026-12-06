@@ -356,8 +356,8 @@ pub(crate) fn the_machines_route_facts(
 ///  `the_required_owner` is the boot's own answer to that question,
 ///  and a run as root would otherwise report a correctly owned entry as
 ///  another account's.
-///  A folder nobody could read answers the check's unknown from inside the
-///  read, so no account is guessed here.
+///  A folder nobody could read answers the check's unknown from inside the read,
+///  so no account is guessed here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

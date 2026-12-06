@@ -6,24 +6,20 @@
 //! Why:
 //!  `doctor`'s `boot-protection` line answered `unknown` on every machine,
 //!  because the gather handed the check a constant instead of a reading,
-//!  and the line the records promise a person is the underlay entry's own
-//!  verdict (`package/git-policy/cli/SPEC.md`,
+//!  and the line the records promise a person is the underlay entry's own verdict (`package/git-policy/cli/SPEC.md`,
 //!  "The ZFS route's checks";
 //!  `doc/runbook/zfs-checkout-migration-and-boot-setup.md`,
 //!  "Protect the covered entry").
 //!  The read and the verdict are the boot's own:
-//!  `checkout_underlay_entry` reads the entry with two `statx(2)` calls and
-//!  compares it with the account its parent folder is on,
+//!  `checkout_underlay_entry` reads the entry with two `statx(2)` calls and compares it with the account its parent folder is on,
 //!  so the report and the gate a boot takes say one thing.
 //!  The account is the folder above the checkout's,
-//!  because the design's measured condition is that the entry is that
-//!  account's and every folder above it is one the account cannot write
-//!  (`SPEC.md`,
+//!  because the design's measured condition is that the entry is that account's,
+//!  and every folder above it is one the account cannot write (`SPEC.md`,
 //!  "The checkout's covered entry verified before the first attach").
 //!  This process's own account is the wrong question:
 //!  `doctor` reports a machine it did not necessarily start on,
-//!  and a run as root would report a correctly owned entry as another
-//!  account's.
+//!  and a run as root would report a correctly owned entry as another account's.
 //!  Nothing here writes anything,
 //!  and nothing here needs root:
 //!  two `statx(2)` calls and one folder's owner are all the read takes,
@@ -61,13 +57,11 @@ use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 use std::path::Path;
 
 /// What:
-///  The account this file names when the folder above the checkout could not
-///  be read.
+///  The account this file names when the folder above the checkout could not be read.
 /// Why:
 ///  `BootProtectionFacts` carries an account,
 ///  and this file must answer one value of it even when no account was read.
-///  The check answers the unknown recorded in `unread` before it compares any
-///  owner,
+///  The check answers the unknown recorded in `unread` before it compares any owner,
 ///  so nothing compares against this number,
 ///  and it is the one number no file on a Unix filesystem carries,
 ///  so a reader of the value cannot mistake it for an account someone named.
@@ -90,8 +84,8 @@ const NO_ACCOUNT_WAS_READ: u32 = u32::MAX;
 ///  the read is a seam a control states,
 ///  and the account is handed in rather than read here,
 ///  so the caller that knows how the route finds it is the one that asks:
-///  `super::the_machines_route_facts` reads it through
-///  `the_required_owner`, which is the boot's own answer.
+///  `super::the_machines_route_facts` reads it through `the_required_owner`,
+///  which is the boot's own answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,17 +111,14 @@ pub(crate) struct TheCoveredEntryRead<'a> {
 ///  one reading of the entry and the account it must belong to.
 /// Why:
 ///  One body answers both halves,
-///  so a control drives the same code a release runs and no second reading of
-///  the path can disagree with the value the check compares.
+///  so a control drives the same code a release runs,
+///  and no second reading of the path can disagree with the value the check compares.
 ///  The entry is read before the account,
 ///  which is the order the sweep reads them in,
-///  so a path nobody can stat is reported as that read's refusal rather than
-///  as a missing account.
-///  A folder above the checkout that cannot be read answers the check's
-///  unknown in that refusal's own words:
+///  so a path nobody can stat is reported as that read's refusal rather than as a missing account.
+///  A folder above the checkout that cannot be read answers the check's unknown in that refusal's own words:
 ///  an account nobody read must not be guessed,
-///  because a guessed one would report a correctly owned entry as another
-///  account's.
+///  because a guessed one would report a correctly owned entry as another account's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

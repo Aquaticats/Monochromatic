@@ -6,16 +6,16 @@
 //!  a read the kernel refuses,
 //!  and one control that hands the release's own read of a real folder.
 //! Why:
-//!  `doctor`'s `boot-protection` line answered `unknown` on every machine
+//!  `doctor`'s `boot-protection` line answered `unknown` on every machine,
 //!  because the gather handed the check a constant instead of a reading,
-//!  and the line the records promise a person is the underlay entry's own
-//!  verdict (`package/git-policy/cli/SPEC.md`, "The ZFS route's checks").
-//!  Every control drives the gather `doctor` calls
-//!  (`super::super::the_machines_route_facts::the_machines_route_facts`)
-//!  with a fixture's places, a scripted pool and a stated entry,
+//!  and the line the records promise a person is the underlay entry's own verdict (`package/git-policy/cli/SPEC.md`,
+//!  "The ZFS route's checks").
+//!  Every control drives the gather `doctor` calls,
+//!  `the_machines_route_facts`,
+//!  with a fixture's places,
+//!  a scripted pool and a stated entry,
 //!  and reads the line out of the section `the_route_section` prints,
-//!  so a control judges the words a person reads rather than the facts a check
-//!  was handed.
+//!  so a control judges the words a person reads rather than the facts a check was handed.
 //!  A control states a machine that hangs together:
 //!  an entry that is the underlay's own sits on its parent's device,
 //!  so the mount table it hands names no mount at the checkout path,
@@ -99,12 +99,13 @@ use std::path::{
 const THE_LINE: &str = "zfs: boot-protection: ";
 
 /// What:
-///  The machine's route facts, gathered from one fixture's places, one
-///  scripted pool, one mount table and one stated entry.
+///  The machine's route facts,
+///  gathered from one fixture's places,
+///  one scripted pool,
+///  one mount table and one stated entry.
 /// Why:
 ///  The entry's line is answered from the value this call returns,
-///  and a control states the parts the release reads of this machine so no
-///  read of it lands on this machine.
+///  and a control states the parts the release reads of this machine so no read of it lands on this machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,8 +146,7 @@ fn the_gathered(
 ///  The one line of the section that answers the boot protection.
 /// Why:
 ///  A person reads this line,
-///  and a control that read the check's answer directly would judge words
-///  nobody prints.
+///  and a control that read the check's answer directly would judge words nobody prints.
 ///  A failed read's unknown stands where the check's own line would.
 ///
 /// In TS you'd write (pseudocode):
@@ -168,8 +168,7 @@ fn the_line(facts: &MachineRouteFacts) -> String {
 ///  read from the kernel rather than from the release's own probe.
 /// Why:
 ///  The entry is compared with this account,
-///  and a control that asked the release's own reader would compare the
-///  reader with itself.
+///  and a control that asked the release's own reader would compare the reader with itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,6 +191,20 @@ fn the_account_above(checkout: &Path) -> u32 {
     return facts.uid();
 }
 
+/// What:
+///  A machine whose covered entry is the underlay's own,
+///  belongs to the account the folder above the checkout is on,
+///  and carries the immutable attribute,
+///  answers the pass that names what it read.
+/// Why:
+///  This is the state the boot admits an attach on,
+///  and the account it names must be the folder above the checkout's rather than this process's,
+///  or a report of a correctly owned entry reads wrong on a root-run `doctor`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(theGathered(fixture, pool, mounts, AStatedEntry.stating(accepted)))).toContain('zfs: boot-protection: pass: ');
+/// ```
 #[test]
 fn an_entry_carrying_the_flag_on_its_parent_s_device_passes() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-protected");
@@ -229,6 +242,16 @@ fn an_entry_carrying_the_flag_on_its_parent_s_device_passes() {
     assert_eq!(facts.route.boot_protection.wanted_owner, account);
 }
 
+/// What:
+///  A machine whose checkout path holds a file rather than the covered folder answers a finding about the entry.
+/// Why:
+///  A file at the path is the first state the verdict refuses,
+///  and a reader needs the field a person repairs rather than a flag nobody could read there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(...)).toContain('zfs: boot-protection: finding: entry: ');
+/// ```
 #[test]
 fn an_entry_that_is_no_directory_is_a_finding_about_the_entry() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-not-a-directory");
@@ -249,6 +272,16 @@ fn an_entry_that_is_no_directory_is_a_finding_about_the_entry() {
     assert!(line.contains("is not a directory"), "{line}");
 }
 
+/// What:
+///  A machine whose checkout dataset is mounted at the checkout path answers a finding about the mount.
+/// Why:
+///  `SPEC.md` decides that a mount standing at the path only reports,
+///  and a person must learn that the flag is read while the checkout is unmounted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(...)).toContain('zfs: boot-protection: finding: mount: ');
+/// ```
 #[test]
 fn a_mount_standing_at_the_checkout_path_is_a_finding_about_the_mount() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-mount");
@@ -275,6 +308,16 @@ fn a_mount_standing_at_the_checkout_path_is_a_finding_about_the_mount() {
     );
 }
 
+/// What:
+///  A machine whose underlay entry lost the immutable attribute answers a finding about the flag.
+/// Why:
+///  This is the state a rollback to a snapshot taken before the flag leaves behind,
+///  and the line must send a person to the setup's protection step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(...)).toContain('zfs: boot-protection: finding: immutable: ');
+/// ```
 #[test]
 fn an_entry_whose_flag_is_clear_is_a_finding_about_the_immutable_attribute() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-flag-clear");
@@ -295,6 +338,18 @@ fn an_entry_whose_flag_is_clear_is_a_finding_about_the_immutable_attribute() {
     );
 }
 
+/// What:
+///  An entry that carries the flag and belongs to another account answers a finding about the owner,
+///  naming both accounts.
+/// Why:
+///  The owner is compared last,
+///  so the flag has to be set for this finding to be the one the line prints,
+///  and a reader needs the account the route requires to restore it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(...)).toContain('zfs: boot-protection: finding: owner: ');
+/// ```
 #[test]
 fn an_entry_another_account_owns_is_a_finding_about_the_owner() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-owner");
@@ -326,6 +381,17 @@ fn an_entry_another_account_owns_is_a_finding_about_the_owner() {
     );
 }
 
+/// What:
+///  A filesystem that reports no immutable attribute at all answers unknown,
+///  in the verdict's own sentence.
+/// Why:
+///  A mask without the bit is not a clear flag,
+///  so neither a pass nor a finding would be true of that machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(...)).toContain('zfs: boot-protection: unknown: ');
+/// ```
 #[test]
 fn a_filesystem_that_reports_no_attribute_answers_unknown() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-no-attributes");
@@ -346,6 +412,17 @@ fn a_filesystem_that_reports_no_attribute_answers_unknown() {
     assert!(line.contains("reports no immutable attribute"), "{line}");
 }
 
+/// What:
+///  A read the kernel refuses answers unknown in that read's own words,
+///  naming the path it could not read.
+/// Why:
+///  A path that is gone is not an unprotected entry,
+///  and the refusal is taken from the release's own read rather than typed by this control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(...)).toContain(theRefusal.reason);
+/// ```
 #[test]
 fn a_read_the_kernel_refuses_answers_unknown_in_the_read_s_own_words() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-refused");
@@ -396,6 +473,19 @@ fn a_read_the_kernel_refuses_answers_unknown_in_the_read_s_own_words() {
     );
 }
 
+/// What:
+///  The release's own `statx(2)` read of the fixture's checkout folder is the entry the line answers,
+///  and its line is the finding a clear flag makes.
+/// Why:
+///  This is the one control that proves the line comes from a real read,
+///  with no root,
+///  no mount and no flag set,
+///  and the inode it prints is the kernel's answer for that path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theLine(theGathered(fixture, pool, mounts, new LiveEntryReader()))).toContain('finding: immutable: ');
+/// ```
 #[test]
 fn the_live_read_of_the_fixture_s_checkout_is_the_entry_the_line_answers() {
     let fixture: TheFixturesReaders = TheFixturesReaders::made("covered-entry-live");
