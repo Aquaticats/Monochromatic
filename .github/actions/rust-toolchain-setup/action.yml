@@ -17,9 +17,11 @@ description: >
 inputs:
   components:
     description: >
-      Space-separated `rustup` component names to add to the toolchain the lock records, each one named by
-      `.tools.rust.options.rustComponents` of `toolchain.lock.json`; the step fails naming the row when a name is not
-      declared there. Empty adds none, which is what every job that compiles without reading a component wants.
+      Space-separated `rustup` component names to add to the toolchain the lock records, such as `rust-src`. Each name
+      must be one `.tools.rust.options.rustComponents` of `toolchain.lock.json` declares, and must be a name `rustup
+      component add` accepts for that toolchain; the step fails naming the row when the lock does not declare a name, and
+      ends with `rustup`'s own status when it refuses one. Empty adds none, which is what every job that compiles without
+      reading a component wants.
     required: false
     default: ''
 
