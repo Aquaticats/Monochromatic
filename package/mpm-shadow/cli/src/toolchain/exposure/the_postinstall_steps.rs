@@ -309,7 +309,7 @@ pub fn run_postinstall_commands(
             Err(error) => {
                 report
                     .failed
-                    .push((tool.declaration.id.clone(), error.message));
+                    .push((tool.declaration.id.clone(), error.text()));
                 continue;
             }
         };

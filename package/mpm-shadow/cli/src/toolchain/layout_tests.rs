@@ -192,8 +192,8 @@ fn an_empty_variable_counts_as_unset() {
 #[test]
 fn a_missing_home_is_a_configuration_error_naming_both_variables() {
     let error = home_dir(&EnvMap::default()).expect_err("no home");
-    assert!(error.message.contains("HOME"), "{error}");
-    assert!(error.message.contains("USERPROFILE"), "{error}");
+    assert!(error.text().contains("HOME"), "{error}");
+    assert!(error.text().contains("USERPROFILE"), "{error}");
 }
 
 #[test]
@@ -213,7 +213,7 @@ fn the_repository_root_is_found_from_a_subdirectory_or_the_override() {
     let lonely = directory.path().join("lonely");
     fs::create_dir_all(&lonely).expect("make the directory");
     let error = find_repo_root(&lonely, &env).expect_err("no plan anywhere above");
-    assert!(error.message.contains(PLAN_FILE_NAME), "{error}");
+    assert!(error.text().contains(PLAN_FILE_NAME), "{error}");
 }
 
 #[test]

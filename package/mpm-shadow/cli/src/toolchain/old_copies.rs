@@ -324,7 +324,7 @@ fn plan_cargo_bin_copies(
             let the_toolchains_bin: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
                 Ok(answer) => answer,
                 Err(error) => {
-                    plans.push(kept_plan(tool, &candidate, None, error.message));
+                    plans.push(kept_plan(tool, &candidate, None, error.text()));
                     continue;
                 }
             };

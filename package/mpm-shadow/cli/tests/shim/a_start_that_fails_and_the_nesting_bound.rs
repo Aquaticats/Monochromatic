@@ -181,6 +181,103 @@ fn a_shadow_nested_to_the_limit_refuses_to_start_another_program() {
         !stderr.contains("would go on until the host refuses new processes"),
         "the cause says the chain is a loop: {stderr}"
     );
+    // What: the lines the refusal is built of, in the order a person reads them: the opening, the cause, the line
+    //  that introduces the `mpm` commands the lookup read, one line for each of those commands, the two ways past
+    //  the count, and the exit status.
+    // Why: every part is meant to be read on a line of its own (issue 6882), and a builder that joined them into one
+    //  text again would pass every `contains` above (L5 of the second-pass read of `0.2.7-alpha.37`).
+    let program: std::path::PathBuf = root.path().join("real").join("mpm");
+    let expected: Vec<String> = vec![
+        // The opening names the program it would have started and the count it stopped at.
+        format!(
+            "mpm-shadow: refusing to start {} for `mpm installed`",
+            program.display()
+        ),
+        String::from("  cause: "),
+        String::from(
+            "  the `mpm` commands this run found on PATH, in the order the lookup read them:",
+        ),
+        // What: the two entries this fixture's `PATH` holds, which the lookup prints one line each.
+        // Why: those lines are what makes the count the parts plus the commands, rather than a number typed here.
+        format!(
+            "    {}: skipped: it is this shadow",
+            root.path().join("links").join("mpm").display()
+        ),
+        format!(
+            "    {}: chosen by the lookup",
+            root.path().join("real").join("mpm").display()
+        ),
+        String::from("  what to do: "),
+        String::from("  exit status: "),
+    ];
+    // What: the standard error split into lines, which is what a person reads.
+    // Why: a count and a split is the only shape that fails when a builder joins its parts again.
+    let lines: Vec<&str> = stderr.lines().collect();
+    assert_eq!(lines.len(), expected.len(), "{stderr}");
+    for (line, beginning) in lines.iter().zip(&expected) {
+        assert!(
+            line.starts_with(beginning.as_str()),
+            "wanted a line beginning {beginning:?}, read {line:?}:\n{stderr}"
+        );
+    }
+}
+
+/// What:
+/// A start that fails at nesting depth one prints the nesting note beside the stage it describes,
+/// between the `stage:` line and the `cause:` line.
+/// Why:
+/// L2 of the second-pass read of `0.2.7-alpha.37` found the note after the cause,
+/// where `0.2.7-alpha.36` printed it beside the stage and the comment beside the push says beside is where it belongs;
+/// no control held the part,
+/// and every other call of the builder passes depth 0.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = stderr.split('\n'); expect(lines[stage + 1]).toMatch(/^  nesting: /);
+/// ```
+#[test]
+fn a_start_failure_at_nesting_depth_one_puts_the_nesting_note_beside_the_stage() {
+    let root = fixture_root();
+    write_fake_mpm(&root.path().join("real"), "#!/nonexistent/interpreter\n");
+
+    let output: Output =
+        start_shadow_with(root.path(), &["installed"], &[("MPM_SHADOW_NESTING", "1")]);
+
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(
+        output.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
+    let lines: Vec<&str> = stderr.lines().collect();
+    // What: where the `stage:` line stands and where the `cause:` line stands.
+    // Why: the note's place is stated as a distance from the stage, which is the whole of what L2 is about.
+    let stage: usize = lines
+        .iter()
+        // What: the position of the first line that begins with the stage's own words.
+        // Why: a line of the cause may name the stage, and only the line that begins with it is the stage's.
+        .position(|line| return line.starts_with("  stage: "))
+        .expect("the refusal names the stage it stopped at");
+    let cause: usize = lines
+        .iter()
+        // What: the position of the first line that begins with the cause's own words.
+        // Why: it is what the note must not stand after.
+        .position(|line| return line.starts_with("  cause: "))
+        .expect("the refusal names the cause");
+    assert_eq!(
+        cause,
+        stage + 2,
+        "the nesting note belongs between the stage and the cause:\n{stderr}"
+    );
+    assert!(
+        lines[stage + 1].starts_with("  nesting: "),
+        "the line after the stage is the nesting note, not {:?}:\n{stderr}",
+        lines[stage + 1]
+    );
+    assert!(
+        lines[stage + 1].contains("nesting level 1"),
+        "the note names the depth this run inherited:\n{stderr}"
+    );
 }
 
 /// The first way out the nesting refusal prints:

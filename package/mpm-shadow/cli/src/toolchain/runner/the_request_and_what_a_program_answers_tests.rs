@@ -81,9 +81,9 @@ fn the_deadline_sentence_says_whether_the_stop_was_answered() {
         (THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS + THE_BOUND_ON_ENDING_A_PROGRAM).as_secs_f64()
     );
     let quiet: String =
-        super::super::install_support::the_deadline_failure(&request, &answered).message;
+        super::super::install_support::the_deadline_failure(&request, &answered).text();
     let loud: String =
-        super::super::install_support::the_deadline_failure(&request, &unanswered).message;
+        super::super::install_support::the_deadline_failure(&request, &unanswered).text();
     assert!(
         !quiet.contains("still there"),
         "a stop the system answered says nothing about a program still running: {quiet}"
@@ -144,7 +144,7 @@ fn the_readme_quotes_the_sentence_the_deadline_really_prints() {
     let end: TheEndOfAProgram =
         TheEndOfAProgram::StoppedAtTheDeadline(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS);
     let message: String =
-        super::super::install_support::the_deadline_failure(&request, &end).message;
+        super::super::install_support::the_deadline_failure(&request, &end).text();
     // What:
     // the README's own text,
     // compiled into the test binary so the control reads the file this crate ships.

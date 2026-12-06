@@ -267,7 +267,7 @@ impl fmt::Display for ARecoveryThatFailed {
         &self,
         formatter: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
-        return write!(formatter, "{}", self.error.message);
+        return write!(formatter, "{}", self.error.text());
     }
 }
 

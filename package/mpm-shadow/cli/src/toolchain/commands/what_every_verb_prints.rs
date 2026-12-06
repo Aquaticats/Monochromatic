@@ -65,7 +65,15 @@ pub(super) fn print_lock_outcome(
 
 /// Prints an error to standard error and returns its exit code.
 pub(super) fn report(error: &ToolchainError) -> i32 {
-    crate::notices::say(&format!("mpm-shadow: {error}"));
+    // What: the error's own parts, one per line, through the writer every notice of this crate leaves by.
+    // Why: a refusal built of parts reached the terminal as one line with the two characters a break is shown as,
+    //  and the parts are what a person acts on one at a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sayTheRefusal(error);
+    // ```
+    crate::toolchain::error::say_the_refusal(error);
     return error.exit_code();
 }
 

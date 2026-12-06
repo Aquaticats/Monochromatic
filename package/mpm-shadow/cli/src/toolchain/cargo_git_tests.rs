@@ -101,7 +101,7 @@ fn a_failed_build_from_a_git_source_leaves_nothing_at_the_versions_name() {
     rig.runner
         .fail("cargo install --git", "error: failed to fetch");
     let error = install_tool(&rig.context(), &rig.lock.tools[0]).expect_err("the build fails");
-    assert!(error.message.contains("failed to fetch"), "{error}");
+    assert!(error.text().contains("failed to fetch"), "{error}");
     assert_eq!(
         build_lines(&rig.runner).len(),
         1,
@@ -184,7 +184,7 @@ fn a_build_that_does_not_hold_every_declared_bin_is_no_install() {
     let error = install_tool(&rig.context(), &rig.lock.tools[0])
         .expect_err("a build that does not hold every declared bin is no install");
     assert!(
-        error.message.contains("fd"),
+        error.text().contains("fd"),
         "the failure names the bin the crate was to hold: {error}"
     );
     assert!(
