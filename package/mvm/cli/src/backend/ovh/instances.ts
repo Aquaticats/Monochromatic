@@ -665,6 +665,13 @@ export function snapshotTimeoutMessage({
  Polls an instance until it reports itself running, saying each status it meets
  once, and reading again after a read the provider could not answer.
 
+ A body that carries no `image` and an `imageId` that is the empty string is the
+ state issue 6889 records: a create whose running body named no image read the
+ project's whole image list as one image, before `766286ade7`. The answer now
+ passes unseen, so the wait says it, at `info`, in the words the create's own log
+ keeps: the region, and which of the two fields the body lacks. The machine
+ stands while the wait runs, so nothing else of the answer is said.
+
  A read that fails for a moment says nothing about the instance, so this wait
  keeps the status the last answering read gave and reads again inside its own
  bound. Only a read the provider refused as a wrong request ends it at once,
@@ -761,6 +768,17 @@ export async function waitUntilRunning({
      */
     const instance = read.value;
     if (instance.status === INSTANCE_RUNNING_STATUS) {
+      /**
+       The state issue 6889 records, said at `info` so a create's own log keeps
+       it: which of the two image fields this body lacks, and the empty
+       `imageId` it carries. Nothing else of the answer, because the machine
+       stands while this wait runs.
+       */
+      if ((instance.image === undefined) && (instance.imageId === '')) {
+        logger.info(
+          `the instance answer carries no image and an imageId that is the empty string, in region ${instance.region}`,
+        );
+      }
       return instance;
     }
     if (INSTANCE_FAILED_STATUSES.has(instance.status,)) {
