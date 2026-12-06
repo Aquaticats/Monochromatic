@@ -5305,3 +5305,14 @@ and a test that reaches such a resolution without doing so fails with a sentence
   `use_root_for_test(Some(RootChoice::Use(folder)))` names the folder a start's name is made in,
   and `Some(RootChoice::Unavailable)` asks for a machine that gives none
   (`src/shadow_identity/start_name_directory.rs`).
+
+One sharing of the same kind is not a folder but this account's process table:
+a case that drives `prune --toolchain` names the process-table answer the pass judges by,
+through `read_the_table_as` in `src/toolchain/prune_cargo/what_the_running_processes_hold/`,
+because the pass keeps every copy a process that hides its record may have opened,
+so an answer nobody named leaves the verdict to whichever processes the account happens to be running,
+as the five controls of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs` do
+(`a_hidden_process_that_started_before_the_version_lets_it_go`,
+`a_hidden_process_that_started_after_the_version_keeps_it`,
+`a_version_whose_birth_cannot_be_read_stays`,
+and the two arms of `the_two_times_a_version_made_now_is_judged_by_are_the_machines_own`).
