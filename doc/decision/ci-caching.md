@@ -10,6 +10,142 @@ today the `cli-git-native` cache
 belongs to the version job of `npm-release.yml` alone,
 and the push to `main` that runs it is the only run that saves.
 
+## Amended on 2026-12-06: the wrapper fuzz sidecar's build folder is cached
+
+The plan of 2026-12-06 keeps one new large family only if it pays for its restore and its share of the cap
+([the CI plan](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md),
+"The cache").
+The family measured here is the build folder of the fuzz sidecar's type check,
+the step `Type-check the wrapper fuzz sidecar against the wrapper` of
+`.github/workflows/push-checks.yml`,
+which ran 230 s with nothing cached in run 47699111456 (`gh run view 47699111456 --json jobs`:
+the step ran from
+2026-12-06T20:59:38Z to 21:03:28Z).
+It pays,
+so this document gains the family before the workflow gains its steps.
+
+Measured 2026-12-06 on two rented OVHcloud `b3-16-flex` machines,
+the size closest to a GitHub `ubuntu-latest` runner (4 vCPUs,
+16 GB of memory,
+Ubuntu 26.04):
+`mise run //package/mvm/cli:run -- --backend ovh sizes --vcpus 4 --memory 16` marked it the size a create takes,
+and [the GitHub-hosted runners reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+lists `ubuntu-latest` at 4 CPUs and 16 GB of memory.
+Each machine ran the two cargo lines of `//package/git-policy/cli.fuzz:lint:types`
+(`cargo check --all-targets --locked --offline`,
+then `cargo clippy --all-targets --locked --offline -- -D warnings`)
+with the lock's toolchain `nightly-2026-12-06` and its `clippy` component,
+and the tree was `git archive` of the branch's head `99f6f62f55`.
+
+- Cold,
+  the first arm on each machine:
+  126 s and 142 s of `cargo check` plus 1 s of Clippy.
+  `cargo check` printed `Finished \`dev\` profile ... in 2m 05s` and `... in 2m 21s`.
+- The folder a cache would hold,
+  `package/git-policy/cli.fuzz/target`:
+  747,810,816 and 748,027,904 bytes (713 MiB),
+  3,569 files.
+  `debug/build` is 380,760,064 bytes of it and `debug/incremental` 367,034,368.
+- The entry,
+  as `actions/cache` writes it:
+  a `tar` of that folder (779,337,728 and 779,632,640 bytes) compressed with
+  the toolkit's own words,
+  `zstd -T0 --long=30`
+  (`packages/cache/src/internal/tar.ts` of `actions/toolkit`),
+  which gave 265,416,704 bytes (**253 MiB**).
+  `zstd -3 --long=27 -T0`,
+  the words this measurement used first,
+  gave 283,303,936 and 285,491,200 bytes.
+- Warm,
+  the same folder kept in the same tree:
+  1 s,
+  because Cargo had nothing to do.
+- Warm from a restored entry,
+  which is what a runner does:
+  a tree unpacked at the moment of the run with this moment's file times as `actions/checkout` gives them,
+  and the entry unpacked over an empty build folder at the same path.
+  44 s and 51 s of `cargo check` plus 1 s of Clippy.
+  It rechecked 6 crates and recompiled 2 build scripts (`forbidden-regex`,
+  `forbidden-strings`),
+  whose sources are newer than the fingerprints the entry holds.
+  Cargo's fingerprints name the paths they were written at,
+  so a restored entry only works at the path that wrote it,
+  which a runner's checkout always is.
+
+So a run that restores the entry saves 83 to 92 s of the 127 to 143 s the compile takes on a machine of the runner's
+size,
+before the restore is subtracted:
+2 to 15 s,
+from this repository's own restore steps
+(`gh run view <run> --json jobs`,
+the step named for the restore):
+172 MiB in 2 s (run 47687441094,
+`version`),
+530 MiB in 10 s (run 47451018990,
+`build-android`),
+931 MiB in 16 s (run 47446746918,
+`test-alpine-x86_64`),
+and 129 MiB in 7 s (run 47451018990,
+`notices`).
+Scaled to the runner's own 230 s step by the measured warm-to-cold ratio (0.346 and 0.357),
+the cached step is about 80 s,
+so the net saving on a run that hits is about 135 to 145 s of a job that bills 21 minutes.
+The estimate for the runner is an inference from the rented machine,
+not a measurement on one.
+
+Saving it costs 3 to 5 s on `main` only
+(run 47687441094's `Save cargo build artifacts` took 3 s for 172 MiB,
+and the `nws` save in this document's
+2026-10-15 measurements took 5 s for 262 MB),
+and only when the restored entry was no exact hit.
+
+How often a run hits it,
+counted over the last 14 days of `main` (2026-11-22T19:03Z to 2026-12-06T21:19Z,
+`git log --first-parent --since='14 days ago' origin/main --` the paths the check reads,
+947 commits):
+
+- 848 runs would restore the exact entry,
+  because the toolchain lock and both Cargo locks were unchanged since the
+  newest selected commit before them (89.5 percent);
+- 38 would hit the restore prefix and recompile only what a moved lock changed (4.0 percent);
+- 61 would find no entry of their toolchain,
+  because `toolchain.lock.json` named a new nightly (6.4 percent).
+  The lock named seven nightlies in those 14 days,
+  and it changed in 69 of the 3,700 first-parent commits.
+
+The new family's entry is 253 MiB compressed,
+under the 650 MB one-entry limit below.
+One family keeping one entry per ref adds 0.25 GB to the steady state this document summed to about 9 GB,
+and the live listing at 2026-12-06T21:22Z held 18 entries of 3,293,376,882 bytes,
+so the cap has room and the prune keeps this family at one entry.
+
+Its key is
+`cargo-v2-cli-git-fuzz-<runner.os>-<hash of toolchain.lock.json>-<hash of package/git-policy/cli/Cargo.lock and package/git-policy/cli.fuzz/Cargo.lock>`,
+with a restore prefix that ends before the lock hashes.
+The toolchain stands in the key as the hash of the lock that pins it rather than as the compiler's commit hash,
+which the crate and release caches use,
+because a workflow step may hold two code lines and no command substitution
+(`.github/workflows/monochromatic-lint.config.jsonc`),
+and `hashFiles` reads the same lock the toolchain action installs from.
+A run restores it before the step that compiles and saves it after that step passed,
+saves nothing on a branch,
+and saves nothing on an exact hit.
+`.github/workflows/cache-prune.yml` holds the family as `/^(cargo-v2-cli-git-fuzz-[A-Za-z0-9]+)-/u`,
+tested against the live key list at 2026-12-06T21:26Z:
+it matched none of the 18 live keys,
+which is right because no entry exists yet,
+it matched two sample keys of the shape above and captured `cargo-v2-cli-git-fuzz-Linux` from each,
+and it matched neither of the two live `cargo-v2-cli-git-release-` keys.
+
+What this section does not cover:
+no run of `.github/workflows/push-checks.yml` has restored or saved this entry yet,
+so its restore and save times on a runner are estimates from the steps named above
+and the shape test pins the steps' names,
+keys and guards rather than their effect.
+A Pi round wrote this section on 2026-12-06;
+it is unapproved and non-final,
+and the owner declares completion.
+
 ## Amended on 2026-12-06: a dispatch from another branch restores and never saves
 
 The owner was asked on 2026-12-06 whether release proof runs on a branch should stop saving build caches,
