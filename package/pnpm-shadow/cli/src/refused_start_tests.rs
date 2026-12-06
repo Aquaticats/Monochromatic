@@ -40,19 +40,19 @@ use std::path::{
 use crate::refused_start::describe_failed_start;
 /// Imports the line under test.
 use crate::refused_start::describe_refused_start;
-/// Imports the call that carries a refusal through an error,
-/// and the call that reads it back.
+/// Imports the shape a failed start carries,
+/// and the call that builds the three parts from it.
 /// Why:
-/// Both start sites report a start that failed through one error,
-/// and these two calls are how the check's message stays apart from the system's answer.
+/// `run_program` answers one shape or the other,
+/// and that call is how the check's message stays apart from the system's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { intoError, theChecksRefusal } from './refused_start';
+/// import { StartRefusal, describeStartRefusal } from './refused_start';
 /// ```
 use crate::refused_start::{
-    into_error,
-    the_checks_refusal,
+    StartRefusal,
+    describe_start_refusal,
 };
 /// Imports the folder a test states for the name its start is made in,
 /// and the call that states it.
@@ -278,16 +278,28 @@ fn a_failed_start_of_a_script_whose_interpreter_is_missing_says_the_file_is_ther
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("make it executable");
 
     // What:     `run_program(&script, &[], None)` is the crate's own start of a chosen tool; `.expect_err(...)` takes
-    //           the error out of it and fails the test if the start succeeded.
-    // Why:      The error is the kernel's own answer, so the line under test is given the kind and the text a real
-    // start gives it.
+    //           what it answered out of it and fails the test if the start succeeded, and the `match` then takes the
+    //           system's own error out of the shape a failed start carries.
+    // Why:      The error is the kernel's own answer, so the message under test is given the kind and the text a real
+    //           start gives it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const error: Error = expectError(runProgram(script, [], undefined));
+    // const refused: StartRefusal = expectError(runProgram(script, [], undefined));
+    // const error: Error = refused.kind === 'the system refused' ? refused.error : panic(refused);
     // ```
-    let error: std::io::Error =
+    let refused: StartRefusal =
         run_program(&script, &[], None).expect_err("the interpreter is not there");
+    let error: std::io::Error = match refused {
+        StartRefusal::RefusedByTheSystem {
+            error,
+        } => error,
+        StartRefusal::RefusedByTheCheck {
+            refusal: check_refusal,
+        } => {
+            panic!("the check refused a program it accepted: {check_refusal:?}");
+        }
+    };
     // What:     `error.kind()` is the family the start failed with, and `NotFound` is the one `execve` answers for a
     // missing interpreter as well as for a missing file.
     // Why:      The whole defect rests on that one kind covering two states.
@@ -514,54 +526,65 @@ fn a_stand_in_for_a_fault_no_arm_names_keeps_the_systems_words_and_says_to_repai
 }
 
 /// What:
-/// `the_refusal_a_start_carries_is_the_message_built_for_it` reads the message a start the check refused hands back
-/// through its error,
-/// and the message the system's own error hands back as nothing.
+/// `a_start_the_check_refused_and_a_start_the_system_refused_are_told_apart` reads what a failed start answers in each
+/// of the two shapes,
+/// and the three parts each shape is given.
 /// Why:
-/// `run_program` reports both shapes through one error,
-/// and the caller prints the check's message for the first and the sentence for a program fault for the second:
-/// a message chosen by the text instead of by the type would send a shadow's refusal to the wrong arm.
+/// `run_program` answers one shape or the other,
+/// and a caller that printed the check's refusal through the sentence for a program fault would offer a repair the
+/// state does not have:
+/// the shape is what keeps a shadow's message away from the arm written for a kernel answer.
 #[test]
-fn the_refusal_a_start_carries_is_the_message_built_for_it() {
+fn a_start_the_check_refused_and_a_start_the_system_refused_are_told_apart() {
     let shadow: PathBuf = test_program();
     let refusal = vet(&shadow, OsStr::new("pnpm"))
         .err()
         .expect("the test program is a shadow");
-    // What:     `describe_refused_start(&shadow, &refusal)` is the message the error has to carry, built before the
-    //           refusal is moved into it.
-    // Why:      The control compares the two texts rather than trusting that one was built from the other.
+    // What:     `describe_refused_start(&shadow, &refusal)` is the message the check's shape has to produce, built
+    //           before the refusal is moved into the value.
+    // Why:      The control compares what the value prints with the text built here, rather than trusting that one was
+    //           built from the other.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const expected = describeRefusedStart(shadow, refusal);
     // ```
     let expected: String = describe_refused_start(&shadow, &refusal);
-    let carried: std::io::Error = into_error(&shadow, refusal);
-    // What:     `the_checks_refusal(&carried)` answers the message the error carries, in the present case of `Option`.
-    // Why:      That is the call the two start sites make before they print.
+    // What:     `StartRefusal::RefusedByTheCheck(refusal)` is the shape `run_program` answers for a program the check
+    //           refused.
+    // Why:      That is the value a caller prints through, so the control reads the path a real start takes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theChecksRefusal(carried)).toBe(expected);
+    // const carried: StartRefusal = { kind: 'the check refused', refusal };
     // ```
+    let carried: StartRefusal = StartRefusal::RefusedByTheCheck {
+        refusal,
+    };
     assert_eq!(
-        the_checks_refusal(&carried),
-        Some(expected),
-        "the message a refusal carried is not the one built for it"
+        describe_start_refusal(&shadow, &carried),
+        expected,
+        "the check's shape is not printed with the message built for it"
     );
-    // What:     `std::io::Error::from_raw_os_error(libc::EACCES)` is a system answer with no value inside it, which is
-    //           the other shape a start hands back.
-    // Why:      The system's answer must reach the sentence for a program fault, never the check's message.
+    // What:     `std::io::Error::from_raw_os_error(libc::EACCES)` is a system answer with its kind, which is the other
+    //           shape a start hands back.
+    // Why:      The system's answer must reach the sentence for a program fault, and never the check's message.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(theChecksRefusal(new Error('Permission denied'))).toBe(undefined);
+    // const systemAnswer: StartRefusal = { kind: 'the system refused', error: permissionDenied() };
     // ```
-    let system_answer: std::io::Error = std::io::Error::from_raw_os_error(libc::EACCES);
-    assert_eq!(
-        the_checks_refusal(&system_answer),
-        None,
-        "a system answer was read as the check's own refusal"
+    let system_answer: StartRefusal = StartRefusal::RefusedByTheSystem {
+        error: std::io::Error::from_raw_os_error(libc::EACCES),
+    };
+    let printed: String = describe_start_refusal(&shadow, &system_answer);
+    assert!(
+        printed.contains("this account may not run the file"),
+        "the system's answer did not reach the sentence for a denied start: {printed}"
+    );
+    assert!(
+        !printed.contains("is or leads to"),
+        "a system answer was printed as the check's own refusal: {printed}"
     );
 }
 

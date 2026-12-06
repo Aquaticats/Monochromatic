@@ -160,11 +160,31 @@ fn the_words_of_a_fault_no_arm_names(
 ) -> CauseAndRemedy {
     return CauseAndRemedy {
         cause: error.to_string(),
-        remedy: format!(
-            "read the system's answer above: it names what refused, such as too many open files or an input/output error on the file system that holds `{}`, and freeing or repairing that is the way out; run the command again afterwards",
-            program.display()
-        ),
+        remedy: what_to_do_about_a_system_answer(program),
     };
+}
+
+/// What:
+/// `fn what_to_do_about_a_system_answer(program: &Path) -> String` is the repair for an answer this crate has no
+/// sentence of its own for.
+/// Why:
+/// Two arms meet such an answer,
+/// a failed start and a first line that could not be read,
+/// and the repair is the same for both:
+/// the sentence above names what refused,
+/// and repairing that is the way out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatToDoAboutASystemAnswer(program: string): string {
+///   return `read the system's answer above: it names what refused, such as too many open files or an input/output error on the file system that holds \`${program}\`, and freeing or repairing that is the way out; run the command again afterwards`;
+/// }
+/// ```
+fn what_to_do_about_a_system_answer(program: &Path) -> String {
+    return format!(
+        "read the system's answer above: it names what refused, such as too many open files or an input/output error on the file system that holds `{}`, and freeing or repairing that is the way out; run the command again afterwards",
+        program.display()
+    );
 }
 
 /// What:
@@ -544,15 +564,7 @@ fn the_words_of_a_start_the_kernel_could_not_find(
         //   remedy: `give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real \`pnpm\` again, which writes a whole new copy of the file and the files it names into place`,
         // }; }
         // ```
-        Err(read) => CauseAndRemedy {
-            cause: format!(
-                "the file exists and is executable, but what it needs cannot be named: reading its first line answered {read}"
-            ),
-            remedy: format!(
-                "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `{SHADOWED_NAME}` again, which writes a whole new copy of the file and the files it names into place",
-                program.display()
-            ),
-        },
+        Err(read) => the_words_of_a_first_line_that_cannot_be_read(program, &read),
         // What:     `Ok(Some(line))` is a script, and `line` is the text of its first line, which is what names the
         // interpreter nothing answers on; `{line:?}` writes that text the way a path is written beside it, escaped and
         // between quotes, so a line holding a control character stays one line.
@@ -606,6 +618,66 @@ fn the_words_of_a_start_the_kernel_could_not_find(
 }
 
 /// What:
+/// `fn the_words_of_a_first_line_that_cannot_be_read(program: &Path, read: &Error) -> CauseAndRemedy` is the arm for a
+/// file that is there and executable and whose first line this shadow could not read,
+/// chosen by the read's own kind.
+/// Why:
+/// A mode this account may not read is repaired by the mode,
+/// while a read that failed for a reason of the system's own (a descriptor shortage,
+/// an input/output error) is repaired by freeing or repairing that reason:
+/// one sentence for both would send half the states to a `chmod` that changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWordsOfAFirstLineThatCannotBeRead(program: string, read: Error): CauseAndRemedy {
+///   const cause = `the file exists and is executable, but what it needs cannot be named: reading its first line answered ${read}`;
+///   if (read.kind === 'permission-denied') return { cause, remedy: `give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real \`pnpm\` again, which writes a whole new copy of the program into place` };
+///   return { cause, remedy: whatToDoAboutASystemAnswer(program) };
+/// }
+/// ```
+fn the_words_of_a_first_line_that_cannot_be_read(
+    program: &Path,
+    read: &Error,
+) -> CauseAndRemedy {
+    // What:     The cause is the same for both kinds: the file is there, and this shadow could not read what it needs.
+    // Why:      The system's own answer for the read is the evidence, whichever kind it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cause = `the file exists and is executable, but what it needs cannot be named: reading its first line answered ${read}`;
+    // ```
+    let cause: String = format!(
+        "the file exists and is executable, but what it needs cannot be named: reading its first line answered {read}"
+    );
+    // What:     `match read.kind()` chooses the repair: the mode for a denied read, and the system's own answer for
+    //           every other reason.
+    // Why:      A `chmod` repairs a mode and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const remedy = read.kind === 'permission-denied' ? chmodAdvice : whatToDoAboutASystemAnswer(program);
+    // ```
+    let remedy: String = match read.kind() {
+        ErrorKind::PermissionDenied => format!(
+            "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `{SHADOWED_NAME}` again, which writes a whole new copy of the program into place",
+            program.display()
+        ),
+        _ => what_to_do_about_a_system_answer(program),
+    };
+    // What:     The two sentences as this arm's answer.
+    // Why:      The caller prints them with the program named once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { cause, remedy };
+    // ```
+    return CauseAndRemedy {
+        cause,
+        remedy,
+    };
+}
+
+/// What:
 /// `pub fn describe_failed_start(program: &Path, error: &Error) -> String` is the three parts printed for a start the
 /// system itself refused,
 /// chosen by the error's kind and by what the program holds.
@@ -614,8 +686,9 @@ fn the_words_of_a_start_the_kernel_could_not_find(
 /// so the sentence the system gives cannot be printed as it is:
 /// the text has to say which of the two it found and what repairs it.
 /// A start the check refused never reaches this function:
-/// its message is built by `describe_refused_start` and carried whole (`the_checks_refusal`),
-/// because a shadow's sentence needs a remedy no program fault has.
+/// `StartRefusal` keeps the two shapes apart,
+/// so the check's own refusal reaches `describe_refused_start`
+/// and the sentences here are only for a system answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -706,142 +779,93 @@ pub fn describe_failed_start(
 }
 
 /// What:
-/// What:
-/// `struct AStartTheCheckRefused` is a start the check refused,
-/// carried inside the `std::io::Error` that a failed start hands back,
-/// and it holds the message already built for the person.
+/// `enum StartRefusal` is one start that did not happen,
+/// in the two shapes a start can fail in:
+/// the check refused the program,
+/// or the system refused the start.
 /// Why:
-/// A caller prints one message for either shape of a failed start,
-/// and a shadow's refusal is no system answer:
-/// carrying it as its own type lets the caller choose that message by the type,
-/// instead of reading a text back to guess where it came from.
+/// The two need different sentences,
+/// and a caller that printed one through the other's arm would offer a repair the state does not have:
+/// a shadow's refusal needs a `PATH` change,
+/// and a program fault needs the system's own answer read.
+/// The shape is a value here,
+/// so no caller reads a text back to guess where it came from,
+/// and a check refusal never becomes an `std::io::Error` that claims to be a system answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class AStartTheCheckRefused extends Error { readonly message: string; }
+/// type StartRefusal = { kind: 'the check refused'; refusal: VetRefusal } | { kind: 'the system refused'; error: Error };
 /// ```
 #[derive(Debug)]
-struct AStartTheCheckRefused {
-    /// The three parts printed for the state the check found.
-    message: String,
+pub enum StartRefusal {
+    /// What:
+    /// `RefusedByTheCheck { refusal }` is the shape of a start the check refused.
+    /// Why:
+    /// The sentences for that state are the check's own,
+    /// and only the refusal says which of its two shapes it found.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'the check refused'; refusal: VetRefusal }
+    /// ```
+    RefusedByTheCheck {
+        /// The check's refusal whole:
+        /// the system's error for a program it could not open,
+        /// or the sentence naming the shadow the file is or leads to.
+        refusal: VetRefusal,
+    },
+    /// What:
+    /// `RefusedByTheSystem { error }` is the shape of a start the kernel refused.
+    /// Why:
+    /// The kind of that error is what chooses the sentence here,
+    /// and a system answer is no refusal of this shadow's check.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'the system refused'; error: Error }
+    /// ```
+    RefusedByTheSystem {
+        /// The system's own error,
+        /// kind and text together.
+        error: Error,
+    },
 }
 
 /// What:
-/// `impl std::fmt::Display for AStartTheCheckRefused` writes the message the check's refusal already built.
+/// `pub fn describe_start_refusal(program: &Path, refusal: &StartRefusal) -> String` builds the three parts a person
+/// reads for a start that did not happen,
+/// from whichever shape the start answered with.
 /// Why:
-/// The value travels inside an `Error`,
-/// which prints its payload when something prints the error itself.
+/// The two start sites print one text each,
+/// and the shape decides which sentences are true of the state:
+/// the check's refusal is read by `describe_refused_start` and the system's answer by `describe_failed_start`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // `Error.message` is what `String(error)` answers.
-/// ```
-impl std::fmt::Display for AStartTheCheckRefused {
-    /// Writes the message as it is,
-    /// because the parts and the path's text are already final.
-    fn fmt(
-        &self,
-        formatter: &mut std::fmt::Formatter<'_>,
-    ) -> std::fmt::Result {
-        return write!(formatter, "{}", self.message);
-    }
-}
-
-/// What:
-/// `impl std::error::Error for AStartTheCheckRefused` marks the type as an error,
-/// which `std::io::Error::new` requires of what it carries.
-/// Why:
-/// Without it the value cannot travel in the error a start hands back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Any class that extends Error satisfies this.
-/// ```
-impl std::error::Error for AStartTheCheckRefused {}
-
-/// What:
-/// `pub fn into_error(program: &Path, refusal: VetRefusal) -> Error` turns the start check's refusal into the error a
-/// caller reports.
-/// Why:
-/// The two shapes stay apart on the way:
-/// a program that could not be opened keeps the system's error and its kind
-/// (a program that is gone answers `NotFound`),
-/// and a shadow's refusal travels as its own type inside an error whose kind claims nothing.
-/// The kind chooses the first shape's arm (`describe_failed_start` reads `NotFound` as the answer whose cause it has to
-/// work out,
-/// issue 6753),
-/// and the type chooses the second shape's message (`the_checks_refusal`),
-/// so no arm is guessed from a text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function intoError(program: string, refusal: VetRefusal): Error
-/// ```
-pub fn into_error(
-    program: &Path,
-    refusal: VetRefusal,
-) -> Error {
-    return match refusal {
-        // What:     `VetRefusal::NotOpened { error }` is the system's own answer, kind and text together.
-        // Why:      Handed on as it is, so the caller reads what the system said.
-        VetRefusal::NotOpened {
-            error,
-        } => error,
-        // What:     `VetRefusal::LeadsToShadow { sentence }` is the sentence naming the shadow the file is or leads to,
-        //           and the message the caller prints is built from the whole refusal, remedy and status part included.
-        // Why:      The caller has to print what to do about a shadow, which the sentence alone does not say.
-        VetRefusal::LeadsToShadow {
-            ..
-        } => Error::other(AStartTheCheckRefused {
-            message: describe_refused_start(program, &refusal),
-        }),
-    };
-}
-
-/// What:
-/// `pub fn the_checks_refusal(error: &Error) -> Option<String>` answers the message a start the check refused already
-/// carries,
-/// or nothing when the error is the system's own answer.
-/// Why:
-/// A start that failed hands back either shape through one error,
-/// and the refusal's message must not be printed through the arm for a program fault.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theChecksRefusal(error: Error): string | undefined {
-///   const carried = error.cause;
-///   return carried instanceof AStartTheCheckRefused ? carried.message : undefined;
+/// function describeStartRefusal(program: string, refusal: StartRefusal): string {
+///   return refusal.kind === 'the check refused'
+///     ? describeRefusedStart(program, refusal.refusal)
+///     : describeFailedStart(program, refusal.error);
 /// }
 /// ```
-pub fn the_checks_refusal(error: &Error) -> Option<String> {
-    // What:     `error.get_ref()` lends the value an `Error` was built with, in the absent case of `Option` when the
-    //           error carries no such value; the `?` leaves this function with `None` then.
-    // Why:      A system error built from a bare number carries no value, and that is the shape this function answers
-    //           nothing for.
+pub fn describe_start_refusal(
+    program: &Path,
+    refusal: &StartRefusal,
+) -> String {
+    // What:     `match refusal` takes the value apart by the shape it carries; `return` inside an arm hands the built
+    //           text back, so no arm falls through to another.
+    // Why:      A refusal that reached the other shape's sentences would name a repair its state does not have.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const carried = error.cause;
-    // if (carried === undefined) return undefined;
+    // switch (refusal.kind) { case 'the check refused': return describeRefusedStart(...); case 'the system refused': return describeFailedStart(...); }
     // ```
-    let carried: &(dyn std::error::Error + Send + Sync + 'static) = error.get_ref()?;
-    // What:     `.downcast_ref::<AStartTheCheckRefused>()` asks whether that value is the type the check's refusal
-    //           travels as, answering its reference in the present case of `Option` and `None` otherwise; `?` leaves
-    //           this function with `None` when it is another error.
-    // Why:      The type is the whole question, so no text is read back to guess where it came from.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const refusal = carried instanceof AStartTheCheckRefused ? carried : undefined;
-    // if (refusal === undefined) return undefined;
-    // ```
-    let refusal: &AStartTheCheckRefused = carried.downcast_ref::<AStartTheCheckRefused>()?;
-    // What:     `.clone()` duplicates the message, because the caller prints text it owns while the error stays as it is.
-    // Why:      The message is the answer, and the error outlives this call.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return refusal.message;
-    // ```
-    return Some(refusal.message.clone());
+    return match refusal {
+        StartRefusal::RefusedByTheCheck {
+            refusal: checked,
+        } => describe_refused_start(program, checked),
+        StartRefusal::RefusedByTheSystem {
+            error,
+        } => describe_failed_start(program, error),
+    };
 }
