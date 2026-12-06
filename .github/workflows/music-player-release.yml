@@ -2688,6 +2688,14 @@ jobs:
     env:
       VERSION: ${{ needs.detect.outputs.version }}
     steps:
+    # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
+    # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
@@ -2742,6 +2750,14 @@ jobs:
     steps:
     # The test jobs also upload their smoke screenshots and logs as workflow artifacts (0.1.11 shipped eight of
     # them as release assets under the old pattern '*'), so the release names only the asset and checksum artifacts.
+    # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
+    # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:

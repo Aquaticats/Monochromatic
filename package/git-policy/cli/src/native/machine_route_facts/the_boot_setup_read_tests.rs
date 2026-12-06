@@ -28,8 +28,10 @@ use super::super::a_scripted_pool_for_each_control::AScriptedPool;
 /// The fixture whose places every install path is read under,
 /// and the two paths each of its installed files is known by.
 use super::super::one_fixtures_places_and_readers::{
+    AStatedEntry,
     TheFixturesReaders,
     TheInstalledFile,
+    the_underlays_own,
 };
 /// The gather `doctor` drives,
 /// the value it answers,
@@ -74,6 +76,9 @@ use crate::doctor_zfs_route::zfs_checks_reading::Reading;
 /// A mount table whose text a control wrote,
 /// which is the reader the layout takes in place of this machine's own.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
+/// The account this process runs as,
+/// which the fixture's folders belong to.
+use crate::worktree_clone_add_route::add_grants::this_account;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::worktree_clone_mount::{
@@ -199,12 +204,23 @@ fn the_service_unit_line(
     // What:     the fixture's store folder, opened the way a control reads one.
     // Why:      The route opens the live store under root control, and a fixture's folder belongs to this account.
     let store: Result<SlotIdentityStore, StoreRefusal> = fixture.store();
+    // What:     the entry at the fixture's checkout path, stated as the underlay's own, which the boot protection's
+    //           line reads.
+    // Why:      The kernel's read needs no root and no mount, and this control is about the boot setup's line, so a
+    //           stated entry keeps the machine one a control wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
+    // ```
+    let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
     // What:     the reads the gather takes: the fixture's places and readers beside the scripted pool.
     // Why:      One value states every seam, so no read of this control reaches this machine's pool, store or mounts.
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool,
         mounts: &mounts,
+        entry: &entry,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,

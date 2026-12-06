@@ -191,6 +191,12 @@ restore-keys: cargo-v2-publish-<crate>-<runner.os>-<ImageOS>-<rustc commit hash>
 `nws`,
 `ml`,
 or `gpc`.
+Amended 2026-12-06:
+each of those four steps is now an `actions/cache/restore` step and an `actions/cache/save` step of its own,
+with the same path,
+key and restore prefix,
+the save running only when `github.ref` is `refs/heads/main`,
+which is this document's amendment of that date applied to this workflow.
 
 Shared `cli-git-native` cache:
 
@@ -242,6 +248,9 @@ Rules behind the shapes:
   run of `npm-release.yml` and by a dispatch of `final-newline.yml` from `main`.
 - Proof runs from a feature branch write entries that nothing else can read.
   Delete them when the proof is done.
+  Since 2026-12-06 they write none:
+  a release workflow splits its cache steps so the save step runs on `main` alone
+  (`cargo-publish.yml` does this since that date).
 
 ## Size budget against the 10 GB cap
 
