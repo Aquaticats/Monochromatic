@@ -69,10 +69,9 @@ const EXPECTED_REGISTRATIONS = [`event:${AGENT_SETTLED_EVENT}`,] as const;
  What the fake host is told about points no shared behaviour decides.
 
  This package's fake answered the settled-handler lookup with exactly one handler
- and no other member at all, so neither value here changes an assertion.
+ and no other member at all, so this value changes no assertion.
  */
 const HOST_OPTIONS = {
-  recordsProviderAs: 'name-or-provider-id',
   thinkingLevel: 'off',
 } as const satisfies FakeExtensionHostOptions;
 

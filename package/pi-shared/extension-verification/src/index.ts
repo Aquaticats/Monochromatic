@@ -48,7 +48,6 @@ export type {
   HandlerLookup,
   InitialThinkingLevel,
   ProcessStateHandling,
-  ProviderRecording,
   UnexpectedRegistrationHandling,
 } from './policy.ts';
 

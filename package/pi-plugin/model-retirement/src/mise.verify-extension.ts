@@ -584,9 +584,6 @@ async function verifyExtension(): Promise<string> {
     // The fake this file carried set no `HOME` and changed no working folder.
     processState: 'unchanged',
     host: {
-      // No assertion of this file reads the registration name a provider renders:
-      // the checks below read the arguments `host.calls('registerProvider')` kept.
-      recordsProviderAs: 'name-or-provider-id',
       // The fake this file carried had no `getThinkingLevel` member, and this
       // extension never reads one while it registers.
       thinkingLevel: 'off',
