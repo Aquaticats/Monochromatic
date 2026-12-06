@@ -142,13 +142,15 @@ impl Outcome {
 ///  The lock files one walk found,
 ///  and whether the walk saw every file of the Git directories it searched.
 /// Why:
-///  A lock the walk did not visit can still need the record that explains it,
-///  and the sweep removes records nothing needs.
-///  A walk that stopped at its depth bound or at its entry bound has not seen every lock,
-///  and no sweep may then decide what is litter:
-///  a lock below the bound had its record taken away by exactly that mistake
-///  (a review of `675771e759`,
-/// finding 3).
+///  A pass reads the locks the walk found,
+///  and this answer says how much of the Git directory that is:
+///  a directory at the depth bound,
+///  one whose entries ran past the entry bound and one this account may not read each leave it false.
+///  The sweep of the records no longer asks it:
+///  a walk that stopped at `MOST_ENTRIES` entries kept every record standing in a Git directory of this checkout's
+///  size,
+///  so the folder grew without bound (issue 6923),
+///  and the sweep now decides from the records and the locks that still stand alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -306,13 +308,17 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
     }
     // The records are swept against the locks that still stand, so a record that can still explain a lock stays and the
     //  litter of finished commands goes.
-    //  A walk that stopped at its own bounds has not seen every lock, so a record that no standing lock of it names may
-    //  still explain one below the bound: nothing is swept then. A lock made after this walk cannot be explained by a
-    //  record naming a dead number either, because a Git that takes a lock writes its own number into the PID file, and a
-    //  PID file left over from an earlier holder (the one case a record would be read for) is a lock no pass may remove.
-    if searched.complete {
-        records.sweep(standing_lock_pids(outcome.standing.as_slice()).as_slice());
-    }
+    //  The sweep asks two questions and no third: does a standing lock of this pass name the number, and is the holder gone
+    //  from this boot, this PID namespace and this machine. It asked a third until this round, whether the walk reached its
+    //  last folder, so a walk that stopped at `MOST_ENTRIES` entries swept nothing at all: this checkout's record folder
+    //  held 1,756,015 files and no start in it ever swept (issue 6923).
+    //  What that question bought is a lock below the walk's depth or entry bound, whose record this sweep can now take away
+    //  before any pass reads it: such a lock keeps the bounded wait and the report it always had, which is what `SPEC.md`
+    //  says happens for a lock no record explains ("What cannot be proven, and is therefore kept"). A lock made after this
+    //  walk cannot be explained by a record naming a dead number either, because a Git that takes a lock writes its own
+    //  number into the PID file, and a PID file left over from an earlier holder (the one case a record would be read for)
+    //  is a lock no pass may remove.
+    records.sweep(standing_lock_pids(outcome.standing.as_slice()).as_slice());
     return outcome;
 }
 
