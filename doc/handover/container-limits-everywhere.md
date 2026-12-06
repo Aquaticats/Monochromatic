@@ -607,7 +607,8 @@ not on `$HOME/.local/share/pnpm/store` as the option paragraph below says,
 so `.github/workflows/env-local-json.yml` kept failing with `Cannot find package 'p-limit'`
 from run 42371181449 (2026-11-07) to run 47676427553 (2026-12-06).
 `pnpmStoreMountArguments()` now mounts the store below the container's root as well;
-the mechanism, the measurements and what remains open are in
+the mechanism,
+the measurements and what remains open are in
 `doc/troubleshooting/pnpm-symlinked-store-path.md`,
 section A container resolves a link from where it mounts the checkout.
 The measurements recorded below were made on a worktree whose entries point at the store by absolute path,

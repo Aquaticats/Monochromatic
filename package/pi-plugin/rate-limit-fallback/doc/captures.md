@@ -491,7 +491,8 @@ read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.
   `src/policy-stop-fixture.ts`,
   `src/adapter-refusal.unit.test.ts`):
   `dist/utils/error-body.js` `formatProviderError`.
-- The phrase the pool's own failure states, `exceeds the context window`
+- The phrase the pool's own failure states,
+  `exceeds the context window`
   (`src/request-too-large.ts`):
   one of the wordings Pi's overflow detector reads,
   `@earendil-works/pi-ai` dist/utils/overflow.js,

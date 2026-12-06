@@ -6150,10 +6150,18 @@ and the runs repeated with the order flipped between them.
 
 ## Owner answer on the stat-data landing's remaining findings
 
-Asked whether the three findings the sixth review of the stat-data landing left were worth another round, the
-owner answered at 2026-11-10T07:24:16-05:00: "yes, when we finish the kimi trial." The round ran on
-2026-11-10 on Kimi K3.1 Pro and named one new finding it could not reproduce on this host's btrfs: on a
-filesystem with whole-second timestamps, a same-size edit whose modification time is restored inside one
-second can be recorded as clean. The agent `kimi-trial-findings-on-main` takes that one; the three older
-findings stay, veto open, because two need another program to set a trap inside a microsecond window and the
+Asked whether the three findings the sixth review of the stat-data landing left were worth another round,
+the owner answered at 2026-11-10T07:24:16-05:00:
+"yes,
+when we finish the kimi trial."
+The round ran on
+2026-11-10 on Kimi K3.1 Pro and named one new finding it could not reproduce on this host's btrfs:
+on a filesystem with whole-second timestamps,
+a same-size edit whose modification time is restored inside one
+second can be recorded as clean.
+The agent `kimi-trial-findings-on-main` takes that one;
+the three older
+findings stay,
+veto open,
+because two need another program to set a trap inside a microsecond window and the
 third is the stalled read the owner's "Keep waiting and say so" covers.

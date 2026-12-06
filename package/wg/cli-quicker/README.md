@@ -358,7 +358,8 @@ An existing file is rewritten at offset zero through the same inode and padded w
 so a shorter replacement never exposes a truncated document.
 `apply` closes and syncs each new or replaced file with GNU coreutils `sync --data` before proceeding to the next rule.
 For a new file it also syncs the containing directory to persist the new entry.
-A failed sync stops `apply`; it does not undo a file write that already ran.
+A failed sync stops `apply`;
+it does not undo a file write that already ran.
 The file name equals the rule name,
 which the daemon relies on to unload a deleted rule.
 Byte-identical files are left alone,
@@ -1705,6 +1706,11 @@ Do not use the real `mx-que-mx1` interface for verification.
 
 ## Owner answers of 2026-11-10
 
-- Asked about the extra step a running tunnel needed when new exemption rules arrived, the owner answered at
-  2026-11-10T07:24:16-05:00: "As for tunnel: I think that's a UX issue you need to fix. The user shouldn't
-  have to do that." So new exemptions apply themselves while a tunnel runs.
+- Asked about the extra step a running tunnel needed when new exemption rules arrived,
+  the owner answered at
+  2026-11-10T07:24:16-05:00:
+  "As for tunnel:
+  I think that's a UX issue you need to fix.
+  The user shouldn't
+  have to do that."
+  So new exemptions apply themselves while a tunnel runs.

@@ -491,9 +491,11 @@ and `worktree_clone_forced_removal/the_detached_child.rs`),
 and one `rust/avoidable-closure` step that cannot run
 (`cargo dylint` ends with `Error: environment variable not found: RUSTUP_TOOLCHAIN`).
 No finding of a rule about code stands on a line this round wrote.
-This record's own Markdown keeps a second class, measured on the resumed tree:
+This record's own Markdown keeps a second class,
+measured on the resumed tree:
 `monochromatic-lint package/git-policy/cli/doc/printed-commands-end-their-options-2026-12-01.md` answers 53
-`markdown/semantic-line-breaks` errors and 1 `markdown/semantic-line-breaks-at-no-boundary` warning, and no other code.
+`markdown/semantic-line-breaks` errors and 1 `markdown/semantic-line-breaks-at-no-boundary` warning,
+and no other code.
 Their fix is to join the two lines a finding names,
 and a join that makes a line wider than the crate's own style allows is named again by the same rule,
 so two rounds of joining have moved these breaks around rather than emptied the class;
@@ -507,37 +509,59 @@ and the render was read.
 
 ## No process, unit, container or guest of this round is left
 
-The one machine this round made, `wd-r1`, was destroyed by its own destroy task,
+The one machine this round made,
+`wd-r1`,
+was destroyed by its own destroy task,
 which answered `git-policy rented machine: 'wd-r1' is destroyed and nothing of it is left` in 41 s.
 The listing run afterwards answered `no VM begins this round's prefix`
-(`mise exec -- mvm --backend ovh list --prefix wd-`, its output in the run's
+(`mise exec -- mvm --backend ovh list --prefix wd-`,
+its output in the run's
 `keep/machine-listing-at-the-end.txt`).
-`ps` over this account's processes finds no `native-rented-machine`, `mvm`, `podman` or `systemd-run` of this round:
-the `systemd-run` processes it lists are the other rounds' Pi drivers, each waiting on a unit named for its own issue.
-`systemctl --user --no-ask-password list-units --all 'run-p*.scope'` names eight scopes still running, and their process
+`ps` over this account's processes finds no `native-rented-machine`,
+`mvm`,
+`podman` or `systemd-run` of this round:
+the `systemd-run` processes it lists are the other rounds' Pi drivers,
+each waiting on a unit named for its own issue.
+`systemctl --user --no-ask-password list-units --all 'run-p*.scope'` names eight scopes still running,
+and their process
 numbers are all later than the last scope this round started
-(`run-p4067056-i37628265.scope`, the listing above), so none is this round's:
-every scope it started ended with its own call, and the process tool reported each one's exit.
+(`run-p4067056-i37628265.scope`,
+the listing above),
+so none is this round's:
+every scope it started ended with its own call,
+and the process tool reported each one's exit.
 This round started no container and no guest other than `wd-r1`.
 
 ## The resume of 2026-12-01, after the round on issue 6818 merged
 
-Resumed by the session that started this round, because one merge landed after it ended:
+Resumed by the session that started this round,
+because one merge landed after it ended:
 the round on issue 6818 merged as `65f68006a3` at 13:49:56 on 2026-12-01,
 and it made four places of `src/native/worktree_clone_forced_removal/` print a slot through the crate's shell quote
 after a `--`.
-The note the resume carries asks two things of this branch, and no release line of that folder is this round's to
+The note the resume carries asks two things of this branch,
+and no release line of that folder is this round's to
 change.
 
 ### Point 1: the guard's list, before and after
 
-Before the resume, under the class of issue 6818's folder, the list held three entries:
-`the_acts_shapes_and_endings.rs` with 2 placeholders, `the_childs_act.rs` with 1, and `the_refusal_sentences.rs` with 2.
+Before the resume,
+under the class of issue 6818's folder,
+the list held three entries:
+`the_acts_shapes_and_endings.rs` with 2 placeholders,
+`the_childs_act.rs` with 1,
+and `the_refusal_sentences.rs` with 2.
 The merge of `65f68006a3` mended the first two and one sentence the note did not name:
-`worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs`, whose 4 placeholders stood under the class
-of a folder the layout rule closes, now prints its slot after a `--` as well.
-The reading was measured twice, and both agree: a port of the guard's own reading over the merged tree, and the guard's
-own run on the rented machine, whose finding names both numbers:
+`worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs`,
+whose 4 placeholders stood under the class
+of a folder the layout rule closes,
+now prints its slot after a `--` as well.
+The reading was measured twice,
+and both agree:
+a port of the guard's own reading over the merged tree,
+and the guard's
+own run on the rented machine,
+whose finding names both numbers:
 
 ```console
     worktree_clone_forced_removal/the_acts_shapes_and_endings.rs: the list gives 2 placeholder(s) and the file prints none
@@ -545,11 +569,15 @@ own run on the rented machine, whose finding names both numbers:
     worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_sentence.rs: the list gives 4 placeholder(s) and the file prints none
 ```
 
-After the resume the list holds 65 entries over 159 placeholders, and the three entries are gone:
-`the_acts_shapes_and_endings.rs` and `the_childs_act.rs` print no unmarked placeholder, and `the_refusal_sentences.rs`
+After the resume the list holds 65 entries over 159 placeholders,
+and the three entries are gone:
+`the_acts_shapes_and_endings.rs` and `the_childs_act.rs` print no unmarked placeholder,
+and `the_refusal_sentences.rs`
 keeps its 2 — `systemctl --user stop {}` and `cancel-worktree-removal {slot}` — so the class for issue 6818's folder
-stays, with one entry in it.
-No release line of that folder changed: `git diff --stat` over
+stays,
+with one entry in it.
+No release line of that folder changed:
+`git diff --stat` over
 `package/git-policy/cli/src/native/worktree_clone_forced_removal/` names only `the_childs_act_tests.rs`.
 The whole `source_guard` module was run on the merged tree:
 `Summary [  19.598s] 294 tests run: 292 passed, 2 failed, 11788 skipped`.
@@ -557,17 +585,25 @@ The two failures are not this list's:
 
 - `nothing_becomes_nameable_from_outside_tests::the_list_of_published_names_holds_every_published_name_and_no_other`
   named the two builders this round added (`worktree::shell_quote fn operand_after_the_end_of_options` and
-  `fn operand_under_a_dot_slash`), which the earlier round never ran that control against; the two names are now on
-  `source_guard/items_nameable_from_outside_release.txt` beside `worktree::shell_quote fn shell_quote`, and the
-  control passes;
-- `every_test_wait_is_bounded_tests::every_test_wait_is_bounded` fails on `main` as well: its ledger names a `.wait(`
-  in `worktree_process_mount_namespace_tests.rs` for `a_real_process_in_another_mount_namespace_is_outside`, and the
-  file holds that wait in `a_real_process_in_a_copied_mount_namespace_is_not_outside`; the file and the ledger are
-  neither this round's nor its resume's, and this resume changed neither.
+  `fn operand_under_a_dot_slash`),
+  which the earlier round never ran that control against;
+  the two names are now on
+  `source_guard/items_nameable_from_outside_release.txt` beside `worktree::shell_quote fn shell_quote`,
+  and the control passes;
+- `every_test_wait_is_bounded_tests::every_test_wait_is_bounded` fails on `main` as well:
+  its ledger names a `.wait(`
+  in `worktree_process_mount_namespace_tests.rs` for `a_real_process_in_another_mount_namespace_is_outside`,
+  and the
+  file holds that wait in `a_real_process_in_a_copied_mount_namespace_is_not_outside`;
+  the file and the ledger are
+  neither this round's nor its resume's,
+  and this resume changed neither.
 
 ### Point 2: the control of the child's act, red and then green
 
-On the merged tree, before any edit of its expectation, the control was run on the rented machine with the guard's own:
+On the merged tree,
+before any edit of its expectation,
+the control was run on the rented machine with the guard's own:
 
 ```console
      FAIL [   0.010s] (2/7) monochromatic-git-policy-cli worktree_clone_forced_removal::the_childs_act::tests::the_line_says_what_this_command_already_did_and_where_the_act_goes_on
@@ -575,39 +611,64 @@ On the merged tree, before any edit of its expectation, the control was run on t
 ```
 
 Its whole output is the run's `keep/the-childs-act-control-red-on-the-merged-tree-and-the-stale-guard-list.txt`.
-The release line it judges prints, from `the_childs_act.rs`,
+The release line it judges prints,
+from `the_childs_act.rs`,
 ``and `git worktree remove -- {quoted_slot}` adopts the plan and finishes the removal``,
-and the test's slot is `fix-flaky-test`, which the quoter leaves bare, so the line prints
+and the test's slot is `fix-flaky-test`,
+which the quoter leaves bare,
+so the line prints
 `` `git worktree remove -- fix-flaky-test` adopts the plan ``.
-The one expectation was corrected to that text, the release line was not touched, and the same control then passed
+The one expectation was corrected to that text,
+the release line was not touched,
+and the same control then passed
 (`the-green-run-of-the-note-s-controls-and-the-published-names-attempt-1.log`).
 
 The folder's other controls that assert a printed command are not stale:
 `the_failed_acts_receipt_sentence_tests.rs` was mended by the 6818 round itself and already expects
-``git worktree remove -- {THE_SLOT}`` and ``cancel-worktree-removal -- {THE_SLOT}``, and
-`the_failed_acts_receipt_line_tests.rs` asserts no command at all.
+``git worktree remove -- {THE_SLOT}`` and ``cancel-worktree-removal -- {THE_SLOT}``,
+and `the_failed_acts_receipt_line_tests.rs` asserts no command at all.
 Both modules were run green with the rest:
 `Summary [   2.035s] 38 tests run: 38 passed, 12044 skipped`.
 
 ### What the resume did not do, and one defect it met
 
-The crate's library test target did not compile on the merged tree, and the defect is on `main`: the control
+The crate's library test target did not compile on the merged tree,
+and the defect is on `main`:
+the control
 `worktree_clone_removal_proof_and_plan/removal_command_path_tests.rs` built `TheHoldersAForceAsksAbout` with
-`blind: &[]`, a field another round took away (`error[E0560]: struct TheHoldersAForceAsksAbout<'_> has no field named
-blind`). No round of this crate can run a test until that line goes, so this resume removed it, in its own commit and
-with nothing else in the file changed; the round that owns either file mends it on `main`.
+`blind: &[]`,
+a field another round took away (`error[E0560]: struct TheHoldersAForceAsksAbout<'_> has no field named
+blind`).
+No round of this crate can run a test until that line goes,
+so this resume removed it,
+in its own commit and
+with nothing else in the file changed;
+the round that owns either file mends it on `main`.
 The failed build's whole output is `keep/the-crate-s-tests-do-not-compile-on-main-2026-12-01.txt`.
 
-The resume did not verify: that a `c3-16-flex` machine was in stock (four attempts met the provider's 500 or the
-listing's refusal before one was made), the whole library, the executable's target, or the one control a rented machine
+The resume did not verify:
+that a `c3-16-flex` machine was in stock (four attempts met the provider's 500 or the
+listing's refusal before one was made),
+the whole library,
+the executable's target,
+or the one control a rented machine
 cannot run (`subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind`).
-On the final tree, after the second merge of `main` (`d3c45f6fd7`, from `b9bc7d1a69`), the whole `source_guard` module
+On the final tree,
+after the second merge of `main` (`d3c45f6fd7`,
+from `b9bc7d1a69`),
+the whole `source_guard` module
 and the note's five control modules answered
 `Summary [  19.438s] 294 tests run: 293 passed, 1 failed, 11789 skipped`,
-the one failure being the stale ledger line above; the guard's list and the merged tree agree exactly at that tree
-(159 placeholders over 61 entries, no disagreement).
-`native:rented:clippy` on that tree exits 0, its own line
+the one failure being the stale ledger line above;
+the guard's list and the merged tree agree exactly at that tree
+(159 placeholders over 61 entries,
+no disagreement).
+`native:rented:clippy` on that tree exits 0,
+its own line
 `Finished dev profile [unoptimized + partial debuginfo] target(s) in 26.40s`.
-The one machine this resume made, `wd-r2`, was destroyed by its own destroy task,
-which answered `git-policy rented machine: 'wd-r2' is destroyed and nothing of it is left`, and the listing afterwards
+The one machine this resume made,
+`wd-r2`,
+was destroyed by its own destroy task,
+which answered `git-policy rented machine: 'wd-r2' is destroyed and nothing of it is left`,
+and the listing afterwards
 answered `no VM begins this round's prefix` (`keep/machine-listing-at-the-end-of-the-resume.txt`).

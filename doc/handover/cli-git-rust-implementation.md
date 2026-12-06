@@ -8684,7 +8684,8 @@ and a copy that ended always leaves its record.
     where the old script hands on a name of no characters and the mended one does not).
     The route is settled by the owner's answer of 2026-12-01T21:47:46-05:00:
     asked whether Sonnet also becomes the last member of Pi's virtual writer,
-    the owner chose both routes and wrote "No, I don't plan to sign in..",
+    the owner chose both routes and wrote "No,
+    I don't plan to sign in..",
     so the subagents are the route and nothing is built inside Pi.
   - Merge owners run on Sonnet with a small context,
     by the owner's answer of 2026-12-01T21:54:11-05:00

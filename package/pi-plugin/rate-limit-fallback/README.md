@@ -797,7 +797,8 @@ No margin sits between that estimate and a member's window.
 A margin of the size the estimate errs by is about a thousandth of a window,
 so it would pass over members that can hold a request without buying protection,
 and a wrong estimate ends in the member's own rejection for size,
-which is handed to the next member and, when none can hold the request,
+which is handed to the next member and,
+when none can hold the request,
 raised as a failure Pi compacts and retries (see "A refusal for the size of the request").
 
 A member's window holds the request's input and its answer together,
@@ -809,22 +810,27 @@ and the member's own adapter reduces the answer to the room left.
 
 Adding that output limit to the comparison would decide nothing,
 because Pi derives the limit from the same window
-(`@earendil-works/pi-ai` dist/api/simple-options.js, `clampMaxTokensToContext`:
+(`@earendil-works/pi-ai` dist/api/simple-options.js,
+`clampMaxTokensToContext`:
 `room = model.contextWindow - input - margin`,
 then `Math.min(maxTokens, Math.max(1, room))`).
 Measured on 2026-11-30 with the installed release against the sizes the four recorded refusals carried,
 through a stand-in transcript of each size and the five members' own windows and output limits
 (`~/temp/agent/pi-plugin-rate-limit-fallback-…-scratch/keep/` holds the run and its numbers):
-at an input of 513,994 tokens Pi asks Synthetic's member for 6,198 output tokens, at 519,384 for 808,
+at an input of 513,994 tokens Pi asks Synthetic's member for 6,198 output tokens,
+at 519,384 for 808,
 and at 523,810 for 1,
-so input plus limit is 520,192, 520,192 and 523,811 against that member's 524,288-token window,
+so input plus limit is 520,192,
+520,192 and 523,811 against that member's 524,288-token window,
 inside it every time,
 while a request the input alone already excludes leaves a limit of 1.
 So the router keeps comparing the input alone,
 and a member that refuses below its own published window is covered by the handoff and by what its
-refusal teaches, not by a limit added to the input.
+refusal teaches,
+not by a limit added to the input.
 
-The decision is per request, with one thing kept.
+The decision is per request,
+with one thing kept.
 Nothing about a passed-over member is remembered,
 so the next request asks it again;
 a member held after an undelivered request stays askable last,
@@ -834,26 +840,37 @@ What is kept is a size a member itself refused:
 that size and larger are not asked of it again in the same session,
 and a smaller request still is.
 
-When no registered member can hold a request, the pool raises
-`RequestTooLargeError`, whose message names each member, the window it reports and the request's
-estimated size, in a wording Pi reads as a context overflow:
+When no registered member can hold a request,
+the pool raises
+`RequestTooLargeError`,
+whose message names each member,
+the window it reports and the request's
+estimated size,
+in a wording Pi reads as a context overflow:
 Pi compacts the transcript and asks the turn again (see "A refusal for the size of the request").
 
 ### A refusal for the size of the request
 
 A member that refuses a request because it outgrew what that member holds
-is handed to the next member that can hold it, exactly as a 429 is,
-provided it produced no text, thinking or tool output first.
-The reading is two sources, either of which is enough
+is handed to the next member that can hold it,
+exactly as a 429 is,
+provided it produced no text,
+thinking or tool output first.
+The reading is two sources,
+either of which is enough
 (`isSizeRefusal` in `src/rate-limit-evidence.ts`):
 
-- Pi's own detector, `isContextOverflow` from the installed `@earendil-works/pi-ai`
+- Pi's own detector,
+  `isContextOverflow` from the installed `@earendil-works/pi-ai`
   (dist/utils/overflow.js),
-  so the pool and Pi's recovery agree on every wording Pi knows, and no copy of that list lives here.
+  so the pool and Pi's recovery agree on every wording Pi knows,
+  and no copy of that list lives here.
 - The wordings a member on this machine has answered with and Pi's list misses,
   kept in one constant with its capture.
   As of 2026-11-30 that is Synthetic's `400 "Context limit exceeded"`
-  (`doc/captures.md`, "Synthetic's size refusal, quoted form"),
+  (`doc/captures.md`,
+  "Synthetic's size refusal,
+  quoted form"),
   the text four runs ended on before this rule existed.
 
 A wording in neither source is not a size refusal:
@@ -884,7 +901,8 @@ so a provider that raises its limit costs that member the requests at or above t
 session reads its window again,
 and nothing is lost but that member's share:
 the same request is asked of the next member that can hold it.
-A member's refusal at a smaller size tightens the bound; a later refusal at a larger one leaves it.
+A member's refusal at a smaller size tightens the bound;
+a later refusal at a larger one leaves it.
 
 When no member answered and the size is why,
 either because a member refused the request for its size or because no member's window could hold it,
@@ -956,14 +974,18 @@ so a request that finds every member spent or held ends in words naming each mem
 one of them again for an answer it just gave.
 
 A `Retry-After` reaches the plugin when an adapter exposes the failed response through its response
-hook, which the installed `@earendil-works/pi-ai` 1.7.0 does:
+hook,
+which the installed `@earendil-works/pi-ai` 1.7.0 does:
 `retryProviderRequest` reports a provider error that carries a status to `onErrorResponse`
 (dist/utils/provider-retry.js),
 and both Completions and Responses pass that hook to `options.onResponse`.
-Pi 1.5.2, which this package was first written against, called the hook for a successful response
+Pi 1.5.2,
+which this package was first written against,
+called the hook for a successful response
 alone,
 which is why the header path was described as dormant here;
-`src/adapter-refusal.unit.test.ts` now pins the 1.7.0 behaviour, status included,
+`src/adapter-refusal.unit.test.ts` now pins the 1.7.0 behaviour,
+status included,
 so a release that stops exposing failed responses fails that suite instead of silently dropping the
 timing.
 The plugin still takes a refusal's timing from the delay the refusal body names first,
@@ -1370,7 +1392,8 @@ a member's own non-size error still ends the turn at that member either way.
   both shapes of the failure a request no member can hold raises,
   that Pi's installed `isContextOverflow` reads that failure and stops reading it once the phrase is
   removed,
-  and the measurement that Pi's output limit is derived from the same window, so adding it to the
+  and the measurement that Pi's output limit is derived from the same window,
+  so adding it to the
   comparison would exclude nothing.
 - `src/provider-window-budget.unit.test.ts` holds what one request may spend waiting.
   It plays the same stand-in members,
@@ -1412,7 +1435,8 @@ a member's own non-size error still ends the turn at that member either way.
   a member's recorded refusal for size is handed to the member that can hold the request with no
   compaction and no retry,
   a later request above the refused size is not sent to that member again while a smaller one is,
-  and when every member refuses, Pi compacts the transcript and the retried turn reaches the pool head
+  and when every member refuses,
+  Pi compacts the transcript and the retried turn reaches the pool head
   and is answered.
   The second verifier starts real `pi` command lines whose
   `settings.json` `packages` list holds this package directory and a stand-in
@@ -1428,7 +1452,8 @@ a member's own non-size error still ends the turn at that member either way.
   and the recorded refusal for size each move the request on inside one turn with no
   `auto_retry_start`,
   that three padded turns make Pi compact and retry a request no member can hold,
-  that the same turns under a directly selected `writer-pool` recover too, because the pool's own
+  that the same turns under a directly selected `writer-pool` recover too,
+  because the pool's own
   failure names the pool,
   and that a 400 whose text names no size ends the turn unchanged with nothing compacted.
   One more arm covers the failure that arrives after output:

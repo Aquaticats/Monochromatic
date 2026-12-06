@@ -178,12 +178,21 @@ so no round holds it.
 ### L4 at line 144: the shell form for a control character, which the round on 6833 answered
 
 State:
-settled by a round, on the coordinating session's pick under the owner's standing word on choices that destroy
+settled by a round,
+on the coordinating session's pick under the owner's standing word on choices that destroy
 nothing;
-no decision of the owner's own, and the owner's veto stays open
-(`doc/handover/questions-for-the-owner.md`, "Veto open: a printed command is read the same by bash, zsh, ksh and
-fish").
-The round measured the form in fish, found it broke there, and built one that bash, zsh, ksh and fish all read
+no decision of the owner's own,
+and the owner's veto stays open
+(`doc/handover/questions-for-the-owner.md`,
+"Veto open:
+a printed command is read the same by bash,
+zsh,
+ksh and fish").
+The round measured the form in fish,
+found it broke there,
+and built one that bash,
+zsh,
+ksh and fish all read
 (`doc/printed-words-read-the-same-by-four-shells-2026-12-01.md`).
 
 The read,
@@ -205,7 +214,8 @@ quoted whole:
 > so this is a limit.
 > No red needed beyond running a pasted `$'a\nb'` in fish.
 
-Why that was a choice when the page was written, and is a defect now:
+Why that was a choice when the page was written,
+and is a defect now:
 the module doc stated the shells its form was for,
 so the code and its own doc agreed,
 and what was undecided was whether the wrapper's printed commands must work in the shell this workstation's account
