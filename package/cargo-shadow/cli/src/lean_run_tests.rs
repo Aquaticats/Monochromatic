@@ -1591,9 +1591,9 @@ fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_direc
 /// a directory of a person's under a shard of the base whose `CACHEDIR.TAG` is a symbolic link to a file that begins with the
 /// Cache Directory Tagging specification's header.
 /// The tag is read through `read_small_bytes`, which opens the path with the follow flag on
-/// (`src/lean_text.rs:192`, and `open_regular` adds `O_NOFOLLOW` only when its caller asks, `:209` to `:216`),
-/// so the bytes of the file the link names answered for a file the directory does not hold at that name
-/// (`src/lean_build_trees/what_a_build_tree_holds.rs:174`).
+/// (`open_regular(path, true)` at `src/lean_text.rs:193`, whose own doc says "a link at the path is followed" at `:177`,
+/// and whose `OFlags::NOFOLLOW` is added only when its caller asks, at `:216`),
+/// so the bytes of the file the link names answered for a file the directory does not hold at that name.
 /// The specification requires the tag to be "an ordinary file, not for example a symbolic link",
 /// at version 0.6 of `https://bford.info/cachedir/`,
 /// and Cargo's own reader refuses one before it opens anything
