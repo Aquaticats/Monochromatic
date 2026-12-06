@@ -3,9 +3,8 @@
  nothing else, through the shared fake host.
 
  The extension sends its tools into the host one at a time and reads nothing back,
- so this verification states the recording it compares and the two points its own
- fake answered before 2026-12-01: a provider registration recorded as
- `String(providerOrName)`, and a thinking level of `'off'`.
+ so this verification states the recording it compares and the thinking level its
+ own fake answered before 2026-12-01.
 
  @module
  */
@@ -57,7 +56,6 @@ const { message, } = await verifyBuiltExtension({
   // folder, where `guardrail` put `HOME` back.
   processState: 'home-and-directory-left-changed',
   host: {
-    recordsProviderAs: 'name-or-string-form',
     thinkingLevel: 'off',
   },
 },);

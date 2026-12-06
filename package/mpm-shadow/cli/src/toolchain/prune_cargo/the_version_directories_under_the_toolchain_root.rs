@@ -586,7 +586,8 @@ fn the_names_that_stay_in_one_tool_directory(
 /// and each tool's versions newest name first,
 /// and the versions of each tool that stay only because the keep rule cannot place them.
 /// Why:
-/// The tool-level questions below are asked once, here,
+/// The tool-level questions below are asked once,
+/// here,
 /// so the deletions and the two lines about a copy kept for want of a marker and about a name kept for want of an
 /// order cannot come to disagree about which copies they are about;
 /// and a copy the tool's keep rule leaves out is the only kind any of them is about:

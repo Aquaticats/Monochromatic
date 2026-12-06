@@ -21,7 +21,8 @@
 /// so the test iterates the very lists the parser reads,
 /// not a copy.
 /// Why:
-/// The check goes both ways, and only the parent holds the lists.
+/// The check goes both ways,
+/// and only the parent holds the lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,11 +101,15 @@ fn help_or_skip() -> Option<String> {
 /// ```
 #[derive(Debug, Default)]
 struct HelpFlags {
-    /// The entries written as a bare flag (`-H`, `-L`, ...).
+    /// The entries written as a bare flag (`-H`,
+    /// `-L`,
+    /// ...).
     switches: Vec<String>,
-    /// The entries written as a flag and a placeholder (`-f PATH`, `-S bfs|dfs|...`).
+    /// The entries written as a flag and a placeholder (`-f PATH`,
+    /// `-S bfs|dfs|...`).
     separate: Vec<String>,
-    /// The entries written with the placeholder glued on (`-ON`, `-jN`).
+    /// The entries written with the placeholder glued on (`-ON`,
+    /// `-jN`).
     glued: Vec<String>,
 }
 
@@ -225,7 +230,8 @@ fn the_leading_flags_are_the_ones_bfs_help_names() {
 /// What:
 /// `fn texts(items: &[&str]) -> Vec<String>` turns a borrowed list of literals into an owned list for the comparison.
 /// Why:
-/// The parser's lists are `&[&str]` and the help text's entries are `String`, so both sides need one shape.
+/// The parser's lists are `&[&str]` and the help text's entries are `String`,
+/// so both sides need one shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

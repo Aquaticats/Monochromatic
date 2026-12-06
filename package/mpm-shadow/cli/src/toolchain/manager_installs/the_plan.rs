@@ -113,9 +113,10 @@ use super::super::context::Context;
 use super::super::error::ToolchainError;
 /// Imports `LockedTool` from `super::super::model`.
 use super::super::model::LockedTool;
+/// Imports the builder of the command a remedy prints.
+use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the locks the retirement reads,
 /// from the registry of lock files.
-use super::super::the_command_a_remedy_prints::the_command;
 use super::super::worktrees::{
     KnownLocks,
     known_locks,

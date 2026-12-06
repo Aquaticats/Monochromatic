@@ -63,7 +63,8 @@ pub fn common_git_directory(checkout: &Path) -> Option<PathBuf> {
 /// Why:
 /// A registered worktree whose directory is gone is not a checkout,
 /// and one whose directory is not there because its file system is not mounted is:
-/// its absence is not confirmed, so its pin files are read as files whose content the pass could not see rather than as files that
+/// its absence is not confirmed,
+/// so its pin files are read as files whose content the pass could not see rather than as files that
 /// pin nothing.
 ///
 /// In TS you'd write (pseudocode):

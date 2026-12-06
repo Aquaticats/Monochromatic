@@ -7,7 +7,8 @@
 //! Why:
 //! ripgrep reads those words before the command line,
 //! so one `--hidden` line in that file widens a walk exactly as a `--hidden` word on the command line does.
-//! The wide-walk refusal reads the words, or the file is a second way around it (issue 6780).
+//! The wide-walk refusal reads the words,
+//! or the file is a second way around it (issue 6780).
 //! A file that cannot be read is not a reason to stop deciding:
 //! ripgrep itself warns about such a file and searches with the command line alone
 //! (measured with ripgrep 16.0.0:
@@ -42,7 +43,8 @@
 /// `use std::env;` imports the module that reads the process environment
 /// (the variable name and its value).
 /// Why:
-/// The configuration file's path is the value of `RIPGREP_CONFIG_PATH`, and only the environment holds it.
+/// The configuration file's path is the value of `RIPGREP_CONFIG_PATH`,
+/// and only the environment holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,7 +56,8 @@ use std::env;
 /// `use std::ffi::OsString;` imports the owned operating-system text type,
 /// the sibling of `String` (valid UTF-8 only) and of `&str` (a borrowed view).
 /// Why:
-/// An environment value is bytes, not necessarily UTF-8,
+/// An environment value is bytes,
+/// not necessarily UTF-8,
 /// and the file open below takes exactly those bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -64,9 +67,11 @@ use std::env;
 use std::ffi::OsString;
 
 /// What:
-/// `use std::fs;` imports the file-system module (read the file, ask what the path is).
+/// `use std::fs;` imports the file-system module (read the file,
+/// ask what the path is).
 /// Why:
-/// The configuration file is a file, and reading it is the whole job of this module.
+/// The configuration file is a file,
+/// and reading it is the whole job of this module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,7 +83,9 @@ use std::fs;
 /// `use std::path::{Path, PathBuf};` imports the borrowed path type (`Path`)
 /// and its owned sibling (`PathBuf`).
 /// Why:
-/// The record below keeps the path it read, so it must own the text; the reading functions only lend it.
+/// The record below keeps the path it read,
+/// so it must own the text;
+/// the reading functions only lend it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,10 +98,12 @@ use std::path::{
 
 /// What:
 /// `pub const CONFIG_PATH_VARIABLE: &str = "RIPGREP_CONFIG_PATH";` is ripgrep's own name for the variable
-/// that holds the configuration file's path (`&str` is a borrowed read-only text; `String` is the owned sibling).
+/// that holds the configuration file's path (`&str` is a borrowed read-only text;
+/// `String` is the owned sibling).
 /// Why:
 /// The shim asks this module for the file through one name,
-/// and a test reads the same name, so no literal repeats a second time.
+/// and a test reads the same name,
+/// so no literal repeats a second time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,9 +154,11 @@ pub enum RipgrepConfig {
     /// The words ripgrep prepends to the command line,
     /// and the file they were read from.
     Words {
-        /// The file the words came from, for the refusal message.
+        /// The file the words came from,
+        /// for the refusal message.
         path: PathBuf,
-        /// One word per line, in the file's order.
+        /// One word per line,
+        /// in the file's order.
         words: Vec<String>,
     },
     /// The variable names a file that cannot be read:
@@ -227,7 +238,8 @@ impl RipgrepConfig {
 /// `pub fn from_environment(command_line: &[String]) -> RipgrepConfig` reads the variable and hands the work to
 /// `read`.
 /// Why:
-/// The shim has the command line and nothing else, so this is the one call production makes.
+/// The shim has the command line and nothing else,
+/// so this is the one call production makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -243,9 +255,13 @@ pub fn from_environment(command_line: &[String]) -> RipgrepConfig {
 
 /// What:
 /// `pub fn read(configured: Option<OsString>, command_line: &[String]) -> RipgrepConfig` decides whether ripgrep
-/// will read a file and, when the shadow can read the same file, splits it into the words ripgrep prepends.
+/// will read a file and,
+/// when the shadow can read the same file,
+/// splits it into the words ripgrep prepends.
 /// Why:
-/// The answer is taken from a value, not the environment, so a test can drive every case without touching the
+/// The answer is taken from a value,
+/// not the environment,
+/// so a test can drive every case without touching the
 /// process environment.
 ///
 /// In TS you'd write (pseudocode):
@@ -331,7 +347,8 @@ pub fn read(
 /// `fn command_line_stops_config(command_line: &[String]) -> bool` answers whether `--no-config` stands on the
 /// command line as a flag.
 /// Why:
-/// After `--` every word is positional, so a `--no-config` there is ripgrep's pattern or path and stops nothing.
+/// After `--` every word is positional,
+/// so a `--no-config` there is ripgrep's pattern or path and stops nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -500,9 +517,11 @@ fn trim_bytes_around(line: &[u8]) -> &[u8] {
 }
 
 /// What:
-/// `fn path_text(path: &Path) -> String` renders a path for a message, replacing bytes that are not UTF-8.
+/// `fn path_text(path: &Path) -> String` renders a path for a message,
+/// replacing bytes that are not UTF-8.
 /// Why:
-/// The refusal message names the file, and a lossy rendering is enough for a person to find it.
+/// The refusal message names the file,
+/// and a lossy rendering is enough for a person to find it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

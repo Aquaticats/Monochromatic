@@ -7,7 +7,8 @@
 //! Why:
 //! `pnpm update <pkg>@<version>` writes a version back to the place the dependency is declared,
 //! and `update <tool id>@<version>` mirrors it:
-//! the version names the request's new range, so the argument has to be read apart before anything is looked up.
+//! the version names the request's new range,
+//! so the argument has to be read apart before anything is looked up.
 //! pnpm refuses a package that is not a direct dependency with `ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP`
 //! (measured 2026-12-01,
 //! pnpm 12.23.0,
@@ -55,7 +56,8 @@ use super::request::separator_index;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UpdateName {
-    /// The tool id or pattern, as the plan spells it.
+    /// The tool id or pattern,
+    /// as the plan spells it.
     pub name: String,
     /// The version the argument sets the tool's request to,
     /// or `None` when it names no version.
@@ -63,9 +65,11 @@ pub struct UpdateName {
 }
 
 /// What:
-/// The arguments of `update` or `outdated`, read apart into the tool each names and the version it sets.
+/// The arguments of `update` or `outdated`,
+/// read apart into the tool each names and the version it sets.
 /// Why:
-/// A version is written into the plan, so an argument that cannot be read as one has to be refused before any lookup
+/// A version is written into the plan,
+/// so an argument that cannot be read as one has to be refused before any lookup
 /// and before any file is touched:
 /// a range that is empty or holds a space is a mistake in the command line,
 /// not a plan this tool can write.
@@ -118,7 +122,8 @@ pub fn read_names(arguments: &[String]) -> Result<Vec<UpdateName>, ToolchainErro
 /// Why:
 /// A version is recorded in one entry,
 /// so naming one has to name a tool the plan holds;
-/// the refusal lists every valid id, as the refusal of an unknown pattern already does,
+/// the refusal lists every valid id,
+/// as the refusal of an unknown pattern already does,
 /// because the person's next try is to pick one of them.
 ///
 /// In TS you'd write (pseudocode):

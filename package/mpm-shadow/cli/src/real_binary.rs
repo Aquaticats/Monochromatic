@@ -31,7 +31,8 @@
 /// Why:
 /// The colon-separated list is the platform's rule rather than ours to re-spell,
 /// and the standard library's splitter reads the value's bytes and answers one entry at a time
-/// (its text-only sibling would have to be handed a `&str`, which a value that is not UTF-8 never
+/// (its text-only sibling would have to be handed a `&str`,
+/// which a value that is not UTF-8 never
 /// becomes).
 ///
 /// In TS you'd write (pseudocode):
@@ -358,7 +359,8 @@ fn inspect_candidate(
 /// and every one of them lends itself as operating-system text.
 /// Why:
 /// The list is not `&str` because a value the caller's environment holds may carry bytes that are not valid
-/// UTF-8, and `&str` cannot carry them (issue 6803);
+/// UTF-8,
+/// and `&str` cannot carry them (issue 6803);
 /// a bound and not `&OsStr` alone so a caller holding text (`&str`) calls it directly.
 /// `skip` is the shadow executable's own resolved path,
 /// so the loop never returns the shadow,
@@ -431,7 +433,8 @@ pub fn lookup_in_path(
 /// Why:
 /// A caller that starts the program has no message to build,
 /// and this is the whole of what it wants from the same walk.
-/// It takes the list under the same bound as the walk it delegates to, so a value that is not text reaches it.
+/// It takes the list under the same bound as the walk it delegates to,
+/// so a value that is not text reaches it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

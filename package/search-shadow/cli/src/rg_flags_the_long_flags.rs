@@ -289,7 +289,8 @@ pub const WIDE_LONG_FLAGS: &[&str] = &[
 /// What:
 /// `pub const HIDDEN_LONG_FLAGS: &[&str]` holds the long flag that makes ripgrep search the files and folders whose
 /// names begin with a dot.
-/// `-u` given twice widens the same switch, and the parser counts it there.
+/// `-u` given twice widens the same switch,
+/// and the parser counts it there.
 /// Why:
 /// A walk is wide when the hidden switch is on or one ignore source is off,
 /// and a test holds this list against the manual beside the ignore one.
@@ -303,7 +304,8 @@ pub const HIDDEN_LONG_FLAGS: &[&str] = &["--hidden"];
 /// What:
 /// `pub const IGNORE_LONG_FLAGS: &[&str]` holds the long flags that stop ripgrep respecting ignore files.
 /// Why:
-/// This is the other half of a wide walk, and it is the half `-u` widens first.
+/// This is the other half of a wide walk,
+/// and it is the half `-u` widens first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

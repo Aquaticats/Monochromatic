@@ -23,8 +23,10 @@
 use std::fs;
 /// The owned descriptor a control holds a number of the range a mark may be given with,
 /// and the trait that reads a descriptor's number off it.
-/// Its sibling `std::os::fd::RawFd` is the same number with no ownership, so nothing closes it;
-/// the number stays held only for as long as the owned value lives, which is what a control needs.
+/// Its sibling `std::os::fd::RawFd` is the same number with no ownership,
+/// so nothing closes it;
+/// the number stays held only for as long as the owned value lives,
+/// which is what a control needs.
 use std::os::fd::{
     AsRawFd,
     OwnedFd,
@@ -540,10 +542,16 @@ pub(crate) fn assert_ran_in_recorded_scope(
 
 /// What:
 /// `fn the_numbers_a_mark_may_be_given() -> RangeInclusive<i32>` is the range of descriptor numbers a POSIX shell can name in a
-/// redirection and no process holds when it starts: 3 to 9.
+/// redirection and no process holds when it starts:
+/// 3 to 9.
 /// Why:
-/// A control of the mark's descriptor holds one number of this range, or all of them, and it must name the range the run itself can
-/// use: 0, 1 and 2 are the three streams every process holds, and the highest is the crate's own number for the top one a shell's
+/// A control of the mark's descriptor holds one number of this range,
+/// or all of them,
+/// and it must name the range the run itself can
+/// use:
+/// 0,
+/// 1 and 2 are the three streams every process holds,
+/// and the highest is the crate's own number for the top one a shell's
 /// redirection may reach.
 ///
 /// In TS you'd write (pseudocode):
@@ -572,9 +580,11 @@ pub(crate) fn the_numbers_a_mark_may_be_given() -> std::ops::RangeInclusive<i32>
 
 /// What:
 /// `fn a_holder_above_the_numbers_a_shell_may_name() -> OwnedFd` is one open descriptor of `/dev/null` at a number above the nine a
-/// POSIX shell may name in a redirection, and every number a control holds is taken from it.
+/// POSIX shell may name in a redirection,
+/// and every number a control holds is taken from it.
 /// Why:
-/// `F_DUPFD` answers the lowest free number at or above the one it is asked for, so a control that took its source descriptor at 3
+/// `F_DUPFD` answers the lowest free number at or above the one it is asked for,
+/// so a control that took its source descriptor at 3
 /// would first have to make 3 free again before it could hold numbers a mark may be given;
 /// doing that in the wrong order is how a control ends up asserting about a number it never held.
 ///
@@ -626,10 +636,12 @@ pub(crate) fn a_holder_above_the_numbers_a_shell_may_name() -> OwnedFd {
 }
 
 /// What:
-/// `fn hold_descriptor(source, wanted) -> OwnedFd` takes descriptor `wanted` in this process and answers it, failing the control where
+/// `fn hold_descriptor(source, wanted) -> OwnedFd` takes descriptor `wanted` in this process and answers it,
+/// failing the control where
 /// the kernel answered another number.
 /// Why:
-/// The state under test is this process's own descriptor table, so a control that asked for a number and got a different one would
+/// The state under test is this process's own descriptor table,
+/// so a control that asked for a number and got a different one would
 /// assert about a state it never made.
 ///
 /// In TS you'd write (pseudocode):

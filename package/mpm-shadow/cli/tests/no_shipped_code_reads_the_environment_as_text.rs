@@ -5,10 +5,10 @@
 //! and one entry whose bytes are not valid UTF-8 used to make the whole value read as the empty text,
 //! so the shadow said no real `mpm` was in any directory and ended 127 while the tool was there
 //! (issue 6803).
-//! The readers that take the bytes are `std::env::var_os`, `std::env::vars_os` and
-//! `EnvMap::path_variable`;
-//! the three that refuse or panic on such a value are `env::var("PATH")`, `env::vars()` and
-//! `EnvMap::get("PATH")`,
+//! The readers that take the bytes are `std::env::var_os`,
+//! `std::env::vars_os` and `EnvMap::path_variable`;
+//! the three that refuse or panic on such a value are `env::var("PATH")`,
+//! `env::vars()` and `EnvMap::get("PATH")`,
 //! and a later round that writes one of them would undo the mend without any test noticing.
 //! This file is that noticing.
 //! It reads the folder rather than a list of file names,
@@ -37,7 +37,8 @@ use std::path::{
 /// `const SHIPPED_FOLDER: &str = "src";` is the folder whose files are compiled into the program.
 /// Why:
 /// The rule is about what a person's run does,
-/// so it is about the shipped sources and not about the tests, which may read anything they like.
+/// so it is about the shipped sources and not about the tests,
+/// which may read anything they like.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,10 +260,12 @@ fn shipped_sources(
 
 /// What:
 /// `fn findings() -> (Vec<String>, Vec<PathBuf>)` reads every shipped source and answers one line per text read of
-/// the environment, together with the files it read.
+/// the environment,
+/// together with the files it read.
 /// Why:
 /// The two answers let one test check the readings and another check that the walk reached the files the rule is
-/// about, so a walk that found nothing cannot pass for a clean crate.
+/// about,
+/// so a walk that found nothing cannot pass for a clean crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
