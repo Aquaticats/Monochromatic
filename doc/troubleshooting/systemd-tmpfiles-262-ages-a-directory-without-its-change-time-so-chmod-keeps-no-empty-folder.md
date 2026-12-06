@@ -6,7 +6,9 @@ Written by the coordinating agent session on 2026-12-06,
 unapproved and non-final.
 A real run met it,
 the driver package's reader now makes the folder again,
-and the session renews scratch folders with `touch` as well as `chmod`.
+and on 2026-12-06 the owner had the rule count a folder's change time too
+("Change all my systemd-tmpfiles to account change times too.",
+recorded in `doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`).
 Nothing is filed upstream:
 the behaviour is documented.
 
@@ -147,17 +149,21 @@ Tradeoff:
 a folder's modification time no longer says when its contents last changed,
 which no tool of the session reads.
 
+### Count a folder's change time in the rule (the owner's choice)
+
+`~/.config/user-tmpfiles.d/temp.conf` reads `e %h/temp - - - abcmABCM:24h -` since 2026-12-06,
+so a folder's change time keeps it as a file's does.
+On the probe an empty folder renewed by `chmod` stays under that age,
+and a dry run of the real file parses and leaves the same 23 folders unopened ("Permission denied") as the line before.
+Tradeoff:
+the clean's own deletions change a folder's change time,
+so a folder it emptied stays another day,
+which is the feedback the manual names.
+
 ## What does not work
 
-- `chmod` alone:
+- `chmod` alone under the default age:
   the case of the symptom.
-- Adding `C` to the owner's rule,
-  as in `e %h/temp - - - aBcmACM:24h -`:
-  a folder would stay as long as anything changed its ctime,
-  and the clean's own deletions change it,
-  which is the feedback the manual names.
-  The rule is the owner's,
-  and the session did not change it.
 
 ## Upstream filing decision
 
