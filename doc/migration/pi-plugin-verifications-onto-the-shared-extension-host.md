@@ -7,12 +7,9 @@ the repository's owner declares completion.
 ## What moved
 
 `package/pi-plugin/advisor/src/mise.verify-extension.ts` and
-`package/pi-plugin/model-retirement/src/mise.verify-extension.ts`
-no longer fake Pi's extension interface.
-Each imports `verifyBuiltExtension` from
-`@monochromatic-dev/pi-shared-extension-verification/ts`,
-which calls the built factory against one host typed whole against the installed
-`@earendil-works/pi-coding-agent`,
+`package/pi-plugin/model-retirement/src/mise.verify-extension.ts` no longer fake Pi's extension interface.
+Each imports `verifyBuiltExtension` from `@monochromatic-dev/pi-shared-extension-verification/ts`,
+which calls the built factory against one host typed whole against the installed `@earendil-works/pi-coding-agent`,
 and compares the registrations it recorded against the plugin's own expected list.
 A member Pi adds to the interface is now a compile error inside that package,
 where before a partial fake either hid the addition or needed a type assertion to compile.
@@ -22,13 +19,15 @@ The decision that chose one shared host is recorded in
 section "Three answers of 2026-12-01T07:48:33-05:00".
 That section leaves open the four defects issue 621 lists and the two its triage comment names,
 so this move decides none of them;
-each plugin states its own answer as a value, and the values are named here.
+each plugin states its own answer as a value,
+and the values are named here.
 
 ## What each plugin keeps
 
 `advisor` keeps the one assertion only it makes:
 the built tool's parameter schema exposes the focused `question` parameter.
-The runner hands it `host.tools()`, whose `parameters` stays `unknown`,
+The runner hands it `host.tools()`,
+whose `parameters` stays `unknown`,
 so the plugin narrows the schema with its own guard and reads the parameter map.
 It states `recordsProviderAs: 'name-or-provider-id'` (its old fake read a provider object's `id`),
 `thinkingLevel: 'off'` (its old fake answered `off`),
@@ -52,36 +51,44 @@ and the extension never calls `getThinkingLevel()` while it registers.
 ## How the move was checked
 
 Each package's `verify:extension` ran green before any edit.
-The control is a fault planted in the extension's own source, uncommitted,
+The control is a fault planted in the extension's own source,
+uncommitted,
 run against the old verification and then against the moved one,
 with the fault removed after each run.
 
-- `advisor`: the tool's schema registered without its `question` parameter.
+- `advisor`:
+  the tool's schema registered without its `question` parameter.
   Both verifications failed with `registered Advisor tool is missing question parameter`.
-- `model-retirement`: the rule kept the model it must retire and retired the model it must keep,
+- `model-retirement`:
+  the rule kept the model it must retire and retired the model it must keep,
   by writing the keeper id and the member id the other way round.
   Both verifications failed with `wrapped provider still lists retired glm-5.2`.
 
 Neither control is a new test:
-nothing committed is red on `main`, because `advisor`'s red was a type error mended on 2026-12-04
+nothing committed is red on `main`,
+because `advisor`'s red was a type error mended on 2026-12-04
 and `model-retirement`'s cast compiles by construction.
 What the whole-interface check finds in a cast fake,
-and found in `spawn`'s when it moved, is recorded in
+and found in `spawn`'s when it moved,
+is recorded in
 `package/pi-shared/extension-verification/doc/first-two-plugins-verification-on-the-shared-host-2026-12-01.md`.
 
 ## Where the dependency sits
 
 Both plugins' built artifact imports none of the verification package,
-so both manifests declare `@monochromatic-dev/pi-shared-extension-verification` under
-`devDependencies`, which is what `doc/decision/npm-publishing.md` says about
-workspace dependencies the dist bundles.
+so both manifests declare `@monochromatic-dev/pi-shared-extension-verification` under `devDependencies`,
+which is what `doc/decision/npm-publishing.md` says about workspace dependencies the dist bundles.
 `pnpm-lock.yaml` was regenerated with `mise exec -- pnpm install --lockfile-only`
 and its diff holds only the two importers' moved entry.
-`spawn`, whose verification moved on 2026-12-01, still declares it under `dependencies`;
+`spawn`,
+whose verification moved on 2026-12-01,
+still declares it under `dependencies`;
 this round changed neither its manifest nor any other plugin's.
 
 ## What is open
 
 - The remaining plugin verifications still carry their own fakes.
-- The two defects issue 621's triage comment names, the strict handler lookup and the contract
-  for process-wide state, stay as each plugin's stated value.
+- The two defects issue 621's triage comment names,
+  the strict handler lookup and the contract
+  for process-wide state,
+  stay as each plugin's stated value.

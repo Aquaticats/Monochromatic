@@ -304,14 +304,18 @@ Run one with `mise run //package/pi-plugin/model-retirement:<task>`.
 [`package/pi-shared/extension-verification`](../../pi-shared/extension-verification/README.md),
 which is typed whole against the installed `@earendil-works/pi-coding-agent`,
 and asserts the registration contract:
-only the `session_start` handler, and nothing else registered, at factory time.
+only the `session_start` handler,
+and nothing else registered,
+at factory time.
 It then drives that handler through two fixture registries,
 one exposing a composed provider and one an incumbent configuration,
 and asserts what each registered path kept:
 the wrapper path keeps the kept model and the original id and stream member,
-and the configuration path keeps the kept, image and classifier models
+and the configuration path keeps the kept,
+image and classifier models
 while dropping the retired one.
-A refusal of an unlisted registration, or a kept retired model,
+A refusal of an unlisted registration,
+or a kept retired model,
 fails the task.
 
 ## Verification
