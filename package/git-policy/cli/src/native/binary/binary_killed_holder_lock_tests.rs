@@ -903,6 +903,57 @@ fn a_forwarded_commands_own_record_is_swept_so_the_folder_does_not_grow() {
 }
 
 /// What:
+///  A record a writer has created and not yet written a holder line into survives a lock-taking start's pass.
+/// Why:
+///  The writer makes a record with one exclusive create and writes its first line afterwards
+///  (`lock_holder_records.rs`'s `note`),
+///  so a start in another process reads a zero-length file there,
+///  and one that wrote its header and no line leaves a file naming nobody as well.
+///  A pass that kept such a record in its picture and swept what names nobody would unlink it,
+///  and the record of a holder that still runs would be gone:
+///  that holder's own lock could then never be cleared by a later pass,
+///  and the proof of it waits for a person.
+///  So the reading leaves a record that names nobody alone, and the sweep never meets it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeRecord(folder + '/not-yet-written', ''); writeRecord(folder + '/header-only', HEADER + '\n'); expect(runWrapped(['add', 'later.txt']).code).toBe(0); expect(existsSync(both)).toBe(true);
+/// ```
+#[test]
+fn a_record_no_writer_has_written_a_holder_into_yet_survives_a_pass() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("record-before-its-first-line");
+    let folder: PathBuf = folder_of(repo.join(".git").as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the record folder");
+    // The two states a writer leaves before its first holder line: a file it has created and not written, and one whose
+    //  header stands alone.
+    let empty: PathBuf = folder.join("not-yet-written");
+    let header_only: PathBuf = folder.join("header-only");
+    std::fs::write(empty.as_path(), b"").expect("a record created and not written");
+    std::fs::write(
+        header_only.as_path(),
+        b"monochromatic-git-policy-cli lock-holder-record v1\n",
+    )
+    .expect("a record whose header stands alone");
+    // The start that runs the pass: an add takes the index lock, and its sweep is what this control holds.
+    let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["add", "later.txt"]);
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "the add goes on: {}",
+        stderr_of(&observed)
+    );
+    assert!(
+        empty.exists(),
+        "a record a writer has created and not yet written its first line into is left alone, and the sweep removed it"
+    );
+    assert!(
+        header_only.exists(),
+        "a record whose header stands alone and names nobody is left alone, and the sweep removed it"
+    );
+    super::commit::remove_settled(&fixture);
+}
+
+/// What:
 ///  A named pipe at a lock's PID-file name does not hold a command.
 /// Why:
 ///  The pass reads a PID file on every command now,
