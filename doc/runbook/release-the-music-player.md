@@ -205,11 +205,9 @@ the platforms the change reaches that the run does not build,
 and the changed paths no platform and no shared input is known to cover,
 and writes the same summary into the run's own summary page.
 The rule and both lists are in `package/monorepo-task/core-exec/src/music-player-release-selection.ts`
-and `.../music-player-release-platforms.ts`;
-the owner's decision is in
-`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
-round two,
-"Touched only".
+and `.../music-player-release-platforms.ts`.
+Round two of the planning record is the owner's "Touched only" answer:
+`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`.
 
 Start one with `gh workflow run music-player-release.yml --ref <branch> --field dry-run=true`
 (the workflow file must exist on `main` before `gh workflow run` can find it),
@@ -228,8 +226,7 @@ The platform names are `android`,
 `linux-musl-arm64`,
 `macos-arm64`,
 `windows-x64`,
-`windows-x64-gnu` and
-`windows-arm64`.
+`windows-x64-gnu` and `windows-arm64`.
 A name this workflow does not build fails the step instead of building less,
 `all` cannot be mixed with other names,
 and `checksums` and the release job accept a shortened set only on a dry run:
