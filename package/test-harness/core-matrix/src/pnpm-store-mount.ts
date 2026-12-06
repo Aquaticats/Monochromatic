@@ -1,5 +1,5 @@
 /**
- The read-only mount that lets a container resolve this checkout's installed packages.
+ The read-only mounts that let a container resolve this checkout's installed packages.
 
  This repository installs with `storeDir` and `virtualStoreType: global` (`pnpm-workspace.yaml`), so every entry in a
  `node_modules` folder is a symbolic link into one shared store under the home directory, and the package files
@@ -8,17 +8,25 @@
  (measured 2026-11-08T19:18:31-05:00 on the `env-local-json` matrix cell, and again on 2026-11-09; see
  `doc/handover/container-limits-everywhere.md`, section The shared pnpm store inside a container).
 
- Mounting the store read-only at the absolute path the links name is what makes them resolve: a link is interpreted
+ Mounting the store read-only at the absolute path a link resolves to is what makes it resolve: a link is interpreted
  against its own directory, so any other mount point leaves it dangling, and the store needs no write access because
- pnpm, not the container, installs into it.
+ pnpm, not the container, installs into it. pnpm writes those links relative to the link's own directory
+ (`pnpm/crates/fs/src/symlink_dir.rs`, `relative_target_for`), so the path a link resolves to inside a container
+ depends on how deep the checkout is mounted: at the host path it is the store as the host spells it, and at a
+ shallower path such as `/workspace` the climb passes the container's root and it is the store's home-relative
+ spelling under that root ({@link STORE_DIRECTORY_BELOW_CONTAINER_ROOT}). Both are mounted, because one cell may
+ mount the checkout either way.
 
- A container given this mount also needs `--security-opt label=disable`, for two reasons measured on this host: a
+ A container given these mounts also needs `--security-opt label=disable`, for two reasons measured on this host: a
  `:Z` relabel of the store would rewrite the labels of a directory every worktree shares, and an unlabelled read-only
  mount is denied under an enforcing SELinux (`ERR_INVALID_PACKAGE_CONFIG ... permission denied`).
  */
 
 import { homedir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  join,
+  posix,
+} from 'node:path';
 
 //region Names
 
@@ -43,12 +51,31 @@ export const STORE_DIRECTORY_FROM_HOME: string = join(
  */
 export const STORE_DIRECTORY_VARIABLE = 'PNPM_CONFIG_STORE_DIR';
 
+/**
+ The path where the links of a checkout mounted shallower than on the host find the store.
+
+ Every `node_modules` entry is a symbolic link whose target is relative to that entry's own directory: it climbs once
+ per folder between the entry and the home directory, then names the store's path from the home directory
+ ({@link STORE_DIRECTORY_FROM_HOME}). A container that mounts the checkout at a shallower path than the host has
+ fewer folders to climb than the link counts, so the climb runs past the container's root, the kernel keeps the root,
+ and the entry resolves to the remaining spelling under that root. The home directory's own name never appears: the
+ climb consumes it, which is why this path is the same whatever the container's user is called.
+
+ Spelled with the POSIX rules because it is a path inside a Linux container, never a path of the host this module runs
+ on.
+ */
+export const STORE_DIRECTORY_BELOW_CONTAINER_ROOT: string = posix.join(
+  '/',
+  STORE_DIRECTORY_FROM_HOME,
+);
+
 //endregion Names
 
 //region Mount arguments
 
 /**
- Mount options of one store spelling: source and destination equal, and read-only.
+ Mount options of one store spelling the checkout's links can name: read-only, at the same absolute path on both
+ sides.
 
  @param directory - absolute store directory, spelled the way the container must see it
 
@@ -63,6 +90,26 @@ function mountOptionsOf(directory: string,): readonly string[] {
   return [
     '--volume',
     `${directory}:${directory}:ro`,
+  ];
+}
+
+/**
+ Mount options that put the store where a link of a shallower-mounted checkout lands: read-only, under the
+ container's root, so the destination differs from the host path it reads.
+
+ @param directory - absolute store directory on the host the container reads from
+
+ @returns `--volume` and the mount argument
+
+ @example
+ ```ts
+ const options = mountOptionsBelowContainerRoot('/home/user/.local/share/pnpm/store');
+ ```
+ */
+function mountOptionsBelowContainerRoot(directory: string,): readonly string[] {
+  return [
+    '--volume',
+    `${directory}:${STORE_DIRECTORY_BELOW_CONTAINER_ROOT}:ro`,
   ];
 }
 
@@ -91,25 +138,27 @@ export function pnpmStoreDirectory({
 }
 
 /**
- The `podman run` options that put the shared store at the path this checkout's links name, read-only.
+ The `podman run` options that put the shared store at every path this checkout's links can resolve to, read-only.
 
- pnpm writes each `node_modules` link as a relative path from the link to the store's physical directory, so the path
- a link resolves to depends on how deep the checkout is mounted: a checkout mounted at `/workspace` or `/work` makes
- the link climb past the filesystem root and land on the home-relative spelling of the store, while a checkout mounted
- at its host path keeps the physical spelling. On a host whose home directory is reached through a symbolic link those
- two spellings differ (`doc/troubleshooting/pnpm-symlinked-store-path.md`), so both directories are mounted.
+ pnpm writes each `node_modules` link as a path relative to the link's own directory, so the path a link resolves to
+ depends on how deep the checkout is mounted. At the host path, or at any path at least as deep, the link lands on the
+ store as the host spells it; a checkout mounted shallower, at `/workspace` or `/work`, makes the climb run past the
+ container's root, and the link lands on {@link STORE_DIRECTORY_BELOW_CONTAINER_ROOT}. On a host whose home directory
+ is reached through a symbolic link the store has a logical and a physical spelling, and a link may carry either
+ (`doc/troubleshooting/pnpm-symlinked-store-path.md`), so every distinct spelling is mounted as well.
 
  @param home - current user's home directory; taken from the runtime unless a caller supplies one
 
  @param physicalStoreDirectory - physical store spelling, read from {@link STORE_DIRECTORY_VARIABLE} unless supplied
 
- @returns `--volume` options, one per distinct store spelling, each read-only and with the source and destination spelled
-   the same path
+ @returns `--volume` options, one per distinct store spelling at the same path on both sides, then one that puts the
+   store below the container's root
 
  @example
  ```ts
  const options = pnpmStoreMountArguments({ home: '/home/user' });
- // ['--volume', '/home/user/.local/share/pnpm/store:/home/user/.local/share/pnpm/store:ro']
+ // ['--volume', '/home/user/.local/share/pnpm/store:/home/user/.local/share/pnpm/store:ro',
+ //  '--volume', '/home/user/.local/share/pnpm/store:/.local/share/pnpm/store:ro']
  ```
  */
 export function pnpmStoreMountArguments({
@@ -120,8 +169,8 @@ export function pnpmStoreMountArguments({
   readonly physicalStoreDirectory?: string;
 } = {},): readonly string[] {
   /**
-   Store directory spelled from the home directory, which is the spelling a link keeps when the checkout is mounted
-   shallower than it is on the host.
+   Store directory spelled from the home directory, which is where pnpm installs, and where a link lands while the
+   checkout keeps its host depth.
    */
   const logicalDirectory = pnpmStoreDirectory(home === undefined ? {} : { home, },);
   /**
@@ -139,8 +188,16 @@ export function pnpmStoreMountArguments({
       logicalDirectory,
       physicalDirectory,
     ];
+  /**
+   Directory the container reads below its root; the physical spelling where a host gave one, because that is the
+   directory this host's store files sit in.
+   */
+  const readableDirectory = directories.at(-1,) ?? logicalDirectory;
 
-  return directories.flatMap(mountOptionsOf,);
+  return [
+    ...directories.flatMap(mountOptionsOf,),
+    ...mountOptionsBelowContainerRoot(readableDirectory,),
+  ];
 }
 
 //endregion Mount arguments

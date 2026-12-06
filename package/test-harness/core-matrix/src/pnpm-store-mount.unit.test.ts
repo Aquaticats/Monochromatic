@@ -1,6 +1,6 @@
 /**
- Tests that the shared pnpm store is mounted where this checkout's links expect it, read-only, and that the constant the
- mount derives from still matches the workspace setting that writes those links.
+ Tests that the shared pnpm store is mounted at every path this checkout's links can resolve to inside a container,
+ read-only, and that the constant the mount derives from still matches the workspace setting that writes those links.
 
  @module
  */
@@ -18,6 +18,7 @@ import {
 import {
   pnpmStoreDirectory,
   pnpmStoreMountArguments,
+  STORE_DIRECTORY_BELOW_CONTAINER_ROOT,
   STORE_DIRECTORY_FROM_HOME,
   STORE_DIRECTORY_VARIABLE,
 } from '../dist/final/node/index.mjs';
@@ -49,6 +50,23 @@ const WORKSPACE_TEXT = readFileSync(
   ),
   'utf8',
 );
+
+/**
+ The mounts an option list carries, one per `--volume`, so a case names a mount instead of its position in the list.
+
+ @param options - options as `pnpmStoreMountArguments` returns them, an option name before each mount argument
+
+ @returns every mount argument, in the order the container reads them
+
+ @example
+ ```ts
+ const mounts = mountsOf(['--volume', '/a:/a:ro']);
+ // ['/a:/a:ro']
+ ```
+ */
+function mountsOf(options: readonly string[],): readonly string[] {
+  return options.filter((option,) => option !== '--volume',);
+}
 
 await describe({
   name: pnpmStoreDirectory.name,
@@ -91,29 +109,68 @@ await describe({
 },);
 
 await describe({
+  name: STORE_DIRECTORY_BELOW_CONTAINER_ROOT,
+  children: [
+    it({
+      name: 'is the store spelled from the container root, where the climb of a link from a shallow mount stops',
+      fn: async () => {
+        expect(STORE_DIRECTORY_BELOW_CONTAINER_ROOT,).toBe(`/${STORE_DIRECTORY_FROM_HOME}`,);
+      },
+    },),
+    it({
+      name: 'names no home directory, so the cell\'s user does not decide whether it resolves',
+      fn: async () => {
+        expect(STORE_DIRECTORY_BELOW_CONTAINER_ROOT,).not.toContain(HOME,);
+        expect(STORE_DIRECTORY_BELOW_CONTAINER_ROOT,).not.toContain('home',);
+      },
+    },),
+  ],
+},);
+
+await describe({
   name: pnpmStoreMountArguments.name,
   children: [
     it({
       name: 'mounts the store at the path its links name and read-only',
       fn: async () => {
         expect(
-          pnpmStoreMountArguments({
+          mountsOf(pnpmStoreMountArguments({
             home: HOME,
             physicalStoreDirectory: '',
-          },),
-        ).toEqual([
-          '--volume',
-          `${STORE}:${STORE}:ro`,
-        ],);
+          },),),
+        ).toContain(`${STORE}:${STORE}:ro`,);
         expect(
-          pnpmStoreMountArguments({
+          mountsOf(pnpmStoreMountArguments({
             home: HOME,
             physicalStoreDirectory: STORE,
-          },),
-        ).toEqual([
-          '--volume',
-          `${STORE}:${STORE}:ro`,
-        ],);
+          },),),
+        ).toContain(`${STORE}:${STORE}:ro`,);
+      },
+    },),
+    it({
+      name: 'mounts the store below the container root, where a link of a /workspace mount lands',
+      fn: async () => {
+        expect(
+          mountsOf(pnpmStoreMountArguments({
+            home: HOME,
+            physicalStoreDirectory: '',
+          },),),
+        ).toContain(`${STORE}:${STORE_DIRECTORY_BELOW_CONTAINER_ROOT}:ro`,);
+      },
+    },),
+    it({
+      name: 'reads the mount below the container root from the physical spelling, where the host gave one',
+      fn: async () => {
+        /**
+         Physical store spelling, as mise supplies it on a host whose home is a symbolic link.
+         */
+        const physical = '/var/home/fixture/.local/share/pnpm/store';
+        expect(
+          mountsOf(pnpmStoreMountArguments({
+            home: HOME,
+            physicalStoreDirectory: physical,
+          },),),
+        ).toContain(`${physical}:${STORE_DIRECTORY_BELOW_CONTAINER_ROOT}:ro`,);
       },
     },),
     it({
@@ -124,16 +181,11 @@ await describe({
          */
         const physical = '/var/home/fixture/.local/share/pnpm/store';
         expect(
-          pnpmStoreMountArguments({
+          mountsOf(pnpmStoreMountArguments({
             home: HOME,
             physicalStoreDirectory: physical,
-          },),
-        ).toEqual([
-          '--volume',
-          `${STORE}:${STORE}:ro`,
-          '--volume',
-          `${physical}:${physical}:ro`,
-        ],);
+          },),),
+        ).toContain(`${physical}:${physical}:ro`,);
       },
     },),
     it({
@@ -142,48 +194,59 @@ await describe({
         /**
          Physical store spelling the task environment carries.
          */
-        const physical = process.env[STORE_DIRECTORY_VARIABLE];
+        const physical = (process.env[STORE_DIRECTORY_VARIABLE] ?? '').trim();
         /**
-         Options built without a physical directory argument.
+         Mounts built without a physical directory argument.
          */
-        const options = pnpmStoreMountArguments({ home: HOME, },);
-        if ((physical === undefined) || (physical === '')) {
-          expect(options,).toHaveLength(2,);
-          return;
+        const mounts = mountsOf(pnpmStoreMountArguments({ home: HOME, },),);
+        /**
+         Spelling the container reads below its root, which is the physical one whenever the environment names one.
+         */
+        const readable = physical === '' ? STORE : physical;
+        expect(mounts,).toContain(`${STORE}:${STORE}:ro`,);
+        expect(mounts,).toContain(`${readable}:${STORE_DIRECTORY_BELOW_CONTAINER_ROOT}:ro`,);
+        if (physical !== '') {
+          expect(mounts,).toContain(`${physical}:${physical}:ro`,);
         }
-        expect(options,).toContain(`${physical}:${physical}:ro`,);
       },
     },),
     it({
-      name: 'spells source and destination the same, so a relative link lands on the store',
+      name: 'spells each host spelling the same on both sides, so a link that keeps the host depth lands on the store',
       fn: async () => {
         /**
-         Mount argument of the store, the one after the option name.
+         Mounts of a host whose store has one spelling.
          */
-        const [, mount,] = pnpmStoreMountArguments({
+        const mounts = mountsOf(pnpmStoreMountArguments({
           home: HOME,
           physicalStoreDirectory: '',
-        },);
+        },),);
+        expect(mounts,).toContain(`${STORE}:${STORE}:ro`,);
         /**
-         Where the mount reads from, and where the container sees it.
+         Mounts that read the store from one path and put it at another, which is only the one below the root.
          */
-        const [source, destination,] = (mount ?? '').split(':',);
-        expect(source,).toBe(destination,);
+        const elsewhere = mounts.filter((mount,) => {
+          const [source, destination,] = mount.split(':',);
+          return source
+            !== destination;
+        },);
+        expect(elsewhere,).toEqual([`${STORE}:${STORE_DIRECTORY_BELOW_CONTAINER_ROOT}:ro`,],);
       },
     },),
     it({
       name: 'never mounts the store writable or relabelled',
       fn: async () => {
         /**
-         Options of the mount.
+         Mounts of a host whose store has one spelling.
          */
-        const options = pnpmStoreMountArguments({
+        const mounts = mountsOf(pnpmStoreMountArguments({
           home: HOME,
           physicalStoreDirectory: '',
-        },);
-        expect(options,).toContain(`${STORE}:${STORE}:ro`,);
-        expect(options.some((option,) => option.endsWith(':rw',),),).toBe(false,);
-        expect(options.some((option,) => option.endsWith(',z',) || option.endsWith(',Z',),),).toBe(false,);
+        },),);
+        expect(mounts.length,).toBeGreaterThan(0,);
+        for (const mount of mounts) {
+          expect(mount.endsWith(':ro',),).toBe(true,);
+          expect(mount.endsWith(',z',) || mount.endsWith(',Z',),).toBe(false,);
+        }
       },
     },),
   ],
