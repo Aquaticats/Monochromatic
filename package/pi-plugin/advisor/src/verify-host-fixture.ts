@@ -79,14 +79,19 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
 
   /**
    Record only synthetic dispatch metadata, never prompts or credentials.
-   
+
    @param event - fixed fixture event label
-   
+
    @param facts - reasoning level the request asked at, when it asked at one
    */
   async function trace(
-    event: string,
-    facts: Readonly<{ readonly reasoning?: string }> = {},
+    {
+      event,
+      facts = {},
+    }: {
+      readonly event: string;
+      readonly facts?: Readonly<{ readonly reasoning?: string }>;
+    },
   ): Promise<void> {
     await appendFile(
       tracePath,
@@ -174,10 +179,10 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
    */
   async function answerInitialRequest(options?: ForeignHostCapability<SimpleStreamOptions>,): Promise<AssistantMessage> {
     initialRequests.count += 1;
-    await trace(
-      initialRequests.count === 1 ? 'initial-dispatch' : 'initial-retry-dispatch',
-      options?.reasoning === undefined ? {} : { reasoning: options.reasoning, },
-    );
+    await trace({
+      event: initialRequests.count === 1 ? 'initial-dispatch' : 'initial-retry-dispatch',
+      facts: options?.reasoning === undefined ? {} : { reasoning: options.reasoning, },
+    },);
     if (mode === 'no-text-recovery') {
       // A successful answer carrying no visible text, then the review the
       // recovery request asks for one reasoning level lower.
@@ -216,7 +221,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
           options.signal,
           'abort',
         );
-      await trace('initial-cancelled',);
+      await trace({ event: 'initial-cancelled', },);
       return fauxAssistantMessage(
         '',
         {
@@ -288,7 +293,7 @@ export default function advisorHostFixture(pi: ForeignHostCapability<ExtensionAP
      @returns synthetic alternate review
      */
     async function alternateResponse(): Promise<AssistantMessage> {
-      await trace('alternate-dispatch',);
+      await trace({ event: 'alternate-dispatch', },);
       alternateStarted.resolve();
       return fauxAssistantMessage('ALTERNATE_REVIEW',);
     },

@@ -459,7 +459,7 @@ await describe({
              The words the launcher's unit was started with, which is where the run the first entry named shows.
              */
             const unit = asked.find(function isTheUnit(line,) {
-              return line.startsWith('systemd-run --user --wait',);
+              return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
             },);
             expect(unit,).toContain('--unit=pi-named-by-its-path.service',);
             expect(unit,).toContain(`--session=${resumed}`,);

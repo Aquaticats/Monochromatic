@@ -160,7 +160,6 @@ async function verifyInDisposableHost(): Promise<string[]> {
       await removeDisposableHome({ root: listHost.root, },);
     },
   };
-  void cleanup;
   /**
    Probe source, loaded before the built extension so it sees both states.
    */

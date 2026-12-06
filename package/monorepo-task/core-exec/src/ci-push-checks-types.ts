@@ -242,6 +242,16 @@ export type RecordState =
     };
 
 /**
+ What one commit is to this head, as a Git read can tell them apart.
+
+ `ancestor` is a commit this head descends from. `elsewhere` is a commit this checkout holds and that this head does not
+descend from, which is a push that was replaced or reverted away. `missing` is a commit the fetched history cannot reach,
+which a shallow checkout answers for everything older than its boundary: Git's own ancestor check answers such a commit
+with the same quiet "no" it answers a commit on another line, so the two are told apart before any read counts.
+ */
+export type Ancestry = 'ancestor' | 'elsewhere' | 'missing';
+
+/**
  What a range between two commits holds.
  */
 export type ChangedPaths = {

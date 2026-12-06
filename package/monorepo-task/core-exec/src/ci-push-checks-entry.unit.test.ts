@@ -15,7 +15,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { spawnSync, type SpawnSyncReturns, } from 'node:child_process';
+import { spawnSync, } from 'node:child_process';
 import {
   chmod,
   mkdir,
@@ -26,6 +26,14 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  answerOf,
+  gitIn,
+  jobsAnswerOf,
+  runsAnswerOf,
+  STAND_IN_GH,
+} from './ci-push-checks-plan-fixture.ts';
 
 //region The program under test, and the two records its output keeps
 
@@ -45,43 +53,6 @@ const OUTPUT_SENTINEL = 'previous=value\n';
 const WORKFLOW_FILE = 'push-checks.yml';
 
 //endregion The program under test, and the two records its output keeps
-
-//region The stand-in `gh`
-
-/**
- The stand-in for `gh`, and a stand-in only: it answers one `actions/workflows/.../runs` path from a JSON file, one
- `actions/runs/<id>/jobs` path from a file named after the run, and every other path by refusing. The form it answers in is
- the API's own, copied from a capture of `gh api` on this repository (see the JSON below); this file writes no claim about
- GitHub's behaviour on its own.
-
- Every call it is given is appended to a record file, so an arm can prove what the plan asked for and how often.
- */
-const STAND_IN_GH = `#!/usr/bin/env node
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-const args = process.argv.slice(2);
-const path = args.at(-1) ?? '';
-appendFileSync(process.env.STAND_IN_GH_CALLS, path + '\\n');
-const answers = process.env.STAND_IN_GH_ANSWERS;
-if (process.env.STAND_IN_GH_REFUSE === 'always') process.exit(1);
-const runs = /actions\\/workflows\\/[^/]+\\/runs/u;
-const jobs = /actions\\/runs\\/(?<id>[0-9]+)\\/jobs/u;
-if (runs.test(path)) {
-  process.stdout.write(readFileSync(join(answers, 'runs.json'), 'utf8'));
-  process.exit(0);
-}
-const job = jobs.exec(path);
-if (job?.groups !== undefined) {
-  const file = join(answers, 'jobs-' + job.groups.id + '.json');
-  if (!existsSync(file)) process.exit(1);
-  process.stdout.write(readFileSync(file, 'utf8'));
-  process.exit(0);
-}
-process.exit(2);
-`;
-
-//endregion The stand-in `gh`
 
 //region The fixture repository
 
@@ -160,48 +131,14 @@ type Fixture = AsyncDisposable & {
    */
   readonly ghCalls: string;
   /**
+   One commit's own committer date, as a run list states a run's creation moment.
+   */
+  readonly committedAt: (commit: string) => Promise<string>;
+  /**
    Writes one answer file for the stand-in `gh`.
    */
   readonly answer: (name: string, text: string) => Promise<void>;
 };
-
-/**
- One Git command in the fixture repository, run with the fixture's own environment and its own Git configuration.
-
- @param options - the fixture folder, the checkout, and the arguments after the program's name
-
- @returns what Git wrote and what it answered
-
- @example
- ```ts
- await git({ folder, checkout, args: ['rev-parse', 'HEAD'] });
- ```
- */
-async function git({
-  folder,
-  checkout,
-  args,
-}: {
-  readonly folder: string;
-  readonly checkout: string;
-  readonly args: readonly string[];
-},): Promise<SpawnSyncReturns<string>> {
-  return spawnSync('git', [...args,], {
-    cwd: checkout,
-    encoding: 'utf8',
-    env: {
-      PATH: process.env.PATH ?? '/usr/bin:/bin',
-      HOME: join(folder, 'home',),
-      XDG_RUNTIME_DIR: join(folder, 'runtime',),
-      GIT_CONFIG_NOSYSTEM: '1',
-      GIT_CONFIG_GLOBAL: join(folder, 'missing-global-config',),
-      GIT_AUTHOR_NAME: 'Push-checks fixture',
-      GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
-      GIT_COMMITTER_NAME: 'Push-checks fixture',
-      GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
-    },
-  },);
-}
 
 /**
  Creates one fixture repository, its own home, both stand-in programs and its answer folder.
@@ -249,7 +186,7 @@ async function createFixture(): Promise<Fixture> {
   const ghCalls = join(folder, 'gh-calls',);
   await writeFile(ghCalls, '',);
 
-  await git({
+  await gitIn({
     folder,
     checkout,
     args: ['init', '--quiet', '--initial-branch=main', '.',],
@@ -266,7 +203,7 @@ async function createFixture(): Promise<Fixture> {
     const parent = join(checkout, commit.path,);
     await mkdir(join(parent, '..',), { recursive: true, },);
     await writeFile(join(checkout, commit.path,), commit.text,);
-    await git({
+    await gitIn({
       folder,
       checkout,
       args: ['add', '--', commit.path,],
@@ -274,7 +211,7 @@ async function createFixture(): Promise<Fixture> {
     /**
      The tree this commit writes, which a headless fixture can commit without the commit service.
      */
-    const tree = (await git({
+    const tree = (await gitIn({
       folder,
       checkout,
       args: ['write-tree',],
@@ -286,12 +223,12 @@ async function createFixture(): Promise<Fixture> {
     /**
      The commit itself.
      */
-    const made = (await git({
+    const made = (await gitIn({
       folder,
       checkout,
       args: ['commit-tree', tree, ...parents, '-m', commit.message,],
     },)).stdout.trim();
-    await git({
+    await gitIn({
       folder,
       checkout,
       args: ['update-ref', 'refs/heads/main', made,],
@@ -305,6 +242,18 @@ async function createFixture(): Promise<Fixture> {
     commits,
     output,
     ghCalls,
+    async committedAt(commit: string,): Promise<string> {
+      return (await gitIn({
+        folder,
+        checkout,
+        args: [
+          'log',
+          '-1',
+          '--format=%cI',
+          commit,
+        ],
+      },)).stdout.trim();
+    },
     async answer(name: string, text: string,): Promise<void> {
       await writeFile(join(answers, name,), text,);
     },
@@ -375,108 +324,8 @@ async function runPlan({
   };
 }
 
-/**
- The value one output line holds.
-
- @param options - the step's whole output file and the name asked for
-
- @returns the value after the first `=`, or an empty string when no line names it
-
- @example
- ```ts
- answerOf({ output, name: 'check-lint-runs' }); // 'true'
- ```
- */
-function answerOf({
-  output,
-  name,
-}: {
-  readonly output: string;
-  readonly name: string;
-},): string {
-  for (const line of output.split('\n',)) {
-    if (line.startsWith(`${name}=`,)) return line.slice(name.length + 1,);
-  }
-  return '';
-}
-
 //endregion The fixture repository
 
-//region The API's own answers, reduced to the fields the plan reads
-
-/**
- One run list answer, copied from `gh api
- repos/Aquaticats/Monochromatic/actions/workflows/advisory-core.yml/runs?per_page=2` at 2026-12-06T13:57Z and reduced to
- the two fields `runsOf` reads. The reduction is this fixture's own text, not a claim about the API's shape.
-
- @param options - each run's identifier and head commit, newest first
-
- @returns the answer as `gh api` writes it
-
- @example
- ```ts
- runsAnswerOf({ runs: [{ id: 7, headSha: 'a'.repeat(40) }] });
- ```
- */
-function runsAnswerOf({
-  runs,
-}: {
-  readonly runs: readonly { readonly id: number; readonly headSha: string; }[];
-},): string {
-  return JSON.stringify({
-    total_count: runs.length,
-    workflow_runs: runs.map(function apiRunOf(run) {
-      return {
-        id: run.id,
-        head_sha: run.headSha,
-        head_branch: 'main',
-        event: 'push',
-        status: 'completed',
-        conclusion: 'success',
-      };
-    },),
-  },);
-}
-
-/**
- One run's jobs answer, in the shape the capture's `jobs` array holds and reduced to the fields `stepsOf` reads.
-
- @param jobs - each job's steps, as the workflow would name them
-
- @returns the answer as `gh api` writes it
-
- @example
- ```ts
- jobsAnswerOf({ jobs: [[{ name: 'record lint m', conclusion: 'success' }]] });
- ```
- */
-function jobsAnswerOf({
-  jobs,
-}: {
-  readonly jobs: readonly (readonly { readonly name: string; readonly conclusion: string; }[])[];
-},): string {
-  return JSON.stringify({
-    total_count: jobs.length,
-    jobs: jobs.map(function apiJobOf(steps, at,) {
-      return {
-        id: at + 1,
-        name: `job ${String(at,) + 1}`,
-        status: 'completed',
-        conclusion: 'success',
-        steps: steps.map(function apiStepOf(step, number,) {
-          return {
-            name: step.name,
-            number: number + 1,
-            status: 'completed',
-            conclusion: step.conclusion,
-          };
-        },),
-      };
-    },),
-  },);
-}
-
-//endregion The API's own answers, reduced to the fields the plan reads
 
 await describe({
   name: '',
@@ -500,11 +349,9 @@ await describe({
             const recorded = fixture.commits.at(0,) ?? '';
             await fixture.answer('runs.json', runsAnswerOf({
               runs: [
-                { id: 70, headSha: head, },
-                { id: 71, headSha: recorded, },
-              ].map(function asRun(run,) {
-                return run;
-              },),
+                { id: 70, headSha: head, createdAt: await fixture.committedAt(head,), },
+                { id: 71, headSha: recorded, createdAt: await fixture.committedAt(recorded,), },
+              ],
             },),);
             await fixture.answer('jobs-70.json', jobsAnswerOf({ jobs: [[],], },),);
             await fixture.answer('jobs-71.json', jobsAnswerOf({
@@ -628,7 +475,7 @@ await describe({
              */
             const recorded = fixture.commits.at(-2,) ?? '';
             await fixture.answer('runs.json', runsAnswerOf({
-              runs: [{ id: 71, headSha: recorded, },],
+              runs: [{ id: 71, headSha: recorded, createdAt: await fixture.committedAt(recorded,), },],
             },),);
             await fixture.answer('jobs-71.json', jobsAnswerOf({
               jobs: [[
