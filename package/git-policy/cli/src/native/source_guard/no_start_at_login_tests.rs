@@ -61,7 +61,7 @@
 //! Then:
 //! "Systemd units are fine."
 //! The commit service is started by the first command that
-//!  needs it (socket activation of a runtime unit),
+//!  needs it,
 //! and exits after three idle hours,
 //! like Bazel's server.
 //! A unit with an
@@ -299,20 +299,12 @@ const FORBIDDEN_MANAGER_NAMES: &[&str] = &[
     "MANAGER_INTERFACE",
     "MANAGER_PATH",
     "member: \"",
-    "Bus::start_unit(",
-    "Bus::restart_unit(",
     "Bus::stop_unit_alone(",
     "Bus::stop_unit(",
-    "Bus::reset_failed(",
     "Bus::active_state(",
-    "Bus::listen_addresses(",
-    "bus.start_unit(",
-    "bus.restart_unit(",
     "bus.stop_unit_alone(",
     "bus.stop_unit(",
-    "bus.reset_failed(",
     "bus.active_state(",
-    "bus.listen_addresses(",
 ];
 
 /// The uses of those names this release may keep,
@@ -344,7 +336,8 @@ const MAY_HOLD_THE_MANAGER: &[MayHold] = &[
 /// which this guard's scope leaves out rather than excusing.
 /// Why:
 ///  the client is where a bus is spoken to and where every name of it stands,
-///  and round D2b trims it;
+///  and the members it asks the manager for are held to the three a stop needs by
+///  `the_manager_s_client_calls_only_what_a_stop_needs`;
 ///  this guard is about the code that asks the manager,
 /// not the code that speaks to a bus.
 fn is_the_manager_s_own_client(relative: &str) -> bool {
@@ -1102,10 +1095,10 @@ fn the_members_after(
 ///  The bus client asks the user manager for `StopUnit`, `GetUnit` and `Get`,
 ///  and for no other member.
 /// Why:
-///  Round D2b trims the client to the calls the forced removal's stop and the session bus's path read use,
+///  The forced removal's stop is the one act this release asks a manager for,
 ///  so a start,
 ///  a restart,
-///  a reset and a listen read are calls this release makes nowhere,
+///  a reset and a listen read are calls it makes nowhere,
 ///  and a member that came back would otherwise be a permission the guard grants to nobody
 ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 ///  `:94` to `:100`;
@@ -1128,10 +1121,8 @@ fn the_members_after(
 /// ```
 #[test]
 fn the_manager_s_client_calls_only_what_a_stop_needs() {
-    let text: String = std::fs::read_to_string(
-        native_root().join("service/systemd_dbus.rs"),
-    )
-    .expect("the manager's client");
+    let text: String = std::fs::read_to_string(native_root().join("service/systemd_dbus.rs"))
+        .expect("the manager's client");
     let source: String = code_lines(text.as_str())
         .iter()
         .map(|(_, line)| *line)
@@ -1144,7 +1135,8 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
     let mut asked: Vec<String> = Vec::new();
     let mut unreadable: Vec<String> = Vec::new();
     for marker in THE_MARKERS_BEFORE_A_MEMBER {
-        let (members, blind): (Vec<String>, Vec<String>) = the_members_after(source.as_str(), marker);
+        let (members, blind): (Vec<String>, Vec<String>) =
+            the_members_after(source.as_str(), marker);
         assert!(
             !members.is_empty(),
             "the client asks the manager nothing through `{marker}`, so the scope of this control reaches no call"
@@ -1203,7 +1195,8 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
 ///  The manager's own client (`service/systemd_dbus*`) is out of this guard's scope rather than excused:
 ///  it is where a bus is spoken to,
 ///  it holds every name,
-///  and round D2b trims it.
+///  and the three members it asks the manager for are held by
+///  `the_manager_s_client_calls_only_what_a_stop_needs`.
 ///  What this reading does not see,
 ///  and what a reader therefore checks by hand:
 ///  a member named through a constant of another file,
