@@ -193,8 +193,10 @@ What a version that does not go to crates.io skips:
   the Trusted Publishing login,
   both `cargo publish` steps,
   the wait for a `forbidden-strings` version in the index (`gpc-publish-crate`),
-  and the index check of a push of any crate,
-  which the detect program makes before anything else runs.
+  and the index check of a push of `forbidden-strings`,
+  which the detect program makes for that crate alone:
+  every other crate still builds and releases a version the index already lists,
+  because that is how a first version is finished.
   Each reads `needs.detect.outputs.<crate>_goes_to_crates_io` of its own crate.
   The `publish-crate` job itself still runs,
   because each `create-release` job needs it,
