@@ -250,7 +250,7 @@ Read-only commands,
   is removed by the service that waits for it,
   and the commit lands.
   The scan runs on Linux only,
-  and its bound is `SERVICE_SCAN_BUDGET`;
+  and its bound is `HOLDER_SCAN_TIME_BUDGET`;
   a scan that did not finish removes nothing.
   The removal is journaled with the lock's device,
   inode and size,

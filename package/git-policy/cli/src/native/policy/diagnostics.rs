@@ -47,7 +47,7 @@ pub const LEGACY_CONFIG_IGNORED_CODE: &str = "legacy-config-ignored";
 ///       is reported by cause:
 ///  `ContentUnavailable` when something it had to read could
 ///       not be read,
-///  `PolicyIncomplete` when its own machinery failed.
+///  `WhatMakesAPolicyCheckIncomplete` when its own machinery failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +76,7 @@ pub enum EngineFailureCode {
     ///  or it hit an internal error.
     ///  An unreadable candidate or repository fact is
     /// `ContentUnavailable` instead.
-    PolicyIncomplete,
+    WhatMakesAPolicyCheckIncomplete,
     /// A proposed patch was not valid.
     PatchInvalid,
     /// A proposed patch no longer applied.
@@ -111,7 +111,7 @@ pub fn engine_failure_code_name(code: EngineFailureCode) -> &'static str {
         EngineFailureCode::ConfigInvalid => return "config-invalid",
         EngineFailureCode::CoreIncomplete => return "core-incomplete",
         EngineFailureCode::ContentUnavailable => return "content-unavailable",
-        EngineFailureCode::PolicyIncomplete => return "policy-incomplete",
+        EngineFailureCode::WhatMakesAPolicyCheckIncomplete => return "policy-incomplete",
         EngineFailureCode::PatchInvalid => return "patch-invalid",
         EngineFailureCode::PatchConflict => return "patch-conflict",
         EngineFailureCode::FixCycle => return "fix-cycle",

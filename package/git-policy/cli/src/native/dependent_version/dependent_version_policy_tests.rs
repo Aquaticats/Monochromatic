@@ -29,8 +29,8 @@ use super::{
 };
 use crate::dependent_version_content::{
     PlanError,
-    PolicyIncomplete,
     TrackedMode,
+    WhatMakesAPolicyCheckIncomplete,
 };
 use crate::dependent_version_test_support::{
     MemoryFile,
@@ -297,8 +297,8 @@ fn reports_a_publish_set_it_cannot_judge() {
             Trigger::PreForward,
             true
         ),
-        Err(PlanError::PolicyIncomplete(
-            PolicyIncomplete::PublishSetUnknown {
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::PublishSetUnknown {
                 path: b"package/config/pnpr/config.yaml".to_vec(),
                 problem: String::from("it is not tracked in this repository"),
             }

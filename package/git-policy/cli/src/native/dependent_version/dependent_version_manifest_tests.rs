@@ -22,28 +22,30 @@ use super::{
     shape,
     strict_text,
 };
-use crate::dependent_version_content::PolicyIncomplete;
+use crate::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
 
 /// The path every case reads.
 const PATH: &[u8] = b"package/module/a/package.json";
 
 /// Facts of a manifest that must parse.
 fn facts(text: &str) -> ManifestFacts {
-    return read_manifest_facts(PATH, text).unwrap_or_else(|error: PolicyIncomplete| {
-        panic!("{text} should parse: {error:?}");
-    });
+    return read_manifest_facts(PATH, text).unwrap_or_else(
+        |error: WhatMakesAPolicyCheckIncomplete| {
+            panic!("{text} should parse: {error:?}");
+        },
+    );
 }
 
 /// The failure for a manifest that must not parse.
-fn failure(text: &str) -> PolicyIncomplete {
+fn failure(text: &str) -> WhatMakesAPolicyCheckIncomplete {
     return read_manifest_facts(PATH, text)
         .err()
         .unwrap_or_else(|| panic!("{text} should fail"));
 }
 
 /// The syntax failure with its detail.
-fn syntax(detail: &str) -> PolicyIncomplete {
-    return PolicyIncomplete::ManifestSyntax {
+fn syntax(detail: &str) -> WhatMakesAPolicyCheckIncomplete {
+    return WhatMakesAPolicyCheckIncomplete::ManifestSyntax {
         path: PATH.to_vec(),
         detail: String::from(detail),
     };
@@ -73,7 +75,7 @@ fn decodes_strict_utf8_without_one_byte_order_mark() {
     );
     assert_eq!(
         strict_text(PATH, b"{\"name\":\"\xff\"}"),
-        Err(PolicyIncomplete::NotUtf8 {
+        Err(WhatMakesAPolicyCheckIncomplete::NotUtf8 {
             path: PATH.to_vec()
         })
     );
@@ -139,7 +141,7 @@ fn rejects_the_incumbent_shapes() {
     );
     assert_eq!(
         shape(PATH, "is not a JSON object"),
-        PolicyIncomplete::ManifestShape {
+        WhatMakesAPolicyCheckIncomplete::ManifestShape {
             path: PATH.to_vec(),
             problem: String::from("package/module/a/package.json is not a JSON object"),
         }
@@ -213,15 +215,15 @@ fn refuses_text_that_is_not_one_value() {
     // `matches!` checks the variant; the parser's own detail is not pinned here.
     assert!(matches!(
         failure("{\"name\":}"),
-        PolicyIncomplete::ManifestSyntax { .. }
+        WhatMakesAPolicyCheckIncomplete::ManifestSyntax { .. }
     ));
     assert!(matches!(
         failure("{} {}"),
-        PolicyIncomplete::ManifestSyntax { .. }
+        WhatMakesAPolicyCheckIncomplete::ManifestSyntax { .. }
     ));
     assert!(matches!(
         failure("\u{feff}{}"),
-        PolicyIncomplete::ManifestSyntax { .. }
+        WhatMakesAPolicyCheckIncomplete::ManifestSyntax { .. }
     ));
 }
 

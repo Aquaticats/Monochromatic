@@ -171,7 +171,9 @@ pub fn update_index_within(
                 index,
                 "commit",
                 left,
-                Cadence::from_environment(),
+                Cadence::from_environment(
+                    crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+                ),
                 &mut std::io::stderr(),
             ) {
                 // The diagnostic of a wait that ended on an owner this table's numbers do not describe is already written.

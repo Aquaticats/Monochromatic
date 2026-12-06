@@ -70,7 +70,7 @@ pub(super) fn finish_the_add(
             environment: &environment,
         };
         let mut findings = std::io::stderr();
-        crate::package_repair::repair_worktree(&request, &mut findings);
+        crate::package_repair::repair_copied_folder(&request, &mut findings);
     }
     // What:
     //  The line `worktree_clone_watch_rebinding/` answers for this add's slot,

@@ -200,10 +200,10 @@ fn default_stream() -> Box<dyn Write + Send> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_POLICY = { threadName: 'cli-git-diagnostic-lines', droppedNotice, defaultStream, callersWaitForTheirLine: true, retriesOnATick: true, endsWhenTheStreamIsGone: true, threadRefused: undefined, tag: TAG };
+/// const THE_POLICY = { threadName: 'diagnostic-lines', droppedNotice, defaultStream, callersWaitForTheirLine: true, retriesOnATick: true, endsWhenTheStreamIsGone: true, threadRefused: undefined, tag: TAG };
 /// ```
 static THE_POLICY: QueuePolicy = QueuePolicy {
-    thread_name: "cli-git-diagnostic-lines",
+    thread_name: "diagnostic-lines",
     dropped_notice,
     default_stream,
     callers_wait_for_their_line: true,

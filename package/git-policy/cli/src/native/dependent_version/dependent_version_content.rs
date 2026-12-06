@@ -156,10 +156,10 @@ pub trait WorkspaceContent {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PolicyIncomplete = { kind: 'not-utf8'; path } | { kind: 'manifest-syntax'; path; detail } | { kind: 'manifest-shape'; path; problem } | { kind: 'duplicate-name'; name; first; second } | { kind: 'publish-set-unknown'; path; problem };
+/// type WhatMakesAPolicyCheckIncomplete = { kind: 'not-utf8'; path } | { kind: 'manifest-syntax'; path; detail } | { kind: 'manifest-shape'; path; problem } | { kind: 'duplicate-name'; name; first; second } | { kind: 'publish-set-unknown'; path; problem };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum PolicyIncomplete {
+pub enum WhatMakesAPolicyCheckIncomplete {
     /// A manifest or the registry configuration is not valid UTF-8.
     NotUtf8 {
         /// The file that failed to decode.
@@ -214,7 +214,7 @@ pub enum PolicyIncomplete {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlanError = { kind: 'content-unavailable'; error: ContentUnavailable } | { kind: 'policy-incomplete'; error: PolicyIncomplete };
+/// type PlanError = { kind: 'content-unavailable'; error: ContentUnavailable } | { kind: 'policy-incomplete'; error: WhatMakesAPolicyCheckIncomplete };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PlanError {
@@ -224,9 +224,9 @@ pub enum PlanError {
         ContentUnavailable,
     ),
     /// Reported as `policy-incomplete`.
-    PolicyIncomplete(
+    WhatMakesAPolicyCheckIncomplete(
         /// What the planner could not use.
-        PolicyIncomplete,
+        WhatMakesAPolicyCheckIncomplete,
     ),
 }
 
@@ -257,10 +257,10 @@ impl From<ContentUnavailable> for PlanError {
 /// ```ts
 /// const failure: PlanError = { kind: 'policy-incomplete', error };
 /// ```
-impl From<PolicyIncomplete> for PlanError {
+impl From<WhatMakesAPolicyCheckIncomplete> for PlanError {
     /// Wrap the machinery failure.
-    fn from(error: PolicyIncomplete) -> PlanError {
-        return PlanError::PolicyIncomplete(error);
+    fn from(error: WhatMakesAPolicyCheckIncomplete) -> PlanError {
+        return PlanError::WhatMakesAPolicyCheckIncomplete(error);
     }
 }
 
@@ -310,7 +310,7 @@ pub fn plan_error_message(error: &PlanError) -> String {
                 unavailable.reason
             );
         }
-        PlanError::PolicyIncomplete(incomplete) => {
+        PlanError::WhatMakesAPolicyCheckIncomplete(incomplete) => {
             return format!(
                 "mono/dependent-version-bump could not finish: {}. \
                  Correct the file and retry, or pass {HATCH} to skip this policy for one command.",
@@ -327,26 +327,26 @@ pub fn plan_error_message(error: &PlanError) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function incompleteReason(error: PolicyIncomplete): string;
+/// function incompleteReason(error: WhatMakesAPolicyCheckIncomplete): string;
 /// ```
-fn incomplete_reason(incomplete: &PolicyIncomplete) -> String {
+fn incomplete_reason(incomplete: &WhatMakesAPolicyCheckIncomplete) -> String {
     match incomplete {
-        PolicyIncomplete::NotUtf8 {
+        WhatMakesAPolicyCheckIncomplete::NotUtf8 {
             path,
         } => {
             return format!("{} is not valid UTF-8", display_path(path));
         }
-        PolicyIncomplete::ManifestSyntax {
+        WhatMakesAPolicyCheckIncomplete::ManifestSyntax {
             path,
             detail,
         } => {
             return format!("{} is not JSON ({detail})", display_path(path));
         }
-        PolicyIncomplete::ManifestShape {
+        WhatMakesAPolicyCheckIncomplete::ManifestShape {
             problem,
             ..
         } => return problem.clone(),
-        PolicyIncomplete::DuplicateName {
+        WhatMakesAPolicyCheckIncomplete::DuplicateName {
             name,
             first,
             second,
@@ -358,7 +358,7 @@ fn incomplete_reason(incomplete: &PolicyIncomplete) -> String {
                 display_path(second)
             );
         }
-        PolicyIncomplete::PublishSetUnknown {
+        WhatMakesAPolicyCheckIncomplete::PublishSetUnknown {
             path,
             problem,
         } => {

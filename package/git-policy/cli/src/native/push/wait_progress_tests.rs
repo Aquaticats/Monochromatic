@@ -23,11 +23,20 @@ const STANDARD: Cadence = Cadence {
 /// The variable's value sets the interval and an unusable value falls back to the standard cadence.
 #[test]
 fn the_cadence_follows_the_variable_or_the_standard() {
-    assert_eq!(Cadence::from_value(None), Cadence::standard());
+    assert_eq!(
+        Cadence::from_value(
+            None,
+            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+        ),
+        Cadence::standard()
+    );
     // The default interval only has to be a positive wait: a zero one would print at every poll.
     assert!(DEFAULT_NOTICE_INTERVAL > Duration::ZERO);
     assert_eq!(
-        Cadence::from_value(Some(OsStr::new("30"))),
+        Cadence::from_value(
+            Some(OsStr::new("30")),
+            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+        ),
         Cadence {
             grace: NOTICE_GRACE,
             interval: Duration::from_secs(30)
@@ -35,7 +44,10 @@ fn the_cadence_follows_the_variable_or_the_standard() {
     );
     for value in ["0", "", "-1", "1.5", "soon"] {
         assert_eq!(
-            Cadence::from_value(Some(OsStr::new(value))),
+            Cadence::from_value(
+                Some(OsStr::new(value)),
+                crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+            ),
             Cadence::standard(),
             "{value:?}"
         );

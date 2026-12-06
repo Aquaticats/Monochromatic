@@ -38,6 +38,7 @@ use crate::add_route_plan::{
     STOP_AFTER_VARIABLE,
     Stops,
 };
+use crate::invocation::entry::RUNTIME_PROBE_VARIABLE;
 use crate::journald_native::TEST_SOCKET_VARIABLE;
 use crate::lazy_runtime::{
     SLOW_BUILD_VARIABLE,
@@ -52,10 +53,7 @@ use crate::push_deadline_and_patience_settings::{
     CONNECTED_WINDOW_VARIABLE,
     connected_window,
 };
-use crate::runtime_probe::{
-    RUNTIME_PROBE_VARIABLE,
-    is_requested,
-};
+use crate::runtime_probe::is_requested;
 use crate::service_fault::{
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,
@@ -226,7 +224,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     let probe_environment: Vec<(OsString, OsString)> =
         vec![(OsString::from(RUNTIME_PROBE_VARIABLE), OsString::from("1"))];
     assert!(
-        !is_requested(probe_environment.as_slice()),
+        !is_requested(probe_environment.as_slice(), RUNTIME_PROBE_VARIABLE),
         "a release build read {RUNTIME_PROBE_VARIABLE}"
     );
 

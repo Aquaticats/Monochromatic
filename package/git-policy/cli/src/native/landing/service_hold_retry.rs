@@ -323,7 +323,9 @@ pub fn run_again_within(
                 real_index,
                 name,
                 ceiling.saturating_sub(began.elapsed()),
-                Cadence::from_environment(),
+                Cadence::from_environment(
+                    crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+                ),
                 &mut std::io::stderr(),
             );
             if !matches!(waited, Waited::Released | Waited::NotHeld) {

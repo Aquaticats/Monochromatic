@@ -278,7 +278,11 @@ fn missing_rules(work: &Path) {
                 message,
                 ..
             } => {
-                assert_eq!(code, EngineFailureCode::PolicyIncomplete, "{chosen:?}");
+                assert_eq!(
+                    code,
+                    EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
+                    "{chosen:?}"
+                );
                 assert!(
                     message.starts_with(
                         "monochromatic-git-policy-cli could not load the forbidden-strings rules, so no file was scanned:"
@@ -462,7 +466,7 @@ fn line_break(work: &Path) {
     assert_eq!(
         outcome,
         PolicyOutcome::Failed {
-            code: EngineFailureCode::PolicyIncomplete,
+            code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             message: String::from(LINE_BREAK_MESSAGE),
             path: None,
         }
@@ -504,7 +508,7 @@ fn failure_findings_take_precedence_over_matches() {
         assert_eq!(
             incomplete_scan(&failing),
             Some(PolicyOutcome::Failed {
-                code: EngineFailureCode::PolicyIncomplete,
+                code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                 message: String::from(message),
                 path: None,
             })
