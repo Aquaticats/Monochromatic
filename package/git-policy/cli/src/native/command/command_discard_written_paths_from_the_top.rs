@@ -5,7 +5,8 @@
 //! Why:
 //!   Git reads a relative word from the directory the command runs in,
 //!  and it normalises an absolute word lexically and then judges that word against the worktree's top
-//!  (`setup.c:117-145` and `abspath_part_inside_repo`, Git 2.56.1),
+//!  (`setup.c:117-145` and `abspath_part_inside_repo`,
+//!  Git 2.56.1),
 //!  writing nothing at a word that is not below that top.
 //!  Every question this guard asks is anchored at the top,
 //!  so a word left exactly as Git typed it asks about a path the top does not hold,
@@ -21,7 +22,8 @@
 
 /// The sentence this file answers with when an absolute word names no path below the top.
 use crate::command_discard_written_paths_refusals::names_no_path_below;
-/// `Path` is the filesystem's own borrowed path type, whose bytes this file reads.
+/// `Path` is the filesystem's own borrowed path type,
+/// whose bytes this file reads.
 use std::path::Path;
 
 /// What:
@@ -196,10 +198,13 @@ pub(crate) fn last_component(path: &[u8]) -> &[u8] {
 }
 
 /// What:
-///  The top level of the worktree a location answer names, as the bytes Git printed,
+///  The top level of the worktree a location answer names,
+///  as the bytes Git printed,
 ///  or an empty list where that answer names no worktree.
-///  `Option<&Path>` is "a borrowed path, or nothing" and `Path` is the filesystem's own path type
-///  (siblings: `&str` requires UTF-8 and `Vec<u8>` cannot be handed to a filesystem call).
+///  `Option<&Path>` is "a borrowed path,
+///  or nothing" and `Path` is the filesystem's own path type
+///  (siblings:
+///  `&str` requires UTF-8 and `Vec<u8>` cannot be handed to a filesystem call).
 /// Why:
 ///  An absolute word is judged against the worktree's top,
 ///  and the top is what the identity of the location answer holds,

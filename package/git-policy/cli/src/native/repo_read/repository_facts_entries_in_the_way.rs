@@ -27,7 +27,7 @@ use crate::command_discard::{
     checkout_index_written_paths,
     move_written_paths,
 };
-/// The top's own bytes, which an absolute path word is compared with.
+/// The top level's own bytes that an absolute path word is compared with.
 use crate::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The captured-query runner's output type.
 use crate::git_metadata::MetadataOutput;
@@ -52,7 +52,8 @@ use crate::rule_worktree_dirty::{
 /// The facts interface,
 ///  whose location answer names the directory the command runs in and the worktree's top.
 use crate::the_facts_a_repository_reads::RepositoryFacts;
-/// The worktree top level an identity holds, which an absolute word is judged against.
+/// The worktree top level an identity holds,
+/// which an absolute word is judged against.
 use crate::worktree_identity::worktree_root;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{

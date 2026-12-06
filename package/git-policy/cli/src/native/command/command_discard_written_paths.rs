@@ -9,7 +9,7 @@
 //!  The decisions here are the ones a guard needs before Git runs,
 //!  and this file holds them beside `command_discard.rs` so that file stays within its line bound
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
-//!  A word either form names is read from the worktree's top in
+//!  A word either form names is read from the worktree's top in the sibling that holds that reading:
 //!  `command_discard_written_paths_from_the_top.rs`.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,8 +17,7 @@
 //! // checkoutIndexWrittenPaths(['--prefix=out/', '--all'], ['a.txt']) === ['out/a.txt']
 //! ```
 
-/// The reading that turns one word into a path from the worktree's top, or refuses it,
-///  and the last component a directory destination keeps.
+/// The word reading from the worktree's top and the name a destination directory keeps.
 use crate::command_discard_written_paths_from_the_top::{
     last_component,
     word_below_the_top,

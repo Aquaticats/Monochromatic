@@ -4032,7 +4032,7 @@ fn repository_with_the_files_an_absolute_word_names(
 ///  the absolute word wrote the index's bytes over the file at that path at exit 0,
 ///  the same word with `--prefix=out/` wrote `out/<the path from the top>`,
 ///  a forced `mv` into an absolute destination wrote it at exit 0,
-///  and a word outside the worktree wrote nothing and ended
+///  and a word outside the worktree wrote nothing and ended with Git's own message:
 ///  `fatal: '<word>' is outside repository at '<top>'`.
 #[test]
 fn a_forced_form_given_an_absolute_path_judges_the_path_it_writes() {
