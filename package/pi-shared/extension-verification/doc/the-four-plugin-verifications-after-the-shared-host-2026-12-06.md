@@ -431,7 +431,19 @@ Suite and test names were read from the output under `MONOCHROMATIC_VERBOSE=true
 - `agent-settled-notification`:
   `lint:types` exit 0 (`keep/final-lint:types-agent-settled-notification-2026-12-06T09:50:53-05:00.log`),
   `lint:oxlint` exit 1 with no finding in this round's file (`keep/final-lint:oxlint-agent-settled-notification-2026-12-06T09:50:58-05:00.log`),
-  `test:unit` exit 0 with ten suites and 53 `[PASS]` lines and no `[FAIL]` (`keep/final-test:unit-agent-settled-notification-2026-12-06T09:51:26-05:00.log`).
+  `test:unit` exit 0 with ten suites and 53 `[PASS]` lines and no `[FAIL]`
+  (`keep/final-test:unit-agent-settled-notification-2026-12-06T09:51:26-05:00.log`).
+  The ten suites,
+  read from that output,
+  are `agentSettledNotification`,
+  `deliverSettledNotification`,
+  `lodgedImportsIn`,
+  `notificationArguments`,
+  `notificationBody`,
+  `notificationFailureReason`,
+  `notificationInvocation`,
+  `registerAgentSettledNotification`,
+  `runNotificationProcess` and `suppression placement`.
 - `current-time-context`:
   `lint:types` exit 0,
   `lint:oxlint` exit 1 with no finding in this round's file (`keep/after-lint-oxlint-current-time-context-2026-12-06T09:46:32-05:00.log`),
