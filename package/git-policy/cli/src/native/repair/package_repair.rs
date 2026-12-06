@@ -106,16 +106,20 @@ use std::time::Instant;
 /// Why:
 ///   The repairs are futures the runtime drives,
 /// and one of them holds its facts across the waits of a task;
-/// the four facts are a Git context and two paths,
+/// the facts are a Git context,
+/// the caller's manifest directories,
+/// and two paths,
 /// which are cheap to hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OwnedRequest = { git: GitContext; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type OwnedRequest = { git: GitContext; manifestDirectories: Result<string[], string>; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 struct OwnedRequest {
     /// The real Git and its overlay.
     git: crate::transaction_git::GitContext,
+    /// The directories of the tracked manifests, or why Git could not list them.
+    manifest_directories: Result<Vec<PathBuf>, String>,
     /// The checkout the ignored files came from.
     source: PathBuf,
     /// The new worktree.
@@ -131,6 +135,10 @@ impl OwnedRequest {
     fn of_the_caller(request: &RepairRequest<'_>) -> OwnedRequest {
         return OwnedRequest {
             git: request.git.clone(),
+            manifest_directories: request
+                .manifest_directories
+                .map(<[PathBuf]>::to_vec)
+                .map_err(str::to_owned),
             source: request.source.to_path_buf(),
             destination: request.destination.to_path_buf(),
             switch: request.switch,
@@ -143,6 +151,7 @@ impl OwnedRequest {
     fn lent(&self) -> RepairRequest<'_> {
         return RepairRequest {
             git: &self.git,
+            manifest_directories: self.manifest_directories.as_deref().map_err(String::as_str),
             source: self.source.as_path(),
             destination: self.destination.as_path(),
             switch: self.switch,

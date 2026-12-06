@@ -1,0 +1,200 @@
+//! What:
+//!  The Git facts a package repair is given by its caller:
+//! the directories of the worktree's tracked `Cargo.toml` files.
+//! Why:
+//!  The repair library runs no Git of its own:
+//! its caller asks Git for this fact before it calls,
+//! and hands the answer in,
+//! so the repair depends on no module of this program
+//! (`doc/planning/cli-git-source-layout-target-tree.md`,
+//! "The repair is given the manifest folders").
+//! The fact is read here rather than in the repair
+//! because it is Git's answer,
+//! and the blocking job the reading needs is this program's.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const manifests = await manifestDirectories(git, destination);
+//! ```
+
+/// The refusal a job of the blocking pool answers with.
+use crate::blocking_job::BlockingJobError;
+/// The runner that does a blocking job on the pool or in this thread.
+use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+/// Entering the runtime,
+/// for the synchronous face beside each awaited one.
+use crate::lazy_runtime::run_on_runtime;
+/// The real Git and one request it runs.
+use crate::transaction_git::{
+    GitContext,
+    GitRequest,
+};
+/// The Git child awaited on the runtime.
+use crate::transaction_git_awaiting::run_git_awaiting;
+/// A borrowed and an owned filesystem path.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The file name Cargo gives a package's or a workspace's manifest.
+/// The repair holds its own copy of the name (`package_repair_cargo_workspaces::MANIFEST`),
+/// because a library of its own owns no fact of this program.
+const MANIFEST_FILE_NAME: &str = "Cargo.toml";
+
+/// Whether one byte is the NUL byte that ends each path of `git ls-files -z`.
+/// `&u8` borrows the byte,
+/// as `split` hands it over.
+fn is_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// What:
+///  The directories of the tracked `Cargo.toml` files in one `git ls-files -z` listing.
+/// Why:
+///   The two faces of the listing differ only in how they wait for Git,
+/// so the reading of its output is one code,
+/// and a path is a directory only when the file it names is still on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function directoriesOfTheListing(listing: Uint8Array, destination: string): string[];
+/// ```
+fn directories_of_the_listing(
+    listing: &[u8],
+    destination: &Path,
+) -> Vec<PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    let mut directories: Vec<PathBuf> = Vec::new();
+    for entry in listing.split(is_nul_byte) {
+        if entry.is_empty() {
+            continue;
+        }
+        let path: PathBuf = destination.join(std::ffi::OsStr::from_bytes(entry));
+        let is_manifest: bool = match path.file_name() {
+            Some(name) => name == MANIFEST_FILE_NAME,
+            None => false,
+        };
+        if !(is_manifest && path.is_file()) {
+            continue;
+        }
+        if let Some(parent) = path.parent() {
+            directories.push(parent.to_path_buf());
+        }
+    }
+    directories.sort();
+    directories.dedup();
+    return directories;
+}
+
+/// What:
+///  `directories_of_the_listing` for the state a job of the blocking pool owns.
+/// Why:
+///  A job reads only what it was handed,
+/// so the listing and the worktree travel together as owned values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function directoriesInAJob([listing, destination]: [Uint8Array, string]): string[];
+/// ```
+fn directories_in_a_job((listing, destination): (Vec<u8>, PathBuf)) -> Vec<PathBuf> {
+    return directories_of_the_listing(listing.as_slice(), destination.as_path());
+}
+
+/// What:
+///  The directories of the tracked manifests,
+/// as a job of the process's blocking pool.
+/// Why:
+///  Whether a listed path is a regular file is a storage question,
+/// and the task that polls the three repairs must never ask it:
+/// a filesystem that stopped answering would then stop the pnpm repair's quiet window and its ceiling with it.
+/// A refusal from the system runs the same reading in turn,
+/// under a place of the process's bound on blocking jobs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const directories = await directoriesOfTheListingWithinTheBudget(listing, destination);
+/// ```
+async fn directories_of_the_listing_within_the_budget(
+    listing: Vec<u8>,
+    destination: &Path,
+) -> Result<Vec<PathBuf>, BlockingJobError> {
+    return run_a_job_or_in_turn((listing, destination.to_path_buf()), directories_in_a_job).await;
+}
+
+/// What:
+///  The directories of the worktree's tracked `Cargo.toml` files,
+/// with the Git child awaited on the runtime.
+/// Why:
+///   Git knows which manifests belong to the checkout,
+/// so no walk reads `node_modules` or build output,
+/// and a task of the
+///  runtime cannot enter that runtime to run one (`RuntimeError::Nested`).
+/// The question each listed path answers (is it a regular file)
+///  is asked as a job of the blocking pool,
+/// so no filesystem of the worktree can hold the task's other waits open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function manifestDirectoriesAwaiting(git: GitContext, destination: string): Promise<string[]>;
+/// ```
+pub(crate) async fn manifest_directories_awaiting(
+    git: &GitContext,
+    destination: &Path,
+) -> Result<Vec<PathBuf>, String> {
+    // `--full-name` names every manifest from the top of the worktree, which is how each name is joined to the
+    // destination, so a caller whose `-C` moved Git below the top is still answered `sub/Cargo.toml`.
+    // The pattern is the wrapper's own pathspec, so no mode the caller set reaches it: under literal mode it would
+    // match nothing, case-insensitive matching would widen it, and two glob modes at once make Git refuse the
+    // listing and fail the repair.
+    let listing: GitRequest = GitRequest::new(
+        destination,
+        &["ls-files", "-z", "--full-name", "--", "*Cargo.toml"],
+    )
+    .own_pathspecs();
+    let output = match run_git_awaiting(git, &listing).await {
+        Ok(done) => done,
+        Err(error) => {
+            return Err(format!(
+                "git could not list the tracked manifests ({error})"
+            ));
+        }
+    };
+    if !output.succeeded() {
+        return Err(format!(
+            "git could not list the tracked manifests: {}",
+            output.error_text()
+        ));
+    }
+    return match directories_of_the_listing_within_the_budget(output.stdout, destination).await {
+        Ok(directories) => Ok(directories),
+        // No directory was learned, and the reason is the person's to read.
+        Err(refusal) => Err(format!(
+            "the tracked manifests could not be read ({refusal})"
+        )),
+    };
+}
+
+/// What:
+///  `manifest_directories_awaiting` for a caller that is not a task of the runtime.
+/// Why:
+///   Both callers of a package repair are synchronous commands,
+/// and a task of the runtime refuses the entering this face makes:
+/// a synchronous caller asks for this one,
+/// and the awaiting face is what a task would use instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function manifestDirectories(git: GitContext, destination: string): string[];
+/// ```
+pub(crate) fn manifest_directories(
+    git: &GitContext,
+    destination: &Path,
+) -> Result<Vec<PathBuf>, String> {
+    return match run_on_runtime(manifest_directories_awaiting(git, destination)) {
+        Ok(listed) => listed,
+        Err(refusal) => Err(format!(
+            "the tracked manifests could not be listed ({refusal})"
+        )),
+    };
+}

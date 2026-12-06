@@ -6653,7 +6653,6 @@ repair::package_repair_cargo_workspaces field Workspace::members
 repair::package_repair_cargo_workspaces field Workspace::root
 repair::package_repair_cargo_workspaces field Workspace::target_directory
 repair::package_repair_cargo_workspaces fn distinct_workspaces
-repair::package_repair_cargo_workspaces fn manifest_directories_awaiting
 repair::package_repair_cargo_workspaces fn parse_metadata
 repair::package_repair_cargo_workspaces fn read_workspace
 repair::package_repair_cargo_workspaces fn read_workspace_awaiting
@@ -6749,6 +6748,7 @@ repair::package_repair_request field RepairEnvironment::workers
 repair::package_repair_request field RepairRequest::destination
 repair::package_repair_request field RepairRequest::environment
 repair::package_repair_request field RepairRequest::git
+repair::package_repair_request field RepairRequest::manifest_directories
 repair::package_repair_request field RepairRequest::source
 repair::package_repair_request field RepairRequest::switch
 repair::package_repair_request field RepairSwitch::no_checkout

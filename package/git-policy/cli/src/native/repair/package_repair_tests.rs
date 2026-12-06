@@ -220,8 +220,14 @@ fn repair(
     switch: RepairSwitch,
 ) -> (Vec<Finding>, String) {
     let context = git_context();
+    let manifest_directories: Result<Vec<PathBuf>, String> =
+        crate::the_git_facts_a_package_repair_is_given::manifest_directories(
+            &context,
+            scene.destination.as_path(),
+        );
     let request: RepairRequest<'_> = RepairRequest {
         git: &context,
+        manifest_directories: manifest_directories.as_deref().map_err(String::as_str),
         source: scene.source.as_path(),
         destination: scene.destination.as_path(),
         switch,
