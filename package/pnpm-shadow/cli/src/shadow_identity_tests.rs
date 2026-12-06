@@ -871,7 +871,8 @@ fn the_sweep_leaves_a_name_that_is_a_link_alone() {
     // Why: the sweep reads every name of the root that begins with the start prefix, and this one leads
     // elsewhere, which is the state the test is about.
     let linked: PathBuf = roots.join("start-7777-0");
-    std::os::unix::fs::symlink(&leads_to, &linked).expect("make the link named like a start folder");
+    std::os::unix::fs::symlink(&leads_to, &linked)
+        .expect("make the link named like a start folder");
     // What: the positive control: a real folder a replaced start left behind, holding the link it would hold,
     // and as old as the sweep's threshold is past.
     // Why: a sweep that removed nothing at all would otherwise pass this test.

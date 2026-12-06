@@ -4606,6 +4606,9 @@ because that folder's owner could replace the start folder and the link inside i
 A start that runs the tool as a child removes its folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+A name in that folder that is a symbolic link is left alone,
+and nothing in the folder it leads to is removed:
+the sweep removes only a folder a start made.
 
 What the route gives up against the release before it:
 the link is a name in a folder this account owns,
