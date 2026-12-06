@@ -259,7 +259,7 @@ fn every_engine_failure() -> Vec<EngineFailureCode> {
         EngineFailureCode::ConfigInvalid,
         EngineFailureCode::CoreIncomplete,
         EngineFailureCode::ContentUnavailable,
-        EngineFailureCode::PolicyIncomplete,
+        EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
         EngineFailureCode::PatchInvalid,
         EngineFailureCode::PatchConflict,
         EngineFailureCode::FixCycle,
@@ -271,7 +271,7 @@ fn every_engine_failure() -> Vec<EngineFailureCode> {
             EngineFailureCode::ConfigInvalid
             | EngineFailureCode::CoreIncomplete
             | EngineFailureCode::ContentUnavailable
-            | EngineFailureCode::PolicyIncomplete
+            | EngineFailureCode::WhatMakesAPolicyCheckIncomplete
             | EngineFailureCode::PatchInvalid
             | EngineFailureCode::PatchConflict
             | EngineFailureCode::FixCycle

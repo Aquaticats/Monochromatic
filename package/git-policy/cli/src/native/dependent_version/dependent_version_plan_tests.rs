@@ -25,7 +25,7 @@ use super::{
 use crate::dependent_version_content::{
     ContentUnavailable,
     PlanError,
-    PolicyIncomplete,
+    WhatMakesAPolicyCheckIncomplete,
 };
 use crate::dependent_version_manifest::shape;
 use crate::dependent_version_release::UnsupportedVersion;
@@ -137,8 +137,8 @@ fn refuses_a_workspace_without_the_registry_configuration() {
     let mut memory: MemoryWorkspace = workspace(raised_baseline()[1..].to_vec());
     assert_eq!(
         plan_workspace_bumps(&mut memory),
-        Err(PlanError::PolicyIncomplete(
-            PolicyIncomplete::PublishSetUnknown {
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::PublishSetUnknown {
                 path: CONFIG_PATH.as_bytes().to_vec(),
                 problem: String::from("it is not tracked in this repository"),
             }
@@ -153,8 +153,8 @@ fn refuses_a_workspace_with_an_empty_publish_set() {
     files[0] = config(&[]);
     assert_eq!(
         plan_workspace_bumps(&mut workspace(files)),
-        Err(PlanError::PolicyIncomplete(
-            PolicyIncomplete::PublishSetUnknown {
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::PublishSetUnknown {
                 path: CONFIG_PATH.as_bytes().to_vec(),
                 problem: String::from("no `auth.oidc` workload lists a package name"),
             }
@@ -185,9 +185,11 @@ fn refuses_a_configuration_that_is_not_utf8() {
     files[0].current = b"packages:\n  - '\xff'\n".to_vec();
     assert_eq!(
         plan_workspace_bumps(&mut workspace(files)),
-        Err(PlanError::PolicyIncomplete(PolicyIncomplete::NotUtf8 {
-            path: b"package/config/pnpr/config.yaml".to_vec()
-        }))
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::NotUtf8 {
+                path: b"package/config/pnpr/config.yaml".to_vec()
+            }
+        ))
     );
 }
 
@@ -202,8 +204,8 @@ fn refuses_duplicate_names_once_the_graph_is_needed() {
     ));
     assert_eq!(
         plan_workspace_bumps(&mut workspace(files.clone())),
-        Err(PlanError::PolicyIncomplete(
-            PolicyIncomplete::DuplicateName {
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::DuplicateName {
                 name: String::from("@s/app"),
                 first: b"package/module/app/package.json".to_vec(),
                 second: b"package/other/app/package.json".to_vec(),
@@ -258,7 +260,7 @@ fn reports_a_version_the_edit_cannot_rewrite() {
     );
     assert_eq!(
         plan_workspace_bumps(&mut workspace(files)),
-        Err(PlanError::PolicyIncomplete(shape(
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(shape(
             b"package/module/app/package.json",
             "declares version \"9.0.0\", expected \"2.0.0\""
         )))

@@ -164,7 +164,9 @@ pub fn embedded_linter() -> EmbeddedLinter {
         fix: fix_source,
         window: LINT_QUIET_WINDOW,
         ceiling: crate::wait_ceilings::LINT_CEILING,
-        cadence: Cadence::from_environment(),
+        cadence: Cadence::from_environment(
+            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+        ),
         notices: Some(Box::new(std::io::stderr())),
         abandoned: false,
     };
@@ -188,7 +190,9 @@ pub fn embedded_linter_with(
         fix,
         window,
         ceiling: crate::wait_ceilings::LINT_CEILING,
-        cadence: Cadence::from_environment(),
+        cadence: Cadence::from_environment(
+            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+        ),
         notices: Some(Box::new(std::io::stderr())),
         abandoned: false,
     };

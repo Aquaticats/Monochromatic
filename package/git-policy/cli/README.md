@@ -27,7 +27,7 @@ Every earlier name keeps working in this release:
 - The command word.
   `git cli-git <command>` is answered like `git monochromatic-git-policy-cli <command>`,
    with one line on standard error before the output that names the new spelling.
-  A unit file that an older program wrote starts the commit service with the earlier word,
+  A service that an older program started runs the earlier word,
   and the service answers it.
 - The settings file.
   `monochromatic-git-policy-cli.config.jsonc` is read when it exists.
@@ -87,18 +87,13 @@ Every earlier name keeps working in this release:
   because other programs append to it without a lock.
   If a rename fails (a read-only Git directory),
   the earlier name is used for that run and the next command tries again.
-- The commit service units.
-  The units this release writes are `monochromatic-git-policy-cli@.socket` and `monochromatic-git-policy-cli@.service`,
-   and the socket sits under `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/`.
-  The service unit runs `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli-bin`,
-   a link this wrapper points at the release it is running before every commit that goes to the service,
-   so an upgrade or a downgrade changes no unit text and nothing has to make the user manager re-read what it holds.
-  A `systemctl --user status` of the service shows that link as its program.
-  A unit the manager already holds at an older text is dropped and started again rather than reloaded,
-   which is this worktree's own unit and nobody else's,
-   and the socket is stopped in the mode that leaves the service alone,
-  so a landing another command began in the
-   meantime is never cut.
+- The commit service.
+  This release writes no unit file:
+  a worktree's service listens at an address under `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/`
+  and writes the note that names its process beside it,
+  and the command that needs the service starts the process it runs.
+  So an upgrade or a downgrade changes no file a service manager reads,
+  and nothing has to make the user manager re-read what it holds.
   The link the releases before this one named (`service-program` in the notes folder) is pointed at the running
    executable too,
   so an instance whose loaded text is one of theirs starts this release instead of a program the
@@ -179,10 +174,11 @@ Read-only commands,
   Every read that builds what the commit lands asks at its own start,
    so a copy taken after an earlier question is still refused by the read it was asked for,
    whether the commit is built by the service or amends the branch's last commit.
-  The service is started by the operating system on the first commit (socket activation),
-   from the link above,
-   so the release that last pointed it runs;
-   the wrapper never starts it,
+  The service is started by the first command that needs it,
+   which runs the release it belongs to,
+   and the service inherits that command's environment;
+   where this session has a service manager of its own the server gets a scope of its own from it,
+   which is an improvement and never a condition,
    and on a machine where no service can be reached or started a commit stops with a plain message and changes nothing.
   When another commit lands first,
    the wrapper prepares its own commit again on top of the new state.
@@ -254,7 +250,7 @@ Read-only commands,
   is removed by the service that waits for it,
   and the commit lands.
   The scan runs on Linux only,
-  and its bound is `SERVICE_SCAN_BUDGET`;
+  and its bound is `HOLDER_SCAN_TIME_BUDGET`;
   a scan that did not finish removes nothing.
   The removal is journaled with the lock's device,
   inode and size,
@@ -2465,11 +2461,10 @@ Nothing runs it by itself,
 and a commit never waits for it.
 `git monochromatic-git-policy-cli doctor` says on standard error how many such batches the worktree has and names this command.
 
-Each worktree has a commit service socket unit and a service unit,
-named by a hash of the worktree's own Git directory (`monochromatic-git-policy-cli@<hash>.socket` and `.service`).
-A socket unit has no idle exit,
-and the service exits only three hours after its last client,
-so units of a worktree that was removed would run on.
+Each worktree has a commit service,
+at an address named by a hash of the worktree's own Git directory (`<hash>.sock`).
+The service exits only three hours after its last client,
+so the service of a worktree that was removed would run on.
 When the wrapper serves `git worktree remove <path>` (the subvolume destroy,
 Git's own removal run as a child,
 or the removal of a slot a whole managed clone is bound to),
@@ -2485,20 +2480,19 @@ Two forms are not seen afterwards because the process becomes Git
 which the wrapper reads before forwarding only to keep a managed clone's pointer,
 and a `git worktree remove --force` the wrapper does not serve because the worktree is no subvolume
 or its mount lacks the option),
-and a worktree deleted without Git leaves its units too.
+and a worktree deleted without Git leaves its service too.
 Those leftovers end at the first connection,
 when the service starts and finds the worktree gone,
 or when the command named next runs.
-The pool of finished private repositories that worktree's commits filled is not a unit:
+The pool of finished private repositories that worktree's commits filled is not a service:
 no service runs it,
 and the next wrapped command in the repository removes it (see "State on disk").
-`git monochromatic-git-policy-cli service stop-units-of-removed-worktrees` stops those:
-it takes no options and looks at every unit instance of the user,
+`git monochromatic-git-policy-cli service stop-units-of-removed-worktrees` ends those:
+it takes no options and looks at every instance of the account,
 not at one repository.
-Each commit service setup writes the worktree's Git directory into the folder it writes its unit files to
-(`$XDG_RUNTIME_DIR/systemd/user/monochromatic-git-policy-cli-worktree-notes/<hash>.git-dir`),
-which the manager reads as no unit,
-and which goes away with the units at logout or shutdown;
+Each service writes the Git directory of its worktree into a note beside its address
+(`$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/<hash>.git-dir`),
+which lives as long as the instance's own files do;
 for a unit set up before that,
 the `gitdirHex=` line of a record in the service's journal names the worktree,
 and a journal that outlived both is mapped by a note of its claim watch,
@@ -2511,12 +2505,12 @@ while an empty one may be a drive that is not mounted yet and proves nothing
 `landing/unreachable_git_dir_proven_gone.rs`),
 says which worktree each stopped instance was,
 and names an instance that maps to nothing without touching it:
-one whose socket file or note still stands may have a unit running,
-and one whose journal is all that is left has no unit and no command of the wrapper to stop,
+one whose socket file or note still stands may have a service running,
+and one whose journal is all that is left has no service and no command of the wrapper to stop,
 so the command says the folder the journals are in and that a person can remove one by hand after looking,
 and `doctor`'s note says the same.
 A stopped instance's note and socket file are removed,
-because the manager leaves the socket file of a stopped socket unit in place,
+because the socket file of a stopped service stays where it was,
 and a file that stayed would count the instance again.
 Its journal goes with them when it holds nothing else and no client of the instance can still read it:
 the records of the batches that landed,
@@ -6865,8 +6859,9 @@ none is waited out or retried on the moved head yet:
   so a home folder whose name is long changes nothing about where the service listens,
   and every commit goes as it does for anyone else (`SPEC.md`,
   "Where the service listens").
-  An account without user services is still told `loginctl enable-linger`,
-  which is also what a session bus with no user manager behind it says.
+  An account without user services needs nothing turned on for a commit:
+  the command that needs the service starts it itself,
+  and such a machine commits as any other does.
   A command that starts the worktree's commit service itself and is sent no greeting
   ends with one sentence about that start:
   it names the program it starts for the worktree's service,
@@ -11377,7 +11372,8 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   server,
   client,
   journal,
-  provisioning and the unit files in `service/service_units/`.
+  and the start,
+  address and note of the service in `service/`.
 - `push/`,
   `lfs/`,
   `merge/`,
@@ -11601,9 +11597,7 @@ and the one the shell happens to be in gains no object and no commit.
 The wrapper's own Git starts run in the directory the `-C` chain reached,
 so they receive the caller's other global options without that `-C`.
 
-When the manager stops the service (`SIGTERM`),
-the unit's `KillMode=mixed` makes it signal the service alone.
-The service then ends the Git processes it waits on (pushes,
+A service that is ended by a signal ends the Git processes it waits on (pushes,
 queries,
 the import of a commit's objects),
 except the Git that moves a branch:
@@ -11611,10 +11605,7 @@ that write is not signalled,
 and the shutdown waits for it for at most the stop bound
 (`SETTLE_CEILING` in `stop_of_the_service_noticed_by_its_children.rs`),
 so a slow branch write finishes and the commit lands.
-The service ends by the signal that stopped it once the work in flight has finished or the bound has passed,
-and `KillMode=mixed` makes the manager kill whatever is left of the unit at that moment
-(or when `TimeoutStopSec` has passed).
-A branch write that outlives the bound is therefore cut by the manager,
+A branch write that outlives the bound is cut by the stop's own bound,
 the branch stays where it was,
 the commit stays on its scratch branch `refs/worktree/cli-git-service/<seq>` when the landing made one,
 but on no ref at all when only Git could build it,
@@ -11631,16 +11622,8 @@ Until such a commit comes,
 the commit is on the scratch branch alone,
 or on no ref at all when the landing made none,
 and the client that saw the stop is told only that the service stopped before it could confirm the commit.
-`TimeoutStopSec` is written into the unit from the stop bounds (`STOP_TIMEOUT_SECONDS`),
-above the service's last-resort alarm,
-so the host's default stop timeout never decides
-(`DefaultTimeoutStopSec=` in a user's manager configuration can set it shorter than the bounds).
-A service whose unit was written before this setting has the old kill mode until the next commit's provisioning rewrites the
-template,
-which is a template change and so drops this worktree's own unit and starts it again;
-the service that runs meanwhile is asked to retire first,
-so the batch it holds is finished,
-and no other unit of the account is read or touched.
+`git monochromatic-git-policy-cli service stop` is the word that ends this worktree's service,
+and it waits the same bound before it ends a service that does not leave.
 Commits queue in arrival order,
 a batch of whatever is queued lands with one
 durable write,
@@ -11658,102 +11641,58 @@ then:
 It is started by the first command that needs it,
 and exits after three idle hours,
 like Bazel's server.
-The units are runtime units with no `[Install]` section (no `WantedBy=`,
-`RequiredBy=` or `Also=`),
-so `systemctl --user enable`
-has nothing to link;
-provisioning links nothing that would enable a unit,
-writes only below `$XDG_RUNTIME_DIR` (the two unit templates and the notes under its `systemd/user`,
-the program link the service unit runs at its top,
-and the removal of files an earlier release put in `~/.config/systemd/user`),
-and asks the manager only to reset a failed unit,
-start,
-stop and report a state.
-Nothing of this wrapper asks the manager to read every unit it holds:
-a reload holds the manager's own event loop for as long as it reads them,
+No unit file is written and nothing is enabled,
+so `systemctl --user enable` has nothing to link:
+the service's files are its address and its note under `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/`,
+and the record of the real Git it runs.
+A commit asks the manager for one thing,
+and only where this session has a manager of its own:
+a transient scope for the server,
+so it is neither killed with the command that started it nor charged to it.
+The scope is a transient unit,
+which the manager releases when nothing runs in it,
+and no reload is ever asked for:
+a reload holds the manager's own event loop for as long as it reads every unit,
 and on 2026-11-12 one of those,
 139,770 ms long,
 ended a desktop session (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 Guard tests keep it so:
-`src/native/source_guard/no_start_at_login_tests.rs` and
-`src/native/service/service_provision_never_starts_at_login_tests.rs`.
-A defect of the manager is worked around here rather than passed on:
-every call is bounded,
-a manager that does not answer leaves the units written and the commit going,
-a unit it holds at an old text or in a failed state is dropped,
-reset or started again,
-and no command tells a person to run anything by hand for it.
+`src/native/source_guard/no_start_at_login_tests.rs`.
+A manager that is absent,
+slow,
+refusing or in error leaves the plain start exactly as it was and costs the commit nothing.
 A service that never greets ends the wait at the whole start ceiling,
 and a commit that ends there names the journal command.
 
-- The first commit that needs the service sets up its socket activation itself,
-  and every later one checks it is still
-  right:
-  it points the program link at the release it is running,
-  compares the two installed units with what this release would write and,
-  only when they differ (a release changed the
-  template itself),
-  rewrites them,
-  and then lets the worktree's own units go and starts them again rather than reloading the manager
-  (`src/native/service/service_provision_instance_unloaded.rs`).
-  A service that is landing a batch when that repair asks it to retire is left running and the commit goes on
-  through it,
-  and so is one whose manager stops answering or whose unit another command starts again inside the wait:
-  the repair is repeated by the next commit,
-  and no commit waits for a landing or fails for one.
-  The program the units start is not named in their text but through a link the wrapper points at
-  the executable it is running
-  (`$XDG_RUNTIME_DIR/monochromatic-git-policy-cli-bin`,
-  `src/native/service/service_instance.rs`,
-  `program_link`),
-  so an upgrade,
-  a downgrade or a second build of one release moves that link and changes no unit text:
-  the manager is asked nothing at all,
-  and the commit pays one read and,
-  when the program moved,
-  one rename.
-  Any wrapper program may move that link,
-  and a command whose program is not the installed wrapper says so in one line on standard error when it moves it
-  (`src/native/service/service_provision_the_line_a_program_that_is_not_the_install_says.rs`):
-  one line per change of the link and none for the installed wrapper,
-  naming the file it runs,
-  the file the link named before,
-  the link and the installed wrapper,
-  and saying that nothing is asked of the person.
-  Each of those four paths is written as the characters its name holds,
-  a letter outside ASCII among them.
-  A space is `\040` and a backslash is `\134`,
-  and a control character or one that would move or split the line is written in octal.
-  The install is the file the toolchain's launcher record of this checkout names
-  (`src/native/service/service_provision_which_program_the_install_is.rs`);
-  a checkout whose launcher folder no install filled,
-  a bare repository and a Git directory elsewhere say nothing,
-  because a program that cannot tell what the install is cannot say it is not it.
-  When the units,
-  the link and the record of what the manager was told are right and the socket file is there it opens no connection to
-  the bus at all.
-  Setting up writes two unit files into
-  `$XDG_RUNTIME_DIR/systemd/user` (nothing is left in the home directory;
-  the next first use after a login does it again)
-  and asks the user's service manager,
-  through the session bus,
-  to start the socket.
-  The manager starts the service when
-  the first connection arrives.
-  Units that an earlier release wrote into `~/.config/systemd/user` are recognized by their
-  content and removed;
-  a file of the same name that something else wrote is never touched,
-  and the commit stops and names it.
-- The single service of the releases before one service per worktree is stopped before the first instance starts,
+- The first command that needs the service starts it,
+  and every later one finds the same service or starts a fresh one:
+  a command that finds nothing answering at the worktree's address binds it and starts the server
+  (`src/native/service/service_server_start_by_the_wrapper.rs`),
+  which writes the note that names its process and its birth identity.
+  Two commands of one worktree never both start one:
+  the address admits one binder,
+  and the starter's marker,
+  published with one `link`,
+  names its owner by process birth identity,
+  so a marker a killed command left is recognised as nobody's and taken over.
+  A service of an earlier release that still holds the address is retired first:
+  the earlier release's own files go,
+  its socket unit is stopped through the manager,
+  and a service that is landing a batch when that repair asks it to retire is left running and the commit goes on
+  through it.
+  Nothing of this writes a unit file,
+  compares a unit text,
+  or asks the manager to read its units again.
+- The single service of the releases before one service per worktree is stopped before the first start,
   wherever
   its unit files are (including `~/.config/systemd/user`);
   the commit waits for it to be inactive,
   and fails naming it when
   it will not stop.
   Limit:
-  going back to one of those releases starts its single service beside the per-worktree instances
-  until their idle hours pass;
-  stop `monochromatic-git-policy-cli@*.service` and `monochromatic-git-policy-cli@*.socket` with `systemctl --user stop` before committing
+  going back to one of those releases starts its single service beside this worktree's service
+  until that service's idle hours pass;
+  end this worktree's service with `git monochromatic-git-policy-cli service stop` before committing
   with the older release (`doc/planning/cli-git-resident-service.md`,
   "Limit:
   a downgrade").
@@ -11820,8 +11759,29 @@ and a commit that ends there names the journal command.
   reaches the current one;
   if it does not exit,
   the commit says so and names `git monochromatic-git-policy-cli service stop`.
+- `git monochromatic-git-policy-cli service stop` ends the service of this worktree,
+  and nothing of another worktree's,
+  and it reads no service manager and no session bus.
+  It asks the service to finish what it holds and leave;
+  one that is there and answers nothing,
+  or one that does not leave within the stop bound,
+  is ended through the note that names its process and its birth identity,
+  so a number the kernel may have given to another program is never signalled.
+  It says what became of the service:
+  the address,
+  the note,
+  and whether the batch it held waits in the journal for the next commit.
+  The next commit starts a fresh service at the same address,
+  and recovers that batch before it lands.
+  One worktree's state is outside its reach:
+  a service listening at an abstract name writes no note,
+  because an abstract name has no path for a note to sit beside,
+  and the command answers that the note names no process that is still running and changes nothing else.
+  `git monochromatic-git-policy-cli service status` still says whether that service answers.
+  An abstract name arrives where the runtime directory leaves no room for a socket path,
+  which is a session of the person's own choosing and never the ordinary one.
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
-  and names the unit that serves it;
+  and names its address;
   it is a diagnostic only.
   It waits `HAND_OVER_GREETING_WAIT` (2 seconds) for that service's greeting,
   so a service that is running and has stopped inside itself reads as one that took the connection and said nothing,
@@ -11852,9 +11812,11 @@ and a commit that ends there names the journal command.
   as a prompt's own `git status --short --branch 2>/dev/null` does,
   so the record is still there for your next command.
   The service pushes
-  with its own environment,
-  so a variable only your terminal has (an ssh agent address) must also be in the user manager's
-  environment.
+  with the environment of the command that started it,
+  so a variable only your terminal has (an ssh agent address) must be set for the command that starts the service:
+  end this worktree's service with `git monochromatic-git-policy-cli service stop`,
+  set the variable,
+  and the next commit starts a service that has it.
 - Where a worktree holds the tracked file `doc/audit/standards-review-gate-shadow.md`,
   the service also runs a standards
   review of each commit it landed,

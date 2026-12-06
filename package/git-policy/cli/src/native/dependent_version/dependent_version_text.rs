@@ -35,7 +35,7 @@
 /// ```ts
 /// import { shape } from './dependent_version_manifest.ts';
 /// ```
-use crate::dependent_version_content::PolicyIncomplete;
+use crate::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
 /// The incumbent's shape-problem message for a manifest.
 use crate::dependent_version_manifest::shape;
 /// `JSON.stringify` quoting of the expected and new versions.
@@ -119,8 +119,8 @@ fn skip_whitespace(
 /// ```ts
 /// throw new ManifestShapeError('manifest ends inside a string literal');
 /// ```
-fn unterminated(path: &[u8]) -> PolicyIncomplete {
-    return PolicyIncomplete::ManifestShape {
+fn unterminated(path: &[u8]) -> WhatMakesAPolicyCheckIncomplete {
+    return WhatMakesAPolicyCheckIncomplete::ManifestShape {
         path: path.to_vec(),
         problem: String::from("manifest ends inside a string literal"),
     };
@@ -150,7 +150,7 @@ pub fn replace_manifest_version(
     text: &str,
     from: &str,
     to: &str,
-) -> Result<String, PolicyIncomplete> {
+) -> Result<String, WhatMakesAPolicyCheckIncomplete> {
     let bytes: &[u8] = text.as_bytes();
     let mut depth: i64 = 0;
     // Bytes before `resume` belong to a string literal already read.
@@ -196,7 +196,7 @@ fn replace_value(
     start: usize,
     from: &str,
     to: &str,
-) -> Result<String, PolicyIncomplete> {
+) -> Result<String, WhatMakesAPolicyCheckIncomplete> {
     let bytes: &[u8] = text.as_bytes();
     let value_start: usize = skip_whitespace(bytes, start);
     if bytes.get(value_start) != Some(&b'"') {

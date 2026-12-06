@@ -235,11 +235,11 @@ fn ends_within(
 /// What:
 ///  A service asked to retire while a batch of its landings' syncs waits leaves inside the wait the client that asked gives it.
 /// Why:
-///   The client that asks a service to retire waits `START_WAIT` for the manager to report it at rest,
+///   The client that asks a service to retire waits `START_WAIT` for the address to be free,
 ///  and then goes on without it;
 ///  the exit's wait for its sync queue is not something that client can see,
 ///  so a queue that still holds a batch decided when the service left
-///  (`service_provision_instance_unloaded.rs`,
+///  (`service_server_shutdown_after_a_stop.rs`,
 ///  `retire_service`).
 #[test]
 fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting() {

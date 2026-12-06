@@ -238,7 +238,7 @@ fn report(
 /// ```ts
 /// await repairWorktreeAwaiting(request, stderr);
 /// ```
-pub(crate) async fn repair_worktree_awaiting(
+pub(crate) async fn repair_copied_folder_awaiting(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
 ) -> Vec<Finding> {
@@ -327,7 +327,7 @@ fn repair_without_the_runtime(
 /// ```ts
 /// const findings = repairWorktree(request, stderr);
 /// ```
-pub fn repair_worktree(
+pub fn repair_copied_folder(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
 ) -> Vec<Finding> {
@@ -342,7 +342,7 @@ pub fn repair_worktree(
         );
         return Vec::new();
     }
-    return match run_on_runtime(repair_worktree_awaiting(request, notices)) {
+    return match run_on_runtime(repair_copied_folder_awaiting(request, notices)) {
         Ok(findings) => findings,
         // No runtime could be built, so the tools run in turn and each says in its own words that it could not run.
         Err(refusal) => {

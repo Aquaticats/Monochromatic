@@ -42,7 +42,7 @@ use std::time::Duration;
 
 /// The thread name the jobs of this module carry in a process listing,
 /// so a stuck read is recognisable.
-const WORK_THREAD_NAME: &str = "cli-git-bounded-work";
+const WORK_THREAD_NAME: &str = "bounded-work";
 
 /// What:
 ///  What a job handed to a thread of its own answered,

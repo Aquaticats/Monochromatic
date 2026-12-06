@@ -406,7 +406,7 @@ fn a_candidate_the_linter_cannot_check_fails_the_policy() {
             false
         ),
         PolicyOutcome::Failed {
-            code: EngineFailureCode::PolicyIncomplete,
+            code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             message: format!("monochromatic-lint exited with status 3. {UNCHECKED_REMEDY}"),
             path: Some(EventPath::from_git_bytes(b"a.md")),
         }
@@ -437,7 +437,7 @@ fn exclude_patterns_that_do_not_compile_fail_the_policy() {
             false,
         ) {
             PolicyOutcome::Failed {
-                code: EngineFailureCode::PolicyIncomplete,
+                code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                 message,
                 path: None,
             } => {

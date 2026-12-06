@@ -844,8 +844,12 @@ fn a_deadline_notice_names_a_remedy_that_reaches_the_service() {
         "{text}"
     );
     assert!(
-        text.contains("systemctl --user set-environment CLI_GIT_PUSH_DEADLINE_SECONDS="),
-        "{text}"
+        text.contains("set `CLI_GIT_PUSH_DEADLINE_SECONDS="),
+        "the variable is named for the command that starts the service: {text}"
+    );
+    assert!(
+        !text.contains("systemctl"),
+        "no service manager command reaches a person: {text}"
     );
     assert!(
         text.contains(git_policy_cli::service_messages::STOP_THE_SERVICE_COMMAND),

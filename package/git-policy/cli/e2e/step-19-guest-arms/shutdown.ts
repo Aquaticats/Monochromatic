@@ -217,6 +217,29 @@ export async function endTheHolder({
 }
 
 /**
+ The holder the arm planted, as something whose disposal ends it.
+
+ The step's `finally` ended the holder however its steps ended; a disposable does the same, whether the arm passed,
+ threw, or was never reached, and the rule against `try...finally` asks for this shape.
+
+ @param chosen - the run's guest and log folder
+
+ @returns the holder, whose disposal ends it
+
+ @example
+ ```ts
+ await using theHolder = theHolderEndedOnDisposal(chosen);
+ ```
+ */
+function theHolderEndedOnDisposal(chosen: GuestFacts,): { readonly [Symbol.asyncDispose]: () => Promise<void>; } {
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await endTheHolder({ chosen, },);
+    },
+  };
+}
+
+/**
  What:
   Build the scene, ask the guest for its own reboot, and read the previous boot's stop line.
  Why:
@@ -240,34 +263,33 @@ export async function theStopsPassInARealShutdown({
 }: {
   readonly chosen: GuestFacts;
 },): Promise<string> {
-  try {
-    // This step's own tree, unpacked over the one the last build left, so the arm it runs is the arm of this worktree
-    // and not the bytes an earlier step built.
-    await buildInGuest({
-      chosen,
-      fresh: false,
-    },);
-    // The unit lines run the installed program, so the bytes the gate's stop line starts are this tree's and not the ones
-    // an earlier step installed.
-    await installTheProgram({
-      chosen,
-      releaseBinary,
-    },);
-    await installThePlan({ chosen, },);
-    // The gate's `ExecStopPost` runs only for a unit a boot started. A plan written in this boot is enabled here and
-    // started by the next one, so the reboot below is what puts the gate in the boot the stop line will run in.
-    await rebootTheGuest({ chosen, },);
-    await runThePhase({
-      chosen,
-      phase: 'scene',
-    },);
-    await rebootTheGuest({ chosen, },);
-    return await runThePhase({
-      chosen,
-      phase: 'reading',
-    },);
-  }
-  finally {
-    await endTheHolder({ chosen, },);
-  }
+  /**
+   The holder the arm planted, ended however this step ends.
+   */
+  await using theHolder = theHolderEndedOnDisposal(chosen,);
+  // This step's own tree, unpacked over the one the last build left, so the arm it runs is the arm of this worktree
+  // and not the bytes an earlier step built.
+  await buildInGuest({
+    chosen,
+    fresh: false,
+  },);
+  // The unit lines run the installed program, so the bytes the gate's stop line starts are this tree's and not the ones
+  // an earlier step installed.
+  await installTheProgram({
+    chosen,
+    releaseBinary,
+  },);
+  await installThePlan({ chosen, },);
+  // The gate's `ExecStopPost` runs only for a unit a boot started. A plan written in this boot is enabled here and
+  // started by the next one, so the reboot below is what puts the gate in the boot the stop line will run in.
+  await rebootTheGuest({ chosen, },);
+  await runThePhase({
+    chosen,
+    phase: 'scene',
+  },);
+  await rebootTheGuest({ chosen, },);
+  return await runThePhase({
+    chosen,
+    phase: 'reading',
+  },);
 }

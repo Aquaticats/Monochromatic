@@ -272,7 +272,7 @@ impl ScannerState {
             }
             None => {
                 return Err(failed(
-                    EngineFailureCode::PolicyIncomplete,
+                    EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                     "monochromatic-git-policy-cli did not load the forbidden-strings rules; this is a defect in monochromatic-git-policy-cli.",
                 ));
             }

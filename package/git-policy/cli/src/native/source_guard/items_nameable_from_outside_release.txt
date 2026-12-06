@@ -104,7 +104,7 @@ config::config_error struct ConfigError
 config::config_parse fn parse_config
 config::config_schema enum MarkdownRule
 config::config_schema struct CliGitConfig
-dependent_version::dependent_version_content enum PolicyIncomplete
+dependent_version::dependent_version_content enum WhatMakesAPolicyCheckIncomplete
 dependent_version::dependent_version_imports fn imports_package
 dependent_version::dependent_version_manifest fn read_manifest_facts
 dependent_version::dependent_version_release fn json_quote_units
@@ -2568,7 +2568,6 @@ foundation::runtime_plan enum RuntimePlan
 foundation::runtime_plan fn budgeted_workers
 foundation::runtime_plan fn capped_at
 foundation::runtime_plan fn plan_runtime
-foundation::runtime_probe const RUNTIME_PROBE_VARIABLE
 foundation::runtime_probe fn is_requested
 foundation::runtime_probe fn run
 foundation::scoped_start enum Started
@@ -3475,6 +3474,7 @@ invocation::effective_target fn mise_data_dir
 invocation::effective_target fn uv_cache_dir
 invocation::entry const EARLIER_COMMAND_WORD_NOTICE
 invocation::entry const MANAGEMENT_COMMAND
+invocation::entry const RUNTIME_PROBE_VARIABLE
 invocation::entry fn plan_invocation
 invocation::entry_repository_link_stop fn repository_link_stop
 invocation::entry_rules_text_change_warm const WORKTREE_MOVING_COMMANDS
@@ -4953,8 +4953,8 @@ lock::index_lock_holder_parsers fn parse_restart_manager_output
 lock::index_lock_holder_parsers struct LsofProcess
 lock::index_lock_holder_words fn holder_way_out
 lock::index_lock_holder_words fn partial_summary
+lock::index_lock_holders const HOLDER_SCAN_TIME_BUDGET
 lock::index_lock_holders const RESTART_MANAGER_SCRIPT
-lock::index_lock_holders const SERVICE_SCAN_BUDGET
 lock::index_lock_holders const SILENT_DENIAL_NOTE
 lock::index_lock_holders fn scan_platform_holders
 lock::index_lock_holders fn scan_platform_holders_bounded
@@ -6337,6 +6337,7 @@ push::push_deadline_and_patience_settings const CONNECTED_WINDOW_VARIABLE
 push::push_deadline_and_patience_settings const DEFAULT_MERGE_CEILING
 push::push_deadline_and_patience_settings const DEFAULT_PUSH_DEADLINE
 push::push_deadline_and_patience_settings const MERGE_CEILING_VARIABLE
+push::push_deadline_and_patience_settings const NOTICE_INTERVAL_VARIABLE
 push::push_deadline_and_patience_settings const PUSH_DEADLINE_VARIABLE
 push::push_deadline_and_patience_settings fn connected_window
 push::push_deadline_and_patience_settings fn merge_ceiling
@@ -6594,7 +6595,6 @@ push::tcp_sockets fn socket_inodes_of
 push::tcp_sockets struct TcpSocket
 push::wait_progress const DEFAULT_NOTICE_INTERVAL
 push::wait_progress const NOTICE_GRACE
-push::wait_progress const NOTICE_INTERVAL_VARIABLE
 push::wait_progress field Cadence::grace
 push::wait_progress field Cadence::interval
 push::wait_progress field ChildWaitFacts::ends_when_quiet
@@ -6624,7 +6624,7 @@ push::wait_progress struct ChildWaitFacts
 push::wait_progress struct DueNotice
 push::wait_progress struct Ticker
 push::wait_progress struct WaitReporter
-repair::package_repair fn repair_worktree
+repair::package_repair fn repair_copied_folder
 repair::package_repair_cargo fn repair_cargo
 repair::package_repair_cargo fn repair_cargo_awaiting
 repair::package_repair_cargo_build_state_plan enum BuildStatePlan
