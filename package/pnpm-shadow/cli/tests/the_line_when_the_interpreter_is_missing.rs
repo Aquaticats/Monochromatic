@@ -658,8 +658,9 @@ fn a_script_whose_interpreter_is_missing_is_named_as_a_file_that_exists() {
         // expect(stderr).toContain('pnpm-shadow: what to do: name an interpreter that is there on that line');
         // ```
         assert!(
-            stderr
-                .contains("pnpm-shadow: what to do: name an interpreter that is there on that line"),
+            stderr.contains(
+                "pnpm-shadow: what to do: name an interpreter that is there on that line"
+            ),
             "the message does not say what to do about the missing interpreter: {stderr}"
         );
         // What:     The third part says what the status the caller reads means, including that pnpm never ran.
@@ -734,7 +735,8 @@ fn a_program_whose_loader_is_missing_is_named_as_a_file_that_exists() {
     // expect(stderr).toContain('nothing of pnpm ran');
     // ```
     assert!(
-        stderr.contains("pnpm-shadow: what to do: use a build of the program made for this machine"),
+        stderr
+            .contains("pnpm-shadow: what to do: use a build of the program made for this machine"),
         "the message does not say what to do about the missing loader: {stderr}"
     );
     assert!(

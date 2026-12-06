@@ -32,9 +32,9 @@ use crate::world::{
     PASS_THROUGH_ARGUMENTS,
     RUNNABLE_BUT_UNREADABLE_MODE,
     RUNNABLE_MODE,
-    START_ARGUMENTS,
     STAND_IN_EXIT_CODE,
     STAND_IN_MARKER,
+    START_ARGUMENTS,
     World,
     a_folder_holding,
     a_program_named,
@@ -469,8 +469,7 @@ fn a_pnpm_whose_interpreter_this_account_may_not_run_is_told_what_to_check_and_t
 fn a_pnpm_this_shadow_may_not_read_is_told_how_the_next_line_names_what_is_missing() {
     let world: World = make_world();
     let entry: PathBuf = a_folder_holding("entry-unreadable", &world.root);
-    let program: PathBuf =
-        a_program_whose_loader_is_missing(&entry, RUNNABLE_BUT_UNREADABLE_MODE);
+    let program: PathBuf = a_program_whose_loader_is_missing(&entry, RUNNABLE_BUT_UNREADABLE_MODE);
     let mut path: Vec<PathBuf> = the_path_of(&world);
     path.push(entry);
 

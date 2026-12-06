@@ -40,6 +40,19 @@ use std::path::{
 use crate::refused_start::describe_failed_start;
 /// Imports the line under test.
 use crate::refused_start::describe_refused_start;
+/// Imports the call that carries a refusal through an error, and the call that reads it back.
+/// Why:
+/// Both start sites report a start that failed through one error, and these two calls are how the check's message
+/// stays apart from the system's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { intoError, theChecksRefusal } from './refused_start';
+/// ```
+use crate::refused_start::{
+    into_error,
+    the_checks_refusal,
+};
 /// Imports the folder a test states for the name its start is made in,
 /// and the call that states it.
 use crate::shadow_identity::start_name_directory::{
@@ -135,11 +148,15 @@ fn a_refused_start_that_is_a_shadow_says_which_shadow_it_found() {
     let refusal = vet(&shadow, OsStr::new("pnpm"))
         .err()
         .expect("the test program is a shadow");
-    // What:     `to_string()` is the refusal's one line of text, which is the whole explanation for a shadow.
-    // Why:      The line under test is built from it, so the test reads the same words the start prints.
-    let cause: String = refusal.to_string();
-
-    let line: String = describe_refused_start(&shadow, &cause);
+    // What:     `describe_refused_start(&shadow, &refusal)` builds the message from the refusal itself, so the arm is
+    //           chosen by the shape the check answered with, never by a text that lost it.
+    // Why:      A shadow's sentence is not the system's words, and only the refusal says which of the two it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = describeRefusedStart(shadow, refusal);
+    // ```
+    let line: String = describe_refused_start(&shadow, &refusal);
 
     // What:     The line names the program once, the shadow the file is, and that it was not started.
     // Why:      A person reading it must be able to tell a shadow from a program fault without the source.
@@ -179,9 +196,16 @@ fn a_refused_start_that_could_not_be_opened_keeps_the_systems_own_answer_and_its
         .err()
         .expect("a missing program is refused");
 
-    // What:     `VetRefusal::NotOpened { error }` is the arm for a program the system would not open.
-    // Why:      The test reads the system's error itself rather than a text that lost it.
-    let error: std::io::Error = match refusal {
+    // What:     `VetRefusal::NotOpened { error }` is the arm for a program the system would not open; the match
+    //           borrows the error out of the refusal, so the refusal itself is still there for the message below.
+    // Why:      The test reads the system's error itself rather than a text that lost it, and the message is built from
+    //           the whole refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const error: Error = refusal.kind === 'not-opened' ? refusal.error : panic(refusal.sentence);
+    // ```
+    let error: &std::io::Error = match &refusal {
         VetRefusal::NotOpened {
             error,
         } => error,
@@ -197,7 +221,7 @@ fn a_refused_start_that_could_not_be_opened_keeps_the_systems_own_answer_and_its
     //           happened.
     // Why:      This is the commonest refusal: an install or an upgrade moved the program aside, and the next start
     //           finds nothing.
-    let line: String = describe_refused_start(&missing, &error.to_string());
+    let line: String = describe_refused_start(&missing, &refusal);
     let parts: Vec<String> = parts_of(&line);
     assert_eq!(parts.len(), THE_PARTS_OF_A_REFUSED_START, "{line}");
     assert_eq!(
@@ -219,11 +243,15 @@ fn a_refused_start_that_could_not_be_opened_keeps_the_systems_own_answer_and_its
     // expect(parts[2]).toContain('nothing of pnpm ran');
     // ```
     assert!(
-        parts.get(1).is_some_and(|part| part.contains("the search found this path a moment ago")),
+        parts
+            .get(1)
+            .is_some_and(|part| part.contains("the search found this path a moment ago")),
         "the message does not say what to do about a program that went: {line}"
     );
     assert!(
-        parts.get(2).is_some_and(|part| part.contains("nothing of pnpm ran")),
+        parts
+            .get(2)
+            .is_some_and(|part| part.contains("nothing of pnpm ran")),
         "the message does not say what its exit status means: {line}"
     );
 }
@@ -381,7 +409,18 @@ fn a_stand_in_for_a_file_this_account_may_not_open_says_to_let_it_search_and_rea
             program.display()
         ),
     );
-    let line: String = describe_refused_start(program, &error.to_string());
+    // What:     `&VetRefusal::NotOpened { error }` is the refusal the check answers with when both of its opens were
+    //           denied, built here because no fixture reaches that state.
+    // Why:      The message is chosen by the refusal's shape and, inside it, by the kind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusal: VetRefusal = { kind: 'not-opened', error };
+    // ```
+    let refusal: VetRefusal = VetRefusal::NotOpened {
+        error,
+    };
+    let line: String = describe_refused_start(program, &refusal);
     let parts: Vec<String> = parts_of(&line);
     assert_eq!(parts.len(), THE_PARTS_OF_A_REFUSED_START, "{line}");
     assert!(
@@ -441,7 +480,19 @@ fn a_stand_in_for_a_fault_no_arm_names_keeps_the_systems_words_and_says_to_repai
         "the message does not say what its exit status means: {at_the_start}"
     );
 
-    let at_the_open: String = describe_refused_start(program, &error.to_string());
+    // What:     The same system answer through the check's own open, as the refusal the check would answer with.
+    // Why:      A descriptor shortage reaches the check and the start alike, and both must keep the system's words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const atTheOpen = describeRefusedStart(program, { kind: 'not-opened', error: emfile() });
+    // ```
+    let at_the_open: String = describe_refused_start(
+        program,
+        &VetRefusal::NotOpened {
+            error: std::io::Error::from_raw_os_error(libc::EMFILE),
+        },
+    );
     let open_parts: Vec<String> = parts_of(&at_the_open);
     assert_eq!(
         open_parts.len(),
@@ -455,6 +506,58 @@ fn a_stand_in_for_a_fault_no_arm_names_keeps_the_systems_words_and_says_to_repai
     assert!(
         open_parts[1].contains("read the system's answer above"),
         "the second part does not say which evidence the repair rests on: {at_the_open}"
+    );
+}
+
+/// What:
+/// `the_refusal_a_start_carries_is_the_message_built_for_it` reads the message a start the check refused hands back
+/// through its error,
+/// and the message the system's own error hands back as nothing.
+/// Why:
+/// `run_program` reports both shapes through one error,
+/// and the caller prints the check's message for the first and the sentence for a program fault for the second:
+/// a message chosen by the text instead of by the type would send a shadow's refusal to the wrong arm.
+#[test]
+fn the_refusal_a_start_carries_is_the_message_built_for_it() {
+    let shadow: PathBuf = test_program();
+    let refusal = vet(&shadow, OsStr::new("pnpm"))
+        .err()
+        .expect("the test program is a shadow");
+    // What:     `describe_refused_start(&shadow, &refusal)` is the message the error has to carry, built before the
+    //           refusal is moved into it.
+    // Why:      The control compares the two texts rather than trusting that one was built from the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const expected = describeRefusedStart(shadow, refusal);
+    // ```
+    let expected: String = describe_refused_start(&shadow, &refusal);
+    let carried: std::io::Error = into_error(&shadow, refusal);
+    // What:     `the_checks_refusal(&carried)` answers the message the error carries, in the present case of `Option`.
+    // Why:      That is the call the two start sites make before they print.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theChecksRefusal(carried)).toBe(expected);
+    // ```
+    assert_eq!(
+        the_checks_refusal(&carried),
+        Some(expected),
+        "the message a refusal carried is not the one built for it"
+    );
+    // What:     `std::io::Error::from_raw_os_error(libc::EACCES)` is a system answer with no value inside it, which is
+    //           the other shape a start hands back.
+    // Why:      The system's answer must reach the sentence for a program fault, never the check's message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theChecksRefusal(new Error('Permission denied'))).toBe(undefined);
+    // ```
+    let system_answer: std::io::Error = std::io::Error::from_raw_os_error(libc::EACCES);
+    assert_eq!(
+        the_checks_refusal(&system_answer),
+        None,
+        "a system answer was read as the check's own refusal"
     );
 }
 

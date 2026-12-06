@@ -211,6 +211,13 @@ because the notice follows pnpm's text.
   (or,
   checked while open,
   turned out to be a shadow).
+  Every refused start prints three parts on standard error:
+  `pnpm-shadow: could not start <the program>: <what happened>`,
+  `pnpm-shadow: what to do: <the repair true of that state>`,
+  and `pnpm-shadow: exit status: <what this number means>`,
+  which says that the command reports `126` rather than an exit status of pnpm's own,
+  and that nothing of pnpm ran
+  (see "The three parts of a refused start").
 - `2`:
   this shadow was started by a shadow,
   under its own name,
@@ -222,6 +229,109 @@ because the notice follows pnpm's text.
 
 The real pnpm is the first executable named `pnpm` on `PATH` that does not resolve to this binary
 and that no earlier shadow instance in the same chain already picked (see "Launchers and the loop guard").
+
+## The three parts of a refused start
+
+A start that did not happen prints three parts on standard error,
+each on its own line,
+in that order:
+
+- `pnpm-shadow: could not start <the program>: <what happened>`,
+  which names the program the search chose and what the check or the kernel found;
+- `pnpm-shadow: what to do: <the repair>`,
+  which names the way out of the state the first part describes;
+- `pnpm-shadow: exit status: <what the number means>`,
+  which says that the command reports `126` rather than an exit status of pnpm's own,
+  and that nothing of pnpm ran.
+
+The shape is `mpm-shadow`'s for the same event
+(`mpm-shadow: could not start ...` then `mpm-shadow: what to do: ...`,
+`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs`),
+and the third part borrows its words from that same program's longer refusal
+(`package/mpm-shadow/cli/src/start_failure.rs`).
+The words live in `src/refused_start.rs`,
+one arm per state,
+so a test can read every line a person meets.
+
+The arms, each by the state that reaches it:
+
+- a program that is, or leads to, a shadow:
+  put the real `pnpm` before the shadows on `PATH`, or remove the program on `PATH` that is or leads to a shadow.
+- a program that went between the search and the check, or a folder on the way that went:
+  the search found this path a moment ago,
+  so run the command again,
+  and if the line comes back, install the real `pnpm` again or put the folder that holds it before this one on `PATH`.
+- a script whose first line names an interpreter that is not there:
+  name an interpreter that is there on that line,
+  or replace the file with a program this machine can run.
+- a compiled program whose loader is not there:
+  use a build of the program made for this machine,
+  or install the loader it was built against.
+- a program the shadow may not read, so it cannot name what the program needs:
+  give the file a mode this account can read (`chmod u+r`),
+  which lets the next line name the missing interpreter or loader,
+  or install the real `pnpm` again, which writes a whole new copy of the file and the files it names.
+- a program another process holds open for writing:
+  wait for that write to finish,
+  which is what an install or an upgrade writing that file does,
+  and `lsof` on the path names the process holding it open.
+- a start this account may not make (`Permission denied`):
+  check the file's own mode, every folder on the way to it,
+  and, when it is a script, the interpreter its first line names;
+  give whichever denies this account a mode that allows it (`chmod u+x` on that file when it is yours),
+  and check that the file system is not mounted `noexec`,
+  which refuses every program on it.
+- a file the check itself may not open, even by path alone:
+  let this account search every folder above it and read the file,
+  and `ls -ld` on each names the mode that denies it.
+- any other answer the system gives, such as a shortage of open files or an input/output error:
+  read the system's answer above, which names what refused,
+  and free or repair that before running the command again.
+
+Measured 2026-12-06T10:03:20-05:00 against the release binary built from this branch,
+in a folder of the round's own with a `HOME` and a `PATH` of its own,
+with a stand-in `pnpm` the measuring process held open for writing
+(`Text file busy`, os error 26, one of the three states issue 6755 measured):
+
+```text
+$ pnpm run task
+pnpm-shadow: could not start <the stand-in>: the file is open for writing by another process, so the kernel would not start it (Text file busy (os error 26))
+pnpm-shadow: what to do: wait for the write that holds it open to finish, which is what an install or an upgrade writing that file does (`lsof` on <the stand-in> names the process holding it open), then run the command again
+pnpm-shadow: exit status: pnpm-shadow exits with 126, the shell convention for a program that was found but could not be started; the command you ran therefore reports 126, not an exit status of pnpm's own, and nothing of pnpm ran
+$ echo $?
+126
+```
+
+In the same measuring run,
+with a script whose first line names an interpreter this account may not run,
+the repair the second part named (`chmod u+x` on that interpreter) made the same command run the program,
+at both start sites:
+
+```text
+$ pnpm run task
+pnpm-shadow: could not start <the script>: this account may not run the file, or may not run or enter something it needs (Permission denied (os error 13))
+pnpm-shadow: what to do: check what this account may run: the file's own mode (`ls -l` on <the script>), every folder on the way to it, and, when it is a script, the interpreter its first line names; give whichever denies this account a mode that allows it (`chmod u+x` on that file when it is yours), and check that the file system it sits on is not mounted `noexec`, which refuses every program on it; then run the command again
+pnpm-shadow: exit status: pnpm-shadow exits with 126, the shell convention for a program that was found but could not be started; the command you ran therefore reports 126, not an exit status of pnpm's own, and nothing of pnpm ran
+$ echo $?
+126
+$ chmod u+x <the interpreter>; pnpm run task
+interpreter-ran <the script> run task
+$ echo $?
+0
+```
+
+Four states no fixture holds open are read by unit tests beside the sentences
+(`src/refused_start_tests.rs`), each named there as a stand-in for its state:
+
+- a program that went between the search and the check,
+  which a fixture cannot hold open for the instant it takes;
+- a program that is, or leads to, a shadow,
+  which the search passes over before a start is tried,
+  so only a swap between the search and the check reaches it;
+- a file the check may not open even by path alone,
+  which needs a folder that denies the search;
+- an answer this crate has no arm for,
+  such as a descriptor shortage or an input/output error.
 
 ## The list of folders the search reads
 
@@ -323,8 +433,8 @@ because the system's refusal covers both states and names neither.
 
 The answer can go stale between the question and the start,
 because the system decides again when the program is started.
-A start the system then refuses is reported the way it always was,
-as `pnpm-shadow: could not start <the file>: <the system's sentence>` with status `126`,
+A start the system then refuses is reported in the three parts every refused start prints,
+with status `126` (see "The three parts of a refused start"),
 and `src/lookup_skip.rs` asks about the file only,
 never by starting it.
 
