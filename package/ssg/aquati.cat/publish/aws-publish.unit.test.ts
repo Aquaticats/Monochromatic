@@ -309,7 +309,7 @@ function fakeAws({ answers, }: { readonly answers: ReadonlyMap<string, string>; 
  @returns whether it is one of the served files' uploads
  */
 function isServedUpload(argv: readonly string[],): boolean {
-  if ((argv[1] !== 's3') || (argv[2] !== 'cp'))
+  if ((argv[1] !== 's3') || (argv[2] !== 'cp') || isObjectRead(argv,))
     return false;
   /**
    Where the command writes to.
@@ -863,6 +863,7 @@ await describe({
                     scratch.path,
                     'no-assets-here',
                   ),
+                  rewriteAll: false,
                 },
                 distDir: paths.distDir,
                 commandsAtOnce: COMMANDS_AT_ONCE,
@@ -1083,9 +1084,13 @@ await describe({
             /**
              A bucket manifest that already matches every file.
              */
-            const previous = previousManifestText(Object.fromEntries(SERVED_FILES.map(function toEntry([path, body,],) {
+            const matchingEntries = Object.fromEntries(SERVED_FILES.map(function toEntry([path, body,],) {
               return [path, fixtureEntry({ path, body, },),];
-            },),),);
+            },),);
+            /**
+             That manifest's text.
+             */
+            const previous = previousManifestText(matchingEntries,);
             /**
              The fake CLI and what it recorded.
              */
