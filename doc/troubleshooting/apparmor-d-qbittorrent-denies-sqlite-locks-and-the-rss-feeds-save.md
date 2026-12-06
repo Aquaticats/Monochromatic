@@ -26,7 +26,12 @@ in `~/.local/share/qBittorrent/logs/qbittorrent.log`:
 ```
 
 It left a 0-byte `torrents.db`.
-Later starts showed the same dialog without the WAL line.
+The two later starts,
+at 04:10:23 and 04:12:08,
+showed the same dialog without the WAL line.
+A fourth start in the log,
+at 04:13:26,
+was this investigation's own `qbittorrent --version`.
 
 Separately,
 every start that got past the database
@@ -45,8 +50,12 @@ apparmor="DENIED" operation="file_lock" class="file" profile="qbittorrent" name=
 apparmor="DENIED" operation="link" class="file" info="target restricted" error=-13 profile="qbittorrent" name="/home/<user>/.config/qBittorrent/rss/feeds.json" requested_mask="l" denied_mask="l" target="/home/<user>/.config/qBittorrent/rss/#<number>"
 ```
 
-The four failed starts from 04:09:42 to 04:12:23 logged 481 `file_lock` denials,
-repeating with growing gaps for about five seconds per start before qBittorrent gave up.
+The three failed starts logged 481 `file_lock` denials,
+with growing gaps between attempts:
+121 over 10 seconds from the 04:09:42 start,
+180 over 16 seconds from 04:10:23
+and 180 over 15 seconds from 04:12:08
+(grouped by process ID).
 They also logged denials for the PulseAudio runtime folder,
 `/etc/pulse/client.conf`,
 `/dev/shm/`,
@@ -70,12 +79,14 @@ and the configuration folder `rwlk`.
   owner @{user_share_dirs}/{,data/}qBittorrent/** rwl -> @{user_share_dirs}/{,data/}qBittorrent/**/#@{int},
 ```
 
-Both lines arrived in [`7f38dd25`][hist] (2023-12-01,
-`feat(profile): general update`),
-the configuration one as `rwkl`,
-later reordered to `rwlk` in `ed6866d3`;
-`git log -L 59,62` shows no change to the data folder line since,
-and no commit message gives a reason for leaving out `k`.
+Both rules go back to the profile's first commit in this repository,
+[`244b2c88`][hist] (2020-09-12),
+where the data folder rule read `owner @{HOME}/.local/share/data/qBittorrent/** rwl`
+and the configuration rule `rwkl` with a top-level link target.
+[`7f38dd25`][move] (2023-12-01) moved both and switched them to the `@{user_*_dirs}` variables,
+and `ed6866d3` (2026-07-26) reordered `rwkl` to `rwlk`.
+The data folder rule has never had `k`,
+and no commit message gives a reason.
 
 qBittorrent keeps `torrents.db` in that data folder.
 [Session setup][qsel]
@@ -209,6 +220,9 @@ and throws.
 The existing file also stops the one-time import of `BT_backup`,
 which runs only when `dbStorageExists` was false
 (lines 1478 to 1482 of [session setup][qsel]).
+The two later starts logged no WAL warning,
+which fits this branch:
+they never called `createDB`.
 So the empty file has to go before the next start,
 lock rule or not.
 
@@ -216,13 +230,72 @@ lock rule or not.
 
 The configuration rule quoted in the first subsection names one link target shape,
 `@{user_config_dirs}/qBittorrent/#@{int}`.
-An unnamed temporary file shows up in AppArmor as `#<inode number>` in its folder.
-The save of `rss/feeds.json` links such a file,
-`rss/#<number>`,
-to the final name,
-and that target is one folder too deep,
-so the link fails with `info="target restricted"`.
-`qBittorrent.conf` itself saves fine because its temporary file sits at the top level.
+qBittorrent saves its RSS feed list through `AsyncFileStorage`,
+whose failure signal is the logged warning.
+[RSS session][qrss]
+
+```cpp
+// src/base/rss/rss_session.cpp:78-81 (qBittorrent release-5.3.1)
+    connect(m_confFileStorage, &AsyncFileStorage::failed, this, [](const Path &fileName, const QString &errorString)
+    {
+        LogMsg(tr("Couldn't save RSS session configuration. File: \"%1\". Error: \"%2\"")
+               .arg(fileName.toString(), errorString), Log::WARNING);
+```
+
+The storage writes each file with `QSaveFile`.
+[File save][qio]
+
+```cpp
+// src/base/utils/io.cpp:135-137 (qBittorrent release-5.3.1)
+    QSaveFile file {path.data()};
+    if (!file.open(QIODevice::WriteOnly) || (file.write(data) != data.size()) || !file.flush() || !file.commit())
+        return nonstd::make_unexpected(file.errorString());
+```
+
+On Linux,
+Qt opens the temporary file with `O_TMPFILE`,
+so it has no name until commit.
+[Unnamed file][qttmp]
+
+```cpp
+// src/corelib/io/qtemporaryfile.cpp:256-257 (Qt v6.12.1)
+    file = QT_OPEN(p, O_TMPFILE | QT_OPEN_RDWR | QT_OPEN_LARGEFILE,
+            static_cast<mode_t>(mode));
+```
+
+`QSaveFile::commit` gives it a name with `linkat`:
+straight to the final name,
+or,
+when that name exists,
+to a temporary name that is then renamed over it.
+[Materialization][qtlink]
+
+```cpp
+// src/corelib/io/qtemporaryfile.cpp:440-442 and 471-479 (Qt v6.12.1)
+    const QByteArray src = "/proc/self/fd/" + QByteArray::number(d->fd);
+    auto materializeAt = [=](const QFileSystemEntry &dst) {
+        return ::linkat(AT_FDCWD, src, AT_FDCWD, dst.nativeFilePath(), AT_SYMLINK_FOLLOW) == 0;
+    ...
+        // Use linkat to materialize the file
+        QFileSystemEntry dst(newName);
+        if (materializeAt(dst))
+            return success(dst);
+
+        if (errno == EEXIST && mode == Overwrite) {
+            // retry by first creating a temporary file in the right dir
+            if (!materializeAsTemplate(templateName))
+```
+
+AppArmor names the unnamed file `#<inode number>` in its folder,
+so the link's target is `rss/#<number>`,
+one folder below the only allowed target,
+and the link fails with `info="target restricted"`,
+as the denial in "Symptom" shows.
+The runs here covered only the first path,
+a save with no `feeds.json` present;
+the second path,
+a link to a temporary name and a rename,
+has the same target and was not exercised.
 
 ### An earlier record overstated the RSS timeline
 
@@ -327,7 +400,7 @@ the `O_TMPFILE` link into `rss/` under the stock profile:
   `qbittorrent` enforced,
   and both asserting steps passed (`linked feeds.json`).
 - qBittorrent 5.3.1 started with `aa-exec --profile qbittorrent-patched-probe` and `QT_QPA_PLATFORM=offscreen`
-  at 2026-12-06T04:32:00-05:00 and again at 04:32:34,
+  at 2026-12-06T04:32:12-05:00 and again at 04:32:46,
   the second time with the empty `rss/feeds.json` moved aside:
   it ran as `qbittorrent-patched-probe (enforce)`,
   opened `torrents.db`,
@@ -362,8 +435,8 @@ Load with `sudo apparmor_parser --replace /etc/apparmor.d/qbittorrent`,
 then,
 with qBittorrent stopped and `torrents.db` still 0 bytes,
 remove that file so the next start creates it.
-The file's comments and the deployment log are in
-`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` logs these two rules with their deployment;
+the live file adds a comment block that points there.
 Tradeoffs:
 the lock grant names only the database and its WAL shared-memory file
 (`torrents.db-shm` had no measured denial;
@@ -377,11 +450,19 @@ and it must be kept in step if upstream renames the folders.
 
 ### The default storage
 
-Setting Tools,
-Options,
-Advanced,
-`Resume data storage type` back to `Fastresume files` and restarting avoids the lock entirely:
-qBittorrent ran that way under the same enforced profile from 2026-11-26 to 2026-11-29 with no `file_lock` denial.
+Setting `Resume data storage type` on the Advanced page back to `Fastresume files` avoids SQLite's locks,
+with one condition found by reading:
+a start in that mode with a `torrents.db` present imports it through the SQLite code first
+([session setup][qlegacy]),
+which needs the lock,
+and deletes it afterwards ([`endStartup`][qend]).
+So remove an empty `torrents.db` first,
+or keep the lock rule until one start has imported a real one.
+qBittorrent's own log shows no storage error for its run of 2026-11-26 to 2026-11-29,
+which used this mode under the same enforced profile;
+the audit log no longer reaches back that far
+(its oldest rotated file begins on 2026-12-04),
+and this mode was not run after the incident.
 Tradeoffs:
 it gives up the SQLite store,
 and it does nothing for the RSS save.
@@ -512,7 +593,7 @@ and the draft leaves that choice to the maintainer.
   at the latest release `v0.4916.0` and at `main` `b1512d3f62`,
   and the bug reproduced on the installed build here and on `main` in the runner.
 - Prior art:
-  the line history and #1308 are read;
+  the rule history back to `244b2c88` and #1308 are read;
   no maintainer decision against `k` exists.
 - Intake:
   no templates;
@@ -571,17 +652,17 @@ With qBittorrent's resume data storage set to "SQLite database (experimental)", 
 
 ## Cause
 
-The profile grants qBittorrent's data folder [`rwl` without `k`][share], next to a configuration folder rule with [`rwlk`][config], and the data folder line has read `rwl` since [it was added][hist]. qBittorrent keeps `torrents.db` in the data folder ([session setup][qsel]), so every `fcntl` lock SQLite takes on it fails with `EACCES`, which SQLite [reports as `SQLITE_BUSY`][sqlite], "database is locked". qBittorrent's [database creation][qcreate] then throws, and the app [shows that as an unrecoverable error][qmain].
+The profile grants qBittorrent's data folder [`rwl` without `k`][share], next to a configuration folder rule with [`rwlk`][config], and the data folder rule has had `rwl` since [the profile's first commit in the repository][hist]. qBittorrent keeps `torrents.db` in the data folder ([session setup][qsel]), so every `fcntl` lock SQLite takes on it fails with `EACCES`, which SQLite [reports as `SQLITE_BUSY`][sqlite], "database is locked". qBittorrent's [database creation][qcreate] then throws, and the app [shows that as an unrecoverable error][qmain].
 
-The configuration folder rule allows link targets only [directly inside `qBittorrent/`][config]. Saving `rss/feeds.json` links an unnamed temporary file, `rss/#<number>` to AppArmor, to the final name, so that link is denied with `info="target restricted"` and qBittorrent logs "Couldn't save RSS session configuration ... Permission denied".
+The configuration folder rule allows link targets only [directly inside `qBittorrent/`][config]. qBittorrent saves `rss/feeds.json` with `QSaveFile`, which on Linux [opens an unnamed `O_TMPFILE` file][qttmp] and on commit [links it into place with `linkat`][qtlink]. AppArmor names that file `rss/#<number>`, one folder below the allowed target, so the link is denied with `info="target restricted"` and qBittorrent logs "Couldn't save RSS session configuration ... Permission denied".
 
 ## Logs
 
-Trimmed, from `/var/log/audit/audit.log`:
+One line of each kind from `aa-log -R qbittorrent`, with the home folder masked:
 
 ```text
-apparmor="DENIED" operation="file_lock" class="file" profile="qbittorrent" name="/home/<user>/.local/share/qBittorrent/torrents.db" comm="qbittorrent" requested_mask="k" denied_mask="k"
-apparmor="DENIED" operation="link" class="file" info="target restricted" error=-13 profile="qbittorrent" name="/home/<user>/.config/qBittorrent/rss/feeds.json" requested_mask="l" denied_mask="l" target="/home/<user>/.config/qBittorrent/rss/#<number>"
+apparmor="DENIED" operation="file_lock" class="file" profile="qbittorrent" name="/home/<user>/.local/share/qBittorrent/torrents.db"  comm="qbittorrent" requested_mask="k" denied_mask="k" fsuid=1000 ouid=1000
+apparmor="DENIED" operation="link" class="file" info="target restricted" error=-13 profile="qbittorrent" name="/home/<user>/.config/qBittorrent/rss/feeds.json"  comm="RSS::Session m_" requested_mask="l" denied_mask="l" fsuid=1000 ouid=1000 target="/home/<user>/.config/qBittorrent/rss/#3984150"
 ```
 
 ## Reproduction
@@ -595,13 +676,13 @@ The [patch][patch] changes two rules in [`apparmor.d/profiles-m-r/qbittorrent`][
 - `rwl` becomes `rwlk` on the data folder rule, as the configuration folder rule already has;
 - the configuration folder's link target becomes `@{user_config_dirs}/qBittorrent/{,**/}#@{int}`, so atomic saves in its subfolders work.
 
-The same workflow applies the patch, and both probes then pass. On Arch-based CachyOS (AppArmor 4.1.8, apparmor.d built from `4c4fec7`, whose `qbittorrent` profile matches `b1512d3`), qBittorrent 5.3.1 under a copy of the profile with the patch created and opened `torrents.db` in WAL mode and recreated `rss/feeds.json`, with no denial. A narrower lock rule naming only `torrents.db{,-shm}` also works, if you prefer it.
+The same workflow applies the patch, and both probes then pass. On Arch-based CachyOS (AppArmor 4.1.8, apparmor.d built from `4c4fec7`, whose `qbittorrent` profile matches `b1512d3`), qBittorrent 5.3.1 under a copy of the profile with the patch opened `torrents.db` in WAL mode and recreated `rss/feeds.json`, with no denial. A narrower lock rule naming only `torrents.db{,-shm}` also works, if you prefer it.
 
 This report was prepared with an AI assistant; the commands and results above were run on the reporter's machine and in the linked workflow.
 
 [share]: https://github.com/roddhjav/apparmor.d/blob/b1512d3f62af608e67144fc225c7e1eaa6597bc8/apparmor.d/profiles-m-r/qbittorrent#L62
 [config]: https://github.com/roddhjav/apparmor.d/blob/b1512d3f62af608e67144fc225c7e1eaa6597bc8/apparmor.d/profiles-m-r/qbittorrent#L59
-[hist]: https://github.com/roddhjav/apparmor.d/commit/7f38dd255e89851cd657b028268dc4c6fcbf4e7f
+[hist]: https://github.com/roddhjav/apparmor.d/blob/244b2c88a2ccdc631c4034579809b1ccd05147ab/apparmor.d/qbittorrent#L46-L49
 [qsel]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/sessionimpl.cpp#L1468-L1476
 [sqlite]: https://github.com/sqlite/sqlite/blob/57520227c95396ce39ba6ecaac8d475b78dd3964/src/os_unix.c#L1029-L1038
 [qcreate]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/dbresumedatastorage.cpp#L424-L439
@@ -616,6 +697,8 @@ This report was prepared with an AI assistant; the commands and results above we
 [run2]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction/actions/runs/47634231080
 [patch]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction/blob/2591cb67881ee9972e25add17895dab7aa1f7601/qbittorrent-sqlite-lock-and-rss-link.patch
 [file]: https://github.com/roddhjav/apparmor.d/blob/b1512d3f62af608e67144fc225c7e1eaa6597bc8/apparmor.d/profiles-m-r/qbittorrent
+[qttmp]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/corelib/io/qtemporaryfile.cpp#L256-L257
+[qtlink]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/corelib/io/qtemporaryfile.cpp#L434-L483
 ~~~
 
 Pull request title:
@@ -624,7 +707,8 @@ one commit with the patch,
 body `Closes #<issue>.` plus the "Proposed fix" section.
 
 [prof]: https://github.com/roddhjav/apparmor.d/blob/b1512d3f62af608e67144fc225c7e1eaa6597bc8/apparmor.d/profiles-m-r/qbittorrent#L59-L62
-[hist]: https://github.com/roddhjav/apparmor.d/commit/7f38dd255e89851cd657b028268dc4c6fcbf4e7f
+[move]: https://github.com/roddhjav/apparmor.d/commit/7f38dd255e89851cd657b028268dc4c6fcbf4e7f
+[hist]: https://github.com/roddhjav/apparmor.d/blob/244b2c88a2ccdc631c4034579809b1ccd05147ab/apparmor.d/qbittorrent#L46-L49
 [qsel]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/sessionimpl.cpp#L1468-L1483
 [sqlite]: https://github.com/sqlite/sqlite/blob/57520227c95396ce39ba6ecaac8d475b78dd3964/src/os_unix.c#L1029-L1038
 [qcreate]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/dbresumedatastorage.cpp#L424-L439
@@ -633,6 +717,12 @@ body `Closes #<issue>.` plus the "Proposed fix" section.
 [qadv]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/gui/advancedsettings.cpp#L526
 [qctor]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/dbresumedatastorage.cpp#L261-L276
 [qupdate]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/dbresumedatastorage.cpp#L529-L539
+[qrss]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/rss/rss_session.cpp#L78-L81
+[qio]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/utils/io.cpp#L135-L137
+[qttmp]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/corelib/io/qtemporaryfile.cpp#L256-L257
+[qtlink]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/corelib/io/qtemporaryfile.cpp#L434-L483
+[qlegacy]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/sessionimpl.cpp#L1484-L1491
+[qend]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/sessionimpl.cpp#L1745-L1761
 [repo]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction
 [run1]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction/actions/runs/47634193777
 [run2]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction/actions/runs/47634231080
