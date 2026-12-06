@@ -13,7 +13,7 @@
 //! ```
 
 use crate::fixture_support_shared_by_both_test_targets::{
-    KEEP_FIXTURES_VARIABLE,
+    keeping_the_fixtures,
     settle_fixture,
 };
 use crate::support_resource_limits::ServiceLaunch;
@@ -358,17 +358,11 @@ impl Drop for Fixture {
         drop(stopped);
         // Then whatever product code started here and a failed control never ended (a hook that waits with one `sleep`).
         end_processes_working_in(self.root.as_path());
-        settle_fixture(
-            self.root.as_path(),
-            std::env::var_os(KEEP_FIXTURES_VARIABLE).is_some(),
-        );
+        settle_fixture(self.root.as_path(), keeping_the_fixtures());
         // Then the folders this control's sockets stood in, which are this fixture's own and nobody else's.
         if let Ok(folders) = self.socket_folders.lock() {
             for folder in folders.made_folders() {
-                settle_fixture(
-                    folder.as_path(),
-                    std::env::var_os(KEEP_FIXTURES_VARIABLE).is_some(),
-                );
+                settle_fixture(folder.as_path(), keeping_the_fixtures());
             }
         }
     }
