@@ -96,11 +96,13 @@ export type FakeExtensionHost = {
    */
   readonly handlersFor: (event: ExtensionEventName) => readonly RecordedHandler[];
   /**
-   The handler a plugin names, read by the lookup that plugin states.
+   The one handler an event carries.
 
    The type parameter is the event's payload and answer, which only the plugin
    knows: it names what it registered the handler for, and the host answers the
-   handler Pi was given.
+   handler Pi was given. An event that carries none or more than one throws
+   `HandlerLookupError`; a plugin that wants to pick among several reads
+   `handlersFor()`.
    */
   readonly handlerFor: HandlerReader;
   /**

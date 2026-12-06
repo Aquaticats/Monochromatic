@@ -1152,6 +1152,35 @@ none is approved by the owner yet.
   none failing),
   `test:ci-scan` and the container-limit suites pass.
   Not yet seen on GitHub at the time of this entry.
+- Run 47699111456 (2026-12-06T20:40:39Z,
+  head `be3c0a7270`),
+  the first after the retirement,
+  is green:
+  at that head only `push-checks` ran,
+  and since the merge touched shared inputs it ran every Linux check
+  ("26 check(s) planned,
+  4 not needed at this commit",
+  the four being the macOS and Windows jobs of the daily run)
+  with "19 run(s) read,
+  30 of 30 checks hold a record";
+  `lint` passed with the wrapper exemption absorbing 38 findings and the closure one none.
+- Billed minutes,
+  each job rounded up to the minute:
+  the docs-only push of run 47696000495 bills 3 (quick job 106 s,
+  status job 12 s);
+  the full run 47699111456 bills 30,
+  of which the heavy Linux job is 21 (1,260 s:
+  843 s for the ten fast-subset tasks,
+  230 s for the wrapper fuzz sidecar's type check,
+  46 s and 32 s for the toml-edit and logger fuzz checks,
+  40 s for the frozen-lockfile install).
+  The wrapper fuzz type check was 165 s uncached when the plan was written.
+- `1933524c8c` closes the trust cache's open item:
+  it already saved only from `main`,
+  and it now is the `rust-catalog-trust` family of `cache-prune.yml`,
+  with the dated amendment in `doc/decision/ci-caching.md` the policy asks for first.
+  The pattern matched all seven live trust keys and none of the other eleven,
+  and the dispatched dry run 47701908829 kept the newest and would delete the six it supersedes.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

@@ -35,7 +35,8 @@ and compares what it registered.
 - Every handler per event,
   in registration order,
   none dropped (`handlersFor()`),
-  and one handler read by a lookup the plugin states (`handlerFor()`).
+  and the one handler an event carries (`handlerFor()`),
+  refused when the event carries none or more than one.
 - Every message an extension sends (`sentMessages()`),
   and every tool it registers (`tools()`).
 - One event bus,
@@ -81,14 +82,25 @@ What only some plugins need is a field of `FakeExtensionHostOptions`:
 
 ## What this package decides, and what a plugin does
 
-How a provider registration records is one behaviour this package decides:
+Two behaviours of the host decide two of the points issue 621 lists.
+A provider registration records the provider's own `id`:
 a name answers itself,
 a provider object answers its own `id`,
 and an argument that carries neither records `provider:complete-provider`.
+An event's handler is read only where exactly one is registered:
+`agent-settled-notification` required that on 2026-12-01 and threw on a second handler,
+`current-time-context`,
+`spawn`,
+`statusline` and `terminal-title` took the first of however many were registered,
+and none of them can state that reading now.
+A plugin that wants the last handler registered,
+or any other reading,
+reads `handlersFor()` and picks its own.
 
-Three of the four defects issue 621 lists stay each caller's own answer,
-and so does the fifth point that issue names in its triage comment,
-the thinking level a host reports before an extension sets one:
+Three of those points stay each caller's own answer:
+an unexpected registration,
+the process-wide state a verification changes,
+and the thinking level a host reports before an extension sets one:
 
 - `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one:
   `'high'` in four fakes of 2026-12-01 and `'off'` in four.
@@ -100,11 +112,6 @@ the thinking level a host reports before an extension sets one:
   which twelve of the fourteen verifications that faked the host did,
   or `home-restored` (`guardrail` and `search-fetch`),
   which puts back the `HOME` it found.
-- the handler lookup is `exactly-one` (`agent-settled-notification`)
-  or `first`,
-  which `current-time-context`,
-  `spawn`,
-  `statusline` and `terminal-title` did.
 
 `policy.ts` names each value with the plugins that behave that way,
 so a round that moves one of them reads its answer off that file.
@@ -176,8 +183,9 @@ mise run //package/pi-shared/extension-verification:test:unit
   the name itself,
   or `complete-provider`;
   no caller states a rendering.
-- A plugin that reads a handler states the lookup its own fake used at every call site,
-  because the host keeps both answers.
+- A plugin that reads a handler names its event at the call site,
+  and the event must carry exactly one handler;
+  a plugin that wants to pick among several reads `handlersFor()`.
 - A plugin that asserts something about a registered tool narrows `parameters` from its own guard:
   the host records the definition Pi was given and reads only its name.
 
@@ -196,11 +204,10 @@ with a row for each of the twelve verifications the earlier rounds moved:
 
 ## What is open
 
-- Three of the four defects issue 621 lists stay as each plugin's own answer,
+- Two of the four defects issue 621 lists stay as each plugin's own answer,
   which is what `policy.ts` keeps.
-  The fourth,
-  how a provider registration records,
-  is one behaviour of the host.
+  The two the host decides are how a provider registration records,
+  and that an event must carry exactly one handler for a verification to read it.
 - Every plugin verification the check walks calls this package,
   and the check that holds that state refuses a hand-written fake:
   `pluginVerificationsThatFakePiByHand` walks every `mise.verify-extension.ts`
