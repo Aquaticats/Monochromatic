@@ -176,8 +176,9 @@ and the first restart after it was the 04:09:42 one.
 
 ### The empty file left behind breaks the next start too
 
-By reading,
-not by a run:
+Reproduced since in a container,
+with the fix prototyped
+(`doc/troubleshooting/qbittorrent-empty-torrents-db-stops-every-start-and-skips-the-bt-backup-import.md`):
 once `torrents.db` exists,
 the constructor skips creation,
 reads the empty database as schema version 1 because it lacks the `download_path` column,
