@@ -1481,7 +1481,8 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
 /// removed,
 /// while the README says a directory holding none of the files Cargo writes at a build directory's top is left alone.
 /// What makes a file of that name Cargo's own is the signature the Cache Directory Tagging specification requires at its
-/// beginning (version 0.6, `https://bford.info/cachedir/`),
+/// beginning,
+/// at version 0.6 of `https://bford.info/cachedir/`,
 /// which is what Cargo writes there
 /// (`crates/cargo-util/src/paths.rs:781` of Cargo's commit `17f7fa48a1bc3040f13acd3dcc62f335db328c70`).
 /// The control is two directories of one base:
