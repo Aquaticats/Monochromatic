@@ -60,8 +60,7 @@
 //! Follow Bazel."
 //! Then:
 //! "Systemd units are fine."
-//! The commit service is started by the first command that
-//!  needs it,
+//! The commit service is started by the first command that needs it,
 //! and exits after three idle hours,
 //! like Bazel's server.
 //! A unit with an
@@ -105,8 +104,7 @@ use super::lines_holding_one_of;
 /// that exists
 /// (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 /// `:94` to `:100`).
-/// `the_manager_s_client_calls_only_what_a_stop_needs` holds this list to the members
-///  `systemd_dbus.rs` asks for,
+/// `the_manager_s_client_calls_only_what_a_stop_needs` holds this list to the client's calls,
 /// so a name that stays here holds a call something makes.
 const ALLOWED_MEMBERS: &[&str] = &["Get", "GetUnit", "StopUnit"];
 
@@ -1092,7 +1090,10 @@ fn the_members_after(
 }
 
 /// What:
-///  The bus client asks the user manager for `StopUnit`, `GetUnit` and `Get`,
+///  The bus client asks the user manager for three members:
+///  `StopUnit`,
+///  `GetUnit`,
+///  and `Get`,
 ///  and for no other member.
 /// Why:
 ///  The forced removal's stop is the one act this release asks a manager for,
@@ -1104,7 +1105,8 @@ fn the_members_after(
 ///  `:94` to `:100`;
 ///  the restart this list lost is the repair `07b4fbbdd6` removed).
 ///  Scope:
-///  the one file `service/systemd_dbus.rs`, read as its code lines
+///  the one file `service/systemd_dbus.rs`,
+///  read as its code lines
 ///  (a comment line is no code and holds no call);
 ///  a call of the manager made from another file is what `no_release_code_names_a_manager_member` refuses,
 ///  and a call whose member is a constant is reported here as one this reading cannot see.
@@ -1112,7 +1114,8 @@ fn the_members_after(
 ///  `zbus::` and one `call_manager(` with one property read must stand in that file,
 ///  or the control is reading a file that is no longer the client.
 ///  Excuses:
-///  none: the list is exact,
+///  none,
+///  because the list is exact,
 ///  and neither it nor `ALLOWED_MEMBERS` may name a member the client does not ask for.
 ///
 /// In TS you'd write (pseudocode):
@@ -1195,7 +1198,7 @@ fn the_manager_s_client_calls_only_what_a_stop_needs() {
 ///  The manager's own client (`service/systemd_dbus*`) is out of this guard's scope rather than excused:
 ///  it is where a bus is spoken to,
 ///  it holds every name,
-///  and the three members it asks the manager for are held by
+///  and the three members it asks the manager for are held by one control,
 ///  `the_manager_s_client_calls_only_what_a_stop_needs`.
 ///  What this reading does not see,
 ///  and what a reader therefore checks by hand:
