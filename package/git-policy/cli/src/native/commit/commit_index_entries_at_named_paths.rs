@@ -269,6 +269,7 @@ pub(crate) fn every_named_path_is_held(
 /// What:
 ///  The named paths the real index holds as additions against the base index,
 ///  each with the stat data the real index recorded,
+///  in the order Git writes an index in,
 ///  and `None` when this reader cannot answer.
 /// Why:
 ///  An addition is a path the base index holds no entry at and the real index does,
@@ -276,6 +277,9 @@ pub(crate) fn every_named_path_is_held(
 ///  each answer carries the mode,
 ///  the object name and the stat data the real index holds,
 ///  which is what the carry writes into the private index before `git add` refreshes it.
+///  The order is the index's own and never the command line's:
+///  a commit's tree is written in the order the private index holds its entries,
+///  so a carried list in the caller's order landed a tree Git reports as sorted wrongly (issue 6931).
 ///  A path at a merge stage is a decline:
 ///  the entry that stage holds is not the one a commit takes.
 ///
@@ -293,8 +297,15 @@ pub(crate) fn additions_at_named_paths(
 ) -> Option<CarriedAdditions> {
     let (layout, base) = layout_and_base(context, cwd)?;
     let literal: bool = pattern_characters_are_literal(context);
-    let spelled: Vec<Vec<u8>> =
+    let mut spelled: Vec<Vec<u8>> =
         spelled_named_paths(elements, base.as_path(), layout.prefix.as_slice(), literal)?;
+    // What: the same paths in the order an index keeps them, each one once.
+    // Why:  the carry writes them into the private index in the order this list holds, and the tree is written from that
+    //  index in the order its entries stand in: a list in the caller's order landed a tree `git fsck` reports as sorted
+    //  wrongly, and a path named twice landed one holding that name twice (issue 6931). The byte order of the path is the
+    //  order Git's own index keeps, so the sort needs nothing from the index itself.
+    spelled.sort_unstable();
+    spelled.dedup();
     let held: BTreeMap<Vec<u8>, FullEntry> =
         full_entries_by_path(real_index, layout.object_format)?;
     let based: BTreeMap<Vec<u8>, FullEntry> =
