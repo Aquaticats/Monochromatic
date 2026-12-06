@@ -112,7 +112,9 @@ and no account is made up for it:
 `the_covered_entry_read` records the unknown in the gather's own list,
 which stands in the check's line's place,
 and the facts it answers carry a number no file on a Unix filesystem carries (`NO_ACCOUNT_WAS_READ`),
-because the check answers that unknown before it compares any owner.
+because the check compares whatever account it is handed,
+and the route section prints the recorded unknown in that line's place,
+so the number never reaches a printed line.
 
 ## What the line answers
 

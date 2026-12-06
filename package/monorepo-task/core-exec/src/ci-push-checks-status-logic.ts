@@ -9,8 +9,10 @@
  is the run's failure, and so is a check whose record could not be read, which the plan refuses to run at all.
 
  The entry beside this module, `ci-push-checks-status.ts`, reads `PLAN`, the quick job's own outputs as JSON, and, per
- job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. Nothing here reads the
- environment, so a case drives the comparison with the plan and the jobs it writes down.
+ job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. The quick job is
+ compared like every other job: its checks report through `PLAN`, so its own result is the only part of it that says a
+ step of that job failed. Nothing here reads the environment, so a case drives the comparison with the plan and the jobs
+ it writes down.
 
  @module
  */
@@ -56,6 +58,14 @@ const REASON_KEY_TAIL = '-reason';
  The key a job publishes one check's own step outcome under.
  */
 const OUTCOME_KEY_TAIL = '-outcome';
+
+/**
+ The job that holds the plan and the quick checks, as `jobs.<id>` spells it.
+
+ Its own conclusion is the one part of a run no check's outcome carries: a setup step of that job that failed ends it
+ red without any check step reporting a failure, so the comparison reads it like any other job's result.
+ */
+const QUICK_JOB = 'quick';
 
 /**
  The ends of the two variables the workflow gives each job.
@@ -300,7 +310,7 @@ function outcomeOf({
   readonly input: StatusInput;
   readonly check: PushCheck;
 },): string {
-  if (check.job === 'quick') return input.plan[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
+  if (check.job === QUICK_JOB) return input.plan[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
   for (const job of input.jobs) {
     if (job.job !== check.job) continue;
     return job.outputs[`${check.id}${OUTCOME_KEY_TAIL}`] ?? '';
@@ -451,21 +461,33 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
 export function inputOf(): StatusInput {
   return {
     plan: recordOf({ text: process.env['PLAN'] ?? '', },),
-    jobs: allJobs().map(function read(job: string,): JobAnswer {
-      return {
-        job,
+    jobs: [
+      // The quick job's own conclusion: every one of its checks reports through `PLAN`, so only its result tells the
+      // comparison that a step of that job itself failed.
+      {
+        job: QUICK_JOB,
         result: process.env[jobVariableOf({
-          job,
+          job: QUICK_JOB,
           suffix: JOB_RESULT_SUFFIX,
         },)] ?? '',
-        outputs: recordOf({
-          text: process.env[jobVariableOf({
+        outputs: {},
+      },
+      ...allJobs().map(function read(job: string,): JobAnswer {
+        return {
+          job,
+          result: process.env[jobVariableOf({
             job,
-            suffix: JOB_OUTPUTS_SUFFIX,
+            suffix: JOB_RESULT_SUFFIX,
           },)] ?? '',
-        },),
-      };
-    },),
+          outputs: recordOf({
+            text: process.env[jobVariableOf({
+              job,
+              suffix: JOB_OUTPUTS_SUFFIX,
+            },)] ?? '',
+          },),
+        };
+      },),
+    ],
   };
 }
 
@@ -486,7 +508,7 @@ export function allJobs(): readonly string[] {
    */
   const jobs = new Set<string>();
   for (const check of CHECK_CATALOGUE) {
-    if (check.job !== 'quick') jobs.add(check.job,);
+    if (check.job !== QUICK_JOB) jobs.add(check.job,);
   }
   return [...jobs,].toSorted(function byId(left: string, right: string,): number {
     return left.localeCompare(right,);
