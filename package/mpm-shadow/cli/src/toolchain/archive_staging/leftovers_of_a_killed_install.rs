@@ -185,9 +185,13 @@ use super::super::error::ToolchainError;
 use super::super::util::file_name_text;
 /// Imports the question that tells a finished install from an unfinished one.
 use super::is_finished;
-/// Imports the liveness question a hidden sibling's owner answers,
-/// which the report asks of an installer that holds a claim or a staging name.
-use super::the_owner_of_a_hidden_sibling::Liveness;
+/// Imports the owner of a hidden sibling,
+/// which the claim's own file names through this one,
+/// and the liveness question that owner answers.
+use super::the_owner_of_a_hidden_sibling::{
+    Liveness,
+    Owner,
+};
 /// Imports the marker reads that tell a copy the lock vouches for from one it does not.
 use super::{
     CopyRecord,
