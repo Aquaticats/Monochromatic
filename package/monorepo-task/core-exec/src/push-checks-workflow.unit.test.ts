@@ -1285,11 +1285,12 @@ await describe({
              */
             const restore = steps[restoreAt];
             // The cache that pays for itself is the sidecar's own build folder, measured at 272 MiB compressed
-            // (doc/decision/ci-caching.md, the amendment of 2026-12-06), so the key must be the entry of one family
-            // whose restore prefix ends before the lock hashes.
+            // (doc/decision/ci-caching.md, the amendment of 2026-12-06). The key holds the toolchain the compile ran
+            // with as the hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts and
+            // the workflow shell rules allow no step that reads the compiler's own version.
             expect(restore?.fields.get('key',),)
               .toBe(
-                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ steps.fuzz-toolchain.outputs.id }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
               );
             // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
             // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
@@ -1297,24 +1298,10 @@ await describe({
             expect(restore?.lines.map(function trimmed(line: string,): string {
               return line.trim();
             },),)
-              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ steps.fuzz-toolchain.outputs.id }}-',);
+              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-',);
             expect(restore?.fields.get('if',) ?? '',)
               .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
-            /**
-             The step the key reads the toolchain from: Cargo never prunes an older compiler's artifacts, so the
-             toolchain belongs in the key and the restored folder is never one of another toolchain.
-             */
-            const toolchain = steps.find(function isToolchain(step: WorkflowStep,): boolean {
-              return step.fields.get('id',) === 'fuzz-toolchain';
-            },);
-            /**
-             The toolchain step's own lines, which hold the command it writes its answer with.
-             */
-            const toolchainLines = toolchain?.lines.join('\n',) ?? '';
-            expect(toolchainLines,).toContain('commit-hash',);
-            expect(toolchainLines,).toContain('ImageOS',);
-            expect(toolchain?.fields.get('if',) ?? '',)
-              .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
+            expect(restore?.fields.get('id',),).toBe('fuzz-cache',);
           },
         },),
         it({
@@ -1353,7 +1340,7 @@ await describe({
             expect(condition,).toContain('steps.fuzz-cache.outputs.cache-hit != \'true\'',);
             expect(save?.fields.get('key',),)
               .toBe(
-                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ steps.fuzz-toolchain.outputs.id }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+                'cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
               );
           },
         },),
