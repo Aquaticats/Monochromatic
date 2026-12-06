@@ -292,12 +292,17 @@ async function runScan({ run, }: { readonly run: ScanRun; },): Promise<number> {
     repository: run.repository,
     branch: run.branch,
   },);
+  /**
+   The steps in the workflow's order; a step whose predecessor failed runs only when it declares a status check, which is
+   the runner's own rule and the workflow's `if: ${{ !cancelled() }}`, and the run keeps the status of the first step that
+   failed.
+   */
   return await scanSteps({
     run,
     baselineSource,
   },)
     .reduce(
-    async function runUpTo(
+    async function runStepAfter(
       carried: Promise<number>,
       step: ScanStep,
     ): Promise<number> {
