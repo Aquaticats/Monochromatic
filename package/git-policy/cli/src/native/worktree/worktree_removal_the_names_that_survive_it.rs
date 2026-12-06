@@ -166,7 +166,7 @@ pub(super) fn surviving_names(
 /// ```ts
 /// function referenceNames(context, root): string[]; // throws the reason
 /// ```
-pub(super) fn reference_names(
+fn reference_names(
     context: &GitContext,
     root: &Path,
 ) -> Result<Vec<String>, String> {
@@ -222,7 +222,7 @@ pub(super) fn reference_names(
 /// ```ts
 /// function survivingLogNames(context, commonDir, references): string[]; // throws the reason
 /// ```
-pub(super) fn surviving_log_names(
+fn surviving_log_names(
     context: &GitContext,
     common_dir: &Path,
     references: &[String],
@@ -340,7 +340,7 @@ pub(super) fn surviving_log_names(
 /// ```ts
 /// function theLogsOfTheCommonDirectory(commonDir): OneLog[]; // throws the reason
 /// ```
-pub(super) fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, String> {
+fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, String> {
     let mut logs: Vec<OneLog> = Vec::new();
     for path in files_beneath(common_dir.join("logs").as_path()).map_err(|error| {
         return format!("nothing proves which logs outlive the worktree ({error})");
@@ -405,7 +405,7 @@ pub(super) fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<
 /// ```ts
 /// theReferenceALogBelongsTo(commonDir, '<common>/logs/refs/heads/topic') // 'refs/heads/topic'
 /// ```
-pub(super) fn the_reference_a_log_belongs_to(
+fn the_reference_a_log_belongs_to(
     common_dir: &Path,
     path: &Path,
 ) -> Option<String> {
@@ -436,7 +436,7 @@ pub(super) fn the_reference_a_log_belongs_to(
 /// ```ts
 /// gitNamesThisReference('HEAD', references) // true
 /// ```
-pub(super) fn git_names_this_reference(
+fn git_names_this_reference(
     reference: &str,
     references: &[String],
 ) -> bool {
