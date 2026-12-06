@@ -6,9 +6,7 @@
  now calls the shared runner, which records what the built factory registered.
 
  The points this package's own fake answered before 2026-12-01 stay its answers:
- no `HOME` of its own, a thinking level of `'high'`, and a provider registration
- recorded as `'complete-provider'` for every argument that is not a provider
- name.
+ no `HOME` of its own, and a thinking level of `'high'`.
 
  @module
  */

@@ -8,15 +8,16 @@
  file, calls its factory against one fake host, and compares what the factory
  registered.
 
- Four points this package's own fake answered stay this package's answers, all
- four as it answered them on 2026-12-01: the host reports the level `'high'`
- before an extension sets a level; a provider registration is recorded by the
- name it was given or by the `id` of the provider object it was given; a
- registration the expected list does not name is accepted, because the old
- verification compared no list it did not expect; and the process-wide state the
- verification runs under is left unchanged, no `HOME` set. Which registrations a
- verification refuses is one of the four open defects issue 621 lists, so this
- file states the answer it had and decides nothing.
+ Three points this package's own fake answered stay this package's answers, all
+ three as it answered them on 2026-12-01: the host reports the level `'high'`
+ before an extension sets a level; a registration the expected list does not name
+ is accepted, because the old verification compared no list it did not expect;
+ and the process-wide state the verification runs under is left unchanged, no
+ `HOME` set. A provider registration is no point of this file's: the host records
+ the object the factory passes under its own `id`, which is the
+ `provider:qwen-token-plan-individual` its expected list names. Which
+ registrations a verification refuses is one of the four open defects issue 621
+ lists, so this file states the answer it had and decides nothing.
 
  Unlike NeuralWatt's, this factory reads no listing while it registers: it
  registers the provider from the checked-in snapshot and reaches the network only
