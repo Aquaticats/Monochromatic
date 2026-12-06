@@ -66,18 +66,28 @@ in this order:
 escaped and between quotes,
 so a script whose first line holds a control character cannot break the one line.
 
-## The read of the first line, and why its bound is enough
+## The read of the first line, and what its bound cuts
 
 The sentence quotes what it read of the first line,
 512 bytes at most,
 which keeps a program of any size from being read whole while a person waits.
-The bound is past every first line the kernel reads as one:
-a `#!` line longer than the kernel's own buffer is no interpreter line at all,
+The bound is short of the longest first line the kernel reads as one,
+so a first line of 513 to about 612 bytes is quoted cut at 512 bytes,
+with no mark of the cut.
+Nobody has met that,
+and only the quote's tail is lost:
+the interpreter's path stands at the start of the line.
+A `#!` line longer than the kernel's own buffer is no interpreter line at all,
 and the start answers `Exec format error`.
+This section said at first that the bound is past every first line the kernel reads as one;
+the merge owner's measurement disproved that before the merge `1baabf00c6`,
+and the session corrected it after the merge.
 
 Measured 2026-12-06:
 the same script answered `ENOENT` with a first line of 51 bytes naming an interpreter nothing answers on,
 and `ENOEXEC` with a first line of 615 bytes.
+The merge owner measured `ENOENT` for a missing interpreter with first lines of 512,
+560 and 600 bytes.
 A first line of 610 bytes naming `/bin/sh` and padded with one argument started normally,
 so a long line is no defect of its own.
 

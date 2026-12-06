@@ -100,13 +100,21 @@ pub fn describe_refused_start(
 /// and `usize` is what a read length takes).
 /// Why:
 /// A first line is a line of a script.
-/// The bound keeps a program of any size from being read whole while a person waits for a message,
-/// and it is past every first line the kernel reads as one:
-/// a `#!` line longer than the kernel's own buffer is no interpreter line at all,
+/// The bound keeps a program of any size from being read whole while a person waits for a message.
+/// It is short of the longest first line the kernel reads as one,
+/// so a first line of 513 to about 612 bytes is quoted cut at 512 bytes with no mark of the cut;
+/// nobody has met that,
+/// and only the quote's tail is lost,
+/// because the interpreter's path stands at the start of the line.
+/// A `#!` line longer than the kernel's own buffer is no interpreter line at all,
 /// and the start answers `Exec format error` instead of `ENOENT`.
 /// Measured 2026-12-06:
-/// the same script answered `ENOENT` with a 51-byte first line naming an interpreter nothing answers on,
-/// and `ENOEXEC` with a 615-byte one.
+/// the same script answered `ENOENT` with first lines of 51,
+/// 512,
+/// 560 and 600 bytes
+/// naming an interpreter nothing answers on,
+/// a 610-byte first line naming `/bin/sh` started,
+/// and a 615-byte one answered `ENOEXEC`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
