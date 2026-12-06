@@ -375,12 +375,12 @@ pub struct RepairRequest<'a> {
 pub(crate) fn lent_manifest_directories(
     answer: &Option<Result<Vec<PathBuf>, String>>
 ) -> Option<Result<&[PathBuf], &str>> {
-    // What: `as_ref` lends the answer instead of moving it, and the inner `as_ref` and `to_vec`'s borrowed shape
-    //       turn the owned list into the slice the repair reads.
+    // What: `as_ref` lends the answer instead of moving it, and `Result::as_deref` turns the owned list into the
+    //       slice the repair reads; `given` names the lent answer, because this crate refuses a shadowed binding.
     // Why:  the caller keeps the answer for the length of the repair's call.
     return answer
         .as_ref()
-        .map(|answer| return answer.as_deref().map_err(String::as_str));
+        .map(|given| return given.as_deref().map_err(String::as_str));
 }
 
 /// What:
@@ -396,9 +396,10 @@ pub(crate) fn lent_manifest_directories(
 pub(crate) fn lent_common_directory(
     answer: &Option<Result<PathBuf, String>>
 ) -> Option<Result<&Path, &str>> {
-    // What: `as_ref` lends the answer, `as_deref` narrows the owned path to `&Path`, and `map_err` lends the reason.
+    // What: `as_ref` lends the answer, `as_deref` narrows the owned path to `&Path`, `map_err` lends the reason, and
+    //       `given` names the lent answer, because this crate refuses a shadowed binding.
     // Why:  the caller keeps the answer for the length of the repair's call.
     return answer
         .as_ref()
-        .map(|answer| return answer.as_deref().map_err(String::as_str));
+        .map(|given| return given.as_deref().map_err(String::as_str));
 }
