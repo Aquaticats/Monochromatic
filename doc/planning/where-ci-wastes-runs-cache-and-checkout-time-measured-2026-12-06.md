@@ -837,6 +837,13 @@ not an independent review.
   "Later proposal (Recommended)":
   this work selects among the 11 tasks the fast subsets run today.
 
+### Confirmation, answered 2026-12-06T13:24:40Z
+
+"Yes,
+build it (Recommended)",
+with the reading of "only where relevant" stated in the question.
+The planning file stays unapproved and non-final until the owner approves the outcome.
+
 ### Not in this work
 
 - Checks inside the commit through the Git wrapper (round three).

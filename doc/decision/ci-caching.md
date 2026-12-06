@@ -10,6 +10,29 @@ today the `cli-git-native` cache
 belongs to the version job of `npm-release.yml` alone,
 and the push to `main` that runs it is the only run that saves.
 
+## Amended on 2026-12-06: a dispatch from another branch restores and never saves
+
+The owner was asked on 2026-12-06 whether release proof runs on a branch should stop saving build caches,
+after 11 entries,
+7,524,305,547 bytes,
+that four proof dispatches of `music-player-release.yml` saved on one branch outlived its merge and pushed the repository
+past the 10 GB cap.
+The owner chose "Restore only (Recommended)",
+whose text read:
+"Branch proof runs start from main's caches and save none;
+main's entries are never pushed out by a branch.
+Changes the caching policy's rule to 'save only on main'."
+Record:
+[the CI plan of 2026-12-06](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md),
+"Round four,
+answered".
+
+So every rule below that lets a dispatch save now means a dispatch from `main` alone:
+a run saves only when its ref is `refs/heads/main`,
+whatever its event,
+and a dispatch from any other branch restores `main`'s entries and writes none.
+`cache-prune.yml` also deletes every entry of a branch GitHub no longer has.
+
 ## Amended on 2026-10-18, withdrawn on 2026-11-01
 
 The owner withdrew [the Depot CI adoption decision](depot-ci-adoption.md) on 2026-11-01:
@@ -282,6 +305,10 @@ workflow that stores more than 100 MB.
 
 - Save only on `main` and on dispatch;
   restore everywhere.
+  Amended 2026-12-06:
+  save only on `main`,
+  a dispatch from `main` included;
+  a dispatch from another branch restores only (see the amendment of that date).
   No save on pull request or merge group events.
 - One family per target and operating system.
   The lock hash is the last key segment,
