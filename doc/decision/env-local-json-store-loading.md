@@ -292,6 +292,14 @@ version from the mounted config.
 packages,
 workflow,
 and lockfiles.
+Note 2026-12-06T15:34:00-05:00:
+the workflow was deleted this day,
+and the same packages,
+workflow entry and lockfiles are the `reads` of the
+`env-local-json-host` and `env-local-json-container` checks of
+`.github/workflows/push-checks.yml`,
+which start when the plan matches one of them
+(`package/monorepo-task/core-exec/src/ci-push-checks-catalogue.data.ts`).
 The host job installs node,
 pnpm,
 sops,

@@ -1,12 +1,12 @@
 /**
- The process-wide state one verification changes, and what it leaves of it.
+ The process-wide state one verification changes, and what it puts back.
 
  The fakes counted on 2026-12-01 answered this point two ways: `guardrail` set
  `HOME` for the duration of the verification and restored it, while `search-fetch`
  set `HOME`, changed the working folder to the throwaway folder, and restored
- neither. This package installs the throwaway folder either way, so no
- verification reads a user's Pi configuration by walking up from `HOME`, and takes
- what to leave as a value the plugin states.
+ neither. This package installs the throwaway folder for a verification that asks
+ for one and puts back what it found, so no verification reads a user's Pi
+ configuration by walking up from `HOME` and none leaves one changed.
 
  @module
  */
@@ -15,16 +15,15 @@ import { mkdtemp, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import type { ProcessStateHandling, } from './policy.ts';
-
 //region What a verification changed
 
 /**
- The throwaway `HOME` a verification set, and what it leaves of it.
+ The throwaway `HOME` a verification set, and the disposable that puts back the
+ one it found.
 
  @example
  ```ts
- await using state = await installProcessState({ prefix: 'pi-advisor-verify-', processState: 'home-restored' });
+ await using state = await installProcessState({ prefix: 'extension-verification-of-Advisor-extension-' });
  ```
  */
 export type VerificationProcessState = {
@@ -33,7 +32,7 @@ export type VerificationProcessState = {
    */
   readonly home: string;
   /**
-   Puts back what the stated handling leaves of `HOME` and the working folder.
+   Puts back `HOME` as the verification found it.
    */
   [Symbol.dispose]: () => void;
 };
@@ -44,32 +43,26 @@ export type VerificationProcessState = {
 
 /**
  Makes a throwaway folder under the repository's scratch root and installs it as
- `HOME`, keeping the working folder where it was, or moving it there too.
+ `HOME`, keeping the working folder where it was.
 
  A folder under the scratch root keeps a built extension from finding a user's Pi
  configuration by walking up from `HOME`, and it is not the machine's temporary
  folder, whose device is unknowable.
 
- @param prefix - name prefix of the folder, saying which plugin made it
+ @param prefix - name prefix of the folder, saying which verification made it
 
- @param processState - what the verification leaves of the state it changed, which
- is never `unchanged`, because a plugin that states that changes no state and this
- function installs one
-
- @returns the folder and the disposable that applies the stated handling
+ @returns the folder and the disposable that puts back the `HOME` it found
 
  @example
  ```ts
- await using state = await installProcessState({ prefix: 'pi-search-fetch-verify-', processState: 'home-and-directory-left-changed' });
+ await using state = await installProcessState({ prefix: 'extension-verification-of-Advisor-extension-' });
  ```
  */
 export async function installProcessState(
   {
     prefix,
-    processState,
   }: {
     readonly prefix: string;
-    readonly processState: Exclude<ProcessStateHandling, 'unchanged'>;
   },
 ): Promise<VerificationProcessState> {
   /**
@@ -84,21 +77,12 @@ export async function installProcessState(
    */
   const previousHome = process.env
     .HOME;
-  /**
-   Working folder as the verification found it.
-   */
-  const previousWorkingDirectory = process.cwd();
   process.env
     .HOME = home;
-  if (processState === 'home-and-directory-left-changed')
-    process.chdir(home,);
 
   return {
     home,
     [Symbol.dispose]: function restoreProcessState(): void {
-      if (processState === 'home-and-directory-left-changed')
-        return;
-      process.chdir(previousWorkingDirectory,);
       if (previousHome === undefined)
         Reflect.deleteProperty(
           process.env,

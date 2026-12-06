@@ -88,19 +88,28 @@ struct MarkedEntry {
 
 /// What:
 ///  The argument list that lists the index entries and their marks.
-///  `&[OsString]` borrows the command's global options.
+///  `&[OsString]` borrows the command's global options,
+///  and `top` borrows the top of the worktree.
 /// Why:
 ///   `-v` prints which entries an `assume-unchanged` or `skip-worktree` mark hides,
 ///  `--stage` adds the mode and the object each entry holds,
 ///  `-z` keeps every path's bytes exactly as they are,
 ///  and `--full-name` answers paths from the top of the worktree whatever the caller's directory.
+///  `-C` the top is what makes the listing name every entry of the index:
+///  typed below the top,
+///  `ls-files` lists the caller's subtree alone,
+///  while the forms this listing is read for write the whole worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const arguments = [...globalPrefix, '--no-optional-locks', 'ls-files', '--cached', '--stage', '-v', '-z', '--full-name'];
+/// const arguments = [...globalPrefix, '-C', top, '--no-optional-locks', 'ls-files', '--cached', '--stage', '-v', '-z', '--full-name'];
 /// ```
-fn marked_entries_arguments(global_prefix: &[OsString]) -> Vec<OsString> {
+fn marked_entries_arguments(
+    global_prefix: &[OsString],
+    top: &Path,
+) -> Vec<OsString> {
     let mut arguments: Vec<OsString> = global_prefix.to_vec();
+    arguments.extend([OsString::from("-C"), top.as_os_str().to_os_string()]);
     for token in [
         "--no-optional-locks",
         "ls-files",
@@ -197,6 +206,10 @@ fn marked_entries(listing: &[u8]) -> Result<(Vec<MarkedEntry>, Vec<Vec<u8>>), St
 ///  a large sparse checkout marks thousands of entries the form leaves alone,
 ///  and an entry whose file is not in the worktree holds nothing to lose
 ///  (a skip-worktree entry outside a sparse checkout's cone is exactly that).
+///  The listing is asked from the top of the worktree,
+///  where the entries' paths are read from:
+///  asked in the directory the command runs in,
+///  Git lists that directory's entries alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,7 +229,14 @@ pub(super) fn index_work_no_status_names(
     if !marks.assume_unchanged && !marks.skip_worktree {
         return Ok(found);
     }
-    let arguments: Vec<OsString> = marked_entries_arguments(facts.global_prefix.as_slice());
+    let Some(top) = worktree_top(facts) else {
+        return Err(String::from(
+            "monochromatic-git-policy-cli cannot name the top of this worktree, so it cannot tell whether an \
+             entry the index marks holds a change",
+        ));
+    };
+    let arguments: Vec<OsString> =
+        marked_entries_arguments(facts.global_prefix.as_slice(), top.as_path());
     let listing: crate::git_metadata::MetadataOutput =
         facts.query(arguments, "the entries the index marks hide")?;
     if !listing.success {
@@ -227,12 +247,6 @@ pub(super) fn index_work_no_status_names(
     for path in submodules {
         found.submodules.push(text(path.as_slice()));
     }
-    let Some(top) = worktree_top(facts) else {
-        return Err(String::from(
-            "monochromatic-git-policy-cli cannot name the top of this worktree, so it cannot tell whether an \
-             entry the index marks holds a change",
-        ));
-    };
     // What: the entries whose bytes still have to be compared by Git.
     // Why: one query hashes many files at once, so the paths are collected and read in bounded starts below.
     let mut to_hash: Vec<MarkedEntry> = Vec::<MarkedEntry>::new();
@@ -412,7 +426,9 @@ fn hashed(
     if !answer.success {
         return Err(failed(&answer, "the objects the worktree holds"));
     }
-    let mut lines = answer.stdout.split(is_newline);
+    // What: one line per object, so a name is read from the newline that ends it.
+    // Why: `git hash-object` prints one object name per line, and a line ending writes no byte of its own.
+    let mut lines = answer.stdout.split(|byte| return *byte == b'\n');
     let mut compared: Vec<bool> = Vec::<bool>::with_capacity(chunk.len());
     for entry in chunk {
         let Some(line) = lines.next() else {
@@ -498,19 +514,6 @@ pub(super) fn is_tab(byte: &u8) -> bool {
 /// ```
 pub(super) fn is_space(byte: &u8) -> bool {
     return *byte == b' ';
-}
-
-/// What:
-///  Whether a byte ends one line of an answer that is not `-z` separated.
-/// Why:
-///  `git hash-object` prints one object name per line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNewline = (byte: number) => byte === 0x0a;
-/// ```
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

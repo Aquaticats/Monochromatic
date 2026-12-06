@@ -1298,6 +1298,41 @@ none is approved by the owner yet.
   which this round's scope excludes;
   `package/ide/app` and `package/terminal/app` also skipped the rule for unprepared embedded artifacts.
 
+- 2026-12-06T20:45Z,
+  Pi round `ci-the-nine-per-push-workflows-retire-on-todays-main-now-push-checks-passes`
+  (unapproved and non-final):
+  the nine per-push workflows are deleted.
+  The hold this file recorded,
+  "the second commit,
+  `145d767a88`,
+  which deletes the nine old workflows,
+  waits until this workflow has passed on GitHub",
+  is met:
+  run 47696000495 (2026-12-06T20:10:54Z,
+  head `dd1814f99d`)
+  printed "planned 30 checks ... 30 of 30 checks hold a record"
+  and "Every planned check passed;
+  this commit's status is green."
+  Each of the nine was read whole on `main` at `9acd8e7afe` first,
+  and every trigger and job it ran is carried by
+  `.github/workflows/push-checks.yml`
+  except `advisory-core.yml`'s `gate` job,
+  the advisory window of 2 runs a minute,
+  4 an hour and 8 a day,
+  which the plan's per-check selection and the heavy job's one-running-one-waiting
+  group replace.
+  The round is `23344eba5e` and its records follow it;
+  the deleted files' last version is readable as
+  `git show 9acd8e7afe:.github/workflows/<file>`.
+  Two defects the deletion exposed were fixed with it:
+  `SHARED_INPUT_PATTERNS` was documented as the paths that select every check
+  and no code applied it,
+  and the catalogue named the deleted workflow files in the checks' `reads`.
+  The nine files' `paths:` lists are carried in
+  `ci-push-checks-workflow-paths.unit.test.ts`,
+  which pins path by path that each one still selects the check that replaced it,
+  and fails 8 cases with the `SHARED_INPUT_PATTERNS` line removed.
+
 ### The lint check's two exemptions built 2026-12-06T19:11Z
 
 Status:

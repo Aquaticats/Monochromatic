@@ -1,5 +1,17 @@
 # GitHub Actions: an implicit `bash -e` run step stops at its first failing command
 
+Note 2026-12-06T15:30:00-05:00:
+both places named in the next note were deleted this day,
+when `.github/workflows/push-checks.yml` replaced `advisory-core.yml`.
+The fix lives on as the task loop
+`package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts`,
+which starts every selected task after one fails,
+and its control is the case "starts every selected task after one fails"
+of `ci-push-checks-heavy-linux-logic.unit.test.ts` beside it.
+The suite this record named,
+`advisory-core-fast-subsets-start-every-task.unit.test.ts`,
+read the deleted workflow's step text and went with it.
+
 Note 2026-11-29T19:43:28-05:00:
 the fix and its control are in `.github/workflows/advisory-core.yml`,
 and in `package/monorepo-task/core-exec/src/advisory-core-fast-subsets-start-every-task.unit.test.ts`.

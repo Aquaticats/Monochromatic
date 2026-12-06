@@ -52,9 +52,9 @@ const { message, } = await verifyBuiltExtension({
   // This package refused an unexpected registration before 2026-12-01, and the
   // other eleven packages accepted one; the point stays this package's answer.
   unexpectedRegistrations: 'refused',
-  // This package's fake left `HOME` and the working folder in the throwaway
-  // folder, where `guardrail` put `HOME` back.
-  processState: 'home-and-directory-left-changed',
+  // This package's fake gave the extension a throwaway `HOME`, so the runner
+  // installs one through a disposable and puts back the one it found.
+  processState: 'home-restored',
   host: {
     thinkingLevel: 'off',
   },
