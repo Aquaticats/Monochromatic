@@ -884,6 +884,29 @@ none is approved by the owner yet.
   It gives up a green commit whose heavy checks never ran at exactly that commit;
   a failure shows on the later run.
   The owner ranked it over keeping the replaced commit red and over a heavy job per push.
+- Built on branch `feat/ci-push-checks-status-keeps-a-replaced-heavy-run-green`,
+  unapproved and non-final:
+  the last job reads the annotation on every cancelled job of its own run
+  (`ci-push-checks-status-annotations.ts`,
+  matched by the `name:` the workflow gives each job),
+  and calls a job replaced only when a message is exactly GitHub's replacement message
+  for that job's own concurrency group.
+  A replaced job's planned checks print as `moved`,
+  the run passes when nothing else failed,
+  and every other annotation,
+  an empty one,
+  and a failed read keep it red with the reason printed;
+  `push-checks.yml` gains `checks: read` and the status step's `GH_TOKEN`.
+  It covers every job that carries a concurrency group,
+  not the heavy Linux job alone.
+  Measured against the real API with run 47677572586's plan and job results:
+  `14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`,
+  exit 0;
+  a run id the API refuses and a ref that makes another group both exit 1.
+  The line names "a later run",
+  never a commit,
+  because an annotation names no run.
+  The package's README records the rule under "A replaced waiting job".
 - `81cac9779e` fixes the `env-local-json` container red:
   pnpm's relative store links climb one `..` per folder to the home folder,
   so a checkout mounted at `/workspace` resolves them to `/.local/share/pnpm/store`,
@@ -903,6 +926,49 @@ none is approved by the owner yet.
   and the whole tracked static list is 11,914 paths,
   814,151 bytes,
   past the kernel's limit for one argument).
+- Owner decision,
+  2026-12-06T18:06Z,
+  asked whether the "Not red" rule covers only the heavy job:
+  "All grouped jobs (Recommended)".
+  Any job with a concurrency group (the heavy job,
+  the two `env-local-json` jobs and the six host-evidence jobs)
+  is read as replaced only on GitHub's exact message for its own group.
+- Merged at 18:05Z to 18:08Z,
+  each red-first in its round and checked on the merged tree:
+  the record reader's history deepening (Pi round `ci-push-checks-record-reader-deepens-history-to-the-oldest-run-it-may-read`),
+  the lint step's three arms (merge `7f240ce04e`),
+  and the replaced-run status (merge `e8ffcc6126`).
+  The last merge did not build:
+  the status round imported `answerOf` from `ci-push-checks-records.ts`,
+  which the record round had moved to `ci-push-checks-api-answer.ts`;
+  each branch built alone.
+  `6ec9def690` moves the import,
+  and the core-exec build,
+  the nine push-checks suites (66 passing cases) and `lint:types` then pass.
+- The lint round measured that the lint check cannot pass on `main` as it stands:
+  a whole-tree lint finds 12,689 errors,
+  12,424 of them `markdown/semantic-line-breaks` in 237 prose pages,
+  and files changed in the last 7 days carry 8,848,
+  because the old `advisory-core` lint never ran on a push.
+  The quick job also lacks the locked Rust toolchain with `rust-src` that the closure rule's `cargo dylint` needs,
+  so a range holding a `.rs` file fails on `core/processing-failure`.
+  Both went to the owner at 18:07Z.
+- Owner decisions,
+  2026-12-06T18:22Z,
+  asked at 18:07Z:
+  to "What should happen?"
+  about the lint debt,
+  "Clear the debt (Recommended)":
+  one commit runs the whitespace-only `monochromatic-lint --fix` over the affected prose pages,
+  skipping any file with someone's uncommitted edits,
+  then Pi rounds fix the rest by package,
+  and the check stays red until they land;
+  and to "Where should the toolchain come from?",
+  "Quick job,
+  when needed (Recommended)":
+  the quick job runs the repository's `rust-toolchain-setup` step with `rust-src`
+  only when the plan says the lint range holds a `.rs` file,
+  which amends the plan's line that only heavy jobs set up toolchains.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
@@ -929,6 +995,53 @@ none is approved by the owner yet.
   in the jobs API.
   The store reads a separate `record <id> <marker>` step instead,
   which the wiring round must give its own `if:` on the check's outcome.
+- The lint step's `spawn E2BIG` is fixed on branch
+  `ci/push-checks-lint-step-lints-a-whole-tree-without-overflowing-one-argument`
+  (Pi round,
+  unapproved and non-final):
+  `ci-push-checks-lint-files.ts` starts `monochromatic-lint` by name instead of
+  through `task-run`,
+  a `whole-tree` range passes no path at all and says so,
+  and a range whose whole argument list the kernel refuses (`E2BIG`) is linted
+  as the whole tree,
+  which covers every file it names.
+  The limit is never written down:
+  the refusal is read from the failed start.
+  Its marker is bumped to `ci-push-checks-static-changed-v2`,
+  because what the step runs and what a whole-tree range covers both changed.
+  Measured 2026-12-06:
+  the task route joins 1,900 paths into one 127,511-byte `usage_args` string and
+  starts the linter,
+  and refuses 2,000 paths and the whole 11,914-path list with `spawn E2BIG`;
+  one argument of 131,071 bytes starts and one of 131,072 bytes does not;
+  the linter's whole-tree walk selects 11,847 of the 11,914 tracked static files,
+  and the 67 it leaves out are in the trees the linter's own configuration ignores.
+  A seven-day commit range named 2,610 static files,
+  200,245 bytes of path text,
+  which the task route could not have carried (it refused 2,000 paths,
+  measured),
+  and the step linted every one of them in 22 s.
+  `doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`
+  records the defect and the fix.
+  Not verified here:
+  no run of `push-checks.yml` on GitHub has taken these commits,
+  so the step's whole-tree arm is measured on this checkout alone.
+  Its whole-tree arm answered status 2 on this checkout,
+  with 12,689 error findings and 133,649 warnings,
+  of which 12,424 errors are `markdown/semantic-line-breaks` in 237 long prose pages
+  and 28 are `core/processing-failure` from the closure rule,
+  so the check cannot be green on a whole-tree range until those pages are formatted
+  and the closure rule gets its compiler.
+  That compiler is the second thing this round leaves open:
+  the closure rule runs `cargo dylint`,
+  which needs the locked toolchain in `RUSTUP_TOOLCHAIN` and the `rust-src` component,
+  `advisory-core.yml` installed both before its lint step,
+  and the `quick` job of `push-checks.yml` installs neither,
+  so a range holding a `.rs` file is red for that reason
+  (measured on one Rust file:
+  `cargo dylint exited with 1`,
+  status 2).
+  Giving the `quick` job that setup step amends the plan's line that setup only heavy jobs need.
 
 - 2026-12-06T17:55Z,
   Pi round `ci-push-checks-record-reader-deepens-history-to-the-oldest-run-it-may-read`

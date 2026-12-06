@@ -307,16 +307,16 @@ export function readsFromRegistry(
   },
 ): CatalogRead {
   return {
-    readChatModels: function readChatModels() {
+    readChatModels: function readChatModels(): readonly Model<Api>[] {
       return chatReader.getAll();
     },
-    readImageModels: function readImageModels(provider,) {
+    readImageModels: function readImageModels(provider,): readonly ImageModel<ImageApi>[] {
       return imageReader.getModelsOfType(
         'image',
         provider,
       );
     },
-    readClassifierModels: function readClassifierModels(provider,) {
+    readClassifierModels: function readClassifierModels(provider,): readonly ClassifierModel<ClassifierApi>[] {
       return classifierReader.getModelsOfType(
         'classifier',
         provider,

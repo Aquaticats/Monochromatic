@@ -18,7 +18,7 @@ import {
   isBuiltExtensionPath,
   NO_CLI_SETUP_WARNING,
   packageRootFromExtensionPath,
-} from './setup-cli.ts';
+} from '../dist/final/node/index.mjs';
 import {
   envVar,
   tempDir,

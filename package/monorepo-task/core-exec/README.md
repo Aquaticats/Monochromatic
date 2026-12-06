@@ -921,7 +921,10 @@ no reviewer from another vendor has read it.
   that every `outputs:` entry reads a step the job declares,
   that every value naming a runner value is an expression,
   each heavy job's `if`,
-  and the status job's own inputs.
+  the status job's own inputs,
+  the job names the annotation read matches a cancelled job by,
+  and each job's concurrency group,
+  word for word as the status program composes it.
 - `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
   on one set of outputs,
   resolving the job's `outputs:` block the way the runner does,
@@ -1024,6 +1027,139 @@ and the check reading its whole tree),
 and the daily run (the day's commit found,
 one macOS job started and one left alone).
 Each Git command there runs in the fixture's own `HOME` and `XDG_RUNTIME_DIR`.
+
+### How the lint step reaches the linter
+
+`ci-push-checks-lint-changed.ts` starts `monochromatic-lint` by name,
+as the drift checks start `file-enforcer`,
+and never through `task-run`.
+A task runner joins the paths it is given into one string before the child starts,
+and the kernel refuses one argument longer than its own limit:
+with no record the plan hands this check the whole tree,
+which on 2026-12-06 was 11,914 paths and 814,151 bytes,
+and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
+(`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
+So the step has three arms,
+and the log says which one ran:
+
+- `whole-tree` passes the linter **no path at all**,
+  so it walks the checkout and applies its own configuration's ignore sources.
+  Two lines say what that covers:
+  the number of tracked files the check's pathspecs name,
+  and how many of them an ignore source matches,
+  or how many static files are untracked and not ignored,
+  which a walk reads and a pathspec list does not.
+  Measured 2026-12-06 on this checkout:
+  the pathspecs name 11,914 tracked static files,
+  the linter's walk selects 11,847 of them,
+  and the 67 it leaves out are all in trees the repository's own linter configuration ignores
+  (`package-paused/`,
+  `package-deprecated/`,
+  `.out-of-scope/` and the fuzz seed folder),
+  which is what `mise run lint` skips too.
+  Every `.github` workflow and composite action is selected,
+  which the walk answered itself.
+- a commit range passes each changed file as an argument of its own.
+- a range whose whole argument list the kernel refuses (`E2BIG`) lints the whole tree instead,
+  which covers every file the range names,
+  and the log says the kernel refused the list and how long it was.
+  The limit is never written down in the program:
+  the refusal is the owner's own answer,
+  so a runner with other limits needs no change here.
+
+One thing the step still needs from the job,
+recorded here because it is a red
+the check cannot mend by itself:
+the linter's closure rule `rust/avoidable-closure` runs `cargo dylint`,
+which needs the compiler `toolchain.lock.json` names in `RUSTUP_TOOLCHAIN`,
+plus the `rust-src` component.
+`advisory-core.yml` gave both,
+through `./.github/actions/rust-toolchain-setup` with `components: rust-src`,
+and the `quick` job of `push-checks.yml` installs neither.
+Measured 2026-12-06 on this checkout with the locked toolchain unset,
+on one Rust file and on the whole tree:
+`rust/avoidable-closure could not check this package: cargo dylint exited with 1`,
+`core/processing-failure` at error severity,
+and the linter ends with status 2,
+so a range holding a `.rs` file is red for the missing toolchain and not for its own change.
+A range of Markdown and workflow files alone never loads the Rust rules and passes.
+The two ways to close it:
+give the `quick` job that setup step,
+which the plan's "setup only where heavy jobs need it" line then has to be amended for,
+or run this check where the toolchain already is.
+
+### A replaced waiting job
+
+Status:
+unapproved and non-final,
+written by the round that built it on 2026-12-06,
+no review by another vendor has read it.
+
+The owner's decision of 2026-12-06T17:28Z,
+"Not red (Recommended)":
+a commit whose heavy job GitHub replaced while it waited reads green,
+because the next run of the same workflow covers that job's range,
+and the checks of the replaced job say they moved there.
+It gives up a green commit whose heavy checks never ran at exactly that commit;
+a failure shows on the later run.
+
+Two things end a job `cancelled`:
+a higher-priority waiting request taking it off the queue,
+and a timeout or a person ending it.
+The result alone can never tell them apart,
+and a replaced job ran no step,
+so it publishes no `outputs` at all.
+So the last job reads the annotation GitHub wrote on each cancelled job's check run,
+and calls a job replaced only when one of those messages is exactly
+
+```text
+Canceling since a higher priority waiting request for <the job's own concurrency group> exists
+```
+
+where the group is `GITHUB_WORKFLOW-<job>-GITHUB_EVENT_NAME-GITHUB_REF`,
+the expression the workflow's own `concurrency.group` holds.
+A job whose annotation says anything else,
+a job with no annotation,
+and a job whose annotation read failed all stay red,
+and the line that job gets prints the reason.
+
+The decision covers every job of the workflow that carries a concurrency group:
+the heavy Linux job,
+the two `env-local-json` jobs,
+the three semantic bridge host-evidence jobs
+and the three filesystem identity ones.
+The quick job takes no group,
+so no waiting request can replace it and a cancelled quick job stays red.
+
+A replaced job's planned checks print as `moved`,
+with the job and the reason,
+and the summary line counts them:
+`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`.
+They are still counted as planned,
+because the plan did say the run had to prove them.
+The line says "a later run" and not a commit:
+an annotation names no run,
+so naming the run that covers the range would be a guess.
+
+The reads go through `ci-push-checks-status-annotations.ts` in this package:
+this run's own jobs once,
+which gives each job its check run id matched by the `name:` that `ci-push-checks-job-names.ts` holds,
+and one check run's annotations per cancelled job.
+A read that fails is retried before it is refused,
+and a read that is still refused leaves its job `unread`,
+which keeps the run red.
+A run with nothing cancelled asks GitHub nothing.
+
+What was measured for it,
+run 47677572586 (2026-12-06T17:11Z):
+its heavy Linux job was replaced while it waited,
+its check run 146172162060 answers exactly the message above,
+and the status program of that day named all 14 heavy checks failed.
+With this decision the same plan and the same job results answer
+`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`
+and exit 0 against the real API.
+The same annotation read under a ref that makes a different group exits 1,
+and so does a run id the API refuses.
 
 ### What the step is given
 
@@ -1196,10 +1332,13 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v1`:
+- `ci-push-checks-static-changed-v2`:
   `lint`,
   the changed Markdown,
-  Rust and workflow files.
+  Rust and workflow files,
+  or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
+  `v2` is the bump that route and that whole-tree coverage took:
+  a `v1` record was written by a step that handed a task runner the paths.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:

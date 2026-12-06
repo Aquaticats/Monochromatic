@@ -206,6 +206,13 @@ export function storedCredentialSources({
 //region Pi auth object
 
 /**
+ What the host's `ApiKeyAuth.resolve` hands back: the resolved key's auth object,
+ or `undefined` when no home carries one. Spelled as the host's own return type so
+ this file adopts the union pi declares instead of writing one of its own.
+ */
+type ResolvedPiApiKeyAuth = Awaited<ReturnType<ApiKeyAuth['resolve']>>;
+
+/**
  pi status labels for the home that answered, keyed by source.
  */
 const SOURCE_LABELS: Record<QwenTokenPlanIndividualCredentialSource, string> = {
@@ -252,7 +259,7 @@ export function createQwenTokenPlanIndividualApiKeyAuth({
      @returns the resolved key with its home label,
      or `undefined` when no home answers
      */
-    resolve: async function resolveQwenTokenPlanIndividualApiKey(input) {
+    resolve: async function resolveQwenTokenPlanIndividualApiKey(input,): Promise<ResolvedPiApiKeyAuth> {
       /**
        Logger tagged for this resolve, so records name the entry point.
        */
