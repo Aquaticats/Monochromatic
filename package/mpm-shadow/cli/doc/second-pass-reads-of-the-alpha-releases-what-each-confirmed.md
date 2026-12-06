@@ -5324,3 +5324,25 @@ which the four shadow crates keep as one blob.
 `f7cb5ba3d3`,
 another session's documentation round of 2026-12-06T13:56:36-05:00,
 changed one line of this crate.
+
+### What the read of `0.2.7-alpha.38` corrected in this section (a note of 2026-12-06T15:26:33-05:00)
+
+The release read (`doc/second-pass-read-of-0.2.7-alpha.38-of-2026-12-06.md`) ran the built program,
+and found three things this section says wrongly or leaves out.
+First,
+the `cargo binstall` refusal is not among the refusals `ebea03f4d4` changed at the program:
+it reaches a person through the install report on standard output,
+never through the shim's refusal writer,
+and alpha.37 already printed it as several lines
+(that read's L1).
+Second,
+two commits that change comments only in shipped and test files reached this release after this section was written,
+through the merge `5946962bc1`:
+`58f6037591` (doc comments broken at clause boundaries in 30 files)
+and `0dba8d02e6` (four doc comments and one moved `use` line in 4 files),
+as that read's L3 says.
+Third,
+L6 of the read of `0.2.7-alpha.37`,
+the last assertion of the relative-record control,
+is still open
+(that read's L5).
