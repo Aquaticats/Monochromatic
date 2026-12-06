@@ -54,12 +54,13 @@ await describe({
       },
     },),
     it({
-      name: 'starts the watcher in the report mode, which names a hook run that makes no progress and signals nothing',
-      fn: async function startsInReportMode() {
+      name: 'starts the watcher in the end mode, which ends a hook run that makes no progress with its descendants',
+      fn: async function startsInEndMode() {
         const service = sectionLines({ text: await readFile(UNIT, 'utf8',), section: 'Service', },);
-        // The word decides whether a hook run that makes no progress is ended; only a day of report lines may change it.
-        expect(service,).toContain('Environment=CPU_WATCH_HOOK_RUN_MODE=report',);
-        expect(service,).not.toContain('Environment=CPU_WATCH_HOOK_RUN_MODE=end',);
+        // The owner switched the ending on at 2026-12-06T07:48:51-05:00, after the session named the two hooks that
+        // wait by design; this control holds the repository's unit to that answer.
+        expect(service,).toContain('Environment=CPU_WATCH_HOOK_RUN_MODE=end',);
+        expect(service,).not.toContain('Environment=CPU_WATCH_HOOK_RUN_MODE=report',);
       },
     },),
     it({
