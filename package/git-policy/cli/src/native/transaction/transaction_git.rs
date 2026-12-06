@@ -319,7 +319,9 @@ pub(crate) fn watch_terms_of(
     class: ChildClass,
     on_a_landing: bool,
 ) -> WatchTerms {
-    let interval: Cadence = Cadence::from_environment();
+    let interval: Cadence = Cadence::from_environment(
+        crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+    );
     let limit: Duration = class.limit();
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     return WatchTerms {

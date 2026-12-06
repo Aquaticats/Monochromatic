@@ -2568,7 +2568,6 @@ foundation::runtime_plan enum RuntimePlan
 foundation::runtime_plan fn budgeted_workers
 foundation::runtime_plan fn capped_at
 foundation::runtime_plan fn plan_runtime
-foundation::runtime_probe const RUNTIME_PROBE_VARIABLE
 foundation::runtime_probe fn is_requested
 foundation::runtime_probe fn run
 foundation::scoped_start enum Started
@@ -3475,6 +3474,7 @@ invocation::effective_target fn mise_data_dir
 invocation::effective_target fn uv_cache_dir
 invocation::entry const EARLIER_COMMAND_WORD_NOTICE
 invocation::entry const MANAGEMENT_COMMAND
+invocation::entry const RUNTIME_PROBE_VARIABLE
 invocation::entry fn plan_invocation
 invocation::entry_repository_link_stop fn repository_link_stop
 invocation::entry_rules_text_change_warm const WORKTREE_MOVING_COMMANDS
@@ -6337,6 +6337,7 @@ push::push_deadline_and_patience_settings const CONNECTED_WINDOW_VARIABLE
 push::push_deadline_and_patience_settings const DEFAULT_MERGE_CEILING
 push::push_deadline_and_patience_settings const DEFAULT_PUSH_DEADLINE
 push::push_deadline_and_patience_settings const MERGE_CEILING_VARIABLE
+push::push_deadline_and_patience_settings const NOTICE_INTERVAL_VARIABLE
 push::push_deadline_and_patience_settings const PUSH_DEADLINE_VARIABLE
 push::push_deadline_and_patience_settings fn connected_window
 push::push_deadline_and_patience_settings fn merge_ceiling
@@ -6594,7 +6595,6 @@ push::tcp_sockets fn socket_inodes_of
 push::tcp_sockets struct TcpSocket
 push::wait_progress const DEFAULT_NOTICE_INTERVAL
 push::wait_progress const NOTICE_GRACE
-push::wait_progress const NOTICE_INTERVAL_VARIABLE
 push::wait_progress field Cadence::grace
 push::wait_progress field Cadence::interval
 push::wait_progress field ChildWaitFacts::ends_when_quiet

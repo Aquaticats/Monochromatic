@@ -281,7 +281,9 @@ pub fn wait_for_index_release_while_finishing_a_merge<W: Write + ?Sized>(
         RECOVERY_NOTICE_ENDING,
         CLEARS_A_DEAD_OWNERS_LOCK,
         recovery_ceiling(),
-        Cadence::from_environment(),
+        Cadence::from_environment(
+            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+        ),
         out,
         &Watch::on,
     );
@@ -454,7 +456,9 @@ pub fn wait_for_index_release_here(
     return wait_for_index_release(
         real_index,
         command,
-        Cadence::from_environment(),
+        Cadence::from_environment(
+            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+        ),
         &mut std::io::stderr(),
     );
 }
