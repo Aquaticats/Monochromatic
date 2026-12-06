@@ -707,6 +707,39 @@ fn a_holder_whose_ask_the_kernel_refused_is_reported_beside_the_endings_it_made(
         "the ending it made is named: {}",
         refusal.said
     );
+    // What: the sentence names the process it ended, which is what the stop says it did.
+    // Why:  a person reading the stop has to know which process went, because no later command restores one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain(`process ${ended.pid} (`);
+    // ```
+    assert!(
+        refusal
+            .said
+            .contains(format!("process {} (", ended.pid).as_str()),
+        "the sentence names the process it ended: {}",
+        refusal.said
+    );
+    // What: the same message never denies the change it made.
+    // Why:  the clause under the ending lines said nothing was changed, which is false of this stop,
+    //       and the state the request carries here is the one before any act of force, because no lock was deleted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).not.toContain('Nothing was changed');
+    // expect(said).toContain('Nothing was destroyed');
+    // ```
+    assert!(
+        !refusal.said.contains("Nothing was changed"),
+        "the stop does not say nothing was changed after it ended a process: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("Nothing was destroyed"),
+        "the stop says what it did not do, which is destroy a clone: {}",
+        refusal.said
+    );
     assert!(
         refused_child
             .try_wait()
