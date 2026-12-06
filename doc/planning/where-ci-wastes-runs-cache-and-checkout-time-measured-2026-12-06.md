@@ -793,7 +793,8 @@ none is approved by the owner yet.
   `/workspace` mount,
   and the newest run of the replaced `env-local-json.yml` (47671581686,
   16:12Z) failed the same way in the same step;
-  it is a red of `main` that both workflows run, not a wiring defect,
+  it is a red of `main` that both workflows run,
+  not a wiring defect,
   and it stays open for its own round.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure

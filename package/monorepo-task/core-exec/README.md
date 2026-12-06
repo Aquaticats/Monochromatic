@@ -860,8 +860,7 @@ no reviewer from another vendor has read it.
   and each starts on the plan's own answer alone
   (`!cancelled() && check-<id>-runs == 'true'`),
   never on an earlier setup step's success,
-  so a setup step that fails fails only the checks that need it
-  instead of skipping every check behind it.
+  so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
   Each check is followed by its own `record <id> <marker>` step,
   guarded by `steps.<id>.outcome == 'success'`.
   The scanner install is one check's own prerequisite:
