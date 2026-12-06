@@ -190,8 +190,7 @@ and both pipes close once either stream passes that cap,
 so a line a tool writes on standard error after that closure is not passed on.
 The two releases' stop lines,
 and whether a stand-in's line written after the cap reached the file,
-are in
-[what each shadowed tool offers to print less](what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md).
+are in [the tool-by-tool page](what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md).
 
 ## `cloc`
 
