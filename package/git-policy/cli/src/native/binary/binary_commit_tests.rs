@@ -24,12 +24,20 @@ use super::support::{
     wrapper_first_path,
 };
 use std::ffi::OsStr;
+/// The two times one file of a fixture is given,
+/// which `set_times` takes as one value.
+use std::fs::FileTimes;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::process::Command;
-use std::time::Duration;
+/// A stretch of seconds,
+/// and the absolute instant one fixture file is stamped with.
+use std::time::{
+    Duration,
+    SystemTime,
+};
 
 /// The bound of one commit under host load,
 /// in seconds;
@@ -1449,6 +1457,114 @@ fn explicit_paths_commit_staged_additions_that_an_ignore_rule_matches() {
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["show", "HEAD:lib/_a.js"]),
         "a3\n"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// The second the one timestamp tick of this control stands at,
+/// as seconds from the epoch.
+/// It is a made-up value:
+/// nothing here is a claim about the clock or about the granularity of any file system.
+const THE_ONE_TICK_SECONDS: u64 = 1_700_000_000;
+
+/// What:
+///  Give one file of a fixture the access and modification time of the one tick,
+///  to the nanosecond.
+/// Why:
+///  Git's racy rule compares an entry's recorded modification time with the index file's own,
+///  so the state the rule is about is written into those times rather than slept for,
+///  which makes the control the same on every machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stampWithTheOneTick = (path: string) => utimes(path, THE_ONE_TICK, THE_ONE_TICK);
+/// ```
+fn stamp_with_the_one_tick(path: &Path) {
+    // What: the epoch plus the tick's seconds, which is one absolute instant.
+    // Why:  `set_times` wants an instant, and every file time counts from the epoch.
+    let moment: SystemTime = SystemTime::UNIX_EPOCH + Duration::from_secs(THE_ONE_TICK_SECONDS);
+    // What: the file opened for writing without truncating it, which is the handle the times are set through.
+    // Why:  the times are set through an open descriptor, as the landing sets the live index's times.
+    let opened: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the file whose times the control writes");
+    // What: both times in one value, given to the file in one call.
+    // Why:  a file stamped twice could be seen between the two, and one call leaves no such moment.
+    opened
+        .set_times(FileTimes::new().set_accessed(moment).set_modified(moment))
+        .expect("the times the control writes");
+}
+
+/// What:
+///  A file staged,
+///  its index written,
+///  and the file rewritten to the same size inside one timestamp tick,
+///  then committed by its explicit path:
+///  the commit holds the bytes the file has now.
+/// Why:
+///  A rewrite inside the tick leaves every stat field Git compares equal to the record,
+///  so the racy rule is the one test that tells Git to hash the file:
+///  Git reads an entry whose modification time is not older than the index file's own as racily clean
+///  (`is_racy_stat` in Git's `read-cache.c`),
+///  and hashes it.
+///  A private index dated by its own write is newer than the record,
+///  so the `git add` that stages the selection trusts it and the commit lands the blob the person replaced.
+///  The change time is not compared here,
+///  as a person's own backup configuration leaves it:
+///  on a file system that stores whole seconds the change time of such a rewrite is inside the tick too,
+///  and a file system that stores nanoseconds would catch the rewrite by that field before the rule was read.
+#[test]
+fn an_explicit_path_commit_hashes_a_file_rewritten_inside_the_tick_its_index_records() {
+    let fixture: Fixture = fixture("commit-racy-one-tick");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "core.trustctime", "false"],
+    );
+    std::fs::write(repo.join("f.txt"), b"aaaa\n").expect("the file this control rewrites");
+    stamp_with_the_one_tick(repo.join("f.txt").as_path());
+    // What: the person's own staging, which records the tick as the entry's modification time.
+    // Why:  it is the stat data the commit carries, and the racy rule compares it with the index's date.
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    // What: the index file's own date put in the tick its entry records.
+    // Why:  this is the write Git makes in the same tick as the record, and the racy rule is that comparison.
+    stamp_with_the_one_tick(repo.join(".git").join("index").as_path());
+    // What: the same size inside the tick, so the record still equals every field Git compares.
+    // Why:  a size or a time that moved would let Git find the rewrite without the racy rule.
+    std::fs::write(repo.join("f.txt"), b"bbbb\n").expect("the same size, inside the tick");
+    stamp_with_the_one_tick(repo.join("f.txt").as_path());
+    // What: Git's own answer about the person's index, which hashes the file and names the change.
+    // Why:  the fixture is the racy state only if Git's rule against the person's index date finds the rewrite,
+    //  and this read writes nothing.
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["diff-files", "--name-status", "--", "f.txt"]
+        ),
+        "M\tf.txt\n",
+        "the person's index is racy for this file, so Git hashes the rewrite"
+    );
+    let landed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=one-tick", "--", "f.txt"],
+    );
+    assert_eq!(landed.code, Some(0), "{}", stderr_of(&landed));
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["show", "HEAD:f.txt"]),
+        "bbbb\n",
+        "the commit holds the bytes the file was rewritten to: {}",
+        stdout_and_stderr(&landed)
+    );
+    assert_eq!(
+        std::fs::read(repo.join("f.txt")).expect("the worktree file stays"),
+        b"bbbb\n",
+        "the worktree file is where the person left it"
     );
     assert_nothing_left(&fixture, repo.as_path());
     remove_settled(&fixture);

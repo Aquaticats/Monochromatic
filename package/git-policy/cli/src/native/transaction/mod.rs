@@ -50,6 +50,9 @@
 //!   (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature).
 //! - `transaction_git_awaiting.rs`:
 //!   running real Git for a caller that is itself a task of the runtime.
+//! - `the_git_facts_a_package_repair_is_given.rs`:
+//!   the directories of a worktree's tracked manifests and the repository's common Git directory,
+//!   which a package repair's caller asks Git for before it calls the repair.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -71,6 +74,10 @@ pub mod transaction_git;
 
 /// Running real Git for a caller that is itself a task of the runtime.
 pub mod transaction_git_awaiting;
+
+/// The directories of a worktree's tracked manifests and the repository's common Git directory,
+/// which a package repair's caller asks Git for before it calls the repair.
+pub mod the_git_facts_a_package_repair_is_given;
 
 /// One Git step of a transaction at the moment before it starts,
 /// and what the wrapper answers once it ended.

@@ -9,7 +9,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.git, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
+//! const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
 //! ```
 
 use crate::add_timing::{
@@ -70,7 +70,7 @@ fn moved_aside(entry: &PrewarmEntry) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.git, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
+/// const handedOver = async (request, entries) => { const told = await handOverWithinTheBudget(request.gitProgram, await commonDirectory(request.destination), request.destination, entries); return repaired(told); };
 /// ```
 pub(super) async fn hand_the_filling_over(
     request: &RepairRequest<'_>,
@@ -82,13 +82,8 @@ pub(super) async fn hand_the_filling_over(
     let the_queues_states: Option<String> = common_dir.map(queues_states);
     let told: Result<Result<(), String>, BlockingJobError> = match common_dir {
         Some(common) => {
-            let state: (
-                crate::transaction_git::GitContext,
-                PathBuf,
-                PathBuf,
-                Vec<PrewarmEntry>,
-            ) = (
-                request.git.clone(),
+            let state: (PathBuf, PathBuf, PathBuf, Vec<PrewarmEntry>) = (
+                request.git_program.to_path_buf(),
                 common.to_path_buf(),
                 request.destination.to_path_buf(),
                 entries.to_vec(),

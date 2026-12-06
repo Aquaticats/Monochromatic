@@ -50,6 +50,39 @@ use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 /// What:
+///  The access and modification times one index file has,
+///  or nothing when they cannot be read.
+/// Why:
+///  The private index is written with the times of the index its carried stat data came from,
+///  which is what makes Git's racy rule judge exactly the files native Git judges.
+///  A file whose times this cannot read is one the carry declines,
+///  and Git's own `update-index` then writes the entries without stat data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const indexFileTimes = (file) => { try { const s = stat(file); return [s.atime, s.mtime]; } catch { return undefined; } };
+/// ```
+fn index_file_times(file: &Path) -> Option<(std::time::SystemTime, std::time::SystemTime)> {
+    // What: the file's own recorded facts, or nothing when the operating system cannot answer about it.
+    // Why:  one answer carries both times, so the file is asked once.
+    let held: std::fs::Metadata = std::fs::metadata(file).ok()?;
+    // What: the access time, which is absent in the same way the answer above is.
+    // Why:  publication sets both times together, so one missing time is a file this carry cannot date.
+    let accessed: std::time::SystemTime = held.accessed().ok()?;
+    // What: the modification time, which is the one Git's racy rule compares.
+    // Why:  it is the date the record of every carried entry was taken under.
+    let modified: std::time::SystemTime = held.modified().ok()?;
+    // What: the pair as one answer, and `Some` is the present variant of `Option`.
+    // Why:  the caller writes both times onto the private index in one publication.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [accessed, modified];
+    // ```
+    return Some((accessed, modified));
+}
+
+/// What:
 ///  Whether the private index holds exactly the tree of the base revision,
 /// answered without starting Git.
 /// Why:
@@ -186,7 +219,15 @@ pub(crate) fn carry_selected_staged_additions(
         // Why:  `git update-index --cacheinfo` records no stat data, so the staging that follows reads and hashes each
         //  carried file again although the real index already hashed it when it staged it; an entry written with that
         //  record makes the staging find every unchanged file current.
-        if write_carried_additions(indexes.commit_index.as_path(), additions) {
+        //  The private index takes the times of the copy those records were read from, because Git hashes an entry
+        //  whose record is not older than the index file's own date: an index dated by its own write is newer than
+        //  every record, and Git then trusts one a same-size rewrite inside the tick left equal
+        //  (`publish_unsynced` in `index_reset_publish.rs`).
+        //  A copy whose times cannot be read leaves the carry to Git's own `update-index`, which records no stat data
+        //  and hashes every carried path.
+        if let Some(times) = index_file_times(indexes.captured_index.as_path())
+            && write_carried_additions(indexes.commit_index.as_path(), additions, times)
+        {
             return Ok(());
         }
     }
