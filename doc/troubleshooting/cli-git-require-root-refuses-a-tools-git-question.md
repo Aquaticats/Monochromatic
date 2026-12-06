@@ -19,7 +19,9 @@ so the refusal above stayed hidden until it was replayed by hand.
 
 The `require-root` policy of `monochromatic-git-policy-cli` refuses every Git command whose working folder is not the top of the
 repository,
-and it warns about that in its own finding (`code: require-root/not-at-root`, "Tip: cd to ... or pass `-C ...` before the
+and it warns about that in its own finding (`code: require-root/not-at-root`,
+"Tip:
+cd to ... or pass `-C ...` before the
 subcommand").
 
 `mise` runs a task in the folder its own `mise.toml` lives in,
@@ -28,7 +30,9 @@ and every child it starts inherits that folder.
 A tool that asks `git rev-parse --show-toplevel` there cannot learn the root,
 because the command that would tell it the root is the one the policy refuses.
 
-This is a closed loop, not a misconfiguration: the policy exists so that people and agents notice where they are,
+This is a closed loop,
+not a misconfiguration:
+the policy exists so that people and agents notice where they are,
 and a tool cannot satisfy it before it knows the answer the policy wants.
 
 ## Fix
@@ -42,7 +46,8 @@ and `--checkout-folder` still names a checkout outright.
 After the root is known,
 every Git command that matters is run with that root as its working folder,
 which the policy allows.
-The commands that do this are `git worktree add`, `git worktree remove` and `git status`,
+The commands that do this are `git worktree add`,
+`git worktree remove` and `git status`,
 all through `package/pi-shared/subagent-driver/src/git-command.ts`.
 
 A tool that must ask Git from a folder it cannot choose can pass `-C <root>`,

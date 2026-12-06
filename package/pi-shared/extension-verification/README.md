@@ -3,7 +3,8 @@
 One fake Pi extension host and one verification runner for this repository's Pi plugins.
 
 Unapproved and non-final:
-the package is on a branch, and the repository's owner declares completion.
+the package is on a branch,
+and the repository's owner declares completion.
 
 ## What it is
 
@@ -13,36 +14,55 @@ six declared the fake with the interface's type,
 and twenty-two cast a partial object with `as unknown as ExtensionAPI`.
 The six typed fakes could not capture a handler at all,
 because a broad `on` signature does not satisfy Pi's per-event overloads,
-and the twenty-two would compile with a member Pi does not declare, or without a member Pi does.
+and the twenty-two would compile with a member Pi does not declare,
+or without a member Pi does.
 
-This package holds the one fake host those fakes become, and the runner each verification calls.
-`createFakeExtensionHost()` returns an `ExtensionAPI` declared whole against the installed Pi, and
-`verifyBuiltExtension()` imports a built extension,
+This package holds the one fake host those fakes become,
+and the runner each verification calls.
+`createFakeExtensionHost()` returns an `ExtensionAPI` declared whole against the installed Pi,
+and `verifyBuiltExtension()` imports a built extension,
 calls its factory against that host,
 and compares what it registered.
 
 ## What the host offers
 
-- The whole interface, typed from the installed `@earendil-works/pi-coding-agent`,
+- The whole interface,
+  typed from the installed `@earendil-works/pi-coding-agent`,
   so a member Pi adds is a compile error in this package and in no plugin.
-- Every call an extension makes, recorded in arrival order with its arguments (`calls()`),
+- Every call an extension makes,
+  recorded in arrival order with its arguments (`calls()`),
   and the registration names a verification compares (`registrations()`).
-- Every handler per event, in registration order, none dropped (`handlersFor()`),
+- Every handler per event,
+  in registration order,
+  none dropped (`handlersFor()`),
   and one handler read by a lookup the plugin states (`handlerFor()`).
-- Every message an extension sends (`sentMessages()`), and every tool it registers (`tools()`).
-- One event bus, built by Pi's own `createEventBus()`.
+- Every message an extension sends (`sentMessages()`),
+  and every tool it registers (`tools()`).
+- One event bus,
+  built by Pi's own `createEventBus()`.
 
 The registration names are the ones the fakes of 2026-12-01 compared:
 
-- `event:<event>`, and `unevent:<event>` for the way back out of a registration
-- `tool:<name>`, `command:<name>`, `shortcut:<shortcut>`, `flag:<name>`
-- `renderer:<customType>`, `entry-renderer:<customType>`, `tool-renderer:registered`
-- `message:<customType>`, `entry:<customType>`
-- `provider:<identity>`, `unprovider:<name>`
-- `mcp-server:<name>`, `unmcp-server:<name>`
-- `virtual-model:registered`, `unvirtual-model:<provider>/<id>`
+- `event:<event>`,
+  and `unevent:<event>` for the way back out of a registration
+- `tool:<name>`,
+  `command:<name>`,
+  `shortcut:<shortcut>`,
+  `flag:<name>`
+- `renderer:<customType>`,
+  `entry-renderer:<customType>`,
+  `tool-renderer:registered`
+- `message:<customType>`,
+  `entry:<customType>`
+- `provider:<identity>`,
+  `unprovider:<name>`
+- `mcp-server:<name>`,
+  `unmcp-server:<name>`
+- `virtual-model:registered`,
+  `unvirtual-model:<provider>/<id>`
 
-A markdown transformer adds no registration name, because none of those fakes gave it one,
+A markdown transformer adds no registration name,
+because none of those fakes gave it one,
 and a read or a state change records no name either.
 Pi 1.8.0 added `appendUsage(record)` as such a state change:
 the host records the call and the record it was given and adds no name to the list above.
@@ -52,9 +72,12 @@ the host records the call and the record it was given and adds no name to the li
 A registration is recorded whether or not the plugin reads it back.
 What only some plugins need is a field of `FakeExtensionHostOptions`:
 
-- `onMessageSent`, the injected `sendMessage` spy `bash-poke` and `spawn` carry today;
-- `settings`, what `getSettings()` answers while an extension registers;
-- `mcpServers`, what `getMcpServers()` answers.
+- `onMessageSent`,
+  the injected `sendMessage` spy `bash-poke` and `spawn` carry today;
+- `settings`,
+  what `getSettings()` answers while an extension registers;
+- `mcpServers`,
+  what `getMcpServers()` answers.
 
 ## What this package decides, and what a plugin does
 
@@ -70,13 +93,18 @@ the thinking level a host reports before an extension sets one:
 - `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one:
   `'high'` in four fakes of 2026-12-01 and `'off'` in four.
 - `unexpectedRegistrations` is what a verification does with a registration it did not expect:
-  `refused` (`search-fetch`) or `accepted`, which is what every other verification of that date did.
+  `refused` (`search-fetch`) or `accepted`,
+  which is what every other verification of that date did.
 - `processState` is what a verification does with the process-wide state it runs under:
-  `unchanged`, which twelve of the fourteen verifications that faked the host did,
+  `unchanged`,
+  which twelve of the fourteen verifications that faked the host did,
   `home-restored` (`guardrail`),
   or `home-and-directory-left-changed` (`search-fetch`).
 - the handler lookup is `exactly-one` (`agent-settled-notification`)
-  or `first`, which `current-time-context`, `spawn`, `statusline` and `terminal-title` did.
+  or `first`,
+  which `current-time-context`,
+  `spawn`,
+  `statusline` and `terminal-title` did.
 
 `policy.ts` names each value with the plugins that behave that way,
 so a round that moves one of them reads its answer off that file.
@@ -112,7 +140,9 @@ reads a tool's parameter schema,
 or checks an artifact beside the built module.
 A rejection there fails the verification.
 
-The package's own tests cover every exported function, every member of the host, and the runner's refusals.
+The package's own tests cover every exported function,
+every member of the host,
+and the runner's refusals.
 
 ## Tests
 
@@ -122,7 +152,8 @@ mise run //package/pi-shared/extension-verification:test:unit
 
 ## What a round that moves another plugin must know
 
-- The subject names the extension in the answer and in every failure, and it also names the
+- The subject names the extension in the answer and in every failure,
+  and it also names the
   throwaway folder.
 - `expectedRegistrations` is compared without order,
   as every fake but `search-fetch` did,
@@ -187,4 +218,5 @@ with a row for each of the twelve verifications the earlier rounds moved:
   and `cost-dismissal`'s names `src/mise.verify-extension.ts`,
   a file that has never existed,
   so that task cannot run until a verification is written there.
-- A scripted `exec` is not offered, because no verification of 2026-12-01 needed one.
+- A scripted `exec` is not offered,
+  because no verification of 2026-12-01 needed one.

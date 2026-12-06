@@ -14,7 +14,9 @@ so that retry will not happen,
 and the Helium rule this record added now matches nothing.
 The rule is left in place.
 What was done:
-section "Spectacle removed: LumineCapture for screenshots, OBS for recordings" of
+section "Spectacle removed:
+LumineCapture for screenshots,
+OBS for recordings" of
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 
 ## Symptom

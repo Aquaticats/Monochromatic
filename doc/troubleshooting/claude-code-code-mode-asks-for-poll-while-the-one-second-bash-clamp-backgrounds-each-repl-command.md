@@ -243,7 +243,8 @@ and the code is in this file's history before that time.
 
 ### Wait inside the script for another script
 
-A script that needs what an earlier, detached script leaves in shared variables waits on it in place:
+A script that needs what an earlier,
+detached script leaves in shared variables waits on it in place:
 
 ```js
 // a REPL script waiting on script #36

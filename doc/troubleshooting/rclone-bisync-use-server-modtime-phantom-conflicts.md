@@ -644,7 +644,8 @@ dcfacff6e6d0b7e0f7273b57d448b7b7) (you may need to --resync!)` twice per pass,
 for the one object whose ETag is a multipart one,
 so bisync had no MD5 for it on the bucket side.
 Its bytes matched the local file (`rclone md5sum --download` against `md5sum`),
-so it was uploaded again as a single part (`rclone copyto --ignore-times`, 86.9 MiB under the 200 MiB cutoff);
+so it was uploaded again as a single part (`rclone copyto --ignore-times`,
+86.9 MiB under the 200 MiB cutoff);
 the bucket then listed its MD5,
 the next run logged the warning once more from the old listing and changed nothing,
 and the run after that logged no warning and two `No changes found` passes.
