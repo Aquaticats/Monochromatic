@@ -90,7 +90,8 @@ fn message_for(
         retry,
         depth,
         lookup: &lookup,
-    });
+    })
+    .join("\n");
 }
 
 /// The message for a start of `PROGRAM` the system answered with `error`.
@@ -111,7 +112,8 @@ fn message(
         retry,
         depth,
         lookup: &lookup,
-    });
+    })
+    .join("\n");
 }
 
 /// What:
@@ -133,7 +135,8 @@ fn shadow_message(
         retry: RetryReport::default(),
         depth: 0,
         lookup,
-    });
+    })
+    .join("\n");
 }
 
 fn no_retry() -> RetryReport {
@@ -665,7 +668,7 @@ fn a_file_with_no_execute_bit_is_named_with_its_mode_and_the_chmod_that_repairs_
         }],
         chosen: None,
     };
-    let text: String = describe_missing_real_mpm(&lookup, true);
+    let text: String = describe_missing_real_mpm(&lookup, true).join("\n");
     for expected in [
         "no real mpm found on PATH",
         "the `mpm` commands this run found on PATH, in the order the lookup read them:",
@@ -702,7 +705,7 @@ fn a_directory_and_a_link_that_leads_nowhere_are_named_with_their_own_repairs() 
         ],
         chosen: None,
     };
-    let text: String = describe_missing_real_mpm(&lookup, true);
+    let text: String = describe_missing_real_mpm(&lookup, true).join("\n");
     for expected in [
         "/first/mpm: skipped: a directory, not a program",
         "replace the directory `/first/mpm` with the real `mpm`",
@@ -724,7 +727,7 @@ fn a_path_that_holds_no_mpm_says_so_and_names_the_install() {
         candidates: Vec::new(),
         chosen: None,
     };
-    let text: String = describe_missing_real_mpm(&lookup, true);
+    let text: String = describe_missing_real_mpm(&lookup, true).join("\n");
     for expected in [
         "no real mpm found on PATH",
         "nothing named `mpm` is in any directory on PATH",
@@ -750,7 +753,7 @@ fn a_path_that_holds_no_mpm_says_so_and_names_the_install() {
 #[test]
 fn a_path_that_is_not_set_says_so_and_names_no_directory() {
     let lookup: Lookup = Lookup::default();
-    let text: String = describe_missing_real_mpm(&lookup, false);
+    let text: String = describe_missing_real_mpm(&lookup, false).join("\n");
     for expected in [
         "PATH is not set",
         "no list of directories to look on",
@@ -803,8 +806,8 @@ fn the_nesting_refusal_prints_the_commands_the_lookup_read_and_the_status() {
         ],
         chosen: Some(PathBuf::from(PROGRAM)),
     };
-    let text: String =
-        describe_nesting_refusal(&arguments, Path::new(PROGRAM), MAX_NESTING, &lookup);
+    let text: String = describe_nesting_refusal(&arguments, Path::new(PROGRAM), MAX_NESTING, &lookup)
+        .join("\n");
     for expected in [
         "mpm i -g".to_string(),
         PROGRAM.to_string(),

@@ -568,15 +568,14 @@ pub fn say_lines(lines: &[String]) {
 /// and drops whatever that write answered.
 /// Why:
 /// This is where a notice of several lines becomes bytes,
-/// so a control can hand it a stream of its own and read what a person would.
-/// What it does today,
-/// and what the mend below changes:
-/// it joins the lines into one text and shows that text by the sentence rule as a whole,
-/// which is the shape a refusal arrived in as one paragraph (issue 6882),
-/// and the control `a_notice_of_several_lines_reaches_the_stream_as_several_lines` fails on it.
-/// What a notice of several lines has to do instead:
-/// show each line by the sentence rule on its own,
-/// so the ends between lines stay line ends while a line break inside a line is still shown as `\` and `n`.
+/// so a control can hand it a stream of its own and read what a person would;
+/// each line is written as one text with its line end,
+/// which is the same one write per line a notice of one line makes,
+/// so a stream that takes a prefix of a line leaves a line without its end rather than a line joined
+/// to the next one.
+/// Each line goes through the sentence rule on its own,
+/// which is the whole difference from writing one joined text:
+/// the ends between the lines are the notice's, and a line break inside a line is not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -587,15 +586,25 @@ pub(crate) fn say_lines_on(
     lines: &[String],
     ran_out: &TheBoundAStreamRanOut,
 ) {
-    // What: every line of the notice joined into one text, which the sentence rule then shows as a whole.
-    // Why: this is the shape the writer had before the mend,
-    //  kept for one commit so the control above can show what a person reads without it.
+    // What: one line of the notice at a time.
+    // Why: each line is shown by the sentence rule on its own, so the ends between lines stay line ends
+    //  while a break inside one line is shown as the two characters `\` and `n`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // sayOn(stream, lines.join('\n'), ranOut);
+    // for (const line of lines) writeTheWords(stream, theLineAndItsEnd(line), ranOut);
     // ```
-    say_on(stream, &lines.join("\n"), ran_out);
+    for line in lines {
+        // What: the line and its line end as one text, the way a notice of one line makes it.
+        // Why: a stream that took a line and refused its end would join that line to the next one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const words = theLineAndItsEnd(line);
+        // ```
+        let words: String = the_line_and_its_end(line);
+        write_the_words(stream, words.as_bytes(), ran_out);
+    }
 }
 
 /// What:

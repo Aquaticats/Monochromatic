@@ -213,14 +213,22 @@ pub fn command_line(outer: &[OsString]) -> String {
 }
 
 /// The sentence about nesting,
-/// empty at the top level.
-fn nesting_note(depth: u32) -> String {
+/// which is a part of its own when shadows sit above this one and nothing at the top level.
+fn nesting_note(depth: u32) -> Option<String> {
     if depth == 0 {
-        return String::new();
+        return None;
     }
-    return format!(
-        "\n  nesting: this mpm-shadow was started by another mpm-shadow (nesting level {depth}); one shadow starting another is not the intended chain"
-    );
+    // What: the part, which begins with the same two spaces every other part after the opening begins with.
+    // Why: it is a line of its own in what a person reads, and the writer shows a line break inside a line as
+    //  the two characters `\` and `n`, so the break this part used to start with cannot carry it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `  nesting: this mpm-shadow was started by another mpm-shadow (nesting level ${depth}); one shadow starting another is not the intended chain`;
+    // ```
+    return Some(format!(
+        "  nesting: this mpm-shadow was started by another mpm-shadow (nesting level {depth}); one shadow starting another is not the intended chain"
+    ));
 }
 
 /// What:
@@ -253,15 +261,21 @@ fn program_note(refusal: &StartRefusal) -> &'static str {
 /// the cause in plain words,
 /// what to do,
 /// the exit status and why,
-/// and what had completed.
+/// and what had completed,
+/// as one part per line,
+/// in the order a person reads them.
 /// Why:
-/// The person sees only this text and must be able to act on it without reading the source.
+/// The person sees only this text and must be able to act on it without reading the source,
+/// and the parts are meant to be read apart,
+/// so each part is a line of its own rather than one text with line breaks inside it:
+/// only this module knows which breaks are the message's and which are a character of a path
+/// (issue 6882).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function describeStartFailure(failure: StartFailure): string
+/// export function describeStartFailure(failure: StartFailure): string[]
 /// ```
-pub fn describe_start_failure(failure: &StartFailure) -> String {
+pub fn describe_start_failure(failure: &StartFailure) -> Vec<String> {
     let command: String = command_line(failure.outer);
     let (cause, remedy) = self::cause_and_remedy::cause_and_remedy(failure);
     let mut lines: Vec<String> = vec![
@@ -273,15 +287,25 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
             program_note(failure.refusal)
         ),
         format!(
-            "  stage: starting the real `mpm` to run that command{}",
-            nesting_note(failure.depth)
+            "  stage: starting the real `mpm` to run that command"
         ),
         format!("  cause: {cause}"),
     ];
+    // What:     The nesting sentence, which is a line of its own when shadows sit above this one.
+    // Why:      It belongs beside the stage it describes, and it ends a line of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nesting = nestingNote(failure.depth); if (nesting) lines.push(nesting);
+    // ```
+    let nesting: Option<String> = nesting_note(failure.depth);
+    if let Some(nesting_part) = nesting {
+        lines.push(nesting_part);
+    }
     // What:     A refusal of a shadow is the one arm whose remedy names the `mpm` commands the lookup read.
     // Why:      The list is printed here, so no sentence has to send the reader to a command a shell may reject.
     if matches!(failure.refusal, StartRefusal::Shadow { .. }) {
-        lines.push(self::path_commands::commands_on_path(failure.lookup, true));
+        lines.extend(self::path_commands::commands_on_path(failure.lookup, true));
     }
     lines.push(format!("  what to do: {remedy}"));
     lines.push(format!(
@@ -290,7 +314,15 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
     lines.push(format!(
         "  what completed: nothing of `{command}` ran, so nothing it would have installed or changed was; post-run cleanup did not run either, because no mpm command finished"
     ));
-    return lines.join("\n");
+    // What:     The parts as one line each, which is the shape a person reads them in.
+    // Why:      Joining them into one text would put the message's own breaks through the writer's escape
+    //           of a line's characters, which is the defect issue 6882 names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return lines;
+    // ```
+    return lines;
 }
 
 /// What:
@@ -310,6 +342,9 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
 /// `src/shadow_identity/arrival_stops.rs`):
 /// the inner command with that variable unset,
 /// or the real program by its own path.
+/// The parts come back one per line,
+/// because they are meant to be read apart and a path inside one of them keeps its own line break
+/// escaped (issue 6882).
 /// Why the cause names no loop:
 /// a chain of `mpm` starts that pass through programs in between reaches this count without any shadow
 /// having mistaken another for the real `mpm`,
@@ -317,19 +352,27 @@ pub fn describe_start_failure(failure: &StartFailure) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function describeNestingRefusal(outer: string[], program: string, depth: number, lookup: Lookup): string
+/// export function describeNestingRefusal(outer: string[], program: string, depth: number, lookup: Lookup): string[]
 /// ```
 pub fn describe_nesting_refusal(
     outer: &[OsString],
     program: &Path,
     depth: u32,
     lookup: &Lookup,
-) -> String {
+) -> Vec<String> {
     let command: String = command_line(outer);
     // What:     `NESTING_ENV` is the variable the count came from, and `SHADOWED_NAME` the tool name this shadow runs as.
     // Why:      The variable is what a person unsets, and the tool name is what they look up on PATH.
     let variable: &str = NESTING_ENV;
-    let lines: Vec<String> = vec![
+    // What:     The parts built in the order a person reads them: the count and the bound, the cause, and the
+    //           commands the lookup read.
+    // Why:      The commands belong between the cause and the ways past the count, and each part is one line of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts: string[] = [opening, cause, ...commandsOnPath(lookup, true)];
+    // ```
+    let mut parts: Vec<String> = vec![
         // What:     The opening names the program it would have started, the command, the count and the limit.
         // Why:      A person has to know how deep the chain is and where the bound is before the ways out mean anything.
         format!(
@@ -348,18 +391,37 @@ pub fn describe_nesting_refusal(
             limit = MAX_NESTING,
             tool = SHADOWED_NAME,
         ),
-        self::path_commands::commands_on_path(lookup, true),
-        // What:     The two ways past the count, in the words the cap on a chain of starts prints, and the repair for a
-        //           chain that really is a loop.
-        // Why:      A chain a person meant to run is not a fault to repair, and a stop a person cannot get past is a wall.
-        format!(
-            "  what to do: when the chain is one you meant to run, start the inner command with that variable unset, as `env --unset={variable} <the command>`, or run the real `{tool}` by its own path, where no shadow stands in front of it; when the chain is a loop, put the real `{tool}` on PATH before every shadow of that name.",
-            variable = variable,
-            tool = SHADOWED_NAME,
-        ),
-        format!(
-            "  exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}; nothing of `{command}` ran in this process, and the post-run cleanup did not run."
-        ),
     ];
-    return lines.join("\n");
+    // What:     The commands the lookup read, one part per `mpm`, in the order it read them.
+    // Why:      Seeing which `mpm` was taken and which was passed over is what lets a person repair the chain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // parts.push(...commandsOnPath(lookup, true));
+    // ```
+    parts.extend(self::path_commands::commands_on_path(lookup, true));
+    // What:     The two ways past the count, in the words the cap on a chain of starts prints, and the repair for a
+    //           chain that really is a loop.
+    // Why:      A chain a person meant to run is not a fault to repair, and a stop a person cannot get past is a wall.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // parts.push(`  what to do: ...`);
+    // ```
+    parts.push(format!(
+        "  what to do: when the chain is one you meant to run, start the inner command with that variable unset, as `env --unset={variable} <the command>`, or run the real `{tool}` by its own path, where no shadow stands in front of it; when the chain is a loop, put the real `{tool}` on PATH before every shadow of that name.",
+        variable = variable,
+        tool = SHADOWED_NAME,
+    ));
+    parts.push(format!(
+        "  exit status: mpm-shadow exits with {EXEC_FAILED_EXIT_CODE}; nothing of `{command}` ran in this process, and the post-run cleanup did not run."
+    ));
+    // What:     The parts as one line each.
+    // Why:      A part is what a person is meant to read as a unit, and a path inside one keeps its own break escaped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parts;
+    // ```
+    return parts;
 }
