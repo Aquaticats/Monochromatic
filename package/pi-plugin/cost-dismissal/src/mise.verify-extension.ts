@@ -5,15 +5,15 @@
  `094f868e2b` (2026-10-29) wrote the task, and no round had written the file, so
  the task failed with `MODULE_NOT_FOUND` on every run until 2026-12-06.
 
- Two states are verified, because the extension has two, and the file's own doc
- names both: the default factory the Pi run loads registers nothing while the
- extension is off, and {@link recordCostDismissals}, which
- `package/pi-plugin/cost-dismissal/src/index.ts` says is the one call that turns
- the extension on again, registers one handler on each of its four events.
+ Two states are verified, because the extension has two and
+ `package/pi-plugin/cost-dismissal/src/index.ts` names both: the default factory
+ a Pi run loads registers nothing while the extension is off, and
+ `recordCostDismissals`, the one call that doc names as turning the extension on
+ again, registers one handler on each of its four events.
 
- The off state is stated as an empty expectation with `unexpectedRegistrations:
- 'refused'`, so a registration the off extension must not make fails the task by
- name instead of passing as an extra.
+ The off state is stated as an empty expectation with
+ `unexpectedRegistrations: 'refused'`, so a registration the off extension makes
+ fails the task by name instead of passing as an extra.
 
  @module
  */
@@ -39,8 +39,8 @@ const BUILT_EXTENSION_URL = new URL(
 /**
  Exports this package's module promises beside its factory.
 
- `recordCostDismissals` is the recorder the extension's doc names as the one
- call that turns it on again, and the on-state check below drives it.
+ `recordCostDismissals` is the recorder the module's doc names as the one call
+ that turns the extension on again, and the on-state check below drives it.
  */
 const REQUIRED_EXPORTS = ['recordCostDismissals',] as const;
 
@@ -59,13 +59,14 @@ const EVENTS_THE_RECORDER_REGISTERS: readonly ExtensionEventName[] = [
 ];
 
 /**
- Registration names the recorder makes while the extension is on, one per event,
- in the order it registers them.
+ Registration names the recorder makes while the extension is on, on one line,
+ one `event:<name>` per event in the order it registers them.
  */
-const EXPECTED_RECORDER_REGISTRATIONS: readonly string[] = EVENTS_THE_RECORDER_REGISTERS
+const RECORDER_REGISTRATIONS_WHILE_ON = EVENTS_THE_RECORDER_REGISTERS
   .map(function asAnEventRegistration(event,) {
     return `event:${event}`;
-  },);
+  },)
+  .join(', ',);
 
 /**
  Host answers no built extension of this package reads.
@@ -74,7 +75,7 @@ const EXPECTED_RECORDER_REGISTRATIONS: readonly string[] = EVENTS_THE_RECORDER_R
  recorder registers handlers and nothing else, so neither reads the thinking
  level, registers a provider, reads settings or reads another extension's MCP
  servers. The two fields the host requires are stated all the same, with the
- values the two fakes that answer them differently were given on 2026-12-01.
+ values the fakes that answer them differently were given on 2026-12-01.
  */
 const HOST_ANSWERS_NOTHING_BOTH_STATES_READ = {
   recordsProviderAs: 'name-or-provider-id',
@@ -121,23 +122,24 @@ function isModuleThatRecordsCostDismissals(
 
 /**
  Drives the recorder the fix calls, on a host of its own, and refuses a
- registration list other than the four events.
+ registration list other than its four events.
 
- The runner compares the off state before this runs, so the recorder's own
- registrations neither join nor hide that comparison. A host of its own is what
- keeps them apart.
+ The runner has already compared the off state when this runs, so the recorder's
+ own registrations can neither join nor hide that comparison; a host of its own
+ is what keeps them apart.
 
- @param outcome - the host, module and registrations the runner recorded
+ @param module - namespace the runner imported the built file as
 
  @throws when the built module carries no recorder, or the recorder registers
  other than one handler on each of its four events
 
  @example
  ```ts
- await registersOneHandlerPerEventWhenTurnedOn({ host, module, registrations });
+ // the runner calls it with the outcome it recorded
+ afterRegistration: registersOneHandlerPerEventWhenTurnedOn;
  ```
  */
-async function registersOneHandlerPerEventWhenTurnedOn(
+function registersOneHandlerPerEventWhenTurnedOn(
   {
     module,
   }: RegistrationOutcome,
@@ -156,20 +158,13 @@ async function registersOneHandlerPerEventWhenTurnedOn(
    Registrations the recorder made, in the order it made them.
    */
   const registered = recorderHost.registrations();
-  /**
-   True when the recorder made exactly the stated registrations, once each.
-   */
-  const asStated = (registered.length === EXPECTED_RECORDER_REGISTRATIONS.length)
-    && registered.every(function atTheStatedPlace(name, index,) {
-      return name === EXPECTED_RECORDER_REGISTRATIONS[index];
-    },);
-  if (asStated) return;
-  throw new Error(
-    `the built extension's recordCostDismissals registered ` +
-      `[${registered.join(', ',)}], ` +
-      `not the ${EXPECTED_RECORDER_REGISTRATIONS.join(', ',)} it registers ` +
-      `when the extension is on`,
-  );
+  if (registered.join(', ',) !== RECORDER_REGISTRATIONS_WHILE_ON) {
+    throw new Error(
+      `the recorder registered [${registered.join(', ',)}], expected ${RECORDER_REGISTRATIONS_WHILE_ON}`,
+    );
+  }
+  // The runner awaits this check; the work itself is synchronous.
+  return Promise.resolve();
 }
 
 //endregion The on-state check
@@ -204,7 +199,6 @@ const { message, } = await verifyBuiltExtension({
   afterRegistration: registersOneHandlerPerEventWhenTurnedOn,
 },);
 
-console.log(`${message}while the extension is off; its recorder registers ` +
-  `${EXPECTED_RECORDER_REGISTRATIONS.join(', ',)}`,);
+console.log(`${message}while the extension is off; its recorder registers ${RECORDER_REGISTRATIONS_WHILE_ON}`,);
 
 //endregion Verification
