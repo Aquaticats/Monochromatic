@@ -132,6 +132,12 @@ const TRACKED: Readonly<Record<string, string>> = {
  */
 const HOLD_RECORD = `${REPOSITORY}/.cache/toolchain-daily-update-holds.json`;
 
+/**
+ The label of the group's first tail command, which runs after the steps that update the locks and so starts on the files
+ those steps left.
+ */
+const TAIL_FIRST_COMMAND_LABEL = 'mise run catalog:tighten';
+
 //endregion The repository the night ran in
 
 //region A scripted night
@@ -396,6 +402,9 @@ function scriptedNight({
     repository: REPOSITORY,
     runCommand: (command: UpdateCommand,) => {
       world.ran.push(command.label,);
+      // What the group's tail found when its first command started, which is the lock the step before it left behind.
+      if (command.label === TAIL_FIRST_COMMAND_LABEL)
+        world.lockSeenByTheTail = textOf('pnpm-lock.yaml',);
       if (command.label === 'mise run toolchain:update') {
           world.files.set(`${REPOSITORY}/toolchain.lock.json`, 'lock-after',);
           return Promise.resolve({
@@ -429,9 +438,7 @@ function scriptedNight({
             outputTail: '',
           },);
       }
-      else if (command.label === 'mise run catalog:tighten') {
-          // What the tail's first command found, which is the lock the step before it left behind.
-          world.lockSeenByTheTail = textOf('pnpm-lock.yaml',);
+      else if (command.label === TAIL_FIRST_COMMAND_LABEL) {
           // Every floor rises to what the last resolution installed, which is what raises the family's own row once a
           // failed resolution has already linked a version the peers refuse.
           world.files.set(
