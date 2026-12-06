@@ -115,12 +115,13 @@ pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
 ///  (`--prefix=out/ --all` writes `out/a.txt`),
 ///  where a file Git did not put there is exactly as lost as one in the worktree,
 ///  and the names are the ones the command writes only when the prefix is applied to them.
-///  Git joins `--prefix` to the top of the worktree and reads a positional path from the caller's
-///  directory,
+///  Git joins `--prefix` to the top of the worktree,
+///  and reads a positional path from the caller's directory,
 ///  so a positional name is resolved there first and the prefix is applied to that answer:
 ///  `--prefix=out/ -- ../a.txt` typed in `sub/` writes `out/a.txt`.
 ///  The index's own paths are already read from the top (`--full-name`),
-///  and `--all` writes the entries below the caller's directory, so they are written as they came.
+///  and `--all` writes the entries below the caller's directory,
+///  so they are written as they came.
 ///  `--stdin` names its paths on the standard input,
 ///  which the guard never reads,
 ///  so the answer says nothing rather than guessing.

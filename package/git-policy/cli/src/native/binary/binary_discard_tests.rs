@@ -3777,17 +3777,19 @@ fn a_forced_form_never_writes_over_an_entry_git_did_not_put_there() {
 }
 
 /// What:
-///  A repository whose `main` tracks `a.txt`, `marked.txt` and `sub/tracked.txt`,
+///  A repository whose `main` tracks `a.txt`,
+///  `marked.txt` and `sub/tracked.txt`,
 ///  whose branch `topic` adds `outside.txt` at the top and `sub/inside.txt`,
 ///  and one linked worktree of it on a branch of its own.
 /// Why:
 ///   Every form the control below types in `sub/` writes a path outside that directory:
-///  the tree of `topic` holds `outside.txt`, which `main`'s does not,
+///  the tree of `topic` holds `outside.txt`,
+///  which `main`'s does not,
 ///  a forced `mv` sends `sub/tracked.txt` out to `../outside.txt`,
 ///  a `checkout-index` writes `out/a.txt` under the prefix it carries,
 ///  and `marked.txt` is the entry an index mark hides.
-///  Each of those paths is where a person's bytes stand and where the status the guard reads
-///  names nothing.
+///  Each of those paths is where a person's bytes stand,
+///  and where the status the guard reads names nothing.
 fn repository_with_paths_outside_one_directory(
     fixture: &Fixture,
     name: &OsStr,
@@ -3851,23 +3853,28 @@ fn repository_with_paths_outside_one_directory(
 /// What:
 ///  Each forced form typed in a subdirectory of the worktree,
 ///  over a path outside that directory,
-///  is refused, and the bytes standing there are kept:
+///  is refused,
+///  and the bytes standing there are kept:
 ///  an untracked file the four tree writes would replace,
 ///  a forced `mv`'s destination,
 ///  a `checkout-index` written path,
 ///  and an edit behind `skip-worktree`.
 /// Why:
-///  The three reads this control is about ran in the caller's directory
+///  The three reads this control is about ran in the caller's directory,
 ///  while every check built on them is anchored at the worktree's top:
-///  `git ls-tree -r -z --name-only` lists the caller's subtree, named relative to it,
+///  `git ls-tree -r -z --name-only` lists the caller's subtree,
+///  named relative to it,
 ///  `git ls-files --cached --stage -v -z --full-name` lists the caller's subtree,
 ///  and the words of `mv` and `checkout-index` are read from the caller's directory,
 ///  so no path outside `sub/` was ever asked.
 ///  Measured with Git 2.56.1 in throwaway repositories on 2026-12-06:
 ///  `--full-tree` lists the tree from the top,
 ///  `-C <top>` lists the whole index,
-///  and `checkout --force topic`, `switch --force topic`, `reset --hard topic`,
-///  `read-tree --reset -u topic`, `mv --force tracked.txt ../outside.txt`,
+///  and `checkout --force topic`,
+///  `switch --force topic`,
+///  `reset --hard topic`,
+///  `read-tree --reset -u topic`,
+///  `mv --force tracked.txt ../outside.txt`,
 ///  `checkout-index -f --prefix=out/ -- ../a.txt`
 ///  and `checkout --ignore-skip-worktree-bits -- ../marked.txt`
 ///  each wrote over a path outside the directory they were typed in.
