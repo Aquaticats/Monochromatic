@@ -85,7 +85,6 @@ use crate::lean_test_support::{
     age_everything,
     make_tree,
     real_environment,
-    set_the_links_own_time,
 };
 use crate::test_scratch::scratch;
 
