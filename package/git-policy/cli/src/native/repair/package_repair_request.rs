@@ -322,8 +322,9 @@ const PATH_VARIABLE: &str = "PATH";
 ///   One request per new worktree keeps the call sites short,
 /// and the caller hands in what Git taught it,
 /// so the repair runs no Git and reads no module of this program.
-///  A fact the repair returns before it reads is handed as `None`, so the caller asks Git for no answer
-///  nobody reads: an add Git fills no files for pays no Git process for the repair it does not run.
+///  A fact the repair returns before it reads is handed as `None`,
+/// so the caller asks Git for no answer that nobody reads:
+/// an add Git fills no files for pays no Git process for the repair it does not run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,7 +358,8 @@ pub struct RepairRequest<'a> {
 }
 
 /// What:
-///  The manifest folders a repair is given, lent from the owned answer a caller holds,
+///  The manifest folders a repair is given,
+/// lent from the owned answer a caller holds,
 ///  or `None` where the caller asked Git for nothing.
 /// Why:
 ///  A caller keeps each answer as an owned value and the request lends it,
@@ -384,10 +386,12 @@ pub(crate) fn lent_manifest_directories(
 }
 
 /// What:
-///  The repository's common Git directory a repair is given, lent from the owned answer a caller holds,
+///  The repository's common Git directory a repair is given,
+/// lent from the owned answer a caller holds,
 ///  or `None` where the caller asked Git for nothing.
 /// Why:
-///  The same lending as `lent_manifest_directories`, for the one path the hand-over queues its record under.
+///  The same lending as `lent_manifest_directories`,
+/// for the one path the hand-over queues its record under.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
