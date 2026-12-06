@@ -927,6 +927,57 @@ await describe({
       },
     },),
     it({
+      name: 'carries no object id when a failed read names the one the count passed',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         The fixture repository, whose one ref is the object the stand-in git says it could not parse.
+         */
+        const checkout = await makeFixtureRepository({ folder: folder.path, },);
+        // A stand-in git, written here by hand: the real git answers the read of the refs, and the grep fails with git's own words
+        // for an object it cannot parse, naming the object of one ref of this remote, which is one of the object ids the count
+        // passes once it reads the refs by them. No line of the count may carry that object id.
+        await writeProgram({
+          folder: folder.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "for-each-ref" ]; then PATH=/usr/bin git "$@"; exit $?; fi',
+            `object=$(PATH=/usr/bin git rev-parse 'refs/remotes/origin/${THE_OTHER_BRANCH}')`,
+            `${PRINTF_ONE_LINE}"fatal: unable to parse object: $object" >&2`,
+            'exit 128',
+          ].join('\n',),
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${checkout}`,],
+          folder,
+        },);
+        /**
+         The object id the failed read named.
+         */
+        const objectId = await theOnlyAnswerOf({
+          folder: checkout,
+          words: ['rev-parse', `refs/remotes/origin/${THE_OTHER_BRANCH}`,],
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('COUNT FAILED, NO COUNT | prefix zz |',);
+        expect(ran.stdout,).toContain('fatal: unable to parse object: <a remote object>',);
+        expect(ran.stdout,).not.toContain('refs holding its name',);
+        // A count's record holds no ref and no object id, so the line the program's words reach carries neither.
+        expect(ran.stdout,).not.toContain(objectId,);
+      },
+    },),
+    it({
       name: 'says why the program the caller named could not be started, and prints no count',
       fn: async () => {
         await using folder = await makeFolderWithPrograms();
