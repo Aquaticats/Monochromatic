@@ -268,7 +268,8 @@ pub enum IgnoreSource {
 /// and `EverySourceButFiles` is `--no-ignore` / `--ignore`,
 /// which turn all five of those at once but leave the `--ignore-file` source alone.
 /// Why:
-/// The manual states exactly that difference: `--no-ignore` implies the other five `--no-ignore-*` flags but not
+/// The manual states exactly that difference:
+/// `--no-ignore` implies the other five `--no-ignore-*` flags but not
 /// `--no-ignore-files`.
 ///
 /// In TS you'd write (pseudocode):
@@ -279,7 +280,8 @@ pub enum IgnoreSource {
 pub enum IgnoreChange {
     /// One source is turned on (`true`) or off (`false`).
     One(IgnoreSource, bool),
-    /// Five sources are turned on or off together; the `--ignore-file` source keeps its own switch.
+    /// Five sources are turned on or off together;
+    /// the `--ignore-file` source keeps its own switch.
     EverySourceButFiles(bool),
 }
 
@@ -314,7 +316,8 @@ pub fn long_flag_hidden_change(name: &str) -> Option<bool> {
 /// turns and which way.
 /// Why:
 /// The walk reader applies the change at the flag's position,
-/// so the last flag for one source decides, as ripgrep reads them.
+/// so the last flag for one source decides,
+/// as ripgrep reads them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -353,7 +356,8 @@ pub fn long_flag_ignore_change(name: &str) -> Option<IgnoreChange> {
 /// `pub fn is_unrestricted_long_flag(name: &str) -> bool` answers whether this long flag is `--unrestricted`
 /// (the long spelling of `-u`).
 /// Why:
-/// The walk reader counts these, because the first one is `--no-ignore` and the second one adds `--hidden`.
+/// The walk reader counts these,
+/// because the first one is `--no-ignore` and the second one adds `--hidden`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
