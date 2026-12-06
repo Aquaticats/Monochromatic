@@ -69,8 +69,9 @@ each with its default:
 - `--widths 320,1280` and `--schemes light,dark`,
   one arm per pair;
 - `--session <name>`,
-  the browser session the arms share,
-  closed when the sweep ends;
+  the prefix of the arms' browser sessions,
+  one per arm (`<name>-<width>-<scheme>`),
+  each closed when the sweep ends;
 - `--settle-ms 250`,
   how long each page settles before the probe measures it;
 - `--command-timeout-ms 90000`,
@@ -238,9 +239,14 @@ and every loop it reports in this folder is one where the wait is the design:
   its four answers and the record line that appends them finish before the next page is opened,
   and the arm's deadline is read between two pages,
   which is what leaves the rest of the list unmeasured.
-- `run-the-sweep-over-a-build.ts` `sweepBuild` runs every width and scheme arm in turn over one served build and one
-  browser session,
-  and the report is written from the arms' results in that order.
+- `run-the-sweep-over-a-build.ts` `sweepBuild` runs every width and scheme arm at once,
+  each in a browser session of its own over the one served build,
+  waits for all of them to settle,
+  and writes the report from the arms' results in their declared order
+  (the owner,
+  2026-12-06:
+  "Run passes side by side (Recommended)";
+  at four CPUs four arms took 41.6 s where one after another took 147 s and 140 s).
 - `serve-a-built-tree-with-caddy.ts` waits for a started `caddy` to answer its own root,
   and then for the process to end when it is stopped:
   each probe has to read what the previous one left,

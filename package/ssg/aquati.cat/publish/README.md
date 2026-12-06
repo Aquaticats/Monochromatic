@@ -83,14 +83,18 @@ because the owner's decisions file keeps `guess-the-tagline` English-only.
 The exemption is itself checked,
 so a list entry whose page is gone fails the run.
 
-## `publish:aws -- --build <id> --bucket <bucket> --release-assets <dir>`
+## `publish:aws -- --build <id> --bucket <bucket> --release-assets <dir> [--rewrite-all]`
 
 Writes one build to the S3 bucket CloudFront reads,
 in this order:
 
-1.  list the bucket's keys;
-2.  upload every file the manifest names,
-    with `--cache-control` and `--content-type` from its own entry;
+1.  list the bucket's keys,
+    and read the bucket's own `site-build.json` when it holds one and `--rewrite-all` is absent;
+2.  upload every file the manifest names whose digest,
+    content type or cache class differs from that manifest's entry
+    (every file with `--rewrite-all` or when the bucket has no manifest),
+    with `--cache-control` and `--content-type` from its own entry,
+    as many at once as the runner has processors;
 3.  copy the release's three assets (`aquati.cat_<build>.tar`,
     `SHA256SUMS`,
     `SHA256SUMS.gpg`) and the dist manifest into `builds/<build>/`,
@@ -102,6 +106,18 @@ in this order:
     and a prune after the write would delete the file it was read from;
 6.  read `builds/<build>/SHA256SUMS` and `site-build.json` back with `head-object`,
     and fail if either is gone.
+
+Skipping unchanged files is the owner's choice of 2026-12-06
+("Skip unchanged,
+rewrite on request (Recommended)"):
+two publishes with no content change had all 237 files identical.
+The bucket's manifest is the last complete publish's,
+so an object changed in the bucket outside a publish,
+or by a publish that failed before writing its manifest and then reverted by the next build,
+stays until its file changes;
+the workflow's `rewrite-all` input passes `--rewrite-all` and sends every file.
+A bucket manifest this code cannot read stops the publish before any upload,
+naming `--rewrite-all`.
 
 **`--release-assets` is required,
 and that is a seam the design left open.**
