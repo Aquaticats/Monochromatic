@@ -344,8 +344,12 @@ export function resolveImage({
  The one matrix cell reachable from a task today, `env-local-json`'s `test:container`, could not start its workload on
  2026-11-08T19:18:31-05:00: the container's node could not resolve a dependency because this checkout's `node_modules`
  links into `${HOME}/.local/share/pnpm/store`, which the cell's checkout mount did not contain. The cell now mounts that
- store read-only at the path the links name, and the workload ran on 2026-11-09T01:32:39Z in both combinations
- (`doc/handover/container-limits-everywhere.md`, section The shared pnpm store inside a container).
+ store read-only, at its host path and below the cell's root, and the workload ran on 2026-11-09T01:32:39Z in both
+ combinations (`doc/handover/container-limits-everywhere.md`, section The shared pnpm store inside a container).
+ The GitHub runner kept failing until 2026-12-06 because a fresh install writes those links relative and a cell
+ mounted at `/workspace` resolves them below its own root
+ (`doc/troubleshooting/pnpm-symlinked-store-path.md`, section A container resolves a link from where it mounts the
+ checkout).
  */
 export const CELL_LIMITS: ContainerLimits = {
   memory: '2g',
@@ -356,10 +360,10 @@ export const CELL_LIMITS: ContainerLimits = {
 /**
  Arguments after `podman` that run one matrix cell.
 
- The cell mounts the checkout at `/workspace` and the shared pnpm store at the absolute path this checkout's
- `node_modules` links name, read-only, so an installed package resolves inside the cell
- ({@link pnpmStoreMountArguments}). Labels stay off the cell: the store is a directory every worktree shares, so a
- `:Z` relabel would rewrite it, and an unlabelled read-only store mount is denied under an enforcing SELinux.
+ The cell mounts the checkout at `/workspace` and the shared pnpm store read-only, both at the path the host spells it
+ and below the cell's root where a relative link of the mounted checkout lands, so an installed package resolves inside
+ the cell ({@link pnpmStoreMountArguments}). Labels stay off the cell: the store is a directory every worktree shares,
+ so a `:Z` relabel would rewrite it, and an unlabelled read-only store mount is denied under an enforcing SELinux.
 
  @param image - fully tagged image reference
 

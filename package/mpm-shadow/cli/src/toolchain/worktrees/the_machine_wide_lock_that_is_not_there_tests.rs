@@ -1051,11 +1051,11 @@ fn a_record_a_writing_run_could_not_write_is_a_sentence_about_the_locks_a_run_re
     let failure: ToolchainError =
         said.expect_err("a record this run cannot write is a failure it reports");
     assert!(
-        failure.message.contains(
+        failure.text().contains(
             "the record of the locks this tool has read or written does not name the machine-wide \
                                   lock"
         ),
         "the failure names what the record holds: {}",
-        failure.message
+        failure.text()
     );
 }

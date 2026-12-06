@@ -227,7 +227,7 @@ fn a_package_step_that_failed_after_its_last_program_landed_ends_the_install_wit
 
     assert!(
         error
-            .message
+            .text()
             .contains("android sdk install failed for android-sdk"),
         "the install's failure is the package step's own: {error}"
     );

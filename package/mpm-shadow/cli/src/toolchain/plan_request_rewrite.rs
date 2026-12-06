@@ -140,7 +140,7 @@ pub fn plan_with_the_request_of(
         return Err(ToolchainError::config(format!(
             "{label}: the request of {} cannot be written: {}",
             ids.join(", "),
-            error.message
+            error.text()
         )));
     }
     return Ok(text);

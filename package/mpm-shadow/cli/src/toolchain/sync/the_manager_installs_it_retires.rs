@@ -92,6 +92,6 @@ pub(super) fn retire_the_manager_installs(
         }
         Err(error) => report
             .failed
-            .push(("manager installs".to_string(), error.message)),
+            .push(("manager installs".to_string(), error.text())),
     }
 }

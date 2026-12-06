@@ -174,7 +174,7 @@ pub fn ask_the_manager(
         Ok(program) => program,
         Err(error) => {
             return ManagerAnswer::CannotAsk {
-                why: error.message,
+                why: error.text(),
             };
         }
     };

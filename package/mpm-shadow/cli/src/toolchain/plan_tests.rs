@@ -108,8 +108,8 @@ fn an_unknown_tool_field_is_rejected_with_its_path() {
     let error = parse_plan(ScopeKind::Repo, &source, "plan.jsonc")
         .expect_err("an unknown field is rejected");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.message.contains("plan.jsonc"), "{error}");
-    assert!(error.message.contains("tools.uv.colour"), "{error}");
+    assert!(error.text().contains("plan.jsonc"), "{error}");
+    assert!(error.text().contains("tools.uv.colour"), "{error}");
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn a_resolved_field_in_the_plan_is_rejected_because_update_owns_it() {
     );
     let error = parse_plan(ScopeKind::Repo, &source, "plan.jsonc")
         .expect_err("version is not a plan field");
-    assert!(error.message.contains("tools.node.version"), "{error}");
+    assert!(error.text().contains("tools.node.version"), "{error}");
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn a_tool_id_written_twice_is_rejected() {
     let source = "{ \"schemaVersion\": 1, \"tools\": { \"a\": { \"request\": \"node@latest\", \"route\": \"archive\" }, \"a\": { \"request\": \"node@latest\", \"route\": \"archive\" } } }";
     let error =
         parse_plan(ScopeKind::Repo, source, "plan.jsonc").expect_err("duplicate ids are rejected");
-    assert!(error.message.contains("twice"), "{error}");
+    assert!(error.text().contains("twice"), "{error}");
 }
 
 #[test]
@@ -136,8 +136,8 @@ fn a_binary_name_declared_by_two_tools_is_rejected() {
     let source = SAMPLE_PLAN.replace("\"bins\": [\"fd\"]", "\"bins\": [\"cargo\"]");
     let error = parse_plan(ScopeKind::Repo, &source, "plan.jsonc")
         .expect_err("duplicate bin names are rejected");
-    assert!(error.message.contains("\"cargo\""), "{error}");
-    assert!(error.message.contains("rust"), "{error}");
+    assert!(error.text().contains("\"cargo\""), "{error}");
+    assert!(error.text().contains("rust"), "{error}");
 }
 
 #[test]
@@ -148,8 +148,8 @@ fn an_unknown_route_names_the_valid_routes() {
     );
     let error = parse_plan(ScopeKind::Repo, &source, "plan.jsonc")
         .expect_err("an unknown route is rejected");
-    assert!(error.message.contains("carrier-pigeon"), "{error}");
-    assert!(error.message.contains("bin-sourced"), "{error}");
+    assert!(error.text().contains("carrier-pigeon"), "{error}");
+    assert!(error.text().contains("bin-sourced"), "{error}");
 }
 
 #[test]
@@ -159,7 +159,7 @@ fn a_wrong_typed_field_names_the_path_and_what_was_found() {
         parse_plan(ScopeKind::Repo, &source, "plan.jsonc").expect_err("bins must be an array");
     assert!(
         error
-            .message
+            .text()
             .contains("tools.android-sdk.bins must be an array of strings, found a string"),
         "{error}"
     );
@@ -172,7 +172,7 @@ fn text_that_is_not_jsonc_names_the_file() {
     assert_eq!(error.kind, ErrorKind::Config);
     assert!(
         error
-            .message
+            .text()
             .starts_with("toolchain.plan.jsonc is not valid JSONC"),
         "{error}"
     );
@@ -186,7 +186,7 @@ fn a_wrong_schema_version_is_rejected() {
         "plan.jsonc",
     )
     .expect_err("only version 1 exists");
-    assert!(error.message.contains("schemaVersion must be 1"), "{error}");
+    assert!(error.text().contains("schemaVersion must be 1"), "{error}");
 }
 
 #[test]
@@ -195,7 +195,7 @@ fn reading_a_missing_plan_file_names_the_path() {
     let path = directory.path().join("toolchain.plan.jsonc");
     let error = read_plan(ScopeKind::Repo, &path).expect_err("the file does not exist");
     assert_eq!(error.kind, ErrorKind::Config);
-    assert!(error.message.contains("toolchain.plan.jsonc"), "{error}");
+    assert!(error.text().contains("toolchain.plan.jsonc"), "{error}");
 }
 
 #[test]
@@ -245,7 +245,7 @@ fn a_text_in_the_default_features_switch_is_refused_with_its_path() {
     assert_eq!(error.kind, ErrorKind::Config);
     assert!(
         error
-            .message
+            .text()
             .contains("tools.cargo:off.options.cargoNoDefaultFeatures must be a boolean"),
         "{error}"
     );
@@ -287,8 +287,8 @@ fn a_postinstall_holding_both_a_link_and_a_run_is_refused_with_both_fields_named
     let source = "{\"schemaVersion\": 1, \"tools\": {\"x\": {\"request\": \"node@latest\", \"route\": \"archive\", \"bins\": [\"x\"], \"options\": {\"postinstall\": {\"when\": \"always\", \"link\": {\"sourceBin\": \"x\", \"linkName\": \"x\"}, \"run\": {\"sourceBin\": \"x\", \"args\": []}}}}}}";
     let error = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
         .expect_err("both steps cannot be kept");
-    assert!(error.message.contains("link"), "{error}");
-    assert!(error.message.contains("run"), "{error}");
+    assert!(error.text().contains("link"), "{error}");
+    assert!(error.text().contains("run"), "{error}");
 }
 
 /// A `cargo-git` entry names a git source,
@@ -301,7 +301,7 @@ fn a_cargo_git_plan_entry_without_a_package_id_is_refused_at_decode_time() {
     let error = parse_plan(ScopeKind::Repo, source, "toolchain.plan.jsonc")
         .expect_err("the crate name is unknown");
     assert!(
-        error.message.contains("packageId"),
+        error.text().contains("packageId"),
         "the field is named: {error}"
     );
 }

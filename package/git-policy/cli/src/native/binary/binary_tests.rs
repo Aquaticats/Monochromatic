@@ -41,19 +41,6 @@ mod support_running_a_command_and_reading_the_answer;
 #[path = "binary_support_an_edited_repository_with_a_short_runtime_directory.rs"]
 mod binary_support_an_edited_repository_with_a_short_runtime_directory;
 
-/// A stand-in for the session bus a service manager answers on,
-/// which plays the manager's half of one commit:
-/// the members a manager answers,
-/// and the one call that runs a starter when a unit is started.
-#[path = "binary_support_a_session_bus_that_answers_for_a_manager.rs"]
-mod binary_support_a_session_bus_that_answers_for_a_manager;
-
-/// The D-Bus answers the stand-in session bus beside it gives a client,
-/// one member at a time;
-/// they sit apart because that file is at the linter's line bound.
-#[path = "binary_support_the_answers_a_session_bus_stand_in_gives.rs"]
-mod binary_support_the_answers_a_session_bus_stand_in_gives;
-
 /// The unit files the releases before this one left on a machine,
 /// written once and included here by `#[path]`
 /// as the unit tests include it:

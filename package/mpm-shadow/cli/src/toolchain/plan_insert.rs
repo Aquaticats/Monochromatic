@@ -174,7 +174,7 @@ pub fn plan_with_entries(
         return Err(ToolchainError::config(format!(
             "{label}: the entry for {} cannot be added: {}",
             ids.join(", "),
-            error.message
+            error.text()
         )));
     }
     return Ok(text);
