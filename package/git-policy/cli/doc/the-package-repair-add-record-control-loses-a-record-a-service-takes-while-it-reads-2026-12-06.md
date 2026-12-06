@@ -139,11 +139,19 @@ and every one of them printed the control's own name with its status.
   with the staged-take control `PASS [   0.406s] ( 1/18)`
   and the add-record control `PASS [   0.609s] (13/18)`.
 - The whole executable target after the mend,
-  with `main` merged twice since and on the commit that carries this page:
-  `Summary [ 326.262s] 1537 tests run: 1537 passed (5 slow), 4 skipped`,
-  this control `PASS [   0.590s] ( 851/1537)`
-  and the staged-take control `PASS [   0.451s] ( 838/1537)`,
-  with no `FAIL` line in the whole log.
+  on the tree of the last merge of `main` before this page's last commit:
+  `Summary [ 321.397s] 1538 tests run: 1538 passed (4 slow), 4 skipped`,
+  this control `PASS [   0.596s] ( 853/1538)`
+  and the staged-take control `PASS [   0.469s] ( 840/1538)`,
+  with no `FAIL` line in the whole log and 1,538 `PASS` lines in it.
+- An earlier whole run of the same target,
+  after the mend and before two later merges of `main`:
+  `Summary [ 327.760s] 1536 tests run: 1536 passed (5 slow), 4 skipped`.
+- One between those,
+  on the commit `ab9e5292d4`:
+  `Summary [ 326.262s] 1537 tests run: 1537 passed (5 slow), 4 skipped`.
+  Each of the three measured a different tree,
+  and the count grows with the controls `main` adds.
 
 The module of the file this page is about is `package_repair` of the executable's target,
 and it has 18 controls.
@@ -154,23 +162,24 @@ and a filter of `package_repair::` on the library's target reaches those 13 and 
 
 ## The crate's other checks on that commit
 
-- The executable target's `package_repair` module on the final tip,
+- The executable target's `package_repair` module on that tree,
   by its module path:
   `Summary [   3.256s] 18 tests run: 18 passed, 1523 skipped`,
   with this page's control `PASS [   0.590s] (13/18)`
   and the staged-take control `PASS [   1.222s] ( 1/18)`.
 - `native:rented:check` ended with exit 0,
-  and its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 6.57s``.
+  and its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 50.46s``.
 - `native:rented:clippy` ended with exit 0,
-  its last cargo line has the same shape with `28.20s` for the number,
+  its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 35s``,
   and no line of its log begins with `warning` or `error`.
 - The whole `source_guard` module ended with exit 0,
-  read by its module path,
-  both on that commit and once more after the last commit that changed the page:
-  `Summary [  21.209s] 272 tests run: 272 passed, 12273 skipped`
-  and `Summary [  17.814s] 272 tests run: 272 passed, 12273 skipped`.
+  read by its module path:
+  `Summary [  21.946s] 272 tests run: 272 passed, 12279 skipped`.
 - The package's `format:rust` task with `-- --check` ended with exit 0,
   and it printed no file it would rewrite.
+
+A later commit of this page changes the page and no source file,
+so the runs above stand for the source tree it describes.
 
 ## What this page rests on
 
