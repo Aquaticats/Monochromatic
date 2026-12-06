@@ -183,9 +183,10 @@ mise run //package/pi-shared/extension-verification:test:unit
 - Every verification that calls this runner today states `'refused'`
   and names every registration its built extension makes,
   so a registration nobody named and a repeated one are both refused.
-  A plugin that comes to tolerate an unexpected one states `'accepted'`
-  and records beside the value the check that notices such a registration,
-  by file, test name and line.
+  A plugin that comes to tolerate an unexpected one states `'accepted'`,
+  and beside the value it records the check that notices such a registration,
+  naming that check's file,
+  test name and line.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   `guardrail` and `search-fetch` state `'home-restored'`,
   and no value leaves `HOME` changed.
