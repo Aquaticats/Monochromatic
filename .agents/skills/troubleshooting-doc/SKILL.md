@@ -1,10 +1,12 @@
 ---
 name: troubleshooting-doc
 description: >-
-  Use when investigating an external tool's behavior, bug, quirk, capability gap, or fix difficulty;
-  proactively write the troubleshooting doc the moment you finish diagnosing or working around one, even
-  when the user did not ask; also use when writing or updating a doc/troubleshooting/<topic>.md file.
-  The write-up is a required completion step, not an offer.
+  Load before writing any troubleshooting text. Use when investigating an external tool's behavior, bug,
+  quirk, capability gap, or fix difficulty; the moment you finish diagnosing one or land a workaround,
+  including a local rule or config change such as an AppArmor local/ rule or a firewall allow, write its
+  own doc/troubleshooting/<topic>.md, even when the user did not ask and a shared record also logs the
+  fix; also use when writing or updating any doc/troubleshooting/<topic>.md file. The write-up is a
+  required completion step, not an offer.
 ---
 
 # Writing a troubleshooting file
