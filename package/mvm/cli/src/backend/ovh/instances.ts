@@ -35,6 +35,7 @@ import {
   getImage,
   getInstance,
   listInstances,
+  namesNoImage,
 } from './api-resources.ts';
 import { POLL_INTERVAL_MS, } from './polling.ts';
 import {
@@ -507,7 +508,7 @@ export async function instanceImageUser({
   if (image !== undefined) {
     return image.user;
   }
-  if (instance.imageId === '') {
+  if (namesNoImage(instance.imageId,)) {
     return '';
   }
   /**

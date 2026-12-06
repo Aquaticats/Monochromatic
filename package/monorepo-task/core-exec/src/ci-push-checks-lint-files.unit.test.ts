@@ -20,6 +20,7 @@ import {
   lintChangedFiles,
   listedPathsOf,
   LintSelectionError,
+  LintOutputError,
   refusedArgumentListLineOf,
   STATIC_PATHSPECS,
   staticCoverageOf,
@@ -29,6 +30,12 @@ import {
   type GitAnswer,
   type GitRunner,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  CLOSURE_FAILURES,
+  OTHER_ERROR_FINDING,
+  printedOf,
+  WRAPPER_DEBT,
+} from './ci-push-checks-lint-fixture.ts';
 
 //region The words the fixtures use
 
@@ -48,9 +55,20 @@ const OK_STATUS = 0;
 const FAILED_STATUS = 128;
 
 /**
- The status a linter ends with when it finds something.
+ The status a linter ends with when a package could not be checked, which is what one processing failure answers.
  */
 const LINT_FAILURE_STATUS = 2;
+
+/**
+ The status a linter ends with when it printed error findings and no processing failure.
+ */
+const LINT_ERROR_FINDING_STATUS = 1;
+
+/**
+ The status the step answers when an error finding is outside the two blocked families, which is the status a linter gives
+ any error finding of its own.
+ */
+const LINT_FINDINGS_OUTSIDE_STATUS = 1;
 
 /**
  The status a program the shell cannot find ends with.
@@ -339,7 +357,8 @@ await describe({
              */
             const linted: RecordedRequest[] = [];
             /**
-             The status the lint answered for a range of two files.
+             The status the lint answered for a range of two files, whose linter printed one error finding no exemption
+             covers.
              */
             const found = await lintChangedFiles({
               since: SINCE_COMMIT,
@@ -348,12 +367,12 @@ await describe({
               runLinter: async function lint(request,) {
                 linted.push(request,);
                 return {
-                  status: LINT_FAILURE_STATUS,
-                  stdout: 'A finding',
+                  status: LINT_ERROR_FINDING_STATUS,
+                  stdout: printedOf({ lines: [OTHER_ERROR_FINDING], },),
                 };
               },
             },);
-            expect(found,).toBe(LINT_FAILURE_STATUS,);
+            expect(found,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
             expect(linted[0]?.file,).toBe('monochromatic-lint',);
             expect(linted[0]?.args,).toStrictEqual([
               'a.md',
@@ -438,12 +457,12 @@ await describe({
                     startErrorCode: ARGUMENT_LIST_REFUSED,
                   };
                 return {
-                  status: LINT_FAILURE_STATUS,
-                  stdout: 'A finding',
+                  status: LINT_ERROR_FINDING_STATUS,
+                  stdout: printedOf({ lines: [OTHER_ERROR_FINDING], },),
                 };
               },
             },);
-            expect(status,).toBe(LINT_FAILURE_STATUS,);
+            expect(status,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
             expect(linted.length,).toBe(2,);
             expect(linted[0]?.args,).toStrictEqual([
               'a.md',
@@ -479,6 +498,99 @@ await describe({
             expect(linted.length,).toBe(1,);
           },
         },),
+        //region The two blocked families
+        it({
+          name: 'passes when every error finding the linter printed is one of the two blocked families',
+          fn: async () => {
+            /**
+             The status the step answers for a run that printed the closure failures and the wrapper's debt only.
+             */
+            const status = await lintChangedFiles({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit: recordingGit({ listing: 'a.rs\0doc/a.md\0', },).run,
+              runLinter: async function lint() {
+                return {
+                  status: LINT_FAILURE_STATUS,
+                  stdout: printedOf({ lines: [...CLOSURE_FAILURES, ...WRAPPER_DEBT], },),
+                };
+              },
+            },);
+            expect(status,).toBe(OK_STATUS,);
+          },
+        },),
+        it({
+          name: 'passes a whole-tree run whose only error findings are the two blocked families',
+          fn: async () => {
+            /**
+             The stand-in Git, which answers the tracked list and then the two coverage questions.
+             */
+            const { run } = sequenceGit({ listings: ['doc/a.md\0src/b.rs\0', '', '',], },);
+            /**
+             The status the step answers.
+             */
+            const status = await lintChangedFiles({
+              since: 'whole-tree',
+              cwd: '/checkout',
+              runGit: run,
+              runLinter: async function lint() {
+                return {
+                  status: LINT_FAILURE_STATUS,
+                  stdout: printedOf({ lines: [...CLOSURE_FAILURES, ...WRAPPER_DEBT], },),
+                };
+              },
+            },);
+            expect(status,).toBe(OK_STATUS,);
+          },
+        },),
+        it({
+          name: 'fails when one error finding is outside the two blocked families',
+          fn: async () => {
+            /**
+             The status the step answers for a run whose one other error finding no exemption covers.
+             */
+            const status = await lintChangedFiles({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit: recordingGit({ listing: 'a.rs\0', },).run,
+              runLinter: async function lint() {
+                return {
+                  status: LINT_ERROR_FINDING_STATUS,
+                  stdout: printedOf({ lines: [...WRAPPER_DEBT, OTHER_ERROR_FINDING], },),
+                };
+              },
+            },);
+            expect(status,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
+          },
+        },),
+        it({
+          name: 'fails rather than passing a run whose linter output it cannot read as findings',
+          fn: async () => {
+            /**
+             What the step threw.
+             */
+            let caught: unknown;
+            try {
+              await lintChangedFiles({
+                since: SINCE_COMMIT,
+                cwd: '/checkout',
+                runGit: recordingGit({ listing: 'a.rs\0', },).run,
+                runLinter: async function lint() {
+                  return {
+                    status: OK_STATUS,
+                    stdout: 'error: could not compile\n',
+                  };
+                },
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(LintOutputError,);
+            expect((caught as Error).message,).toContain('not JSON',);
+          },
+        },),
+        //endregion The two blocked families
       ],
     },),
     //endregion The linter call

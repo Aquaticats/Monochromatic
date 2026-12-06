@@ -62,7 +62,8 @@ empty identifier in the path,
 not a capture
 (reworded 2026-12-05T01:25:01-05:00:
 a missing `imageId` would have made the path end `/image/undefined`,
-and the recorded path ends `/image/`).
+and the recorded path ends `/image/`;
+since `ca53dbecb7` of 2026-12-06 an answer with no `imageId` asks for no image at all).
 What a person can check in one call is the body of `GET /v1/cloud/project/<project>/instance` for a machine the account
 still holds.
 

@@ -35,6 +35,14 @@ import {
   sayOnStandardError,
 } from './github-actions-step-support.ts';
 import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
+import {
+  exemptionLinesOf,
+  findingsOf,
+  judgementOf,
+  LINT_EXEMPTIONS,
+  LintOutputError,
+  type LintJudgement,
+} from './ci-push-checks-lint-exemptions.ts';
 
 //region The files the linter reads as static text
 
@@ -330,6 +338,8 @@ export const ARGUMENT_LIST_REFUSED = 'E2BIG';
 
 /**
  What one program this check starts answered, with the error code of a start that never happened.
+
+ Its standard output is the JSONL findings the linter wrote, which is what the step reads to decide its own status.
  */
 export type LintAnswer = GitAnswer & {
   /**
@@ -458,8 +468,12 @@ async function lintWholeTree({
     args: [],
     cwd,
   },);
-  if (outcome.startErrorCode !== undefined) sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
-  return outcome.status;
+  if (outcome.startErrorCode !== undefined) {
+    sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
+    saidNothingAbsorbed();
+    return outcome.status;
+  }
+  return judgedStatusOf({ outcome, },);
 }
 
 /**
@@ -508,7 +522,13 @@ export async function lintChangedFiles({
   },);
   if (files.length === 0) {
     say('No changed static files',);
-    return 0;
+    // Every run names the two families and what each absorbed, and a range that starts no linter absorbed nothing.
+    return saidStatusOf({
+      judgement: judgementOf({
+        linterStatus: 0,
+        findings: [],
+      },),
+    },);
   }
   say(`Linting ${String(files.length,)} changed file(s)`,);
   /**
@@ -519,9 +539,10 @@ export async function lintChangedFiles({
     args: [...files,],
     cwd,
   },);
-  if (outcome.startErrorCode === undefined) return outcome.status;
+  if (outcome.startErrorCode === undefined) return judgedStatusOf({ outcome, },);
   if (outcome.startErrorCode !== ARGUMENT_LIST_REFUSED) {
     sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
+    saidNothingAbsorbed();
     return outcome.status;
   }
   say(refusedArgumentListLineOf({ count: files.length, },),);
@@ -556,12 +577,17 @@ async function capturedProgram(request: {
 }
 
 /**
- Runs the linter with its own output shared with the step, and keeps the code of a start that never happened for the arm
- that decides what to do about it.
+ Runs the linter, prints the findings it wrote, and keeps the code of a start that never happened for the arm that decides
+ what to do about it.
+
+ Its standard output is kept rather than passed through, because the step reads every finding to decide its own status, and
+ it is then written to the step's own output as the linter wrote it: the log holds the findings themselves, unchanged and
+ in the linter's order, before the lines that count them.
 
  @param request - the program, its arguments and the checkout
 
- @returns its status, the error code of a start that ended before the linter ran, and no captured standard output
+ @returns its status, everything the linter wrote to standard output, and the error code of a start that ended before the
+   linter ran
 
  @example
  ```ts
@@ -578,14 +604,112 @@ async function lintedProgram(request: {
    */
   const outcome = await runProgram({
     ...request,
-    captureStdout: false,
+    captureStdout: true,
     reportStartFailure: false,
   },);
+  /**
+   What the linter wrote to standard output, which is the JSONL the step reads and prints.
+   */
+  const { stdout } = outcome;
+  if (stdout !== '') {
+    /**
+     Whether the linter's output already ends with a line break, so the step's own lines start on a line of their own.
+     */
+    const endsWithBreak = stdout.endsWith('\n',);
+    process.stdout
+      .write(endsWithBreak ? stdout : `${stdout}\n`,);
+  }
   return {
     status: outcome.status,
-    stdout: outcome.stdout,
+    stdout,
     ...(outcome.startErrorCode === undefined ? {} : { startErrorCode: outcome.startErrorCode, }),
   };
+}
+
+/**
+ Decides what the linter's run means, and names the two families even when its output cannot be read.
+
+ @param outcome - what the linter left
+
+ @returns what the check decided
+
+ @throws {@link LintOutputError} When the linter's output cannot be read as findings, after the families are named
+
+ @example
+ ```ts
+ const judgement = judgementFor({ outcome });
+ ```
+ */
+function judgementFor({ outcome, }: { readonly outcome: LintAnswer; },): LintJudgement {
+  try {
+    return judgementOf({
+      linterStatus: outcome.status,
+      findings: findingsOf({ text: outcome.stdout, },),
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof LintOutputError)) throw error;
+    // A run whose output cannot be read absorbed no finding this step can count, and the error says why it failed.
+    saidNothingAbsorbed();
+    throw error;
+  }
+}
+
+/**
+ Says what the check decided, line by line, and answers its status.
+
+ @param judgement - what the check decided, from the linter's findings or from a range that started no linter
+
+ @returns the status the step ends with
+
+ @example
+ ```ts
+ const status = saidStatusOf({ judgement });
+ ```
+ */
+function saidStatusOf({ judgement, }: { readonly judgement: LintJudgement; },): number {
+  for (const line of judgement.lines) say(line,);
+  for (const line of judgement.errorLines) sayOnStandardError(line,);
+  return judgement.status;
+}
+
+/**
+ Says what each family absorbed when no finding was read at all, which every failure before a judgement answers.
+
+ @example
+ ```ts
+ saidNothingAbsorbed();
+ ```
+ */
+function saidNothingAbsorbed(): void {
+  /**
+   The counts of a run that read no finding: none for each family.
+   */
+  const absorbedCounts = LINT_EXEMPTIONS.map(function none() {
+    return 0;
+  },);
+  for (const line of exemptionLinesOf({ absorbedCounts, },)) say(line,);
+}
+
+/**
+ Decides the step's status from the findings the linter printed and the status it ended with, and says what that means.
+
+ The linter's own status never decides this step: a finding the project has decided to carry would then turn a commit red
+ (`ci-push-checks-lint-exemptions.ts`). What still decides it is a run whose findings cannot be read, which throws
+ `LintOutputError` from `ci-push-checks-lint-exemptions.ts` to the step's own handler and ends it with status 1, and a start that never happened, which the
+ arms above answer themselves.
+
+ @param outcome - what the linter left
+
+ @returns the status the step ends with
+
+ @example
+ ```ts
+ const status = judgedStatusOf({ outcome });
+ ```
+ */
+function judgedStatusOf({ outcome, }: { readonly outcome: LintAnswer; },): number {
+  return saidStatusOf({ judgement: judgementFor({ outcome, },), },);
 }
 
 //endregion The step

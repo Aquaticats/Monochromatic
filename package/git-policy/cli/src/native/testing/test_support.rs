@@ -18,106 +18,80 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::{
-    Child,
-    Command,
-    Output,
-};
+use std::process::Output;
 
 /// The real Git 2.56.0 executable installed in the verification image.
 pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 
-/// How long the run may show no sign of work before the watchdog ends it.
-/// A run that is moving is left alone,
-/// however long it takes:
-/// the slowest test of this crate's families spends most of its time waiting for the disk
-/// (measured 2026-11-08 on this host:
-/// 43 of 47 s of one test alone,
-/// and 64 of 69 s of another while its family ran,
-/// in the btrfs transaction and log commit waits),
-/// so a wall clock ended tests that were working.
-/// The longest stretch any process of those families showed nothing was 8.0 s of a test and the `git` it ran together,
-/// and 0.0 s for every test that the disk made slow,
-/// so this window is 15 times the longest quiet stretch measured
-/// (`doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`).
-const QUIET_WINDOW: std::time::Duration = std::time::Duration::from_secs(120);
-
-/// Ends the test process once the run has shown no sign of work for `QUIET_WINDOW`.
-/// A run that is stuck shows nothing:
-/// no task able to run,
-/// none waiting for the disk,
-/// no processor time,
-/// no bytes moved,
-/// and no process or task started (`run_progress.rs`).
-/// Without it a mutant that leaves a lock held or ignores a deadline hangs the run until an outside timeout,
-/// which the mutation tool records as a timeout instead of a failed test.
-/// The first fixture of the run arms it;
-/// later calls do nothing.
-pub(crate) fn arm_watchdog() {
-    static ARMED: std::sync::Once = std::sync::Once::new();
-    ARMED.call_once(|| {
-        // A process that is given no thread (a control of a site that starts threads) runs without the watchdog; its parent has its own.
-        let _armed: Option<std::thread::JoinHandle<()>> = crate::run_progress::watch(QUIET_WINDOW);
-    });
-}
+/// What:
+///  The Git-free half of the fixtures,
+///  named here so every `crate::test_support::name` path stays the same.
+/// Why:
+///  These helpers name no program and no program variable,
+///  so they stand apart in `disposable_test_folders.rs`
+///  (the source layout plan's section "The test helpers split").
+///  A caller reaches them through this name exactly as it did before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './disposable_test_folders';
+/// ```
+pub(crate) use super::disposable_test_folders::{
+    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
+    QUIET_WINDOW,
+    age,
+    an_empty_process_table,
+    arm_watchdog,
+    fixture,
+    fixture_with_prefix,
+    remove,
+    saying_its_program_is,
+    spawn_owned_quiet,
+    track_for_this_thread,
+};
 
 /// What:
 ///  The fixture lifecycle both this target and the binary controls run on,
-///  in one file both include by `#[path]` so a fix lands in both.
+///  in one file both include by `#[path]` so a fix lands in both,
+///  which this folder's `mod.rs` declares because the Git-free half reaches it too.
 /// Why:
 ///  The two targets each kept a copy of these helpers and the copies drifted apart
 /// (`doc/debt-ledger-2026-11-25.md`,
 ///  item 11),
-/// so every helper below is written once in `fixture_support_shared_by_both_test_targets.rs`.
+/// so every helper of that lifecycle is written once in `fixture_support_shared_by_both_test_targets.rs`,
+///  and this name keeps the module path every caller already writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // shared/fixture-support.ts
 /// ```
-#[path = "fixture_support_shared_by_both_test_targets.rs"]
-mod fixture_support_shared_by_both_test_targets;
+pub(crate) use super::fixture_support_shared_by_both_test_targets;
 
 /// The shared helpers,
 /// named here so every `crate::test_support::name` path stays the same.
-pub(crate) use self::fixture_support_shared_by_both_test_targets::{
+pub(crate) use super::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
-    KEEP_FIXTURES_VARIABLE,
     fixture_root,
     forbid_core_dumps,
-    made_fixture_folder,
     restore_owner_access,
     settle_fixture,
     system_temporary_directories,
     this_test_binary,
 };
-/// The fixtures one test thread created,
-/// removed when the thread ends however the test ended.
+
+/// What:
+///  Whether a test process still runs inside one fixture's folder,
+///  named here so every `crate::test_support::name` path stays the same.
 /// Why:
-///  The helper process groups are owned by `test_process_owner.rs`,
-///  so this registry holds only the folders.
-struct ThreadFixtures {
-    /// Roots to remove.
-    roots: std::cell::RefCell<Vec<PathBuf>>,
-}
-
-/// A panic unwinds the test thread,
-/// which runs this.
-impl Drop for ThreadFixtures {
-    fn drop(&mut self) {
-        // The helpers die first, so no process is left in a directory that is about to be removed.
-        super::test_process_owner::end_owned_groups();
-        let keep: bool = std::env::var_os(KEEP_FIXTURES_VARIABLE).is_some();
-        for root in self.roots.borrow().iter() {
-            end_processes_working_in(root.as_path());
-            settle_fixture(root.as_path(), keep);
-        }
-    }
-}
-
-thread_local! {
-    /// The fixtures of the running test thread.
-    static THREAD_FIXTURES: ThreadFixtures = const { ThreadFixtures { roots: std::cell::RefCell::new(Vec::new()) } };
-}
+///  A fixture that a process still works in cannot be removed,
+///  and the file that answers the question is `test_alive.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { whileTestLives } from './test_alive';
+/// ```
+#[cfg(unix)]
+pub(crate) use super::test_alive::while_test_lives;
 
 /// What:
 ///  The owner of every helper process a control starts,
@@ -139,185 +113,9 @@ thread_local! {
 /// ```
 pub(crate) use super::test_process_owner::spawn_owned;
 
-/// What:
-///  Start a helper process whose output nobody reads,
-///  with its three standard streams on the null device.
-/// Why:
-///  A stand-in that `exec`s a long sleep inherits this run's output pipe and holds it open,
-///  so a caller that pipes the run's output waits for a process the run has already lost (issue 6463);
-///  a program whose output nobody reads gives the pipe back by holding none.
-/// Gotcha:
-///  This overrides whatever streams the caller set,
-///  so a control that reads its child's output starts it with `spawn_owned` and says which stream it pipes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const child = spawnOwned(command, { stdio: 'ignore' });
-/// ```
-pub(crate) fn spawn_owned_quiet(command: &mut Command) -> std::io::Result<Child> {
-    command
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
-    return spawn_owned(command);
-}
-
-/// What:
-///  Make one empty fixture directory for this call of this test,
-///  under a prefix that keeps the fixtures of different support modules apart.
-/// Why:
-///   Every call names a folder of its own,
-/// so two tests that pass the same name never share one,
-///  and neither removes the other's live folder:
-/// the folder carries the process's number and the number this call took,
-/// and the name the test writes.
-/// A folder of a run that was killed may carry this process's number and this call's number,
-///  so one that exists is removed first.
-pub(crate) fn fixture_with_prefix(
-    prefix: &str,
-    name: &str,
-) -> PathBuf {
-    arm_watchdog();
-    forbid_core_dumps();
-    let root: PathBuf = made_fixture_folder(fixture_root().as_path(), prefix, name);
-    THREAD_FIXTURES.with(|fixtures| {
-        fixtures.roots.borrow_mut().push(root.clone());
-    });
-    return root;
-}
-
-/// Create one empty fixture directory for this call of this test.
-pub(crate) fn fixture(name: &str) -> PathBuf {
-    return fixture_with_prefix("native-unit", name);
-}
-
-/// What:
-///  An empty stand-in process table for one fixture:
-///  a folder under the fixture's root that holds no process,
-///  which a removal reads in place of this machine's `/proc`.
-/// Why:
-///   A removal of a whole worktree reads every process of the account to see whether one works in it,
-///  and a control that read the machine's own table would depend on every program every other session runs:
-///  a program started after the fixture's worktree was made keeps that worktree,
-///  and issue 6475's container gate refused a removal over another test's process.
-///  A control about a process working inside the worktree writes the entry it needs here instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const table = anEmptyProcessTable(fixtureRoot); // a folder that holds no process
-/// ```
-pub(crate) fn an_empty_process_table(root: &Path) -> PathBuf {
-    let table: PathBuf = root.join("proc");
-    // A table that cannot be made is no table at all, so the control stops here rather than reading the machine's.
-    std::fs::create_dir_all(table.as_path()).expect("an empty process table");
-    return table;
-}
-
-/// What:
-///  The name a stand-in hidden process shows when a control is about one the wrapper's list of programs does not hold.
-/// Why:
-///   A hidden process keeps its worktree by its program's name being unknown to the program,
-///  and a fixture named as the screen locker is would be gone past instead,
-///  so each control that means "this process may be working there" says which name it runs under.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const name = 'a-hidden-program'; // no list entry matches it
-/// ```
-pub(crate) const A_HIDDEN_PROGRAMS_UNLISTED_NAME: &str = "a-hidden-program";
-
-/// What:
-///  Write the name a stand-in process table says the kernel shows for the program one process runs,
-///  which is the file a read of a hidden process's name reads.
-/// Why:
-///   The wrapper goes past a hidden process whose kernel-shown name is on its own list of programs,
-///  so a control of that rule is the only thing that says which name a stand-in runs,
-///  and one helper writes it for every fixture that asks.
-///  A name longer than the kernel keeps is written whole and on purpose:
-///  the kernel's own cut to fifteen characters is part of what the read must apply.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sayingItsProgramIs(table, 4242, 'kscreenlocker_greet');
-/// ```
-pub(crate) fn saying_its_program_is(
-    table: &Path,
-    pid: u32,
-    name: &str,
-) {
-    std::fs::write(
-        table.join(pid.to_string()).join("comm"),
-        format!("{name}\n"),
-    )
-    .expect("the name the kernel shows for a stand-in process");
-}
-
-/// What:
-///  Take a directory this test thread made under the thread's own cleanup,
-/// so it is removed when the thread ends however the test ended.
-/// Why:
-///   A fixture root under the build directory is deep,
-/// and a socket name cannot be longer than a socket address holds,
-/// so a control of the wrapper's sockets keeps its runtime directory somewhere short and asks for this cleanup.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// trackForThisThread(runtimeDirectory) // removed with the thread's fixtures
-/// ```
-pub(crate) fn track_for_this_thread(root: &Path) {
-    THREAD_FIXTURES.with(|fixtures| {
-        fixtures.roots.borrow_mut().push(root.to_path_buf());
-    });
-}
-
 /// The folder chooser and the runtime directory built to a length inside it,
 /// named here so every `crate::test_support::name` path stays the same.
 pub(crate) use crate::runtime_directory_folders::*;
-
-/// What:
-///  Move a path's modification time two minutes into the past without following a symbolic link.
-/// Why:
-///   An index entry whose file is as new as the index file proves nothing by its stat fields (Git hashes it again),
-/// so a
-///  control that needs a provably clean worktree ages its files before the index records them,
-/// and one that needs an entry the index cannot vouch for ages the index file instead.
-pub(crate) fn age(path: &Path) {
-    use std::os::unix::ffi::OsStrExt as _;
-    let name: std::ffi::CString =
-        std::ffi::CString::new(path.as_os_str().as_bytes()).expect("no NUL in a fixture path");
-    let past: libc::time_t = (std::time::SystemTime::now() - std::time::Duration::from_secs(120))
-        .duration_since(std::time::SystemTime::UNIX_EPOCH)
-        .expect("after the epoch")
-        .as_secs() as libc::time_t;
-    let times: [libc::timespec; 2] = [
-        libc::timespec {
-            tv_sec: past,
-            tv_nsec: 0,
-        },
-        libc::timespec {
-            tv_sec: past,
-            tv_nsec: 0,
-        },
-    ];
-    // SAFETY: `name` is a NUL-terminated string that outlives the call and `times` holds the two timestamps the call reads.
-    let result: libc::c_int = unsafe {
-        libc::utimensat(
-            libc::AT_FDCWD,
-            name.as_ptr(),
-            times.as_ptr(),
-            libc::AT_SYMLINK_NOFOLLOW,
-        )
-    };
-    assert_eq!(result, 0, "age {}", path.display());
-}
-
-/// Remove only the fixture directory a test created,
-/// giving this user back the permission on any directory of it that a test closed,
-/// waiting within a bound while it still gains entries,
-/// and saying what it still held when the wait ran out.
-pub(crate) fn remove(root: &Path) {
-    self::fixture_support_shared_by_both_test_targets::remove_the_fixture(root);
-}
 
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
@@ -409,17 +207,6 @@ pub(crate) use self::fixture_notice_sinks::{
     ActionSink,
     SharedSink,
     standard_error_whose_writer_refuses_every_line,
-};
-
-/// The shell condition that holds while the test that started a fixture script is still there.
-#[cfg(unix)]
-#[path = "test_alive.rs"]
-mod test_alive;
-
-#[cfg(unix)]
-pub(crate) use test_alive::{
-    end_processes_working_in,
-    while_test_lives,
 };
 
 /// The bounds a control's wait and its timed step give up under,
