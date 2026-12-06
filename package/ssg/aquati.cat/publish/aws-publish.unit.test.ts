@@ -899,9 +899,11 @@ await describe({
               'aws-publish-',
             ),);
             /**
-             The served file whose upload the fake refuses.
+             The served file whose upload the fake refuses: the first, so the
+             files queued behind it would start after its failure unless the
+             publish holds them back.
              */
-            const failingKey = SERVED_FILES[1][0];
+            const [[failingKey,],] = SERVED_FILES;
             /**
              The fake and what the publish threw.
              */
@@ -915,6 +917,48 @@ await describe({
             expect(published.fake.starts.filter(function startedAfterTheFailure(start,) {
               return start.afterFailure;
             },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses to run with no command at a time, before it sends any',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The fixture tree and its release assets.
+             */
+            const paths = await writeFixture({ root: scratch.path, },);
+            /**
+             The fake CLI and what it recorded.
+             */
+            const aws = fakeAws({ answers: new Map([['s3api list-objects-v2', 'null',],]), },);
+            /**
+             The refusal.
+             */
+            let thrown: unknown;
+            try {
+              await runAwsPublish({
+                options: {
+                  build: BUILD_ID,
+                  bucket: BUCKET,
+                  releaseAssets: paths.releaseAssets,
+                },
+                distDir: paths.distDir,
+                commandsAtOnce: 0,
+                run: aws.run,
+              },);
+            }
+            catch (error) {
+              thrown = error;
+            }
+            expect(thrown,).toBeInstanceOf(AwsPublishError,);
+            expect((thrown as Error).message,).toContain('commandsAtOnce',);
+            expect(aws.commands,).toStrictEqual([],);
           },
         },),
       ],
