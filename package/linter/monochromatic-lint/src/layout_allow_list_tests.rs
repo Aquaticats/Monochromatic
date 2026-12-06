@@ -199,7 +199,8 @@ fn a_use_line_reads_the_two_sides_of_its_arrow() {
 /// A name before the arrow that ends in whitespace is a misspelling that names no folder,
 ///  because no folder name of a tree the rules accept can end in whitespace:
 ///  a name whose last character the reader trims is refused before any check.
-///  One whitespace character sets each word off, and any second one beside a name belongs to that name,
+///  One whitespace character sets each word off,
+///  and any second one beside a name belongs to that name,
 ///  on both sides of the arrow and after the word `uses`,
 ///  so the three leftovers of a column-aligned line all read alike.
 #[test]
@@ -220,17 +221,21 @@ fn a_run_of_whitespace_beside_a_name_is_part_of_that_name() {
     assert!(!plain.covers_use(Path::new("src/a "), Path::new("src/b")));
 }
 
-/// The six spellings of one gap the alpha.19 read built, and the two-character ones' spare character.
+/// The six spellings of one gap the alpha.19 read built,
+/// and the two-character ones' spare character.
 /// Why:
-///  A tab and a no-break space align a list as a space does, and a doubled gap is one separator character
-///  and one character of the name it stands beside, so each spelling's reading follows from the gap alone.
+///  A tab and a no-break space align a list as a space does,
+/// and a doubled gap is one separator character
+///  and one character of the name it stands beside,
+/// so each spelling's reading follows from the gap alone.
 const GAPS: [&str; 6] = [" ", "  ", "\t", " \t", "\t ", "\u{a0}"];
 
 /// What:
 ///  The whitespace one gap leaves beside the name after it,
 ///  which is everything after the character that sets the word off.
 /// Why:
-///  A gap on the left of a name spends its first character as the separator, so what is left belongs to the name.
+///  A gap on the left of a name spends its first character as the separator,
+///  so what is left belongs to the name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,7 +249,8 @@ fn left_of_a_name(gap: &str) -> String {
 ///  The whitespace one gap leaves beside the name before it,
 ///  which is everything before the character that sets the arrow off.
 /// Why:
-///  A gap on the right of a name spends its last character as the separator, so what is left belongs to the name.
+///  A gap on the right of a name spends its last character as the separator,
+///  so what is left belongs to the name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,8 +268,13 @@ fn right_of_a_name(gap: &str) -> String {
 ///  and any second character beside a name belongs to that name,
 ///  on either side of the arrow and after the word `uses`.
 ///  The spellings are the ones the alpha.19 read built:
-///  every combination of one space, two spaces, a tab, a space then a tab, a tab then a space
-///  and a no-break space in the line's three gaps, and four padded ends.
+///  every combination of one space,
+///  two spaces,
+///  a tab,
+///  a space then a tab,
+///  a tab then a space
+///  and a no-break space in the line's three gaps,
+///  and four padded ends.
 #[test]
 fn every_spelling_of_a_use_line_reads_the_names_it_sets_off() {
     let mut spellings: usize = 0;
@@ -312,7 +323,8 @@ fn every_spelling_of_a_use_line_reads_the_names_it_sets_off() {
 
 /// A line the reader cannot place says which whitespace characters set a use off and where they stand,
 ///  because a person who typed a tab or left the arrow bare has to know which character to change.
-///  The character and its place are named, never only the shape of a line that already looks like the one typed.
+///  The character and its place are named,
+///  never only the shape of a line that already looks like the one typed.
 #[test]
 fn a_use_line_the_reader_cannot_place_names_the_whitespace_it_needs() {
     for line in [
@@ -372,7 +384,8 @@ fn a_climb_inside_a_path_reads_back_over_the_folder_before_it() {
 
 /// A `uses` line whose arrow the reader cannot place is an error,
 ///  because a folder name holds no arrow of its own:
-///  the line sets a second arrow off with whitespace, so it names no pair of folders.
+///  the line sets a second arrow off with whitespace,
+///  so it names no pair of folders.
 #[test]
 fn a_use_line_with_two_arrows_is_an_error() {
     let error: String = error_of("uses src/a -> b -> src/c\n");
@@ -440,7 +453,8 @@ fn a_folder_name_that_touches_the_arrow_word_without_whitespace_holds_none() {
 /// A dead `uses` or `file-uses` line that names a folder no source folder of the package is called names it,
 ///  so a hand-aligned or mistyped line is told to be re-spaced,
 ///  and a line whose folders the package does hold is told only to be deleted.
-///  A folder on disk that holds no module file is no source folder, so the sentence holds for it too.
+///  A folder on disk that holds no module file is no source folder,
+///  so the sentence holds for it too.
 #[test]
 fn a_dead_use_line_names_a_folder_the_package_does_not_hold() {
     let base: &Path = Path::new("package");
@@ -572,7 +586,8 @@ fn a_dead_use_line_whose_gap_holds_two_characters_says_which_to_remove() {
 ///  so the refusal names that folder and says what to do about it
 ///  rather than sending its reader back to a line that already reads as the shape it names.
 ///  It does so only while those words name a folder the package holds:
-///  the six-word lines below name no folder, so they are told about the shape they misspell.
+///  the six-word lines below name no folder,
+///  so they are told about the shape they misspell.
 #[test]
 fn a_file_use_line_whose_folder_name_holds_a_space_is_refused_by_that_cause() {
     // What: a package folder holding the folder whose name has the space, and the same fixture without it.
@@ -634,7 +649,8 @@ fn a_file_use_line_whose_folder_name_holds_a_space_is_refused_by_that_cause() {
 
 /// A `file-uses` line cannot name a folder whose name holds any whitespace character,
 ///  because its shape is five words set off with one whitespace character each,
-///  so a tab, a no-break space or a doubled space in that name makes a sixth word exactly as a space does.
+///  so a tab,
+///  a no-break space or a doubled space in that name makes a sixth word exactly as a space does.
 ///  The refusal names that folder and says what to do about it,
 ///  rather than sending its reader back to a line that already reads as the shape it names.
 #[test]
@@ -711,8 +727,11 @@ fn a_dead_use_line_spells_a_character_it_holds_that_a_reader_cannot_see() {
 }
 
 /// A line whose first character is a byte order mark is read as a key and tolerates nothing,
-///  so the message names that character and where it stands, and sends its reader to take it out;
-///  deleting the line, which the old sentence said, would leave the loop the line records partly unwritten.
+///  so the message names that character and where it stands,
+///  and sends its reader to take it out;
+///  deleting the line,
+///  which the old sentence said,
+///  would leave the loop the line records partly unwritten.
 #[test]
 fn a_byte_order_mark_before_a_line_is_named_where_it_stands_and_taken_out() {
     let base: &Path = Path::new("package");
@@ -740,7 +759,8 @@ fn a_byte_order_mark_before_a_line_is_named_where_it_stands_and_taken_out() {
     );
 }
 
-/// A zero-width space where a separator belongs is not whitespace, so the reader takes the word it touches for a key,
+/// A zero-width space where a separator belongs is not whitespace,
+///  so the reader takes the word it touches for a key,
 ///  and the message names the character and its position and says to take it out and put the separator back.
 #[test]
 fn a_zero_width_space_where_a_separator_belongs_is_named_and_taken_out() {
@@ -861,8 +881,10 @@ fn a_dot_segment_and_a_trailing_separator_name_the_folder_findings_show() {
 /// What:
 ///  A reader that yields a stated number of bytes and records how many it yielded.
 /// Why:
-///  A list read must stop at the cap itself, and a reader that could give more shows where it stopped;
-///  `std::io::repeat` would simply run for ever, so a test that lost the stop would hang instead of failing.
+///  A list read must stop at the cap itself,
+///  and a reader that could give more shows where it stopped;
+///  `std::io::repeat` would simply run for ever,
+///  so a test that lost the stop would hang instead of failing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1053,7 +1075,8 @@ fn a_tolerated_key_is_answered_without_reading_an_entry() {
 }
 
 /// What:
-///  A list whose key index names an entry that holds another key, and then an entry that holds none,
+///  A list whose key index names an entry that holds another key,
+///  and then an entry that holds none,
 ///  built here because a list read from a file builds its index from its own entries.
 /// Why:
 ///  The lookup checks the entry its index names instead of trusting the number,
@@ -1101,7 +1124,8 @@ fn list_whose_index_names_another_entry(entry: usize) -> AllowList {
     };
 }
 
-/// A lookup refuses an entry its index names that holds another key, and one that holds no key at all,
+/// A lookup refuses an entry its index names that holds another key,
+///  and one that holds no key at all,
 ///  so a number is never taken for an answer on its own.
 #[test]
 fn a_key_the_index_names_for_another_entry_is_no_line_of_the_list() {
@@ -1163,7 +1187,8 @@ fn a_file_use_lookup_walks_the_entries() {
     );
 }
 
-/// The one dead-entry message and help a list earns, against the folders of the package it is read from.
+/// The one dead-entry message and help a list earns,
+/// against the folders of the package it is read from.
 fn one_dead_line(
     lines: &str,
     folders: &[&str],
@@ -1191,10 +1216,12 @@ fn one_dead_line(
 
 /// A six-word `file-uses` line whose words name a real folder is refused by naming that folder,
 ///  whatever whitespace stands in its gaps and whether the name holds an arrow word.
-///  The line cannot be satisfied by re-spacing it, because a folder whose name holds whitespace
+///  The line cannot be satisfied by re-spacing it,
+///  because a folder whose name holds whitespace
 ///  is refused even when every gap is one character,
 ///  so renaming the folder is the only sentence its reader can act on;
-///  and the folder named is one that is there, never another spelling of the words.
+///  and the folder named is one that is there,
+///  never another spelling of the words.
 #[test]
 fn a_six_word_file_use_line_names_the_folder_its_words_name() {
     // What: the tree each line is written for, the line, and the folder its refusal must name.
@@ -1284,7 +1311,8 @@ fn a_five_word_file_use_line_whose_fourth_word_is_no_arrow_names_that_word() {
 }
 
 /// A `file-uses` line whose word count is not five says that number,
-///  with a word that agrees with it, because "this line is 1 words" is a sentence its reader stops trusting.
+///  with a word that agrees with it,
+///  because "this line is 1 words" is a sentence its reader stops trusting.
 #[test]
 fn a_file_use_line_missing_words_says_how_many_it_holds() {
     let fixture: Fixture = Fixture::new();
@@ -1335,7 +1363,8 @@ fn a_dead_line_led_by_a_character_a_reader_cannot_see_is_told_to_take_it_out() {
 
 /// A refusal quotes the line it refuses with every character a reader cannot see spelled,
 ///  and says where that character stands and what to do with it,
-///  because a refusal stops the whole rule, so it is the message a reader most needs to act on.
+///  because a refusal stops the whole rule,
+///  so it is the message a reader most needs to act on.
 #[test]
 fn a_refusal_spells_the_character_it_quotes_and_says_to_take_it_out() {
     let error: String = error_of("uses src/a\u{200e}-> src/b\n");
@@ -1395,7 +1424,8 @@ fn the_place_a_character_a_reader_cannot_see_stands_at_is_a_column_of_the_line()
 }
 
 /// A dead line that would read as a `file-uses` line once its character a reader cannot see is out
-///  names that word, which is the line's own,
+///  names that word,
+///  which is the line's own,
 ///  because telling the reader of a `file-uses` line that its first word is not `uses` names a word the line never had.
 #[test]
 fn the_word_a_dead_line_would_read_with_is_the_line_s_own_word() {
@@ -1411,8 +1441,10 @@ fn the_word_a_dead_line_would_read_with_is_the_line_s_own_word() {
 }
 
 /// A line whose first word merely begins with the word `uses` is no `uses` line,
-///  so taking its character out is not the edit, and the message does not offer it:
-///  deleting the line is, because the line names a finding no rule prints.
+///  so taking its character out is not the edit,
+///  and the message does not offer it:
+///  deleting the line is,
+///  because the line names a finding no rule prints.
 #[test]
 fn a_key_that_begins_with_the_word_is_not_told_to_take_a_character_out() {
     let (message, help) = one_dead_line("uses\u{e9}\u{200b} src/a -> src/b\n", &[]);
@@ -1497,7 +1529,9 @@ fn the_refusal_of_a_folder_whose_name_holds_whitespace_names_that_character() {
     }
 }
 
-/// A dead line quotes its own text, spelled, and not merely a spelling that another part of the message holds,
+/// A dead line quotes its own text,
+///  spelled,
+///  and not merely a spelling that another part of the message holds,
 ///  because the two names of a `uses` line appear again in the sentence about the folder that is absent,
 ///  and a quote that falls back to the raw text would print the character as nothing.
 #[test]
@@ -1511,7 +1545,8 @@ fn a_dead_line_quotes_its_spelled_text_and_no_other_part_of_the_message() {
 }
 
 /// A line written for an arrow-named folder names that folder even when a tab or a no-break space sets the
-/// folder's own arrow off, or a doubled space stands where that arrow spells one,
+/// folder's own arrow off,
+/// or a doubled space stands where that arrow spells one,
 /// because those are spellings of the whitespace a printed line uses,
 /// and is not told about a second arrow the line does not hold.
 #[test]
@@ -1568,9 +1603,11 @@ fn a_six_word_file_use_line_names_a_folder_whose_name_begins_with_whitespace_for
     }
 }
 
-/// The same text can be the line for two folders: a doubled gap after the word is one separator and one
+/// The same text can be the line for two folders:
+/// a doubled gap after the word is one separator and one
 /// character of a name that may begin with whitespace.
-///  The raw reading comes first, so the text names the folder whose own name begins with that character.
+///  The raw reading comes first,
+/// so the text names the folder whose own name begins with that character.
 #[test]
 fn a_line_whose_text_two_folders_share_names_the_folder_its_raw_reading_names() {
     let fixture: Fixture = Fixture::new();
@@ -1658,7 +1695,8 @@ fn a_six_word_file_use_line_whose_folder_is_absolute_or_holds_a_backslash_gets_t
     }
 }
 
-/// Every refusal the entry reader makes quotes its line, spelled,
+/// Every refusal the entry reader makes quotes its line,
+///  spelled,
 ///  and a line that holds a character a reader cannot see carries the note that names it and its place,
 ///  because a refusal stops the whole rule and a person fixes what the one message says.
 #[test]
@@ -1745,7 +1783,9 @@ fn a_character_with_no_plain_name_is_named_by_its_code_point_in_the_sentence() {
 }
 
 /// The place a character a reader cannot see stands at is counted in characters from the line's first one,
-///  whatever whitespace makes the indent: a tab, a no-break space and an ideographic space are one character each.
+///  whatever whitespace makes the indent:
+///  a tab,
+///  a no-break space and an ideographic space are one character each.
 #[test]
 fn the_place_counts_characters_under_an_indent_of_a_tab_a_no_break_space_and_an_ideographic_space()
 {
@@ -1759,7 +1799,8 @@ fn the_place_counts_characters_under_an_indent_of_a_tab_a_no_break_space_and_an_
     }
 }
 
-/// The first of the three readings names the folder, and every later one answers only a reading that names none,
+/// The first of the three readings names the folder,
+///  and every later one answers only a reading that names none,
 ///  so a tree holding two folders the same text could name has the line for the raw one named as that one.
 #[test]
 fn a_line_naming_two_folders_names_the_one_its_raw_reading_names() {
@@ -1783,7 +1824,8 @@ fn a_line_naming_two_folders_names_the_one_its_raw_reading_names() {
     );
 }
 
-/// The help of a dead line names a tab and a no-break space its gap kept, spelled,
+/// The help of a dead line names a tab and a no-break space its gap kept,
+///  spelled,
 ///  because half of the characters a hand-aligned line keeps print as nothing.
 #[test]
 fn the_help_of_a_dead_line_names_a_tab_and_a_no_break_space_its_gap_kept() {
@@ -1801,7 +1843,8 @@ fn the_help_of_a_dead_line_names_a_tab_and_a_no_break_space_its_gap_kept() {
     }
 }
 
-/// The names one six-word `file-uses` line's reading asked the file system about, and the names it built,
+/// The names one six-word `file-uses` line's reading asked the file system about,
+///  and the names it built,
 ///  with a gap of that many spaces between the word and the folder,
 ///  over the fixture package folder given.
 fn names_a_gap_asks_about(
@@ -1828,7 +1871,9 @@ fn names_a_gap_asks_about(
 ///  and a name whose first folder is longer than every name the package folder holds is offered to no one:
 ///  a reader that built one name per character of the gap asked the file system about each of them,
 ///  which cost the square of the gap in time and in memory
-///  (0.25 s and 166 MiB at 16,000 characters, 3.3 s and 2,171 MiB at 64,000, measured on 2026-11-27).
+///  (0.25 s and 166 MiB at 16,000 characters,
+///  3.3 s and 2,171 MiB at 64,000,
+///  measured on 2026-11-27).
 ///  The count of names asked about does not grow with the gap,
 ///  and every name the reading builds is one it asks about:
 ///  a reader that built an owned name for each character of the run before the bound test copied the square of the gap,
@@ -1880,7 +1925,8 @@ fn a_six_word_file_use_line_with_a_long_gap_asks_about_few_names() {
 
 /// A refusal for a folder whose own name holds a character a reader cannot see leaves that character out of its advice,
 ///  because taking it out of the folder's name would name another folder:
-///  the refusal already asks its reader to rename the folder, and that rename is what takes the character out.
+///  the refusal already asks its reader to rename the folder,
+///  and that rename is what takes the character out.
 ///  The advice it gave instead sent its reader to a line the next run refused for its word count.
 #[test]
 fn a_refusal_leaves_the_folder_s_own_character_out_of_its_advice() {
@@ -1926,7 +1972,8 @@ fn a_refusal_leaves_the_folder_s_own_character_out_of_its_advice() {
 ///  and the rename for those inside it,
 ///  because a sentence that says to take each of them out sends its reader to a line the next run refuses for its word count,
 ///  and a `that character` that follows a count of two reads as the wrong one of them.
-///  Each sentence is asserted whole, because every other control here reads a substring of it.
+///  Each sentence is asserted whole,
+///  because every other control here reads a substring of it.
 #[test]
 fn a_refusal_names_the_edit_for_each_character_by_where_it_stands() {
     let fixture: Fixture = Fixture::new();
@@ -2114,7 +2161,8 @@ fn a_refusal_about_a_folder_with_no_module_file_names_no_loop_to_untangle() {
 ///  The one dead-entry message a list earns on the line that holds a character a reader cannot see,
 ///  with every other line of the list taken for one a finding uses.
 /// Why:
-///  Such a line is read as one finding's key and never as a use, so it is dead however the rule ran,
+///  Such a line is read as one finding's key and never as a use,
+///  so it is dead however the rule ran,
 ///  and a fixture that reported every line would answer about lines the sentence is not about.
 fn one_unseen_line(
     lines: &str,
@@ -2151,7 +2199,8 @@ fn one_unseen_line(
 }
 
 /// A sentence about what an edited line reads as asks the reader that reads the list itself,
-///  so a line whose edited text is absolute, holds a backslash or repeats a line already there is never told it reads,
+///  so a line whose edited text is absolute,
+///  holds a backslash or repeats a line already there is never told it reads,
 ///  because the next run refuses it and its reader has learned nothing.
 #[test]
 fn a_sentence_about_the_edited_line_asks_the_reader_that_reads_the_list() {
@@ -2229,7 +2278,8 @@ fn a_sentence_about_two_characters_a_reader_cannot_see_names_every_one() {
 
 /// A dead `file-uses` line whose file name holds a character a reader cannot see is told only the edit a file name takes,
 ///  because a file name holds no whitespace and the line is live again only while the use it records still exists:
-///  the sentence offered the advice a key line needs, twice over in one doubled space.
+///  the sentence offered the advice a key line needs,
+///  twice over in one doubled space.
 #[test]
 fn the_file_name_sentence_names_only_the_edit_a_file_name_takes() {
     // What: a line whose file name holds the zero-width space, in a folder the package holds,
@@ -2267,7 +2317,9 @@ fn the_file_name_sentence_names_only_the_edit_a_file_name_takes() {
 /// A blank cell of the Braille block is a character with a glyph of its own,
 ///  so the quote of a line that holds one leaves it as written,
 ///  and the README says which characters the reader spells and why this one is not among them:
-///  the set is Unicode's `Cf`, `Cc` and `Default_Ignorable_Code_Point`, and none of the three names U+2800.
+///  the set is Unicode's `Cf`,
+///  `Cc` and `Default_Ignorable_Code_Point`,
+///  and none of the three names U+2800.
 #[test]
 fn a_braille_blank_cell_is_left_as_written_and_a_format_character_beside_it_is_spelled() {
     let (blank, _) = one_dead_line("file-uses src/f one.rs -> t\u{2800}wo.rs\n", &["src/f"]);
@@ -2288,8 +2340,10 @@ fn a_braille_blank_cell_is_left_as_written_and_a_format_character_beside_it_is_s
     );
 }
 
-/// The second reading takes the leading run off the name one character at a time, from the fewest characters
-/// removed to the most, so the name that keeps the most of the run is the first a tree can hold:
+/// The second reading takes the leading run off the name one character at a time,
+/// from the fewest characters
+/// removed to the most,
+/// so the name that keeps the most of the run is the first a tree can hold:
 ///  the other order offers the shortest name first and names a folder the line's reader meant less.
 #[test]
 fn the_second_reading_offers_the_name_that_keeps_the_most_of_the_run_first() {
@@ -2317,7 +2371,8 @@ fn the_second_reading_offers_the_name_that_keeps_the_most_of_the_run_first() {
 
 /// A written folder whose raw text ends in whitespace names no folder at all,
 ///  so the reader asks the name its second reading gives with that whole run taken off the end:
-///  alpha.22 trimmed both ends there, and the line for the folder it named must still name that folder.
+///  alpha.22 trimmed both ends there,
+///  and the line for the folder it named must still name that folder.
 #[test]
 fn a_written_folder_whose_raw_text_ends_in_whitespace_names_the_folder_its_second_reading_names() {
     // What: the two folders whose names one text can be the line for, and the text that ends in whitespace.
@@ -2338,7 +2393,8 @@ fn a_written_folder_whose_raw_text_ends_in_whitespace_names_the_folder_its_secon
     );
 }
 
-/// A file name's place in the line is counted in characters, after any whitespace character that separates the words,
+/// A file name's place in the line is counted in characters,
+///  after any whitespace character that separates the words,
 ///  because a byte count is off by every two-byte letter before the name
 ///  and a separator taken for a space alone answers no place at all where a tab sets a word off.
 #[test]
@@ -2363,7 +2419,8 @@ fn the_place_of_a_file_name_character_counts_characters_after_any_whitespace_sep
     );
 }
 
-/// Every message the dead lines of one list earn, with the folders and the module files the package is taken to hold,
+/// Every message the dead lines of one list earn,
+///  with the folders and the module files the package is taken to hold,
 ///  so a list of two such lines can be read as the two messages a run prints.
 fn dead_line_messages(
     lines: &str,
@@ -2396,7 +2453,8 @@ fn dead_line_messages(
         .collect();
 }
 
-/// The one message a list of one dead line earns, where the folder's own module files are something the message reads.
+/// The one message a list of one dead line earns,
+/// where the folder's own module files are something the message reads.
 fn one_dead_line_beside_its_module_files(
     lines: &str,
     folders: &[&str],
@@ -2407,9 +2465,11 @@ fn one_dead_line_beside_its_module_files(
     return messages.into_iter().next().expect("one message");
 }
 
-/// A sentence is read whole: the words around a full stop are set off from it,
+/// A sentence is read whole:
+///  the words around a full stop are set off from it,
 ///  so `any more.With` is no sentence a person reads as one,
-///  and a character with no plain name is called what it is once, not once in its name and again where it stands.
+///  and a character with no plain name is called what it is once,
+///  not once in its name and again where it stands.
 #[test]
 fn a_dead_line_s_message_holds_no_two_words_run_together() {
     // What: the sentence a dead key line prints about the line it would read as, whole.
@@ -2466,7 +2526,8 @@ fn a_sentence_about_three_characters_a_reader_cannot_see_names_every_one() {
 
 /// The count a file name's edit speaks of covers the file names' characters only,
 ///  because the edit takes those out and leaves every character of a real folder's own name where it is:
-///  a line whose folder holds one and whose file name holds one was told to take both out, and the next run named a folder that is not there.
+///  a line whose folder holds one and whose file name holds one was told to take both out,
+///  and the next run named a folder that is not there.
 #[test]
 fn the_count_of_a_file_name_s_edit_covers_the_file_names_characters_only() {
     // What: a real folder whose own name holds a zero-width space, and a file name holding one too.
@@ -2556,7 +2617,8 @@ fn the_count_of_a_file_name_s_edit_covers_the_file_names_characters_only() {
 
 /// A refusal leaves the advice to take a character out of the line out where that character stands in the name of the folder it names,
 ///  however the line spells the folder's own whitespace:
-///  where the gap is a tab, a no-break space or a doubled space the folder's text is not in the line as written,
+///  where the gap is a tab,
+///  a no-break space or a doubled space the folder's text is not in the line as written,
 ///  and the note then sent its reader to an edit the next run refused for its word count.
 #[test]
 fn a_refusal_leaves_the_folder_s_own_character_out_of_its_advice_under_every_spelling_of_its_space()
@@ -2742,8 +2804,10 @@ fn two_dead_key_lines_whose_edits_give_one_line_are_not_each_told_it_reads() {
 
 /// A list of dead key lines whose edits read as `uses` lines hands out the whole list only to the passes that report the lines,
 ///  because the index of what the list holds answers each line's question in one lookup:
-///  a repeat check that walked the entries built two texts per entry per line, which cost the square of the list's length
-///  (3,500 such lines took 41 times the previous release's time, measured on 2026-11-27).
+///  a repeat check that walked the entries built two texts per entry per line,
+///  which cost the square of the list's length
+///  (3,500 such lines took 41 times the previous release's time,
+///  measured on 2026-11-27).
 #[test]
 fn a_list_of_dead_key_lines_that_read_as_uses_scans_no_other_line() {
     // What: enough lines that a scan of the list would read tens of thousands of entries.

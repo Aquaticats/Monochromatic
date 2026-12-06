@@ -108,7 +108,8 @@ use std::{
 ///  and a control that timed one would read this machine's load rather than the code,
 ///  so a control counts the work instead and fails when the walk or the index is done more often,
 ///  or when a walk reaches an entry its own uses do not need.
-///  Test builds only, so a release artifact carries no counter and no branch on one.
+///  Test builds only,
+///  so a release artifact carries no counter and no branch on one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

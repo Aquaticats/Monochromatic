@@ -421,7 +421,8 @@ fn a_fragment_ending_inside_closing_emphasis_keeps_its_line() {
 }
 
 /// Which prefix of a comment run a join counts:
-///  the run's widest, so a run whose lines sit at two depths declines a join its own line could take.
+///  the run's widest,
+///  so a run whose lines sit at two depths declines a join its own line could take.
 #[test]
 fn the_widest_prefix_of_a_comment_run_bounds_the_join() {
     // A doc comment line at column zero, whose host writes four characters before the text.

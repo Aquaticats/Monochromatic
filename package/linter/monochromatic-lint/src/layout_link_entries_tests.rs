@@ -204,8 +204,10 @@ fn an_entry_that_cannot_be_read_is_reported() {
     );
 }
 
-/// A `uses` folder that cannot be listed is reported, and its key names that fault.
-///  A run as the superuser can list any folder, so it exercises nothing and returns.
+/// A `uses` folder that cannot be listed is reported,
+///  and its key names that fault.
+///  A run as the superuser can list any folder,
+///  so it exercises nothing and returns.
 #[cfg(unix)]
 #[test]
 fn layout_a_uses_folder_that_cannot_be_listed_is_reported() {

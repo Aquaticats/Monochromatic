@@ -10,7 +10,8 @@
 //!  The sentence speaks of source folders rather than of folders,
 //!  because the set it is judged against is the module tree's:
 //!  a folder on disk that holds no module file (a `docs` folder holding a `README.md`)
-//!  is no source folder, and telling its reader that the package holds no such folder would be false.
+//!  is no source folder,
+//!  and telling its reader that the package holds no such folder would be false.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,7 +45,8 @@ use crate::{
     },
     markdown_lfs_target::lexical_normal,
 };
-/// Import the map that counts the lines one edit gives, ordered collections and native paths.
+/// Import the map that counts the lines one edit gives,
+/// ordered collections and native paths.
 use std::{
     collections::{
         BTreeMap,
@@ -70,11 +72,15 @@ use std::{
 /// type Reading = { sentence: string; identity?: string };
 /// ```
 struct Reading {
-    /// The sentence that says what the edit leaves, such as `With that character out, the line reads as a `uses` line.`.
+    /// The sentence that says what the edit leaves,
+    /// such as `With that character out, the line reads as a `uses` line.`.
     sentence: String,
-    /// The edit itself, named so a sentence beside it can say what the edit does without repeating the sentence above it.
+    /// The edit itself,
+    /// named so a sentence beside it can say what the edit does without repeating the sentence above it.
     edit: String,
-    /// The line the edit leaves, in the words a list writes an entry, when it leaves a line of a use shape.
+    /// The line the edit leaves,
+    /// in the words a list writes an entry,
+    /// when it leaves a line of a use shape.
     identity: Option<String>,
 }
 
@@ -92,7 +98,8 @@ struct Reading {
 ///  a folder on disk that holds no module file (a `docs` folder holding a `README.md`)
 ///  is no source folder,
 ///  and telling its reader that the package holds no such folder would be false.
-///  Every dead key line's edit is read once, before any message is written,
+///  Every dead key line's edit is read once,
+///  before any message is written,
 ///  because the sentence about the edit and the check that no other dead line's edit gives the same line are one reading:
 ///  reading it once per line per question cost the square of the list's length,
 ///  and a scan of the list for a repeated line cost the same square again.
@@ -395,9 +402,12 @@ pub fn dead_entry_findings(
 }
 
 /// What:
-///  The line numbers of the other dead lines whose edit gives the same line, written the way a sentence lists them.
+///  The line numbers of the other dead lines whose edit gives the same line,
+///  written the way a sentence lists them.
 /// Why:
-///  A sentence that names one line says `line 2`, two say `lines 2 and 5`, and three say `lines 2, 5 and 9`:
+///  A sentence that names one line says `line 2`,
+///  two say `lines 2 and 5`,
+///  and three say `lines 2, 5 and 9`:
 ///  a list of numbers with no word between them is no sentence a person reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -428,7 +438,9 @@ fn lines_listed(lines: &[usize]) -> String {
 }
 
 /// What:
-///  What the edit a dead line needs changes: the finding's key, or a file name the folder's modules do not hold.
+///  What the edit a dead line needs changes:
+///  the finding's key,
+///  or a file name the folder's modules do not hold.
 /// Why:
 ///  The two edits differ:
 ///  a character standing where a separator belongs is taken out and a whitespace character written in its place,
@@ -442,7 +454,8 @@ fn lines_listed(lines: &[usize]) -> String {
 enum DeadEdit {
     /// The line was read as one finding's key.
     Key,
-    /// The line was read as its shape, with a file name no module of the folder holds.
+    /// The line was read as its shape,
+    /// with a file name no module of the folder holds.
     FileName,
 }
 
@@ -454,7 +467,8 @@ enum DeadEdit {
 ///  A line that spells a real module file's own name is dead because its use is gone,
 ///  and the name the finding prints is the one the line already holds:
 ///  taking the character out would name a file the folder does not have.
-///  The folder's own name is no file name, so a character there earns no such advice.
+///  The folder's own name is no file name,
+///  so a character there earns no such advice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -515,7 +529,8 @@ fn file_name_advice(
 }
 
 /// What:
-///  Where each whitespace-separated word of a text begins, counted in characters from the text's first one.
+///  Where each whitespace-separated word of a text begins,
+///  counted in characters from the text's first one.
 /// Why:
 ///  A place in a line is counted from its first character,
 ///  and a name's own position inside itself is not that place.
@@ -562,16 +577,21 @@ fn word_starts(text: &str) -> Vec<usize> {
 ///  The sentence that takes such characters out has to say what the line becomes,
 ///  and the word it names must be the line's own:
 ///  a `file-uses` line told that its first word is not `uses` is told about a word the line never held.
-///  The answer is the same reader the list is read with, asked about the edited text,
+///  The answer is the same reader the list is read with,
+///  asked about the edited text,
 ///  so a sentence that says the line would read is never said about a line the next run refuses:
-///  an absolute folder, a backslash and a repeat are refused there, and only a reader that asks is not fooled by them.
+///  an absolute folder,
+///  a backslash and a repeat are refused there,
+///  and only a reader that asks is not fooled by them.
 ///  Replacing the character by a space answers the case the removal cannot:
 ///  a mark written where the separator belongs leaves one word when it is taken out alone.
-///  The sentence names every character it edits, because it edits them all:
+///  The sentence names every character it edits,
+///  because it edits them all:
 ///  one that named the first promised a line only the edit of every one gives.
 ///  The line the edit leaves is answered with the sentence,
 ///  because the collision of two dead lines' edits is that line and nothing of the sentence.
-///  The repeat is asked of the list's own index, which holds every line once,
+///  The repeat is asked of the list's own index,
+///  which holds every line once,
 ///  where a scan for it cost the square of the list's length.
 ///
 /// In TS you'd write (pseudocode):
@@ -671,14 +691,16 @@ fn what_the_line_would_read_as(
 }
 
 /// What:
-///  How many characters of a dead `file-uses` line's file names the advice changes, and how many file names hold them.
+///  How many characters of a dead `file-uses` line's file names the advice changes,
+///  and how many file names hold them.
 /// Why:
 ///  A file name's edit takes such a character out of the names the advice names and out of nothing else,
 ///  so the count a sentence about that edit gives is theirs alone:
 ///  a character of the folder's own name is part of a name the package holds,
 ///  and a character of a real module's own name is part of the name the rule prints,
 ///  which the same sentence goes on to ask its reader to write.
-///  The number of names chooses the noun, so two characters in one name still speak of one file name.
+///  The number of names chooses the noun,
+///  so two characters in one name still speak of one file name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -733,7 +755,9 @@ fn unseen_characters_the_file_name_edit_changes(
 }
 
 /// What:
-///  The words that name how many file names the rule prints: one, or more than one.
+///  The words that name how many file names the rule prints:
+///  one,
+///  or more than one.
 /// Why:
 ///  A line whose two file names hold such a character takes the character out of both,
 ///  and a sentence that spoke of "the file name" over two of them sent its reader to one name.
@@ -754,10 +778,13 @@ fn file_names_the_rule_prints(count: usize) -> &'static str {
 /// What:
 ///  The edit a dead key line takes when the characters a reader cannot see stand in its words.
 /// Why:
-///  Such a character is not whitespace, so nothing on the line sets it off as a separator
-///  and the reader makes it part of the word beside it: taking it out is the one edit,
+///  Such a character is not whitespace,
+///  so nothing on the line sets it off as a separator
+///  and the reader makes it part of the word beside it:
+///  taking it out is the one edit,
 ///  and a whitespace character goes where it stood only if it stood where one belongs.
-///  A line holding two of them takes both edits, and a sentence naming one would leave the other.
+///  A line holding two of them takes both edits,
+///  and a sentence naming one would leave the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -776,14 +803,16 @@ fn take_out_what_a_reader_cannot_see(count: usize) -> String {
 }
 
 /// What:
-///  Every whitespace character a dead `uses` line read as part of a name, with where it stands,
+///  Every whitespace character a dead `uses` line read as part of a name,
+///  with where it stands,
 ///  one phrase per run of them.
 /// Why:
 ///  One whitespace character on each side of a name is the separator and every character beside it belongs to the name,
 ///  so a reader whose line is dead has to remove that run and leave one separator,
 ///  and a help that named only the first character would leave a gap of three characters dead after one edit,
 ///  with the same help again.
-///  A `file-uses` line has no such character, because its folder is one word.
+///  A `file-uses` line has no such character,
+///  because its folder is one word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -844,9 +873,11 @@ fn the_characters_a_dead_line_kept(entry: &AllowEntry) -> Vec<String> {
 }
 
 /// What:
-///  The run of whitespace a text begins with, or nothing when it begins with another character.
+///  The run of whitespace a text begins with,
+///  or nothing when it begins with another character.
 /// Why:
-///  A name the reader kept begins with the characters a doubled gap left, and the sentence names all of them.
+///  A name the reader kept begins with the characters a doubled gap left,
+///  and the sentence names all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -857,7 +888,8 @@ fn leading_whitespace(text: &str) -> &str {
 }
 
 /// What:
-///  The run of whitespace a text ends with, or nothing when it ends with another character.
+///  The run of whitespace a text ends with,
+///  or nothing when it ends with another character.
 /// Why:
 ///  A name the reader kept can end with the characters a doubled gap left before the arrow.
 ///

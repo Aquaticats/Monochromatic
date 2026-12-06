@@ -16,7 +16,8 @@
 //!  A doc that spells the marker nearly is read as having no list at all,
 //! so the reader also records where it nearly wrote the marker,
 //!  and the rule reports one finding of its own for each of those places,
-//! naming the line, the words found and the marker expected.
+//! naming the line,
+//!  the words found and the marker expected.
 //!
 //! ```text
 //! //! Files in this folder,
@@ -57,7 +58,8 @@ pub struct NearMiss {
     ///  a plain comment or an inner attribute,
     ///  or nothing when the words sit in one paragraph.
     pub continues_at: Option<usize>,
-    /// The words found, with every run of whitespace written as one space.
+    /// The words found,
+    /// with every run of whitespace written as one space.
     pub text: String,
 }
 
@@ -94,7 +96,8 @@ pub struct TopDoc {
     /// One-based line of the marker,
     ///  or nothing when the doc has none.
     pub marker_line: Option<usize>,
-    /// Every place where the doc nearly wrote the marker, in the order the doc writes them.
+    /// Every place where the doc nearly wrote the marker,
+    ///  in the order the doc writes them.
     ///  Empty when the doc holds the marker or nothing close to it.
     pub near_misses: Vec<NearMiss>,
     /// The listed files in order.
@@ -257,7 +260,8 @@ fn one_word_removed(
 
 /// What:
 ///  Whether a word list is the marker's words
-///  with at most one word added, dropped or written in another case.
+///  with at most one word added,
+///  dropped or written in another case.
 /// Why:
 ///  These are the slips a person makes when copying the sentence,
 ///  and each one leaves the doc with no list at all.
@@ -295,12 +299,14 @@ fn one_word_apart(
 
 /// What:
 ///  Some doc lines as one text:
-///  the words of each line in order, with one space between them.
+///  the words of each line in order,
+///  with one space between them.
 /// Why:
 ///  The marker reader matches words and never spacing,
 ///  so a wrap onto the next line and a run of spaces between words are one space,
 ///  and this text is also what a finding shows its reader.
-///  The words are copied into a new text, so the answer borrows nothing from the doc.
+///  The words are copied into a new text,
+///  so the answer borrows nothing from the doc.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -324,7 +330,8 @@ fn lines_text(lines: &[(usize, &str)]) -> String {
 ///  A cost has no test of its own,
 ///  and a control that timed one would read this machine's load rather than the code,
 ///  so a control counts the doc lines the search read instead and fails when one line is read once per line after it.
-///  Test builds only, so a release artifact carries no counter and no branch on one.
+///  Test builds only,
+///  so a release artifact carries no counter and no branch on one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -363,7 +370,8 @@ pub(crate) mod counted_work {
 ///  with the number of lines it covers,
 ///  or nothing when the words there are not within one word of the marker.
 /// Why:
-///  A near miss starts where a line starts, as the marker does,
+///  A near miss starts where a line starts,
+///  as the marker does,
 ///  and it ends at the line where its words reach the marker's length,
 ///  so the list lines and the prose below it are never read as part of it.
 ///
@@ -414,10 +422,12 @@ fn near_miss_at(
 ///  with the number of lines it covers,
 ///  or nothing when the two halves are not the marker's words.
 /// Why:
-///  A blank `//!` line, a plain comment or an inner attribute inside the marker
+///  A blank `//!` line,
+///  a plain comment or an inner attribute inside the marker
 ///  ends the paragraph the marker reader joins,
 ///  so the doc spells the marker with a break in it.
-///  Both halves are read exactly, because a break is not a word,
+///  Both halves are read exactly,
+///  because a break is not a word,
 ///  and the words before the break may wrap over several lines.
 ///  The start line must hold words,
 ///  because the words before the break are the marker's first words,

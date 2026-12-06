@@ -77,7 +77,8 @@ use std::{
 ///  A cost has no test of its own,
 ///  and a control that timed one would read this machine's load rather than the code,
 ///  so a control counts the entries a question walked instead and fails when the index is gone.
-///  Test builds only, so a release artifact carries no counter and no branch on one.
+///  Test builds only,
+///  so a release artifact carries no counter and no branch on one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,12 +138,14 @@ pub struct AllowList {
     source: PathBuf,
     /// The entries in file order.
     entries: Vec<AllowEntry>,
-    /// The uses the entries record, so one lookup is not a pass over every entry.
+    /// The uses the entries record,
+    /// so one lookup is not a pass over every entry.
     uses: BTreeSet<(PathBuf, PathBuf)>,
     /// Each key the entries record and the line that holds it,
     ///  so one lookup is not a pass over every entry.
     keys: BTreeMap<String, usize>,
-    /// What each line holds, in the one spelling `AllowEntry::identity` writes,
+    /// What each line holds,
+    ///  in the one spelling `AllowEntry::identity` writes,
     ///  and the line that holds it,
     ///  so a question about the text an edit would leave is not a pass over every entry.
     identities: BTreeMap<String, usize>,
@@ -155,13 +158,17 @@ pub struct AllowList {
 ///  and the list they make is the one a rule asks about.
 ///  The package folder is passed with the text,
 ///  because one listed path has two spellings and the keys write only one of them.
-///  The uses, the keys, the line each key sits on and what each line holds are also collected once here,
-///  because a rule asks about one use, one key or one edited line per finding it makes,
+///  The uses,
+///  the keys,
+///  the line each key sits on and what each line holds are also collected once here,
+///  because a rule asks about one use,
+///  one key or one edited line per finding it makes,
 ///  and a list of a dense loop holds a line for every use inside that loop:
 ///  a pass over every entry per question cost minutes on a list of 60,300 lines
 ///  (measured 2026-11-26 on the alpha.15 release pass's densest loop),
 ///  and a scan of every line for each dead key line's edit cost the square of the list's length
-///  (measured on 2026-11-27: 3,500 such lines took 41 times the previous release's time).
+///  (measured on 2026-11-27:
+///  3,500 such lines took 41 times the previous release's time).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

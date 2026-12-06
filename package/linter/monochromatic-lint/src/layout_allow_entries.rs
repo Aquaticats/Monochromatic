@@ -11,7 +11,8 @@
 //!  it reads them from here and never walks a line itself.
 //!  A `uses` line is read back exactly as the rule prints its key:
 //!  the four words the shape is written with,
-//!  or, when a folder name holds a space,
+//!  or,
+//!  when a folder name holds a space,
 //!  the two sides of the arrow the line holds,
 //!  so a name the rule prints is a name the reader reads.
 //!  A listed path is then read back against the package folder,
@@ -89,8 +90,10 @@ pub(crate) const SET_OFF_ARROW: &str = " -> ";
 ///  A list whose lines never ask reads the folder not at all.
 ///  One refusal also asks whether the folder it names holds a module file,
 ///  and a dead line whose edited text is such a line asks it once per line:
-///  that answer is kept per folder as well, because a list names one folder many times
-///  (measured on 2026-11-28: 400 such lines over a folder of 20,000 files cost 5.4 s where the folder was listed per line).
+///  that answer is kept per folder as well,
+///  because a list names one folder many times
+///  (measured on 2026-11-28:
+///  400 such lines over a folder of 20,000 files cost 5.4 s where the folder was listed per line).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,14 +106,17 @@ pub(crate) const SET_OFF_ARROW: &str = " -> ";
 pub(crate) struct PackageFolder<'base> {
     /// The folder every listed path is read back against.
     path: &'base Path,
-    /// The length of the longest name the folder holds, once a line asks for it.
+    /// The length of the longest name the folder holds,
+    /// once a line asks for it.
     longest_name: OnceCell<Option<usize>>,
-    /// Whether each folder a line names holds a module file, once that line asks.
+    /// Whether each folder a line names holds a module file,
+    /// once that line asks.
     module_file: RefCell<BTreeMap<PathBuf, bool>>,
 }
 
 /// What:
-///  The package folder, and the answers it gives about its own names.
+///  The package folder,
+///  and the answers it gives about its own names.
 /// Why:
 ///  A caller makes one of these for one list and passes it to every line it reads,
 ///  so the folder is listed once and never once per line.
@@ -120,7 +126,8 @@ pub(crate) struct PackageFolder<'base> {
 /// const packageFolder = (base: Path) => new PackageFolder(base);
 /// ```
 impl<'base> PackageFolder<'base> {
-    /// Build the reader of one package folder, which lists it only when a line asks.
+    /// Build the reader of one package folder,
+    /// which lists it only when a line asks.
     pub(crate) fn at(path: &'base Path) -> PackageFolder<'base> {
         return PackageFolder {
             path,
@@ -134,20 +141,23 @@ impl<'base> PackageFolder<'base> {
         return self.path;
     }
 
-    /// The length in bytes of the longest name the folder holds, or nothing when it cannot be read.
+    /// The length in bytes of the longest name the folder holds,
+    /// or nothing when it cannot be read.
     fn longest_name(&self) -> Option<usize> {
         return *self
             .longest_name
             .get_or_init(|| return longest_name_in(self.path));
     }
 
-    /// Whether a folder holds a module file, answered once for each folder a list names.
+    /// Whether a folder holds a module file,
+    /// answered once for each folder a list names.
     /// Why:
     ///  A refusal for a folder whose name holds whitespace asks this of the folder it names,
     ///  and every dead line whose edited text is such a line asks it again:
     ///  listing the folder once per line cost a list of 400 such lines 5.4 s over 20,000 files (measured 2026-11-28),
     ///  where the folder holds the same files for every line of the list.
-    ///  The answer belongs to the folder, so the first line that names it lists it and every later line reads that answer.
+    ///  The answer belongs to the folder,
+    /// so the first line that names it lists it and every later line reads that answer.
     pub(crate) fn holds_a_module_file(
         &self,
         folder: &Path,
@@ -214,8 +224,11 @@ pub enum AllowKind {
 ///  The message also says where a character it names stands,
 ///  counted in characters from the line's first one,
 ///  so the entry keeps the column it starts at:
-///  the reader trims the whitespace around a line, and counting from the trimmed text would be off by the indent.
-///  A character is a Unicode scalar value, so a tab, a no-break space and an ideographic space are one each,
+///  the reader trims the whitespace around a line,
+///  and counting from the trimmed text would be off by the indent.
+///  A character is a Unicode scalar value,
+///  so a tab,
+///  a no-break space and an ideographic space are one each,
 ///  though an editor may draw them as several cells or write one as more than one byte.
 ///
 /// In TS you'd write (pseudocode):
@@ -305,7 +318,8 @@ fn unusable_reason(path: &str) -> Option<&'static str> {
 
 /// What:
 ///  One path as an entry names it:
-///  with `.` segments, a trailing separator and the folders a `..` reads back over gone,
+///  with `.` segments,
+///  a trailing separator and the folders a `..` reads back over gone,
 ///  so `./src/a` and `src/a/` name the folder a finding names.
 /// Why:
 ///  A use is counted from the path the code makes,
@@ -373,7 +387,8 @@ fn listed_path(text: &str) -> PathBuf {
 /// type SpacedFolder = { name: string; span: [number, number] };
 /// ```
 struct SpacedFolder {
-    /// The folder a directory of the package is called, as the reader reads it.
+    /// The folder a directory of the package is called,
+    /// as the reader reads it.
     name: String,
     /// The bytes of the line that hold the words naming that folder.
     span: Range<usize>,
@@ -385,7 +400,9 @@ struct SpacedFolder {
 ///  when its words are more than the shape has and the ones in the folder's place hold whitespace.
 /// Why:
 ///  The shape is five words set off with one whitespace character each,
-///  so a folder whose name holds a space, a tab, a no-break space or a doubled space makes six
+///  so a folder whose name holds a space,
+///  a tab,
+///  a no-break space or a doubled space makes six
 ///  and the line cannot be read at all.
 ///  The five-word sentence alone would send its reader back to a line that already reads as the shape it names,
 ///  so the refusal names the folder and the whitespace in its name instead.
@@ -397,7 +414,8 @@ struct SpacedFolder {
 ///  The text a doubled gap left beside the name is taken off next,
 ///  because that character is what a re-spaced line would remove,
 ///  and the name it leaves is the one the reader meant.
-///  The run before the file is taken off whole, because no folder name a tree the rules accept holds ends in whitespace;
+///  The run before the file is taken off whole,
+///  because no folder name a tree the rules accept holds ends in whitespace;
 ///  at the start the run is taken off one character at a time,
 ///  because a folder name may begin with whitespace and only the name the tree holds can say how much of that run is its own.
 ///  The words joined with one space are read last,
@@ -406,9 +424,11 @@ struct SpacedFolder {
 ///  Those words are the folder's own only while they name one:
 ///  a third file name and a doubled arrow make six words whose middle ones are no folder,
 ///  and telling that reader to rename a folder that is fine sends them to the wrong place.
-///  Only a folder of the tree can hold the whitespace, so the package folder the words are read from is the caller's.
+///  Only a folder of the tree can hold the whitespace,
+///  so the package folder the words are read from is the caller's.
 ///  The line's own arrow is the last one whitespace sets off:
-///  a file name is one word and can hold no whitespace, so no arrow of a file name follows it,
+///  a file name is one word and can hold no whitespace,
+///  so no arrow of a file name follows it,
 ///  while the folder before it may hold an arrow word of its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -503,7 +523,8 @@ fn spaced_file_use_folder(
 }
 
 /// What:
-///  Where each whitespace-separated word of a text begins, in bytes.
+///  Where each whitespace-separated word of a text begins,
+///  in bytes.
 /// Why:
 ///  The words a line names its folder with are the line's own,
 ///  and their span is what says whether a character a message names stands inside the folder's own name.
@@ -556,9 +577,11 @@ fn word_offsets(text: &str) -> Vec<usize> {
 ///  Nothing more is read away than a doubled gap put there:
 ///  a name that the line did not write is named only by the reading of the words joined with one space.
 ///  No name is kept and the whole run costs one pass over the text:
-///  a reader that built one name per character of the gap, each as long as the line,
+///  a reader that built one name per character of the gap,
+///  each as long as the line,
 ///  cost the square of the gap in time and in memory (0.25 s and 166 MiB at 16,000 characters,
-///  3.3 s and 2,171 MiB at 64,000, measured on 2026-11-27 against 0.00 s and 11 MiB of the release before),
+///  3.3 s and 2,171 MiB at 64,000,
+///  measured on 2026-11-27 against 0.00 s and 11 MiB of the release before),
 ///  while the list reader accepts a file of four mebibytes.
 ///  The names a folder of the tree can begin with bound the run:
 ///  a name whose first folder is longer than the longest name the package folder holds is no folder of the package,
@@ -653,14 +676,17 @@ fn first_reading_a_folder_holds<'text>(
 }
 
 /// What:
-///  The length in bytes of the longest name a folder holds, or nothing when the folder cannot be read.
+///  The length in bytes of the longest name a folder holds,
+///  or nothing when the folder cannot be read.
 /// Why:
 ///  A name of the package folder is the longest first folder a name beside a gap can have,
 ///  and the reader asks about a name whose first folder is longer than every one of them for nothing:
 ///  no folder of the package can be called it.
-///  A name that is not valid UTF-8 is counted as the lossy spelling of it, which is longer than the file system's name,
+///  A name that is not valid UTF-8 is counted as the lossy spelling of it,
+///  which is longer than the file system's name,
 ///  so the bound is looser than it could be and never skips a name a folder could be called.
-///  Nothing is read when the folder cannot be listed, and then every name is offered.
+///  Nothing is read when the folder cannot be listed,
+///  and then every name is offered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -689,12 +715,15 @@ fn longest_name_in(folder: &Path) -> Option<usize> {
 }
 
 /// What:
-///  Whether a folder holds a module file, which is what a loop of files inside it is made of.
+///  Whether a folder holds a module file,
+///  which is what a loop of files inside it is made of.
 /// Why:
 ///  The refusal for a folder whose name holds whitespace offers two edits:
-///  rename the folder, or untangle the loop of files inside it,
+///  rename the folder,
+///  or untangle the loop of files inside it,
 ///  and a folder that holds no module file has no loop to untangle.
-///  A `.rs` file is what a module file is, and a folder that cannot be listed holds none the rules could read.
+///  A `.rs` file is what a module file is,
+///  and a folder that cannot be listed holds none the rules could read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -732,7 +761,8 @@ fn holds_a_module_file(folder: &Path) -> bool {
 /// Why:
 ///  A tab or a no-break space prints as nothing in a terminal,
 ///  so a sentence that called it "a whitespace character" would leave its reader no way to tell it from a space.
-///  The first character that is not a space is the one named, because a space is the one whitespace a reader can see.
+///  The first character that is not a space is the one named,
+///  because a space is the one whitespace a reader can see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -776,19 +806,24 @@ fn whitespace_character_description(name: &str) -> String {
 }
 
 /// What:
-///  The sentence a refusal adds about a character a reader cannot see, or nothing when the line holds none,
+///  The sentence a refusal adds about a character a reader cannot see,
+///  or nothing when the line holds none,
 ///  with the edit its reader can make for each character the line itself carries.
 /// Why:
-///  A refusal stops the whole rule, so it is the message a reader most needs to act on,
-///  and a character that prints as nothing is the hardest fault to find: the line looks right.
+///  A refusal stops the whole rule,
+///  so it is the message a reader most needs to act on,
+///  and a character that prints as nothing is the hardest fault to find:
+///  the line looks right.
 ///  The place counts characters from the line's first one rather than the entry's,
 ///  because the reader trims the indent away and a person counting what the file holds starts at its first character.
 ///  The sentence says how many characters the line holds,
 ///  because a person told of the first and left to find the second on the next run learns nothing from it.
 ///  The edit offered is both the one that works when the character stands in a word and the one that works when it stands where a separator belongs:
-///  the reader does not treat it as whitespace either way, and which of the two it is depends on where it stands.
+///  the reader does not treat it as whitespace either way,
+///  and which of the two it is depends on where it stands.
 ///  A character that stands in the folder's own name is no character the line can take out,
-///  because the name it would spell is another folder's: that one is taken out by the rename the refusal asks for,
+///  because the name it would spell is another folder's:
+///  that one is taken out by the rename the refusal asks for,
 ///  and the sentence says so beside the edit for the characters outside the name.
 ///  The edit is named for the characters the line carries outside the folder's name and for no others,
 ///  because a sentence that says to take each of them out sends its reader to a line the next run refuses for its word count.
@@ -810,7 +845,8 @@ fn unseen_character_note(
 /// Why:
 ///  Taking such a character out of the folder's name would name another folder,
 ///  and the refusal already asks its reader to rename that folder:
-///  the rename is what takes those characters out, so the note names that one edit for them
+///  the rename is what takes those characters out,
+///  so the note names that one edit for them
 ///  and the take-out edit for the characters the line carries elsewhere.
 ///
 /// In TS you'd write (pseudocode):
@@ -831,9 +867,12 @@ fn unseen_character_note_in_a_folder_name(
 ///  which of them stand in the word-named folder's own name,
 ///  and the edit its reader can make for each one outside that name.
 /// Why:
-///  One character is enough for the sentence, and its place is what the reader has to find;
-///  the count is what says the line holds more, which the next run would otherwise name;
-///  and the edit depends on where each one stands, because a character the line wrote as part of a folder's name is no character to take out.
+///  One character is enough for the sentence,
+///  and its place is what the reader has to find;
+///  the count is what says the line holds more,
+///  which the next run would otherwise name;
+///  and the edit depends on where each one stands,
+///  because a character the line wrote as part of a folder's name is no character to take out.
 ///  The question is asked of every character and not of the first alone:
 ///  a line whose first character stands within the name and whose second stands outside it was told to take both out,
 ///  and the next run answered the edited line with a word count and named no folder.
@@ -967,9 +1006,11 @@ fn unseen_characters_in_span(
 ///  Whether the character at a place among a line's characters stands inside the words a span of the entry covers.
 /// Why:
 ///  A message names a character by its place in the whole line and a folder's words are a span of the entry,
-///  and the two have to be compared in one count: the line's characters.
+///  and the two have to be compared in one count:
+///  the line's characters.
 ///  The span is the words the line itself holds,
-///  so a folder whose gap is a tab, a no-break space or a doubled space answers here,
+///  so a folder whose gap is a tab,
+///  a no-break space or a doubled space answers here,
 ///  where a search for the folder's own text answered nowhere.
 ///
 /// In TS you'd write (pseudocode):
@@ -996,7 +1037,8 @@ fn place_stands_in(
 }
 
 /// What:
-///  How many words a count of words says, with a noun that agrees with it.
+///  How many words a count of words says,
+///  with a noun that agrees with it.
 /// Why:
 ///  "this line is 1 words" is a sentence its reader stops trusting,
 ///  and a line of one word is exactly what a half-written entry is.
@@ -1014,7 +1056,8 @@ fn counted_words(count: usize) -> String {
 }
 
 /// What:
-///  The line as a refusal quotes it, and the sentence about a character a reader cannot see.
+///  The line as a refusal quotes it,
+///  and the sentence about a character a reader cannot see.
 /// Why:
 ///  One spelling serves every refusal of the reader,
 ///  and a line that reads pays for neither:
@@ -1180,17 +1223,22 @@ pub(crate) fn entry_of(
 
 /// What:
 ///  One listed path written the way a finding's key writes that folder:
-///  read back against the package folder, then shown from it.
+///  read back against the package folder,
+///  then shown from it.
 /// Why:
 ///  A line may climb out of the package with `..` and come back into it:
-///  with the package folder named `p`, `uses ../p/src/a -> src/b` names the use `src/a -> src/b`,
+///  with the package folder named `p`,
+///  `uses ../p/src/a -> src/b` names the use `src/a -> src/b`,
 ///  which is the spelling every key prints.
-///  Reading every listed path into that spelling once, as the list is read,
-///  gives tolerance, death and the repeat check one answer for one use,
+///  Reading every listed path into that spelling once,
+///  as the list is read,
+///  gives tolerance,
+///  death and the repeat check one answer for one use,
 ///  where the listed spelling and the key's disagreed:
 ///  a repeat written two ways stayed unreported,
 ///  and a `file-uses` folder the walk names one way tolerated nothing when the line spelled it the other.
-///  A line's own text stays as written, because a dead entry quotes it.
+///  A line's own text stays as written,
+///  because a dead entry quotes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1261,9 +1309,11 @@ pub(crate) fn arrow_between_whitespace(text: &str) -> Option<usize> {
 ///  or nothing when it sets none off that way.
 /// Why:
 ///  In a `file-uses` line the line's own arrow is the last one set off that way:
-///  a file name is one word and holds no whitespace, so no arrow of a file name can follow it,
+///  a file name is one word and holds no whitespace,
+///  so no arrow of a file name can follow it,
 ///  while the folder before it may hold an arrow word of its own.
-///  The folder's arrow is read first by `arrow_between_whitespace`, which is what a `uses` line needs,
+///  The folder's arrow is read first by `arrow_between_whitespace`,
+///  which is what a `uses` line needs,
 ///  and a `file-uses` line needs this one so a name such as `src/x -> y` stays part of the folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -1318,7 +1368,8 @@ fn arrows_between_whitespace(text: &str) -> usize {
 ///  and exactly one whitespace character on each side is the separator:
 ///  a second one beside a name belongs to that name,
 ///  because a folder name may start with one and a hand-aligned line is read rather than refused.
-///  Neither side can be missing, because the arrow was found with whitespace on both of them.
+///  Neither side can be missing,
+///  because the arrow was found with whitespace on both of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1340,13 +1391,16 @@ fn arrow_sides(text: &str) -> Option<(&str, &str)> {
 }
 
 /// What:
-///  Whether a folder name, written into a `uses` line, would hold an arrow word of its own.
+///  Whether a folder name,
+///  written into a `uses` line,
+///  would hold an arrow word of its own.
 /// Why:
 ///  Such a line would not say which of its arrows is the line's own,
 ///  so its reader would take the name for another pair of folders.
 ///  The test is the line itself rather than a pattern over the name,
 ///  so the check cannot drift from what the reader reads:
-///  the name is written where a printed line writes it, between the word and its arrow.
+///  the name is written where a printed line writes it,
+///  between the word and its arrow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1482,11 +1536,13 @@ pub fn parse_entries(
 ///  How much work one read did on the names a gap could have left beside a folder and on the names the package folder holds,
 ///  for the controls that pin the cost.
 /// Why:
-///  The gap is bounded only by the list file's four mebibytes, so the read must stay linear in the line,
+///  The gap is bounded only by the list file's four mebibytes,
+///  so the read must stay linear in the line,
 ///  and a control that timed it would read this machine's load rather than the code,
 ///  so a control counts the names the file system was asked about and the listings of the package folder,
 ///  and fails when either grows with the gap or with the number of lines.
-///  Test builds only, so a release artifact carries no counter and no branch on one.
+///  Test builds only,
+///  so a release artifact carries no counter and no branch on one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
