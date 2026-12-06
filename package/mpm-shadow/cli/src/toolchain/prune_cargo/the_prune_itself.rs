@@ -67,6 +67,9 @@ use crate::constants::OWN_CRATE_PREFIX;
 mod the_hidden_installs_it_names;
 /// The older versions of this repository's own release-archive tools.
 mod the_release_archives;
+/// The lines about the versions no order here places,
+/// which the other routes and the `cargo` route both keep.
+mod the_versions_no_order_places_it_says;
 
 /// Imports that pass,
 /// which the prune runs after the versions and the release archives,
@@ -75,13 +78,17 @@ use self::the_hidden_installs_it_names::prune_hidden_siblings;
 /// Imports the removal of the older release-archive versions of this repository's own tools.
 use self::the_release_archives::prune_archives;
 
+/// Imports the versions of one tool kept for want of an order,
+/// and the one line this command says about each tool.
+use self::the_versions_no_order_places_it_says::say_the_lines_about_the_versions_no_order_places;
 /// Imports the downloads a finished install left directly inside `<toolchain root>/downloads`,
 /// and the removal of every one of them that nothing is still writing.
 use super::the_flat_downloads_a_finished_install_left::prune_flat_downloads;
 /// Imports the read of the known locks taken again immediately before each deletion,
 /// which keeps a version a lock names by then.
 use super::the_known_locks_read_again::a_known_lock_names_this_now;
-/// Imports the rule that picks the versions to delete.
+/// Imports the rule that picks the versions to delete,
+/// and the versions of a crate it keeps only because its order cannot place them.
 use super::the_rule_that_decides_what_goes::{
     PresentVersion,
     newest_finished,
@@ -100,8 +107,8 @@ use super::the_tool_folders_no_known_lock_names::{
 /// the copies it keeps for want of a completion marker and the line about each,
 /// and the line's words.
 use super::the_version_directories_under_the_toolchain_root::{
-    ACopyTheWalkJudges,
     ListedVersionDirectories,
+    WhatTheWalkJudges,
     listed_version_directories,
     prune_version_directories,
     the_copies_kept_for_want_of_a_marker,
@@ -343,9 +350,9 @@ pub fn prune_toolchain(
     // const copiesTheWalkJudges = theCopiesTheWalkJudges(listed, names);
     // const keptCopies = theCopiesKeptForWantOfAMarker(copiesTheWalkJudges);
     // ```
-    let copies_the_walk_judges: Vec<ACopyTheWalkJudges> =
-        the_copies_the_walk_judges(&listed, &names);
-    let kept_copies: Vec<PathBuf> = the_copies_kept_for_want_of_a_marker(&copies_the_walk_judges);
+    let what_the_walk_judges: WhatTheWalkJudges = the_copies_the_walk_judges(&listed, &names);
+    let kept_copies: Vec<PathBuf> =
+        the_copies_kept_for_want_of_a_marker(&what_the_walk_judges.copies);
     // What: one line on standard error for each of those copies, said before the first deletion of this run.
     // Why: a copy kept without a word is the silence this line ends, and it changes no decision:
     //  what this command deletes is what it deleted before the line existed.
@@ -357,6 +364,16 @@ pub fn prune_toolchain(
     for copy in &kept_copies {
         crate::notices::say(&the_kept_copy_line(copy));
     }
+    // What: one line on standard error for each tool whose versions this rule keeps only because its order cannot place
+    //  them, and for each crate of the `cargo` route in that state, said before the first deletion of this run.
+    // Why: such a version is kept instead of deleted, and it stays for ever without a word unless this line names it;
+    //  naming it changes no decision, because the rule already keeps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sayTheLinesAboutTheVersionsNoOrderPlaces(whatTheWalkJudges, present, names);
+    // ```
+    say_the_lines_about_the_versions_no_order_places(&what_the_walk_judges, &present, &names);
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();
@@ -517,7 +534,7 @@ pub fn prune_toolchain(
     }
     prune_archives(scope, &names, &locks, dry_run, &mut removed, &running)?;
     prune_version_directories(
-        &copies_the_walk_judges,
+        &what_the_walk_judges.copies,
         &names,
         &locks,
         dry_run,

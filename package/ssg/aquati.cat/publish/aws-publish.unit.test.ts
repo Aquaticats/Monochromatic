@@ -99,6 +99,81 @@ const EXISTING_KEYS = [
 ] as const;
 
 /**
+ One served file's manifest entry, as the fixture's own manifest records it.
+
+ @param path - the file's key
+
+ @param body - the file's contents
+
+ @returns the entry: a digest, a size, a type and a cache class
+ */
+function fixtureEntry(
+  {
+    path,
+    body,
+  }: {
+    readonly path: string;
+    readonly body: string;
+  },
+): {
+  readonly sha256: string;
+  readonly bytes: number;
+  readonly contentType: string;
+  readonly cacheControl: string;
+} {
+  return {
+    sha256: 'a'.repeat(64,),
+    bytes: Buffer.byteLength(body,),
+    contentType: path.endsWith('.css',) ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8',
+    cacheControl: path.includes(FINGERPRINT,) ? IMMUTABLE_CACHE_CONTROL : REVALIDATE_CACHE_CONTROL,
+  };
+}
+
+/**
+ The build the bucket's own manifest names before the publish, the one whose rollback copy {@link EXISTING_KEYS} holds.
+ */
+const PREVIOUS_BUILD_ID = '2026.11.01.000000-111111111111';
+
+/**
+ The text of the bucket's own manifest before the publish.
+
+ @param files - the entries it records
+
+ @returns the manifest as JSON
+ */
+function previousManifestText(files: Readonly<Record<string, ReturnType<typeof fixtureEntry>>>,): string {
+  return JSON.stringify({
+    schemaVersion: 1,
+    build: PREVIOUS_BUILD_ID,
+    commit: 'b'.repeat(40,),
+    builtAt: '2026-11-01T00:00:00Z',
+    languages: ['en',],
+    files,
+  },);
+}
+
+/**
+ A bucket manifest that records no file, so every served file differs from it.
+ */
+const EMPTY_PREVIOUS_MANIFEST = previousManifestText({},);
+
+/**
+ The answer key the fakes use for a read of the bucket's own manifest.
+ */
+const MANIFEST_READ_KEY = 'read site-build.json';
+
+/**
+ Reports whether an argument vector reads one object to standard output.
+
+ @param argv - argument vector the publish sent
+
+ @returns whether it is an `s3 cp <object> -`
+ */
+function isObjectRead(argv: readonly string[],): boolean {
+  return (argv[1] === 's3') && (argv[2] === 'cp') && (argv[4] === '-');
+}
+
+/**
  Write the fixture tree, its manifest and the release's three assets.
 
  @param root - directory to write everything into
@@ -168,12 +243,7 @@ async function writeFixture(
     builtAt: '2026-12-03T04:15:00Z',
     languages: ['en',],
     files: Object.fromEntries(SERVED_FILES.map(function toEntry([path, body,],) {
-      return [path, {
-        sha256: 'a'.repeat(64,),
-        bytes: Buffer.byteLength(body,),
-        contentType: path.endsWith('.css',) ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8',
-        cacheControl: path.includes(FINGERPRINT,) ? IMMUTABLE_CACHE_CONTROL : REVALIDATE_CACHE_CONTROL,
-      },];
+      return [path, fixtureEntry({ path, body, },),];
     },),),
   };
   await writeFile(
@@ -210,6 +280,8 @@ function fakeAws({ answers, }: { readonly answers: ReadonlyMap<string, string>; 
     commands,
     async run(argv: readonly string[],): Promise<string> {
       commands.push([...argv,],);
+      if (isObjectRead(argv,))
+        return answers.get(MANIFEST_READ_KEY,) ?? EMPTY_PREVIOUS_MANIFEST;
       /**
        The key this fake answers by, which is the subcommand and its own target.
        */
@@ -237,7 +309,7 @@ function fakeAws({ answers, }: { readonly answers: ReadonlyMap<string, string>; 
  @returns whether it is one of the served files' uploads
  */
 function isServedUpload(argv: readonly string[],): boolean {
-  if ((argv[1] !== 's3') || (argv[2] !== 'cp'))
+  if ((argv[1] !== 's3') || (argv[2] !== 'cp') || isObjectRead(argv,))
     return false;
   /**
    Where the command writes to.
@@ -343,6 +415,8 @@ function timedFakeAws({ failingKey, }: { readonly failingKey: string; },): {
         counts.uploadsRunning -= 1;
       if ((argv[1] === 's3api') && (argv[2] === 'list-objects-v2'))
         return JSON.stringify(EXISTING_KEYS,);
+      if (isObjectRead(argv,))
+        return EMPTY_PREVIOUS_MANIFEST;
       if (upload && (failingKey !== '') && (argv[4] ?? '').endsWith(`/${failingKey}`,)) {
         counts.failed = true;
         throw new Error(`the fake refused the upload of ${failingKey}`,);
@@ -387,6 +461,7 @@ async function publishThroughTimedFake(
         build: BUILD_ID,
         bucket: BUCKET,
         releaseAssets: paths.releaseAssets,
+        rewriteAll: false,
       },
       distDir: paths.distDir,
       commandsAtOnce: COMMANDS_AT_ONCE,
@@ -490,7 +565,16 @@ await describe({
               build: BUILD_ID,
               bucket: BUCKET,
               releaseAssets: 'out',
+              rewriteAll: false,
             },);
+          },
+        },),
+        it({
+          name: 'reads --rewrite-all as a switch',
+          fn: async () => {
+            expect(awsPublishOptions({
+              argv: ['--build', BUILD_ID, '--bucket', BUCKET, '--release-assets', 'out', '--rewrite-all',],
+            },).rewriteAll,).toBe(true,);
           },
         },),
         it({
@@ -537,6 +621,7 @@ await describe({
                 build: BUILD_ID,
                 bucket: BUCKET,
                 releaseAssets: paths.releaseAssets,
+                rewriteAll: false,
               },
               distDir: paths.distDir,
               commandsAtOnce: COMMANDS_AT_ONCE,
@@ -594,6 +679,7 @@ await describe({
                 build: BUILD_ID,
                 bucket: BUCKET,
                 releaseAssets: paths.releaseAssets,
+                rewriteAll: false,
               },
               distDir: paths.distDir,
               commandsAtOnce: COMMANDS_AT_ONCE,
@@ -636,6 +722,7 @@ await describe({
                 build: BUILD_ID,
                 bucket: BUCKET,
                 releaseAssets: paths.releaseAssets,
+                rewriteAll: false,
               },
               distDir: paths.distDir,
               commandsAtOnce: COMMANDS_AT_ONCE,
@@ -689,6 +776,7 @@ await describe({
                 build: BUILD_ID,
                 bucket: BUCKET,
                 releaseAssets: paths.releaseAssets,
+                rewriteAll: false,
               },
               distDir: paths.distDir,
               commandsAtOnce: COMMANDS_AT_ONCE,
@@ -733,6 +821,7 @@ await describe({
                   build: OTHER_BUILD_ID,
                   bucket: BUCKET,
                   releaseAssets: paths.releaseAssets,
+                  rewriteAll: false,
                 },
                 distDir: paths.distDir,
                 commandsAtOnce: COMMANDS_AT_ONCE,
@@ -774,6 +863,7 @@ await describe({
                     scratch.path,
                     'no-assets-here',
                   ),
+                  rewriteAll: false,
                 },
                 distDir: paths.distDir,
                 commandsAtOnce: COMMANDS_AT_ONCE,
@@ -811,6 +901,7 @@ await describe({
                   build: BUILD_ID,
                   bucket: BUCKET,
                   releaseAssets: paths.releaseAssets,
+                  rewriteAll: false,
                 },
                 distDir: paths.distDir,
                 commandsAtOnce: COMMANDS_AT_ONCE,
@@ -920,6 +1011,194 @@ await describe({
           },
         },),
         it({
+          name: 'uploads only the files whose checksum, content type or cache class differ from the bucket\'s manifest',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The fixture tree and its release assets.
+             */
+            const paths = await writeFixture({ root: scratch.path, },);
+            const [[unchangedPath, unchangedBody,], [changedPath, changedBody,], [classPath, classBody,], [newPath,],] = SERVED_FILES;
+            /**
+             The bucket's manifest: the first file as the build has it, the second with another digest, the third with
+             another cache class, and the fourth absent.
+             */
+            const previous = previousManifestText({
+              [unchangedPath]: fixtureEntry({ path: unchangedPath, body: unchangedBody, },),
+              [changedPath]: { ...fixtureEntry({ path: changedPath, body: changedBody, },), sha256: 'b'.repeat(64,), },
+              [classPath]: { ...fixtureEntry({ path: classPath, body: classBody, },), cacheControl: REVALIDATE_CACHE_CONTROL, },
+            },);
+            /**
+             The fake CLI and what it recorded.
+             */
+            const aws = fakeAws({
+              answers: new Map([
+                ['s3api list-objects-v2', JSON.stringify(EXISTING_KEYS,),],
+                [MANIFEST_READ_KEY, previous,],
+              ],),
+            },);
+            /**
+             Every command the publish sent.
+             */
+            const sent = await runAwsPublish({
+              options: {
+                build: BUILD_ID,
+                bucket: BUCKET,
+                releaseAssets: paths.releaseAssets,
+                rewriteAll: false,
+              },
+              distDir: paths.distDir,
+              commandsAtOnce: COMMANDS_AT_ONCE,
+              run: aws.run,
+            },);
+            /**
+             The served files the publish uploaded, by key.
+             */
+            const uploaded = sent.filter(isServedUpload,).map(function keyOf(argv: readonly string[],) {
+              return (argv[4] ?? '').slice(`s3://${BUCKET}/`.length,);
+            },);
+            expect(uploaded,).toStrictEqual([changedPath, classPath, newPath,],);
+            expect(sent.findIndex(isObjectRead,) < sent.findIndex(isServedUpload,),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'uploads every file and reads no manifest with rewriteAll',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The fixture tree and its release assets.
+             */
+            const paths = await writeFixture({ root: scratch.path, },);
+            /**
+             A bucket manifest that already matches every file.
+             */
+            const matchingEntries = Object.fromEntries(SERVED_FILES.map(function toEntry([path, body,],) {
+              return [path, fixtureEntry({ path, body, },),];
+            },),);
+            /**
+             That manifest's text.
+             */
+            const previous = previousManifestText(matchingEntries,);
+            /**
+             The fake CLI and what it recorded.
+             */
+            const aws = fakeAws({
+              answers: new Map([
+                ['s3api list-objects-v2', JSON.stringify(EXISTING_KEYS,),],
+                [MANIFEST_READ_KEY, previous,],
+              ],),
+            },);
+            /**
+             Every command the publish sent.
+             */
+            const sent = await runAwsPublish({
+              options: {
+                build: BUILD_ID,
+                bucket: BUCKET,
+                releaseAssets: paths.releaseAssets,
+                rewriteAll: true,
+              },
+              distDir: paths.distDir,
+              commandsAtOnce: COMMANDS_AT_ONCE,
+              run: aws.run,
+            },);
+            expect(sent.filter(isServedUpload,).length,).toBe(SERVED_FILES.length,);
+            expect(sent.some(isObjectRead,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'uploads every file when the bucket holds no manifest yet',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The fixture tree and its release assets.
+             */
+            const paths = await writeFixture({ root: scratch.path, },);
+            /**
+             Every command the publish sent to a bucket with no key at all.
+             */
+            const sent = await runAwsPublish({
+              options: {
+                build: BUILD_ID,
+                bucket: BUCKET,
+                releaseAssets: paths.releaseAssets,
+                rewriteAll: false,
+              },
+              distDir: paths.distDir,
+              commandsAtOnce: COMMANDS_AT_ONCE,
+              run: fakeAws({ answers: new Map([['s3api list-objects-v2', 'null',],]), },).run,
+            },);
+            expect(sent.filter(isServedUpload,).length,).toBe(SERVED_FILES.length,);
+            expect(sent.some(isObjectRead,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses a bucket manifest it cannot read, naming --rewrite-all, before any upload',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The fixture tree and its release assets.
+             */
+            const paths = await writeFixture({ root: scratch.path, },);
+            /**
+             The fake CLI, whose bucket manifest is not JSON.
+             */
+            const aws = fakeAws({
+              answers: new Map([
+                ['s3api list-objects-v2', JSON.stringify(EXISTING_KEYS,),],
+                [MANIFEST_READ_KEY, 'not a manifest',],
+              ],),
+            },);
+            /**
+             The refusal.
+             */
+            let thrown: unknown;
+            try {
+              await runAwsPublish({
+                options: {
+                  build: BUILD_ID,
+                  bucket: BUCKET,
+                  releaseAssets: paths.releaseAssets,
+                  rewriteAll: false,
+                },
+                distDir: paths.distDir,
+                commandsAtOnce: COMMANDS_AT_ONCE,
+                run: aws.run,
+              },);
+            }
+            catch (error) {
+              thrown = error;
+            }
+            expect(thrown,).toBeInstanceOf(AwsPublishError,);
+            expect((thrown as Error).message,).toContain('--rewrite-all',);
+            expect(aws.commands.some(isServedUpload,),).toBe(false,);
+          },
+        },),
+        it({
           name: 'refuses to run with no command at a time, before it sends any',
           fn: async () => {
             /**
@@ -947,6 +1226,7 @@ await describe({
                   build: BUILD_ID,
                   bucket: BUCKET,
                   releaseAssets: paths.releaseAssets,
+                  rewriteAll: false,
                 },
                 distDir: paths.distDir,
                 commandsAtOnce: 0,
