@@ -8,6 +8,9 @@ name: cache-prune
 # newest entry, so for each family on each ref only the newest entry can ever be restored; the rest is deleted here.
 #
 # - Families are listed by prefix in FAMILIES below. A cache family of another workflow is never touched.
+# - Every entry of a branch GitHub no longer has is deleted first, whatever its family: nothing can restore it, and the
+#   caching policy says to delete it once the branch has merged or been dropped. A branch counts as gone only when its
+#   lookup answers 404 with "Branch not found"; pull request and tag refs are never judged by that test.
 # - workflow_dispatch runs as a dry run unless dry-run is switched off; the schedule deletes.
 # - Scheduled runs use the default branch copy of this file, so the schedule starts once this file is on main.
 
@@ -39,6 +42,7 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run && 'true' || 'false' }}
       run: |
         // Each pattern captures the part of a key that identifies a family: the workflow, the crate, and the
@@ -81,9 +85,49 @@ jobs:
           }
         }
 
+        // A branch is gone only on a 404 whose body names the missing branch; an error page, a rate limit or any
+        // other answer keeps its entries for the next run, so a failing API never deletes a live branch's cache.
+        async function branchIsGone(ref) {
+          const name = ref.slice('refs/heads/'.length)
+          if (name === process.env.DEFAULT_BRANCH)
+            return false
+          const response = await fetch(`https://api.github.com/repos/${process.env.REPO}/branches/${encodeURIComponent(name)}`, { headers })
+          if (response.status !== 404)
+            return false
+          return (await response.text()).includes('"Branch not found"')
+        }
+
+        async function deleteEntry(entry) {
+          console.log(`${dryRun ? 'Would delete' : 'Deleting'} ${entry.key} on ${entry.ref} (${entry.size_in_bytes} bytes)`)
+          if (dryRun)
+            return
+          const response = await fetch(`${api}/${entry.id}`, { method: 'DELETE', headers })
+          if (!response.ok)
+            throw new Error(`Delete failed for ${entry.key}: ${response.status} ${await response.text()}`)
+        }
+
         async function main() {
+          const all = await listAll()
+          const goneRefs = new Set()
+          for (const ref of new Set(all.map(entry => entry.ref))) {
+            if (!ref.startsWith('refs/heads/'))
+              continue
+            const gone = await branchIsGone(ref)
+            console.log(`${ref}: ${gone ? 'gone, its entries go' : 'present, or its lookup did not say gone'}`)
+            if (gone)
+              goneRefs.add(ref)
+          }
+
+          let deleted = 0
+          let freed = 0
+          for (const entry of all.filter(candidate => goneRefs.has(candidate.ref))) {
+            await deleteEntry(entry)
+            deleted += 1
+            freed += entry.size_in_bytes
+          }
+
           const groups = new Map()
-          for (const entry of await listAll()) {
+          for (const entry of all.filter(candidate => !goneRefs.has(candidate.ref))) {
             const family = FAMILIES.map(pattern => pattern.exec(entry.key)).find(match => match !== null)
             if (family === undefined)
               continue
@@ -91,23 +135,16 @@ jobs:
             groups.set(id, [...(groups.get(id) ?? []), entry])
           }
 
-          let deleted = 0
-          let freed = 0
           for (const [id, entries] of groups) {
             const newestFirst = [...entries].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
             console.log(`${id}: keeping ${newestFirst[0].key}`)
             for (const stale of newestFirst.slice(1)) {
-              console.log(`${dryRun ? 'Would delete' : 'Deleting'} ${stale.key} (${stale.size_in_bytes} bytes)`)
-              if (!dryRun) {
-                const response = await fetch(`${api}/${stale.id}`, { method: 'DELETE', headers })
-                if (!response.ok)
-                  throw new Error(`Delete failed for ${stale.key}: ${response.status} ${await response.text()}`)
-              }
+              await deleteEntry(stale)
               deleted += 1
               freed += stale.size_in_bytes
             }
           }
-          console.log(`${dryRun ? 'Would delete' : 'Deleted'} ${deleted} entries, ${freed} bytes, across ${groups.size} families`)
+          console.log(`${dryRun ? 'Would delete' : 'Deleted'} ${deleted} entries, ${freed} bytes, across ${goneRefs.size} gone branches and ${groups.size} families`)
         }
 
         main().catch(error => {

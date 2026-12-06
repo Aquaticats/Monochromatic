@@ -162,6 +162,13 @@ export {
 } from './component/site-footer.ts';
 
 /**
+ Theme toggle styles, for its touch target.
+
+ @internal
+ */
+export { css as themeToggleStyles, } from './component/theme-toggle.ts';
+
+/**
  Header markup and styles.
 
  @internal
@@ -349,6 +356,38 @@ export { indexPage, } from './page/index.ts';
  @internal
  */
 export { notFoundPage, } from './page/not-found.ts';
+
+/**
+ The page of other people's sites, the list it renders, and the refusal of a post
+ named like it.
+
+ @internal
+ */
+export {
+  INTERESTING_SITES,
+  interestingSitesPage,
+  type InterestingSite,
+  PostNamedLikeTheSitesPageError,
+  refusePostNamedLikeTheSitesPage,
+} from './page/interesting-sites.ts';
+
+/**
+ Last part of the address of the page of other people's sites.
+
+ @internal
+ */
+export { INTERESTING_SITES_PAGE_NAME, } from './lib/interesting-sites-page-name.ts';
+
+/**
+ The site list's markup and styles.
+
+ @internal
+ */
+export {
+  css as siteLinkListCss,
+  html as siteLinkListHtml,
+  type LinkedSite,
+} from './component/site-link-list.ts';
 
 /**
  Post language chooser page.

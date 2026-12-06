@@ -121,7 +121,6 @@ pub struct ResolutionInputs {
     ///  whose `--git` option records the real Git the wrapper last set the service up with;
     ///  nothing when the runtime directory is unknown.
     ///  It is read only when `PATH` offers no real Git and no record is beside the worktree's socket.
-    pub service_unit: Option<PathBuf>,
     /// What:
     ///  The folder a worktree's commit service keeps its own files in,
     ///  `<runtime directory>/monochromatic-git-policy-cli`;
@@ -643,7 +642,6 @@ pub fn process_resolution_inputs(
     let runtime: Option<PathBuf> =
         environment_value(environment, "XDG_RUNTIME_DIR").map(PathBuf::from);
     let home: Option<PathBuf> = environment_value(environment, "HOME").map(PathBuf::from);
-    let service_unit: Option<PathBuf> = crate::real_git_record::unit_text_below(runtime.as_deref());
     let record_folder: Option<PathBuf> =
         crate::real_git_record::record_folder_below(runtime.as_deref(), home.as_deref());
     return Ok(ResolutionInputs {
@@ -653,7 +651,6 @@ pub fn process_resolution_inputs(
         current_directory,
         common_paths: common_git_paths(platform, environment),
         own_executable,
-        service_unit,
         record_folder,
     });
 }

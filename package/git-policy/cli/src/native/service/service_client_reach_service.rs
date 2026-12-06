@@ -10,7 +10,7 @@
 //!
 //! What the wait learns,
 //! and what it says when it ends
-//! (`service_messages_of_a_start_that_was_asked_and_did_not_come.rs`):
+//! (`service_messages_of_a_start_the_manager_did_not_finish.rs`):
 //!  every answer of the manager at a poll,
 //!  what this command does about it,
 //!  what it remembers,

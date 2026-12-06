@@ -308,7 +308,10 @@ pub(crate) fn start_seamed(
 ///  and the limit on open files the service inherits from this command.
 ///  Removing the address beside the log is the remedy for a socket file a killed service left,
 ///  because a service binds over a stale file and refuses a directory.
-///  The words name no command of their own,
+///  The words name one command,
+///  the shell's own `ulimit -n`,
+///  which prints the limit they give a number for and raises that limit when it is given another,
+///  and no command of this program's,
 ///  because every command that needs a service reports the one start the same way.
 ///
 /// In TS you'd write (pseudocode):

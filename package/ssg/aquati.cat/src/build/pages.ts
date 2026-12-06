@@ -15,6 +15,11 @@ import {
 import type { Post, } from '../lib/content.ts';
 import type { Logger, } from '../lib/types.ts';
 import { indexPage, } from '../page/index.ts';
+import { INTERESTING_SITES_PAGE_NAME, } from '../lib/interesting-sites-page-name.ts';
+import {
+  interestingSitesPage,
+  refusePostNamedLikeTheSitesPage,
+} from '../page/interesting-sites.ts';
 import { langPage, } from '../page/lang.ts';
 import { namePage, } from '../page/name.ts';
 import { notFoundPage, } from '../page/not-found.ts';
@@ -79,6 +84,8 @@ export async function generatePages(
    Distinct post slugs serving as the index for cross-locale write fan-out.
    */
   const names = Object.keys(byName,);
+  // The sites page shares the posts' folder, so a post of its name would be written over it.
+  refusePostNamedLikeTheSitesPage(names,);
 
   /**
    Locale each post slug has a translation in.
@@ -150,6 +157,13 @@ export async function generatePages(
             lang,
             posts: langPosts,
             canonicalUrl: `${siteUrl}/${lang}/`,
+          },),
+        },),
+        writePage({
+          relativePath: `${lang}/${INTERESTING_SITES_PAGE_NAME}.html`,
+          content: interestingSitesPage({
+            lang,
+            canonicalUrl: `${siteUrl}/${lang}/${INTERESTING_SITES_PAGE_NAME}`,
           },),
         },),
         ...names.map(function postWrite(name,) {

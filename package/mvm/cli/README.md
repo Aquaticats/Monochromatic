@@ -1867,9 +1867,9 @@ rather than a failure of its own.
 # package/mvm/cli/README.md
 # What an interrupted run prints, on standard output. The last line is the
 # terminal's own echo of the key, not mvm's.
-[info] [2026-11-30T14:36:37.918Z] [mvm] [ephemeralRun] ephemeral VM: ephemeral-a8b127a6 (fresh)
+[info] [2026-11-30T14:36:37.918Z] [mvm] [ephemeralRun] ephemeral VM: ephemeral-<eight hex digits> (fresh)
 [info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] received SIGINT, cleaning up...
-[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] destroying ephemeral VM ephemeral-a8b127a6
+[info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] destroying ephemeral VM ephemeral-<eight hex digits>
 ^C
 ```
 
@@ -1878,6 +1878,9 @@ which the cases in `src/backend/ephemeral-run.unit.test.ts` start,
 with stand-in operations in place of a backend's,
 from `src/backend/fixture.ephemeral-run-interrupted-child.ts`;
 the machine's name and the clock are that run's own.
+The run's name is written `ephemeral-<eight hex digits>` here,
+a placeholder standing for the name that run generated,
+and it is the only edit made to the capture this page quotes.
 The log's own lines go through the logger's console sink,
 which writes `info` to standard output unless `MONOCHROMATIC_LOG_CONSOLE` is `stderr`;
 the sentence the next section is about is written to standard error instead.
