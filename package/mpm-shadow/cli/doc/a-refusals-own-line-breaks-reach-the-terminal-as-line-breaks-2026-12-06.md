@@ -371,10 +371,21 @@ under the name given here.
   in `the-whole-suite-after-the-second-merge-of-origin-main.log`.
 - The final tree.
   After the linter's findings on this branch's own lines were mended,
-  `lint:types` exited 0 twice more,
+  `lint:types` exited 0,
   in `check-and-clippy-of-the-final-tree.log`,
   and the suite exited 0 with `Summary [  51.620s] 1499 tests run: 1499 passed, 6 skipped`,
   in `the-whole-suite-of-the-final-tree.log`.
+- The third merge of `origin/main`,
+  which is `cb2c86caf9` and reported no conflict.
+  `main` moved again after the second merge,
+  by fourteen commits and none of them under `package/mpm-shadow`.
+  `lint:types` exited 0 after it,
+  in `check-and-clippy-after-the-third-merge-of-origin-main.log`,
+  and the suite exited 0 with `Summary [  43.324s] 1499 tests run: 1499 passed, 6 skipped`,
+  in `the-whole-suite-after-the-third-merge-of-origin-main.log`.
+  `monochromatic-lint` ran on all ten changed files after it,
+  in `lint-after-the-third-merge-on-changed-files.log`,
+  and it named no line this branch added.
 
 Each test file this branch changed was then run alone,
 in its own invocation.
@@ -545,6 +556,20 @@ named only this run's own driver service and its `node` process,
 and `systemctl --user --no-ask-password list-units 'run-*' --all` named no unit of the round.
 The `run-*` entries that listing prints are mounts of the account's own.
 
+## The commit that closes the issue
+
+Two commits of this round carry `Closes #6882` in their message:
+`9369da0364`,
+and the round's last one,
+which holds this line.
+Two rather than one because `main` moved twice after `9369da0364` was written,
+and a merge of `main` and a report that names the merge had to follow it.
+The reason a closing line belongs there is in this report:
+the refusal's parts stand on separate lines from the built program,
+at exit status 126,
+which Step 5 quotes from the capture.
+No commit of this round names any other issue.
+
 ## The commits
 
 - `81d81bfc11` is this report,
@@ -557,7 +582,14 @@ The `run-*` entries that listing prints are mounts of the account's own.
   and the `return` clippy asks for.
 - `6e90f414c0` is the second merge of `origin/main`.
   It reported no conflict.
-- The last commit of the round carries the README's rule for a notice of several lines,
-  this report's final numbers,
-  and the two mends the linter asked for.
-  It is the commit that holds this line.
+- `9369da0364` is the README's rule,
+  the linter's two mends,
+  and the report that named every hash before this one.
+  Its message carries `Closes #6882`,
+  because this report shows the refusal's parts on separate lines from the built program.
+- `cb2c86caf9` is the third merge of `origin/main`,
+  which reported no conflict.
+- The round's last commit carries this report's final numbers:
+  the third merge's runs and findings,
+  the commit list above,
+  and this line.
