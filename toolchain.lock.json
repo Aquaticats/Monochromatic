@@ -820,7 +820,7 @@
     },
     "mpm-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.2.7-alpha.35",
+      "version": "0.2.7-alpha.36",
       "route": "archive",
       "bins": [
         "mpm-shadow"
@@ -842,20 +842,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.35/monochromatic-mpm-shadow-0.2.7-alpha.35-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "706bc240bcc2ecc20c52d26221d27025ac6757727ea3af8a2f58d38c506471ec"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.36/monochromatic-mpm-shadow-0.2.7-alpha.36-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "db257518d35be2767ca23ee9ffa0015ed2ddb0e38108a528a484810f7aed590a"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.35/monochromatic-mpm-shadow-0.2.7-alpha.35-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "706bc240bcc2ecc20c52d26221d27025ac6757727ea3af8a2f58d38c506471ec"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.36/monochromatic-mpm-shadow-0.2.7-alpha.36-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "db257518d35be2767ca23ee9ffa0015ed2ddb0e38108a528a484810f7aed590a"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.35/monochromatic-mpm-shadow-0.2.7-alpha.35-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "9db5dabebb34a8d2daf810a0179f757ea46b899aa20c2e244f438d9d416ff823"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.36/monochromatic-mpm-shadow-0.2.7-alpha.36-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "365c70b589c0a961f2a61c74b4b954cfce8caefa7ad3872ba67c6d89d5261af5"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.35/monochromatic-mpm-shadow-0.2.7-alpha.35-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "9db5dabebb34a8d2daf810a0179f757ea46b899aa20c2e244f438d9d416ff823"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.36/monochromatic-mpm-shadow-0.2.7-alpha.36-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "365c70b589c0a961f2a61c74b4b954cfce8caefa7ad3872ba67c6d89d5261af5"
         }
       }
     },
@@ -1706,5 +1706,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:9aa5f20fdf18a55e96c8f9839c1b63999e9052130285fd6cf998bd70faa05aad"
+  "digest": "sha256:9ed95560c2d8d54214c88b504c1b25e8a9cfeab70df9b8fb5ae1aa5654fef05c"
 }
