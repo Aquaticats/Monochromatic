@@ -341,8 +341,7 @@ A merge therefore changed nothing those files held until somebody ran the build 
 A real batch met it on 2026-12-06:
 the change `cc97bf8de6` merged at 13:23:34,
 the launcher the pass starts its batches from had been built at 05:30:29,
-and the first batch the session started after the merge, at 13:29:44,
-still ran in `app.slice`;
+and the first batch the session started after the merge still ran in `app.slice` at 13:29:44;
 the session rebuilt `dist` by hand at 13:31:34.
 
 So every start of a batch asks `src/bringing-the-drivers-built-files-up-to-date.ts` first,
@@ -350,17 +349,18 @@ and that module builds the driver when what is on disk is not what the checkout'
 It is the question this README's section on Pi's built files describes,
 for one package instead of eighteen:
 
-- the checkout's commit, `git rev-parse HEAD`,
+- the checkout's commit,
+  `git rev-parse HEAD`,
   against the commit recorded in `.cache/pi-shared-subagent-driver-built-files.json` of that checkout,
   and against the hash the record keeps of every built file,
-  so a file replaced, deleted or built by hand since is built again whatever the commit says;
+  so a file replaced or deleted or built by hand since is built again whatever the commit says;
 - a record naming another commit builds nothing unless
   `git diff --name-only <recorded> <head> -- package pnpm-lock.yaml pnpm-workspace.yaml` names something;
 - the build is the same direct rolldown call the plugin refresh makes,
   with whatever the package declares before its bundle,
   bounded at two minutes by `BUILD_SECONDS` in `src/building-every-pi-plugin-that-owes-a-build.ts`.
 
-Asked when nothing is owed, the question is one `git rev-parse HEAD` and one read of the built folder:
+The question when nothing is owed is one `git rev-parse HEAD` and one read of the built folder:
 a median 11.52 ms against the 7.63 ms of that one `git` call,
 over five rounds interleaved inside one process in one scope on 2026-12-06,
 against a fixture checkout whose record named its commit and whose 132 built files were the ones it left.
@@ -384,8 +384,9 @@ Three things keep a rebuild and a start of the same build apart:
   what a rebuild still removes is the previous build's files,
   which is why a start holds the claim until the launcher it built for has returned.
 
-A build that ran and failed stops the start,
-with one line naming the build, what it answered and the command that mends it by hand:
+A build that ran and failed stops the start with one line:
+it names the build and what it answered,
+and it ends with the command that mends it by hand.
 
 ```text
 the driver's build in <checkout> for <commit> failed (1: ERROR  Failed to load the config file "rolldown.node.config.ts" ...), so this batch is not started on files built before it; mend it by hand with mise run //package/pi-shared/subagent-driver:build
@@ -409,8 +410,8 @@ The working-tree question is asked about `package/pi-shared/subagent-driver` alo
 not about `package/`,
 which is the one place this reading is narrower than the plugin refresh's:
 the main checkout of this machine usually holds another session's changes somewhere under `package/`,
-and a queue that waited for a clean checkout would start no batch at all
-(`AGENTS.md`, rule `NQH`).
+and a queue that waited for a clean checkout would start no batch at all,
+which `AGENTS.md` names as rule `NQH`.
 
 Where the question is asked:
 
@@ -2393,7 +2394,8 @@ because a unit has no terminal.
 Before it starts that unit,
 the command brings this package's own built files up to the commit of the checkout it was run in,
 which is the entry a resume loop reaches this package by
-("The driver's own built files, rebuilt before a batch starts").
+("The driver's own built files,
+rebuilt before a batch starts").
 A build that failed starts no unit:
 the command prints the line that names the build and what mends it and ends `1`,
 and the batch list is left exactly as it was.
@@ -2459,7 +2461,8 @@ moving each started batch's file from the waiting folder to the folder of starte
 Before it starts each held file it takes,
 the pass brings this package's own built files up to the checkout's commit,
 because the launcher it hands the batch to and the commands the batch's rounds run are built files a merge does not rebuild
-("The driver's own built files, rebuilt before a batch starts").
+("The driver's own built files,
+rebuilt before a batch starts").
 A build that failed stops the pass with one line naming it,
 and every held file stays where it is for the pass after this one.
 A pass starts up to four held batches while fewer than 25 rounds run,
@@ -3371,8 +3374,9 @@ and kept that entry's file.
    At the session's second move both were from 2026-12-04T17:55:41-05:00,
    while the fix they needed had merged at 2026-12-04T19:26:50-05:00.
    Note of 2026-12-06:
-   this step is no longer owed once the branch that builds them at each start has merged
-   ("The driver's own built files, rebuilt before a batch starts"),
+   this step is no longer owed once the branch that builds them at each start has merged,
+   which the section "The driver's own built files,
+   rebuilt before a batch starts" describes,
    and the paragraph above is kept as the record of what the session did at its second move.
    Leave the stopgap unit that keeps the scratch tools alive running
    (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`):
