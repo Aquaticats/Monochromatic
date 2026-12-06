@@ -84,6 +84,9 @@ changing nothing.
 If a pasted command answers that way,
 type it instead,
 or follow these steps.
+The cause,
+when the runbook is read in `glow`:
+`doc/troubleshooting/glow-pads-inline-code-with-non-breaking-spaces-that-copied-commands-carry.md`.
 
 1.  Open `https://github.com/Aquaticats/Monochromatic/settings/environments` and select **site-publish-fastly**.
     Expected:

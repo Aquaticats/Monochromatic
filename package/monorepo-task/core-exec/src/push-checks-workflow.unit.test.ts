@@ -80,6 +80,15 @@ const QUICK_JOB = 'quick';
  */
 const STATUS_JOB = 'status';
 /**
+ The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
+ deepening refreshes.
+ */
+const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
+/**
+ The quick job's step that makes the one checkout every push reads.
+ */
+const CHECKOUT_STEP_NAME = 'Check out this commit';
+/**
  The runner each platform of the catalogue runs on.
  */
 const RUNNER_OF_PLATFORM = new Map<string, string>([
@@ -1308,6 +1317,57 @@ await describe({
       ],
     },),
     //endregion The scan's place
+    //region The history the plan deepens
+    describe({
+      name: 'the history the plan deepens',
+      children: [
+        it({
+          name: 'checks out this commit one commit deep and blobless, fetches main, and runs the plan after that fetch',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the file declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where each of the three steps this region is about stands, so their order is part of the case.
+             */
+            const checkoutAt = steps.findIndex(function isCheckout(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === CHECKOUT_STEP_NAME;
+            },);
+            /**
+             Where the step that fetches main stands.
+             */
+            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === FETCH_STEP_NAME;
+            },);
+            /**
+             Where the plan runs.
+             */
+            const planAt = steps.findIndex(function isPlan(step: WorkflowStep,): boolean {
+              return step.fields.get('id',) === 'plan';
+            },);
+            expect(checkoutAt,).toBeGreaterThanOrEqual(0,);
+            expect(fetchAt,).toBeGreaterThan(checkoutAt,);
+            expect(planAt,).toBeGreaterThan(fetchAt,);
+            /**
+             The checkout step's own lines, which hold its inputs one depth below `with:`.
+             */
+            const checkout = (steps[checkoutAt]?.lines ?? []).join('\n',);
+            expect(checkout,).toContain('uses: actions/checkout@',);
+            expect(checkout,).toContain('filter: blob:none',);
+            expect(checkout,).toContain('fetch-depth: 1',);
+            expect(checkout,).toContain('persist-credentials: false',);
+            expect((steps[fetchAt]?.fields.get('run',) ?? ''),).toBe(
+              'git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main',
+            );
+            expect((steps[planAt]?.fields.get('run',) ?? ''),).toBe(
+              'node package/monorepo-task/core-exec/src/ci-push-checks.ts',
+            );
+          },
+        },),
+      ],
+    },),
+    //endregion The history the plan deepens
     //region The plan's own record list
     describe({
       name: 'the plan',

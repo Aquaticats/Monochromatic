@@ -48,8 +48,8 @@ export {
   runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
+export { answerOf, } from './ci-push-checks-api-answer.ts';
 export {
-  answerOf,
   readRecordsOf,
   recordedOf,
   recordsInJobsOf,
@@ -131,7 +131,14 @@ export {
   workflowFileOf,
 } from './ci-push-checks-run.ts';
 export {
+  ancestryOf,
+  deepenHistoryTo,
+  HISTORY_MARGIN_MILLISECONDS,
+  type HistoryDeepening,
+} from './ci-push-checks-history.ts';
+export {
   type Absence,
+  type Ancestry,
   type ChangedPaths,
   type CheckDecision,
   type CheckPlatform,
