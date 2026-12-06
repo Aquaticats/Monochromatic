@@ -177,6 +177,17 @@ const THE_CAST_FIXTURE = posix.join('package/pi-plugin/a-plugin-that-casts-a-par
  */
 const THE_TYPED_FIXTURE = posix.join('package/pi-plugin/a-plugin-that-declares-its-own-fake', 'src', VERIFICATION_FILE_NAME,);
 
+/**
+ Path of the fixture file under `package/pi-plugin` that calls this package.
+ */
+const THE_CALLS_FIXTURE
+  = posix.join('package/pi-plugin/a-plugin-that-calls-the-package', 'src', VERIFICATION_FILE_NAME,);
+
+/**
+ Path of the fixture file under `package/search-fetch`, which calls this package too.
+ */
+const THE_SEARCH_FETCH_FIXTURE = posix.join('package/search-fetch/pi-plugin', 'src', VERIFICATION_FILE_NAME,);
+
 
 //endregion The fixture files the rule is pinned against
 
@@ -316,10 +327,10 @@ await describe({
             const refused = await pluginVerificationsThatFakePiByHand({ root: fixture.path, },);
             expect(refused.map(function pathOf(file,) {
               return file.path;
-            },),).not.toContain(posix.join('package/search-fetch/pi-plugin', 'src', VERIFICATION_FILE_NAME,),);
+            },),).not.toContain(THE_SEARCH_FETCH_FIXTURE,);
             expect(refused.map(function pathOf(file,) {
               return file.path;
-            },),).not.toContain(posix.join('package/pi-plugin/a-plugin-that-calls-the-package', 'src', VERIFICATION_FILE_NAME,),);
+            },),).not.toContain(THE_CALLS_FIXTURE,);
           },
         },),
       ],
