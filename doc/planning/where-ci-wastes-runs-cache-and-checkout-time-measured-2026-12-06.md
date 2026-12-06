@@ -1181,6 +1181,25 @@ none is approved by the owner yet.
   with the dated amendment in `doc/decision/ci-caching.md` the policy asks for first.
   The pattern matched all seven live trust keys and none of the other eleven,
   and the dispatched dry run 47701908829 kept the newest and would delete the six it supersedes.
+- `5c06567512` merges the wrapper fuzz sidecar's target cache (Pi round `ci-push-checks-wrapper-fuzz-compile-cache-is-measured-and-kept-only-if-it-pays`):
+  measured on two rented machines sized like `ubuntu-latest`,
+  127 and 143 s cold against 44 and 51 s warm,
+  an entry well under the policy's 650 MB,
+  about 90 percent of fourteen days of `main` commits keyed to an existing entry;
+  `doc/decision/ci-caching.md` carries the amendment first,
+  the save is `main`-only,
+  and `cache-prune.yml` gains the `cargo-v2-cli-git-fuzz` family.
+  On GitHub:
+  run 47706384048 missed and saved (type check 232 s,
+  save 4 s);
+  run 47706384048's successor 47707401774 restored 125,521,829 bytes in 2 s
+  and the type check took 58 s,
+  so the step costs 60 s with its restore where it cost 232 s,
+  one cold and one warm sample.
+  Every item of the confirmed plan is now built;
+  what the plan left for later stays later
+  (the `cargo-publish` restructure and wider build and test coverage,
+  both owner-decided as later proposals).
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

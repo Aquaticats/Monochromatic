@@ -46,9 +46,24 @@ const BUILT_EXTENSION_URL = new URL(
 const AFTER_PROVIDER_RESPONSE_EVENT = 'after_provider_response';
 
 /**
- Registrations the built extension must make, in the names a verification compares.
+ Session-start event this extension registers a handler for.
  */
-const EXPECTED_REGISTRATIONS = [`event:${AFTER_PROVIDER_RESPONSE_EVENT}`,] as const;
+const SESSION_START_EVENT = 'session_start';
+
+/**
+ Session-shutdown event this extension registers a handler for.
+ */
+const SESSION_SHUTDOWN_EVENT = 'session_shutdown';
+
+/**
+ Registrations the built extension must make, in the names a verification compares:
+ every registration it makes, in the order it makes them.
+ */
+const EXPECTED_REGISTRATIONS = [
+  `event:${SESSION_START_EVENT}`,
+  `event:${SESSION_SHUTDOWN_EVENT}`,
+  `event:${AFTER_PROVIDER_RESPONSE_EVENT}`,
+] as const;
 
 /**
  Status key owned by built extension.
@@ -200,7 +215,9 @@ async function assertsTheFooter(
 
  @returns verification result text naming the registration and the footer this package checks
 
- @throws when the built module is not an extension, the registration is missing, or the handler writes another footer
+ @throws when the built module is not an extension, a registration is missing, the
+ extension registers one the list does not name, or the handler writes another
+ footer
 
  @example
  ```ts
@@ -220,8 +237,9 @@ async function verifyExtension(): Promise<string> {
     subject: SUBJECT,
     builtExtensionUrl: BUILT_EXTENSION_URL,
     expectedRegistrations: EXPECTED_REGISTRATIONS,
-    // This package named only the registration it expected before 2026-12-01.
-    unexpectedRegistrations: 'accepted',
+    // The list names every registration the built extension makes, so a name
+    // nobody reviewed and a second handler on a listed event are both refused.
+    unexpectedRegistrations: 'refused',
     // This verification sets no `HOME` and changes no working folder; the clock
     // it freezes is restored by this function's own disposal.
     processState: 'unchanged',

@@ -73,12 +73,11 @@ const RECORDER_REGISTRATIONS_WHILE_ON = EVENTS_THE_RECORDER_REGISTERS
 
  The off factory registers nothing, and the on-state recorder registers handlers
  and nothing else, so neither reads the thinking level, registers a provider,
- reads settings or reads another extension's MCP servers. The two fields the
- host requires are stated all the same, with the values the fakes that answer
- them differently were given on 2026-12-01.
+ reads settings or reads another extension's MCP servers. The one field the host
+ requires is stated all the same, with the value the fakes that answer it
+ differently were given on 2026-12-01.
  */
 const HOST_ANSWERS_NOTHING_BOTH_STATES_READ = {
-  recordsProviderAs: 'name-or-provider-id',
   thinkingLevel: 'off',
 } as const;
 
