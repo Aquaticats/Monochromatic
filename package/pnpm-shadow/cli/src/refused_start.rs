@@ -48,6 +48,26 @@ pub fn describe_refused_start(
 }
 
 /// What:
+/// `pub fn describe_failed_start(program: &Path, error: &Error) -> String` is the line for a start the system itself refused.
+/// Why:
+/// It is where the change of issue 6753 lands:
+/// the sentence for a file that exists and whose interpreter or loader is not there is chosen here,
+/// and every other failure keeps the system's own words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function describeFailedStart(program: string, error: Error): string
+/// ```
+pub fn describe_failed_start(
+    program: &Path,
+    error: &Error,
+) -> String {
+    // What: a placeholder while the control of issue 6753 is committed red, so the test file compiles on the base.
+    // Why: the commit after this one replaces this body with the sentence chosen by the error's kind.
+    return describe_refused_start(program, &error.to_string());
+}
+
+/// What:
 /// `pub fn into_error(refusal: VetRefusal) -> Error` turns the start check's refusal into the error a caller reports.
 /// Why:
 /// The two shapes stay apart on the way:
