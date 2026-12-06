@@ -195,6 +195,21 @@ await describe({
           },
         },),
         it({
+          name: 'makes a waiting folder the day-old scratch cleaner removed while it stood empty, and reads it as an empty queue',
+          fn: async () => {
+            await using folders = await makeFolders({ names: {}, },);
+            // systemd-tmpfiles ages a directory by its access and modification times only (`man 5 tmpfiles.d`, the age-by
+            //  default `abcmABM`), so an empty waiting folder nobody wrote into for a day is removed whole, as the folder of
+            //  2026-12-01 was at 05:24 on 2026-12-06.
+            await rm(folders.waiting, { recursive: true, },);
+            expect(await heldBatchesIn({
+              folder: folders.waiting,
+              nowMilliseconds: Date.now(),
+            },),).toEqual([],);
+            expect(await readdir(folders.waiting,),).toEqual([],);
+          },
+        },),
+        it({
           name: 'reads a folder of no held batch as an empty queue',
           fn: async () => {
             await using folders = await makeFolders({ names: {}, },);
