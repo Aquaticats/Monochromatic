@@ -50,10 +50,15 @@ const PACKAGE_FOLDER = join(
  one is a build's output and one is links to other packages, whose own Markdown is
  theirs to keep right.
  */
-const FOLDERS_HOLDING_NO_MARKDOWN_THIS_PACKAGE_WRITES: readonly string[] = [
+const FOLDERS_HOLDING_NO_MARKDOWN_THIS_PACKAGE_WRITES: ReadonlySet<string> = new Set([
   'dist',
   'node_modules',
-];
+],);
+
+/**
+ The extension a page is written with.
+ */
+const MARKDOWN_EXTENSION = '.md';
 
 /**
  The page a log line of `mvm run` is quoted in, which the walk below must reach for
@@ -62,14 +67,15 @@ const FOLDERS_HOLDING_NO_MARKDOWN_THIS_PACKAGE_WRITES: readonly string[] = [
 const README_FILE_NAME = 'README.md';
 
 /**
- Every Markdown file under a folder, in the order the folders are read.
+ Every page under a folder.
 
  Symlinks are left alone, so a link into another package's folder is never read as
  this package's page.
 
  @param folder - the folder to read, which the walk reads recursively
 
- @returns the path of every `.md` file below it
+ @returns the path of every page standing in it or below it, this folder's own
+ pages first
  */
 async function markdownFilesIn(folder: string,): Promise<readonly string[]> {
   /**
@@ -80,25 +86,41 @@ async function markdownFilesIn(folder: string,): Promise<readonly string[]> {
     { withFileTypes: true, },
   );
   /**
-   The files found in this folder and below it, in read order.
+   The pages standing in this folder itself.
    */
-  const found: string[] = [];
-  for (const entry of entries) {
-    if (FOLDERS_HOLDING_NO_MARKDOWN_THIS_PACKAGE_WRITES.includes(entry.name,)) continue;
-    /**
-     The path the entry stands at.
-     */
-    const path = join(
-      folder,
-      entry.name,
-    );
-    if (entry.isDirectory()) {
-      found.push(...await markdownFilesIn(path,),);
-      continue;
-    }
-    if (entry.isFile() && entry.name.endsWith('.md',)) found.push(path,);
-  }
-  return found;
+  const pagesHere = entries
+    .filter(function isAPage(entry,) {
+      return entry.isFile() && entry.name.endsWith(MARKDOWN_EXTENSION,);
+    },)
+    .map(function pathOfPage(entry,) {
+      return join(
+        folder,
+        entry.name,
+      );
+    },);
+  /**
+   The subfolders this walk reads, whose own pages stand below this one.
+   */
+  const subfolders = entries
+    .filter(function isAReadableFolder(entry,) {
+      return entry.isDirectory()
+        && (!FOLDERS_HOLDING_NO_MARKDOWN_THIS_PACKAGE_WRITES.has(entry.name,));
+    },)
+    .map(function pathOfFolder(entry,) {
+      return join(
+        folder,
+        entry.name,
+      );
+    },);
+  /**
+   The pages of every subfolder, each read by one walk of its own.
+   */
+  const pagesBelow = await Promise.all(
+    subfolders.map(function pagesOf(subfolder,) {
+      return markdownFilesIn(subfolder,);
+    },),
+  );
+  return [...pagesHere, ...pagesBelow.flat(),];
 }
 
 /**
