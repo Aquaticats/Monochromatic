@@ -226,9 +226,12 @@ and `torrents.db` unchanged:
 - 5.3.1 and stock `master`,
   "Fastresume files" selected,
   0-byte file.
-- Reproduction runs [47642037231][run1] and [47642082593][run2]
-  run all of these on a clean runner;
-  the stock job is expected red on its asserting steps.
+- Reproduction runs [47642037231][run1] and [47642082593][run2] on a clean runner:
+  the stock job failed exactly its eight asserting steps,
+  the empty,
+  WAL-only,
+  Fastresume and import cases for each of 5.3.1 and `master`,
+  while its version step (`qBittorrent v5.3.1`) and both control steps passed.
 
 ### Works
 
@@ -246,6 +249,7 @@ and `torrents.db` unchanged:
   creates the schema,
   imports nothing,
   and removes the file as that mode does.
+- The patched job of both reproduction runs passed every step.
 - The patched `qbittorrent-nox` build passes with qBittorrent's CI flags,
   `-D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -DQT_FORCE_ASSERTS -Werror`,
   which appear in the generated `build.ninja`;
@@ -512,3 +516,14 @@ Preferences: only `Session\ResumeDataStorageType=SQLite` and the accepted legal 
 [contrib]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/CONTRIBUTING.md?plain=1#L55-L57
 [form]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/.github/ISSUE_TEMPLATE/bug_report.yml#L8-L26
 [stale]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/.github/workflows/stale_bot.yaml#L21-L24
+
+Every link outside the draft and inside it was opened in `agent-browser` on 2026-12-06 and landed on its quoted text
+(page text checked for the quote,
+line anchors kept,
+and each line range checked against the raw file at the same commit),
+except the links into the reproduction repository,
+which is private:
+`gh api` confirmed its files at `ab9f93691d` and the runs.
+`lint:monochromatic-lint` on `# <title>` plus the draft body reports only `markdown/semantic-line-breaks`,
+which the one-paragraph-per-line form GitHub needs produces;
+it reports no heading finding.
