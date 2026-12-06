@@ -213,6 +213,9 @@ and the clean shapes were clean in both.
 These were the workarounds while the wrapper held the defect;
 since the fix named under "Upstream filing decision" none of them is needed,
 and a commit may name its paths in any order.
+That holds for a wrapper built from `main` at or after `0b1eeb1ce7` (2026-12-06);
+the installed `0.6.1-alpha.62` and every release before it still write such trees,
+so until the next release a commit of new paths names them in byte order.
 
 - Name the paths in a `git commit --message <text> -- <paths>` and stage nothing before it.
   Tradeoff:
