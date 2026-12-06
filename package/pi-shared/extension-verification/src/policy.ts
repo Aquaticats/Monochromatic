@@ -138,25 +138,39 @@ export type UnexpectedRegistrationHandling = 'accepted' | 'refused';
 //region What a verification does with the state it runs under
 
 /**
- What a verification does with the process-wide state it runs under.
+ What a verification does with the process-wide state it runs under, which is also
+ every value the type admits.
 
  `'unchanged'` sets no `HOME` and leaves the working folder where it is, which is
  what twelve of the fourteen verifications that faked the host did on 2026-12-01: they set no `HOME`.
  `'home-restored'` sets `HOME` to a throwaway folder and puts back the one it
- found, which is what `guardrail` did.
- `'home-and-directory-left-changed'` sets `HOME` and moves the working folder to
- that folder and restores neither, which is what `search-fetch` did.
+ found, which is what `guardrail` did and what `search-fetch` does now.
+
+ No value leaves `HOME` or the working folder changed.
 
  A verification that sets `HOME` reads no user's Pi configuration through it.
+
+ A case that must run every value reads this list rather than typing a second
+ one, so a value added later cannot escape it.
+
+ @example
+ ```ts
+ const everyState: readonly ProcessStateHandling[] = PROCESS_STATE_HANDLINGS;
+ ```
+ */
+export const PROCESS_STATE_HANDLINGS = [
+  'unchanged',
+  'home-restored',
+] as const;
+
+/**
+ One answer a verification gives about the process-wide state it runs under.
 
  @example
  ```ts
  const state: ProcessStateHandling = 'home-restored';
  ```
  */
-export type ProcessStateHandling =
-  | 'unchanged'
-    | 'home-restored'
-    | 'home-and-directory-left-changed';
+export type ProcessStateHandling = (typeof PROCESS_STATE_HANDLINGS)[number];
 
 //endregion What a verification does with the state it runs under

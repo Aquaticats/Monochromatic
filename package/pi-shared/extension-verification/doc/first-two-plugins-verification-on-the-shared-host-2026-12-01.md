@@ -419,6 +419,11 @@ and `policy.ts` names the values with the plugins that behave that way.
   `spawn` keeps setting only its own
   `PI_CODING_AGENT_DIR` through its own disposable,
   and no plugin's answer is imposed on another.
+  Moved on 2026-12-06:
+  `search-fetch` states `'home-restored'`,
+  the value `'home-and-directory-left-changed'` is gone,
+  and `installProcessState` installs a throwaway `HOME` and puts back the one it found.
+  The sentences above name the values as they stood on 2026-12-01.
 - The extra assertion hook one package had and no other (one of the four).
   Every plugin's own
   assertions now sit in its `afterRegistration`,
@@ -625,6 +630,10 @@ and the only shipped files this round changed are the two `mise.verify-extension
   not a default.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`.
   `guardrail` states `'home-restored'` and `search-fetch` states `'home-and-directory-left-changed'`.
+  Moved on 2026-12-06:
+  `search-fetch` states `'home-restored'`,
+  the value `'home-and-directory-left-changed'` is gone,
+  and no value leaves `HOME` changed.
 - A plugin that registers a provider states `recordsProviderAs` to match its own fake:
   `name-or-provider-id` for `advisor`,
   `neuralwatt` and `qwen-token-plan-individual`,

@@ -74,12 +74,12 @@ const START_FOLDER_PREFIX: &str = "start-";
 
 /// How many folder names one start tries before it gives up on naming itself.
 /// A folder name is this process's number and a counter,
-/// and a name can already exist when an /// earlier process had this number;
+/// and a name can already exist when an earlier process had this number;
 /// a hundred tries is far more than the collision needs and still ends (owner rule:
 /// nothing waits without end).
 const START_FOLDER_ATTEMPTS: u32 = 100;
 
-/// The age at which a start's folder is taken for one whose process was replaced before it could /// remove it.
+/// The age at which a start's folder is taken for one whose process was replaced before it could remove it.
 /// What the threshold has to outlast is the few lines between the link being made
 /// and the kernel opening it,
 /// which is the only stretch in which the link is needed:
@@ -220,7 +220,7 @@ impl StartName {
 /// Why:
 /// A child start returns here and must not leave a folder behind;
 /// the removal is ignored when it fails,
-/// because a failed removal is the sweep's to repair and never /// a reason to fail the search.
+/// because a failed removal is the sweep's to repair and never a reason to fail the search.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
