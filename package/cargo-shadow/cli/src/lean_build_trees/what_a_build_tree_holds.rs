@@ -120,7 +120,12 @@ pub const CACHE_DIRECTORY_TAG_FILE: &str = "CACHEDIR.TAG";
 /// Why:
 /// The name of the file is a convention any program's cache may use,
 /// so a file of that name is Cargo's build directory marker only when it begins with this header,
-/// and a person's file of that name is not one.
+/// and a person's file of that name holding other content is not one.
+/// Gotcha:
+/// the header belongs to the specification and not to Cargo,
+/// so a cache directory tag another program writes to it is counted here too,
+/// and a symbolic link at that name is followed,
+/// though the specification and Cargo's own reader both refuse a link.
 /// It is a quotation,
 /// not a guess.
 /// The specification,
