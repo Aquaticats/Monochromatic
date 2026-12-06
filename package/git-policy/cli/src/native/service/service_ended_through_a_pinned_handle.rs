@@ -36,7 +36,9 @@
 //! ```
 
 /// What:
-///  `split_identity` cuts a note's identity into its birth, its boot, its PID namespace and its machine,
+///  `split_identity` cuts a note's identity into its birth,
+///  its boot,
+///  its PID namespace and its machine,
 ///  and `HolderParts` is what that cut gives.
 /// Why:
 ///  The birth part is the start tick the kernel's record of a process is compared with,

@@ -304,30 +304,48 @@ fn ended_words(
 }
 
 /// What:
-///  Why nothing was sent to the process a note names.
+///  The clause a stop's failure uses when the note names a process that is not there any more.
 /// Why:
 ///  A person acts on which of the three states they are in:
-///  a note whose process has ended (nothing to do),
-///  a note this release cannot prove (look at the note),
-///  and a note of another boot (a reboot left it).
+///  this one needs nothing of them,
+///  a note this release cannot prove is one to look at,
+///  and a note of another boot is what a reboot left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhyNothingWasSent = 'no-living-process' | 'note-unproven' | 'another-boot';
+/// const NO_LIVING_PROCESS = 'names no process that is still running';
 /// ```
-enum WhyNothingWasSent {
-    /// The note names a process that is not there any more.
-    NoLivingProcess,
-    /// The note is not one this release could prove.
-    NoteUnproven,
-    /// The note names a boot this machine is not in.
-    AnotherBoot,
-}
+const NO_LIVING_PROCESS: &str = "names no process that is still running";
+
+/// What:
+///  The clause for a note this release could not prove to name a process.
+/// Why:
+///  It is the state a sandbox's refusal of the kernel's handle leaves,
+///  and it is no evidence that the service has ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_PROVEN = 'is a note this command could not prove';
+/// ```
+const NOT_PROVEN: &str = "is a note this command could not prove";
+
+/// What:
+///  The clause for a note that names a boot this machine is not in.
+/// Why:
+///  A process number and a start tick of an ended boot mean nothing here,
+///  so the person is told which fact refused the ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANOTHER_BOOT = 'names another boot';
+/// ```
+const ANOTHER_BOOT: &str = "names another boot";
 
 /// What:
 ///  The failure for a state this command could not end:
 ///  the note names no process that is still running,
-///  or nothing could be proven about the process it names.
+///  or nothing could be proven about the process it names,
+///  or it names another boot.
 /// Why:
 ///   A person whose service is there and cannot be ended is owed the address,
 ///  the note's path,
@@ -336,16 +354,18 @@ enum WhyNothingWasSent {
 ///  or remove the address and the note once nothing is left.
 ///  Sending nothing is what keeps a process the note does not name alive,
 ///  which is the whole point of the note.
+///  The cause is the caller's constant,
+///  so the sentence's three spellings live beside the endings that choose them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nothingWasSent = (instance, address, note, why) => ({ code: 1, ..., stderr: `${COMMAND}: ... ${why} ...` });
+/// const nothingWasSent = (instance, address, note, cause) => ({ code: 1, ..., stderr: `${COMMAND}: ... ${cause} ...` });
 /// ```
 fn nothing_was_sent(
     address: &Bind,
     note: &Path,
     instance: &str,
-    why: WhyNothingWasSent,
+    cause: &str,
 ) -> Action {
     // What: `address_text` names the address as a person can act on: a path, or the name an abstract socket has.
     // Why:  An abstract socket has no file to look at, so a sentence that gave only a missing path would name nothing.
@@ -355,19 +375,6 @@ fn nothing_was_sent(
     // const where = addressText(address);
     // ```
     let where_at: String = address_text(address);
-    // What: `note.display()` shows the path as text a person can copy, and `why` picks the sentence's cause.
-    // Why:  The cause is what tells "a killed service left this note" from "a sandbox refused the kernel's handle"
-    //       from "a reboot left this note".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const cause = why === 'no-living-process' ? 'names no process that is still running' : why === 'note-unproven' ? 'is a note this command could not prove' : 'names another boot';
-    // ```
-    let cause: &str = match why {
-        WhyNothingWasSent::NoLivingProcess => "names no process that is still running",
-        WhyNothingWasSent::NoteUnproven => "is a note this command could not prove",
-        WhyNothingWasSent::AnotherBoot => "names another boot",
-    };
     return refused(
         format!(
             "the commit service of this worktree (instance {instance}) is there at {where_at} and does not answer, and the note beside its address ({note}) {cause}, so nothing was sent and nothing else was changed. Look at what holds that address and end that process yourself, or remove the address and the note once nothing is left.",
@@ -507,46 +514,33 @@ fn end_it(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'gone': return asked === 'did-not-leave' ? itLeftByItself(address, directory, instance) : nothingWasSent(address, note, instance, 'no-living-process');
+        // case 'gone': return asked === 'did-not-leave' ? itLeftByItself(address, directory, instance) : nothingWasSent(address, note, instance, NO_LIVING_PROCESS);
         // ```
         Ended::Gone => {
             if asked == Asked::DidNotLeave {
                 return it_left_by_itself(address, directory, instance);
             }
-            nothing_was_sent(
-                address,
-                note.as_path(),
-                instance,
-                WhyNothingWasSent::NoLivingProcess,
-            )
+            nothing_was_sent(address, note.as_path(), instance, NO_LIVING_PROCESS)
         }
         // What: `Ended::AnotherBoot` is a note a boot that has ended wrote, naming no process of this boot.
         // Why:  Nothing may be signalled for it, and the person is told which boot the note names.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'another-boot': return nothingWasSent(address, note, instance, 'another-boot');
+        // case 'another-boot': return nothingWasSent(address, note, instance, ANOTHER_BOOT);
         // ```
-        Ended::AnotherBoot => nothing_was_sent(
-            address,
-            note.as_path(),
-            instance,
-            WhyNothingWasSent::AnotherBoot,
-        ),
+        Ended::AnotherBoot => nothing_was_sent(address, note.as_path(), instance, ANOTHER_BOOT),
         // What: `Ended::Unproven` is nothing known about the service: the note's identity named no member, or the
         //      kernel refused a handle.
         // Why:  Nothing may be read as an end, so the person is told nothing was sent and what to look at.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // default: return nothingWasSent(address, note, instance, 'note-unproven');
+        // default: return nothingWasSent(address, note, instance, NOT_PROVEN);
         // ```
-        Ended::Unproven | Ended::NotOurs => nothing_was_sent(
-            address,
-            note.as_path(),
-            instance,
-            WhyNothingWasSent::NoteUnproven,
-        ),
+        Ended::Unproven | Ended::NotOurs => {
+            nothing_was_sent(address, note.as_path(), instance, NOT_PROVEN)
+        }
     };
 }
 

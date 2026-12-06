@@ -164,7 +164,8 @@ pub(crate) fn a_service_is_there(
 ///  the note is removed only as the service's own run ends (`TheNoteOfThisRun`,
 ///  in `service_server_pid_note_of_an_instance.rs`),
 ///  so a note that names no living process is a service that ended or was killed.
-///  The identity goes on with the boot it was written in, the PID namespace and the machine,
+///  The identity goes on with the boot it was written in,
+///  the PID namespace and the machine,
 ///  which the ending proves before any signal (`service_ended_through_a_pinned_handle.rs`),
 ///  and this question is about the birth alone.
 ///

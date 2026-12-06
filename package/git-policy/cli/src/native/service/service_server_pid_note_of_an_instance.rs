@@ -46,11 +46,13 @@
 //! ```
 
 /// What:
-///  `HolderParts` is an identity cut into its birth, its boot, its PID namespace and its machine,
+///  `HolderParts` is an identity cut into its birth,
+///  its boot,
+///  its PID namespace and its machine;
 ///  `split_identity` cuts one there,
 ///  `is_boot_id` says whether a part is the kernel's spelling of a boot,
-///  and `current_boot_id` is this host's own boot;
-///  the four live in `process/holder_identity_parts_and_the_readers_own_facts.rs`,
+///  and `current_boot_id` is this host's own boot.
+///  The four live in `process/holder_identity_parts_and_the_readers_own_facts.rs`,
 ///  which is the one spelling a lock's record and a note share.
 /// Why:
 ///   A note's reader proves the boot the note names before it signals anything,
@@ -157,19 +159,19 @@ pub(crate) const PID_NOTE_ENDING: &str = ".pid";
 ///  one space,
 ///  a birth identity (the shipped spelling is `linux:` and at most twenty digits,
 ///  and the platform inspectors' own spellings are longer),
-///  then, for each part its writer could read, one separator and the part:
+///  then one separator and the part for each part its writer could read:
 ///  thirty-two digits of boot identifier,
-///  at most twenty digits of PID namespace and
-///  thirty-two digits of machine identifier,
+///  at most twenty digits of PID namespace,
+///  and thirty-two digits of machine identifier,
 ///  and the line feed.
 /// Why:
 ///  A file longer than a note is not a note this program wrote,
 ///  and the read stops at the bound instead of reading a file a person put there.
 ///  Those maxima add up to one hundred and twenty-six bytes,
-///  which is what a note of this host is within a few characters of
-///  (measured 2026-12-06: one hundred bytes for the process number 1 on a host whose boot and machine
-///  identifiers are both thirty-two digits),
-///  and a note that does outgrow this bound is read short and proves nothing, which sends no signal.
+///  and a note of this host measured one hundred bytes for the process number 1,
+///  whose boot and machine identifiers are both thirty-two digits.
+///  A note that does outgrow this bound is read short and proves nothing,
+///  which sends no signal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,8 +183,10 @@ const LONGEST_NOTE_BYTES: u64 = 128;
 ///  One running commit service,
 ///  as its note names it:
 ///  the process number the service had,
-///  and the identity that proves the number still names that process
-///  (its birth, this boot's identifier, the PID namespace and the machine).
+///  and the identity that proves the number still names that process:
+///  its birth,
+///  this boot's identifier,
+///  the PID namespace and the machine.
 /// Why:
 ///  Those are the whole note:
 ///  a number alone is reused by the kernel,
@@ -246,15 +250,18 @@ pub(crate) fn path(
 ///  The exact text a note for `pid` holds:
 ///  the number,
 ///  one space,
-///  that process's identity as a lock's record spells it
-///  (its birth, this boot's identifier, the PID namespace and the machine),
+///  that process's identity as a lock's record spells it:
+///  its birth,
+///  this boot's identifier,
+///  the PID namespace and the machine,
 ///  and one line feed.
 /// Why:
 ///  A service removes its note only while the file still holds this text,
 ///  so the text it will write is also the text it compares later (`TheNoteOfThisRun`,
 ///  in this file).
 ///  A comparison of the two strings is the proof that the file is that service's and not a later server's.
-///  The identity is the one a lock's record carries, so one spelling and one reader judge both,
+///  The identity is the one a lock's record carries,
+///  so one spelling and one reader judge both,
 ///  and its boot part is what says a note an ended boot wrote is not this boot's.
 ///  A process whose identity cannot be read gets no note at all,
 ///  which is what a platform with no identity source leaves.
@@ -521,7 +528,8 @@ pub(crate) fn parse(text: &str) -> Option<ServerProcess> {
 ///  so a note that does not name this boot proves nothing here and may end nothing.
 ///  The parts are the ones a lock's record carries and one splitter reads,
 ///  so a note and a lock are told from another boot the same way.
-///  Each variant says what the note's boot part is, and the variant names carry no common ending
+///  Each variant says what the note's boot part is,
+///  and the variant names carry no common ending,
 ///  so a reader at a match arm reads the answer rather than a repeated word.
 ///
 /// In TS you'd write (pseudocode):
@@ -529,9 +537,11 @@ pub(crate) fn parse(text: &str) -> Option<ServerProcess> {
 /// type TheBootANoteNames = 'here' | 'elsewhere' | 'unreadable';
 /// ```
 pub(crate) enum TheBootANoteNames {
-    /// This machine's boot, so the note's birth identity decides the process.
+    /// This machine's boot,
+    /// so the note's birth identity decides the process.
     Here,
-    /// A boot this machine is not in, so no process the note names is there now.
+    /// A boot this machine is not in,
+    /// so no process the note names is there now.
     Elsewhere,
     /// What:
     ///  No boot this reader can compare with its own.
