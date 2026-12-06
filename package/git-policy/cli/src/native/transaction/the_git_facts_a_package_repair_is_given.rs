@@ -12,6 +12,11 @@
 //! Both facts are read here rather than in the repair
 //! because both are Git's answer,
 //! and the blocking job the manifest reading needs is this program's.
+//! A caller asks for a fact only where the repair reads it:
+//! an add whose repair answers before it reads one,
+//! such as `git worktree add --no-checkout`,
+//! starts no Git process here at all,
+//! and hands the request no answer for a fact nothing reads.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -113,15 +113,17 @@ use std::time::Instant;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OwnedRequest = { manifestDirectories: Result<string[], string>; commonDirectory: Result<string, string>; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type OwnedRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: Result<string, string> | undefined; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 struct OwnedRequest {
     /// The directories of the tracked manifests,
-    /// or why Git could not list them.
-    manifest_directories: Result<Vec<PathBuf>, String>,
+    /// why Git could not list them,
+    /// or `None` where the caller asked Git for nothing because the repair returns before it reads them.
+    manifest_directories: Option<Result<Vec<PathBuf>, String>>,
     /// The repository's common Git directory,
-    /// or why Git did not name one.
-    common_directory: Result<PathBuf, String>,
+    /// why Git did not name one,
+    /// or `None` where the caller asked Git for nothing because the repair returns before it reads it.
+    common_directory: Option<Result<PathBuf, String>>,
     /// The real Git program the hand-over names to the route it wakes.
     git_program: PathBuf,
     /// The checkout the ignored files came from.
@@ -138,14 +140,14 @@ impl OwnedRequest {
     /// Take what the caller lent for the length of the repairs.
     fn of_the_caller(request: &RepairRequest<'_>) -> OwnedRequest {
         return OwnedRequest {
-            manifest_directories: request
-                .manifest_directories
-                .map(<[PathBuf]>::to_vec)
-                .map_err(str::to_owned),
+            // What: the answer travels as an owned value, or as nothing where the caller asked Git for none.
+            // Why:  the repairs' waits outlive the caller's borrows, and an unasked fact has no answer to own.
+            manifest_directories: request.manifest_directories.map(|answer| {
+                return answer.map(<[PathBuf]>::to_vec).map_err(str::to_owned);
+            }),
             common_directory: request
                 .common_directory
-                .map(Path::to_path_buf)
-                .map_err(str::to_owned),
+                .map(|answer| return answer.map(Path::to_path_buf).map_err(str::to_owned)),
             git_program: request.git_program.to_path_buf(),
             source: request.source.to_path_buf(),
             destination: request.destination.to_path_buf(),
@@ -158,8 +160,12 @@ impl OwnedRequest {
     /// lent for the length of its own work.
     fn lent(&self) -> RepairRequest<'_> {
         return RepairRequest {
-            manifest_directories: self.manifest_directories.as_deref().map_err(String::as_str),
-            common_directory: self.common_directory.as_deref().map_err(String::as_str),
+            manifest_directories: crate::package_repair_request::lent_manifest_directories(
+                &self.manifest_directories,
+            ),
+            common_directory: crate::package_repair_request::lent_common_directory(
+                &self.common_directory,
+            ),
             git_program: self.git_program.as_path(),
             source: self.source.as_path(),
             destination: self.destination.as_path(),

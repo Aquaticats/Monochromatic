@@ -178,14 +178,18 @@ impl ItemLabel<Workspace> for RepairLabel {
 pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> {
     let started: Instant = Instant::now();
     let directories: &[PathBuf] = match request.manifest_directories {
-        Ok(found) => found,
-        Err(reason) => {
+        Some(Ok(found)) => found,
+        Some(Err(reason)) => {
             debug(
                 TAG,
                 format!("{}: {reason}", request.destination.display()).as_str(),
             );
             return Vec::new();
         }
+        // What: the repair was given no fact to read.
+        // Why:  a caller asks Git for the manifests only where this repair reads them, so an add whose repair returns
+        //       first reports nothing here and starts nothing.
+        None => return Vec::new(),
     };
     if directories.is_empty() {
         return Vec::new();
@@ -228,7 +232,7 @@ pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> 
     //  build state waits under it, out of the worktree, and the lock bytes a clean displaces are kept under it too.
     let common_dir: Option<PathBuf> = request
         .common_directory
-        .ok()
+        .and_then(|answer| return answer.ok())
         .map(|named| return named.to_path_buf());
     let workers: usize = request.environment.workers;
     let tool: CargoTool = CargoTool {

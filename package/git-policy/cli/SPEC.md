@@ -8965,6 +8965,16 @@ and a repair of that worktree runs as for any other checkout
 (`src/native/repair/package_repair_request.rs`,
 `RepairSwitch::from_arguments`).
 
+The two facts Git is asked for on the repair's behalf,
+the folders that hold a tracked `Cargo.toml` and the repository's common Git directory,
+are asked only where the repair reads them
+(`src/native/transaction/the_git_facts_a_package_repair_is_given.rs`):
+a `--no-checkout` add's repair answers before it reads either,
+so that add starts no Git process for them,
+and a repair told nothing about a fact it does not read is handed no answer
+(`RepairRequest::manifest_directories`,
+`RepairRequest::common_directory`).
+
 The repairs,
 of which the two that rewrite link layouts in place are the service's work whenever a service answers:
 
