@@ -1,6 +1,7 @@
 //! What:
 //!  The controls of the sentences a stop before the plan files:
-//!  the clause of an ending that did not finish, which claims no ending of its own.
+//!  the clause of an ending that did not finish,
+//!  which claims no ending of its own.
 //! Why:
 //!  That sentence prints the lines of the processes it ended above its clause,
 //!  so the clause is the one place a false "nothing was ended" could stand,
