@@ -300,7 +300,7 @@ export function runsOf(answer: unknown,): readonly WorkflowRun[] {
    The runs this plan can read, which are the ones with an identifier and a head commit.
    */
   const read: WorkflowRun[] = [];
-  for (const run of runs) {
+  for (const run of runs as readonly unknown[]) {
     if (((typeof run) !== 'object') || (run === null)) continue;
     /**
      The run's own fields, which only the identifier and the head commit are read from.
@@ -352,7 +352,7 @@ export function stepsOf(answer: unknown,): readonly (readonly JobStep[])[] {
    Each job's steps, as far as the answer names them.
    */
   const read: (readonly JobStep[])[] = [];
-  for (const job of jobs) {
+  for (const job of jobs as readonly unknown[]) {
     if (((typeof job) !== 'object') || (job === null)) continue;
     /**
      The job's own fields, which only the steps are read from.
@@ -466,11 +466,14 @@ export function recordsInJobsOf({
   readonly checks: readonly PushCheck[];
 },): ReadonlySet<string> {
   /**
-   The check each marker belongs to, so a step's declared marker is matched without searching the catalogue.
+   Every check by its own id, so a step's declared id is matched without searching the catalogue.
+
+   The marker cannot be the key: checks that read the same thing on purpose carry the same marker, and only the id says
+   which of them a record belongs to.
    */
-  const checkOfMarker = new Map<string, PushCheck>();
-  for (const check of checks) checkOfMarker.set(
-    check.marker,
+  const checkOfId = new Map<string, PushCheck>();
+  for (const check of checks) checkOfId.set(
+    check.id,
     check,
   );
   /**
@@ -482,10 +485,11 @@ export function recordsInJobsOf({
       if (!step.succeeded) continue;
       for (const declared of recordedOf(step.name,)) {
         /**
-         The check this marker belongs to, or no check at all for a marker the catalogue no longer carries.
+         The check this id belongs to, or no check at all for an id the catalogue no longer carries.
          */
-        const check = checkOfMarker.get(declared.marker,);
-        if ((check === undefined) || (check.id !== declared.id)) continue;
+        const check = checkOfId.get(declared.id,);
+        if (check === undefined) continue;
+        if (check.marker !== declared.marker) continue;
         recorded.add(check.id,);
       }
     }
@@ -497,21 +501,6 @@ export function recordsInJobsOf({
 
 //region The whole table
 
-/**
- Every check's record, read from the newest runs of the workflow on `main` that this head descends from.
-
- The read stops as soon as every check has a record. A run whose read fails is reported as unreadable for the checks it
- was still needed for, and the checks already found keep their record: a partial read is still evidence.
-
- @param options - the runner, the repository and workflow file, this head, the runs to ignore, and the checks wanted
-
- @returns each check's state, with one line saying how much was read
-
- @example
- ```ts
- await readRecordsOf({ runner, repository, workflowFile, headCommit, ownRunId, checks, isAncestorOf });
- ```
- */
 /**
  Every check's record, read from the newest runs of the workflow on `main` that this head descends from.
 
@@ -832,14 +821,17 @@ function tableOf({
    */
   const counts = `${String(note.runsRead,)} run(s) read, ${String(found,)} of ${String(checks.length,)} checks hold a record`;
   return {
-    stateOf: new Map(checks.map(function pairOf(check: PushCheck): readonly [
+    stateOf: new Map(checks.map(function pairOf(
+      check: PushCheck,
+      at: number,
+    ): readonly [
       string,
       RecordState
     ] {
       /**
-       The state this check ends with, which the loop above settled for every check.
+       The state this check ended with, which the list above settled for every check.
        */
-      const state = settled.get(check.id,) ?? { kind: 'absent', };
+      const state = states[at] ?? { kind: 'absent', };
       return [
         check.id,
         state,

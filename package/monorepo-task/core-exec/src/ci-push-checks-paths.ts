@@ -21,6 +21,15 @@ import {
  */
 export const PATH_SEPARATOR = '/';
 /**
+ How many pattern bytes a crossing star pair and the separator after it take, as two stars and one separator write
+ them.
+ */
+const STAR_PAIR_AND_SEPARATOR_LENGTH = 3;
+/**
+ How many pattern bytes a crossing star pair takes, as `**` writes them.
+ */
+const STAR_PAIR_LENGTH = 2;
+/**
  The star that stands for any bytes inside one folder, written `*`.
  */
 const SHALLOW_WILDCARD = '*';
@@ -33,20 +42,6 @@ const ONE_CHARACTER_WILDCARD = '?';
 
 //region Matching one path against one pattern
 
-/**
- Whether one pattern reads one path, where a star pair crosses folders, a single star stops at a separator, a question
- mark is one byte, and a trailing separator reads everything under that folder.
-
- @param options - the repository-relative path and the pattern to match it against
-
- @returns whether this pattern reads this path
-
- @example
- ```ts
- pathMatches({ path: 'package/logger/core/src/wait.ts', pattern: 'package/logger/core/', }); // true
- pathMatches({ path: 'package/logger/core.fuzz/src/run.ts', pattern: 'package/logger/core/', }); // false
- ```
- */
 /**
  Whether one pattern reads one path, where a star pair crosses folders, a single star stops at a separator, a question
  mark is one byte, and a trailing separator reads everything under that folder.
@@ -104,11 +99,29 @@ function starPairCrossesFolders({
 }
 
 /**
- Whether the rest of a pattern reads the rest of a path, walked one byte at a time.
+ One star a walk has passed: where the pattern resumes when it takes another byte, how much of the path it had taken,
+ and whether it may cross folders.
 
- A star pair may stand for any run of bytes, so the walk keeps the star pair it last passed and the path position it stood
- at: a mismatch after that returns to the remembered positions with one more byte taken by the star pair, which is the
- whole of the backtracking this matcher does.
+ The walk keeps them in a stack, because a pattern may hold two stars and the second one's failure has to fall back to
+ the first: that is what makes a pattern naming the star pair and then a folder read a path three folders deep.
+ */
+type StarStop = {
+  /**
+   Where the pattern resumes when this star takes one more byte.
+   */
+  readonly resumeAt: number;
+  /**
+   How much of the path this star has taken.
+   */
+  taken: number;
+  /**
+   Whether this star may take a folder separator.
+   */
+  readonly crossesFolders: boolean;
+};
+
+/**
+ Whether the rest of a pattern reads the rest of a path, walked one byte at a time.
 
  @param path - the path to read
 
@@ -137,15 +150,16 @@ function matchesFrom({
   readonly patternAt: number;
 },): boolean {
   /**
-   Where the walk stands: its two positions and the star pair it last passed, which one object keeps so no binding is
-   reassigned.
+   Where the walk stands, kept in one object so no binding is reassigned.
    */
   const walk = {
     pathPosition: pathAt,
     patternPosition: patternAt,
-    starAt: -1,
-    starPathAt: 0,
   };
+  /**
+   The stars the walk has passed, most recent last.
+   */
+  const stars: StarStop[] = [];
   while (walk.pathPosition < path.length) {
     /**
      The pattern byte this step reads, which is an empty string once the pattern is spent.
@@ -161,15 +175,23 @@ function matchesFrom({
       /**
        Whether this star pair crosses folders, which decides how far the pattern moves past it.
        */
-      const crosses = starPairCrossesFolders({
+      const crossesFolders = starPairCrossesFolders({
         pattern,
         at: walk.patternPosition,
       },);
-      walk.starAt = walk.patternPosition;
-      walk.starPathAt = walk.pathPosition;
-      walk.patternPosition = crosses
-        ? walk.patternPosition + 2
-        : walk.patternPosition + 1;
+      /**
+       Where the pattern resumes once this star has taken what it stands for, which is past the separator a crossing
+       star pair may take with the folders it names.
+       */
+      const resumeAt = (crossesFolders && (pattern.charAt(walk.patternPosition + STAR_PAIR_LENGTH,) === PATH_SEPARATOR))
+        ? walk.patternPosition + STAR_PAIR_AND_SEPARATOR_LENGTH
+        : walk.patternPosition + (crossesFolders ? STAR_PAIR_LENGTH : 1);
+      stars.push({
+        resumeAt,
+        taken: walk.pathPosition,
+        crossesFolders,
+      },);
+      walk.patternPosition = resumeAt;
       continue;
     }
     if ((patternHere === pathHere) || (patternHere === ONE_CHARACTER_WILDCARD)) {
@@ -177,25 +199,69 @@ function matchesFrom({
       walk.pathPosition += 1;
       continue;
     }
-    if (walk.starAt < 0) return false;
-    walk.starPathAt += 1;
-    walk.pathPosition = walk.starPathAt;
     /**
-     Whether the star pair the walk returns to crosses folders, which decides where the pattern resumes.
+     Whether some star the walk passed could take one more byte, which is how the walk backs out of this mismatch.
      */
-    const resumesPastPair = starPairCrossesFolders({
-      pattern,
-      at: walk.starAt,
+    const backedOut = backOutOf({
+      stars,
+      path,
     },);
-    walk.patternPosition = resumesPastPair
-      ? walk.starAt + 2
-      : walk.starAt + 1;
+    if (!backedOut.present) return false;
+    /**
+     Where the walk resumes, which is the star that took one more byte.
+     */
+    const resumed = backedOut.value;
+    walk.pathPosition = resumed.pathPosition;
+    walk.patternPosition = resumed.patternPosition;
   }
   while ((walk.patternPosition < pattern.length)
     && (pattern.charAt(walk.patternPosition,) === SHALLOW_WILDCARD)) {
     walk.patternPosition += 1;
   }
   return walk.patternPosition === pattern.length;
+}
+
+/**
+ One step back out of a mismatch: the last star that can still take a byte takes one, and where the walk resumes.
+
+ @param stars - the stars the walk has passed, most recent last; the one that takes a byte is updated in place
+
+ @param path - the path being read, which decides where a single star must stop
+
+ @returns where the walk resumes, or {@link NOTHING_FOUND} when no star can take another byte
+
+ @example
+ ```ts
+ backOutOf({ stars, path }); // { pathPosition: 5, patternPosition: 2 }
+ ```
+ */
+function backOutOf({
+  stars,
+  path,
+}: {
+  readonly stars: StarStop[];
+  readonly path: string;
+},): Absence<{
+  readonly pathPosition: number;
+  readonly patternPosition: number;
+}> {
+  while (stars.length > 0) {
+    /**
+     The most recent star, which every failure after it falls back to first.
+     */
+    const star = stars.at(-1);
+    if (star === undefined) return NOTHING_FOUND;
+    if ((!star.crossesFolders) && (path.charAt(star.taken,) === PATH_SEPARATOR)) {
+      stars.pop();
+      continue;
+    }
+    star.taken += 1;
+    return present({
+      pathPosition: star.taken,
+      patternPosition: star.resumeAt,
+    },);
+  }
+  return NOTHING_FOUND;
 }
 
 /**

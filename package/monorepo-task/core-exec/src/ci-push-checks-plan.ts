@@ -134,11 +134,43 @@ export type PlanInput = {
  */
 export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[]> {
   /**
+   Each anchor's range, kept because several checks usually anchor at the same commit and one read answers them all.
+   */
+  const ranges = new Map<string, Promise<ChangedPaths>>();
+  /**
+   The range one anchor commit starts, read at most once.
+
+   @param start - the commit the range starts at
+
+   @returns what changed between that commit and this head
+
+   @example
+   ```ts
+   await rangeAt(RECORDED);
+   ```
+   */
+  function rangeAt(start: string,): Promise<ChangedPaths> {
+    /**
+     The read an earlier check already asked for, which a second check reuses.
+     */
+    const held = ranges.get(start,);
+    if (held !== undefined) return held;
+    /**
+     This anchor's own read, kept before it settles so a later check shares it.
+     */
+    const read = input.changedPathsFrom(start,);
+    ranges.set(
+      start,
+      read,
+    );
+    return read;
+  }
+  /**
    The range of a cumulative comparison, read once because every check of one request compares against the same base.
    */
   const requestChanged = input.baseCommit === ''
     ? NO_RANGE
-    : await input.changedPathsFrom(input.baseCommit,);
+    : await rangeAt(input.baseCommit,);
   /**
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
@@ -152,6 +184,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         check,
         input,
         requestChanged,
+        rangeAt,
       },),
     },),);
   }
@@ -168,6 +201,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
 
  @param requestChanged - the range of a request's cumulative comparison, or no range when it has no base
 
+ @param rangeAt - reads one anchor commit's range, at most once per commit
+
  @returns the store's answer and the check's coverage
 
  @example
@@ -179,10 +214,12 @@ async function evidenceOf({
   check,
   input,
   requestChanged,
+  rangeAt,
 }: {
   readonly check: PushCheck;
   readonly input: PlanInput;
   readonly requestChanged: ChangedPaths;
+  readonly rangeAt: (start: string,) => Promise<ChangedPaths>;
 },): Promise<CheckEvidence> {
   if (requestChanged.start !== WHOLE_TREE_START) {
     return {
@@ -216,7 +253,7 @@ async function evidenceOf({
     record,
     coverage: coverageOf({
       check,
-      changed: await input.changedPathsFrom(record.commit,),
+      changed: await rangeAt(record.commit,),
       graph: input.graph,
     },),
   };

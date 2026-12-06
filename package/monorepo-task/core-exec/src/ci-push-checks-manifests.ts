@@ -131,6 +131,24 @@ function parsedManifestOf(text: string,): Absence<unknown> {
 }
 
 /**
+ Whether one parsed value is a JSON object, which is the only shape a manifest's own fields are read from.
+
+ @param value - the value a read answered
+
+ @returns whether the value is an object with named fields
+
+ @example
+ ```ts
+ isRecord({}); // true
+ isRecord([]); // true, an array is an object with named fields
+ isRecord('text'); // false
+ ```
+ */
+function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null);
+}
+
+/**
  Every `[section]` entry one `package.json` section names, as name and specifier pairs.
 
  @param manifest - the manifest as a parsed value
@@ -648,9 +666,9 @@ function declaresOf({
      */
     const parsed = parsedManifestOf(manifest.text,);
     if (!parsed.present) return [];
-    if (((typeof parsed.value) !== 'object') || (parsed.value === null)) return [];
+    if (!isRecord(parsed.value,)) return [];
     return foldersOfPackageManifest({
-      manifest: parsed.value as Readonly<Record<string, unknown>>,
+      manifest: parsed.value,
       from: manifest.from,
       folderOfName,
     },);

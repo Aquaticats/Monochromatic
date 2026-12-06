@@ -430,6 +430,7 @@ function decideOtherSystemOnPush({
   if (evidence.coverage !== undefined) {
     return {
       ...answer,
+      record: 'never',
       reason: `${OTHER_SYSTEM_REASON}, and the daily run starts it for ${changedNameOf(evidence.coverage,)}`,
     };
   }
