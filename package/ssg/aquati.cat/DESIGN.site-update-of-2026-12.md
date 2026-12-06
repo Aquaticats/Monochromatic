@@ -2211,6 +2211,17 @@ Since `af223dd344` the Fastly job runs beside the AWS job,
 both after the release,
 so an AWS failure no longer holds the Fastly name back.
 
+Amended 2026-12-06T06:54:19-05:00,
+unapproved and non-final:
+the owner chose that the webhook retry until the release lands
+("Retry until it lands (Recommended)").
+It now starts `aquati.cat-sysupdate-release@<build>.service`,
+which starts the update and succeeds only once that build is installed,
+running again every 15 seconds,
+eight runs at most;
+the owner installs it with `HANDOVER.origin-webhook-setup.md`,
+section "The update that retries until the release lands".
+
 1.  The release appears in the builds repository.
     This is the origin's only commit point,
     and what makes it one is that a draft is not what `releases/latest` names:

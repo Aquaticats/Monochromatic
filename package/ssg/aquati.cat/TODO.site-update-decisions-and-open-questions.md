@@ -965,7 +965,26 @@ Fastly or the server.
   against 201 s and 243 s one at a time in runs 47640041787 and 47641525550,
   and that publish took 9 min 10 s from dispatch to the end of `verify`,
   against 12 min 15 s and 12 min 31 s.
+- On the miss the owner chose "Retry until it lands (Recommended)",
+  2026-12-06.
+  `276f2bf88b` adds `aquati.cat-sysupdate-release@.service`,
+  started by the webhook with the build id as its instance:
+  each run starts the update and succeeds only once the releases folder holds that build,
+  otherwise again 15 s later,
+  eight runs at most.
+  The hooks file also requires the tag to match the release job's `BUILD_PATTERN`,
+  and the polkit rule now lets the receiver start only those instances;
+  a test keeps the three copies of the pattern equal.
+  In an `ubuntu:24.04` container with systemd 255.4-1ubuntu8.19 and a stand-in update,
+  a release landing on the third run failed twice and then succeeded,
+  a release that never landed stopped after eight runs,
+  bad tags,
+  unsigned requests and `edited` releases got `403`,
+  and polkit refused the receiver's user the plain update and a non-build instance.
+  The receiver unit and `polkit.service` could not start under rootless podman,
+  so both ran by hand there.
 - Next:
+  the owner runs the runbook section "The update that retries until the release lands";
   the owner retires the seed a week after the first publish (runbook step 20).
 
 ## Found while building
