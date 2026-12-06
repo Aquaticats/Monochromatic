@@ -116,9 +116,11 @@ use std::time::Instant;
 /// type OwnedRequest = { manifestDirectories: Result<string[], string>; commonDirectory: Result<string, string>; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 struct OwnedRequest {
-    /// The directories of the tracked manifests, or why Git could not list them.
+    /// The directories of the tracked manifests,
+    /// or why Git could not list them.
     manifest_directories: Result<Vec<PathBuf>, String>,
-    /// The repository's common Git directory, or why Git did not name one.
+    /// The repository's common Git directory,
+    /// or why Git did not name one.
     common_directory: Result<PathBuf, String>,
     /// The real Git program the hand-over names to the route it wakes.
     git_program: PathBuf,

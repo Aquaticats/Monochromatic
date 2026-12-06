@@ -130,10 +130,8 @@ async fn directories_of_the_listing_within_the_budget(
 /// Why:
 ///   Git knows which manifests belong to the checkout,
 /// so no walk reads `node_modules` or build output,
-/// and a task of the
-///  runtime cannot enter that runtime to run one (`RuntimeError::Nested`).
-/// The question each listed path answers (is it a regular file)
-///  is asked as a job of the blocking pool,
+/// and a task of the runtime cannot enter that runtime to run one (`RuntimeError::Nested`).
+/// The question each listed path answers (is it a regular file) is asked as a job of the blocking pool,
 /// so no filesystem of the worktree can hold the task's other waits open.
 ///
 /// In TS you'd write (pseudocode):
@@ -274,7 +272,8 @@ pub(crate) fn common_directory(
 /// Why:
 ///   Exactly one line feed is the terminator;
 /// a pathname that ends in a space is that pathname and keeps it.
-///  Git ends the common directory with one line feed; every other byte is the path's own.
+///  Git ends the common directory with one line feed;
+/// every other byte is the path's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
