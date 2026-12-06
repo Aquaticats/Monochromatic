@@ -115,3 +115,13 @@ is the one that works in both cases.
   a compiled program whose loader path was patched to one nothing answers on,
   and a working stand-in that must print nothing of any of this.
   The first two are red on `b1f1b5c3ff` and green on `2cd2b72acc`.
+
+The loader control patches the loader path a copy of this machine's `/bin/true` was built with.
+That path is `/lib64/ld-linux-x86-64.so.2` here.
+A machine whose `/bin/true` names another path,
+or carries none,
+fails the control loudly with
+that state named in the failure.
+A statically linked `/bin/true` fails it therefore,
+rather than skipping it.
+A control that quietly skipped would report the loader sentence as covered while no run reached it.
