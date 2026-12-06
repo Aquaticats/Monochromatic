@@ -1,0 +1,478 @@
+//! What:
+//!  The state a toolchain update leaves on a machine between two releases of this wrapper:
+//!  the manager still holds the commit service's units an earlier release wrote,
+//!  their `ExecStart=` names the per-user program link,
+//!  and that link names a release folder the update deleted.
+//!  A commit runs once.
+//! Why:
+//!  The link exists so that a unit's text never names a release
+//!  (`service_instance.rs`'s `PROGRAM_LINK`,
+//!  `doc/planning/git-wrapper-reload-remedy.md`):
+//!  the manager starts the release the link names at that moment.
+//!  Nothing pointed the link after the layer that wrote unit files was deleted,
+//!  so a unit an earlier release left names a program that is gone,
+//!  and the manager answers every start of it with `status=203/EXEC`
+//!  (`doc/troubleshooting/git-wrapper-leftover-commit-service-unit-names-a-dangling-program-link.md`).
+//!  A commit made in that state was refused after the client's ten-second wait,
+//!  and the wrapper's rule is that a commit never fails,
+//!  which is not a rule about running it again.
+//!  So this control asks one thing of one commit:
+//!  it lands,
+//!  on its first attempt,
+//!  served by the program the unit's link leads to.
+//!  A stand-in plays the manager, because a control may start no service manager
+//!  (`AGENTS.md` rule `MHX`) and the machine that runs these controls has none to give a throwaway unit to:
+//!  it holds the worktree's address,
+//!  and it starts the program the unit's `ExecStart=` names on a connection,
+//!  as a socket-activated manager does.
+//!  The one way it differs from systemd is named where it is written.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const observed = observe(wrappedCommit(fixture, repo, ['commit', '--message=subject', '--', 'a.txt']));
+//! expect(observed.code).toBe(0);
+//! ```
+
+use super::binary_support_an_edited_repository_with_a_short_runtime_directory::{
+    finish,
+    prepared,
+    subject,
+};
+use super::commit::wrapped_commit;
+use super::support::{
+    Fixture,
+    Observed,
+    journal_nobody_listens_at,
+    observe,
+    spawn_owned,
+    the_stream_a_fixture_service_writes_to,
+};
+use git_policy_cli::service_instance::{
+    SOCKET_DIRECTORY,
+    instance_of,
+    program_link,
+    socket_path,
+};
+use git_policy_cli::wrapper_names_old_and_new::SERVICE_UNIT;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixListener;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+use std::time::Duration;
+
+/// What:
+///  The name of the socket unit file an earlier release wrote,
+///  and the name of its service unit file,
+///  as one template for every worktree of the account.
+/// Why:
+///  They are the two files the record's `systemctl --user cat` printed,
+///  and the manager's unit of this worktree is the instance the template names
+///  (`monochromatic-git-policy-cli@<instance>.service`),
+/// which is the unit whose `ExecStart=` cannot be run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SOCKET_UNIT_FILE = 'monochromatic-git-policy-cli@.socket';
+/// const THE_SERVICE_UNIT_FILE = 'monochromatic-git-policy-cli@.service';
+/// ```
+const THE_SOCKET_UNIT_FILE: &str = "monochromatic-git-policy-cli@.socket";
+const THE_SERVICE_UNIT_FILE: &str = "monochromatic-git-policy-cli@.service";
+
+/// What:
+///  The socket unit's text, as the release that wrote it wrote it,
+///  with the lines that unit needs and nothing else.
+/// Why:
+///  The manager owns this worktree's address for as long as this unit is loaded,
+///  which is the whole reason a command of this release cannot bind it,
+///  and `ListenStream=` is the line that says so
+///  (copied from `doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/the-unit-text-the-slices-and-the-sessions.txt`,
+///  "the socket unit's own text";
+///  the comment lines above it in the capture are left out because nothing here reads them).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SOCKET_UNIT_TEXT = '[Unit]\nDescription=Commit service socket of one worktree for the git wrapper\n\n[Socket]\nListenStream=%t/monochromatic-git-policy-cli/%i.sock\nSocketMode=0600\nDirectoryMode=0700\n';
+/// ```
+const THE_SOCKET_UNIT_TEXT: &str = "[Unit]\nDescription=Commit service socket of one worktree for the git wrapper\n\n[Socket]\nListenStream=%t/monochromatic-git-policy-cli/%i.sock\nSocketMode=0600\nDirectoryMode=0700\n";
+
+/// What:
+///  The service unit's text, as the release that wrote it wrote it:
+///  the program link its `ExecStart=` names,
+///  the instance and state-directory specifiers the manager substitutes,
+///  and the `Restart=on-failure` that turned one failed start into five and then a start limit.
+/// Why:
+///  `ExecStart=` is the line this control is about,
+///  and `Restart=` is what the record's journal counted
+///  (`status=203/EXEC` five times, then `start-limit-hit`).
+///  Copied from that same capture,
+///  "the service unit's own text",
+///  whose `ExecStart=` line spells `/run/user/1000/monochromatic-git-policy-cli-bin`:
+///  the one substitution this file makes puts this fixture's link in its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SERVICE_UNIT_TEXT = '[Unit]\nDescription=Commit service of one worktree for the git wrapper\nRequires=monochromatic-git-policy-cli@%i.socket\nAfter=monochromatic-git-policy-cli@%i.socket\n\n[Service]\nExecStart=<the link> monochromatic-git-policy-cli service run --journal %S/monochromatic-git-policy-cli/service/%i --git /usr/bin/git --instance %i\nSyslogIdentifier=monochromatic-git-policy-cli-service\nStateDirectory=monochromatic-git-policy-cli/service/%i\nRestart=on-failure\nKillMode=mixed\nTimeoutStopSec=35\n';
+/// ```
+const THE_SERVICE_UNIT_TEXT: &str = "[Unit]\nDescription=Commit service of one worktree for the git wrapper\nRequires=monochromatic-git-policy-cli@%i.socket\nAfter=monochromatic-git-policy-cli@%i.socket\n\n[Service]\nExecStart=/run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal %S/monochromatic-git-policy-cli/service/%i --git /usr/bin/git --instance %i\nSyslogIdentifier=monochromatic-git-policy-cli-service\nStateDirectory=monochromatic-git-policy-cli/service/%i\nRestart=on-failure\nKillMode=mixed\nTimeoutStopSec=35\n";
+
+/// What:
+///  How many failed starts the manager makes of one unit before it refuses the unit as repeated too quickly.
+/// Why:
+///  The record's journal holds five `status=203/EXEC` lines and then `start-limit-hit`,
+///  so a stand-in that gave up after another number would answer a machine nobody has seen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EXEC_FAILURES_BEFORE_THE_START_LIMIT = 5;
+/// ```
+const EXEC_FAILURES_BEFORE_THE_START_LIMIT: usize = 5;
+
+/// What:
+///  How often the stand-in looks at its address and at the flag that ends it.
+/// Why:
+///  It accepts without waiting, so a connection it does not take yet is taken one look later,
+///  and a flag the control sets is read in a few milliseconds rather than at the end of a wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LOOK_EVERY = 5;
+/// ```
+const A_LOOK_EVERY: Duration = Duration::from_millis(5);
+
+/// What:
+///  A flag that ends the stand-in when it goes out of scope,
+///  however the control ends.
+/// Why:
+///  A stand-in still holding the address after its control panicked keeps the test thread waiting at the
+///  scope's end for ever, and the run's own hang guard is five minutes away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class EndsTheStandIn { constructor(private stop: { value: boolean }) {} dispose() { this.stop.value = true; } }
+/// ```
+struct EndsTheStandInOnDrop<'flag>(&'flag AtomicBool);
+
+impl Drop for EndsTheStandInOnDrop<'_> {
+    /// What:
+    ///  `store(true, SeqCst)` writes the flag every thread reads next.
+    /// Why:
+    ///  the stand-in's loop reads this one flag, so writing it is all that ends the stand-in.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// this.stop.value = true;
+    /// ```
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+}
+
+/// What:
+///  The program a unit's `ExecStart=` names,
+///  and the words after it,
+///  as the manager substitutes the specifiers of the file it read.
+/// Why:
+///  The program is the link this control is about,
+///  and the words are the unit's own,
+///  so the process the stand-in starts is the process the manager would start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theUnitsProgram(unit, instance, state): [path, string[]] { const line = readUnit(unit).match(/^ExecStart=(.*)$/m)[1].replaceAll('%i', instance).replaceAll('%S', state); const [program, ...words] = line.split(' '); return [program, words]; }
+/// ```
+fn the_units_program(
+    unit: &Path,
+    instance: &str,
+    state: &Path,
+) -> (PathBuf, Vec<String>) {
+    let text: String = std::fs::read_to_string(unit).expect("the unit the earlier release wrote");
+    let line: &str = text
+        .lines()
+        .find(|each| {
+            return each.starts_with("ExecStart=");
+        })
+        .expect("the unit names the program it starts");
+    let bound: String = line
+        .trim_start_matches("ExecStart=")
+        .replace("%i", instance)
+        .replace("%S", state.to_str().expect("the state folder is text"));
+    let mut words: std::str::SplitWhitespace<'_> = bound.split_whitespace();
+    let program: PathBuf = PathBuf::from(words.next().expect("a unit's ExecStart names a program"));
+    let rest: Vec<String> = words.map(str::to_string).collect();
+    return (program, rest);
+}
+
+/// What:
+///  One start of a unit: the program its `ExecStart=` names,
+///  the words after it,
+///  and the address the service is given in place of the socket a manager passes.
+/// Why:
+///  A start that fails is the manager's `status=203/EXEC`,
+///  which is the answer this control is about,
+///  and a start that succeeds is this release's service binding the address.
+///  A manager passes the listening descriptor to the service it starts;
+///  this stand-in names the address with `--path` instead,
+///  because a control cannot tell a child its own process number before that child exists,
+///  and a service given no address refuses to start.
+///  The child is started through `spawn_owned`,
+///  so it leads a group of its own and dies with the stand-in's thread however the control ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startTheUnitsProgram = (program, words, address, home, runtime, state) => spawnOwned(child(program, [...words, '--path', address], { env, stdio: 'null' }));
+/// ```
+fn start_the_units_program(
+    program: &Path,
+    words: &[String],
+    address: &Path,
+    home: &Path,
+    runtime: &Path,
+    state: &Path,
+) -> std::io::Result<Child> {
+    let mut command: Command = Command::new(program);
+    command
+        .args(words)
+        .args(["--path", address.to_str().expect("the address is text")]);
+    command
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", home)
+        .env("XDG_RUNTIME_DIR", runtime)
+        .env("XDG_STATE_HOME", state)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env(
+            git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+            journal_nobody_listens_at(),
+        )
+        .env_remove(git_policy_cli::journald_native::STREAM_VARIABLE)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(the_stream_a_fixture_service_writes_to())
+        .current_dir(home);
+    return spawn_owned(&mut command);
+}
+
+/// What:
+///  A stand-in for the service manager,
+///  holding one worktree's address as a socket unit does,
+///  and starting the program the unit's `ExecStart=` names on a connection.
+/// Why:
+///   The manager holds the address, so a command of this release finds it taken and starts no service of its own;
+///  what answers a commit is the program the unit's link leads to,
+///  which is the whole question this control asks.
+///  Every attempt and its answer are written to `record`,
+///  in the words the record quotes from the journal,
+///  so a failure names what the manager did.
+///  After the program starts, the address belongs to it and this thread only keeps the program's group owned
+///  until the control ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standIn(unit, record, address, ...) { const listener = bind(address); while (!stop) { const c = accept(listener); try { spawnOwned(unitProgram); return; } catch (e) { append(record, 'status=203/EXEC'); if (++failures === 5) { append(record, 'start-limit-hit'); return; } } } }
+/// ```
+fn stand_in_for_the_unit(
+    unit: &Path,
+    record: &Path,
+    address: &Path,
+    home: &Path,
+    runtime: &Path,
+    state: &Path,
+    instance: &str,
+    stop: &AtomicBool,
+) {
+    let (program, words) = the_units_program(unit, instance, state);
+    let listener: UnixListener =
+        UnixListener::bind(address).expect("the stand-in holds the worktree's address");
+    listener
+        .set_nonblocking(true)
+        .expect("the stand-in asks its address without waiting");
+    let mut failures: usize = 0;
+    loop {
+        if stop.load(Ordering::SeqCst) {
+            return;
+        }
+        match listener.accept() {
+            // What: A connection is what asks a socket-activated manager to start the unit, so the connection is closed and the unit is started.
+            // Why:  the connection's bytes are no part of the question, and holding it would keep a client waiting on a stream nobody reads.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case connected: connection.destroy(); tryStart();
+            // ```
+            Ok((connection, _)) => {
+                drop(connection);
+                match start_the_units_program(&program, &words, address, home, runtime, state) {
+                    Ok(child) => {
+                        record_a_line(record, "started the program the unit's ExecStart= names");
+                        // A `Child` that goes out of scope keeps running: the group this thread owns is what ends it.
+                        let _running: Child = child;
+                        break;
+                    }
+                    Err(error) => {
+                        failures += 1;
+                        record_a_line(record, format!("status=203/EXEC {error}").as_str());
+                        if failures >= EXEC_FAILURES_BEFORE_THE_START_LIMIT {
+                            record_a_line(record, "start-limit-hit");
+                            return;
+                        }
+                    }
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                std::thread::sleep(A_LOOK_EVERY);
+            }
+            Err(_refused) => return,
+        }
+    }
+    // The program holds the address now, so the listener goes: nothing else may hold it.
+    drop(listener);
+    // What: The program's group is this thread's to end, so the thread waits here until the control is over.
+    // Why:  a thread that returned now would end the service it started before the commit that needs it was made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (!stop) await sleep(A_LOOK_EVERY);
+    // ```
+    while !stop.load(Ordering::SeqCst) {
+        std::thread::sleep(A_LOOK_EVERY);
+    }
+}
+
+/// What:
+///  One line of the stand-in manager's record.
+/// Why:
+///  A control that fails says what the manager did rather than that something was wrong.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// appendFileSync(record, line + '\n');
+/// ```
+fn record_a_line(
+    record: &Path,
+    line: &str,
+) {
+    use std::io::Write;
+    let mut file: std::fs::File = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(record)
+        .expect("the manager's record");
+    let _written: std::io::Result<()> = writeln!(file, "{line}");
+}
+
+/// What:
+///  The state between two releases a toolchain update leaves,
+///  and one commit made in it.
+/// Why:
+///  A commit that is refused there is the defect this control is for,
+///  and the wrapper's rule is that a commit never fails,
+///  so this control asks one commit to land and reads what served it.
+#[test]
+fn a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_that_leads_nowhere() {
+    let (fixture, repo, runtime): (Fixture, PathBuf, PathBuf) =
+        prepared("program-link-of-a-leftover-unit");
+    let instance: String = instance_of(repo.join(".git").as_path());
+    // The two files of the release whose units the manager still holds, in the folder it reads them from.
+    let units: PathBuf = runtime.join("systemd").join("user");
+    std::fs::create_dir_all(units.as_path()).expect("the unit directory");
+    assert_eq!(
+        format!("{}@.socket", SERVICE_UNIT.current),
+        THE_SOCKET_UNIT_FILE,
+        "the names this control writes are the names the record's `systemctl --user cat` printed"
+    );
+    std::fs::write(units.join(THE_SOCKET_UNIT_FILE), THE_SOCKET_UNIT_TEXT)
+        .expect("the socket unit");
+    let link: PathBuf = program_link(runtime.as_path());
+    let service: String = THE_SERVICE_UNIT_TEXT.replace(
+        "/run/user/1000/monochromatic-git-policy-cli-bin",
+        link.to_str().expect("the link is text"),
+    );
+    std::fs::write(units.join(THE_SERVICE_UNIT_FILE), service).expect("the service unit");
+    // The link a toolchain update leaves behind: it names the release folder that update deleted.
+    std::os::unix::fs::symlink(
+        fixture
+            .root
+            .join("releases")
+            .join("0.6.1-alpha.61")
+            .join("monochromatic-git-policy-cli"),
+        link.as_path(),
+    )
+    .expect("the link the update left dangling");
+    let state: PathBuf = fixture.root.join("state");
+    std::fs::create_dir_all(state.as_path()).expect("the state folder");
+    // The folder a socket unit's `DirectoryMode=` leaves behind, which the manager's socket lives in.
+    let sockets: PathBuf = runtime.join(SOCKET_DIRECTORY);
+    std::fs::create_dir_all(sockets.as_path()).expect("the socket folder");
+    std::fs::set_permissions(sockets.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("a socket folder of the account's own");
+    let address: PathBuf = socket_path(runtime.as_path(), instance.as_str());
+    let record: PathBuf = fixture.root.join("the-managers-record.txt");
+    let stop: AtomicBool = AtomicBool::new(false);
+    let observed: Observed = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            stand_in_for_the_unit(
+                units.join(THE_SERVICE_UNIT_FILE).as_path(),
+                record.as_path(),
+                address.as_path(),
+                fixture.root.as_path(),
+                runtime.as_path(),
+                state.as_path(),
+                instance.as_str(),
+                &stop,
+            );
+        });
+        let _ends_the_stand_in = EndsTheStandInOnDrop(&stop);
+        let mut command: Command = wrapped_commit(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--message=subject", "--", "a.txt"],
+        );
+        command
+            .env("XDG_RUNTIME_DIR", runtime.as_path())
+            .env("XDG_STATE_HOME", state.as_path());
+        return observe(&mut command, b"");
+    });
+    let told: String = std::fs::read_to_string(record.as_path()).unwrap_or_default();
+    let stderr: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "a commit lands on its first attempt, and this one came to {:?}: {stderr}\nthe stand-in manager recorded:\n{told}",
+        observed.code
+    );
+    assert!(
+        !told.contains("203/EXEC"),
+        "the unit's program was there, so no start of it failed: {told}"
+    );
+    assert_eq!(
+        told.lines()
+            .filter(|line| return line.starts_with("started "))
+            .count(),
+        1,
+        "the manager started the program the unit's link names, once: {told}"
+    );
+    assert_eq!(
+        subject(&fixture, repo.as_path()),
+        "subject",
+        "the commit the wrapper made is the one HEAD names"
+    );
+    assert_eq!(
+        std::fs::canonicalize(link.as_path()).expect("the link leads to a program now"),
+        std::fs::canonicalize(super::support::service_executable())
+            .expect("this build's program is there"),
+        "the link names this release's program, which is what a unit's ExecStart= starts"
+    );
+    finish(&fixture, runtime.as_path());
+}
