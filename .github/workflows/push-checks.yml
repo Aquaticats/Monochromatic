@@ -279,7 +279,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-lint-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
-      - name: record lint ci-push-checks-static-changed-v1
+      - name: record lint ci-push-checks-static-changed-v2
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs

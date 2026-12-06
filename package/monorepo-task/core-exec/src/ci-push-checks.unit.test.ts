@@ -548,8 +548,8 @@ await describe({
         it({
           name: 'reads one check id and its marker out of a record step name, and nothing out of any other step',
           fn: async () => {
-            expect(recordedOf('record lint ci-push-checks-static-changed-v1',),).toStrictEqual([
-              { id: 'lint', marker: 'ci-push-checks-static-changed-v1', },
+            expect(recordedOf('record lint fixture-v1',),).toStrictEqual([
+              { id: 'lint', marker: 'fixture-v1', },
             ],);
             expect(recordedOf('Checkout',),).toStrictEqual([],);
             expect(recordedOf('record lint',),).toStrictEqual([],);
@@ -605,7 +605,7 @@ await describe({
             expect([...recordsInJobsOf({
               jobs: [
                 [
-                  { name: 'record lint ci-push-checks-static-changed-v1', succeeded: true, },
+                  { name: `record lint ${checkOfCatalogue('lint',).marker}`, succeeded: true, },
                   { name: 'record pnpr-config-drift ci-push-checks-pnpr-config-v1', succeeded: true, },
                 ],
               ],

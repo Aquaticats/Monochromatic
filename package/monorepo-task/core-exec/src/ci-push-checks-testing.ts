@@ -75,14 +75,21 @@ export {
   type TaskRunner,
 } from './ci-push-checks-heavy-linux-logic.ts';
 export {
+  ARGUMENT_LIST_REFUSED,
   listedPathsOf,
   lintChangedFiles,
   LintSelectionError,
+  refusedArgumentListLineOf,
   STATIC_PATHSPECS,
+  staticCoverageOf,
   staticFilesOf,
+  WHOLE_TREE_LINE,
+  wholeTreeLinesOf,
   type GitAnswer,
   type GitRunner,
+  type LintAnswer,
   type LintRunner,
+  type StaticCoverage,
 } from './ci-push-checks-lint-files.ts';
 export {
   runTasks as runCheckTasks,
