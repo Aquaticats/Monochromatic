@@ -330,7 +330,8 @@ const WALL_CLOCK_READERS: [(&str, &str); 2] = [
 ];
 
 /// What:
-/// `WALL_CLOCK_READERS_ALLOWED` is each lean source that may name one of those readers, with the reader and why.
+/// `WALL_CLOCK_READERS_ALLOWED` is each lean source that may name one of those readers,
+/// with the reader and why.
 /// Why:
 /// Two files are the clock itself,
 /// and the third reads the clock to make a name unique and weighs no age against it,

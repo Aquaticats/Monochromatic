@@ -1346,7 +1346,8 @@ fn a_pass_over(base: &Path) -> MechanismReport {
 /// Why:
 /// A tree whose build was cut short holds this file and nothing else,
 /// and the control of the state beside it needs one,
-/// so the file is the real one: copied from a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this
+/// so the file is the real one:
+/// copied from a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this
 /// round rented.
 const CARGOS_CACHEDIR_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n# For information about cache directory tags see https://bford.info/cachedir/\n";
 

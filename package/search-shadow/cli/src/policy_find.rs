@@ -47,18 +47,21 @@ const INFORMATION_FLAGS: &[&str] = &["--version", "--help", "-version", "-help"]
 
 /// The one-token leading switches of `find` and `bfs` that come before the start points and take no value
 /// (`-H` / `-L` / `-P` / `-E` / `-X` / `-d` / `-s` / `-x`).
-/// The value-taking leading flags are the two lists below, and `bfs -help` is what a test holds all three against.
+/// The value-taking leading flags are the two lists below,
+/// and `bfs -help` is what a test holds all three against.
 const LEADING_SWITCHES: &[&str] = &["-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"];
 
 /// What:
 /// `const LEADING_SEPARATE_VALUE_FLAGS: &[&str]` holds the leading flags whose value stands in the next argument:
 /// `bfs -S dfs` (the search strategy),
 /// `bfs -f PATH` (a start path that begins with a dash)
-/// and `-D FLAG` (a debugging flag, which both `bfs` and GNU `find` take this way).
+/// and `-D FLAG` (a debugging flag,
+/// which both `bfs` and GNU `find` take this way).
 /// Why:
 /// `bfs -S dfs / -name x` starts its walk at `/`,
 /// and reading `dfs` as the start point bounded the walk where it was not (issue 6780).
-/// `-f`'s value is a start point of its own, so `find_start_points` keeps it.
+/// `-f`'s value is a start point of its own,
+/// so `find_start_points` keeps it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,7 +73,8 @@ const LEADING_SEPARATE_VALUE_FLAGS: &[&str] = &["-D", "-S", "-f"];
 /// `const LEADING_GLUED_VALUE_FLAGS: &[&str]` holds the leading flags whose value is glued to the flag itself:
 /// `-jN` (the thread count) and `-ON` (the optimization level).
 /// Why:
-/// Measured with bfs 4.1.7: `bfs -j 2 /` and `bfs -O 2 /` are errors ("-j needs a value"),
+/// Measured with bfs 4.1.7:
+/// `bfs -j 2 /` and `bfs -O 2 /` are errors ("-j needs a value"),
 /// while `bfs -j2 /` and `bfs -O2 /` run,
 /// and GNU find refuses `-O 2` the same way,
 /// so the word after one of these is never their value.
@@ -84,7 +88,8 @@ const LEADING_GLUED_VALUE_FLAGS: &[&str] = &["-j", "-O"];
 /// What:
 /// `const LEADING_EITHER_VALUE_FLAGS: &[&str]` holds the one leading flag whose value `bfs` takes either in the next
 /// word or glued to the flag:
-/// `bfs -S dfs` and `bfs -Sdfs` both chose the search strategy, measured with bfs 4.1.7.
+/// `bfs -S dfs` and `bfs -Sdfs` both chose the search strategy,
+/// measured with bfs 4.1.7.
 /// Why:
 /// The manual writes only the separate form (`-S bfs|dfs|ids|eds`),
 /// so the glued form rests on that run;
@@ -102,7 +107,8 @@ const LEADING_EITHER_VALUE_FLAGS: &[&str] = &["-S"];
 /// `-j2` and `-O3` (value glued to two characters),
 /// or `-Sdfs` (value right after the letter).
 /// Why:
-/// Those words are the whole flag, so the parser skips them and never takes the next word as their value.
+/// Those words are the whole flag,
+/// so the parser skips them and never takes the next word as their value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

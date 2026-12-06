@@ -26,7 +26,9 @@
 //! and that decision is the coordinating session's taking with the owner's veto open,
 //! never an answer of the owner's
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-//! "The shadow tools' later questions: what the session takes, with the owner's veto open").
+//! "The shadow tools' later questions:
+//! what the session takes,
+//! with the owner's veto open").
 //! The copy these controls plant is the state such a step leaves:
 //! the command-line tools unpacked,
 //! the packages that landed,

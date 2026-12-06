@@ -2,9 +2,11 @@
  The options a plugin states about the host its verification hands to its
  extension, and the host it gets back.
 
- Every field here answers a point two of the fakes counted on 2026-12-01 decided
+ Every field here answers a point the fakes counted on 2026-12-01 decided
  differently, so a plugin keeps its own answer and this package decides none of
- them; `policy.ts` names each value with the plugins that behave that way.
+ them; `policy.ts` names each value with the plugins that behave that way. How a
+ provider registration renders is not one of them: the host records a provider
+ object under its own `id`, one rendering for every caller.
 
  @module
  */
@@ -15,7 +17,6 @@ import type {
 
 import type {
   InitialThinkingLevel,
-  ProviderRecording,
 } from './policy.ts';
 import type { HandlerReader, } from './reading-a-handler-out-of-a-recording.ts';
 import type {
@@ -32,23 +33,17 @@ import type {
 /**
  What a plugin states about itself when it asks for a host.
 
- The two required fields are the points no shared behaviour can decide: two fakes
- recorded a provider registration three ways between them, and four reported a
- thinking level of `'high'` where four reported `'off'`.
+ The one required field is a point no shared behaviour can decide: four fakes
+ reported a thinking level of `'high'` where four reported `'off'`.
 
  @example
  ```ts
  const options: FakeExtensionHostOptions = {
-   recordsProviderAs: 'name-or-provider-id',
    thinkingLevel: 'off',
  };
  ```
  */
 export type FakeExtensionHostOptions = {
-  /**
-   How a provider registration renders in the registration list.
-   */
-  readonly recordsProviderAs: ProviderRecording;
   /**
    What `getThinkingLevel()` answers before an extension sets a level.
    */
@@ -79,7 +74,7 @@ export type FakeExtensionHostOptions = {
 
  @example
  ```ts
- const host = createFakeExtensionHost({ recordsProviderAs: 'name-or-provider-id', thinkingLevel: 'off' });
+ const host = createFakeExtensionHost({ thinkingLevel: 'off' });
  host.registrations();
  ```
  */

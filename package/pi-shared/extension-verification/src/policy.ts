@@ -1,17 +1,20 @@
 /**
- The choices this package leaves to the plugin whose verification calls it.
+ The choices this package leaves to the plugin whose verification calls it, and
+ the one point where the host's own behaviour decides.
 
- Four points of Pi's extension interface are faked differently by the plugins'
- own verifications, and issue 621 lists them as defects or names them in its
- triage comment:
+ Pi's extension interface was faked differently in four places, and issue 621
+ lists them as defects or names them in its triage comment:
  a duplicate registration,
  an unexpected registration,
  the process-wide state a verification changes,
  and how a provider registration is recorded.
 A fifth point, the thinking level a host reports before an extension sets one,
 is answered two ways by the fakes counted on 2026-12-01.
-This package decides none of them:
-each is a field a caller must state,
+
+ How a provider registration is recorded is no longer a choice: a provider
+ object names itself by its `id`, so that is the identity a registration
+ records, and the host offers no other rendering.
+The other four points stay a field a caller states,
 and every value here is one a fake of 2026-12-01 already behaved like.
 
 The doc comment of each value names the plugins that behave that way, so a
@@ -45,78 +48,43 @@ export type InitialThinkingLevel = ReturnType<ExtensionAPI['getThinkingLevel']>;
 //region How a provider registration is recorded
 
 /**
- How `registerProvider()` renders in the recorded registration list.
-
- The value each caller states is the rendering its own fake produced:
- `'name-or-complete-provider-marker'` is what `guardrail` and
- `thinking-default` record,
- `'name-or-provider-id'` is what `advisor`, `neuralwatt` and
- `qwen-token-plan-individual` record,
- and `'name-or-string-form'` is what `search-fetch` records.
-
- @example
- ```ts
- const recording: ProviderRecording = 'name-or-provider-id';
- ```
- */
-export type ProviderRecording =
-  | 'name-or-complete-provider-marker'
-    | 'name-or-provider-id'
-    | 'name-or-string-form';
-
-/**
  Renders the provider identity a registration records.
 
- @param providerOrName - first argument the extension passed
+ A provider object names itself by its `id`, so one rendering answers every
+ caller: the name a string carries, the `id` a provider object carries, and
+ `COMPLETE_PROVIDER_MARKER` for an argument that carries neither.
 
- @param recordsProviderAs - how this caller records a provider
+ @param providerOrName - first argument the extension passed to `registerProvider()`
 
  @returns the identity that follows `provider:` in the registration list
 
  @example
  ```ts
- providerIdentity({ providerOrName: 'neuralwatt', recordsProviderAs: 'name-or-provider-id' });
+ providerIdentity('neuralwatt'); // 'neuralwatt'
+ providerIdentity(provider); // the provider's own id
  ```
  */
-export function providerIdentity(
-  {
-    providerOrName,
-    recordsProviderAs,
-  }: {
-    readonly providerOrName: Provider | string;
-    readonly recordsProviderAs: ProviderRecording;
-  },
-): string {
+export function providerIdentity(providerOrName: Provider | string,): string {
   if ((typeof providerOrName) === 'string')
     return providerOrName;
 
-  if (recordsProviderAs === 'name-or-string-form') {
-    // `search-fetch` recorded `String(providerOrName)` for whatever it was given,
-    // so an object renders as JavaScript's own default form here.
-    /* oxlint-disable-next-line typescript/no-base-to-string -- the caller asked for this plugin's own rendering, which is the default string form of a provider object. */
-    return String(providerOrName,);
-  }
-
-  if (recordsProviderAs === 'name-or-provider-id') {
-    /**
-     Identity a complete provider declares, when it declares one.
-     */
-    const id = Reflect.get(
+  /**
+   Identity the provider declares, when the value carries one.
+   */
+  const id: unknown = (providerOrName === null) || ((typeof providerOrName) !== 'object')
+    ? undefined
+    : Reflect.get(
       providerOrName,
       'id',
     );
-    return (typeof id) === 'string' ? id : COMPLETE_PROVIDER_MARKER;
-  }
-
-  return COMPLETE_PROVIDER_MARKER;
+  return (typeof id) === 'string' ? id : COMPLETE_PROVIDER_MARKER;
 }
 
 /**
- Identity recorded for a provider registration that names none.
+ Identity recorded for a registration argument that names no provider.
 
- `guardrail` and `thinking-default` record this word for every non-string
- argument, and the other two renderings fall back to it for an argument that is
- neither a provider name nor a provider carrying an id.
+ A name answers itself and a provider object answers its `id`; an argument that
+ is neither, which is what a broken extension could pass, records this word.
 
  @example
  ```ts

@@ -323,7 +323,8 @@ fn open_pill_markup() -> String {
     return std::fs::read_to_string(path).expect("the bars' markup reads");
 }
 
-/// D139: the glyph-only button keeps the tooltip and the spoken name the labelled one has.
+/// D139:
+/// the glyph-only button keeps the tooltip and the spoken name the labelled one has.
 #[test]
 fn the_glyph_only_button_keeps_its_tooltip_and_its_spoken_name() {
     let markup = open_pill_markup();

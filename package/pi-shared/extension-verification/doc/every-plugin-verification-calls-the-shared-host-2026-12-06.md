@@ -42,6 +42,10 @@ The four values every row states are the four points `policy.ts` leaves to a plu
 `processState`,
 `recordsProviderAs`,
 and `thinkingLevel`.
+Moved on 2026-12-06:
+the host records a provider object under its own `id` for every caller,
+so `recordsProviderAs` is gone and three points are left to a plugin;
+the rows above name what those rounds wrote.
 
 ### Moved by the round of `95038e33cc`
 

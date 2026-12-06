@@ -1762,7 +1762,8 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 /// and does not say that a search chose the copy.
 /// Why:
 /// This is the case a lookup leaves behind when it meets a candidate it cannot read:
-/// no verdict, so the copy is started and stops,
+/// no verdict,
+/// so the copy is started and stops,
 /// and until this sentence existed the line gave a person no reason for it (issues 6767 and 6778).
 /// The sentence is the hedged one,
 /// because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop without any search

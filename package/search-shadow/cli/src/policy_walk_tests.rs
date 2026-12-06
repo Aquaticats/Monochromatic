@@ -22,7 +22,8 @@ use crate::policy::{
 /// Imports the kind of standard input the record carries.
 use crate::stdin_kind::StdinKind;
 
-/// Imports the record of ripgrep's configuration file, which every invocation carries.
+/// Imports the record of ripgrep's configuration file,
+/// which every invocation carries.
 use crate::rg_config::RipgrepConfig;
 
 /// Imports the `find` and `bfs` rule and its two parsers.
@@ -567,7 +568,10 @@ fn the_dispatcher_picks_the_rule_by_tool_name() {
 /// `find` and `bfs` take the word after a leading value option as that option's value,
 /// never as a start point.
 /// Measured with bfs 4.1.7:
-/// `bfs -S dfs deep`, `bfs -Sdfs deep`, `bfs -j2 deep`, `bfs -f deep` and `bfs -O2 deep` all searched `deep`,
+/// `bfs -S dfs deep`,
+/// `bfs -Sdfs deep`,
+/// `bfs -j2 deep`,
+/// `bfs -f deep` and `bfs -O2 deep` all searched `deep`,
 /// while `bfs -j 2 deep` and `bfs -O 2 deep` ended with "-j needs a value" and "-O needs a value".
 /// GNU find refuses `-O 2` the same way and takes `-D tree` as a pair.
 #[test]
@@ -613,7 +617,8 @@ fn find_start_points_skips_a_leading_value_option_and_its_value() {
 }
 
 /// A `bfs` whose value option sits before the start point is refused,
-/// and the message names the start the real tool would use (`/`), not the implicit `.`.
+/// and the message names the start the real tool would use (`/`),
+/// not the implicit `.`.
 #[test]
 fn refuses_a_bfs_whose_value_option_sits_before_a_wide_start_point() {
     let plain = crate::test_scratch::scratch();
