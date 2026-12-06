@@ -4810,21 +4810,26 @@ and `registry/src/<index>/<crate>-<version>/` with every version it ever fetched
   so the marker's name does not decide it,
   and this count does,
   at four starts of that program,
-  where the shadow the fifth start would have been prints a line whose first words are
-  "refusing to start" and which says this mpm-shadow was started by another mpm-shadow,
+  where the shadow the fifth start would have been refuses with a message of several lines,
+  and whose first line begins with "refusing to start",
+  names the program it would have started and the command,
+  and says this mpm-shadow was started by another mpm-shadow,
   with the nesting level and the limit in it,
   and exits with status 126.
-  That line names the variable the count rides in,
+  In the measurement below the refusal printed seven lines:
+  that first line;
+  a `cause:` line naming the variable the count rides in,
   `MPM_SHADOW_NESTING`,
-  with the count this process inherited,
-  and the limit;
-  it says a chain that deep is what this count stops,
-  and not proof of a loop;
-  and it gives the same two ways past it as the cap of starts:
+  with the count this process inherited and the limit,
+  and saying a chain that deep is what this count stops and not proof of a loop;
+  a line that introduces the `mpm` commands the lookup read,
+  and one line for each of them;
+  a `what to do:` line giving the same two ways past the count as the cap of starts,
   the inner command started with that variable unset,
   written as `env --unset=MPM_SHADOW_NESTING <the command>`,
   and the real `mpm` run by its own path,
-  where no shadow stands in front of it.
+  where no shadow stands in front of it;
+  and an `exit status:` line.
   Taking either way past the shared marker's count does not lift this one:
   a chain whose every start leaves the marker unset still ends at this count,
   at four starts,
@@ -5161,6 +5166,19 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   and is still shown as `\n` rather than ending the line,
   which is the rule for a path in a sentence
   (`src/a_path_in_a_printed_line.rs`).
+- A toolchain verb's refusal is a list of parts too,
+  one per line,
+  written through the same writer
+  (`src/toolchain/error.rs`,
+  `say_the_refusal`):
+  the opening sentence,
+  one line per thing the plan and the lock disagree about,
+  and the command that resolves them,
+  or the two commands that fix a lookup an install could not do.
+  The program's name stands in front of the first part alone,
+  because the later parts are indented under it.
+  Such a refusal printed as one line holding the two characters `\n` until every builder of one came back as its parts,
+  which is what this release does.
 - The argument parser's own `--version` and `--help` text is written by clap's writer,
   which is not this module's:
   it makes no wait at all,
@@ -5305,3 +5323,14 @@ and a test that reaches such a resolution without doing so fails with a sentence
   `use_root_for_test(Some(RootChoice::Use(folder)))` names the folder a start's name is made in,
   and `Some(RootChoice::Unavailable)` asks for a machine that gives none
   (`src/shadow_identity/start_name_directory.rs`).
+
+One sharing of the same kind is not a folder but this account's process table:
+a case that drives `prune --toolchain` names the process-table answer the pass judges by,
+through `read_the_table_as` in `src/toolchain/prune_cargo/what_the_running_processes_hold/`,
+because the pass keeps every copy a process that hides its record may have opened,
+so an answer nobody named leaves the verdict to whichever processes the account happens to be running,
+as the five controls of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs` do
+(`a_hidden_process_that_started_before_the_version_lets_it_go`,
+`a_hidden_process_that_started_after_the_version_keeps_it`,
+`a_version_whose_birth_cannot_be_read_stays`,
+and the two arms of `the_two_times_a_version_made_now_is_judged_by_are_the_machines_own`).

@@ -66,8 +66,9 @@ Every numbered item under the Settled decisions heading was decided by the user 
     A newer model with a smaller context window still retires the older larger one.
 9.  Every retirement is logged through a tagged logger.
     There is no audit task.
-    The load-time log and the pinned characterization fixture are the only two surfaces
-    for the retirement table.
+    The load-time log and the unit suite's invariant assertions over the installed
+    catalog are the two surfaces for the retirement table,
+    and `read:installed-catalog` prints what the catalog yields under the rule now.
 10. A session that starts on a retired model is not corrected and not switched.
     The consequence is recorded under "Implementation risks".
 11. The package is documented as belonging last in the global `packages` array,
@@ -614,13 +615,26 @@ defaults rather than settled decisions.
     Without this,
     a misordered install would re-register a provider from an empty read
     and delete its models.
-4.  A `*.characterization.unit.test.ts` pins the full retirement table over the bundled
-    catalog,
-    so a pi upgrade that changes any single retirement fails the suite until
-    the diff is reviewed.
-    Repo precedent:
-    `package/pi-plugin/thinking-default/src/model-policy.characterization.unit.test.ts`.
-    The cost is a review commit on catalog-affecting pi upgrades.
+4.  The unit suite asserts the claims this package makes about its own rule,
+    over whatever catalog pi has installed,
+    instead of pinning a copy of that catalog:
+    a retirement's keeper orders strictly newer,
+    neither side of a retirement carries an empty version vector,
+    and both sides are one family of one provider,
+    one API and one name shape.
+    The retired default 4 pinned the full table in a committed fixture,
+    which made a catalog pi legitimately shipped fail five assertions,
+    until the fixture was regenerated,
+    so this round replaced it:
+    the diff that fixture forced was a diff of another owner's data,
+    and the same state waits for the next catalog.
+    What carries the review signal now is the invariant,
+    not the copy:
+    a catalog that moves without breaking the rule's contract passes,
+    and one that breaks it fails.
+    The verification tasks read the same catalog at run time,
+    and `read:installed-catalog` prints the reading a green run checked,
+    so a reader can still see which catalog a run describes.
 
 ## Rejected options
 
@@ -729,15 +743,14 @@ defaults rather than settled decisions.
 7.  No extension API stability guarantee.
     pi's `CHANGELOG.md` carries 59 `BREAKING` mentions and the docs name source as the
     contract.
-    Mitigated by the characterization suite,
+    Mitigated by the unit suite's invariant assertions over the installed catalog,
     `verify:extension`,
     and a gated host probe.
 8.  No escape hatch,
     accepted by decision 4.
     Mitigations are abstention,
     per-retirement logging,
-    and the
-    characterization suite.
+    and the unit suite's invariant assertions over the installed catalog.
     None of them restores a model mid-session.
 
 ## Package shape
@@ -760,9 +773,15 @@ src/
   retirement-rule.unit.test.ts
   id-tokens.unit.test.ts
   provider-filter.unit.test.ts
-  retirement-table.characterization.unit.test.ts
+  retirement-rule-over-installed-catalog.unit.test.ts
+  installed-catalog.ts                       # reads the catalog pi installs
+  host-verification-targets.ts               # chooses what the host task looks at
+  host-verification-targets.unit.test.ts
   mise.verify-extension.ts
   verify-host.ts                             # gated disposable-host probe
+  verify-host-claim-support.ts               # identities and outcome record
+  verify-host-filtering-claims.ts            # what the pass did to the catalog
+  verify-host-mechanism-claims.ts            # override and wrapper claims
 ```
 
 `package.json` follows the sibling pi-plugin shape:
@@ -822,7 +841,7 @@ pi install /var/home/user/Monochromatic/package/pi-plugin/model-retirement
 2.  The invariant assertion over the whole bundled catalog:
     no retirement whose loser
     orders newer than its keeper.
-3.  The characterization table,
+3.  The invariant assertions over the installed catalog,
     per adopted default 4.
 4.  `verify:extension` against the built `.mjs` with a fake `ExtensionAPI`,
     asserting
@@ -905,14 +924,19 @@ all green:
 oxlint reports 0 warnings and 0 errors across the package,
 `tsc`
 reports no errors,
-22 unit and characterization groups pass against the built bundle,
+27 unit groups pass against the built bundle,
 `verify:extension` passes,
-and `verify:host` passes all ten assertions.
-The characterization fixture pins 1604 catalog entries,
-551 retirements,
-and the
-abstention tally,
-and was shown to fail by mutating the pinned count before restoring it.
+and `verify:host` passes all fourteen assertions over the catalog pi installs,
+reading that catalog at run time:
+on 2026-12-06 it read the catalog stamped `2026-12-03T12:16:54.054Z`,
+1666 chat models and 571 retirements in 31 providers,
+with abstentions of 14 keeper ambiguities,
+16 unordered pairs and 6 versionless protected ids.
+`read:installed-catalog` prints that reading for any later catalog.
+The unit suite asserts the rule's invariants over the installed catalog,
+rather than pinning a copy of it,
+and each claim was shown red by planting a fault in the rule and in the wrapper,
+before restoring it.
 
 ### Two defects the real host caught
 
@@ -1037,6 +1061,11 @@ and the legacy `openai-codex` login was removed.
     `hyper`'s owner to register a configuration pi can return?
     Both are extension-registered;
     only `synthetic` exposes one.
-4.  Should the fixture regeneration task also record the pi and pi-ai versions it ran
-    against,
-    so a failing characterization test names the upgrade that caused it?
+4.  Answered by the round that removed the fixture:
+    there is no fixture to record versions against.
+    The unit suite reads the catalog pi has installed when it runs,
+    so the catalog it checked is the one the run saw,
+    and `read:installed-catalog` prints that catalog's own stamp,
+    which names the upgrade more exactly than a package version does.
+    The question stays listed rather than deleted,
+    so a reader who remembers it finds the answer where it was asked.

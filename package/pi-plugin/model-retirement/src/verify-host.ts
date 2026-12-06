@@ -6,25 +6,44 @@
  asserts what filtering a live catalog actually did. Gated by
  `PI_MODEL_RETIREMENT_VERIFY_HOST=1` so ordinary runs never spawn a host.
 
+ Every id, provider, and context window asserted here is read from the catalog pi has
+ installed, and the retirement and its keeper come from this package's own rule, so a
+ catalog that moves changes what the run looks at and never whether it holds. What the
+ run asserts lives in the claim modules beside it: `verify-host-filtering-claims.ts`,
+ `verify-host-mechanism-claims.ts`, and their keys in `verify-host-claim-support.ts`.
+
  @module
  */
 
 import { fileURLToPath, } from 'node:url';
 import {
   createDisposableHome,
-  KEEPER_MODEL,
+  modelsJsonFixture,
   OVERRIDDEN_CONTEXT_WINDOW,
   piCliPath,
   readSnapshots,
   removeDisposableHome,
-  RETIRED_MODEL,
   runDisposableHost,
-  TARGET_PROVIDER,
-  WRAPPED_KEPT,
-  WRAPPED_PROVIDER,
-  WRAPPED_RETIRED,
-  type Snapshot,
 } from './disposable-host.ts';
+import { chooseHostTargets, } from './host-verification-targets.ts';
+import {
+  readInstalledCatalog,
+  toCatalogEntries,
+} from './installed-catalog.ts';
+import {
+  modelsOf,
+  type Checks,
+} from './verify-host-claim-support.ts';
+import {
+  assertNoProviderSkipped,
+  assertOtherModelTypes,
+  assertRetirements,
+} from './verify-host-filtering-claims.ts';
+import {
+  assertOverride,
+  assertWrapped,
+} from './verify-host-mechanism-claims.ts';
+import { decideRetirements, } from '../dist/final/node/index.mjs';
 
 //region Constants
 
@@ -40,175 +59,10 @@ const STDERR_TAIL_CHARS = 1_200;
 
 //endregion Constants
 
-//region Types
-
-/**
- Assertion outcomes collected during one run.
- */
-type Checks = {
-  /**
-   Claims that held, each with the measured value behind it.
-   */
-  readonly passes: string[];
-  /**
-   Claims that did not hold, each with the measured value behind it.
-   */
-  readonly failures: string[];
-};
-
-//endregion Types
-
-//region Assertions
-
-/**
- Record one assertion outcome.
-
- @param checks - collector the outcome is written to
-
- @param label - what the assertion claims
-
- @param ok - whether the claim held
-
- @param detail - measured value the reader needs when the claim did not hold
-
- @example
- ```typescript
- check({ checks, label: 'catalog shrank', ok: true, detail: '1532 -> 1017' });
- ```
- */
-function check(
-  {
-    checks,
-    label,
-    ok,
-    detail,
-  }: {
-    readonly checks: Checks;
-    readonly label: string;
-    readonly ok: boolean;
-    readonly detail: string;
-  },
-): void {
-  if (ok)
-    checks.passes
-      .push(`${label}: ${detail}`,);
-  else
-    checks.failures
-      .push(`${label}: ${detail}`,);
-}
-
-/**
- Assert the two snapshots against each other.
-
- @param checks - collector the outcomes are written to
-
- @param before - snapshot taken before the retirement pass ran
-
- @param after - snapshot taken after the retirement pass ran
-
- @example
- ```typescript
- assertSnapshots({ checks, before, after });
- ```
- */
-function assertSnapshots(
-  {
-    checks,
-    before,
-    after,
-  }: {
-    readonly checks: Checks;
-    readonly before: Snapshot;
-    readonly after: Snapshot;
-  },
-): void {
-  check({
-    checks,
-    label: 'catalog readable before filtering',
-    ok: before.chatCount > 0,
-    detail: `${String(before.chatCount)} chat models`,
-  },);
-  check({
-    checks,
-    label: 'filtering shrank the catalog',
-    ok: after.chatCount < before.chatCount,
-    detail: `${String(before.chatCount)} -> ${String(after.chatCount)} chat models`,
-  },);
-  check({
-    checks,
-    label: 'retired model present before',
-    ok: before.hasRetired,
-    detail: `${TARGET_PROVIDER}/${RETIRED_MODEL} present=${String(before.hasRetired,)}`,
-  },);
-  check({
-    checks,
-    label: 'retired model absent after',
-    ok: !after.hasRetired,
-    detail: `${TARGET_PROVIDER}/${RETIRED_MODEL} present=${String(after.hasRetired,)}`,
-  },);
-  check({
-    checks,
-    label: 'keeper survives filtering',
-    ok: after.hasKeeper,
-    detail: `${TARGET_PROVIDER}/${KEEPER_MODEL} present=${String(after.hasKeeper,)}`,
-  },);
-  check({
-    checks,
-    label: 'models.json override applied before filtering',
-    ok: before.targetContextWindow === OVERRIDDEN_CONTEXT_WINDOW,
-    detail: `contextWindow ${String(before.targetContextWindow,)}`,
-  },);
-  check({
-    checks,
-    label: 'models.json override survives re-registration',
-    ok: after.targetContextWindow === OVERRIDDEN_CONTEXT_WINDOW,
-    detail: `contextWindow ${String(after.targetContextWindow,)} against bundled 272000`,
-  },);
-  check({
-    checks,
-    label: 'thinking levels survive re-registration',
-    ok: (after.targetThinkingLevels > 0)
-      && (after.targetThinkingLevels === before.targetThinkingLevels),
-    detail: `${String(before.targetThinkingLevels,)} -> ${String(after.targetThinkingLevels,)} levels`,
-  },);
-  check({
-    checks,
-    label: 'image models survive re-registration',
-    ok: after.imageCount === before.imageCount,
-    detail: `${String(before.imageCount,)} -> ${String(after.imageCount,)}`,
-  },);
-  check({
-    checks,
-    label: 'classifier models survive re-registration',
-    ok: after.classifierCount === before.classifierCount,
-    detail: `${String(before.classifierCount,)} -> ${String(after.classifierCount,)}`,
-  },);
-  check({
-    checks,
-    label: 'endpoint-less provider present before wrapping',
-    ok: before.hasWrappedRetired,
-    detail: `${WRAPPED_PROVIDER}/${WRAPPED_RETIRED} present=${String(before.hasWrappedRetired,)}`,
-  },);
-  check({
-    checks,
-    label: 'wrapping filters a provider whose models carry no baseUrl',
-    ok: !after.hasWrappedRetired,
-    detail: `${WRAPPED_PROVIDER}/${WRAPPED_RETIRED} present=${String(after.hasWrappedRetired,)}`,
-  },);
-  check({
-    checks,
-    label: 'endpoint-less provider keeps its family winner',
-    ok: after.hasWrappedKeeper,
-    detail: `${WRAPPED_PROVIDER}/${WRAPPED_KEPT} present=${String(after.hasWrappedKeeper,)}`,
-  },);
-}
-
-//endregion Assertions
-
 //region Verification
 
 /**
- Run one host and assert what filtering did to a live catalog.
+ Read the installed catalog, boot one host, and assert what filtering did to it.
 
  @returns one line per assertion that passed
 
@@ -221,9 +75,35 @@ function assertSnapshots(
  */
 async function verifyInDisposableHost(): Promise<string[]> {
   /**
+   Catalog pi has installed, which decides what this run looks at.
+   */
+  const catalog = await readInstalledCatalog();
+  /**
+   Rule outcome over the installed chat catalog.
+   */
+  const decision = decideRetirements({
+    entries: toCatalogEntries({ models: catalog.chatModels, },),
+  },);
+  /**
+   Providers, retired ids, keepers, and the overridden model this run asserts over.
+   */
+  const targets = chooseHostTargets({
+    catalog,
+    decision,
+    overriddenContextWindow: OVERRIDDEN_CONTEXT_WINDOW,
+  },);
+  /**
    Throwaway home holding the fixture models file.
    */
-  const host = await createDisposableHome();
+  const host = await createDisposableHome({
+    modelsJson: modelsJsonFixture({
+      provider: targets.override
+        .provider,
+      modelId: targets.override
+        .modelId,
+      contextWindow: OVERRIDDEN_CONTEXT_WINDOW,
+    },),
+  },);
   /**
    Disposal that removes the throwaway home however this run ends.
    */
@@ -301,29 +181,57 @@ async function verifyInDisposableHost(): Promise<string[]> {
     passes: [],
     failures: [],
   };
-  assertSnapshots({
+  /**
+   Models the host listed before filtering, keyed by identity.
+   */
+  const beforeModels = modelsOf({ snapshot: before, },);
+  /**
+   Models the host listed after filtering, keyed by identity.
+   */
+  const afterModels = modelsOf({ snapshot: after, },);
+  assertRetirements({
+    checks,
+    before,
+    after,
+    beforeModels,
+    afterModels,
+    decision,
+    catalog,
+  },);
+  assertOverride({
+    checks,
+    beforeModels,
+    afterModels,
+    targets,
+  },);
+  assertOtherModelTypes({
     checks,
     before,
     after,
   },);
-  /**
-   Whether any provider was left unfiltered, which the pass reports as a skip warning.
-   */
-  const skipped = run.stderr
-    .includes('skipped ',);
-  check({
+  assertWrapped({
     checks,
-    label: 'no provider was skipped',
-    ok: !skipped,
-    detail: skipped
-      ? 'a provider was skipped'
-      : 'every provider with retirements was filtered',
+    before,
+    beforeModels,
+    afterModels,
+    wrapped: targets.wrapped,
+    catalog,
+  },);
+  assertNoProviderSkipped({
+    checks,
+    stderr: run.stderr,
+    catalog,
   },);
   if (checks.failures
     .length
-    > 0)
+    > 0) {
     throw new Error(`disposable host verification failed:\n${checks.failures
       .join('\n',)}`,);
+  }
+  checks.passes
+    .push(`catalog ${catalog.generatedAt} decided ${String(decision.retirements
+      .length,)} retirements over ${String(catalog.chatModels
+        .length,)} chat models`,);
   return checks.passes;
 }
 

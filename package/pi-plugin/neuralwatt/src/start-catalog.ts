@@ -70,9 +70,9 @@ export type StartCatalog = {
 //region Failure classification
 
 /**
- Whether a caught listing failure is the fetch bound expiring:
- `AbortSignal.timeout` rejects with a `DOMException` named `TimeoutError`, which
- the listing transport preserves as the failure's cause.
+ Whether a caught listing failure is the fetch bound expiring: the bound aborts
+ with a `DOMException` named `TimeoutError`, which the listing transport
+ preserves as the failure's cause.
 
  @param error - value the listing read threw
 

@@ -167,7 +167,7 @@ pub fn run_status(
                 observation.in_sync = false;
                 observation.missing_parts = vec![format!(
                     "its components and targets could not be read: {}",
-                    error.message
+                    error.text()
                 )];
             }
         }

@@ -63,3 +63,5 @@ and left out one ref that points at another ref.
   and the defect is the command's own:
   a ref that is gone by the time it is read stops the count of a whole prefix.
   A round on it is queued.
+  `8d755b14a9` answers it:
+  every ref is read by the object id its listing answered (an unapproved round).

@@ -113,7 +113,7 @@ pub(super) fn plan_root(
     let mut the_toolchains_bin: Option<PathBuf> = None;
     match asked {
         Ok(answer) => the_toolchains_bin = answer,
-        Err(error) => asked_reason = Some(error.message),
+        Err(error) => asked_reason = Some(error.text()),
     }
     for copy in &copies {
         for (bin, file) in &copy.bins {

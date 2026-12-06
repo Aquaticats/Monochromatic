@@ -553,7 +553,7 @@ fn a_staged_copy_that_is_gone_leaves_the_copy_that_was_there_untouched() {
         publish_staged(&missing, &version_dir, &[BIN.to_string()]).expect_err("nothing to publish");
     assert!(
         published
-            .message
+            .text()
             .contains("cannot put the finished install in place of the copy at"),
         "the failure names the copy the install could not replace: {published}"
     );
@@ -1129,14 +1129,12 @@ fn a_publish_that_fails_with_the_versions_name_absent_keeps_the_finished_copy_fo
         .expect_err("the rename that gives an absent name the finished copy failed")
         .error;
     assert!(
-        error
-            .message
-            .contains("cannot move the finished install to"),
+        error.text().contains("cannot move the finished install to"),
         "the failure names the rename that failed: {error}"
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("still at {}", claim.display())),
         "the failure names the copy that is on disk: {error}"
     );
@@ -1195,12 +1193,12 @@ fn a_publish_whose_exchange_fails_for_another_reason_keeps_the_finished_copy_and
         .expect_err("the exchange failed with an answer that is not \"cannot exchange\"")
         .error;
     assert!(
-        error.message.contains("that copy is as it was"),
+        error.text().contains("that copy is as it was"),
         "the failure says the copy at the version's name is as it was: {error}"
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("still at {}", claim.display())),
         "the failure says where the finished copy is: {error}"
     );
@@ -1242,12 +1240,12 @@ fn a_publish_whose_first_aside_rename_fails_keeps_the_finished_copy() {
         .expect_err("the rename that moves the copy there aside failed")
         .error;
     assert!(
-        error.message.contains("cannot move the copy at"),
+        error.text().contains("cannot move the copy at"),
         "the failure names the rename that failed: {error}"
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("still at {}", claim.display())),
         "the failure says where the finished copy is: {error}"
     );
@@ -1289,12 +1287,12 @@ fn a_publish_whose_second_rename_fails_puts_the_copy_back_and_keeps_the_finished
         .expect_err("the rename that gives the version's name the finished copy failed")
         .error;
     assert!(
-        error.message.contains("the copy that was there is back at"),
+        error.text().contains("the copy that was there is back at"),
         "the failure says the copy that was there came back: {error}"
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("still at {}", claim.display())),
         "the failure says where the finished copy is: {error}"
     );
@@ -1338,12 +1336,12 @@ fn a_publish_whose_put_back_fails_keeps_the_finished_copy_and_names_the_aside_co
         .expect_err("the rename into the version's name failed")
         .error;
     assert!(
-        error.message.contains("could not be put back from"),
+        error.text().contains("could not be put back from"),
         "the failure names the put-back that failed too: {error}"
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("still at {}", claim.display())),
         "the failure says where the finished copy is: {error}"
     );
@@ -1863,7 +1861,7 @@ fn a_claim_that_fails_for_another_reason_is_reported() {
     let error = recovered.expect_err("the claim's rename was refused").error;
     assert!(
         error
-            .message
+            .text()
             .contains("cannot claim the finished install at"),
         "the failure names the claim: {error}"
     );

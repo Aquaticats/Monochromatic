@@ -37,6 +37,12 @@ const FIXTURE_TOOL_NAME = 'fixture_tool';
 const FIXTURE_EXTRA_TOOL_NAME = 'fixture_extra_tool';
 
 /**
+ The command `modules-the-runner-imports/an-extension-that-registers-a-command-twice.ts`
+ registers twice, which that module exports under the same name.
+ */
+const FIXTURE_TWICE_COMMAND_NAME = 'fixture_twice_command';
+
+/**
  The named export the one-tool fixture carries beside its factory.
  */
 const FIXTURE_HELPER_EXPORT = 'FIXTURE_HELPER';
@@ -202,6 +208,57 @@ await describe({
           'Fixture extension missing tool:a_tool_no_fixture_registers; '
             + `unexpected tool:${FIXTURE_TOOL_NAME}, tool:${FIXTURE_EXTRA_TOOL_NAME}`,
         );
+      },
+    },),
+
+    it({
+      name: 'refuses a name the extension registered twice when the verification expects it once',
+      fn: async function refusesARegisteredTwiceName() {
+        /**
+         What the comparison threw.
+         */
+        const thrown = await thrownBy(() => verifyBuiltExtension({
+          ...ONE_TOOL_VERIFICATION,
+          builtExtensionUrl: fixtureUrl('an-extension-that-registers-a-command-twice.ts',),
+          expectedRegistrations: [
+            `tool:${FIXTURE_TOOL_NAME}`,
+            `command:${FIXTURE_TWICE_COMMAND_NAME}`,
+          ],
+          unexpectedRegistrations: 'refused',
+        },),);
+
+        expect(thrown,).toBeInstanceOf(UnexpectedRegistrationError,);
+        expect((thrown as UnexpectedRegistrationError).missing,).toEqual([],);
+        expect((thrown as UnexpectedRegistrationError).unexpected,).toEqual([],);
+        expect((thrown as UnexpectedRegistrationError).repeated,).toEqual([`command:${FIXTURE_TWICE_COMMAND_NAME}`,],);
+        expect((thrown as UnexpectedRegistrationError).message,).toBe(
+          `Fixture extension repeated command:${FIXTURE_TWICE_COMMAND_NAME}`,
+        );
+      },
+    },),
+
+    it({
+      name: 'answers a name the verification expects twice when the extension registers it twice',
+      fn: async function acceptsAnExpectedTwiceName() {
+        /**
+         What the verification proved, naming the command once per registration.
+         */
+        const verified = await verifyBuiltExtension({
+          ...ONE_TOOL_VERIFICATION,
+          builtExtensionUrl: fixtureUrl('an-extension-that-registers-a-command-twice.ts',),
+          expectedRegistrations: [
+            `tool:${FIXTURE_TOOL_NAME}`,
+            `command:${FIXTURE_TWICE_COMMAND_NAME}`,
+            `command:${FIXTURE_TWICE_COMMAND_NAME}`,
+          ],
+          unexpectedRegistrations: 'refused',
+        },);
+
+        expect(verified.registrations,).toEqual([
+          `tool:${FIXTURE_TOOL_NAME}`,
+          `command:${FIXTURE_TWICE_COMMAND_NAME}`,
+          `command:${FIXTURE_TWICE_COMMAND_NAME}`,
+        ],);
       },
     },),
 

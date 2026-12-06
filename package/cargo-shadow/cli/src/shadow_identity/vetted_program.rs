@@ -101,9 +101,10 @@ pub struct Vetted {
 /// a shadow.
 /// Why:
 /// The two need different messages,
-/// and the start's message is chosen by the error's kind:
-/// a program that is no longer there has to reach the missing-program arm,
-/// which a text with no kind cannot do.
+/// and the shape the refusal itself carries is what chooses between them:
+/// a file the system would not open keeps the system's error and its kind,
+/// so a program that is no longer there reaches the arm about a program that is gone,
+/// which a sentence with no kind cannot do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -290,22 +290,24 @@ After any `@earendil-works/pi-ai` bump run:
 ```sh
 # Repository root; separate commands preserve task boundaries
 mise run //package/pi-plugin/model-retirement:test:unit
+mise run //package/pi-plugin/model-retirement:verify:host
+mise run //package/pi-plugin/model-retirement:read:installed-catalog
 ```
 
-On failure,
-diff the pinned and regenerated retirement rows,
-and review each movement category (provider re-keys,
-keeper upgrades,
-added records,
-dropped records) before running
-`mise run //package/pi-plugin/model-retirement:fixture:retirement-table`
-and re-running the test.
-The failing assertions cover entry count,
-catalog stamp,
-abstention tally,
-retirement count,
-and the exact table,
-and the regeneration task prints the resulting counts and catalog stamp.
+`read:installed-catalog` prints the stamp,
+the chat model and retirement counts,
+and the abstention tally of the catalog the checks just ran against.
+
+The round of 2026-12-06 removed the fixture this incident's fix regenerated,
+because a catalog pi legitimately ships failed five assertions until the fixture caught up,
+and that failure named no defect in this package.
+What the checks report now is a claim about the package's own rule,
+asserted over whatever catalog pi has installed,
+plus the filtering claims the disposable host makes against that same catalog.
+So a bump that moves the catalog and keeps the rule's contract leaves both tasks green,
+and a red run points at code that must change rather than at a copy of the catalog.
+Read the catalog's own stamp in `read:installed-catalog`'s output when a record of which
+catalog a green run saw is needed.
 
 ## Recurrence check after any dependency bump
 
@@ -318,8 +320,9 @@ or through the root fanout
 (`mise run lint`,
 whose per-package `lint` includes `lint:types`).
 A bump that moves a dependency with a bundled data snapshot
-(for example `@earendil-works/pi-ai`) also needs its characterization run,
-which is the `model-retirement` check named in the pi-ai incident's recurrence check.
+(for example `@earendil-works/pi-ai`) also needs the two `model-retirement` checks named in
+the pi-ai incident's recurrence check,
+and its `read:installed-catalog` reading when a record of the catalog is needed.
 
 ## Verification
 

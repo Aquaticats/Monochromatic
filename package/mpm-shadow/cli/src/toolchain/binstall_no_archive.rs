@@ -90,7 +90,8 @@ fn reason_lines(text: &str) -> Vec<String> {
 /// the crate,
 /// the version,
 /// cargo-binstall's own reason lines,
-/// and every way forward.
+/// and every way forward,
+/// one part per line.
 /// `None` when the output says anything else (a network failure,
 /// a missing crate),
 /// which keeps the generic failure text.
@@ -100,6 +101,9 @@ fn reason_lines(text: &str) -> Vec<String> {
 /// and the reasons show whether it is missing,
 /// lacks a program,
 /// or could not be checked in time.
+/// Each part is a line of its own rather than one text with breaks in it,
+/// because that is how the terminal shows them and the writer's escape of a line's characters must not have to carry one
+/// (issue 6882).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,6 +121,15 @@ pub fn no_archive_failure(
         return None;
     }
     let reasons: Vec<String> = reason_lines(&text);
+    // What:     the parts of the failure, in the order a person reads them: what was wanted, the rule, the reasons,
+    //           the line cargo-binstall stopped with, and the ways forward.
+    // Why:      each part is a line of its own, so a reason line of cargo-binstall's own output and this crate's
+    //           sentences read the same way a person sees them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines: string[] = [opening, rule];
+    // ```
     let mut lines: Vec<String> = vec![
         format!(
             "cargo binstall found no prebuilt release archive it could use for {tool_id} (crate {crate_name}, version {version}) on this platform."
@@ -149,5 +162,5 @@ pub fn no_archive_failure(
          `gh auth login`) and install again; raising BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT also makes it wait longer for the answer."
             .to_string(),
     );
-    return Some(ToolchainError::failure(lines.join("\n")));
+    return Some(ToolchainError::failure_lines(lines));
 }
