@@ -223,6 +223,36 @@ use std::time::Duration;
 /// ```
 use std::time::Instant;
 
+/// What:
+/// `pub(crate) use self::the_clock::boottime_from_uptime_text;` re-exports the `/proc/uptime` reading that stands beside
+/// the clock the ages are read on,
+/// which a control reads and no production call does.
+/// Why:
+/// The control writes that path as `super::boottime_from_uptime_text`,
+/// so the move keeps it too;
+/// the item itself exists in a test build alone and so does this line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { boottimeFromUptimeText } from './control_group_sweep_the_clock'
+/// ```
+#[cfg(test)]
+pub(crate) use self::the_clock::boottime_from_uptime_text;
+
+/// What:
+/// `pub(crate) use self::the_clock::monotonic_now;` re-exports the reading of this machine's `CLOCK_MONOTONIC` clock
+/// from the sibling file that holds it,
+/// so `control_group::sweep::monotonic_now` is still the path a caller writes.
+/// Why:
+/// The reading moved into `control_group_sweep_the_clock.rs` for the code-line limit,
+/// and a move that hid it would change the path every caller and every control writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { monotonicNow } from './control_group_sweep_the_clock'
+/// ```
+pub(crate) use self::the_clock::monotonic_now;
+
 /// How old an empty scope must be before a sweep stops it,
 /// in seconds.
 /// Why it is not zero:
@@ -767,68 +797,6 @@ fn stop_and_report(
 }
 
 /// What:
-/// `pub(crate) fn monotonic_now() -> Duration` is how far this machine's `CLOCK_MONOTONIC` clock has run.
-/// Why:
-/// The manager's `ActiveEnterTimestampMonotonic` is microseconds of that clock,
-/// so the age of a unit is this reading minus that stamp,
-/// and no clock that counts a suspend and no wall clock that can jump is part of it.
-/// A reading that cannot be placed answers zero,
-/// which makes no unit ever old enough:
-/// the sweep then stops only the groups the kernel proves have run.
-/// It is what the binary's own settings carry (`settings_of`),
-/// so no file name and no fallback file is part of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function monotonicNow(): number
-/// ```
-pub(crate) fn monotonic_now() -> Duration {
-    // What: `rustix::time::clock_gettime` is the kernel's `clock_gettime`, `ClockId::Monotonic` is `CLOCK_MONOTONIC`,
-    //  and `Timespec` is the pair of whole seconds and nanoseconds it answers.
-    // Why: the clock the manager stamps a unit on is this one, and the reading never fails for it.
-    let read: rustix::time::Timespec =
-        rustix::time::clock_gettime(rustix::time::ClockId::Monotonic);
-    // What: `u64::try_from(read.tv_sec)` is the whole seconds as an unsigned count and `u32::try_from(read.tv_nsec)`
-    //  the nanoseconds, each answering `None` where the value does not fit.
-    // Why: a reading before boot is no age, and this step must never fail a run.
-    let seconds: u64 = match u64::try_from(read.tv_sec) {
-        Ok(found) => found,
-        Err(_before_boot) => return Duration::ZERO,
-    };
-    let nanoseconds: u32 = match u32::try_from(read.tv_nsec) {
-        Ok(found) => found,
-        Err(_not_a_fraction_of_a_second) => return Duration::ZERO,
-    };
-    return Duration::new(seconds, nanoseconds);
-}
-
-/// What:
-/// `fn boottime_from_uptime_text(text: &str) -> Option<Duration>` reads the first field of `/proc/uptime`,
-/// which is `CLOCK_BOOTTIME` in seconds with two decimals.
-/// Why:
-/// It is kept beside the clock the ages are read on because it is the wrong one:
-/// the control of this module uses it as the arm that must stop a unit,
-/// which proves the injected suspend stands between the two clocks.
-/// No production call reads it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function boottimeFromUptimeText(text: string): number | undefined
-/// ```
-#[cfg(test)]
-fn boottime_from_uptime_text(text: &str) -> Option<Duration> {
-    // What: `split(' ').next()?` is the first field, and `parse::<f64>().ok()?` reads it as a number.
-    // Why: a file that holds something else is no answer at all.
-    let seconds: f64 = text.split(' ').next()?.trim().parse::<f64>().ok()?;
-    if !seconds.is_finite() || seconds < 0.0 {
-        return None;
-    }
-    // What: `from_secs_f64(seconds)` is that number as a span.
-    // Why: the timestamp it is subtracted from is a span too.
-    return Some(Duration::from_secs_f64(seconds));
-}
-
-/// What:
 /// `pub(crate) fn sweep_scopes(route: &Route)` sweeps this account's empty scope units once per process,
 /// before the process asks for a scope of its own,
 /// and prints what it did.
@@ -1008,3 +976,17 @@ pub(crate) mod tests;
 #[cfg(test)]
 #[path = "control_group_sweep_reports_tests.rs"]
 mod control_group_sweep_reports_tests;
+
+/// What:
+/// The clock the ages of the units a sweep judges are read on,
+/// and the boot-time reading the control compares that clock with.
+/// Why:
+/// The reading of a clock is a role of its own,
+/// so the file that judges units does not also hold how this machine counts time,
+/// and the two clocks a suspend parts are read in one place.
+/// `#[path]` keeps its file beside this one and named for what it holds.
+/// What it does not hold:
+/// any judgement about a unit or any question to a manager,
+/// which stay in this file.
+#[path = "control_group_sweep_the_clock.rs"]
+mod the_clock;

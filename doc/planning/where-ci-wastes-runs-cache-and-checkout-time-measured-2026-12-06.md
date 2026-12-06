@@ -675,6 +675,29 @@ none is approved by the owner yet.
   Its dry-run dispatch for `forbidden-strings`,
   run 47665748353,
   was sent after the listing showed no run queued.
+- Run 47665748353,
+  the dry run of `cargo-publish.yml` for `forbidden-strings`,
+  passed:
+  `detect` and that crate's `publish-crate` ran,
+  and the other 41 jobs were skipped,
+  where a dispatch started 17 or 18 jobs before.
+- Run 47664608533,
+  the first one-platform dry run of `music-player-release.yml`,
+  built `linux-x64` alone as planned
+  ("Dry run:
+  building linux-x64 (1 of 1 requested)",
+  every other build job skipped)
+  and then failed in `checksums` with "Cannot find module":
+  a job that only downloads artifacts has no checkout.
+  `0af20532b0` checks out `package/monorepo-task/core-exec/src` in `checksums` and `release`,
+  with a wiring test that named both jobs before the change and passes after it.
+  Run 47666387196 repeats the dry run.
+- Run 47666387196 passed:
+  `detect` chose `linux-x64` alone,
+  only that build ran,
+  `checksums` wrote "2 release file(s) of 1 platform(s)",
+  and the dry-run release step passed.
+  The throwaway branch the two dry runs used is deleted.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

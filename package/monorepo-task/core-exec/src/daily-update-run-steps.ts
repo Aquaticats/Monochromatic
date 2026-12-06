@@ -198,18 +198,31 @@ export async function runSteps({
       // group fails for another reason too.
       if (run.held !== undefined)
         heldTools.push(...run.held,);
-      if (run.told !== undefined)
-        problems.push(...run.told,);
+      // A sentence a command told fails nothing, so it is said whatever the rest of the step does. A family this run has
+      // already named is not named again: its sentence is the one a command that holds a family tells.
+      if (run.told !== undefined) {
+        /**
+         The family's sentence, which an earlier command of this run may have said already; the empty string when this
+         step held no family.
+         */
+        const familySentence = (run.hold === undefined)
+          ? ''
+          : run.hold
+            .sentence;
+        problems.push(...run.told
+          .filter(function notSaidYet(line,) {
+            return !(alreadySaid && (line === familySentence));
+          },),);
+      }
       if (run.problem === '') {
+        // A step whose commands all went through keeps every file it wrote: the hold put the family back for one retry of
+        // a command that then went through, so no file of the step is undone and the night's word about it is the hold's
+        // own sentence, which the loop above has already collected.
         return {
           problem: '',
           ended: false,
         };
       }
-      /**
-       The problem, or the empty string when the same family was said by an earlier command.
-       */
-      const problem = alreadySaid ? '' : run.problem;
       if (step.soft) {
         await restoreFiles({
           effects,
@@ -217,7 +230,9 @@ export async function runSteps({
           selector: step.touches,
         },);
         return {
-          problem: (problem === '') ? '' : `${group.name}: "${step.name}" failed and its files were put back; the rest of the group went on. ${problem}`,
+          problem: alreadySaid
+            ? ''
+            : `${group.name}: "${step.name}" failed and its files were put back; the rest of the group went on. ${run.problem}`,
           ended: false,
         };
       }
@@ -226,7 +241,9 @@ export async function runSteps({
         snapshot,
       },);
       return {
-        problem: (problem === '') ? '' : `${group.name}: "${step.name}" failed, so nothing from this group was landed and its files were put back. ${problem}`,
+        problem: alreadySaid
+          ? ''
+          : `${group.name}: "${step.name}" failed, so nothing from this group was landed and its files were put back. ${run.problem}`,
         ended: true,
       };
     },
