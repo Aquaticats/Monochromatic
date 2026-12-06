@@ -208,11 +208,16 @@ async fn hand_over_the_record(
 ) -> Told {
     let began: Instant = begin_work();
     // The common Git directory, which the caller asked Git for before this repair was called: a record is written
-    //  beside it.
-    let common_dir: Result<PathBuf, String> = request
-        .common_directory
-        .map(|named| return named.to_path_buf())
-        .map_err(str::to_owned);
+    //  beside it. A repair that was given none returns before it reaches a hand-over, so the words below are read by
+    //  nobody and no record is queued.
+    let common_dir: Result<PathBuf, String> = match request.common_directory {
+        Some(answer) => answer
+            .map(|named| return named.to_path_buf())
+            .map_err(|reason| return reason.to_owned()),
+        None => Err(String::from(
+            "the repair reads no Git fact, so no record names where its work waits",
+        )),
+    };
     let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
         Ok(common) => {
             let state: crate::package_repair_relink::TheHandOver = (
