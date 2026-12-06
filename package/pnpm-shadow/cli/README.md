@@ -273,12 +273,14 @@ each by the state that reaches it:
 - a compiled program whose loader is not there:
   use a build of the program made for this machine,
   or install the loader it was built against.
-- a program the shadow may not read,
-  so it cannot name what the program needs:
+- a file whose first line this shadow may not read:
   give the file a mode this account can read (`chmod u+r`),
-  which lets the next line name the missing interpreter or loader,
+  which lets the next line name the interpreter or loader that is missing,
   or install the real `pnpm` again,
-  which writes a whole new copy of the file and the files it names.
+  which writes a whole new copy of the program into place.
+- a first line that could not be read for a reason of the system's own,
+  such as a shortage of open files or an input/output error:
+  read the system's answer above and free or repair what it names.
 - a program another process holds open for writing:
   wait for that write to finish,
   which is what an install or an upgrade writing that file does,
