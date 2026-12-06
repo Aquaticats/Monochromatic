@@ -408,8 +408,11 @@ async function defaultFileExists(
     const result = await stat(path,);
     return result.isFile();
   }
-  catch (_error) {
-    // The probe asks whether the path names a file, so a refused stat is an answer, not a fault.
+  catch (error) {
+    // The probe asks whether the path names a file, so a refused stat is an answer and not a fault;
+    // the reason stays readable at trace level, where a store that cannot be probed is diagnosable.
+    tagged({ tag: defaultFileExists.name, },)
+      .debug(`store candidate ${path} could not be stat'ed: ${caughtValueText(error,)}`,);
     return false;
   }
 }
