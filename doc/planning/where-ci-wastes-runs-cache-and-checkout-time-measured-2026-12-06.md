@@ -1057,6 +1057,35 @@ none is approved by the owner yet.
   a tree whose entries stood in the order the commit's pathspecs named new files.
   Filed as issue 6931;
   which program writes the tree is not established.
+- Owner decision,
+  2026-12-06T19:38Z,
+  asked after a second correction
+  (on a runner no job installs `cargo-dylint`,
+  so the closure rule is skipped with a warning
+  whether or not the toolchain is installed):
+  "Hold it (Recommended)".
+  The branch `feat/ci-push-checks-quick-job-sets-up-the-lint-toolchain-only-when-its-range-holds-rust` stays unmerged;
+  when an upstream `cargo-dylint` release compiles on the lock's nightly,
+  one round adds the toolchain,
+  `cargo-dylint` and `dylint-link` to the quick job together,
+  from that branch.
+- `b242103dec` merges the lint step's two exemptions (the owner's "Exempt the two" of 18:54Z);
+  the merged tree passes the core-exec build,
+  `lint:types` and all 13 push-checks suites (79 passing).
+  `aba077a693` corrects that round's claim that a runner with no `cargo-dylint` ends with status 3:
+  a measured run skipped the rule and ended with status 0.
+- Runs 47692380449 and 47693192215 (2026-12-06T19:35Z and 19:43Z) failed only on `lint`:
+  "9 error finding(s) are outside the two exemptions",
+  all nine `markdown/semantic-line-breaks` in `doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md`,
+  whose fix sat uncommitted in the main checkout since 2026-11-28 by another session.
+  Owner decision,
+  2026-12-06T19:58Z,
+  asked whether to commit that edit as it stands:
+  "Commit it (Recommended)".
+  `eadf14de33` commits it unchanged (16 lines added,
+  7 removed,
+  no word changed,
+  no lint error left on the page).
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
