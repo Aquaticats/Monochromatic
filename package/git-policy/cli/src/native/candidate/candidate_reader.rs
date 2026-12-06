@@ -129,10 +129,10 @@ pub const OBJECT_MISSING_PREFIX: &str =
 /// ```
 struct ReaderPipes {
     /// Where request lines are written.
-    input: ChildStdin,
+    pub(super) input: ChildStdin,
     /// Where replies are read,
     ///  through a buffer so header lines do not cost one read per byte.
-    output: BufReader<ChildStdout>,
+    pub(super) output: BufReader<ChildStdout>,
 }
 
 /// What:
