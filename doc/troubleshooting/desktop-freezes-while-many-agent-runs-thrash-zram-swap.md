@@ -1798,6 +1798,11 @@ gate and agent scope
 (the round launcher and gate runner pass `--slice=agent-work.slice`,
 and the writer-round rules tell agents to),
 so agent work is counted in one place.
+Until 2026-12-06 the round launcher did not pass that word,
+and every round's own unit ran in `app.slice` (issue 6749).
+`cc97bf8de6` made it pass `--slice=agent-work.slice` for a round's unit and a batch's unit,
+and once the driver's built launcher was rebuilt from `main` at 2026-12-06T13:31:34-05:00,
+the first round started after it (2026-12-06T13:35:58-05:00) ran in `agent-work.slice`.
 It carried `MemoryHigh=30G` for about fifteen minutes;
 the owner removed it ("I paid for the whole machine,
 I'm going to use the whole machine"),
