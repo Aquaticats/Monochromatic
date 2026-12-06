@@ -45,6 +45,9 @@ use crate::candidate_object::ObjectId;
 /// Import the length one request line reaches,
 ///  which sizes the buffer a whole window is written from in one write.
 use crate::candidate_object::SHA256_HEX_LENGTH;
+/// Import the trait that gives the reader's request pipe its `.write_all(..)` method,
+///  which one write of a whole window's request lines needs.
+use std::io::Write;
 
 /// What:
 ///  `impl ObjectReader { ... }` attaches the read-ahead and the window of one turn
