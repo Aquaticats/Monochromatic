@@ -224,6 +224,10 @@ which runs only when `dbStorageExists` was false
 The two later starts logged no WAL warning,
 which fits this branch:
 they never called `createDB`.
+qBittorrent's `master` still decides on `!dbPath.exists()` alone
+([constructor at `master`][qctormaster], checked 2026-12-06),
+and searches of its tracker for `torrents.db`,
+`database is locked` and `SQLite resume` on 2026-12-06 found no report of the empty-file case.
 So the empty file has to go before the next start,
 lock rule or not.
 
@@ -467,6 +471,10 @@ and this mode was not run after the incident.
 Tradeoffs:
 it gives up the SQLite store,
 and it does nothing for the RSS save.
+For this host's download-and-delete use it also leaves behind an open SQLite-store report:
+[#25424][q25424] says the file keeps growing and keeps deleted torrents' names,
+trackers and paths in free pages,
+and a maintainer [answered][q25424c] that the store "could indeed" be improved there and that pull requests are welcome.
 
 ## What does not work
 
@@ -727,6 +735,9 @@ body `Closes #<issue>.` plus the "Proposed fix" section.
 [qtlink]: https://github.com/qt/qtbase/blob/5af1a37e31a869cd6eb8a73d82e2c71a450e6634/src/corelib/io/qtemporaryfile.cpp#L434-L483
 [qlegacy]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/sessionimpl.cpp#L1484-L1491
 [qend]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/base/bittorrent/sessionimpl.cpp#L1745-L1761
+[qctormaster]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/src/base/bittorrent/dbresumedatastorage.cpp#L261-L270
+[q25424]: https://github.com/qbittorrent/qBittorrent/issues/25424
+[q25424c]: https://github.com/qbittorrent/qBittorrent/issues/25424#issuecomment-7235122079
 [repo]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction
 [run1]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction/actions/runs/47634193777
 [run2]: https://github.com/Aquaticat/apparmor-d-qbittorrent-sqlite-lock-and-rss-link-reproduction/actions/runs/47634231080
