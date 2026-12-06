@@ -967,12 +967,20 @@ fn the_journal_goes_once_nothing_of_the_service_is_there() {
     record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
     // The socket file of a service killed at any instruction, which nothing listens at.
     machine.a_killed_services_socket_of(instance.as_str());
-    // The note a killed service leaves: its number with another birth identity.
+    // The note a killed service leaves: its number with another birth identity, in this boot,
+    // which is the shape this release writes and the one the sweep proves before it ends anything.
     let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
         machine.runtime.join(SOCKET_DIRECTORY).as_path(),
         instance.as_str(),
     );
-    std::fs::write(note.as_path(), "1 linux:000000\n").expect("a killed service's note");
+    std::fs::write(
+        note.as_path(),
+        format!(
+            "1 {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000000")
+        ),
+    )
+    .expect("a killed service's note");
     let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
     let outcome = stop_units_of_gone_worktrees(&machine.folders());
     assert_eq!(outcome.stopped, vec![instance.clone()]);
