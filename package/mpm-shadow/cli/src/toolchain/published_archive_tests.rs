@@ -1251,8 +1251,11 @@ fn a_stand_in_that_hides_its_record_waits_to_be_ended() {
 /// }
 /// ```
 struct AStandInThatHidesItsRecord {
-    /// What: the process this test started, which the drop below ends.
-    /// Why: the process number and the end both come from this one record.
+    /// What:
+    /// the process this test started,
+    /// which the drop below ends.
+    /// Why:
+    /// the process number and the end both come from this one record.
     child: Child,
 }
 
@@ -1322,8 +1325,11 @@ impl AStandInThatHidesItsRecord {
         };
     }
 
-    /// What: the process number of the stand-in, which the read of its record is made on.
-    /// Why: the control asks the read about this process and about no other.
+    /// What:
+    /// the process number of the stand-in,
+    /// which the read of its record is made on.
+    /// Why:
+    /// the control asks the read about this process and about no other.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1334,11 +1340,17 @@ impl AStandInThatHidesItsRecord {
     }
 }
 
-/// What: what the drop of a stand-in does.
-/// Why: the process ends on every path out of the control, and never outlives the test that started it.
+/// What:
+/// what the drop of a stand-in does.
+/// Why:
+/// the process ends on every path out of the control,
+/// and never outlives the test that started it.
 impl Drop for AStandInThatHidesItsRecord {
-    /// What: ends the stand-in and waits for it, so the process is gone when the test returns.
-    /// Why: a signal that is sent and not waited for leaves the process alive beside the next case.
+    /// What:
+    /// ends the stand-in and waits for it,
+    /// so the process is gone when the test returns.
+    /// Why:
+    /// a signal that is sent and not waited for leaves the process alive beside the next case.
     fn drop(&mut self) {
         // What: `kill` asks the kernel for `SIGKILL`, and its refusal means the process had already ended.
         // Why: the drop must not fail on a stand-in whose own start failed after it was forked.
@@ -1446,7 +1458,8 @@ fn other_repository_tool(
 /// (the merge commit `2d862482e0` records it passing alone and in every later whole run,
 /// which is the reading `AGENTS.md` rule `SUF` refuses),
 /// and the cause was this case's own body and not the host.
-/// The process-table answer this case judges by is named below, so the verdict turns on the case's own state.
+/// The process-table answer this case judges by is named below,
+/// so the verdict turns on the case's own state.
 #[test]
 fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_versions_and_is_never_warned_about()
  {

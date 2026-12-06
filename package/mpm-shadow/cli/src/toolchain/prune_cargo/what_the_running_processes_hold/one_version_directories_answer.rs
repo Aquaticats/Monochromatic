@@ -66,8 +66,9 @@ use std::path::{
 /// so a process's start turned into a wall-clock time is up to one second earlier than the moment it happened,
 /// and the version's own second has to begin after that whole second for the order to be certain.
 /// The figure is the resolution of one of the two records and not a tolerance this rule chose.
-/// The control that places a stand-in process certainly after a copy's birth waits twice this whole second
-/// (`published_archive_tests.rs`), so this file hands the figure out as well as using it.
+/// The control that places a stand-in process certainly after a copy's birth waits twice this whole second,
+/// as `published_archive_tests.rs` states,
+/// and this file hands the figure out as well as using it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
