@@ -161,7 +161,8 @@ fn write_record(
 /// `write_record` takes a `Path` and writes that path's own spelling,
 /// which is absolute for every fixture it builds,
 /// so the relative spelling the issue is about has no way to be written through it.
-/// The value is a program's name as the record writes it, not a path this test resolved,
+/// The value is a program's name as the record writes it,
+/// not a path this test resolved,
 /// so it is a text argument rather than a path argument.
 ///
 /// In TS you'd write (pseudocode):
