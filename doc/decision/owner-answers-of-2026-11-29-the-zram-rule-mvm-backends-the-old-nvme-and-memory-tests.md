@@ -8437,3 +8437,35 @@ queued at 2026-12-04T18:38:57-05:00.
   and its source changed on 2026-12-04.
   Whether the other red type checks share that cause is not measured;
   a survey round runs each once before and once after a build.
+
+## The owner told which hooks wait by design, and their answer of 2026-12-06T07:48:51-05:00: ending is switched on
+
+The determination "A hook run makes no progress when nothing of it moved across two of the watcher's own intervals"
+switches ending on only after the session tells the owner which hooks wait by design.
+The session told the owner in a dialog on 2026-12-06T07:48:51-05:00,
+naming the two hooks of `package/claude-cpu-cap/daemon/doc/hooks-that-wait-by-design-2026-12-04.md`
+that can wait two intervals (4,000 ms) by design:
+`ccssh`,
+the session-start daily-update notice,
+which waits up to 40 seconds on `systemctl`,
+`systemd-analyze` and `git` reads
+(`NOTICE_TIMEOUT_MS` in `package/claude-code-plugin/source/src/handler/session-start-daily-update-notice.ts`);
+and `ccsr`,
+the stop reminder,
+which waits up to 5 seconds on an HTTP request to the decision service
+(`LUNA_DEADLINE_MS` in `package/claude-code-plugin/source/src/handler/stop-reminder/luna-situation.ts`).
+It also said that the watcher had met one stalled hook run since its start (2026-12-05T04:42:15Z) and left it alone.
+
+The owner chose "Switch ending on (Recommended)".
+The option's text,
+quoted:
+"the repository's unit starts the watcher with the word `end`;
+I record this telling beside your decision,
+a round changes the unit and its records,
+and I install it here after its merge."
+What it gives up,
+as the option said:
+`ccssh`'s notice is dropped when a read stands still for 4 seconds instead of waiting its 40,
+and `ccsr`'s check is dropped at 4 seconds of its 5.
+
+So the gate of the build round's step 1 is met by this section.

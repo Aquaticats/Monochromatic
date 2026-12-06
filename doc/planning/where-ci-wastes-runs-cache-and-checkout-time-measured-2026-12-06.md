@@ -369,7 +369,8 @@ with every runner minute counted as if billed.
 "Owner" marks the owner's own answer;
 "taken,
 veto open" marks the session's reading.
-Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan".
+Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan",
+and 2026-12-06T12:43Z by the owner's round five answers.
 
 ### Step zero
 
@@ -378,51 +379,86 @@ Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan".
   all six dispatches and all eight pull-request runs on record failed,
   the newest (46328522201,
   2026-11-30) in `Unit fast subset`.
-  A red found there is fixed before the per-push job relies on a passing baseline.
+  A red found there is fixed before the new workflow relies on a passing baseline.
 
-### Results that never arrive
+### One workflow for every push check (owner, round five, "Quick + heavy job (Recommended)")
 
-- `advisory-core.yml` (taken,
-  veto open,
-  after the owner's "We're focusing on CI this session."):
-  - The gate job goes.
-    One job per push to `main`,
-    one running and one waiting,
-    an exception to the per-push `cancel-in-progress: true` rule of the CI provider decision,
-    named as such in the file.
-  - The cheap checks run on every push:
-    the four drift checks (5 s together in run 46258168787)
-    and the lint of the files the range changed.
-  - Only the expensive checks are chosen by what changed:
-    each build and unit task when its package or anything it depends on changed
-    (`workspace:*` and Cargo `path =` entries followed),
-    the Rust frozen-lockfile check when a Cargo file or `toolchain.lock.json` changed,
-    and every one of them when a shared input changed
-    (root configs,
-    lock files,
-    the workflow,
-    the composite actions,
-    `package/monorepo-task`).
-    `container-limit/core:test:unit` reads every tracked file,
-    so it runs on every push.
-    The setup steps only those checks need (`pkg-config`,
-    the Rust toolchain,
-    the trust cache) run only with them,
-    so a push that changes only documents stays one billed minute.
-  - The range starts at the last head whose run passed under this revision of the workflow,
-    stamped the way `forbidden-strings.yml` stamps its validated heads;
-    a failed check stays selected until a run passes;
-    with no such head,
-    the run checks everything.
-  - The selection and the range are a new tested Node program,
-    not workflow shell (the repository's shell line cap on this workflow)
-    and not `ci-scope.ts`,
-    whose decision keeps push events unscoped.
-    The two unit tests that pin today's fast-subset loop and lint selection change with it.
-  - A daily scheduled run of the whole profile catches what a selection misses.
-- `scorecard.yml` (taken,
-  veto open):
-  a daily schedule and `branch_protection_rule`,
+- One workflow runs on a push to `main`,
+  on pull requests and merge groups for `main`,
+  on a daily schedule and on a manual dispatch.
+  It replaces `forbidden-strings.yml`,
+  `catalog-specifiers.yml`,
+  `advisory-core.yml`,
+  `logger-fuzz.yml`,
+  `toml-edit-fuzz.yml`,
+  `git-policy-cli-fuzz.yml`,
+  `readonly-semantic-bridge.yml`,
+  `env-local-json.yml` and `fs-id.yml`,
+  the shape rust-lang/rust and the other prior art under "Prior art" use.
+- A quick job makes the one checkout a push needs
+  (`main`'s history alone,
+  a partial clone where its steps allow)
+  and runs a tested Node program of this repository that decides,
+  for each check,
+  the range since that check's own last passing commit
+  and which heavy jobs the push needs.
+  Each check keeps its own last passing commit (the `nx-set-shas` idea),
+  so one check's red never makes another re-check more;
+  this amends the watermark decision's "a successful `push` run of this exact workflow"
+  (owner,
+  round five).
+  A failed check stays selected until it passes,
+  and a check with no passing commit on record checks everything.
+- The quick job runs the `forbidden-strings` scan,
+  the lint of changed files,
+  the four drift checks,
+  and `catalog-specifiers` when a file it reads changed
+  (owner,
+  round four,
+  "Inputs + daily (Recommended)"),
+  each continuing past the others' failures,
+  with a last step that fails the job when any failed.
+- Heavy jobs start only when the quick job says so:
+  Linux builds and unit tasks of the changed packages and everything that depends on them
+  (`workspace:*` and Cargo `path =` entries followed);
+  the Rust frozen-lockfile check when a Cargo file or `toolchain.lock.json` changed;
+  the Linux fuzz and conformance checks of `logger`,
+  `toml-edit` and the Git wrapper when their packages changed;
+  and the jobs on other operating systems when their paths changed.
+  A change to a shared input
+  (root configs,
+  lock files,
+  the workflow,
+  the composite actions,
+  `package/monorepo-task`) starts every heavy job.
+  `container-limit/core:test:unit` reads every tracked file,
+  so it runs on every push.
+- Setup that only heavy jobs need (`pkg-config`,
+  the Rust toolchain,
+  the trust cache) runs only in them,
+  so a push that changes only documents bills one job,
+  about one minute.
+- A last job that needs every other job gives one status per commit (the `alls-green` shape).
+- The daily scheduled run starts everything:
+  the full `catalog-specifiers` check,
+  the whole advisory profile,
+  and every heavy job.
+- A push run keeps one running and one waiting per ref;
+  pull request runs cancel their stale runs.
+- The decision and selection logic is a tested Node program,
+  not workflow shell (the repository's shell line cap)
+  and not `ci-scope.ts`,
+  whose decision keeps push events unscoped;
+  the unit tests that pin today's workflows change with them,
+  and the records that name the old workflows are amended
+  (the watermark decision,
+  the toml-edit CI scope decision,
+  the two fuzzing decisions,
+  the catalog-specifier handover).
+
+### Scorecard (taken, veto open)
+
+- A daily schedule and `branch_protection_rule`,
   the triggers the pinned action supports;
   the push trigger,
   the rate-limit job,
@@ -442,38 +478,32 @@ Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan".
   (owner,
   round four,
   "Restore only (Recommended)").
-- The advisory job's `rust-catalog-trust` cache saves only from `main`,
+- The trust cache saves only from `main`,
   is measured,
-  and joins `FAMILIES` and the caching policy.
-
-### The wait on a push
-
-- `forbidden-strings.yml` fetches `main`'s history alone with its own `git fetch`
-  instead of all heads and tags,
-  and the per-push checkouts take a partial clone where their steps allow it;
-  each change is timed against an unchanged control run in the same round before it is kept.
-- `catalog-specifiers.yml` runs when a file it reads changes,
-  its installer files under `package/monorepo-task/core-exec/src/` included,
-  plus one scheduled full check a day
-  (owner,
-  round four,
-  "Inputs + daily (Recommended)").
-- `git-policy-cli-fuzz.yml`:
-  a target cache saved from `main` alone is measured,
+  and joins `FAMILIES` and the caching policy;
+  a target cache for the Git wrapper's fuzz compile (165 s uncached) is measured
   and kept with an edit to the caching policy only if it pays for its restore and its share of the cap.
 
-### File upkeep
+### Release workflows
 
+- `cargo-publish.yml`:
+  one detect job,
+  as in `music-player-release.yml` and `ide-release.yml`,
+  computes every crate's state and feeds the existing publish jobs,
+  tested with a dry-run dispatch
+  (owner,
+  round five,
+  "Merge now (Recommended)").
+  The rest of its restructure is a separate proposal after this work (taken,
+  veto open).
 - `music-player-release.yml` (owner,
+  round two,
   "Touched only (Recommended)"):
   a dry-run dispatch takes the platforms to build;
   a change to a shared input selects every platform;
   `checksums` and `release` accept the subset on dry runs only,
   and a real release refuses one;
   [the release runbook](../runbook/release-the-music-player.md) is amended where it says a dry run builds every file.
-- `cargo-publish.yml`:
-  a separate proposal after this work (taken,
-  veto open).
 
 ## The gate read of the plan
 
@@ -593,6 +623,53 @@ and each job here makes its own checkout and its own setup.
 
 - Whether the per-push checks share one workflow and one checkout.
 - Whether `cargo-publish.yml`'s per-crate detect jobs become one in this work.
+
+### Round five, answered 2026-12-06T12:40:12Z
+
+"Prior art?"
+to both questions.
+
+### Prior art, read 2026-12-06T12:41Z
+
+Each quotation was found in the fetched page and again in the page rendered by `agent-browser`.
+
+- rust-lang/rust runs "a single workflow defined in .github/workflows/ci.yml",
+  whose first step runs `citool`,
+  which "dynamically generates the specific CI jobs that should be executed"
+  ([rustc dev guide, "CI workflow"](https://rustc-dev-guide.rust-lang.org/tests/ci.html#:~:text=with%20a%20single%20workflow%20defined%20in)).
+- `dorny/paths-filter` sets one output per path filter,
+  and later steps and jobs read them:
+  "run only if some file in 'src' folder was changed"
+  ([its README](https://github.com/dorny/paths-filter#:~:text=run%20only%20if%20some%20file)).
+- Nx's `nx-set-shas` takes the base of an affected-only run from
+  "the last successful workflow run on the main branch"
+  ([its README](https://github.com/nrwl/nx-set-shas#:~:text=How%20to%20find%20the%20last%20successful%20workflow%20run%20on%20the%20main%20branch)),
+  the same idea as this repository's `forbidden-strings` watermark.
+- `re-actors/alls-green`:
+  "you can make a single `check` job listing all of the other jobs in its `needs` list"
+  ([its README](https://github.com/re-actors/alls-green#:~:text=you%20can%20make%20a%20single)).
+- cargo-dist starts every release with one `plan` job:
+  "dist calculates which builds to run,
+  and which platforms to build for"
+  ([its CI chapter](https://axodotdev.github.io/cargo-dist/book/ci/index.html#:~:text=dist%20calculates%20which%20builds%20to%20run)).
+- release-plz releases a whole Cargo workspace from one job that "publishes the unpublished packages"
+  ([its quickstart](https://release-plz.dev/docs/github/quickstart#:~:text=publishes%20the%20unpublished%20packages)).
+- In this repository:
+  `advisory-core.yml` already runs many checks in one job with `continue-on-error` and a final step that fails it;
+  `music-player-release.yml` and `ide-release.yml` each start with one `detect` job.
+- The owner's correction of 2026-10-26,
+  recorded in `doc/handover/mise-free-ci-migration.md` as "avoid third-party actions where possible",
+  points these patterns at a tested Node program of this repository rather than at the actions above.
+
+### Round five, asked again 2026-12-06 with the prior art
+
+### Round five, answered again 2026-12-06T12:43:29Z
+
+- One workflow for the push checks:
+  "Quick + heavy job (Recommended)",
+  with its stated amendment of the watermark decision.
+- One detect job in `cargo-publish.yml`:
+  "Merge now (Recommended)".
 
 ### Not in this work
 

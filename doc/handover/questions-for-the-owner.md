@@ -24,6 +24,43 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: whether mpm-shadow's cleanup may keep a version it cannot order for ever (recorded 2026-12-06T07:56:33-05:00)
+
+This comes from the second-pass read of mpm-shadow 0.2.7-alpha.36
+(`package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.36-of-2026-12-06.md`,
+L3),
+and it is not on the ZFS route's path,
+so it waits here.
+
+Your answer of 2026-11-15 is "Only keep the newest 2 of any tool",
+with "Newest two plus pinned".
+Alpha.36 orders build numbers such as `b1398` by their number,
+and keeps every version whose order against a kept one it still cannot tell,
+such as two Git revisions,
+so it never deletes the newer of two builds.
+No record of yours holds that exception:
+it came from the round's brief.
+So a tool whose versions are Git revisions keeps every revision until a person removes one by hand
+(about 31 MiB a revision for the one such store here),
+and each pass says one line naming them.
+
+### A: keep a version it cannot order, as built (Recommended)
+
+How it works:
+nothing changes;
+the README says the limit holds only where every name is placed.
+What it gives up:
+the disk old revisions use,
+until a person deletes them.
+
+### B: among versions it cannot order, keep the two newest by when they were installed
+
+How it works:
+a round orders such names by the completion marker's time and deletes the older ones.
+What it gives up:
+a revision installed later is not always the newer one,
+so the pass can delete the newer of two builds.
+
 ## Open: may the cost-dismissal hook and the Pi extension be turned on again? (recorded 2026-12-06T07:11:37-05:00)
 
 This question comes from the read-only round of 2026-12-06 on the cost-dismissal hook,
