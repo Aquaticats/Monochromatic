@@ -271,7 +271,8 @@ Every item below was read from the source,
    Event:
    any command that takes a lock.
    Guaranteed for the records one reading of the folder lists,
-   which is a bounded window (`MOST_ENTRIES_READ`, 512),
+   which is a bounded window of `MOST_ENTRIES_READ` entries,
+   and that constant is 512,
    and a folder larger than that window loses one window per such command,
    so a folder of many records shrinks instead of growing
    (`package/git-policy/cli/doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`;
