@@ -483,6 +483,23 @@ await describe({
     },),
 
     it({
+      name: 'records a provider object under the id it declares, whatever the host was told about provider recording',
+      fn: async function recordsProviderObjectId(): Promise<void> {
+        /**
+         Host told to record the marker, which is what `guardrail` and
+         `thinking-default` told their fake before 2026-12-01.
+         */
+        const host = createFakeExtensionHost({
+          ...HOST_OPTIONS,
+          recordsProviderAs: 'name-or-complete-provider-marker',
+        },);
+        host.api.registerProvider(FIXTURE_PROVIDER,);
+
+        expect(host.registrations(),).toEqual(['provider:openai-fast',],);
+      },
+    },),
+
+    it({
       name: 'records a provider object under the identity the caller stated',
       fn: async function recordsProviderIdentity(): Promise<void> {
         /**
