@@ -29,12 +29,14 @@ use crate::systemd_dbus_wire_format::*;
 use crate::test_support::remove;
 
 /// What:
-///  The target the two layout controls build a call against: a member of the user manager that this release
+///  The target the two layout controls build a call against:
+///  a member of the user manager that this release
 ///  asks for nowhere.
 /// Why:
 ///  The layout of a call against the specification is the same for every member,
 ///  and a target the client sends is held by the client's own member list;
-///  a control that reads bytes needs a name nothing else depends on, so this one is the control's own.
+///  a control that reads bytes needs a name nothing else depends on,
+///  so this one is the control's own.
 const A_MEMBER_NOTHING_ASKS_FOR: Target<'static> = Target {
     destination: MANAGER_NAME,
     path: MANAGER_PATH,

@@ -2529,7 +2529,8 @@ fn the_stage_of_an_add_is_removed_when_its_record_proves_the_object() {
 ///  whose maker is gone.
 /// Why:
 ///  The record of the object a stage's creation made is written only where a creation records one
-///  (`worktree_copy_stage_made_object.rs`, the snapshot ladder);
+///  (`worktree_copy_stage_made_object.rs`,
+/// the snapshot ladder);
 ///  a stage a copy fills has none,
 ///  and the process that made it is the only other record of it.
 ///
@@ -2612,7 +2613,8 @@ fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
 /// A claim whose owner line a repair wrote again keeps its stage while the record beside it names a process that runs.
 ///
 /// A claim this release cannot read is written again without an owner
-/// (`worktree_copy_unreadable_records.rs`), and a claim that names no owner is one no process holds;
+/// (`worktree_copy_unreadable_records.rs`),
+/// and a claim that names no owner is one no process holds;
 /// the record of the process that made the stage is then the only thing between a live add's stage and the next
 /// command's sweep.
 #[test]

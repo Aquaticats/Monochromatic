@@ -2581,7 +2581,8 @@ fn a_second_merge_with_a_conflict_of_its_own_still_stops() {
 
 /// What:
 ///  A second merge whose own paths the merge that is open holds unmerged is refused,
-///  with the paths, that merge and both ways to end it named,
+///  with the paths,
+///  that merge and both ways to end it named,
 ///  and the open merge is left exactly as it was.
 /// Why:
 ///  In this state the merge can be neither carried nor held:
@@ -2701,7 +2702,8 @@ const THE_WAIT_LINE: &str = "waits for the merge that is already open in this ch
 ///  before they can drop a merge they have decided against,
 ///  and it would answer with a merge computed in a checkout they are trying to clear.
 ///  `merge_options.rs` forwards every option it does not read,
-///  so the state is read as native Git's, as on `main`.
+///  so the state is read as native Git's,
+///  as on `main`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

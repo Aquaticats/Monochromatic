@@ -1,6 +1,7 @@
 //! What:
 //!  The control that refuses a test-only source of this crate that hands a child the streams of the process running the
-//!  tests, with the sites that stay and why each does.
+//!  tests,
+//!  with the sites that stay and why each does.
 //! Why:
 //!   On 2026-11-14 this machine's user journal held twelve lines of services saying their release at start,
 //!  written by debug builds in two agents' worktrees,
@@ -25,13 +26,16 @@
 //!  The anchor below keeps the scope over the two files a fixture's service is started from.
 //!
 //! Excuses:
-//!  a site that stays is one entry of `STAYS` with its file, the code line it is written on, and the reason.
+//!  a site that stays is one entry of `STAYS` with its file,
+//!  the code line it is written on,
+//!  and the reason.
 //!  An entry no line of its file holds is a finding,
 //!  so the list can only shrink,
 //!  and a second line written exactly like an excused one needs an entry of its own.
 //!
 //! What it does not cover:
-//!  a start that sets no stream at all, which inherits by `std::process::Command`'s default.
+//!  a start that sets no stream at all,
+//!  which inherits by `std::process::Command`'s default.
 //!  The one support every fixture service is started through is held by the third control below,
 //!  which reads its own file for the stream it gives,
 //!  and a start written anywhere else that sets no stream is what a reader has to check.
@@ -51,7 +55,8 @@ use crate::source_scan_tests::{
 /// The text that hands a child one of the streams the process running the tests was given.
 const THE_RUNS_STREAMS: &str = "Stdio::inherit";
 
-/// One site that stays, with the reason it may hand its child the run's streams.
+/// One site that stays,
+/// with the reason it may hand its child the run's streams.
 struct MayHold {
     /// The file that holds it,
     /// `/`-separated and relative to `src/native`.
@@ -96,9 +101,11 @@ const STAYS: &[MayHold] = &[
     },
 ];
 
-/// The files a fixture's service is started from, which the scope must keep reaching.
+/// The files a fixture's service is started from,
+/// which the scope must keep reaching.
 /// Why:
-///  This happens to be the place the token is absent from now, and the absence is the whole rule:
+///  This happens to be the place the token is absent from now,
+/// and the absence is the whole rule:
 ///  a guard whose scope no longer held these files would pass a tree that started a service on the run's stream.
 const ANCHORS: &[&str] = &[
     "binary/binary_support_fixture_service_start.rs",
@@ -109,7 +116,8 @@ const ANCHORS: &[&str] = &[
 const THE_SERVICE_SUPPORT: &str = "binary/binary_support_fixture_service_start.rs";
 
 /// What:
-///  The code lines of `text` that hold the token, with the number of the line each is on.
+///  The code lines of `text` that hold the token,
+///  with the number of the line each is on.
 /// Why:
 ///  A comment or a string that names the token is no start,
 ///  and this crate writes both in the prose that explains the rule.
@@ -129,7 +137,8 @@ fn lines_holding_the_token(text: &str) -> Vec<(usize, String)> {
 }
 
 /// What:
-///  Every test-only source of this crate, by its path relative to `src/native`;
+///  Every test-only source of this crate,
+///  by its path relative to `src/native`;
 /// its text.
 fn test_only_sources() -> Vec<(String, String)> {
     let classified = classified_sources(source_root().as_path(), real_roots().as_slice())
@@ -193,7 +202,8 @@ fn findings(
 /// Why:
 ///  A service started with the run's standard error writes into the journal wherever that stream is the journal,
 ///  which is how a throwaway fixture's service said its release into this machine's journal on 2026-11-14.
-/// The fix sends the reader to the two facts that close it, in that order.
+/// The fix sends the reader to the two facts that close it,
+///  in that order.
 #[test]
 fn no_test_source_hands_a_child_the_streams_of_the_run() {
     let sources: Vec<(String, String)> = test_only_sources();
@@ -220,7 +230,8 @@ fn no_test_source_hands_a_child_the_streams_of_the_run() {
 /// What:
 ///  The scan reports a line that hands a child the run's streams and takes no comment or string for one.
 /// Why:
-///  A guard that reports nothing has to be shown able to report something (`AGENTS.md`, rule `GFP`),
+///  A guard that reports nothing has to be shown able to report something (`AGENTS.md`,
+///  rule `GFP`),
 /// and a guard that read prose would report the paragraph explaining the rule.
 #[test]
 fn the_scan_reports_a_start_and_reads_no_prose() {
@@ -253,7 +264,8 @@ fn the_scan_reports_a_start_and_reads_no_prose() {
 ///  The scope reaches the files a fixture's service is started from,
 ///  and the one support every such start goes through gives its child a stream of its own.
 /// Why:
-///  The token is absent from those files today, and its absence with a support that set no stream would be the same
+///  The token is absent from those files today,
+///  and its absence with a support that set no stream would be the same
 ///  leak:
 ///  `std::process::Command` inherits what a start does not set.
 ///  So the support's own file is read for the two facts that close both roads,

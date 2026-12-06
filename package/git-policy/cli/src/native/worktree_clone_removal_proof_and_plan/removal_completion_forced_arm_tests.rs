@@ -3737,12 +3737,14 @@ fn wait_for_own_child(number: i32) -> i32 {
 /// Why:
 ///  The live seam files the `unmount` intent on a real clone through the pool's own property writer and then
 ///  waits for the receipt on the process's runtime
-///  (`unmount_request.rs`, `LiveRemovalUnmount::request_the_unmount`).
+///  (`unmount_request.rs`,
+///  `LiveRemovalUnmount::request_the_unmount`).
 ///  No control on a machine with no pool can file that intent,
 ///  so this value makes the same runtime call and answers what the handler would have filed.
 ///  The runtime call is the fact this control is about:
 ///  the wait is the release's own (`wait_for_answer`) and the runtime is the release's own (`run_on_runtime`),
-///  and the folder is a control's, so the wait reads nothing of the machine and ends at its own deadline.
+///  and the folder is a control's,
+///  so the wait reads nothing of the machine and ends at its own deadline.
 ///  What it does not do is the property write,
 ///  which opens a real clone through `CloneIntentWriter` and starts no thread;
 ///  the release's line it stands for is named at the call below.
@@ -3752,11 +3754,14 @@ fn wait_for_own_child(number: i32) -> i32 {
 /// class TheUnmountWhoseWaitRunsOnTheRuntime { requestTheUnmount(intent, guid) { runOnRuntime(waitForAnswer(folder, request, deadline)); return aFiledAnswer(); } }
 /// ```
 struct TheUnmountWhoseWaitRunsOnTheRuntime {
-    /// The GUID the answer carries, which is the one the removal verifies against.
+    /// The GUID the answer carries,
+    /// which is the one the removal verifies against.
     clone_guid: DatasetGuid,
-    /// The receipts folder the wait reads, which is a control's own.
+    /// The receipts folder the wait reads,
+    /// which is a control's own.
     folder: crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder,
-    /// The bound the wait runs under, which a control states.
+    /// The bound the wait runs under,
+    /// which a control states.
     deadline: std::time::Duration,
 }
 
@@ -3841,7 +3846,8 @@ fn the_names_in_a_reading(at: &Path) -> Vec<String> {
 }
 
 /// What:
-///  The threads one arm of this control saw, before the removal it drove and at the line of that removal's fork.
+///  The threads one arm of this control saw,
+///  before the removal it drove and at the line of that removal's fork.
 /// Why:
 ///  The two readings of one arm are what tells the threads the removal added from the threads the process already
 ///  had,
@@ -3957,7 +3963,8 @@ fn the_threads_of_one_removal_at_the_fork(
 ///  The names one reading holds that the other holds fewer of,
 ///  each as often as the excess.
 /// Why:
-///  A thread's name is not unique in a process: the runtime gives every worker the same one.
+///  A thread's name is not unique in a process:
+///  the runtime gives every worker the same one.
 ///  So the difference between two readings of one process is a count per name,
 ///  and a name read as present or absent would miss a seventh worker beside eight.
 ///
@@ -3984,7 +3991,8 @@ fn the_names_one_reading_has_more_of(
 
 /// What:
 ///  The threads this process had at the line of the hand-over fork,
-///  in the two arms that differ in one thing: whether the removal's unmount ran on the process's runtime.
+///  in the two arms that differ in one thing:
+///  whether the removal's unmount ran on the process's runtime.
 ///  The arm with no runtime comes first,
 ///  because a process builds its runtime once and never drops it.
 /// Why:

@@ -322,7 +322,8 @@ impl OwnerClaim {
     ///  itself,
     ///  so this process must not write a released record over the child's own:
     ///  the claim now belongs to a process that goes on working.
-    ///  The file already says what is true, and the child ends the claim it holds.
+    ///  The file already says what is true,
+    ///  and the child ends the claim it holds.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -124,7 +124,8 @@ pub(super) struct AHolderTheActWeighed {
 
 /// What:
 ///  What the act's own weighing answered:
-///  the tasks the act weighed, with the half of the never-end set that spares
+///  the tasks the act weighed,
+///  with the half of the never-end set that spares
 ///  each,
 ///  and the tasks a refused read kept it from weighing.
 /// Why:
@@ -140,7 +141,8 @@ pub(super) struct AHolderTheActWeighed {
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(super) struct TheWeighingTheActMade {
-    /// One entry per task the act may end, with the half that spares it.
+    /// One entry per task the act may end,
+    /// with the half that spares it.
     pub(super) weighed: Vec<AHolderTheActWeighed>,
     /// One entry per task a refused read kept the act from weighing.
     pub(super) could_not_weigh: Vec<ATaskTheActCouldNotWeigh>,
