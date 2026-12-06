@@ -30,7 +30,6 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   PACKAGE_EVERY_VERIFICATION_CALLS,
-  VERIFICATIONS_THAT_FAKE_NOTHING,
   fakingSignsInVerificationSource,
   pluginVerificationFiles,
   pluginVerificationsThatFakePiByHand,
@@ -52,6 +51,15 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),
  `package/pi-plugin` holds one folder per plugin and `package/search-fetch`
  holds its plugin folder directly, so both shapes end in `src` and the file name.
  */
+/**
+ The one verification of this checkout that starts real `pi` processes, named here
+ because it is the case an exemption would have admitted before 2026-12-06.
+
+ It must still import this package, which it does through the registration
+ comparison that now runs first in its task.
+ */
+const A_REAL_SESSIONS_VERIFICATION = 'package/pi-plugin/rate-limit-fallback/src/mise.verify-extension.ts';
+
 /* oxlint-disable no-restricted-syntax/no-regex -- the check is a shape of one short path: anchored at both ends, `[^/]+` and two literals, no nested quantifier, and the input is a path this walk built. */
 const A_PLUGIN_VERIFICATION_PATH
   = /^(?:package\/pi-plugin\/[^/]+|package\/search-fetch\/pi-plugin)\/src\/mise\.verify-extension\.ts$/u;
@@ -106,8 +114,9 @@ const A_FILE_THAT_CALLS_THE_PACKAGE = [
 ].join('\n',);
 
 /**
- A verification that starts real processes and fakes no interface, which is
- `rate-limit-fallback`'s answer: it imports nothing here and is admitted all the same.
+ A verification that starts real processes and calls this package nowhere, which is
+ what `rate-limit-fallback`'s file was until 2026-12-06: it is refused for the import
+ it lacks, and its real processes change nothing about that.
  */
 const A_FILE_THAT_FAKES_NOTHING = [
   "import { spawn } from 'node:child_process';",
@@ -120,10 +129,16 @@ const A_FILE_THAT_FAKES_NOTHING = [
 const A_FILE_THAT_IS_NOT_A_VERIFICATION = 'await import("./index.ts");';
 
 /**
+ Path of the fixture file that runs real processes and calls this package nowhere.
+ */
+const THE_FILE_THAT_RUNS_REAL_PROCESSES
+  = posix.join('package/pi-plugin/a-plugin-that-runs-real-processes', 'src', VERIFICATION_FILE_NAME,);
+
+/**
  Fixture files under one fixture root, keyed by the path the walk reports.
 
- The last one is the real exception's path, so the check's own exception is what
- these tests exercise, rather than a name only they know.
+ One holds real processes and calls this package nowhere, so the case that reads it
+ is the one an exemption would have admitted before 2026-12-06.
  */
 const FIXTURE_FILES = new Map<string, string>([
   [
@@ -139,7 +154,7 @@ const FIXTURE_FILES = new Map<string, string>([
     A_FILE_THAT_CALLS_THE_PACKAGE,
   ],
   [
-    VERIFICATIONS_THAT_FAKE_NOTHING[0] as string,
+    THE_FILE_THAT_RUNS_REAL_PROCESSES,
     A_FILE_THAT_FAKES_NOTHING,
   ],
   [
@@ -161,6 +176,18 @@ const THE_CAST_FIXTURE = posix.join('package/pi-plugin/a-plugin-that-casts-a-par
  Path of the fixture file that declares its own fake.
  */
 const THE_TYPED_FIXTURE = posix.join('package/pi-plugin/a-plugin-that-declares-its-own-fake', 'src', VERIFICATION_FILE_NAME,);
+
+/**
+ Path of the fixture file under `package/pi-plugin` that calls this package.
+ */
+const THE_CALLS_FIXTURE
+  = posix.join('package/pi-plugin/a-plugin-that-calls-the-package', 'src', VERIFICATION_FILE_NAME,);
+
+/**
+ Path of the fixture file under `package/search-fetch`, which calls this package too.
+ */
+const THE_SEARCH_FETCH_FIXTURE = posix.join('package/search-fetch/pi-plugin', 'src', VERIFICATION_FILE_NAME,);
+
 
 //endregion The fixture files the rule is pinned against
 
@@ -252,7 +279,11 @@ await describe({
             const refused = await pluginVerificationsThatFakePiByHand({ root: fixture.path, },);
             expect(refused.map(function pathOf(file,) {
               return file.path;
-            },).toSorted(),).toEqual([THE_CAST_FIXTURE, THE_TYPED_FIXTURE,].toSorted(),);
+            },).toSorted(),).toEqual([
+              THE_CAST_FIXTURE,
+              THE_FILE_THAT_RUNS_REAL_PROCESSES,
+              THE_TYPED_FIXTURE,
+            ].toSorted(),);
             expect(refused
               .filter(function isTheTypedOne(file,) {
                 return file.path === THE_TYPED_FIXTURE;
@@ -265,7 +296,30 @@ await describe({
         },),
 
         it({
-          name: 'admits a file that calls this package, and the one that fakes nothing without calling it',
+          name: 'refuses a file that runs real processes and calls this package nowhere, whatever it fakes',
+          fn: async function refusesTheOneThatCallsNothing(): Promise<void> {
+            /**
+             Every file the fixture tree's walk refused.
+             */
+            const refused = await pluginVerificationsThatFakePiByHand({ root: fixture.path, },);
+            /**
+             What it said about the file that calls this package nowhere.
+             */
+            const reasons = refused
+              .filter(function isTheOneThatCallsNothing(file,) {
+                return file.path === THE_FILE_THAT_RUNS_REAL_PROCESSES;
+              },)
+              .map(function reasonsOf(file,) {
+                return file.reasons.join('; ',);
+              },)
+              .join('; ',);
+            expect(reasons,).toContain(PACKAGE_EVERY_VERIFICATION_CALLS,);
+            expect(reasons,).not.toContain(THE_CAST_SIGN,);
+          },
+        },),
+
+        it({
+          name: 'admits a file that calls this package, in either plugin folder',
           fn: async function admitsTheMovedOnes(): Promise<void> {
             /**
              Every file the fixture tree's walk refused.
@@ -273,10 +327,10 @@ await describe({
             const refused = await pluginVerificationsThatFakePiByHand({ root: fixture.path, },);
             expect(refused.map(function pathOf(file,) {
               return file.path;
-            },),).not.toContain(VERIFICATIONS_THAT_FAKE_NOTHING[0] as string,);
+            },),).not.toContain(THE_SEARCH_FETCH_FIXTURE,);
             expect(refused.map(function pathOf(file,) {
               return file.path;
-            },),).not.toContain(posix.join('package/search-fetch/pi-plugin', 'src', VERIFICATION_FILE_NAME,),);
+            },),).not.toContain(THE_CALLS_FIXTURE,);
           },
         },),
       ],
@@ -326,14 +380,14 @@ await describe({
         },),
 
         it({
-          name: 'walks a verification in each folder that holds plugins, the one that fakes nothing among them',
+          name: 'walks a verification in each folder that holds plugins, the one that runs real sessions among them',
           fn: async function walksBothFolders(): Promise<void> {
             /**
              Every verification file of this checkout.
              */
             const paths = await pluginVerificationFiles({ root: REPOSITORY_ROOT, },);
             expect(paths.length,).toBeGreaterThan(0,);
-            expect(paths,).toContain(VERIFICATIONS_THAT_FAKE_NOTHING[0] as string,);
+            expect(paths,).toContain(A_REAL_SESSIONS_VERIFICATION,);
             expect(paths.some(function isUnderThePlugins(path,) {
               return path.startsWith('package/pi-plugin/',);
             },),).toBe(true,);

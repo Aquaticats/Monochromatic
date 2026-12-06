@@ -57,7 +57,6 @@ export type {
 
 export {
   PACKAGE_EVERY_VERIFICATION_CALLS,
-  VERIFICATIONS_THAT_FAKE_NOTHING,
   fakingSignsInVerificationSource,
   pluginVerificationFiles,
   pluginVerificationsThatFakePiByHand,

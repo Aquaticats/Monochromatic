@@ -5,8 +5,15 @@
  The verification used to fake Pi's whole extension interface in this file; it
  now calls the shared runner, which records what the built factory registered.
 
- The points this package's own fake answered before 2026-12-01 stay its answers:
- no `HOME` of its own, and a thinking level of `'high'`.
+ One point this package's own fake answered stays its answer: no `HOME` of its
+ own, so the verification leaves the process-wide state where it found it.
+
+ The thinking level is not one of them. The built extension reads
+ `getThinkingLevel` only inside the `session_start` and `model_select` handlers
+ this verification registers and never drives, so the level the host reports
+ cannot change what is verified and the shared default `'off'` stands. The policy
+ that reads and writes the level is driven by
+ `src/apply-thinking-default.unit.test.ts`, which states the levels it exercises.
 
  @module
  */
@@ -56,7 +63,10 @@ const { message, } = await verifyBuiltExtension({
   // This package's fake set no `HOME` and changed no working folder.
   processState: 'unchanged',
   host: {
-    thinkingLevel: 'high',
+    // The handlers this verification never drives are the only place the
+    // extension reads the level, so the shared default stands and no other value
+    // would change what this task verifies.
+    thinkingLevel: 'off',
   },
 },);
 

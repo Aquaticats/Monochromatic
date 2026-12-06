@@ -8,14 +8,18 @@
  file, calls its factory against one fake host, and compares what the factory
  registered.
 
- Two points this package's own fake answered stay this package's answers, both as
- it answered them on 2026-12-01: the host reports the level `'high'` before an
- extension sets a level, and the process-wide state the verification runs under
- is left unchanged, no `HOME` set. A provider registration is no point of this
- file's: the host records the object the factory passes under its own `id`, which
- is the `provider:neuralwatt` its expected list names. That list names every
- registration the built extension makes, so a registration nobody named is
- refused.
+ One point this package's own fake answered stays its answer: the process-wide
+ state the verification runs under is left unchanged, no `HOME` set. A provider
+ registration is no point of this file's: the host records the object the factory
+ passes under its own `id`, which is the `provider:neuralwatt` its expected list
+ names. That list names every registration the built extension makes, so a
+ registration nobody named is refused.
+
+ The thinking level is not this package's answer either: the built extension
+ registers its two lifecycle handlers without reading `getThinkingLevel`, so the
+ shared default `'off'` is what the host reports and no other value would change
+ what this task verifies. The fakes of 2026-12-01 answered `'high'` here only
+ because this package's own fake did.
 
  The factory reads the provider's live listing before it registers anything, so
  the runner's call is raced against this file's own bound: a read that never
@@ -158,7 +162,9 @@ async function verifyExtension(): Promise<string> {
     // This package's fake set no `HOME` and changed no working folder.
     processState: 'unchanged',
     host: {
-      thinkingLevel: 'high',
+      // `index.ts` never calls `getThinkingLevel`, so the shared default states
+      // the level and no other value would change what this task verifies.
+      thinkingLevel: 'off',
     },
   },);
 

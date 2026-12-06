@@ -32,10 +32,16 @@ import type { Provider, } from '@earendil-works/pi-ai';
 /**
  What `getThinkingLevel()` answers before an extension changes the level.
 
- The fakes of 2026-12-01 disagreed: `guardrail`, `neuralwatt`,
- `qwen-token-plan-individual` and `thinking-default` answered `'high'`, and
- `advisor`, `current-time-context`, `search-fetch` and `spawn` answered `'off'`.
-This package takes the level as a value, so each caller keeps its own answer.
+ The shared default is `'off'`, which every verification of this repository
+ states on 2026-12-06. `guardrail`, `neuralwatt`,
+ `qwen-token-plan-individual` and `thinking-default` answered `'high'` on
+ 2026-12-01 only because their own fakes did, and none of those four extensions
+ reads the level while it registers, so each of them states the default now and
+ says beside the value what its extension does with the level.
+ A verification whose extension does read the level before Pi's session selects
+ one states the value that extension needs, and the sentence beside the value says
+ why. This package takes the level as a value, so each caller keeps its own
+ answer.
 
  @example
  ```ts

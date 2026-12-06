@@ -4022,6 +4022,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -4343,6 +4346,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core

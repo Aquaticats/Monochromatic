@@ -189,6 +189,15 @@ and audit entries remain active.
 With bypass disabled,
 automatic review covers direct Bash calls and the inspected program profiles in the native README.
 
+## Why no extension is verified
+
+An unexpected registration is allowed here,
+and no `verify:extension` task refuses one,
+because Pi loads no extension from this package:
+`package.json` names no `pi.extensions` and `src/index.ts` exports nothing while the rebuild is stopped,
+so there is no factory whose registrations a fake host could compare.
+The task lands with the replacement implementation the rebuild status describes.
+
 ## Architecture and maintenance
 
 The package has one installed native execution path.

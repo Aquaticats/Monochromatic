@@ -205,10 +205,21 @@ Run package validation from the repository root:
 mise run //package/pi-plugin/bash-poke:build
 mise run //package/pi-plugin/bash-poke:lint
 mise run //package/pi-plugin/bash-poke:test:unit
+mise run //package/pi-plugin/bash-poke:verify:extension
 ```
 
 Unit tests import the built artifact,
 so build before testing.
+
+`verify:extension` imports the built file and calls its factory against the shared fake host of
+`@monochromatic-dev/pi-shared-extension-verification`,
+under a throwaway `HOME` it puts back,
+and compares what the factory registered with every registration this package's extension makes:
+`renderer:bash-poke`,
+`event:session_start` and `event:user_bash`.
+A registration the list does not name,
+and a second handler on a listed event,
+fail it.
 
 The fake-terminal suite drives a real Pi TUI inside `tmux` and is excluded from the default run:
 
