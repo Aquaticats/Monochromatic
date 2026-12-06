@@ -16,7 +16,8 @@
 //!  `registrations_a_removal_takes` for the worktrees inside,
 //!  which refuses rather than passing over a registration it cannot read,
 //!  and `nested_worktree_reason_of_every_registration` for the sentence.
-//!  It is its own file because `worktree_removal_keeps_git_work.rs` is over the crate's length limit.
+//!  It is its own file because the question it answers is one question of its own:
+//!  whether another worktree stands inside the one named.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

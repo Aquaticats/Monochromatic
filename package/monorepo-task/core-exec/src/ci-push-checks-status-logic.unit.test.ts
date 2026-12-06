@@ -1,0 +1,532 @@
+/**
+ The last job's comparison: what the plan said would run against what the jobs concluded, and the one status a commit gets.
+
+ The quick job never fails on a check's result, so without this comparison a red check would end a green run: every check
+ step carries `continue-on-error`, and the jobs API reports such a step as `success` even when its outcome was a failure
+ (`advisory-core.yml` run 47659907688, measured 2026-12-06). The plan's own answers and every job's own outcomes are built
+ here as literals, so the comparison is checked without a runner.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  allJobs,
+  CHECK_CATALOGUE,
+  jobVariableOf,
+  recordOf,
+  reportOf,
+  verdictOf,
+  type JobAnswer,
+  type PushCheck,
+  type StatusInput,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+
+//region The words the fixtures use
+
+/**
+ The checks this suite's fixtures plan for, taken from the catalogue so a rename cannot leave them behind.
+ */
+const LINT = idOf({ id: 'lint', },);
+const LOGGER_FUZZ = idOf({ id: 'logger-fuzz', },);
+const FSD = idOf({ id: 'fs-id-macos', },);
+
+/**
+ The status a step and a job report when their own work carried through.
+ */
+const SUCCEEDED = 'success';
+
+/**
+ The status a step reports when its own work failed.
+ */
+const FAILED = 'failure';
+
+/**
+ The word the plan writes for a check it runs.
+ */
+const PLANNED = 'true';
+
+/**
+ What a case says when the catalogue it reads holds no check at all, which would make every fixture below empty.
+
+ @throws {@link Error} Always
+
+ @example
+ ```ts
+ notInCatalogue();
+ ```
+ */
+function notInCatalogue(): never {
+  throw new Error('the catalogue holds no checks, so this fixture has nothing to plan for',);
+}
+
+/**
+ One check's id, checked against the catalogue so a case can never name a check the plan does not know.
+
+ @param check - the id the fixture wants
+
+ @returns that id
+
+ @throws {@link Error} When the catalogue holds no such check
+
+ @example
+ ```ts
+ idOf({ id: 'lint' }); // 'lint'
+ ```
+ */
+function idOf({ id, }: { readonly id: string; },): string {
+  if (!CHECK_CATALOGUE.some(function isCheck(check,): boolean {
+    return check.id === id;
+  },)) {
+    throw new Error(`the catalogue holds no check named ${id}`,);
+  }
+  return id;
+}
+
+/**
+ The plan's own answers for a run, as the quick job's outputs would hold them.
+
+ @param options - the checks the plan runs, the checks whose records could not be read, and the outcomes the quick job
+   published
+
+ @returns the plan's answers
+
+ @example
+ ```ts
+ planOf2({ planned: [LINT], failed: [], outcomes: { lint: 'success' } });
+ ```
+ */
+function planOf2({
+  planned,
+  reported,
+  outcomes,
+  checked = true,
+}: {
+  readonly planned: readonly string[];
+  readonly reported: readonly string[];
+  readonly outcomes: Readonly<Record<string, string>>;
+  readonly checked?: boolean;
+},): Readonly<Record<string, string>> {
+  /**
+   The answers being built, which start with the run's own facts.
+   */
+  const plan: Record<string, string> = checked
+    ? {
+      'checks-failed': reported.join(' ',),
+      'checks-run': planned.join(' ',),
+      event: 'push',
+      head: 'a'.repeat(40,),
+      records: '1 run(s) read',
+    }
+    : {};
+  for (const check of CHECK_CATALOGUE) {
+    plan[`check-${check.id}-runs`] = planned.includes(check.id,) ? PLANNED : 'false';
+    plan[`check-${check.id}-fail`] = reported.includes(check.id,) ? PLANNED : 'false';
+    plan[`check-${check.id}-reason`] = `the reason for ${check.id}`;
+  }
+  for (const [id, outcome,] of Object.entries(outcomes,)) plan[`${id}-outcome`] = outcome;
+  return plan;
+}
+
+/**
+ One job's answer, with the outcomes its own checks published.
+
+ @param options - the job's id, its conclusion, and its checks' outcomes
+
+ @returns the job's answer
+
+ @example
+ ```ts
+ jobOf2({ job: 'heavy-linux', result: 'success', outcomes: { 'logger-fuzz': 'success' } });
+ ```
+ */
+function jobOf2({
+  job,
+  result,
+  outcomes = {},
+}: {
+  readonly job: string;
+  readonly result: string;
+  readonly outcomes?: Readonly<Record<string, string>>;
+},): JobAnswer {
+  /**
+   The outcomes as the job publishes them, under `<id>-outcome`.
+   */
+  const outputs: Record<string, string> = {};
+  for (const [id, outcome,] of Object.entries(outcomes,)) outputs[`${id}-outcome`] = outcome;
+  return {
+    job,
+    result,
+    outputs,
+  };
+}
+
+/**
+ Every job the fixture does not name, concluded without running.
+
+ @param named - the jobs the fixture gave an answer of its own
+
+ @returns one skipped answer per other job
+
+ @example
+ ```ts
+ otherJobsOf([jobOf2({ job: 'heavy-linux', result: 'success' })]);
+ ```
+ */
+function otherJobsOf(named: readonly JobAnswer[],): readonly JobAnswer[] {
+  return allJobs()
+    .filter(function isNotNamed(job: string,): boolean {
+      return !named.some(function isNamed(candidate: JobAnswer,): boolean {
+        return candidate.job === job;
+      },);
+    },)
+    .map(function skipped(job: string,): JobAnswer {
+      return jobOf2({
+        job,
+        result: 'skipped',
+      },);
+    },);
+}
+
+/**
+ One run's input: the plan and every job's answer.
+
+ @param options - the jobs the fixture names
+
+ @returns the comparison's input
+
+ @example
+ ```ts
+ inputOf2({ plan: planOf2({ planned: [], reported: [], outcomes: {} }), named: [] });
+ ```
+ */
+function inputOf2({
+  plan,
+  named,
+}: {
+  readonly plan: Readonly<Record<string, string>>;
+  readonly named: readonly JobAnswer[];
+},): StatusInput {
+  return {
+    plan,
+    jobs: [...named, ...otherJobsOf(named,),],
+  };
+}
+
+/**
+ One check's answer out of a report.
+
+ @param options - the report and the check's id
+
+ @returns the check's own answer
+
+ * @throws {@link Error} When the report holds no such check
+
+ @example
+ ```ts
+ verdictOfCheck({ report, id: 'lint' });
+ ```
+ */
+function verdictOfCheck({
+  report,
+  id,
+}: {
+  readonly report: ReturnType<typeof verdictOf>;
+  readonly id: string;
+},) {
+  for (const check of report.checks) {
+    if (check.id === id) return check;
+  }
+  throw new Error(`the report holds no check named ${id}`,);
+}
+
+//endregion The words the fixtures use
+
+await describe({
+  name: 'the last job\'s comparison',
+  children: [
+    //region Reading the variables
+    describe({
+      name: jobVariableOf.name,
+      children: [
+        it({
+          name: 'names one job\'s result and outputs the way the workflow\'s env writes them',
+          fn: async () => {
+            expect(jobVariableOf({
+              job: 'env-local-json-host',
+              suffix: '_RESULT',
+            },),).toBe('ENV_LOCAL_JSON_HOST_RESULT',);
+            expect(jobVariableOf({
+              job: 'fs-id-windows',
+              suffix: '_OUTPUTS',
+            },),).toBe('FS_ID_WINDOWS_OUTPUTS',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: recordOf.name,
+      children: [
+        it({
+          name: 'reads one variable\'s JSON, answers no key for text that is not an object, and keeps numbers as text',
+          fn: async () => {
+            expect(recordOf({ text: '{"checks-run":"lint","lint-outcome":"success"}', },),).toStrictEqual({
+              'checks-run': 'lint',
+              'lint-outcome': 'success',
+            },);
+            expect(recordOf({ text: '', },),).toStrictEqual({},);
+            expect(recordOf({ text: 'not json', },),).toStrictEqual({},);
+            expect(recordOf({ text: '[1,2]', },),).toStrictEqual({ '0': '1', '1': '2', },);
+            expect(recordOf({ text: '{"a":3}', },),).toStrictEqual({ a: '3', },);
+          },
+        },),
+      ],
+    },),
+    //endregion Reading the variables
+    //region What one check's answer is
+    describe({
+      name: reportOf.name,
+      children: [
+        it({
+          name: 'answers passed for a check the plan ran whose own step succeeded, naming the plan\'s reason',
+          fn: async () => {
+            /**
+             What the check's answer is.
+             */
+            const report = reportOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LINT,],
+                  reported: [],
+                  outcomes: { [LINT]: SUCCEEDED, },
+                },),
+                named: [],
+              },),
+              check: CHECK_CATALOGUE.find(function isLint(check: PushCheck,): boolean {
+                return check.id === LINT;
+              },) ?? CHECK_CATALOGUE[0] ?? notInCatalogue(),
+            },);
+            expect(report.verdict,).toBe('passed',);
+            expect(report.detail,).toBe(`the reason for ${LINT}`,);
+          },
+        },),
+        it({
+          name: 'answers failed for a check the plan ran whose own step did not succeed, naming the outcome it saw',
+          fn: async () => {
+            /**
+             What the check's answer is, for a step that ended in failure and for one nobody reported.
+             */
+            const failed = verdictOfCheck({
+              report: verdictOf({
+                input: inputOf2({
+                  plan: planOf2({
+                    planned: [LINT,],
+                    reported: [],
+                    outcomes: { [LINT]: FAILED, },
+                  },),
+                  named: [],
+                },),
+              },),
+              id: LINT,
+            },);
+            expect(failed.verdict,).toBe('failed',);
+            expect(failed.detail,).toContain('failure',);
+            /**
+             The same check when no job published an outcome at all.
+             */
+            const unreported = verdictOfCheck({
+              report: verdictOf({
+                input: inputOf2({
+                  plan: planOf2({
+                    planned: [LINT,],
+                    reported: [],
+                    outcomes: {},
+                  },),
+                  named: [],
+                },),
+              },),
+              id: LINT,
+            },);
+            expect(unreported.verdict,).toBe('failed',);
+            expect(unreported.detail,).toContain('unreported',);
+          },
+        },),
+        it({
+          name: 'answers unreadable for a heavy check whose record could not be read, which the plan refuses to run blind',
+          fn: async () => {
+            /**
+             What the check's answer is.
+             */
+            const report = verdictOfCheck({
+              report: verdictOf({
+                input: inputOf2({
+                  plan: planOf2({
+                    planned: [],
+                    reported: [LOGGER_FUZZ,],
+                    outcomes: {},
+                  },),
+                  named: [jobOf2({
+                    job: 'heavy-linux',
+                    result: 'success',
+                  },),],
+                },),
+              },),
+              id: LOGGER_FUZZ,
+            },);
+            expect(report.verdict,).toBe('unreadable',);
+            expect(report.detail,).toContain('must not run blind',);
+          },
+        },),
+        it({
+          name: 'answers not-needed for a check the plan did not select, which is a decision and never a failure',
+          fn: async () => {
+            /**
+             What the check's answer is.
+             */
+            const report = verdictOfCheck({
+              report: verdictOf({
+                input: inputOf2({
+                  plan: planOf2({
+                    planned: [],
+                    reported: [],
+                    outcomes: {},
+                  },),
+                  named: [],
+                },),
+              },),
+              id: FSD,
+            },);
+            expect(report.verdict,).toBe('not-needed',);
+          },
+        },),
+      ],
+    },),
+    //endregion What one check's answer is
+    //region The run's own answer
+    describe({
+      name: verdictOf.name,
+      children: [
+        it({
+          name: 'answers green when every planned check passed and no job failed, and counts what was planned and what was not needed',
+          fn: async () => {
+            /**
+             The run's answer.
+             */
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LINT,],
+                  reported: [],
+                  outcomes: { [LINT]: SUCCEEDED, },
+                },),
+                named: [jobOf2({
+                  job: 'heavy-linux',
+                  result: SUCCEEDED,
+                },),],
+              },),
+            },);
+            expect(report.passed,).toBe(true,);
+            expect(report.problem,).toBe('',);
+            expect(report.failedJobs,).toStrictEqual([],);
+            expect(report.planned,).toBe(1,);
+            expect(report.notNeeded,).toBe(CHECK_CATALOGUE.length - 1,);
+          },
+        },),
+        it({
+          name: 'answers red for a planned check that failed, for a check whose record could not be read, and for a job that failed outside its checks',
+          fn: async () => {
+            expect(verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LINT,],
+                  reported: [],
+                  outcomes: { [LINT]: FAILED, },
+                },),
+                named: [],
+              },),
+            },).passed,).toBe(false,);
+            expect(verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [],
+                  reported: [LOGGER_FUZZ,],
+                  outcomes: {},
+                },),
+                named: [],
+              },),
+            },).passed,).toBe(false,);
+            /**
+             The run's answer when a job concluded a failure of its own, which is a setup or record step failing.
+             */
+            const jobFailed = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LINT,],
+                  reported: [],
+                  outcomes: { [LINT]: SUCCEEDED, },
+                },),
+                named: [jobOf2({
+                  job: 'heavy-linux',
+                  result: FAILED,
+                },),],
+              },),
+            },);
+            expect(jobFailed.passed,).toBe(false,);
+            expect(jobFailed.failedJobs,).toStrictEqual(['heavy-linux ended "failure"',],);
+          },
+        },),
+        it({
+          name: 'answers red when the plan step wrote nothing, and says so instead of calling the run green',
+          fn: async () => {
+            /**
+             The run's answer for a plan nobody read.
+             */
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [],
+                  reported: [],
+                  outcomes: {},
+                  checked: false,
+                },),
+                named: [],
+              },),
+            },);
+            expect(report.passed,).toBe(false,);
+            expect(report.problem,).toContain('checks-run',);
+          },
+        },),
+      ],
+    },),
+    //endregion The run's own answer
+    //region Which jobs it reads
+    describe({
+      name: allJobs.name,
+      children: [
+        it({
+          name: 'names every job the catalogue\'s checks run in but the quick job, sorted, so the workflow env and this program agree',
+          fn: async () => {
+            expect(allJobs(),).toStrictEqual([
+              'env-local-json-container',
+              'env-local-json-host',
+              'fs-id-linux',
+              'fs-id-macos',
+              'fs-id-windows',
+              'heavy-linux',
+              'semantic-bridge-linux',
+              'semantic-bridge-macos',
+              'semantic-bridge-windows',
+            ],);
+            for (const job of allJobs()) expect(job,).not.toBe('quick',);
+          },
+        },),
+      ],
+    },),
+    //endregion Which jobs it reads
+  ],
+},);

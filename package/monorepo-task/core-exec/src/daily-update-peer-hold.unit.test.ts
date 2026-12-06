@@ -76,6 +76,21 @@ const PINNED_ROW = '\'@luma.gl/engine\': \'9.4.2\'';
 const RAISED_ROW = '\'@luma.gl/engine\': \'>=10.0.0\'';
 
 /**
+ The family's row of the lock as the retried command writes it: the declaration the retry ran under, pinned, beside the
+ version the hold kept.
+ */
+const PINNED_LOCK_ROW: string = `'@luma.gl/engine':
+      specifier: '9.4.2'
+      version: 9.4.2`;
+
+/**
+ The family's row of the lock the tail's plain install re-records: the declaration the commit's workspace carries, beside
+ the version the hold kept.
+ */
+const RECORDED_LOCK_ROW: string = `specifier: '>=9.4.2'
+      version: 9.4.2`;
+
+/**
  The lock as `pnpm-lock.yaml` recorded it before the night: the catalog's resolved versions, in pnpm 12's own shape.
 
  Quoted from the repository's own `pnpm-lock.yaml` (`catalogs.default`, the rows the conflict turns on), with the catalog's
@@ -117,6 +132,12 @@ const TRACKED: Readonly<Record<string, string>> = {
  */
 const HOLD_RECORD = `${REPOSITORY}/.cache/toolchain-daily-update-holds.json`;
 
+/**
+ The label of the group's first tail command, which runs after the steps that update the locks and so starts on the files
+ those steps left.
+ */
+const TAIL_FIRST_COMMAND_LABEL = 'mise run catalog:tighten';
+
 //endregion The repository the night ran in
 
 //region A scripted night
@@ -150,6 +171,11 @@ type World = {
    leaves behind, as the 2026-11-30 journal's `TIGHT` line shows.
    */
   installed: string;
+  /**
+   The lock text the group's tail read when its first command started, empty when no tail command ran; it says whether
+   the held step's own writes were left for the tail or put back.
+   */
+  lockSeenByTheTail: string;
 };
 
 /**
@@ -291,6 +317,7 @@ function scriptedNight({
     notifications: [],
     logLines: [],
     installed: '9.4.2',
+    lockSeenByTheTail: '',
   };
   world.files.set(GLOBAL_LOCK, 'global-before',);
   world.files.set(GLOBAL_PLAN, 'global-plan',);
@@ -375,6 +402,9 @@ function scriptedNight({
     repository: REPOSITORY,
     runCommand: (command: UpdateCommand,) => {
       world.ran.push(command.label,);
+      // What the group's tail found when its first command started, which is the lock the step before it left behind.
+      if (command.label === TAIL_FIRST_COMMAND_LABEL)
+        world.lockSeenByTheTail = textOf('pnpm-lock.yaml',);
       if (command.label === 'mise run toolchain:update') {
           world.files.set(`${REPOSITORY}/toolchain.lock.json`, 'lock-after',);
           return Promise.resolve({
@@ -408,7 +438,7 @@ function scriptedNight({
             outputTail: '',
           },);
       }
-      else if (command.label === 'mise run catalog:tighten') {
+      else if (command.label === TAIL_FIRST_COMMAND_LABEL) {
           // Every floor rises to what the last resolution installed, which is what raises the family's own row once a
           // failed resolution has already linked a version the peers refuse.
           world.files.set(
@@ -524,6 +554,37 @@ function toldOf(world: World,): string {
       return commit.message;
     },),
   ].join('\n',);
+}
+
+/**
+ The hold's own sentence, as the run wrote it into the journal.
+
+ @param world - what the run left
+
+ @returns the sentence, or the empty string when the run said no hold
+
+ @example
+ ```ts
+ holdSentenceOf(world); // 'dependency locks: `mise run deps:update` met a version conflict, ...'
+ ```
+ */
+function holdSentenceOf(world: World,): string {
+  return world.logLines.find(function namesTheHold(line,) {
+    return line.includes('met a version conflict',);
+  },) ?? '';
+}
+
+/**
+ How often a text holds another.
+
+ @param text - the text to read
+
+ @param part - the part to count
+
+ @returns the number of times it stands in the text, zero for an empty part
+ */
+function timesSaid({ text, part, }: { readonly text: string; readonly part: string; },): number {
+  return (part === '') ? 0 : text.split(part,).length - 1;
 }
 
 //endregion A scripted night
@@ -673,6 +734,68 @@ await describe({
         expect(told,).toContain('@luma.gl/engine',);
         expect(told,).toContain('did not let it through either',);
         expect(told,).toContain('the rest of the group went on',);
+      },
+    },),
+    it({
+      name: 'says the held step went through in the night\'s notice, whose only word about it is the hold\'s sentence',
+      fn: async () => {
+        const { effects, world, } = scriptedNight({},);
+        await runDailyUpdate({
+          effects,
+          groups: dailyUpdateGroups({ globalLockPath: GLOBAL_LOCK, },),
+        },);
+        /**
+         The hold's own sentence, which the journal got from the hold.
+         */
+        const sentence = holdSentenceOf(world,);
+        expect(sentence,).not.toBe('',);
+        /**
+         What the night's one notification said.
+         */
+        const body = world.notifications.at(-1,)?.body ?? '';
+        // The step whose retry went through was not reported as a step that failed and lost its files.
+        expect(body,).not.toContain('failed and its files were put back',);
+        expect(body,).toContain(sentence,);
+        expect(timesSaid({ text: body, part: sentence, },),).toBe(1,);
+      },
+    },),
+    it({
+      name: 'says the held step went through in the commit body, whose only word about it is the hold\'s sentence',
+      fn: async () => {
+        const { effects, world, } = scriptedNight({},);
+        await runDailyUpdate({
+          effects,
+          groups: dailyUpdateGroups({ globalLockPath: GLOBAL_LOCK, },),
+        },);
+        /**
+         The hold's own sentence, which the journal got from the hold.
+         */
+        const sentence = holdSentenceOf(world,);
+        expect(sentence,).not.toBe('',);
+        /**
+         The message of the night's one commit.
+         */
+        const message = world.commits.at(-1,)?.message ?? '';
+        expect(message,).not.toContain('failed and its files were put back',);
+        expect(message,).toContain(sentence,);
+        expect(timesSaid({ text: message, part: sentence, },),).toBe(1,);
+      },
+    },),
+    it({
+      name: 'leaves the lock the retried command wrote to the tail, whose plain install lands it in the commit',
+      fn: async () => {
+        const { effects, world, } = scriptedNight({},);
+        await runDailyUpdate({
+          effects,
+          groups: dailyUpdateGroups({ globalLockPath: GLOBAL_LOCK, },),
+        },);
+        // The tail read the lock the retried command wrote, with the family pinned where the retry ran it, rather than
+        // the lock the night began with.
+        expect(world.lockSeenByTheTail,).not.toBe(LOCK,);
+        expect(world.lockSeenByTheTail,).toContain(PINNED_LOCK_ROW,);
+        // The tail's plain install re-records what the workspace declares, and the commit carries that pair.
+        expect(world.commits.at(-1,)?.paths,).toContain('pnpm-lock.yaml',);
+        expect(world.files.get(`${REPOSITORY}/pnpm-lock.yaml`,),).toContain(RECORDED_LOCK_ROW,);
       },
     },),
   ],

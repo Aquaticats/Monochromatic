@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+
+/**
+ One check of `.github/workflows/push-checks.yml` whose work is several `mise` tasks, run as one step.
+
+ The list and its running are `ci-push-checks-task-list-logic.ts` beside this file; this entry reads the workflow's own
+ `TASKS` variable and ends the step with the list's status. Imports only `node:` modules and sibling files that do,
+ because the job runs it with the runner's Node.
+
+ @example
+ ```bash
+ TASKS='//package/logger/core:build' node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+ ```
+ */
+
+import {
+  runTasks,
+  taskLinesOf,
+} from './ci-push-checks-task-list-logic.ts';
+import {
+  requiredEnvironment,
+  runProgram,
+  runStep,
+  sayOnStandardError,
+  StepExitError,
+} from './github-actions-step-support.ts';
+
+/**
+ The number of failures that is no failure at all.
+ */
+const NO_FAILURES = 0;
+
+/**
+ Runs one task line through the `task-run` the job's setup put on `PATH`.
+
+ @param words - the task and the arguments it takes
+ @param cwd - the checkout
+
+ @returns its exit status
+
+ @example
+ ```ts
+ const status = await runOneTask({ words: ['//package/logger/core:build'], cwd: process.cwd() });
+ ```
+ */
+async function runOneTask({
+  words,
+  cwd,
+}: {
+  readonly words: readonly string[];
+  readonly cwd: string;
+},): Promise<number> {
+  /**
+   What the task runner left; the task's own output is the step's, so neither stream is captured.
+   */
+  const outcome = await runProgram({
+    file: 'task-run',
+    args: words,
+    cwd,
+  },);
+  return outcome.status;
+}
+
+/**
+ Runs this check's tasks for the step.
+
+ @throws {@link StepExitError} With status 1 when any task failed
+
+ @example
+ ```ts
+ await runCheckTasks();
+ ```
+ */
+async function runCheckTasks(): Promise<void> {
+  /**
+   The tasks the workflow gave this check.
+   */
+  const tasks = taskLinesOf({ text: requiredEnvironment('TASKS',), },);
+  /**
+   What each of them gave.
+   */
+  const statuses = await runTasks({
+    tasks,
+    cwd: process.cwd(),
+    runOneTask: runOneTask,
+  },);
+  /**
+   The tasks that did not pass.
+   */
+  const failed = statuses.filter(function isFailed(status: number,): boolean {
+    return status !== NO_FAILURES;
+  },);
+  if (failed.length !== NO_FAILURES) {
+    sayOnStandardError(`${String(failed.length,)} of this check's ${String(tasks.length,)} tasks failed.`,);
+    throw new StepExitError(1,);
+  }
+}
+
+await runStep(runCheckTasks,);

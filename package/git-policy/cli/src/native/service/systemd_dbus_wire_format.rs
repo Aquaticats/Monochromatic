@@ -147,7 +147,7 @@ pub struct Target<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// encodeCall(serial, START_UNIT, ['cli-git.socket', 'replace'])
+/// encodeCall(serial, target, ['cli-git.socket', 'replace'])
 /// ```
 pub fn encode_call(
     serial: u32,
