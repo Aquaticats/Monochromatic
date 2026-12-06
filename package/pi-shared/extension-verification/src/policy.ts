@@ -144,9 +144,9 @@ export type UnexpectedRegistrationHandling = 'accepted' | 'refused';
  `'unchanged'` sets no `HOME` and leaves the working folder where it is, which is
  what twelve of the fourteen verifications that faked the host did on 2026-12-01: they set no `HOME`.
  `'home-restored'` sets `HOME` to a throwaway folder and puts back the one it
- found, which is what `guardrail` did.
- `'home-and-directory-left-changed'` sets `HOME` and moves the working folder to
- that folder and restores neither, which is what `search-fetch` did.
+ found, which is what `guardrail` did and what `search-fetch` does now.
+
+ No value leaves `HOME` or the working folder changed.
 
  A verification that sets `HOME` reads no user's Pi configuration through it.
 
@@ -161,7 +161,6 @@ export type UnexpectedRegistrationHandling = 'accepted' | 'refused';
 export const PROCESS_STATE_HANDLINGS = [
   'unchanged',
   'home-restored',
-  'home-and-directory-left-changed',
 ] as const;
 
 /**
