@@ -122,10 +122,18 @@ mise run //package/pi-shared/extension-verification:test:unit
 
 - The subject names the extension in the answer and in every failure, and it also names the
   throwaway folder.
-- `expectedRegistrations` is compared without order, as every fake but `search-fetch` did;
-  a plugin that wants an exact list states `unexpectedRegistrations: 'refused'`.
+- `expectedRegistrations` is compared without order,
+  as every fake but `search-fetch` did,
+  and as counts:
+  a name stated once and registered twice fails with `repeated <name>`,
+  which is the registration a comparison over the names would miss.
+  A plugin that means to register a name twice states that name twice,
+  and a plugin that wants an exact list states `unexpectedRegistrations: 'refused'`.
 - A plugin that refuses an unexpected registration states `unexpectedRegistrations: 'refused'`;
-  leaving it `'accepted'` is a choice, not a default.
+  leaving it `'accepted'` is a choice,
+  not a default.
+  `'accepted'` still refuses a name the expectation states once and the extension registers twice,
+  because the expectation states the count.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   `search-fetch` states `'home-and-directory-left-changed'` and `guardrail` states
   `'home-restored'`.
