@@ -328,11 +328,12 @@ format check of the crate           exit 0   tip-5-the-format-check-on-the-round
 Then the machine was destroyed (`tip-6-the-destroy-of-de-r1.txt`) and the listing typed afterwards answers that no
 VM begins this round's prefix (`tip-7-the-listing-of-this-round-s-machines-after-the-destroy.txt`).
 
-### The tip the round ended on, `5a0cffb785`
+### The tip the round ended on
 
 `main` then moved again with a change to this crate's `systemd_dbus` files,
 and the round merged it as `5a0cffb785`.
-The five checks ran once more on that tip:
+The five checks ran once more on that tip.
+Its own commit is `2a96a55d97`:
 
 ```text
 check, all targets                  exit 0   end-1-the-check-on-the-tip-that-holds-the-last-merge-of-main.txt
