@@ -160,6 +160,38 @@ fn plan_for(checkout: &Path) -> Vec<InstalledUnitFile> {
     return install_plan(&facts, &[]).expect("the route's own plan");
 }
 
+/// What:
+///  The place a person's own setup run writes to:
+///  each planned path under the folder systemd reads this route's units from,
+///  and never under the file system's root.
+/// Why:
+///  a `Path::join` given an absolute path replaces the root,
+///  so a root of `/` answered `/reconcile-…service` and the mode wrote five
+///  files at the file system's root while the plan's own paths stayed
+///  untouched.
+///  A guest of this round's read met it:
+///  the write answered "0 written and 5 already as this build writes them" for
+///  paths that began at `/`,
+///  and the gate in `/etc/systemd/system` was the one another arm had written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(targetOf(installed().unitRoot, BOOT_GATE_UNIT_PATH)).toBe(BOOT_GATE_UNIT_PATH);
+/// ```
+#[test]
+fn the_installed_places_write_each_planned_file_where_systemd_reads_it() {
+    // What:     the places a person's setup run reaches, which name the unit folder itself as the root.
+    // Why:      The release's own places are what a guest run measured, and this control holds them to the plan's paths.
+    let places: WriteBootUnitsPlaces = WriteBootUnitsPlaces::installed();
+    // What:     the gate's own planned path, which is the one file every finding names.
+    // Why:      One path proves the join; every other plan path carries the same folder.
+    let planned: PathBuf =
+        Path::new(SYSTEM_UNIT_DIRECTORY).join("reconcile-git-worktree-clone-mounts.service");
+    let target: PathBuf = target_of(places.unit_root.as_path(), planned.as_path())
+        .expect("a plan path inside the folder");
+    assert_eq!(target, planned);
+}
+
 /// The file one plan path names under the fixture root.
 fn written(
     fixture: &Fixture,

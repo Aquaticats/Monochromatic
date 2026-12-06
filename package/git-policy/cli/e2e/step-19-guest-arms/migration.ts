@@ -10,11 +10,15 @@
  The page's commands are run as the guest's root without `sudo`: the page's own first line says every step runs as root, and
  `sudo` is not installed in the guest.
 
- Between the step that records the migrated checkout and the page's rollback, one step reads what a person would read
- next: the report the installed program's own `doctor` prints with the migrated checkout as its working directory, the
- section's marker line, one line per check in the design's order, the boot setup's line and the checkout's own dataset
- line. Each claim is printed as one `STEP19-MIGRATION-DOCTOR` line, and the driver refuses a log that lacks one, so a
- section that printed less is a failed run rather than a green one whose lines nobody counted
+ The page's "Write the units" section gains the command that writes them, which no run of this arm typed before: the
+ page's own line, with `--replace` because this guest's unit folder already holds the plan the boot arm wrote for
+ another checkout.
+
+ After that step and before the page's rollback, one step reads what a person would read next: the report the installed
+ program's own `doctor` prints with the migrated checkout as its working directory, the section's marker line, one line
+ per check in the design's order, the boot setup's line and the checkout's own dataset line. Each claim is printed as one
+ `STEP19-MIGRATION-DOCTOR` line, and the driver refuses a log that lacks one, so a section that printed less is a failed
+ run rather than a green one whose lines nobody counted
  (`package/git-policy/cli/SPEC.md`, "The ZFS route's checks"; rule `TRV`).
 
  That reading is the one arm this page's migration had left unshown, and it is a reading no run had taken. Three planted
@@ -121,6 +125,22 @@ type MigrationStep = {
    */
   readonly timeoutMilliseconds?: number;
 };
+
+/**
+ What:
+  The page's own command that writes the boot setup's plan for the migrated checkout.
+ Why:
+  the mode refuses a file another writer left unless `--replace` is passed, and this guest's unit folder already holds the
+  plan written for the boot layout's checkout (the boot arm's own `installThePlan`), which names another checkout and so
+  differs from the plan this step builds. The page's line has no `--replace` because a person's machine holds no earlier
+  plan; the flag is this guest's, and the command's own answer names it.
+
+ In TS you'd write (pseudocode):
+ ```ts
+ const writeTheUnits = `${installedProgram} monochromatic-git-policy-cli zfs-root write-boot-units --checkout ${migrationCheckout} --replace`;
+ ```
+ */
+const writeTheUnitsForTheMigratedCheckout: string = `${installedProgram} monochromatic-git-policy-cli zfs-root write-boot-units --checkout ${migrationCheckout} --replace`;
 
 /**
  The environment every step starts with.
@@ -258,13 +278,14 @@ const steps: readonly MigrationStep[] = [
       'echo "STEP19-MIGRATION root-files=written"',
     ],
   },
-  // The reading this page's migration had left unshown, with the bound and the log a planted fault needs
-  // (`migration-doctor-report.ts`).
-  theDoctorReportStep,
   {
     name: 'read-what-the-manager-loaded',
     section: 'Write the units',
     commands: [
+      // The page's own command, which no run of this arm typed before this round: the mode writes every file of the plan
+      // at the paths systemd reads from (`package/git-policy/cli/SPEC.md`, "The boot and shutdown units, written by one
+      // root mode").
+      `${writeTheUnitsForTheMigratedCheckout}`,
       'systemctl daemon-reload',
       'systemctl show --property=TimeoutStartUSec,TimeoutStopUSec,DropInPaths,CanReload reconcile-git-worktree-clone-mounts.service',
       // The page's own note: verify reports one line per unit whose mount unit the manager learned from the mount table,
@@ -273,6 +294,10 @@ const steps: readonly MigrationStep[] = [
       'echo "STEP19-MIGRATION units=read-back"',
     ],
   },
+  // The reading a person takes after the page's last step, with the bound and the log a planted fault needs
+  // (`migration-doctor-report.ts`). It runs after the units are written, because its first claim is that the boot
+  // setup's line answers the plan those units were written from.
+  theDoctorReportStep,
   {
     name: 'roll-back',
     section: 'Roll back, if a check fails',
