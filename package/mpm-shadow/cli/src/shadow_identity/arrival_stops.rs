@@ -355,7 +355,8 @@ fn own_file_that_cannot_be_read(own: &Path) -> Option<PathBuf> {
 /// It never says that a search chose this copy,
 /// because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search
 /// having chosen anything (issue 6766).
-/// It names the repairs that fit this case first: one of them is on the file itself.
+/// It names the repairs that fit this case first:
+/// one of them is on the file itself.
 /// The path goes through `path_text` and the name through `name_text`,
 /// so the line stays one line.
 ///
