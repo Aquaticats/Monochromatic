@@ -103,8 +103,7 @@ over a path outside that directory whose bytes stand there.
 - A `checkout --ignore-skip-worktree-bits` over an edit behind a mark at the top,
   which no status names.
 
-Its run before the change is `keep/control-before-the-change-2026-12-06T1353.txt`,
-and it failed by name at its first arm:
+Its run before the change failed by name at its first arm:
 
 ```text
 thread 'discard::a_forced_form_typed_below_the_top_judges_the_paths_outside_that_directory' (28129) panicked at src/native/binary/binary_discard_tests.rs:3903:5:
