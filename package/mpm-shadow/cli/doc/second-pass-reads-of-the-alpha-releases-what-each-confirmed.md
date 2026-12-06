@@ -5173,7 +5173,14 @@ so no review here is independent.
 
 Merged as `b10ed11606` at 2026-12-06T09:28:23-05:00,
 and issue 6882 closed on the push.
-A refusal of several lines now prints as several lines:
+The three refusals the shim builds now print as several lines
+(the nesting refusal,
+the missing-real-`mpm` refusal and the start failure);
+other refusals built with line breaks still print as one line,
+as the plan and lock disagreement in `src/toolchain/agree.rs` does
+(the read of `0.2.7-alpha.37`,
+its L1;
+this sentence first said every refusal):
 the built program printed the nesting refusal as one line before the change and seven after,
 and the missing-real-`mpm` refusal as four.
 A printed path keeps the escape of its own line break.
@@ -5200,6 +5207,24 @@ the toolchain writes every record with an absolute path,
 nobody has met a relative one there,
 and nothing is lost when one is met,
 so it is this sentence and no round.
+
+### The README's Cleanup wording (`0e97837a0b`), the round this section first left out
+
+Committed at 2026-12-06T07:55:40-05:00,
+README only
+(14 lines added,
+4 removed),
+and shipped in the archive's `README.md`.
+It answers three Lows of the read of `0.2.7-alpha.36`:
+L1 (the number order reaches only names `compare_versions` calls Equal),
+L4 (one README sentence wider than the code),
+and L3 in part (two newest is a limit only where every name is placed);
+L3's question of an exception no owner record holds waits in `doc/handover/questions-for-the-owner.md`.
+L2 (the line's words and reach) and L5 (five branches with no control,
+and one test's example) stay open.
+The read of `0.2.7-alpha.37`,
+its L3,
+found this round missing here.
 
 ### The leftovers of a killed install, and the plan of a retirement, each come under the line limit
 
