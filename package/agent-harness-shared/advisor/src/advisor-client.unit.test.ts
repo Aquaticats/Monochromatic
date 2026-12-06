@@ -261,11 +261,9 @@ function createCapturingCompleteModel(
 ): CompleteAdvisorModel {
   return async function completeModel(
     {
-      model,
       context,
     },
   ) {
-    void model;
     contexts.push(context,);
     return assistantMessage;
   };
@@ -297,12 +295,10 @@ function createSequencedCompleteModel(
   const remainingResponses = [...responses,];
   return async function completeModel(
     {
-      model,
       context,
       providerOptions,
     },
   ) {
-    void model;
     contexts.push(context,);
     if (options !== undefined) {
       if (providerOptions === undefined)
@@ -437,8 +433,7 @@ await describe({
           /*
            * Capture provider options before returning fixture response.
            */
-          function customProviderResponse(context, streamOptions,) {
-            void context;
+          function customProviderResponse(_context, streamOptions,) {
             /** Simple provider options received through registered provider seam. */
             const simpleOptions: SimpleStreamOptions = streamOptions
               ?? {};

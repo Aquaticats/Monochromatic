@@ -37,18 +37,14 @@ export function memberOptions({
    of retry and fallback, and the pool itself never sleeps on a refused member.
    */
   const {
-    apiKey,
-    headers,
-    env,
+    apiKey: _apiKey,
+    headers: _headers,
+    env: _env,
     maxTokens,
     reasoning,
-    maxRetryDelayMs,
+    maxRetryDelayMs: _maxRetryDelayMs,
     ...neutral
   } = options ?? {};
-  void apiKey;
-  void headers;
-  void env;
-  void maxRetryDelayMs;
   /**
    Requested reasoning level after applying the physical model's capabilities.
    */

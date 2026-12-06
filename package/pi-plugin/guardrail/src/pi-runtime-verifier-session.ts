@@ -198,7 +198,7 @@ function toolResultsOf(
  */
 function disposeSession(session: AgentSession,): Disposable {
   return {
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       session.dispose();
     },
   };

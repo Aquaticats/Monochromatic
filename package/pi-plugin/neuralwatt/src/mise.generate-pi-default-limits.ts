@@ -251,15 +251,24 @@ async function installedPiVersion(): Promise<string> {
   /**
    Manifest as the installed package published it.
    */
-  const manifest = JSON.parse(await readFile(
+  const manifest: unknown = JSON.parse(await readFile(
     manifestPath,
     'utf8',
-  ),) as { version?: unknown; };
-  if (((typeof manifest.version) !== 'string') || (manifest.version
+  ),);
+  if (((typeof manifest) !== 'object') || (manifest === null))
+    return refuse(`the installed Pi's manifest at \`${manifestPath}\` is not a JSON object.`);
+  /**
+   Version the manifest declares, read off the parsed value without declaring its shape.
+   */
+  const version: unknown = Reflect.get(
+    manifest,
+    'version',
+  );
+  if (((typeof version) !== 'string') || (version
     .length
     === 0))
     return refuse(`the installed Pi's manifest at \`${manifestPath}\` names no version.`);
-  return manifest.version;
+  return version;
 }
 
 /**
@@ -335,32 +344,59 @@ async function readPiDefaultLimits(modelsPath: string,): Promise<{
   if ((typeof CredentialStore) !== 'function')
     return refuse('`@earendil-works/pi-ai` exports no `InMemoryCredentialStore` class any more.');
   await writeProbeModels(modelsPath,);
+  /**
+   The class method the read calls, taken off the class the module named rather
+   than declared here, so no assertion states a shape the installed package may
+   not have.
+   */
+  const createRuntime: unknown = Reflect.get(
+    ModelRuntime,
+    'create',
+  );
+  if ((typeof createRuntime) !== 'function')
+    return refuse('`ModelRuntime` answers no `create` method any more.');
+  /**
+   An empty in-memory credential store, so the read reaches none of the account's own.
+   */
+  const credentials: unknown = Reflect.construct(
+    CredentialStore,
+    [],
+  );
   try {
     /**
      Runtime the read asks, offline and with no stored credential.
      */
-    const runtime = await (ModelRuntime as unknown as {
-      create: (options: Record<string, unknown>) => Promise<{
-        getModel: (
-          provider: string,
-          model: string
-        ) => unknown;
-      }>;
-    }).create({
-      credentials: Reflect.construct(
-        CredentialStore as new () => unknown,
-        [],
-      ),
-      modelsPath,
-      refreshOnCreate: false,
-      allowModelNetwork: false,
-    },);
+    const runtime: unknown = await Reflect.apply(
+      createRuntime,
+      ModelRuntime,
+      [{
+        credentials,
+        modelsPath,
+        refreshOnCreate: false,
+        allowModelNetwork: false,
+      },],
+    );
+    if (((typeof runtime) !== 'object') || (runtime === null))
+      return refuse('`ModelRuntime.create` answered no runtime object.');
+    /**
+     The runtime's own model lookup, taken the same way.
+     */
+    const readModel: unknown = Reflect.get(
+      runtime,
+      'getModel',
+    );
+    if ((typeof readModel) !== 'function')
+      return refuse('`ModelRuntime` answers no `getModel` method any more.');
     /**
      What Pi reports for the declared id, narrowed before any field read.
      */
-    const reported: unknown = runtime.getModel(
-      PROBE_PROVIDER,
-      PROBE_MODEL,
+    const reported: unknown = Reflect.apply(
+      readModel,
+      runtime,
+      [
+        PROBE_PROVIDER,
+        PROBE_MODEL,
+      ],
     );
     if (((typeof reported) !== 'object') || (reported === null))
       return refuse('`ModelRuntime.getModel` did not report the model the read declared.');

@@ -23,7 +23,7 @@ import {
   createAfterProviderResponseEvent,
   createExtensionContext,
   type AfterProviderResponseHandler,
-} from './pi-test-harness.ts';
+} from './test-fixtures.ts';
 
 //region Constants
 

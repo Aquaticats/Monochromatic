@@ -36,7 +36,7 @@ import {
   createExtensionContext,
   createSessionShutdownEvent,
   createSessionStartEvent,
-} from './pi-test-harness.ts';
+} from './test-fixtures.ts';
 import {
   envVar,
   tempDir,
@@ -141,6 +141,17 @@ async function runHelpOrThrowAsync(
 //region The extension half
 
 /**
+ Drive the lifecycle handlers the stand-in host captured.
+
+ @param host - stand-in host whose handlers are driven
+ */
+async function drivesTheHandlers({ host, }: {
+  readonly host: FakeExtensionHost;
+},): Promise<void> {
+  await driveLifecycleHandlers({ host, },);
+}
+
+/**
  Drives the two lifecycle handlers the built extension registered.
 
  The session-start handler starts this session's state; the shutdown handler stops
@@ -236,9 +247,7 @@ async function verifyExtension(): Promise<string> {
     host: {
       thinkingLevel: 'off',
     },
-    afterRegistration: async function drivesTheHandlers({ host, }) {
-      await driveLifecycleHandlers({ host, },);
-    },
+    afterRegistration: drivesTheHandlers,
   },);
 
   return message;
@@ -337,17 +346,13 @@ async function verifySourceCli(): Promise<void> {
  mise run //package/pi-plugin/spawn:verify:extension
  ```
  */
-async function main(): Promise<void> {
-  /**
-   What the extension half proved.
-   */
-  const extensionMessage = await verifyExtension();
-  await verifyBuiltCli();
-  await verifySourceCli();
+/**
+ What the extension half proved.
+ */
+const extensionMessage = await verifyExtension();
+await verifyBuiltCli();
+await verifySourceCli();
 
-  console.log(
-    `spawn-pi verified: ${extensionMessage}; Node CLI artifact; source CLI help; inert built CLI help`,
-  );
-}
-
-await main();
+console.log(
+  `spawn-pi verified: ${extensionMessage}; Node CLI artifact; source CLI help; inert built CLI help`,
+);

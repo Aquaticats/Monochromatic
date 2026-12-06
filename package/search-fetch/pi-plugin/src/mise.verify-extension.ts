@@ -3,9 +3,8 @@
  nothing else, through the shared fake host.
 
  The extension sends its tools into the host one at a time and reads nothing back,
- so this verification states the recording it compares and the two points its own
- fake answered before 2026-12-01: a provider registration recorded as
- `String(providerOrName)`, and a thinking level of `'off'`.
+ so this verification states the recording it compares and the thinking level its
+ own fake answered before 2026-12-01.
 
  @module
  */
@@ -35,7 +34,8 @@ const EXPECTED_REGISTRATIONS = [
 //region Verification
 
 /**
- Runs the verification and prints what it proved.
+ What the verification proved; its own throws travel to the top level, where the
+ run's status reads them.
 
  @throws when the built module is not an extension, when a tool is missing, or
  when the extension registers something this verification refuses
@@ -45,28 +45,21 @@ const EXPECTED_REGISTRATIONS = [
  mise run //package/search-fetch/pi-plugin:verify:extension
  ```
  */
-async function main(): Promise<void> {
-  /**
-   What the verification proved.
-   */
-  const { message, } = await verifyBuiltExtension({
-    subject: 'Pi Search Fetch extension',
-    builtExtensionUrl: BUILT_EXTENSION_URL,
-    expectedRegistrations: EXPECTED_REGISTRATIONS,
-    // This package refused an unexpected registration before 2026-12-01, and the
-    // other eleven packages accepted one; the point stays this package's answer.
-    unexpectedRegistrations: 'refused',
-    // This package's fake left `HOME` and the working folder in the throwaway
-    // folder, where `guardrail` put `HOME` back.
-    processState: 'home-and-directory-left-changed',
-    host: {
-      thinkingLevel: 'off',
-    },
-  },);
+const { message, } = await verifyBuiltExtension({
+  subject: 'Pi Search Fetch extension',
+  builtExtensionUrl: BUILT_EXTENSION_URL,
+  expectedRegistrations: EXPECTED_REGISTRATIONS,
+  // This package refused an unexpected registration before 2026-12-01, and the
+  // other eleven packages accepted one; the point stays this package's answer.
+  unexpectedRegistrations: 'refused',
+  // This package's fake left `HOME` and the working folder in the throwaway
+  // folder, where `guardrail` put `HOME` back.
+  processState: 'home-and-directory-left-changed',
+  host: {
+    thinkingLevel: 'off',
+  },
+},);
 
-  console.log(message,);
-}
+console.log(message,);
 
 //endregion Verification
-
-await main();

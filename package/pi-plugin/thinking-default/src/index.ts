@@ -173,3 +173,45 @@ export default function thinkingDefaults(pi: ForeignBorrowed<ExtensionAPI>,): vo
 }
 
 //endregion Extension entry point
+
+//region Internal surface the tests read from built output
+// A test of this package reads the artifact consumers load, never sibling source,
+// so the behaviour those tests exercise is exported here and marked internal.
+
+/**
+ Internal thinking-level policy exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  getModelIdLeaf,
+  getThinkingDefaultForModel,
+  isGptModelId,
+  isXhighAvailable,
+  type ModelWithId,
+  type ThinkingDefaultLevel,
+  type ThinkingLevelMapFragment,
+} from './model-policy.ts';
+
+/**
+ Internal thinking-level application exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  applyThinkingDefault,
+  type ApplyThinkingDefaultResult,
+} from './apply-thinking-default.ts';
+
+/**
+ Internal global settings handling exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  getGlobalSettingsPath,
+  PERSISTED_DEFAULT_THINKING_LEVEL,
+  restoreGlobalDefaultThinkingLevel,
+} from './global-settings.ts';
+
+//endregion Internal surface

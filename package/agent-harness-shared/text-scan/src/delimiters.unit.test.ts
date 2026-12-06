@@ -7,7 +7,7 @@ import {
   EmptyDelimiterError,
   stripBetweenDelims,
   stripLinesStartingWith,
-} from './index.ts';
+} from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: 'text-scan delimiter stripping',
