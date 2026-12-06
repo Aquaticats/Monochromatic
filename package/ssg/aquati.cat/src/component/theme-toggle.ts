@@ -13,6 +13,7 @@
  */
 import {
   cssCalc,
+  cssRem,
   cssVar,
   hCss as $,
   hHtml as h,
@@ -23,7 +24,10 @@ import {
   type Locale,
 } from '../i18n/index.ts';
 import { icon, } from '../lib/icon/icon.ts';
-import { BORDER_WIDTH_REM, } from '../style/constants.ts';
+import {
+  BORDER_WIDTH_REM,
+  TOUCH_TARGET,
+} from '../style/constants.ts';
 
 /**
  Material Symbols PUA codepoint for the theme toggle icon.
@@ -77,6 +81,10 @@ export function css(): string {
         display: 'inline-flex',
         'align-items': 'center',
         'justify-content': 'center',
+        // One touch target in each direction: the label was its 20 px glyph alone until
+        // 2026-12-06, under the floor every other header control keeps.
+        'min-inline-size': cssRem(TOUCH_TARGET,),
+        'min-block-size': cssRem(TOUCH_TARGET,),
         cursor: 'pointer',
       },
     },),

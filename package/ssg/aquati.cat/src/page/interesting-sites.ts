@@ -6,7 +6,8 @@
  Nor is it framed as a page of friends (the owner, the same day: "it probably
  shouldn't be framed as \"friends\"? Maybe just \"interesting sites\""), so its
  heading and intro are the label table's `interestingSitesTitle` and
- `interestingSitesIntro`, and an entry is a site's own name and host, nothing more.
+ `interestingSitesIntro`. An entry is the site's own name, one line on what the site
+ is, and the host the link leads to.
 
  Every locale lists {@link INTERESTING_SITES} in the same order. The page lives at
  `/<lang>/<INTERESTING_SITES_PAGE_NAME>`, beside the posts, so a post with that
@@ -25,34 +26,62 @@ import {
   html as siteLinkListHtml,
   type LinkedSite,
 } from '../component/site-link-list.ts';
+import { INTERESTING_SITES_PAGE_NAME, } from '../lib/interesting-sites-page-name.ts';
 import { pageLayout, } from '../template/layout.ts';
 
 //region The sites
 
 /**
- Last part of the page's address, `/<lang>/links`.
-
- A word that names the page's kind rather than its heading, so a reworded heading
- leaves every address that points here working.
+ One site the page lists, with its line in every locale.
  */
-export const INTERESTING_SITES_PAGE_NAME = 'links';
+export type InterestingSite = {
+  /**
+   Address the entry links to, as the site itself serves it.
+   */
+  readonly url: string;
+  /**
+   The site's own name, as its main heading writes it.
+   */
+  readonly name: string;
+  /**
+   Language tag of {@link InterestingSite.name}, from the site's own `<html lang>`.
+   */
+  readonly nameLang: string;
+  /**
+   One line on what the site is, per locale, drawn only from what the site says of
+   itself (the owner, 2026-12-06, chose "Add the drafted lines" over name and host
+   only, knowing a degree or an affiliation in a line can go out of date).
+   */
+  readonly descriptions: Readonly<Record<Locale, string>>;
+};
 
 /**
  The sites the page lists, in the order the owner gave them on 2026-12-06.
 
  Each name and language tag is read from the site itself: the name from its main
- heading, the language from its `<html lang>`.
+ heading, the language from its `<html lang>`. Each line was put to the owner in full,
+ in all three languages, before it was written here.
  */
-export const INTERESTING_SITES: readonly LinkedSite[] = [
+export const INTERESTING_SITES: readonly InterestingSite[] = [
   {
     url: 'https://kit0444.github.io/',
     name: '草莓奶油软糖',
     nameLang: 'zh-CN',
+    descriptions: {
+      en: "Kit0444's homepage, for passing the time and posting stray thoughts. In Chinese.",
+      ca: "La pàgina personal de Kit0444, per passar l'estona i publicar pensaments solts. En xinès.",
+      zh: 'Kit0444 的主页，用来消磨时间、发自己的瞎想。',
+    },
   },
   {
     url: 'https://cathy-cai.page/',
     name: 'Zhizhen Cai',
     nameLang: 'en',
+    descriptions: {
+      en: 'Zhizhen (Cathy) Cai, a computer science PhD student at UIUC working on system verification.',
+      ca: 'Zhizhen (Cathy) Cai, estudiant de doctorat en informàtica a la UIUC que treballa en verificació de sistemes.',
+      zh: 'Zhizhen (Cathy) Cai，UIUC 计算机科学博士生，研究系统验证。',
+    },
   },
 ];
 
@@ -166,7 +195,14 @@ export function interestingSitesPage(
       },),
       h({
         tag: 'section',
-        html: siteLinkListHtml(INTERESTING_SITES,),
+        html: siteLinkListHtml(INTERESTING_SITES.map(function inThisLocale(site,): LinkedSite {
+          return {
+            url: site.url,
+            name: site.name,
+            nameLang: site.nameLang,
+            description: site.descriptions[lang],
+          };
+        },),),
       },),
     ],
   },);
