@@ -59,6 +59,46 @@ const ALL_FILES: usize = 16;
 /// so a tree walk meets a real directory tree rather than one flat folder.
 const DIRECTORIES: usize = 4;
 
+/// The file the byte-order control commits before the paths it names.
+///  Its name is one the new names sort among,
+/// so a tree that holds the new names in their own right order and this one anywhere cannot pass.
+const BASE_NAME: &str = "base.txt";
+
+/// What:
+///  The new paths the byte-order control stages and names,
+///  in the order its command line spells them,
+///  which is not the order Git writes them in.
+/// Why:
+///  The order of names on a command line is no part of what a commit may mean (issue 6931),
+///  so the control spells them in the reverse of the index's own order,
+///  once and by hand.
+///  `a-b` and `a/x.txt` are the pair a reader orders wrongly by comparing the bare names:
+///  Git sorts a directory as if its name ended with `/`,
+///  and `/` sorts after `-`,
+///  so the file `a-b` comes before the directory `a` in the tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAMES_AS_THE_CONTROL_SPELLS_THEM = ['z/z.txt', 'a/x.txt', 'a-b'];
+/// ```
+const NAMES_AS_THE_CONTROL_SPELLS_THEM: &[&str] = &["z/z.txt", "a/x.txt", "a-b"];
+
+/// What:
+///  The paths the byte-order control's commit must hold,
+///  each once,
+///  in the order Git writes them:
+///  the order the index itself keeps them in.
+/// Why:
+///  A tree whose entries stand in another order is one GitHub refuses on push,
+///  and a path written twice in a tree is one Git reports as `treeNotSorted`,
+///  so the control compares the whole listing and not a count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAMES_IN_GITS_ORDER = ['a-b', 'a/x.txt', 'base.txt', 'z/z.txt'];
+/// ```
+const NAMES_IN_GITS_ORDER: &[&str] = &["a-b", "a/x.txt", "base.txt", "z/z.txt"];
+
 /// The repository-relative path of file `number` of a fixture.
 fn shaped_file(number: usize) -> String {
     return format!("d{:02}/f{:03}.txt", number % DIRECTORIES, number);
@@ -490,4 +530,105 @@ fn a_commit_of_many_final_newline_corrections_lands_the_tree_real_git_lands() {
 #[test]
 fn a_commit_all_of_many_changed_files_lands_the_tree_real_git_lands() {
     the_two_arms_land_one_tree("shape-commit-all", &an_all_shape());
+}
+
+/// What:
+///  A repository whose real index stages the control's new paths as additions,
+///  each one added in the order the control spells them and not in Git's order.
+/// Why:
+///  Issue 6931 is met only when an `add` before the commit changes nothing about the tree,
+///  so the additions are staged in the caller's own order and the commit names the same paths,
+///  and the base commit is made first so the tree holds an entry the commit does not name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRepositoryStagingNewPathsOutOfOrder(fixture): string {
+///   const repo = repository(fixture, 'repo');
+///   write(join(repo, BASE_NAME), 'base\n'); git(fixture, repo, ['add', '--', BASE_NAME]);
+///   git(fixture, repo, ['commit', '--quiet', '--message=base']);
+///   for (const name of NAMES_AS_THE_CONTROL_SPELLS_THEM) write(join(repo, name), `new ${name}\n`);
+///   git(fixture, repo, ['add', '--', ...NAMES_AS_THE_CONTROL_SPELLS_THEM]);
+///   return repo;
+/// }
+/// ```
+fn a_repository_staging_new_paths_out_of_byte_order(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(BASE_NAME), "base\n").expect("base file");
+    git(fixture, repo.as_path(), &["add", "--", BASE_NAME]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    for name in NAMES_AS_THE_CONTROL_SPELLS_THEM {
+        let file: PathBuf = repo.join(name);
+        // A path below a folder the fixture has not made yet is one `write` cannot create, so the folder is made first.
+        std::fs::create_dir_all(file.parent().expect("the path's folder")).expect("directory");
+        std::fs::write(file, format!("new {name}\n")).expect("new file");
+    }
+    let mut words: Vec<&str> = vec!["add", "--"];
+    words.extend_from_slice(NAMES_AS_THE_CONTROL_SPELLS_THEM);
+    git(fixture, repo.as_path(), words.as_slice());
+    keep_maintenance_in_the_foreground(fixture, repo.as_path());
+    return repo;
+}
+
+/// A named-path commit of staged additions spelled out of Git's order lands a tree Git accepts and lists:
+/// `git fsck --strict` reports nothing,
+/// and every path stands in the tree once,
+/// in Git's own order.
+#[test]
+fn a_named_path_commit_of_staged_additions_out_of_byte_order_lands_a_sorted_tree_of_one_name_each()
+{
+    let fixture: Fixture = fixture("shape-byte-order");
+    let repo: PathBuf = a_repository_staging_new_paths_out_of_byte_order(&fixture);
+    // The real index is the order a tree must hold: Git keeps it sorted by the path's own bytes, and a commit naming the
+    //  same paths in another order may not change that.
+    let staged: String = git_text(&fixture, repo.as_path(), &["ls-files"]);
+    assert_eq!(
+        staged.lines().collect::<Vec<&str>>(),
+        NAMES_IN_GITS_ORDER,
+        "the real index stages the control's paths in Git's own order"
+    );
+    let mut words: Vec<&str> = vec![
+        "commit",
+        "--quiet",
+        "--message=names-out-of-byte-order",
+        "--",
+    ];
+    words.extend_from_slice(NAMES_AS_THE_CONTROL_SPELLS_THEM);
+    let landed = run_commit(&fixture, repo.as_path(), words.as_slice());
+    assert_eq!(
+        landed.code,
+        Some(0),
+        "the wrapper committed the paths its command line named: {}",
+        stderr_of(&landed)
+    );
+    let fsck = native_git(
+        &fixture,
+        repo.as_path(),
+        &["fsck", "--strict", "--no-dangling"],
+    );
+    let listing: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["ls-tree", "-r", "--name-only", "HEAD"],
+    );
+    // What: the tree the commit landed, as one line, so a failure that is about the order shows it.
+    // Why:  `fsck`'s own line names the tree object and nothing of the entries that stand wrongly in it.
+    let held: String = listing.trim().replace('\n', " ");
+    assert!(
+        fsck.status.success() && fsck.stdout.is_empty() && fsck.stderr.is_empty(),
+        "git fsck --strict accepts the tree the commit landed: status {:?}, stdout {}, stderr {}, tree {held}",
+        fsck.status.code(),
+        String::from_utf8_lossy(&fsck.stdout),
+        String::from_utf8_lossy(&fsck.stderr)
+    );
+    assert_eq!(
+        listing.lines().collect::<Vec<&str>>(),
+        NAMES_IN_GITS_ORDER,
+        "the tree holds every named path once, in Git's own order"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
 }
