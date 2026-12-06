@@ -26,6 +26,19 @@
 //! ```
 
 /// What:
+/// `use std::fs;` imports the file-system module, whose `symlink_metadata` reads the record of the entry at a path itself,
+/// where `metadata` reads the record of the file a link names.
+/// Why:
+/// A tag at a build directory's top may be a symbolic link,
+/// and this question is answered by the entry the directory holds and never by the file a link names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lstatSync } from 'node:fs'
+/// ```
+use std::fs;
+
+/// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
 /// The question takes a directory as a borrowed path and the answer names it as an owned one.
@@ -124,15 +137,17 @@ pub const CACHE_DIRECTORY_TAG_FILE: &str = "CACHEDIR.TAG";
 /// Gotcha:
 /// the header belongs to the specification and not to Cargo,
 /// so a cache directory tag another program writes to it is counted here too,
-/// and a symbolic link at that name is followed,
-/// though the specification and Cargo's own reader both refuse a link.
+/// and an entry of that name that is a symbolic link counts as no tag,
+/// because the specification requires the tag to be an ordinary file and Cargo's own reader refuses a link.
 /// It is a quotation,
 /// not a guess.
 /// The specification,
 /// at version 0.6 of `https://bford.info/cachedir/`,
-/// requires that "the first 43 octets of this file must consist of the following ASCII header string",
+/// requires that the tag "must be an ordinary file, not for example a symbolic link",
+/// and that "the first 43 octets of this file must consist of the following ASCII header string",
 /// and Cargo writes those bytes as the first line of the tag it makes in `exclude_from_backups`
 /// (`crates/cargo-util/src/paths.rs:781` at Cargo's commit `17f7fa48a1bc3040f13acd3dcc62f335db328c70`),
+/// refuses a link at that name at `src/ops/cargo_clean.rs:163` of it,
 /// then reads back exactly their number of bytes in `validate_target_dir_tag`
 /// (`src/ops/cargo_clean.rs:174` and `:175` of the same commit).
 ///
@@ -143,36 +158,85 @@ pub const CACHE_DIRECTORY_TAG_FILE: &str = "CACHEDIR.TAG";
 pub const CACHE_DIRECTORY_TAG_SIGNATURE: &str = "Signature: 8a477f597d28d172789f06886806bc55";
 
 /// What:
-/// `fn holds_cargos_cache_directory_tag(tree: &Path) -> bool` says whether a directory of the base holds a file named
-/// `CACHEDIR.TAG` that begins with the header the Cache Directory Tagging specification gives.
+/// `fn holds_cargos_cache_directory_tag(tree: &Path) -> bool` says whether a directory of the base holds a regular file named
+/// `CACHEDIR.TAG`, and not a symbolic link of that name, that begins with the header the Cache Directory Tagging specification
+/// gives.
 /// Why:
 /// Cargo's own marker of a build directory is that file and that header,
 /// while the name alone is a convention any program's cache may use,
 /// so a file of the name with other content is a person's and is no evidence of a tree.
+/// A link of that name is no tag either,
+/// because the specification requires the tag to be an ordinary file and Cargo's own reader refuses a link,
+/// so a directory holding only a link of that name holds nothing of Cargo's.
 /// A file shorter than the header,
 /// one that cannot be opened,
-/// and one that is not a regular file are all answered as no tag,
+/// one that is not a regular file,
+/// and an entry of that name that is a symbolic link are all answered as no tag,
 /// so the directory is left alone rather than judged as a tree nothing identifies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const holdsCargosCacheDirectoryTag = (tree: string): boolean => {
+///   let own: Stats;
+///   try { own = lstatSync(join(tree, CACHE_DIRECTORY_TAG_FILE)); } catch { return false; }
+///   if (own.isSymbolicLink()) return false;
 ///   let beginning: Buffer;
 ///   try { beginning = readSmallBytes(join(tree, CACHE_DIRECTORY_TAG_FILE), CACHE_DIRECTORY_TAG_SIGNATURE.length); } catch { return false; }
 ///   return beginning.subarray(0, CACHE_DIRECTORY_TAG_SIGNATURE.length).equals(Buffer.from(CACHE_DIRECTORY_TAG_SIGNATURE, 'ascii'));
 /// };
 /// ```
 fn holds_cargos_cache_directory_tag(tree: &Path) -> bool {
-    // What: `read_small_bytes(path, CACHE_DIRECTORY_TAG_SIGNATURE.len())` answers at most the header's length from the file at that
+    // What: `tree.join(CACHE_DIRECTORY_TAG_FILE)` is the path of the tag's name in that directory, and `tag` holds it as an owned
+    // path so the record below and the read under it name the same entry.
+    // Why: the two questions must be asked about one path, or a link refused at one name could be read at another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tag = join(tree, CACHE_DIRECTORY_TAG_FILE);
+    // ```
+    let tag: PathBuf = tree.join(CACHE_DIRECTORY_TAG_FILE);
+    // What: `fs::symlink_metadata(&tag)` is the record of the entry at that path itself, where `fs::metadata` follows a link and
+    // answers the record of the file it names, and `&tag` lends the path to the call without moving it.
+    // Why: a link at the name is no tag of Cargo's, and the record of the entry is what tells a link from a file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let own: Stats;
+    // try { own = lstatSync(tag); } catch { return false; }
+    // ```
+    let own: fs::Metadata = match fs::symlink_metadata(&tag) {
+        Ok(metadata) => metadata,
+        // What: `Err(_)` answers `false`, so an entry this pass could not read counts as no tag of Cargo's.
+        // Why: a directory holding nothing of Cargo's is one the pass leaves alone, and an entry nobody could read shows no tag.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // catch { return false; }
+        // ```
+        Err(_) => return false,
+    };
+    // What: `.file_type().is_symlink()` is true when the entry at the tag's name is a symbolic link, and that is answered as no
+    // tag.
+    // Why: the specification requires the tag to be an ordinary file and Cargo refuses a link, so the bytes behind a link are not
+    // a mark any directory holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (own.isSymbolicLink()) { return false; }
+    // ```
+    if own.file_type().is_symlink() {
+        return false;
+    }
+    // What: `read_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len())` answers at most the header's length from the file at that
     // path, never more, or the reason the file could not be read.
     // Why: a tag file may be any length, and the question is answered by the bytes it begins with alone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const beginning = readSmallBytes(join(tree, CACHE_DIRECTORY_TAG_FILE), CACHE_DIRECTORY_TAG_SIGNATURE.length);
+    // const beginning = readSmallBytes(tag, CACHE_DIRECTORY_TAG_SIGNATURE.length);
     // ```
     let beginning: Vec<u8> = match read_small_bytes(
-        &tree.join(CACHE_DIRECTORY_TAG_FILE),
+        &tag,
         CACHE_DIRECTORY_TAG_SIGNATURE.len(),
     ) {
         Ok(bytes) => bytes,
