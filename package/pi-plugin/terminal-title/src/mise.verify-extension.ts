@@ -1,20 +1,38 @@
 /**
  Verifies built terminal-title extension behavior at the package output boundary.
- 
+
+ The extension half used to fake Pi's extension interface in this file; it now
+ calls the shared runner, which records what the built factory registered and
+ hands back the host it registered against. The title half keeps this package's
+ own shape: a context that captures every title the extension writes, and the two
+ tool lifecycle events whose titles must carry the command.
+
+ The point this file's own fake answered before 2026-12-01 stays its answer: the
+ first handler registered for an event is the one it drives.
+
  @module
  */
 
-import type {
-  ExtensionAPI,
-  ExtensionFactory,
-} from '@earendil-works/pi-coding-agent';
+import {
+  verifyBuiltExtension,
+  type FakeExtensionHostOptions,
+  type RegistrationOutcome,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 
 //region Constants
 
 /**
- Built extension path consumed by Pi package loading.
+ What the built extension is, named by the answer and by every failure.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const SUBJECT = 'terminal-title extension';
+
+/**
+ URL of the built file Pi loads, as this package's own build wrote it.
+ */
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
 
 /**
  Tool-start event name used by Pi extension hooks.
@@ -25,6 +43,14 @@ const TOOL_START_EVENT = 'tool_execution_start';
  Tool-end event name used by Pi extension hooks.
  */
 const TOOL_END_EVENT = 'tool_execution_end';
+
+/**
+ Registrations this verification requires, in the names a verification compares.
+ */
+const EXPECTED_REGISTRATIONS = [
+  `event:${TOOL_START_EVENT}`,
+  `event:${TOOL_END_EVENT}`,
+] as const;
 
 /**
  Tool call id shared between start and end events in this verification.
@@ -41,6 +67,17 @@ const VERIFY_COMMAND = 'ls -l';
  */
 const EXPECTED_TITLE = 'π Ran ls -l';
 
+/**
+ What the fake host is told about points no shared behaviour decides.
+
+ This file's fake answered neither question, and this verification reads
+ neither: no thinking level and no provider registration is asserted here.
+ */
+const HOST_OPTIONS = {
+  recordsProviderAs: 'name-or-provider-id',
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
+
 //endregion Constants
 
 //region Types
@@ -54,11 +91,6 @@ type HandlerFn = (
 ) => unknown;
 
 /**
- Map of extension event names to registered handlers.
- */
-type RegistrationMap = Map<string, HandlerFn[]>;
-
-/**
  Minimal context shape needed to capture title writes.
  */
 type TitleContext = {
@@ -68,74 +100,49 @@ type TitleContext = {
 };
 
 /**
- Built terminal-title extension module shape.
+ Minimal tool execution start event shape this verification drives.
  */
-type TerminalTitleExtensionModule = {
+type ToolExecutionStartEvent = {
   /**
-   Pi extension factory exported by the built package.
+   Stable pi tool call identifier.
    */
-  default: ExtensionFactory;
+  readonly toolCallId: string;
+
+  /**
+   pi tool name.
+   */
+  readonly toolName: string;
+
+  /**
+   Raw tool arguments from pi.
+   */
+  readonly args: unknown;
+};
+
+/**
+ Minimal tool execution end event shape this verification drives.
+ */
+type ToolExecutionEndEvent = {
+  /**
+   Stable pi tool call identifier.
+   */
+  readonly toolCallId: string;
+
+  /**
+   pi tool name.
+   */
+  readonly toolName: string;
 };
 
 //endregion Types
 
-//region Harness
-
-/**
- Creates fake Pi API that records extension event registrations.
- 
- @returns fake API and registration map for verification
- 
- @example
- ```ts
- const harness = createFakePiApi();
- ```
- */
-function createFakePiApi(): Readonly<{
-  api: ExtensionAPI;
-  registrations: RegistrationMap;
-}> {
-  /**
-   Mutable registration map populated by the fake `on()` implementation.
-   */
-  const registrations: RegistrationMap = new Map();
-
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- verification harness implements the `on()` surface this extension uses */
-  /**
-   Fake Pi API passed to the built extension factory.
-   */
-  const api = {
-    on(
-      event: string,
-      handler: HandlerFn,
-    ): void {
-      /**
-       Existing handlers for this event, if any.
-       */
-      const existing = registrations.get(event,)
-        ?? [];
-      registrations.set(
-        event,
-        [
-          ...existing,
-          handler,
-        ],
-      );
-    },
-  } as unknown as ExtensionAPI;
-  /* oxlint-enable typescript/no-unsafe-type-assertion */
-
-  return {
-    api,
-    registrations,
-  };
-}
+//region Title capture
 
 /**
  Creates title-capturing context for built extension handlers.
- 
+
  @returns fake context and captured title list
- 
+
  @example
  ```ts
  const { ctx, titles } = createTitleContext();
@@ -162,102 +169,27 @@ function createTitleContext(): Readonly<{
   };
 }
 
-/**
- Retrieves first handler registered for an event.
- 
- @param handlers - because built extension registers handlers through fake API
- 
- @param event - because verification needs specific tool lifecycle hooks
- 
- @returns registered handler
- 
- @throws when no handler exists for event
- 
- @example
- ```ts
- getHandler({ handlers: [], event: TOOL_START_EVENT });
- ```
- */
-function getHandler(
-  {
-    handlers,
-    event,
-  }: Readonly<{
-    handlers: readonly HandlerFn[];
-    event: string;
-  }>,
-): HandlerFn {
-  /**
-   First registered handler. This extension registers one handler per event.
-   */
-  const [
-    handler,
-  ] = handlers;
-  if (handler === undefined)
-    throw new Error(`missing handler for event: ${event}`,);
-  return handler;
-}
-
-//endregion Harness
+//endregion Title capture
 
 //region Verification
 
 /**
- Detects built terminal-title extension module shape.
- 
- @param value - imported module namespace from built package output
- 
- @returns whether module matches {@link TerminalTitleExtensionModule}, exporting a Pi extension factory
- 
+ Drives the start and end handlers the built extension registered and checks the completion title.
+
+ @param host - the fake host the built factory registered against
+
+ @throws when either handler is missing, or the completion title does not carry the command
+
  @example
  ```ts
- isTerminalTitleExtensionModule(await import('../dist/final/node/index.mjs'));
+ await assertsTheCompletionTitle({ host, module, registrations: [] });
  ```
  */
-function isTerminalTitleExtensionModule(
-  value: unknown,
-): value is TerminalTitleExtensionModule {
-  if (value === null)
-    return false;
-  if ((typeof value) !== 'object')
-    return false;
-  return ('default' in value)
-    && ((typeof value.default) === 'function');
-}
-
-/**
- Verifies built extension preserves command details from start to end titles.
- 
- Confirms the import via {@link isTerminalTitleExtensionModule}, registers
- handlers through {@link createFakePiApi}, captures titles with
- {@link createTitleContext}, and looks up handlers with {@link getHandler}.
- 
- @returns verification result text
- 
- @throws when built import, registration, or title behavior fails
- 
- @example
- ```ts
- console.log(await verifyBuiltExtension());
- ```
- */
-async function verifyBuiltExtension(): Promise<string> {
-  /**
-   Built extension module imported through package output.
-   */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isTerminalTitleExtensionModule(mod,)) {
-    throw new Error(
-      'built terminal-title extension does not export a default extension factory',
-    );
-  }
-
-  /**
-   Fake Pi API capturing built extension registrations.
-   */
-  const harness = createFakePiApi();
-  await mod.default(harness.api,);
-
+async function assertsTheCompletionTitle(
+  {
+    host,
+  }: RegistrationOutcome,
+): Promise<void> {
   /**
    Capturing context passed to built extension handlers.
    */
@@ -266,34 +198,18 @@ async function verifyBuiltExtension(): Promise<string> {
     titles,
   } = createTitleContext();
   /**
-   Registered built start handlers.
+   Built start handler, read the way this file's fake read it.
    */
-  const startHandlers = harness
-    .registrations
-    .get(TOOL_START_EVENT,);
-  if (startHandlers === undefined)
-    throw new Error(`missing event registration: ${TOOL_START_EVENT}`,);
-  /**
-   Built start handler registered through Pi API.
-   */
-  const startHandler = getHandler({
-    handlers: startHandlers,
+  const startHandler = host.handlerFor<HandlerFn>({
     event: TOOL_START_EVENT,
+    lookup: 'first',
   },);
   /**
-   Registered built end handlers.
+   Built end handler, read the way this file's fake read it.
    */
-  const endHandlers = harness
-    .registrations
-    .get(TOOL_END_EVENT,);
-  if (endHandlers === undefined)
-    throw new Error(`missing event registration: ${TOOL_END_EVENT}`,);
-  /**
-   Built end handler registered through Pi API.
-   */
-  const endHandler = getHandler({
-    handlers: endHandlers,
+  const endHandler = host.handlerFor<HandlerFn>({
     event: TOOL_END_EVENT,
+    lookup: 'first',
   },);
 
   await startHandler(
@@ -303,16 +219,14 @@ async function verifyBuiltExtension(): Promise<string> {
       args: {
         command: VERIFY_COMMAND,
       },
-    },
+    } satisfies ToolExecutionStartEvent,
     ctx,
   );
   await endHandler(
     {
       toolCallId: TOOL_CALL_ID,
       toolName: 'bash',
-      result: {},
-      isError: false,
-    },
+    } satisfies ToolExecutionEndEvent,
     ctx,
   );
 
@@ -325,10 +239,39 @@ async function verifyBuiltExtension(): Promise<string> {
       `expected completion title ${EXPECTED_TITLE}, got ${actualTitle ?? '<none>'}`,
     );
   }
+}
 
-  return `terminal-title extension verified: completed bash title ${EXPECTED_TITLE}`;
+/**
+ Verifies built extension preserves command details from start to end titles.
+
+ @returns verification result text naming the registrations and the title this package checks
+
+ @throws when the built module is not an extension, a registration is missing, or the title is wrong
+
+ @example
+ ```ts
+ console.log(await verifyExtension());
+ ```
+ */
+async function verifyExtension(): Promise<string> {
+  /**
+   What the runner proved about the built factory.
+   */
+  const { message, } = await verifyBuiltExtension({
+    subject: SUBJECT,
+    builtExtensionUrl: BUILT_EXTENSION_URL,
+    expectedRegistrations: EXPECTED_REGISTRATIONS,
+    // This package required the two tool events and accepted any other registration before 2026-12-01.
+    unexpectedRegistrations: 'accepted',
+    // This verification sets no `HOME` and changes no working folder.
+    processState: 'unchanged',
+    host: HOST_OPTIONS,
+    afterRegistration: assertsTheCompletionTitle,
+  },);
+
+  return `${message}; completed bash title ${EXPECTED_TITLE}`;
 }
 
 //endregion Verification
 
-console.log(await verifyBuiltExtension(),);
+console.log(await verifyExtension(),);
