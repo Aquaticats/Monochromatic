@@ -3582,10 +3582,10 @@ is refused by name with the line to run again and exits 1
 the paragraph on a two-force removal).
 The two rows' `act-line=none` and `exit=1` are therefore not what a run of the arm's own wrapper prints for them,
 and the arms need re-taking in a guest of a later round.
-That re-taking is the page
+That re-taking is a page of its own beside this file,
 `the-typed-command-against-a-shell-standing-in-the-clone-and-the-holder-it-may-end.md`,
-beside this file,
-which reads the three rows again in a guest of this round's own and adds three arms to this driver.
+which reads the three rows again in a guest of this round's own,
+and adds three arms to this driver.
 
 ### What the arm asserts now: the weighing refuses a copy no task holds
 
