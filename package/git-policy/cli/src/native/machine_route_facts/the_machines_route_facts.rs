@@ -45,6 +45,12 @@
 
 /// This boot's identifier.
 use super::the_boot_identity_read::the_live_boot;
+/// The boot setup's facts,
+/// gathered from this machine's places and pool.
+use super::the_boot_setup_read::{
+    TheBootSetupRead,
+    the_boot_setup_read,
+};
 /// Each clone's request and the receipt that answers it.
 use super::the_clone_requests_read::the_request_facts;
 /// The checkout,
@@ -59,8 +65,11 @@ use super::the_device_the_gate_and_the_pool::{
     the_pool_facts,
 };
 /// The four facts plan steps 19 and 20 own,
-/// which this gather states as not read.
-use super::the_facts_a_later_step_owns::the_facts_a_later_step_owns;
+/// two of which this gather states as not read.
+use super::the_facts_a_later_step_owns::{
+    TheFactsALaterStepOwns,
+    the_facts_a_later_step_owns,
+};
 /// The handler's installed paths and ZED's wiring.
 use super::the_handler_paths_read::{
     TheHandlerPaths,
@@ -256,8 +265,21 @@ pub(crate) fn the_machines_route_facts(
     let staging: crate::doctor_zfs_route::staging_folder_checks::StagingFolderFacts =
         the_staging_facts(places, account);
     let delegation = the_delegation_facts(&layout, pool, &mut unread);
+    // What:     the boot setup's plan, read at each install path, with the key unit and the datasets under the checkout.
+    // Why:      This is the read that answers `service-unit`, and it takes the same places and pool every other fact came through.
+    let read_boot_setup = the_boot_setup_read(TheBootSetupRead {
+        places,
+        pool,
+        checkout: layout.checkout.as_path(),
+        checkout_dataset: layout.checkout_dataset.as_str(),
+        datasets: datasets.as_slice(),
+        unread: &mut unread,
+    });
     let (boot_protection, boot_setup, cancel_command, sanoid) =
-        the_facts_a_later_step_owns(account, layout.checkout.as_path());
+        the_facts_a_later_step_owns(TheFactsALaterStepOwns {
+            account,
+            boot_setup: read_boot_setup,
+        });
     unread.sort_by_key(|report| return report.check);
     unread.dedup_by_key(|report| return report.check);
     return Ok(MachineRouteFacts {

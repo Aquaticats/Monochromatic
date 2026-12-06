@@ -49,6 +49,9 @@ use super::{
     the_one_line_of_a_refused_gather,
     the_route_section,
 };
+/// The escape systemd spells the checkout's mount unit with,
+/// which one plan path carries.
+use crate::checkout_boot_units::boot_unit_names::mount_unit_name;
 /// The clone dataset's name,
 /// which is the one dataset a machine with no clone has none of.
 use crate::doctor_zfs_route::route_test_facts::CLONE_DATASET;
@@ -141,7 +144,7 @@ const THE_SECTION: &str = concat!(
     "zfs: staging-bind-propagation: pass: no staging bind is live\n",
     "zfs: cancel-command: pass: the cancel command is built: `usage: git monochromatic-git-policy-cli cancel-worktree-removal <slot>`. `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` proves the slot, the clone and the removal's records under the clone's removal claim, settles what the removal's destruction plan already destroyed, and asks the handler for one `mount` request that puts the clone back at its slot; it destroys nothing, forces no unmount, ends no holder, and refuses where the clone's head is gone or a destroy outcome is unknown\n",
     "zfs: boot-protection: unknown: the checkout's covered entry was not read, so whether its underlay is protected is unproved: the entry of `/etc/systemd/system/reconcile-git-worktree-clone-mounts.service` could not be read (this gather reads the machine's own route facts, and the checkout's covered entry is plan step 19's to read), so whether the checkout's underlay is protected is unknown. Nothing was attached, mounted or changed. Ways forward: read the path by hand as root with `stat --format='%d %i %u %a %A'` and confirm it exists and is reachable; a path that is gone needs the migration or a restore before it is served.\n",
-    "zfs: service-unit: unknown: the boot setup's answer is unproved because /etc/systemd/system/reconcile-git-worktree-clone-mounts.service (this gather reads the machine's own route facts, and the boot setup's files are plan step 19's to install and read) could not be read\n",
+    "zfs: service-unit: finding: installed-file: /etc/systemd/system/reconcile-git-worktree-clone-mounts.service is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/reconcile-git-worktree-clone-mounts.service.d/zz-checkout-stop-failure-mode.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/zfs-mount.service.d/reconcile-git-worktree-clone-mounts-after-checkout.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/checkout-propagation.service is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/<the fixture>-checkout.mount.d/10-upholds-propagation.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing\n",
     "zfs: backup-coverage: unknown: step 19's backup coverage arm is not built, so which paths the configured backup job can see, whether it crosses the ZFS boundary at the checkout, and whether the checkout and its configuration restore with origins still pinned are all unread, and no value this build holds answers them\n",
     "zfs: sanoid: unknown: this gather reads the machine's own route facts, and Sanoid's coverage is plan step 20's to compare\n",
     "git monochromatic-git-policy-cli doctor: zfs route: this build gathers no managed clone's facts, so no clone's state, registration, managed lock, binding record, removal plan, snapshots, origin, retention, blocked removal or holders is printed here\n",
@@ -191,7 +194,7 @@ fn a_machine_where_the_route_is_not_configured() -> AScriptedPool {
             ),
         },
         datasets: kept,
-        children: Ok(Vec::new()),
+        children: Vec::new(),
         grants,
     };
 }
@@ -266,9 +269,14 @@ fn the_section_says_what_a_machine_where_nothing_of_the_route_is_configured_has(
     // What:     the fixture's own folder, which is where every place the section names hangs.
     // Why:      A line names the file it read, and this control compares the rest of the words.
     let root: &Path = fixture.checkout.parent().expect("the fixture's own root");
+    // What:     the fixture root escaped the way systemd spells a unit name, which one plan path carries.
+    // Why:      The propagation drop-in sits under the checkout's mount unit, whose name escapes every `/` to `-` and every dash to `\x2d`, so the plain folder never appears there.
+    let escaped: String = mount_unit_name(root).trim_end_matches(".mount").to_string();
     // What:     `replace` puts the one word where the folder that moves between runs stood.
     // Why:      The comparison is the words, not this run's process number.
-    let stated: String = section.replace(root.to_string_lossy().as_ref(), THE_FIXTURE);
+    let stated: String = section
+        .replace(escaped.as_str(), THE_FIXTURE)
+        .replace(root.to_string_lossy().as_ref(), THE_FIXTURE);
     assert_eq!(stated, THE_SECTION);
 }
 

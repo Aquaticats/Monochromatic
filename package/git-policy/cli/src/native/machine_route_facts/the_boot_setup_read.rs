@@ -1,0 +1,411 @@
+//! What:
+//!  Every fact the boot setup's check reads of this machine,
+//!  gathered from places and seams a control can hand its own:
+//!  the five files this build's plan writes,
+//!  each read at its install path,
+//!  the key-loading unit the checkout dataset's own reply names,
+//!  and every dataset whose mountpoint lies inside the checkout,
+//!  with its `canmount` value.
+//! Why:
+//!  Plan step 19 installs the boot and shutdown units of the route.
+//!  The owner's answer V7 asks `doctor` to print the whole setup,
+//!  so the check compares this build's own text with the bytes that stand
+//!  there and with the property the kernel answers
+//!  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
+//!  V1 to V9).
+//!  `package/git-policy/cli/SPEC.md` names the boot setup among its checks:
+//!  the one plan step 19 installs.
+//!  A gate an older release or a hand edit wrote reads exactly like the one
+//!  this build writes until the two are compared.
+//!  That comparison is the answer the page's last steps promise a person.
+//!  The plan is built here from the machine's own facts,
+//!  so a gate for a machine with a key-loading unit is compared with the gate
+//!  that machine's own boot could use.
+//!  A path nobody could read stays unknown rather than passing:
+//!  the check answers that itself.
+//!  A list or a reply this file could not read answers the check's unknown.
+//!  Nothing here writes anything,
+//!  and nothing here opens `/dev/zfs` outside the pool seam:
+//!  a control hands in a scripted pool and a fixture's places.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const facts = theBootSetupRead({ places, pool, checkout, checkoutDataset, datasets, unread });
+//! ```
+
+/// What one look at one install path answered.
+use super::one_look_at_a_path::the_path_state;
+/// Every dataset whose mountpoint lies inside the checkout,
+/// which is the walk over the pool's own replies.
+use super::the_datasets_read::the_datasets_under_the_checkout;
+/// The kernel's answers,
+/// which a control scripts,
+/// and the key-loading unit this machine's boot starts.
+use super::the_machines_pool_answers::{
+    TheMachinesPool,
+    the_key_loading_unit,
+};
+/// The places every install path is read under.
+use super::the_route_places::TheRoutePlaces;
+/// The unknown a read that failed answers.
+use super::the_unknown_a_failed_read_answers::the_unknown_of;
+/// The values every unit text of the plan is built from,
+/// and one file of it.
+use crate::checkout_boot_units::boot_unit_facts::{
+    CheckoutBootFacts,
+    InstalledUnitFile,
+};
+/// The plan a setup run writes,
+/// which is the text this check compares with the machine.
+use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
+/// The gate's install path,
+/// and the folder every unit of the plan hangs under.
+use crate::checkout_boot_units::boot_unit_names::{
+    BOOT_GATE_UNIT_PATH,
+    SYSTEM_UNIT_DIRECTORY,
+};
+/// Every fact this file answers,
+/// and the states one file's path may be in.
+use crate::doctor_zfs_route::boot_setup_facts::{
+    BootSetupFacts,
+    FileAtInstallPath,
+    NestedDatasetSetting,
+    PlannedFileReading,
+};
+/// The check these facts answer,
+/// and the report line a failed read leaves in its place.
+use crate::doctor_zfs_route::check_outcome::{
+    Check,
+    CheckReport,
+};
+/// One path's state.
+use crate::doctor_zfs_route::handler_checks::PathState;
+/// The path the root-owned file is installed at,
+/// which the plan's texts name.
+use crate::doctor_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;
+/// Every dataset the gather read,
+/// whose checkout entry answers the key-loading unit.
+use crate::doctor_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
+/// How much of a unit file this route reads,
+/// and the read that refuses a path which is not a plain file.
+use crate::foundation::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
+/// A borrowed path,
+/// and the owned ones this file keeps.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Why this build's plan wrote no gate,
+/// which is a defect of the plan rather than a state of the machine.
+const THE_PLAN_WROTE_NO_GATE: &str =
+    "this build's plan wrote no gate unit, so no file of the boot setup could be compared";
+
+/// What:
+///  Everything one read of the boot setup takes:
+///  the places each install path is read under,
+///  the kernel's answers,
+///  the checkout's path and the checkout dataset's name,
+///  the dataset facts the gather already read,
+///  and the unknown reports a failed read leaves.
+/// Why:
+///  A control hands a fixture's places and a scripted pool,
+///  so no control reads `/etc/systemd/system` or opens `/dev/zfs`,
+///  and the dataset facts travel in:
+///  the checkout's own reply is one read the gather already made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheBootSetupRead = { places, pool, checkout, checkoutDataset, datasets, unread };
+/// ```
+pub(crate) struct TheBootSetupRead<'a> {
+    /// The places each install path and the unit folder are read under.
+    pub places: &'a TheRoutePlaces,
+    /// The kernel's answers,
+    /// which a control scripts.
+    pub pool: &'a dyn TheMachinesPool,
+    /// The checkout's path,
+    /// which the plan's texts name and the datasets under it are found by.
+    pub checkout: &'a Path,
+    /// The checkout dataset's name,
+    /// which names the pool the walk starts at.
+    pub checkout_dataset: &'a str,
+    /// Every dataset the gather read,
+    /// whose checkout entry answers the key-loading unit.
+    pub datasets: &'a [DatasetFacts],
+    /// The unknown reports a read of this file leaves,
+    /// which stand in the check's line's place.
+    pub unread: &'a mut Vec<CheckReport>,
+}
+
+/// What:
+///  The boot setup's facts,
+///  read from the places and the pool this call is given.
+/// Why:
+///  One body reads every fact in the plan's own order,
+///  so no reader compares one file's bytes with another file's text,
+///  and a check that reads one fact cannot see a second version of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = theBootSetupRead({ places, pool, checkout, checkoutDataset, datasets, unread });
+/// ```
+pub(crate) fn the_boot_setup_read(reads: TheBootSetupRead<'_>) -> BootSetupFacts {
+    // What:     this file's four parts, taken apart so each borrow of the unread list stands on its own.
+    // Why:      The report line a failed read leaves is one list, and every part of the read may add to it.
+    let TheBootSetupRead {
+        places,
+        pool,
+        checkout,
+        checkout_dataset,
+        datasets,
+        unread,
+    } = reads;
+    let key_unit: Option<String> = the_unit_or_unknown(datasets, unread);
+    let (gate, others): (PlannedFileReading, Vec<PlannedFileReading>) =
+        the_planned_files(places, checkout, key_unit.as_deref(), unread);
+    let nested: Vec<NestedDatasetSetting> =
+        the_datasets_or_unknown(pool, checkout, checkout_dataset, unread);
+    return BootSetupFacts {
+        gate,
+        others,
+        key_unit,
+        nested,
+    };
+}
+
+/// What:
+///  The key-loading unit this machine's boot starts for the checkout,
+///  or nothing when the checkout dataset names no encryption root.
+/// Why:
+///  the question is answered over the pool's own replies,
+///  so it is asked where those replies live
+///  (`super::the_machines_pool_answers::the_key_loading_unit`).
+///  A reply nobody could read leaves the name unproved,
+///  and the check answers its own unknown rather than a gate planned without the key lines a boot would need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unit = theUnitOrUnknown(datasets, unread); // 'zfs-load-key@…service' | undefined
+/// ```
+fn the_unit_or_unknown(
+    datasets: &[DatasetFacts],
+    unread: &mut Vec<CheckReport>,
+) -> Option<String> {
+    return match the_key_loading_unit(datasets) {
+        Ok(named) => named,
+        Err(why) => {
+            unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
+            None
+        }
+    };
+}
+
+/// What:
+///  Every dataset whose mountpoint lies inside the checkout,
+///  each with the `canmount` value its own reply answered,
+///  or no dataset where a read of the pool proved nothing.
+/// Why:
+///  the walk is one question the pool seam answers
+///  (`super::the_machines_pool_answers::the_datasets_under_the_checkout`),
+///  and a listing or a reply nobody could read answers the check's own unknown,
+///  because a shorter list is a list that passes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const under = theDatasetsOrUnknown(pool, checkout, checkoutDataset, unread); // [{ dataset, canmount }]
+/// ```
+fn the_datasets_or_unknown(
+    pool: &dyn TheMachinesPool,
+    checkout: &Path,
+    checkout_dataset: &str,
+    unread: &mut Vec<CheckReport>,
+) -> Vec<NestedDatasetSetting> {
+    return match the_datasets_under_the_checkout(pool, checkout, checkout_dataset) {
+        Ok(settings) => settings,
+        Err(why) => {
+            unread.push(the_unknown_of(Check::ServiceUnit, why.as_str()));
+            Vec::new()
+        }
+    };
+}
+
+/// What:
+///  The gate and every other file this build's plan writes,
+///  each with what stands at its install path.
+/// Why:
+///  The plan is built from this machine's own checkout and key unit,
+///  so the bytes compared are the ones that machine's setup run writes,
+///  and a plan this build refuses leaves the check's unknown:
+///  a finding there would send a person to a file nobody planned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [gate, others] = thePlannedFiles(places, checkout, keyUnit, unread);
+/// ```
+fn the_planned_files(
+    places: &TheRoutePlaces,
+    checkout: &Path,
+    key_unit: Option<&str>,
+    unread: &mut Vec<CheckReport>,
+) -> (PlannedFileReading, Vec<PlannedFileReading>) {
+    // What:     the facts every text of the plan is built from, which are this machine's checkout and its key unit.
+    // Why:      A plan built from another machine's facts would compare a gate this machine's boot never gets.
+    let facts: CheckoutBootFacts = CheckoutBootFacts {
+        checkout: checkout.to_path_buf(),
+        root_file: PathBuf::from(ROOT_MODE_EXECUTABLE_PATH),
+        key_unit: key_unit.map(|name| return String::from(name)),
+    };
+    // What:     the plan's files, or the refusal that stopped it.
+    // Why:      A value a systemd line cannot carry is a defect of the inputs, and no file can be compared then.
+    let plan: Vec<InstalledUnitFile> = match install_plan(&facts, &[]) {
+        Ok(files) => files,
+        Err(refusal) => {
+            unread.push(the_unknown_of(
+                Check::ServiceUnit,
+                format!(
+                    "this build's plan refused the facts of this machine, so no file of the boot setup could be compared: {}",
+                    refusal.message()
+                )
+                .as_str(),
+            ));
+            return (
+                the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE),
+                Vec::new(),
+            );
+        }
+    };
+    // What:     the gate's own install path, which the plan's first file carries.
+    // Why:      The check reads the provider and the bounds from the gate rather than from any other file.
+    let gate_path: &Path = Path::new(BOOT_GATE_UNIT_PATH);
+    let mut gate: Option<PlannedFileReading> = None;
+    let mut others: Vec<PlannedFileReading> = Vec::new();
+    for file in plan {
+        // What:         one file of the plan with the text it writes and what stands at its path.
+        // Why:          The two sides of one comparison travel together, so no reader mixes a file with another text.
+        let reading: PlannedFileReading = PlannedFileReading {
+            at_the_path: the_file_at(places, file.path.as_path()),
+            path: file.path,
+            planned_text: file.text,
+        };
+        if reading.path == gate_path {
+            gate = Some(reading);
+            continue;
+        }
+        others.push(reading);
+    }
+    return (
+        gate.unwrap_or_else(|| return the_gate_that_was_not_planned(THE_PLAN_WROTE_NO_GATE)),
+        others,
+    );
+}
+
+/// What:
+///  A gate the plan did not write,
+///  which the check's unknown stands in place of.
+/// Why:
+///  The check reads its lines from the gate's own text,
+///  and a plan without one proves nothing about the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const gate = theGateThatWasNotPlanned('…'); // { path: BOOT_GATE_UNIT_PATH, plannedText: '', atThePath: { kind: 'unreadable', why } }
+/// ```
+fn the_gate_that_was_not_planned(why: &str) -> PlannedFileReading {
+    return PlannedFileReading {
+        path: PathBuf::from(BOOT_GATE_UNIT_PATH),
+        planned_text: String::new(),
+        at_the_path: FileAtInstallPath::Unreadable {
+            why: String::from(why),
+        },
+    };
+}
+
+/// What:
+///  What stands at one file's install path,
+///  read under the places this call is given.
+/// Why:
+///  The plan names the path systemd reads,
+///  and a fixture stands its own folder in for that root,
+///  so the read and the report name the same file on a live machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const state = theFileAt(places, '/etc/systemd/system/x.service'); // { kind: 'content', text } | { kind: 'absent' } | …
+/// ```
+fn the_file_at(
+    places: &TheRoutePlaces,
+    planned: &Path,
+) -> FileAtInstallPath {
+    // What:     the file's own components after the unit folder, which is the one part a fixture root does not replace.
+    // Why:      Joining the whole plan path would replace the fixture's root with `/etc`, and the read would land on this machine.
+    let relative: &Path = match planned.strip_prefix(SYSTEM_UNIT_DIRECTORY) {
+        Ok(rest) => rest,
+        Err(_) => {
+            return FileAtInstallPath::Unreadable {
+                why: format!(
+                    "{} is not under {SYSTEM_UNIT_DIRECTORY}, so this build's plan named a path systemd does not read",
+                    planned.display()
+                ),
+            };
+        }
+    };
+    let path: PathBuf = places.system_unit_directory.join(relative);
+    return match the_path_state(path.as_path()) {
+        PathState::Absent => FileAtInstallPath::Absent,
+        PathState::Unreadable {
+            why,
+        } => FileAtInstallPath::Unreadable {
+            why,
+        },
+        PathState::Directory {
+            ..
+        } => FileAtInstallPath::WrongKind {
+            found: String::from("a folder"),
+        },
+        PathState::WrongKind {
+            found,
+        } => FileAtInstallPath::WrongKind {
+            found,
+        },
+        PathState::File {
+            ..
+        } => the_text_at(path.as_path()),
+    };
+}
+
+/// What:
+///  The bytes standing at one planned file's path,
+///  or the reason they could not be read.
+/// Why:
+///  The check names the first line two texts differ at,
+///  so the machine's side is the whole text,
+///  and a read that refused is unknown.
+///  A file whose bytes are not text reads with each such byte replaced,
+///  which is still a text that differs from the plan's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const content = theTextAt('/etc/systemd/system/x.service'); // { kind: 'content', text } | { kind: 'unreadable', why }
+/// ```
+fn the_text_at(path: &Path) -> FileAtInstallPath {
+    // What:     the file's bytes, read only when the handle is a plain file and never past this route's bound.
+    // Why:      A unit path swapped for a pipe would otherwise wait for a writer that may never come.
+    let bytes: Vec<u8> = match read_plain_file(path, SMALL_FILE_LIMIT) {
+        Ok(read) => read,
+        Err(error) => {
+            return FileAtInstallPath::Unreadable {
+                why: error.to_string(),
+            };
+        }
+    };
+    return FileAtInstallPath::Content(String::from_utf8_lossy(bytes.as_slice()).into_owned());
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_boot_setup_read_tests.rs"]
+mod tests;

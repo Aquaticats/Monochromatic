@@ -111,9 +111,14 @@ fn the_checkout_the_container_and_each_clone_follow_in_order() {
 fn a_listing_that_failed_answers_the_clones_two_checks_an_unknown() {
     let layout: SweepConfiguration = the_layout(Path::new("/fixture/checkout"));
     let mut pool: AScriptedPool = AScriptedPool::a_healthy_machine();
-    pool.children = Err(String::from(
-        "the container's children could not be listed (EIO)",
-    ));
+    // What:     the container's listing replaced by a refusal, which is the one read this control breaks.
+    // Why:      The pool answers one dataset at a time now, so the refusal is stated for the container's own name.
+    pool = pool.answering_children(
+        CONTAINER_DATASET,
+        Err(String::from(
+            "the container's children could not be listed (EIO)",
+        )),
+    );
     let mut unread: Vec<CheckReport> = Vec::new();
     let datasets: Vec<DatasetFacts> = the_dataset_facts(&layout, &pool, &mut unread);
     assert_eq!(datasets.len(), 2);
