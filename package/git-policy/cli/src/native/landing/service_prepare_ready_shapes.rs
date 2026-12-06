@@ -136,10 +136,12 @@ impl Drop for Scratch {
 ///   The tree is this command's again,
 ///  and it is read while the arm runs,
 ///  so the removal waits for the arm to end.
-///  It runs here and now, bounded by `SCRATCH_REMOVAL_CEILING`,
+///  It runs here and now,
+///  bounded by `SCRATCH_REMOVAL_CEILING`,
 ///  and not as a task of this process's runtime:
 ///  the arm is the last thing a commit that stops here does,
-///  and the command then ends with `std::process::exit`, which ends a task that has not run,
+///  and the command then ends with `std::process::exit`,
+///  which ends a task that has not run,
 ///  which left the whole tree in the repository until a sweep found it two hours later.
 ///  Such a task also needs a worker,
 ///  and the first worker this command asks for is one this drop builds,

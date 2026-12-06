@@ -1253,14 +1253,16 @@ struct TheBranchSwitchAnEditorMakes {
     ///  Every query and assertion of a control reads this one path.
     repo: PathBuf,
     /// What:
-    ///  The service that serves the worktree, which the control that made it kills.
+    ///  The service that serves the worktree,
+    ///  which the control that made it kills.
     /// Why:
     ///  The commits under test reach the service through this value's runtime directory.
     service: Running,
     /// What:
     ///  The name the control's runtime directory is made from.
     /// Why:
-    ///  The service and the wrapped commit must find one runtime directory, and only this name joins them.
+    ///  The service and the wrapped commit must find one runtime directory,
+    ///  and only this name joins them.
     name: String,
     /// What:
     ///  The commit `main` stood on before the commit under test.
@@ -1279,7 +1281,8 @@ struct TheBranchSwitchAnEditorMakes {
     landed: usize,
 }
 
-/// The arrangement `TheBranchSwitchAnEditorMakes` names, made in `fixture`.
+/// The arrangement `TheBranchSwitchAnEditorMakes` names,
+/// made in `fixture`.
 fn the_branch_switch_an_editor_makes(fixture: &Fixture) -> TheBranchSwitchAnEditorMakes {
     let (repo, _start_commit) = repository_with_programs(fixture);
     git(fixture, &repo, &["switch", "--quiet", "--create", "side"]);
@@ -1318,11 +1321,9 @@ fn the_branch_switch_an_editor_makes(fixture: &Fixture) -> TheBranchSwitchAnEdit
 }
 
 /// A worktree that switches to another branch while the editor is open fails the commit the way native Git does,
-/// with nothing
-///  changed on either branch,
+/// with nothing changed on either branch,
 /// and the typed message is kept in a file:
-/// the commit is never built again on the branch it
-///  switched to.
+/// the commit is never built again on the branch it switched to.
 #[test]
 fn a_switch_to_another_branch_while_the_editor_is_open_fails_the_commit_and_keeps_the_message() {
     let fixture: Fixture = fixture("service-native-switch");
