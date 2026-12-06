@@ -36,7 +36,6 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*",
-    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
     "type-fest": "catalog:",
     "valibot": "catalog:"
   },
@@ -46,6 +45,7 @@
     "@earendil-works/pi-tui": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "typebox": "catalog:",

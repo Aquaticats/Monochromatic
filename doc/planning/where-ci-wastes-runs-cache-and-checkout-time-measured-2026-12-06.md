@@ -692,6 +692,12 @@ none is approved by the owner yet.
   `0af20532b0` checks out `package/monorepo-task/core-exec/src` in `checksums` and `release`,
   with a wiring test that named both jobs before the change and passes after it.
   Run 47666387196 repeats the dry run.
+- Run 47666387196 passed:
+  `detect` chose `linux-x64` alone,
+  only that build ran,
+  `checksums` wrote "2 release file(s) of 1 platform(s)",
+  and the dry-run release step passed.
+  The throwaway branch the two dry runs used is deleted.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
