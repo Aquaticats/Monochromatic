@@ -436,9 +436,10 @@ export type NotifyDesktop = (notification: Readonly<{
 /**
  Which of the two things the watcher's hook-run watch does: name a run it would end, or end it.
 
- The unit starts the watcher with the word in `CPU_WATCH_HOOK_RUN_MODE`, and the repository's unit file starts it in
- `report`: the measurement of 2026-12-04 covered twenty minutes of one day, so a day of lines from every real session is read
- before the word is changed to `end`.
+ The unit starts the watcher with the word in `CPU_WATCH_HOOK_RUN_MODE`, and the repository's unit file starts it in `end`:
+ the day of lines that was waited for held one run the watcher named and left alone, and the owner switched the ending on at
+ 2026-12-06T07:48:51-05:00 once the session named the two hooks that wait by design. `report` stays a mode this program has,
+ and it is the default for a watcher started with no word.
  */
 export type HookRunEndingMode =
   | 'report'
