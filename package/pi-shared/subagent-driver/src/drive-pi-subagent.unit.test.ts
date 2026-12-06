@@ -81,6 +81,7 @@ import {
   WITHOUT_MASKING_SCENARIO,
 } from './stand-in-pi-masking-fixture.ts';
 import { MESSAGE_BEFORE_SETTLE, } from './stand-in-pi-prompt-plays-fixture.ts';
+import { PLANTED_PAUSE_SCENARIO, } from './stand-in-pi-work-plays-fixture.ts';
 import {
   REPORTED_PROCESS_ID,
 } from './stand-in-pi-scenario-plays-fixture.ts';
@@ -1615,6 +1616,25 @@ await describe({
         expect(run.feed.some((entry,) => String(entry.problem,).includes('waited for the work it left running',)),)
           .toBe(true,);
         await endTheWorkLeftRunning(run.markers,);
+      },
+    },),
+    it({
+      name: 'sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind',
+      fn: async () => {
+        /**
+         The moment that run reached, and the clock it sizes, from a run whose own turn the stand-in held past the life the work it
+         started ships with: the driver's single ask for that work then comes after the work would have ended, which is the state a
+         loaded host gave the sizing run that lost its `waiting` line, and the run has to show the wait anyway.
+         */
+        const {
+          clockMilliseconds,
+          measuredMilliseconds,
+        } = await wallClockMillisecondsToReach({
+          scenario: PLANTED_PAUSE_SCENARIO,
+          kind: 'waiting',
+        },);
+        expect(measuredMilliseconds,).toBeGreaterThan(0,);
+        expect(clockMilliseconds,).toBe(measuredMilliseconds * (1 + WALL_CLOCK_ROOM_SHARE),);
       },
     },),
     it({
