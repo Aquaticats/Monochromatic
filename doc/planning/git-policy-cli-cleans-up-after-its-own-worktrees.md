@@ -260,6 +260,22 @@ Every item below was read from the source,
    Gap,
   empty,
   and proof of the same kind as `push/`.
+- `cli-git-lock-holders/` in the common Git directory.
+   The program's own record of the processes it started,
+   written by `lock_holder_records.rs` before the first Git of a command starts,
+   one file per process.
+   Removed by the sweep that ends the lock pass
+   (`lock_holder_record_reads.rs`,
+   `RecordedHolders`'s `sweep`):
+   a record whose holders are all gone and whose numbers stand beside no lock goes.
+   Event:
+   any command that takes a lock.
+   Guaranteed for the records one reading of the folder lists,
+   which is a bounded window (`MOST_ENTRIES_READ`, 512),
+   and a folder larger than that window loses one window per such command,
+   so a folder of many records shrinks instead of growing
+   (`package/git-policy/cli/doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`;
+   this list did not name the folder until 2026-12-06).
 - `monochromatic-git-policy-cli-scratch/`.
    The repository scratch.
    Removed by `scratch_entry_removal.rs` as commands run:
