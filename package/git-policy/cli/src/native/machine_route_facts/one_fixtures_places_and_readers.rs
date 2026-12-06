@@ -49,6 +49,13 @@ use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 /// The folder systemd reads a unit from,
 /// which the plan's paths hang under.
 use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+/// The facts of a checkout's covered entry,
+/// and the reading of one.
+use crate::checkout_underlay_entry::underlay_entry_read::{
+    CoveredEntryFacts,
+    EntryReadRefusal,
+    EntryReader,
+};
 /// One mount row in the kernel's grammar,
 /// which the route's own test facts already build.
 use crate::doctor_zfs_route::route_test_facts::mount_row;
@@ -480,11 +487,13 @@ impl TheFixturesReaders {
 ///  the root on a dataset and a tmpfs on `/run`,
 ///  and no row that names one.
 /// Why:
-///  A control that removes the configuration file must state every place the fallback looks at,
+///  A control states a machine that hangs together:
+///  an entry that is the underlay's own sits on its parent's device,
+///  which no row of a table mounts over,
+///  so a control that states such an entry hands this table rather than the fixture's own.
+///  A control that removes the configuration file must state every place the fallback looks at too,
 ///  and the fallback finds a checkout by the design's leaf name alone;
 ///  a table naming one would answer a layout where the control requires the refusal.
-///  The fixture's own table is not this table:
-///  it names the design's checkout dataset at the fixture's checkout path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -495,6 +504,167 @@ pub(crate) fn a_table_naming_no_checkout_dataset() -> ScriptedMountTable {
         mount_row(1, 0, "/", "/", "zfs", "zpcachyos/ROOT/cos/root", ""),
         mount_row(41, 1, "/", "/run", "tmpfs", "tmpfs", ""),
     ]);
+}
+
+/// What:
+///  The device a stated entry sits on,
+///  which is its parent's device too.
+/// Why:
+///  The verdict reads the two devices of one machine and compares them,
+///  so a stated entry needs a number on each side.
+///  The number stands for no program's output:
+///  it is a made-up device a control states,
+///  because no `statx(2)` runs for a stated entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PARENT_S_DEVICE = 2049;
+/// ```
+const THE_PARENT_S_DEVICE: u64 = 2049;
+
+/// What:
+///  The inode a stated entry answers,
+///  which stands for no program's output either.
+/// Why:
+///  A report prints the inode it read,
+///  so a stated entry needs one number a control can name in a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ENTRY_S_INODE = 42;
+/// ```
+const THE_ENTRY_S_INODE: u64 = 42;
+
+/// What:
+///  The mode of a stated entry that is a folder every account may read and one account may write.
+/// Why:
+///  The verdict refuses an entry that is no directory before it reads anything else,
+///  so a stated folder needs the bits a folder carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FOLDER_MODE = 0o040755;
+/// ```
+const THE_FOLDER_MODE: u32 = 0o040755;
+
+/// What:
+///  The facts of a machine's underlay entry:
+///  a folder on its parent's device,
+///  owned by the account a control names,
+///  whose filesystem reports the immutable attribute and whose flag is clear.
+/// Why:
+///  The uncovered entry is the state a control starts from,
+///  and each other state is one field away from it,
+///  so a control writes the difference it judges and nothing else.
+///  A machine whose entry is the underlay's own has no mount at the checkout path,
+///  which `a_table_naming_no_checkout_dataset` states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = theUnderlaysOwn(account); // { device: 2049, inode: 42, owner: account, mode: 0o040755, directory: true, immutable: false, attributesReported: true, sameDeviceAsParent: true }
+/// ```
+pub(crate) fn the_underlays_own(owner: u32) -> CoveredEntryFacts {
+    return CoveredEntryFacts {
+        device: THE_PARENT_S_DEVICE,
+        inode: THE_ENTRY_S_INODE,
+        owner,
+        mode: THE_FOLDER_MODE,
+        directory: true,
+        immutable: false,
+        attributes_reported: true,
+        same_device_as_parent: true,
+    };
+}
+
+/// What:
+///  A machine's own answer about the entry at a checkout path,
+///  stated rather than read:
+///  the facts a control makes up,
+///  or the refusal a path answers.
+/// Why:
+///  The release reads the entry with `statx(2)`,
+///  which a control cannot make answer another way,
+///  so a control states the shape and the gather is driven with it.
+///  The number the read is asked about is not used:
+///  one answer serves every path a control hands,
+///  because the control states the answer for its own fixture's checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entry = AStatedEntry.stating(theUnderlaysOwn(account));
+/// ```
+pub(crate) struct AStatedEntry {
+    /// What the kernel answered about the entry and its parent,
+    /// or the refusal one read answered.
+    answer: Result<CoveredEntryFacts, EntryReadRefusal>,
+}
+
+impl AStatedEntry {
+    /// What:
+    ///  A reader that answers one stated shape of facts.
+    /// Why:
+    ///  A control judges the verdict from the facts it names,
+    ///  so the two travel together as one value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const entry = AStatedEntry.stating(facts);
+    /// ```
+    pub(crate) fn stating(facts: CoveredEntryFacts) -> Self {
+        // What:     the success variant of `Result`, wrapping the facts a control stated.
+        // Why:      The answer the reader gives is one `Result`, and this states the half that read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = { kind: 'facts', facts };
+        // ```
+        let answer: Result<CoveredEntryFacts, EntryReadRefusal> = Ok(facts);
+        return AStatedEntry {
+            answer,
+        };
+    }
+
+    /// What:
+    ///  A reader that answers one stated refusal.
+    /// Why:
+    ///  A path the kernel refuses is a state the report answers unknown,
+    ///  and a control states it rather than breaking a path of its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const entry = AStatedEntry.refusing(refusal);
+    /// ```
+    pub(crate) fn refusing(refusal: EntryReadRefusal) -> Self {
+        // What:     the failure variant of `Result`, wrapping the refusal a control stated.
+        // Why:      The check answers the read's own words for this half, so the control hands exactly those.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = { kind: 'refusal', refusal };
+        // ```
+        let answer: Result<CoveredEntryFacts, EntryReadRefusal> = Err(refusal);
+        return AStatedEntry {
+            answer,
+        };
+    }
+}
+
+impl EntryReader for AStatedEntry {
+    /// The stated facts or refusal,
+    /// for any path the caller names.
+    fn read(
+        &self,
+        _path: &Path,
+    ) -> Result<CoveredEntryFacts, EntryReadRefusal> {
+        // What:     `clone` hands over a second copy of the answer the control stated.
+        // Why:      The caller owns what it is handed, and the reader may be asked more than once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return structuredClone(this.answer);
+        // ```
+        return self.answer.clone();
+    }
 }
 
 /// What:
