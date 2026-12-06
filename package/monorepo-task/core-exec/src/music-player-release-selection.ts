@@ -35,18 +35,22 @@ import {
 /**
  A file whose change every platform's build reads.
 
- {@link match} says how {@link path} is compared with a changed path, because the three kinds of entry this list needs
- look nothing alike: one exact file, one folder's contents, and one file name wherever it sits in the tree.
+ {@link match} says how {@link path} is compared with a changed path, because the two kinds of entry this list needs look
+ nothing alike: one exact file, and one folder's contents.
+
+ A file name matched wherever it sits in the tree is deliberately absent: every Rust package here holds its own
+ `Cargo.lock`, so matching that name would build every platform for a change to a package the release never builds.
+ A platform's own lock file is covered by that platform's entry in {@link PLATFORM_INPUTS}.
  */
 export type SharedInput = {
   /**
-   Path, folder or file name this entry covers, relative to the repository root.
+   Path or folder this entry covers, relative to the repository root.
    */
   readonly path: string;
   /**
    How a changed path is compared with {@link path}.
    */
-  readonly match: 'path' | 'folder' | 'name';
+  readonly match: 'path' | 'folder';
   /**
    What every platform's build reads there, in the words a run's log prints.
    */
@@ -63,11 +67,6 @@ export const SHARED_INPUTS: readonly SharedInput[] = [
     path: 'toolchain.lock.json',
     match: 'path',
     reason: 'the pinned Rust, Node and pnpm versions every job installs',
-  },
-  {
-    path: 'Cargo.lock',
-    match: 'name',
-    reason: 'a Rust dependency lock file, which every Rust build of this repository resolves its versions from',
   },
   {
     path: 'pnpm-lock.yaml',
@@ -520,10 +519,6 @@ export function coversPath(
 ): boolean {
   if (input.match === 'folder')
     return path.startsWith(input.path,);
-  if (input.match === 'name')
-    return path.split('/',)
-      .at(-1,)
-      === input.path;
   return path === input.path;
 }
 

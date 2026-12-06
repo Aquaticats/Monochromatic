@@ -453,23 +453,37 @@ await describe({
             },
           },);
         },),
-        ...([
-          'package/music-player/desktop-app/Cargo.lock',
-          'package/music-player/truepeak-core/Cargo.lock',
-        ]).map(function widensForLock(path: string,) {
-          return it({
-            name: `builds every platform for the lock file ${path}`,
-            fn: async function widensForLockFile() {
-              const run = await runPlan({
-                platforms: 'android',
-                dryRun: true,
-                ref: 'refs/heads/ci/proof-run',
-                answers: { changed: [path,], },
-              },);
-              expect(run.status,).toBe(0,);
-              expect(selectedOf(run,),).toEqual(EVERY_PLATFORM,);
-            },
-          },);
+        it({
+          name: "builds the named platforms for another Rust package's lock file, and says no input is known to read it",
+          fn: async function foreignLock() {
+            const run = await runPlan({
+              platforms: 'android',
+              dryRun: true,
+              ref: 'refs/heads/ci/proof-run',
+              answers: { changed: ['package/pnpm-shadow/cli/Cargo.lock',], },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(selectedOf(run,),).toEqual(['android',],);
+            expect(run.stdout,)
+              .toContain('::notice title=Changed paths no platform is known to read::');
+            expect(run.stdout,)
+              .toContain('package/pnpm-shadow/cli/Cargo.lock',);
+          },
+        },),
+        it({
+          name: "warns that the desktop platforms read the music player's own lock file, which the run does not build",
+          fn: async function ownLock() {
+            const run = await runPlan({
+              platforms: 'android',
+              dryRun: true,
+              ref: 'refs/heads/ci/proof-run',
+              answers: { changed: ['package/music-player/desktop-app/Cargo.lock',], },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(selectedOf(run,),).toEqual(['android',],);
+            expect(run.stdout,)
+              .toContain('::warning title=Platforms the change reaches are not built::This run does not build linux-x64');
+          },
         },),
         it({
           name: 'names a changed path no platform is known to read, so a list that never learned about it is visible',

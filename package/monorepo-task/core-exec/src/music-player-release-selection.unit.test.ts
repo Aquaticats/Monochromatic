@@ -219,8 +219,6 @@ await describe({
           ['.github/workflows/music-player-release.yml',],
           ['.github/actions/task-cli-setup/action.yml',],
           ['package/monorepo-task/cli/src/run.ts',],
-          ['package/music-player/desktop-app/Cargo.lock',],
-          ['package/music-player/android-app/rust/Cargo.lock',],
         ] as const).map(function shared([path,]: readonly [string,]) {
           return it({
             name: `counts ${path} as a shared input, which reaches every platform`,
@@ -260,10 +258,21 @@ await describe({
           name: 'covers every entry of the shared list with a matcher it can be found by',
           fn: async function sharedEntriesUsable() {
             for (const input of SHARED_INPUTS) {
-              expect(['path', 'folder', 'name',],).toContain(input.match,);
+              expect(['path', 'folder',],).toContain(input.match,);
               expect(input.reason.length,).toBeGreaterThan(0,);
             }
           },
+        },),
+        ...([
+          ['package/music-player/desktop-app/Cargo.lock',],
+          ['package/pnpm-shadow/cli/Cargo.lock',],
+        ] as const).map(function ownLock([path,]: readonly [string,]) {
+          return it({
+            name: `leaves the lock file ${path} out of the shared inputs, so a Rust bump builds only what its own entry reaches`,
+            fn: async function lockIsNotShared() {
+              expect(sharedInputsTouchedBy([path,],),).toEqual([],);
+            },
+          },);
         },),
       ],
     },),
