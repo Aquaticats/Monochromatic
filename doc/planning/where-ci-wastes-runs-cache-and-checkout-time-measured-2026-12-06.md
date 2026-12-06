@@ -920,7 +920,8 @@ none is approved by the owner yet.
   which the wiring round must give its own `if:` on the check's outcome.
 - The lint step's `spawn E2BIG` is fixed on branch
   `ci/push-checks-lint-step-lints-a-whole-tree-without-overflowing-one-argument`
-  (Pi round, unapproved and non-final):
+  (Pi round,
+  unapproved and non-final):
   `ci-push-checks-lint-files.ts` starts `monochromatic-lint` by name instead of
   through `task-run`,
   a `whole-tree` range passes no path at all and says so,

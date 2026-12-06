@@ -10,7 +10,8 @@ no reviewer from another vendor has read it.
 ## Symptom
 
 `push-checks.yml` run 47677572586 (2026-12-06T17:11:14Z),
-its quick job's step "Lint the changed Markdown, Rust and workflow files",
+its quick job's step "Lint the changed Markdown,
+Rust and workflow files",
 ended red with two lines and nothing linted:
 
 ```text
@@ -38,7 +39,8 @@ through `append_inline_args`.
 
 Three things in a row.
 
-First, the task route builds one string out of the words it is given.
+First,
+the task route builds one string out of the words it is given.
 This repository's task CLI writes all of a task's forwarded words into one
 environment variable,
 `usage_args`,
@@ -67,7 +69,8 @@ and the variable reaches the child's environment in
 which merges `...usage` into the environment the child is started with.
 So the 11,914 paths became one 814,151-byte environment string.
 
-Second, the kernel refuses one argument or environment string that long.
+Second,
+the kernel refuses one argument or environment string that long.
 `MAX_ARG_STRLEN` is 32 pages:
 
 ```c
@@ -77,10 +80,13 @@ Second, the kernel refuses one argument or environment string that long.
 
 and `man 2 execve` names the answer in its `ERRORS` section:
 "E2BIG The total number of bytes in the environment (envp) and argument list
-(argv) is too large, an argument or environment string is too long, or the full
+(argv) is too large,
+an argument or environment string is too long,
+or the full
 path of the executable is too long."
 
-Third, `execve`'s refusal arrives in the parent as a failed start.
+Third,
+`execve`'s refusal arrives in the parent as a failed start.
 The task CLI starts the linter with `spawn`
 (`package/monorepo-task/cli/src/task-process.ts:55-66`),
 `once(child, 'close')` rejects on the child's `error` event,
@@ -90,12 +96,15 @@ and the rejection escapes as `Error: spawn E2BIG` with
 Two earlier readings of this defect were wrong and are named here so the next
 investigator does not re-derive them.
 
-- "The step passes too many arguments, so the argument *vector* is too long."
+- "The step passes too many arguments,
+  so the argument *vector* is too long."
   Measured false:
   11,914 separate arguments totalling 786 KB start `/bin/true` happily
   (portable probe under [Verification](#verification)).
-  It is one *string* that is refused, not many.
-- "`ARG_MAX` is the limit to compare against, and `getconf ARG_MAX` reads it."
+  It is one *string* that is refused,
+  not many.
+- "`ARG_MAX` is the limit to compare against,
+  and `getconf ARG_MAX` reads it."
   Measured false for this route:
   `getconf ARG_MAX` answers 2,097,152 on this machine,
   which 814,151 bytes fits,
@@ -108,7 +117,8 @@ kernel 7.3.6-3-cachyos,
 `monochromatic-lint` from `~/.cache/toolchain-bin`,
 node v26.14.0.
 
-The boundary, one process per line,
+The boundary,
+one process per line,
 `getconf PAGESIZE` answering 4096:
 
 ```text
@@ -132,7 +142,9 @@ for (const length of [131_071, 131_072]) {
 The environment string is refused one byte earlier than the argument string
 because the variable's own name counts in the same string.
 
-The failing route, with the real task CLI, the real root task and a stand-in
+The failing route,
+with the real task CLI,
+the real root task and a stand-in
 linter first on `PATH` so nothing is linted:
 
 ```sh
@@ -153,8 +165,9 @@ PATH="<stand-in-folder>:$PATH" node package/monorepo-task/cli/src/run.ts \
 It ends with the two lines of [Symptom](#symptom) and the stack of
 `runTaskProcess` at `package/monorepo-task/cli/src/task-process.ts:65`.
 
-The same command, cut down to the first paths of the list, shows the string that
-is refused and the count that is not:
+The same command,
+cut down to the first paths of the list,
+shows which string is refused and which count is not:
 
 ```text
 --- first 1900 paths:
@@ -169,13 +182,17 @@ Error: spawn E2BIG
 ```
 
 1,900 paths travel as 1,900 arguments and as one 127,511-byte `usage_args`
-string, and the start succeeds;
+string,
+and the start succeeds;
 2,000 paths push that same string past the kernel's limit and the start fails
 before the linter runs.
 
-The fixing route, same words, no task runner,
+The fixing route,
+same words,
+no task runner,
 which is what `ci-push-checks-lint-files.ts` now does:
-every path is an argument of its own, so no string is longer than a path.
+every path is an argument of its own,
+so no string is longer than a path.
 
 ```ts
 // the same 11,914 words as separate arguments, in one process
@@ -186,7 +203,8 @@ console.log(spawnSync('/bin/true', words).error?.code ?? 'started'); // started
 
 ## Verified workarounds
 
-The lint check now uses three arms, and each one is a workaround for a
+The lint check now uses three arms,
+and each one is a workaround for a
 different face of the same limit:
 
 - **A whole-tree range passes no path at all.**
@@ -199,12 +217,15 @@ different face of the same limit:
   `package-deprecated/`,
   `.out-of-scope/` and the fuzz seed folder are skipped,
   as `mise run lint` skips them,
-  and untracked static files are read, which the list never named.
-- **A commit range passes one argument per path, straight to the linter.**
+  and untracked static files are read,
+  which the list never named.
+- **A commit range passes one argument per path,
+  straight to the linter.**
   Tradeoff:
   the step no longer goes through the task route,
   so a future change to the root `lint:monochromatic-lint` task body
-  (`task.ts:375-378`, today the bare program name) is not picked up by this step,
+  (`task.ts:375-378`,
+  today the bare program name) is not picked up by this step,
   and the linter must be on `PATH`,
   which `repo-tools-setup` in that job already arranges for `file-enforcer`.
 - **A range whose whole argument list the kernel refuses is linted as the whole tree.**
@@ -213,7 +234,8 @@ different face of the same limit:
   lints the whole tree,
   which covers every file the range names.
   Tradeoff:
-  the findings of that run are the whole tree's, not the range's,
+  the findings of that run are the whole tree's,
+  not the range's,
   and the log says so.
   Any other failed start (`ENOENT`) still ends the step with status 127.
 
@@ -233,7 +255,8 @@ see [What does not work](#what-does-not-work).
 - **Splitting the list into several task calls.**
   Each call repeats the task's own prerequisites:
   `mise run lint:monochromatic-lint` depends on `fetch:rust-dependencies`
-  (`mise.toml`, the `depends` above the task),
+  (`mise.toml`,
+  the `depends` above the task),
   which runs `cargo fetch --locked` once per locked package.
   Paying that per chunk costs more than the lint.
 - **Raising the limit.**
@@ -253,11 +276,13 @@ see [What does not work](#what-does-not-work).
   including a one-file change.
 - **Passing a list through standard input.**
   `monochromatic-lint --help` has `--stdin` and `--stdin-filename` for one
-  source document, and no option that reads a list of paths.
+  source document,
+  and no option that reads a list of paths.
 
 ## Upstream filing decision
 
-Nothing is filed, and the 6-constraint check is walked here so a future reader
+Nothing is filed,
+and the 6-constraint check is walked here so a future reader
 can see why not.
 
 1. Is it really upstream's fault?
@@ -274,14 +299,17 @@ can see why not.
    there is nothing wrong on their side to fix.
    A request to carry arguments as a file would be a feature.
 3. Are they supporting this use case?
-   mise supports argv for file tasks and shebang tasks, which is the route it
+   mise supports argv for file tasks and shebang tasks,
+   which is the route it
    documents for arguments that are not options.
 4. Would the repository welcome our contribution?
-   Not checked, because 1 already settles it.
+   Not checked,
+   because 1 already settles it.
 5. Will they likely fix it?
    Not applicable.
 6. Has a minimal fix been prototyped?
-   Not applicable: the fix belongs at this repository's boundary and is landed
+   Not applicable:
+   the fix belongs at this repository's boundary and is landed
    here
    (`package/monorepo-task/core-exec/src/ci-push-checks-lint-files.ts`).
 
@@ -291,7 +319,8 @@ can see why not.
 ## Related
 
 - [mise appends a task's `-- --help` arguments to its inline `node -e` script](./mise-inline-task-arguments-land-in-the-script.md):
-  the append itself, with its permalinks.
+  the append itself,
+  with its permalinks.
 - `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
   the entry for run 47677572586:
   the plan that gave the step a whole-tree range.

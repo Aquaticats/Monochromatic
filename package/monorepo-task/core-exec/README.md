@@ -935,7 +935,8 @@ with no record the plan hands this check the whole tree,
 which on 2026-12-06 was 11,914 paths and 814,151 bytes,
 and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
 (`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
-So the step has three arms, and the log says which one ran:
+So the step has three arms,
+and the log says which one ran:
 
 - `whole-tree` passes the linter **no path at all**,
   so it walks the checkout and applies its own configuration's ignore sources.
@@ -948,9 +949,12 @@ So the step has three arms, and the log says which one ran:
   the pathspecs name 11,914 tracked static files,
   the linter's walk selects 11,847 of them,
   and the 67 it leaves out are all in trees the repository's own linter configuration ignores
-  (`package-paused/`, `package-deprecated/`, `.out-of-scope/` and the fuzz seed folder),
+  (`package-paused/`,
+  `package-deprecated/`,
+  `.out-of-scope/` and the fuzz seed folder),
   which is what `mise run lint` skips too.
-  Every `.github` workflow and composite action is selected, which the walk answered itself.
+  Every `.github` workflow and composite action is selected,
+  which the walk answered itself.
 - a commit range passes each changed file as an argument of its own.
 - a range whose whole argument list the kernel refuses (`E2BIG`) lints the whole tree instead,
   which covers every file the range names,
