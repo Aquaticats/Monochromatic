@@ -170,8 +170,7 @@ fn plan_for(checkout: &Path) -> Vec<InstalledUnitFile> {
 ///  and the mode wrote five files at the file system's root
 ///  while the plan's own paths stayed untouched.
 ///  A guest of this round's read met it:
-///  the write answered "0 written and 5 already as this build writes them"
-///  for paths that began at `/`,
+///  the write answered "0 written and 5 already as this build writes them" for paths that began at `/`,
 ///  and the gate in `/etc/systemd/system` was the one another arm had written.
 ///
 /// In TS you'd write (pseudocode):
