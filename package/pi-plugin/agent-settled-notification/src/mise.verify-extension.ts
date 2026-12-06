@@ -217,7 +217,6 @@ async function drivesTheDeliveryBoundary(
 ): Promise<void> {
   host.handlerFor<AgentSettledHandler>({
     event: AGENT_SETTLED_EVENT,
-    lookup: 'exactly-one',
   },);
 
   if (!isSettledRegistrationModule(module,))
@@ -249,7 +248,6 @@ async function drivesTheDeliveryBoundary(
    */
   const handler = deliveryHost.handlerFor<AgentSettledHandler>({
     event: AGENT_SETTLED_EVENT,
-    lookup: 'exactly-one',
   },);
   /**
    Value the settlement hook returned, which must not be a delivery promise.

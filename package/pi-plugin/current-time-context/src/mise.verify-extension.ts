@@ -93,7 +93,6 @@ async function assertsTheMessage(
    */
   const handler = host.handlerFor<BeforeAgentStartHandler>({
     event: BEFORE_AGENT_START_EVENT,
-    lookup: 'first',
   },);
 
   /**

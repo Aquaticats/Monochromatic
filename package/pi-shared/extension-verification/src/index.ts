@@ -46,7 +46,6 @@ export {
   providerIdentity,
 } from './policy.ts';
 export type {
-  HandlerLookup,
   InitialThinkingLevel,
   ProcessStateHandling,
   UnexpectedRegistrationHandling,
