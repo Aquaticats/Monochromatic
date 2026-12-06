@@ -2831,7 +2831,8 @@ and the project's rule for its name is the one every brief carries
 > each passing a scan whose listing of live machines was empty at that moment.
 
 The sentence above is copied from that file,
-where it stands in the rule that a branch which rented a machine is scanned before every push.
+where it stands in the rule about a branch that rented a machine being scanned,
+and about the order a machine's label is written in.
 The session handed its prefixes out from a function of its own scratch folder until this command,
 and on 2026-12-02 it gave a round `xb`,
 which `main` printed as its own example label,
@@ -3833,6 +3834,125 @@ so no prefix is read as claimed by a round that is running.
 A prompt that could not be read says nothing about the machine of its round either,
 so it is never read as a round that rents no machine.
 The command exits nonzero in each of these states.
+
+### `count-standing-machines-names-across-every-remote-ref`
+
+`--mvm`,
+the program the listing is read from,
+which must be named;
+`--backend`,
+the backend that program is asked for,
+which must be named;
+and `--checkout-folder`,
+the checkout every git call is made in,
+which is the one the command was run in by default.
+
+The rule it serves is the project's:
+the label of a machine that is alive goes into no committed file,
+no record and no issue,
+and a public branch is where that rule is tested,
+because a pushed branch is public at once
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"A destroyed machine's label may stay in evidence").
+A count kept in a session's scratch folder expires a day after it is written,
+so the count is a command of this package and can be taken again.
+
+The command reads the listing the way a session does,
+`<mvm> --backend <backend> list`,
+through the package's own seam for running a program,
+so a stand-in program answers in a test,
+and it asks no provider anything by itself.
+It reads every remote ref of the checkout once,
+with `git for-each-ref --format=%(refname)%09%(symref) refs/remotes`,
+and then counts,
+for each machine the listing names,
+the refs and the files that hold its name as a whole word,
+in one `git grep --name-only --null --word-regexp --fixed-strings` call per machine over every ref.
+
+```text
+# a stand-in listing program naming two machines, and the real remote refs of a checkout
+listing exit 0 | machines standing: 2 | by two-letter prefix: yg:1 yq:1 | lines of another shape: 0 | lines on its error stream: 0
+remote refs read: 1096 | refs pointing at another ref, not read: 1
+prefix yq: refs holding its name: 15 | files holding it: 140
+prefix yg: refs holding its name: 1 | files holding it: 1
+```
+
+The first line is the listing's own,
+which is the line `list-rented-machines-by-prefix-against-running-rounds` prints:
+its exit status,
+how many machines stand,
+how many rows carry each two-letter prefix,
+how many rows are of another shape,
+and how many lines the program wrote on its error stream.
+The second says how many refs of the remote the count read,
+and how many refs it left unread because they point at another ref:
+a checkout's `refs/remotes/origin/HEAD` is one ref in git's own answer and no branch of the remote,
+and counting it too would count the same tree twice.
+A reader comparing two counts needs that number,
+because the remote grows and a count over more refs finds more places for a name.
+A checkout that holds no ref under `refs/remotes` is no place to count a name at all,
+and is said rather than counted:
+a `0` there would answer that no branch holds a live machine's name,
+from a checkout that was never fetched.
+
+```text
+NO REMOTE REFS, NO COUNT | <the checkout's folder> holds no ref under refs/remotes, so no branch could be counted: fetch the remote with plain git, then run this command again
+```
+
+Then one line per machine the listing names,
+carrying the two letters of its prefix,
+how many refs hold its name as a whole word,
+and how many files in all hold it,
+a file of two refs counting once for each ref it was found in.
+The name is the label the listing prints,
+the one a round gave its machine,
+and a file holding `mvm-` in front of it holds the name too,
+because a hyphen beside a name leaves it a whole word.
+A spelling with a letter or a digit beside the name is another machine's name and is counted by none,
+which is the rule `package/mvm/cli/README.md` gives its own scan of a branch.
+
+A machine is never named,
+and neither is a ref:
+a numeral,
+the two letters of a prefix and the words of a read that failed are all these lines carry.
+The count names nothing else on purpose,
+because a count is what a page may hold and a listing is not:
+a listing kept as a file is what a branch scan reads as a place to mend.
+The command reads refs and never writes one,
+and it starts nothing and destroys nothing.
+
+A listing that ended nonzero is no count at all,
+and the command says so rather than counting nothing:
+
+```text
+LISTING FAILED, NO COUNT | listing exit 1 | mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error: no machine was touched, nothing was created, deleted, started or copied, and the same command can be run again.
+```
+
+It carries the program's own line with the provider's project identifier masked as `/project/<project>`,
+prints no number of machines and no `0`,
+and exits nonzero.
+Reading the standard output alone and taking it for "no machine" is the defect this command must not repeat
+(issue 6829).
+
+Two more reads can fail,
+and each is said with no count rather than guessed at:
+
+```text
+REFS FAILED, NO COUNT | fatal: not a git repository (or any of the parent directories): .git
+COUNT FAILED, NO COUNT | prefix yg | the answer git grep gave is not the ref:path rows this count reads, so no ref and no file is counted from it.
+```
+
+The first stops the whole count,
+because no machine's name can be counted over refs that were not read.
+The second is about one machine:
+the other machines' lines still stand,
+because each of those rests on a read that answered,
+and the command exits nonzero so no reader takes the lines that answered for the whole count.
+Both mask every ref the program named,
+because a count's record holds no ref.
+
+The command exits nonzero when a read failed,
+and `0` only when every count rests on a read that answered.
 
 ### `list-running-pi-runs-with-their-turns`
 

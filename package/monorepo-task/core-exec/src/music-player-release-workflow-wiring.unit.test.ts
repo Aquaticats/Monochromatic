@@ -1,0 +1,386 @@
+/**
+ Checks that `.github/workflows/music-player-release.yml` takes its platform selection from the tested programs and from
+ nowhere else: every matrix job expands its legs from the `detect` job's plan, every job this selection decides reads its
+ own switch, the job that checks the assets runs the program that writes them, and a shortened run cannot reach the
+ release.
+
+ The workflow is read as text, because a workflow is checked exactly as the runner reads it. The plan's own output names
+ and platform names are taken from the program, run the way the workflow runs it, so a rename in the program and a stale
+ name in the workflow fail here.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { createReleaseStepFixture, } from './music-player-release-step-fixture.ts';
+
+//region The workflow and the plan it reads
+
+/**
+ The workflow under test.
+ */
+const WORKFLOW_PATH = '.github/workflows/music-player-release.yml';
+
+/**
+ The step program the detect job runs to decide the platforms.
+ */
+const PLAN_PROGRAM = join(import.meta.dirname, 'music-player-release-plan.ts',);
+
+/**
+ Lines of the workflow.
+ */
+const LINES: readonly string[] = (await readFile(
+  new URL(`../../../../${WORKFLOW_PATH}`, import.meta.url,),
+  'utf8',
+)).split('\n',);
+
+/**
+ How many spaces start a line.
+ 
+ @param line - One line of the workflow
+ 
+ @returns the number of leading spaces
+ 
+ @example
+ ```ts
+ const depth = indentOf('    steps:',); // 4
+ ```
+ */
+function indentOf(line: string,): number {
+  return line.length - line.trimStart()
+    .length;
+}
+
+/**
+ One job of the workflow: its identifier and its lines.
+ */
+type Job = {
+  /**
+   The job identifier, which is the key under `jobs:`.
+   */
+  readonly id: string;
+  /**
+   The job's lines, without the line that opens it.
+   */
+  readonly lines: string[];
+};
+
+/**
+ The jobs of the workflow, in file order.
+
+ @param lines - Lines of the workflow
+
+ @returns one entry per key at two spaces of indentation under `jobs:`
+
+ @example
+ ```ts
+ const jobs = jobsOf(LINES,);
+ ```
+ */
+function jobsOf(lines: readonly string[],): readonly Job[] {
+  const start = lines.indexOf('jobs:',);
+  if (start === (-1))
+    return [];
+  const jobs: Job[] = [];
+  for (const line of lines.slice(start + 1,)) {
+    if ((line.trim() !== '') && (indentOf(line,) === 0))
+      break;
+    const trimmed = line.trim();
+    if ((indentOf(line,) === 2) && trimmed.endsWith(':',) && (!trimmed.startsWith('#',))) {
+      jobs.push({ id: trimmed.slice(0, -1,), lines: [], },);
+      continue;
+    }
+    const open = jobs.at(-1,);
+    if (open !== undefined)
+      open.lines.push(line,);
+  }
+  return jobs;
+}
+
+/**
+ One job of the workflow by identifier.
+
+ @param id - Job identifier
+
+ @returns the job
+
+ @throws {@link Error} When the workflow holds no such job
+
+ @example
+ ```ts
+ const build = jobOf('build-desktop',);
+ ```
+ */
+function jobOf(id: string,): Job {
+  const job = jobsOf(LINES,)
+    .find(function isJob(candidate: Job,): boolean {
+      return candidate.id === id;
+    },);
+  if (job === undefined)
+    throw new Error(`The workflow holds no job named ${id}.`,);
+  return job;
+}
+
+/**
+ The text of a job without its comments and blank lines, joined into one line, so a phrase split across lines is found.
+
+ @param id - Job identifier
+
+ @returns the job's text
+
+ @example
+ ```ts
+ const text = flattened('checksums',);
+ ```
+ */
+function flattened(id: string,): string {
+  return jobOf(id,).lines
+    .filter(function notComment(line: string,): boolean {
+      return (line.trim() !== '') && (!line.trim()
+        .startsWith('#',));
+    },)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },)
+    .join(' ',);
+}
+
+/**
+ What the plan program published for a dry run of every platform, which is every output name and leg the workflow may
+ read.
+
+ @returns the outputs the step wrote and the matrices it wrote them for
+
+ @example
+ ```ts
+ const plan = await publishedPlan();
+ ```
+ */
+async function publishedPlan(): Promise<{
+  readonly outputs: Readonly<Record<string, string>>;
+  readonly legs: readonly Record<string, string>[];
+}> {
+  await using fixture = await createReleaseStepFixture();
+  await fixture.answerGit({ changed: [], },);
+  const run = await fixture.run({
+    program: PLAN_PROGRAM,
+    env: {
+      PLATFORMS: 'all',
+      DRY_RUN: 'true',
+      SHOULD_BUILD: 'true',
+      REF: 'refs/heads/ci/proof-run',
+      BASE_SHA: '',
+      REPO_URL: 'https://example.invalid/owner/repository',
+      VERSION: '0.1.15',
+    },
+  },);
+  if (run.status !== 0)
+    throw new Error(`The plan program failed: ${run.stderr}`,);
+  return {
+    outputs: run.outputs,
+    legs: (JSON.parse(run.outputs.desktop_matrix ?? '[]',) as readonly Record<string, string>[]),
+  };
+}
+
+/**
+ The plan the workflow's step produced.
+ */
+const PLAN = await publishedPlan();
+
+/**
+ The jobs whose runners one platform switch decides, with the name of that switch.
+ */
+const SWITCHED_JOBS: readonly (readonly [string, string])[] = [
+  ['notices', 'notices',],
+  ['build-android', 'build_android',],
+];
+
+/**
+ The matrix jobs, each with the output its legs come from and the switch that skips it.
+ */
+const MATRIX_JOBS: readonly (readonly [string, string, string])[] = [
+  ['build-desktop', 'desktop_matrix', 'build_desktop',],
+  ['build-desktop-musl', 'musl_matrix', 'build_desktop_musl',],
+  ['test-alpine', 'alpine_matrix', 'test_alpine',],
+  ['test-windows', 'windows_matrix', 'test_windows',],
+];
+
+//endregion The workflow and the plan it reads
+
+await describe({
+  name: 'music-player release workflow wiring',
+  children: [
+    //region The job that decides
+
+    describe({
+      name: 'the detect job',
+      children: [
+        it({
+          name: 'publishes every output the plan program writes, so no job reads a name the plan does not have',
+          fn: async function publishesPlan() {
+            for (const name of Object.keys(PLAN.outputs,)) {
+              expect(jobOf('detect',).lines.join('\n',),)
+                .toContain(`${name}: \${{ steps.platforms.outputs.${name} }}`,);
+            }
+          },
+        },),
+        it({
+          name: 'runs the plan program, and is the only place a platform list is decided',
+          fn: async function runsPlanProgram() {
+            expect(flattened('detect',),)
+              .toContain('run: node package/monorepo-task/core-exec/src/music-player-release-plan.ts',);
+          },
+        },),
+        it({
+          name: 'reads the dispatch input from the event, which is empty on a push',
+          fn: async function readsInput() {
+            expect(flattened('detect',),).toContain(`PLATFORMS: \${{ github.event.inputs.platforms }}`,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The job that decides
+
+    //region The declared input
+
+    describe({
+      name: 'the platforms dispatch input',
+      children: [
+        it({
+          name: 'exists, defaults to all, and names every platform the program knows',
+          fn: async function inputDeclared() {
+            const text = LINES.join('\n',);
+            expect(text,).toContain('      platforms:',);
+            expect(text,).toContain('        default: all',);
+            for (const name of ['android', 'linux-x64', 'linux-musl-arm64', 'windows-x64-gnu',]) {
+              expect(text,).toContain(name,);
+            }
+          },
+        },),
+        it({
+          name: 'is a string, so a list of platforms can be named',
+          fn: async function inputIsString() {
+            const at = LINES.indexOf('      platforms:',);
+            const block = LINES.slice(at, at + 8,);
+            expect(block,).toContain('        type: string',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The declared input
+
+    //region The matrix jobs
+
+    describe({
+      name: 'the matrix jobs',
+      children: [
+        ...MATRIX_JOBS.map(function matrix([job, output, switchName,]: readonly [string, string, string]) {
+          return it({
+            name: `${job} expands its legs from ${output} and is switched by ${switchName}`,
+            fn: async function matrixWired() {
+              expect(flattened(job,),)
+                .toContain(`include: \${{ fromJSON(needs.detect.outputs.${output}) }}`,);
+              expect(flattened(job,),)
+                .toContain(`needs.detect.outputs.${switchName} == 'true'`,);
+            },
+          },);
+        },),
+        it({
+          name: 'holds no platform list of its own any more, so the program is the one source of a runner label',
+          fn: async function noInlineLegs() {
+            for (const job of ['build-desktop', 'build-desktop-musl', 'test-alpine', 'test-windows',]) {
+              expect(flattened(job,),).not.toContain('include: -',);
+              expect(flattened(job,),).not.toContain('ubuntu-24.04-arm arch',);
+            }
+          },
+        },),
+        it({
+          name: 'gives the desktop job a leg of the plan that names the runner the workflow schedules it on',
+          fn: async function legRunners() {
+            const desktop = flattened('build-desktop',);
+            expect(desktop,).toContain(`runs-on: \${{ matrix.runner }}`,);
+            expect(PLAN.legs.map(function runnerOf(leg,) {
+              return leg.runner;
+            },),).toContain('macos-15',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The matrix jobs
+
+    //region The jobs with no matrix
+
+    describe({
+      name: 'the jobs with no matrix',
+      children: SWITCHED_JOBS.map(function single([job, switchName,]: readonly [string, string]) {
+        return it({
+          name: `${job} runs only when ${switchName} says so`,
+          fn: async function switched() {
+            expect(flattened(job,),)
+              .toContain(`needs.detect.outputs.${switchName} == 'true'`,);
+          },
+        },);
+      },),
+    },),
+
+    //endregion The jobs with no matrix
+
+    //region The two jobs that decide whether a release happens
+
+    describe({
+      name: 'the asset checks',
+      children: [
+        it({
+          name: 'runs the checksums program over every job of the run, even when a job it needs was skipped',
+          fn: async function checksumsWired() {
+            const checksums = flattened('checksums',);
+            expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
+            expect(checksums,).toContain('needs: [detect, notices, build-desktop, build-desktop-musl, build-android, test-alpine, test-windows]',);
+            expect(checksums,).toContain('!cancelled()',);
+            expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'no longer holds the twelve file names of the old all-platform list',
+          fn: async function noHardcodedAssets() {
+            expect(LINES.join('\n',),).not.toContain(`music-player-\${VERSION}-windows-x64.exe`,);
+            expect(LINES.join('\n',),).not.toContain('sha256sum -- *',);
+          },
+        },),
+        it({
+          name: 'checks the release job\'s own download before the release is created',
+          fn: async function releaseWired() {
+            const release = jobOf('release',);
+            const lines = release.lines.join('\n',);
+            const check = lines.indexOf('run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts',);
+            const create = lines.indexOf('Create the GitHub pre-release',);
+            expect(check,).toBeGreaterThan(-1,);
+            expect(create,).toBeGreaterThan(-1,);
+            expect(check,).toBeLessThan(create,);
+            expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'reads the Alpine release from whichever musl archives this run built, so a subset run prints notes',
+          fn: async function alpineLoopTolerant() {
+            const release = jobOf('release',).lines.join('\n',);
+            expect(release,).toContain(`if [ ! -f "assets/\${stage}.tar.gz" ]; then`,);
+            expect(release,).toContain('musl_archives=0',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The two jobs that decide whether a release happens
+  ],
+},);

@@ -176,6 +176,10 @@ run = "node src/write-a-fix-brief-for-each-review.ts"
 description = "Count the machines a listing of rented machines holds by their two-letter prefix, and name each prefix that stands while no running round's prompt names it, saying of a listing that failed that there is no count rather than no machine"
 run = "node src/list-rented-machines-by-prefix-against-running-rounds.ts"
 
+[tasks."count-standing-machines-names-across-every-remote-ref"]
+description = "Count, for every machine a listing of rented machines names, the refs and the files of the checkout's remote that hold its name as a whole word, printing the two letters of each prefix and the two counts and saying of a read that failed that there is no count"
+run = "node src/count-standing-machines-names-across-every-remote-ref.ts"
+
 [tasks."list-running-pi-runs-with-their-turns"]
 description = "Print one line per Pi run going now, naming its turns and how long its feed has been quiet, so a run that started and never took a turn shows beside one that is working"
 run = "node src/list-running-pi-runs-with-their-turns.ts"

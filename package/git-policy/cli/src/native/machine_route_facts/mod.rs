@@ -54,6 +54,9 @@
 //!   the key-loading unit and every dataset under the checkout.
 //! - `the_unknown_a_failed_read_answers.rs`:
 //!   the report line one failed read answers.
+//! - `the_covered_entry_read.rs`:
+//!   the entry at the checkout path and the account the folder above it is on,
+//!   as the boot protection's check judges them.
 //! - `one_look_at_a_path.rs`:
 //!   what one look at one path answered.
 //! - `the_route_layout.rs`:
@@ -117,6 +120,10 @@ mod the_boot_identity_read;
 mod the_boot_setup_read;
 /// Each clone's request and the receipt that answers it.
 mod the_clone_requests_read;
+/// The checkout's covered entry,
+/// read with `statx(2)` and the account the folder above it is on,
+/// as the boot protection's facts.
+mod the_covered_entry_read;
 /// The datasets the checks judge.
 mod the_datasets_read;
 /// The account's effective delegation.

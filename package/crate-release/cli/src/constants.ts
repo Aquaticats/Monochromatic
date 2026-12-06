@@ -261,6 +261,12 @@ export const defaultAssetTemplates: readonly string[] = [
 export const cratesIoApiBase = 'https://crates.io/api/v1/crates';
 
 /**
+ Root of the crates.io sparse index, which lists every published version of a crate and nothing else, so asking it is
+ the cheapest way to learn whether a version can still be published.
+ */
+export const cratesIoIndexBase = 'https://index.crates.io';
+
+/**
  Fewest hexadecimal characters accepted as a commit hash, the length Git itself abbreviates to.
  */
 export const minimumShaLength = 7;
@@ -271,6 +277,93 @@ export const minimumShaLength = 7;
 export const maximumShaLength = 40;
 
 //endregion Publish check defaults
+
+//region Publish workflow detection
+
+/**
+ Program of this package that computes, for every crate of the registry, the state the publish workflow's jobs gate
+ on: the one `detect` job of `.github/workflows/cargo-publish.yml` runs it.
+ */
+export const detectProgramPath = 'package/crate-release/cli/bin/detect-publish-state.ts';
+
+/**
+ The facts a publish chain reads about its crate, by the output name each one carries in the workflow: what to do,
+ which version, where it goes, and whether the answer could be computed at all, which a job that waits for another
+ crate's publish chain reads because that chain may be skipped for a reason that is not a failure.
+
+ One output per fact per crate, so a job reads `needs.detect.outputs.<crate>_<field>` and a name the workflow reads
+ but the detect job does not declare reads as an empty text, which is why a unit test compares the two sets.
+ */
+export const publishStateFields = {
+  shouldPublish: 'should_publish',
+  version: 'version',
+  goesToCratesIo: 'goes_to_crates_io',
+  detected: 'detected',
+} as const;
+
+/**
+ Text between the crate part and the field part of a detect job's output name.
+ */
+export const outputNameSeparator = '_';
+
+/**
+ Text that marks a crate name inside an output name: a crate name holds hyphens, which an expression would read as a
+ subtraction, so each hyphen is written as this separator.
+ */
+export const outputNameCrateNameReplacement = '_';
+
+/**
+ Outputs of the detect job that are not one crate's fact: whether any crate's state could not be computed, and which
+ crates those are.
+ */
+export const detectionOutputFields = {
+  failed: 'detection_failed',
+  errors: 'detection_errors',
+} as const;
+
+/**
+ Separator between the crate names in the `detection_errors` output.
+ */
+export const detectionErrorSeparator = ', ';
+
+/**
+ Workflow event a manual dispatch reports, the arm that publishes the crate it names whatever changed.
+ */
+export const dispatchEventName = 'workflow_dispatch';
+
+/**
+ Workflow event a push reports, the arm that publishes a crate whose version the push changed.
+ */
+export const pushEventName = 'push';
+
+/**
+ Long-form option of `git cat-file` that asks whether an object exists, so the call reads as a question.
+ */
+export const gitCatFileExistsOption = '--error-unmatch';
+
+/**
+ Crates whose whole publish chain stays idle when a push finds their version already on crates.io.
+
+ `forbidden-strings` alone carried this check before 2026-12-06, and it keeps it:
+ its chain builds eight archives and creates an immutable release, which is the most a duplicate version could waste.
+ Every other crate must keep building and releasing a version the index already lists,
+ because that is how a first version is finished: the runbook publishes 0.1.0 by hand and merges the manifests,
+ and the push is what builds the archives and creates the release
+ (`doc/runbook/publish-crate-first-time.md`, "Setup", step 8).
+ */
+export const cratesThatStayIdleForAnIndexedVersion: ReadonlySet<string> = new Set(['forbidden-strings']);
+
+/**
+ Message the detect program logs for a version the crates.io index already lists, which says why nothing publishes.
+ */
+export const alreadyOnCratesIoNotice = 'is already on crates.io; nothing to publish.';
+
+/**
+ Message the detect program logs for a crate whose state it could not compute.
+ */
+export const detectionFailedAnnotation = 'detection failed';
+
+//endregion Publish workflow detection
 
 //region Programs
 
