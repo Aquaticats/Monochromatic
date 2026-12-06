@@ -4,6 +4,7 @@
 import type {
   Api,
   ApiStreamOptions,
+  AssistantMessageEventStream,
   Model,
   StreamOptions,
   Provider,
@@ -160,7 +161,7 @@ export function createPriorityProvider({
       model: Model<TApi>,
       context: TranscriptContext,
       options?: ApiStreamOptions<TApi>,
-    ) {
+    ): AssistantMessageEventStream {
       if (!isPriorityTarget(model,))
         return provider.stream(
           model,
@@ -181,7 +182,7 @@ export function createPriorityProvider({
       model,
       context,
       options,
-    ) {
+    ): AssistantMessageEventStream {
       if (!isPriorityTarget(model,))
         return provider.streamSimple(
           model,
@@ -198,7 +199,7 @@ export function createPriorityProvider({
         stream: dispatch,
       },);
     },
-    refreshModels: async function refreshModels(context,) {
+    refreshModels: async function refreshModels(context,): Promise<void> {
       // Yield before catalog synchronization to avoid synchronous refresh re-entry.
       await Promise.resolve();
       /**

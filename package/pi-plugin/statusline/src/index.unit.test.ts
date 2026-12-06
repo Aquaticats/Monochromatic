@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import statusline, { STATUS_KEY, } from './index.ts';
+import statusline, { STATUS_KEY, } from '../dist/final/node/index.mjs';
 import {
   createAfterProviderResponseEvent,
   createExtensionContext,
@@ -11,7 +11,7 @@ import {
   fakePiApi,
   getAfterProviderResponseHandler,
   getSessionStartHandler,
-} from './pi-test-harness.ts';
+} from './test-fixtures.ts';
 
 const NOW_MS = Date.parse('2026-06-01T12:00:00Z',);
 const SECOND_MS = 1_000;
@@ -50,8 +50,7 @@ function freezeDateNow(nowMs: number,): DateNowRestore {
 }
 
 async function withFrozenNow(fn: () => Promise<void>,): Promise<void> {
-  using frozenDateNow = freezeDateNow(NOW_MS,);
-  void frozenDateNow;
+  using _frozenDateNow = freezeDateNow(NOW_MS,);
   await fn();
 }
 

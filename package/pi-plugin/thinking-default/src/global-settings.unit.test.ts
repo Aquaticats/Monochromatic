@@ -9,7 +9,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { restoreGlobalDefaultThinkingLevel, } from './global-settings.ts';
+import { restoreGlobalDefaultThinkingLevel, } from '../dist/final/node/index.mjs';
 
 //region Test helpers
 
@@ -56,17 +56,15 @@ function createSettingsFileHarness(
   ],);
 
   return {
-    readSettingsFile: async function readSettingsFile(path: string,): Promise<string> {
-      void path;
+    readSettingsFile: async function readSettingsFile(_path: string,): Promise<string> {
       return contentSlot.get('value',) ?? '';
     },
     writeSettingsFile: async function writeSettingsFile(
       {
-        path,
+        path: _path,
         content,
       }: { readonly path: string; readonly content: string; },
     ): Promise<void> {
-      void path;
       contentSlot.set('value', content,);
       writeCountSlot.set(
         'value',
