@@ -235,10 +235,7 @@ fn holds_cargos_cache_directory_tag(tree: &Path) -> bool {
     // ```ts
     // const beginning = readSmallBytes(tag, CACHE_DIRECTORY_TAG_SIGNATURE.length);
     // ```
-    let beginning: Vec<u8> = match read_small_bytes(
-        &tag,
-        CACHE_DIRECTORY_TAG_SIGNATURE.len(),
-    ) {
+    let beginning: Vec<u8> = match read_small_bytes(&tag, CACHE_DIRECTORY_TAG_SIGNATURE.len()) {
         Ok(bytes) => bytes,
         // What: `Err(_)` answers `false`, so a file this pass could not read counts as no tag of Cargo's.
         // Why: a directory holding nothing of Cargo's is one the pass leaves alone, and a file nobody could read shows no tag.

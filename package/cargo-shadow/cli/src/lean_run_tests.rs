@@ -1641,7 +1641,8 @@ fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
     // const target = join(root.path(), 'a-file-that-begins-with-the-header'); writeFileSync(target, CARGOS_CACHEDIR_TAG);
     // ```
     let target: PathBuf = root.path().join("a-file-that-begins-with-the-header");
-    fs::write(&target, CARGOS_CACHEDIR_TAG).expect("a file that begins with the header Cargo writes");
+    fs::write(&target, CARGOS_CACHEDIR_TAG)
+        .expect("a file that begins with the header Cargo writes");
     // What: the directory of a person's, under a two-hex-digit shard of the base, holding one entry named `CACHEDIR.TAG` that is a
     // symbolic link to that file, and nothing else;
     // `&target` lends the path to the call, which copies nothing and answers once the link exists.
@@ -1653,7 +1654,8 @@ fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
     // ```
     let persons: PathBuf = base.join("ab").join("notes-of-mine");
     fs::create_dir_all(&persons).expect("the person's directory");
-    std::os::unix::fs::symlink(&target, persons.join("CACHEDIR.TAG")).expect("a link of the tag's name");
+    std::os::unix::fs::symlink(&target, persons.join("CACHEDIR.TAG"))
+        .expect("a link of the tag's name");
     // What: `age_everything(&persons, now - 30 days)` dates that directory past every idle bar this tool has, and
     // `set_the_links_own_time` dates the link's own record, because the age rule reads the times of the entries a folder holds and
     // an open of the link would have dated the file it names instead.
@@ -1665,10 +1667,7 @@ fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
     // ageEverything(persons, nowSeconds() - 30 * DAY); setTheLinksOwnTime(join(persons, 'CACHEDIR.TAG'), nowSeconds() - 30 * DAY);
     // ```
     age_everything(&persons, now_seconds() - 30 * DAY);
-    set_the_links_own_time(
-        &persons.join("CACHEDIR.TAG"),
-        now_seconds() - 30 * DAY,
-    );
+    set_the_links_own_time(&persons.join("CACHEDIR.TAG"), now_seconds() - 30 * DAY);
     // What: a directory holding those same bytes in a regular file of the tag's name, and nothing else, at the same age.
     // Why: it is the arm that still goes, so a rule that stopped reading the tag at all would fail here: the arrangement can tell
     // the two directories apart, and the header's bytes are the same on both sides of the question.
