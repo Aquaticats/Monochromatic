@@ -70,11 +70,10 @@ const EXPECTED_TITLE = 'π Ran ls -l';
 /**
  What the fake host is told about points no shared behaviour decides.
 
- This file's fake answered neither question, and this verification reads
- neither: no thinking level and no provider registration is asserted here.
+ This file's fake answered the thinking level with `'off'`, and this
+ verification reads no thinking level.
  */
 const HOST_OPTIONS = {
-  recordsProviderAs: 'name-or-provider-id',
   thinkingLevel: 'off',
 } as const satisfies FakeExtensionHostOptions;
 

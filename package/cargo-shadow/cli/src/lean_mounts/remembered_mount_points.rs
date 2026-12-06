@@ -41,7 +41,10 @@
 //! The record is read the way the three records beside it are:
 //! with an open that refuses to follow a link,
 //! and an answer that what it reached is a regular file,
-//! so a link, a folder, a pipe, a device or a socket at the name is refused rather than opened,
+//! so a link,
+//! a folder,
+//! a pipe,
+//! a device or a socket at the name is refused rather than opened,
 //! and the pass says one line about the file it could not read.
 //! The read checks neither who owns the file nor what its mode is:
 //! the record is whatever regular file of text stands at that name,
@@ -141,7 +144,8 @@ const RECORD_END: &str = "# end of the record: every line above it was written b
 /// Why:
 /// A text that does not end with a line feed stopped in the middle of its last line,
 /// and one that ends with a line feed and no mark may have lost a line at a boundary:
-/// the repair differs, so the answer says which one it is.
+/// the repair differs,
+/// so the answer says which one it is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,7 +153,8 @@ const RECORD_END: &str = "# end of the record: every line above it was written b
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Wholeness {
-    /// The text stops before a line feed, so its last line holds what the write had written when it stopped.
+    /// The text stops before a line feed,
+    /// so its last line holds what the write had written when it stopped.
     CutShort,
     /// The text ends with a line feed and its last line is not the mark of a whole record.
     Unmarked,
@@ -350,7 +355,9 @@ pub(super) fn not_whole(text: &str) -> Option<Wholeness> {
 /// with the repair its own state takes.
 /// Why:
 /// A person is the only one who can say whether a line a write stopped at was a line the record should hold,
-/// so the reason names the file, the state, and the line to add at the end of it.
+/// so the reason names the file,
+/// the state,
+/// and the line to add at the end of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -549,26 +556,39 @@ fn why_a_regular_file_could_not_be_read(
 /// that ends with a line feed and whose last line is not the mark of a whole record.
 /// Why:
 /// Two files have that text and nothing inside them tells them apart:
-/// a whole record an older release wrote, which carries no mark because no older release wrote one,
-/// and a file a write a power loss stopped exactly between two lines, which lost a line and every mount point below it.
-/// The three answers, and what the first pass after an upgrade does with one:
-/// read the lines and leave the file as it is (nothing is asked of a person, and a cut record's lost lines leave the rule
+/// a whole record an older release wrote,
+/// which carries no mark because no older release wrote one,
+/// and a file a write a power loss stopped exactly between two lines,
+/// which lost a line and every mount point below it.
+/// The three answers,
+/// and what the first pass after an upgrade does with one:
+/// read the lines and leave the file as it is (nothing is asked of a person,
+/// and a cut record's lost lines leave the rule
 /// at once and for good);
-/// read nothing, write nothing, keep every absence open on the record's account and say why (no wrong removal is
-/// possible, and every account that ran an older release must add one line by hand before the mount rule weighs
+/// read nothing,
+/// write nothing,
+/// keep every absence open on the record's account and say why (no wrong removal is
+/// possible,
+/// and every account that ran an older release must add one line by hand before the mount rule weighs
 /// anything);
-/// read the lines and write the file again with the mark (nothing is asked of a person, and a cut record loses the same
-/// lines the first answer loses, with the file saying it is whole from then on).
+/// read the lines and write the file again with the mark (nothing is asked of a person,
+/// and a cut record loses the same
+/// lines the first answer loses,
+/// with the file saying it is whole from then on).
 /// The answer taken is the third:
-/// the second closes more, and it is the answer to take in the round that makes the crate's own tests stop resting on
+/// the second closes more,
+/// and it is the answer to take in the round that makes the crate's own tests stop resting on
 /// this account's record,
-/// because with the second a run at the crate's suite measured 1377 tests run, 1329 passed and 48 failed:
+/// because with the second a run at the crate's suite measured 1377 tests run,
+/// 1329 passed and 48 failed:
 /// 47 of them judge a fixture's absence against this account's own record of the mount points a pass saw,
 /// and the 48th is this round's control of the choice.
 /// What stays open is the line a write stopped at before this version ran:
-/// it is gone from the file, and the mark this pass writes says the rest of it was written whole.
+/// it is gone from the file,
+/// and the mark this pass writes says the rest of it was written whole.
 /// The guarantee this function buys is the one after that pass:
-/// from then on the file ends with the mark, and a write that stops in it leaves a text that ends without it.
+/// from then on the file ends with the mark,
+/// and a write that stops in it leaves a text that ends without it.
 /// A different answer is this function's return,
 /// because the reader sets `Record.unmarked` from it and `remember` writes the mark when that is set.
 ///

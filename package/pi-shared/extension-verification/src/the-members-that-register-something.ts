@@ -90,7 +90,7 @@ export type RegistrationMembers = Pick<
 
  @example
  ```ts
- const members = registerSomething({ recording, stated: { recordsProviderAs: 'name-or-provider-id', thinkingLevel: 'off' } });
+ const members = registerSomething({ recording, stated: { thinkingLevel: 'off' } });
  ```
  */
 export function registerSomething(
@@ -224,10 +224,7 @@ export function registerSomething(
           providerOrName,
           config,
         ],
-        registration: `provider:${providerIdentity({
-          providerOrName,
-          recordsProviderAs: stated.recordsProviderAs,
-        },)}`,
+        registration: `provider:${providerIdentity(providerOrName,)}`,
       },);
     },
     unregisterProvider: function unregisterProvider(name: string,): void {

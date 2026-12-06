@@ -6,9 +6,8 @@
  drives the two lifecycle handlers the extension captured, the way the extension
  meets them in a session.
 
- The two points this package's own fake answered before 2026-12-01 stay its
- answers: a provider registration recorded by name, and a thinking level of
- `'off'`.
+ The point this package's own fake answered before 2026-12-01 stays its answer:
+ a thinking level of `'off'`.
 
  @module
  */
@@ -245,7 +244,6 @@ async function verifyExtension(): Promise<string> {
     // it does change, `PI_CODING_AGENT_DIR`, is its own disposable below.
     processState: 'unchanged',
     host: {
-      recordsProviderAs: 'name-or-provider-id',
       thinkingLevel: 'off',
     },
     afterRegistration: drivesTheHandlers,

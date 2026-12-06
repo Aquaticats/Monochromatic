@@ -8,7 +8,8 @@
 
 /// Imports the two collections the locks and the listing are stated in.
 /// Why:
-/// The walk reads sorted collections, so a case states them in the same shape.
+/// The walk reads sorted collections,
+/// so a case states them in the same shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -18,7 +19,8 @@ use std::collections::{
     BTreeMap,
     BTreeSet,
 };
-/// Imports the calls that write a copy's program, its marker and the directory around them.
+/// Imports the calls that write a copy's program,
+/// its marker and the directory around them.
 /// Why:
 /// A copy on disk is what lets a case hold one reason for its answer at a time.
 use std::fs;
@@ -118,7 +120,8 @@ fn an_unmarked_android_copy(
 
 /// What:
 /// The locks a case hands the walk:
-/// one tool folder named at one version with one program, or none at all.
+/// one tool folder named at one version with one program,
+/// or none at all.
 /// Why:
 /// The rule's two reasons turn on whether a lock names the tool and on whether it names the version,
 /// so a case states exactly that.
@@ -244,18 +247,21 @@ fn a_copy_that_carries_the_completion_marker_is_not_named() {
     );
 }
 
-/// The marker is what this line's reason stands on, and the second read of a copy's finish is not a substitute for
+/// The marker is what this line's reason stands on,
+/// and the second read of a copy's finish is not a substitute for
 /// it:
 /// a marked copy a known lock names at another version,
 /// and whose first declared program a later hand removed,
-/// is kept by the walk (a lock names the folder, and the copy no longer holds that program),
+/// is kept by the walk (a lock names the folder,
+/// and the copy no longer holds that program),
 /// and it must not be named as a copy that carries no completion marker,
 /// because it does carry one and the next install replaces it.
 /// The marker can arrive between the listing and the line:
 /// another install finishes the copy in that window,
 /// and its marker is the one thing this line's reason would then be false about.
 /// The copy is kept here (the lock names the folder at another version and the copy no longer holds the program
-/// that lock declares), so nothing about it says an install is still writing it,
+/// that lock declares),
+/// so nothing about it says an install is still writing it,
 /// and the only thing that keeps the line off it is the marker read a second time.
 #[test]
 fn a_copy_whose_marker_arrived_after_the_listing_is_not_named() {

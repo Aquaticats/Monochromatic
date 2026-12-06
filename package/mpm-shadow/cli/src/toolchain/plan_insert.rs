@@ -39,7 +39,8 @@ mod plan_insert_place;
 /// What:
 /// Reading the parser's positions of a plan's values and keys in the order it reported them.
 /// Why:
-/// It is shared with `plan_request_rewrite`, which splices one entry's request at the span this reads,
+/// It is shared with `plan_request_rewrite`,
+/// which splices one entry's request at the span this reads,
 /// so both writes into the plan's text walk the parser's positions the same way.
 ///
 /// In TS you'd write (pseudocode):

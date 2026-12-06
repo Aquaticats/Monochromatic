@@ -5234,3 +5234,93 @@ Both move code into a private sibling and change nothing it does:
 the merge owner read each diff as a move,
 the suite held the same 1497 names before and after each,
 and the line-limit finding on each file is gone.
+
+## The rounds `0.2.7-alpha.38` carries: refusals print their line breaks, every prune case names its process table, and the sweep opens only a folder (written 2026-12-06T14:06:29-05:00)
+
+First shipped:
+`0.2.7-alpha.38`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.37` is the release before it,
+whose release commit is `556f2c5b40`,
+read in `doc/second-pass-read-of-0.2.7-alpha.37-of-2026-12-06.md`.
+
+Status:
+**unapproved and non-final**.
+Each round below was read by a merge owner of the coordinating session,
+one Claude Sonnet reader each,
+the same vendor as the session,
+so no review here is independent.
+
+### Every refusal built with line breaks prints them
+
+Merged as `ebea03f4d4` at 2026-12-06T12:29:25-05:00
+(74 files of this crate).
+The four refusals still printed as one line
+(the plan and lock disagreement,
+the frozen policy,
+the lock preparation and the `cargo binstall` refusal that finds no archive)
+now leave through the shim's writer as several lines;
+the nesting note stands beside its stage again;
+the README's sentence about the nesting refusal says what the program prints.
+It answers L1,
+L2,
+L4 and L5 of the read of `0.2.7-alpha.37`.
+The whole suite passed 1507 of 1507.
+Named and not held:
+`tests/never_start_another_shadow/shadows_that_must_not_start_each_other.rs` still asserts the nesting refusal with a substring,
+and the `cargo binstall` refusal was not run at the built program.
+
+### The published-archive case names the process table its verdict rests on
+
+Merged as `26e0dabb04` at 2026-12-06T12:12:00-05:00
+(five files).
+The case of `published_archive_tests` that stopped a whole run and passed alone arms `read_the_table_as` with `a_scan_that_holds_nothing`,
+so its verdict no longer turns on which processes this account runs,
+and a stand-in of its own proves the keep.
+The whole suite passed 1500 of 1500.
+
+### Every case that prunes names the process-table answer it judges by
+
+Merged as `2e3529dedf` at 2026-12-06T13:48:54-05:00
+(eleven files).
+Every case of the crate's tests that drives `prune_toolchain` arms the seam first,
+except the three whose claim is the real read of this account's table,
+which the README names with their reason.
+The whole suite passed 1507 of 1507.
+Named and not held:
+the cases under `tests/` that run `prune --toolchain` through the built program still read the live table,
+because the seam is a thread-local and cannot arm a child process.
+
+### The sweep of abandoned start folders leaves a link alone
+
+Merged as `686c3e7891` at 2026-12-06T11:53:30-05:00,
+in the file the four shadow crates share,
+`src/shadow_identity/start_name_directory.rs`;
+the README's sentence about what the sweep removes was made true by `b0d01043bc`.
+
+### The sweep opens no entry that is not a folder
+
+Merged as `87d9c27e05` at 2026-12-06T14:03:29-05:00,
+in the same shared file:
+the sweep reads each entry's own record first and opens only a folder,
+so a named pipe called like a start folder no longer makes every compiled start wait
+(the read of `pnpm-shadow` `0.1.3-alpha.5`,
+its M1,
+a regression of `f0d3e5460a` in all four shadow crates).
+The whole suite passed 1508 of 1508.
+Named and not held,
+each a state nobody has met:
+a folder replaced by a pipe,
+or by a link to the folder already read,
+between the record read and the open.
+
+### The shared program check, and one line of another session's
+
+`ddae803b9b`,
+the `pnpm-shadow` round on refused starts of 2026-12-06T11:57:16-05:00,
+changed this crate's copy of `src/shadow_identity/vetted_program.rs`,
+which the four shadow crates keep as one blob.
+`f7cb5ba3d3`,
+another session's documentation round of 2026-12-06T13:56:36-05:00,
+changed one line of this crate.

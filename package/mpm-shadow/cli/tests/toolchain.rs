@@ -211,7 +211,8 @@ impl Fixture {
     }
 
     /// What:
-    /// Runs the binary with `path_variable` as the whole `PATH`, byte for byte.
+    /// Runs the binary with `path_variable` as the whole `PATH`,
+    /// byte for byte.
     /// Why:
     /// A `PATH` whose bytes are not valid UTF-8 cannot travel through `&str`,
     /// and the case is exactly such a value (issue 6803).
@@ -1289,12 +1290,14 @@ fn write_program(path: &Path) {
 
 /// What:
 /// Writes the `package.xml` the Android SDK writes into a package's own directory once it installed it,
-/// holding one made-up element, because no rule of this crate reads inside the file.
+/// holding one made-up element,
+/// because no rule of this crate reads inside the file.
 /// Why:
 /// An Android copy an earlier release installed carries one per package,
 /// and a copy whose install was killed after its last package carries every one of them too,
 /// while an install cut short earlier than that carries fewer;
-/// the shape this crate reads is the directories and the programs, and the records are what make the copy the
+/// the shape this crate reads is the directories and the programs,
+/// and the records are what make the copy the
 /// one a person would still have on a machine whose SDK predates the marker.
 ///
 /// In TS you'd write (pseudocode):
@@ -1385,7 +1388,9 @@ fn an_unmarked_android_copy(
 /// in the words the binary prints.
 /// Why:
 /// The control compares the whole sentence,
-/// so a line that stopped saying the copy is kept, why, or whose hand removes it fails here.
+/// so a line that stopped saying the copy is kept,
+/// why,
+/// or whose hand removes it fails here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2921,10 +2926,13 @@ const REWRITE_PLAN: &str = r#"// The plan of this fixture: people write these co
 /// What:
 /// A fixture whose plan is `REWRITE_PLAN` and whose lock is `OLD_LOCK` signed by this crate.
 /// Why:
-/// `OLD_LOCK` names exactly the two requests `REWRITE_PLAN` holds, so the plan and the lock agree and a
+/// `OLD_LOCK` names exactly the two requests `REWRITE_PLAN` holds,
+/// so the plan and the lock agree and a
 /// named update has nothing to refuse;
 /// the lock is signed with this crate's own `render_lock` because `update` refuses a lock it did not write.
-/// No version is looked up: an exact version resolves to itself, and the row nothing selects is kept.
+/// No version is looked up:
+/// an exact version resolves to itself,
+/// and the row nothing selects is kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

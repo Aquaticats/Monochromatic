@@ -77,6 +77,12 @@ pub struct Watcher {
     requested: BTreeMap<PathBuf, u64>,
 }
 
+/// Owns the configured paths,
+/// the selected sensors and the last request per policy.
+/// TypeScript pseudocode
+/// ```ts
+/// // The class whose methods below build and step the controller.
+/// ```
 impl Watcher {
     /// Set up one controller.
     /// The first sample begins with the full adjustable range.

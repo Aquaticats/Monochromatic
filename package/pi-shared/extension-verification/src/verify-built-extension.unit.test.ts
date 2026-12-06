@@ -67,7 +67,6 @@ const ONE_TOOL_VERIFICATION: VerifyBuiltExtensionOptions = {
   unexpectedRegistrations: 'accepted',
   processState: 'home-restored',
   host: {
-    recordsProviderAs: 'name-or-provider-id',
     thinkingLevel: 'off',
   },
 };

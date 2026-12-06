@@ -31,7 +31,8 @@ mod through_a_child_process;
 use std::fs;
 
 /// What:
-/// `use std::fs::File;` imports the type that opens a file, so a test can hand one to a child as its standard input.
+/// `use std::fs::File;` imports the type that opens a file,
+/// so a test can hand one to a child as its standard input.
 /// Why:
 /// The wide-walk refusal now turns on whether the input is readable and whether `--files` reads it,
 /// and only a real redirected file shows the second case.
@@ -2141,7 +2142,8 @@ fn runs_a_piped_search_that_names_the_patterns_file_with_an_equals_sign() {
 
 /// `bfs` reads the value after a leading option as that option's value,
 /// so `bfs -S dfs / -name x` starts its walk at `/` and is refused,
-/// and the message names `/`, not the implicit `.`.
+/// and the message names `/`,
+/// not the implicit `.`.
 /// The fake real `bfs` is a stand-in for this crate's decision and says nothing about bfs itself.
 #[test]
 fn refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point() {

@@ -33,7 +33,8 @@ fn sources(
 }
 
 /// What:
-/// `fn folder(named: &str) -> PathBuf` is one path of a written mount table, owned so an assertion can hold it.
+/// `fn folder(named: &str) -> PathBuf` is one path of a written mount table,
+/// owned so an assertion can hold it.
 /// Why:
 /// Every expectation below is a list of owned paths,
 /// and the reader answers owned paths too.
