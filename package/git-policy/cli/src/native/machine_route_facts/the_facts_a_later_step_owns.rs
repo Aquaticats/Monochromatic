@@ -8,11 +8,9 @@
 //!  which is the one of the four still stated as not read.
 //! Why:
 //!  Plan step 20 owns the coverage comparison,
-//!  and its round needs a `sanoid.conf` and a measured tree
-//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  and its round needs a `sanoid.conf` and a measured tree (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 20),
-//!  so one value of `RouteFacts` needs it and this file answers it the way a
-//!  report must read such a fact:
+//!  so one value of `RouteFacts` needs it and this file answers it the way a report must read such a fact:
 //!  as not read,
 //!  with the reason naming the step that owns it.
 //!  The other three are handed through rather than read again:
@@ -81,8 +79,7 @@ pub(crate) struct TheFactsALaterStepOwns {
 ///  and the coverage comparison stated as not read.
 /// Why:
 ///  One `RouteFacts` value is what the report takes,
-///  so the gather answers all four rather than leaving a value its checks
-///  cannot read,
+///  so the gather answers all four rather than leaving a value its checks cannot read,
 ///  and each fact already read is handed through rather than read twice.
 ///
 /// In TS you'd write (pseudocode):

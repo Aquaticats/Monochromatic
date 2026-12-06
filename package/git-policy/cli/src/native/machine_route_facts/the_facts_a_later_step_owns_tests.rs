@@ -1,14 +1,12 @@
 //! What:
 //!  The controls of the four facts plan steps 19 and 20 own:
-//!  the covered entry and the boot setup are handed through as the caller read
-//!  them,
+//!  the covered entry and the boot setup are handed through as the caller read them,
 //!  the cancel command answers its own word and usage line,
 //!  and the coverage comparison is the one still stated as not read,
 //!  naming the step that owns it.
 //! Why:
 //!  A report over these facts must not print a pass for a read nobody made,
-//!  and the entry and the boot setup must be the values the gather answered
-//!  rather than a second reading,
+//!  and the entry and the boot setup must be the values the gather answered rather than a second reading,
 //!  so all four arms are shown from one call.
 //!
 //! In TS you'd write (pseudocode):
@@ -76,8 +74,7 @@ fn the_coverage_comparison_is_the_one_fact_of_a_later_step() {
 }
 
 /// What:
-///  The covered entry this call is handed is the value its own check answers
-///  from,
+///  The covered entry this call is handed is the value its own check answers from,
 ///  word for word.
 /// Why:
 ///  A second reading here would let the report print an entry nobody read,
@@ -104,8 +101,7 @@ fn the_covered_entry_handed_in_is_the_one_the_report_prints() {
 }
 
 /// What:
-///  The cancel command answers the word the build carries and the first line
-///  of its own usage,
+///  The cancel command answers the word the build carries and the first line of its own usage,
 ///  so its check passes on a build that has the command.
 /// Why:
 ///  The line's only fact is the built command,
