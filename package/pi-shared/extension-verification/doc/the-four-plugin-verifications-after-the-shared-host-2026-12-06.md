@@ -513,15 +513,18 @@ not of this round.
 
 ### The re-run after each merge of `origin/main`
 
-Two merges of `origin/main` stand on this branch,
-the first at `7849f64ebc` before the first edit and the second at `2d862482e0` after the last code commit.
+Three merges of `origin/main` stand on this branch:
+`7849f64ebc` before the first edit,
+`2d862482e0` after the last code commit,
+and `e3b3c791ea` before this record's last commit.
 Every check below was run again on the merged tree,
 and each log's name carries the time it wrote:
 
 - the four `verify:extension` tasks,
   exit 0,
   printing the same four answer lines
-  (`keep/final3-verify:extension-<package>-2026-12-06T10:11:19-05:00.log` to `...T10:12:28-05:00.log`);
+  (`keep/final4-verify:extension-<package>-2026-12-06T10:17:55-05:00.log` to `...T10:19:10-05:00.log`,
+  and the same lines in `keep/final3-...` after the second merge);
 - the four `lint:types` tasks,
   exit 0;
 - the four `test:unit` tasks,
@@ -645,9 +648,14 @@ Every claim about what a fake cast rests on `rg -n 'as unknown as ExtensionAPI'`
 - `70160be67e` the first merge of `origin/main` at `7a499155fa`.
 - `3a45afcd3e` the second merge of `origin/main` at `2d862482e0`,
   after which every check was run again.
+- `7b0decfa2f` the ten suite names the settled-notification run printed.
+- `8a44dbcd97` the third merge of `origin/main` at `e3b3c791ea`,
+  after which every check was run once more.
 
 The work rests on `origin/main` at `7849f64ebc` when it began
-(2026-12-06T09:33:05-05:00) and at `2d862482e0` when it ended (2026-12-06T10:06:53-05:00).
+(2026-12-06T09:33:05-05:00),
+at `2d862482e0` for its second round of checks (2026-12-06T10:06:53-05:00),
+and at `e3b3c791ea` for its last (2026-12-06T10:16:35-05:00).
 
 ## Nothing is left running
 
