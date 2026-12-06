@@ -2905,6 +2905,11 @@ let names: Vec<String> = users
 The semantic engine requires an existing Cargo workspace file and installed matching `rust-src`.
 The container test image installs pacman's `rust-src` beside its `rust`,
 so the semantic tests read the standard-library source of the compiler that reads them.
+A CI job that runs this package's tests installs the lock's `rust-src` through the `components` input of
+`.github/actions/rust-toolchain-setup`,
+because the toolchain's `minimal` profile carries none and the tests then fail with a processing failure rather than a
+missing component
+(`doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md`).
 It does not install toolchains or fetch dependencies,
 and its `rustc --print sysroot` carries `RUSTUP_AUTO_INSTALL=0` like every other process the linter starts.
 The host chooses source-only or generated-source preparation;

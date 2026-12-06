@@ -61,6 +61,8 @@ if (args[0] === 'run') console.log('rustc 1.99.1-nightly (stand-in commit 2026-1
 
  @param version - What `tools.rust.version` records, of any JSON type
 
+ @param components - What `tools.rust.options.rustComponents` records, or nothing when the row is left out
+
  @returns A lock with one Rust row
 
  @example
@@ -68,15 +70,40 @@ if (args[0] === 'run') console.log('rustc 1.99.1-nightly (stand-in commit 2026-1
  await fixture.writeLock(lockWithRustVersion({ version: LOCKED_TOOLCHAIN, },),);
  ```
  */
-function lockWithRustVersion({ version, }: { readonly version: unknown; },): unknown {
+function lockWithRustVersion(
+  {
+    version,
+    components,
+  }: {
+    readonly version: unknown;
+    readonly components?: unknown;
+  },
+): unknown {
+  /**
+   The lock's row for the Rust toolchain, built field by field so a test can leave the options out.
+   */
+  const rustTool: {
+    readonly request: string;
+    readonly version: unknown;
+    readonly manager: string;
+    readonly packageId: unknown;
+    readonly options?: { readonly rustComponents: unknown };
+  } = {
+    request: 'rust@nightly',
+    version,
+    manager: 'rustup',
+    packageId: version,
+  };
   return {
     tools: {
-      rust: {
-        request: 'rust@nightly',
-        version,
-        manager: 'rustup',
-        packageId: version,
-      },
+      rust: components === undefined
+        ? rustTool
+        : {
+          ...rustTool,
+          options: {
+            rustComponents: components,
+          },
+        },
     },
   };
 }
@@ -86,6 +113,8 @@ function lockWithRustVersion({ version, }: { readonly version: unknown; },): unk
 
  @param fixture - Disposable runner
 
+ @param components - What the action's `components` input hands the step, or nothing when the job asks for none
+
  @returns What the step printed and what it appended to the runner's files
 
  @example
@@ -93,7 +122,10 @@ function lockWithRustVersion({ version, }: { readonly version: unknown; },): unk
  const run = await runStep(fixture,);
  ```
  */
-async function runStep(fixture: StepFixture,): Promise<StepRun> {
+async function runStep(
+  fixture: StepFixture,
+  components?: string,
+): Promise<StepRun> {
   await fixture.writeProgram({
     name: 'rustup',
     source: FAKE_RUSTUP_SOURCE,
@@ -103,7 +135,11 @@ async function runStep(fixture: StepFixture,): Promise<StepRun> {
       process.execPath,
       PROGRAM,
     ],
-    env: {},
+    env: components === undefined
+      ? {}
+      : {
+        RUST_COMPONENTS: components,
+      },
   },);
 }
 
@@ -220,6 +256,100 @@ await describe({
         },);
         expect(run.status,).toBe(3,);
         expect(run.githubEnv,).toBe('',);
+      },
+    }),
+    it({
+      name: 'adds every component the job asks for to the toolchain the lock records, in the order the input gave them',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion({
+          version: LOCKED_TOOLCHAIN,
+          components: [
+            'clippy',
+            'rust-src',
+          ],
+        },),);
+        /**
+         What the step left.
+         */
+        const run = await runStep(fixture, '  rust-src\nclippy ',);
+        expect(run.status,).toBe(0,);
+        expect(await rustupCalls(fixture,),).toEqual([
+          [
+            'toolchain',
+            'install',
+            LOCKED_TOOLCHAIN,
+            '--profile',
+            'minimal',
+            '--no-self-update',
+          ],
+          [
+            'component',
+            'add',
+            'rust-src',
+            'clippy',
+            '--toolchain',
+            LOCKED_TOOLCHAIN,
+          ],
+          [
+            'run',
+            LOCKED_TOOLCHAIN,
+            'rustc',
+            '--version',
+            '--verbose',
+          ],
+        ],);
+        expect(run.stdout,).toContain(`added the components rust-src clippy to ${LOCKED_TOOLCHAIN}`,);
+      },
+    }),
+    it({
+      name: 'names the lock row and installs no component when a job asks for one the lock does not declare',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion({
+          version: LOCKED_TOOLCHAIN,
+          components: ['clippy'],
+        },),);
+        /**
+         What the step left.
+         */
+        const run = await runStep(fixture, 'rust-src',);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('.tools.rust.options.rustComponents',);
+        expect(run.stderr,).toContain('mise run toolchain:update',);
+        expect(await rustupCalls(fixture,),).toEqual([
+          [
+            'toolchain',
+            'install',
+            LOCKED_TOOLCHAIN,
+            '--profile',
+            'minimal',
+            '--no-self-update',
+          ],
+        ],);
+      },
+    }),
+    it({
+      name: 'refuses an asked component when the lock records no components row at all',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion({ version: LOCKED_TOOLCHAIN, },),);
+        /**
+         What the step left.
+         */
+        const run = await runStep(fixture, 'rust-src',);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('declares nothing',);
+        expect(await rustupCalls(fixture,),).toEqual([
+          [
+            'toolchain',
+            'install',
+            LOCKED_TOOLCHAIN,
+            '--profile',
+            'minimal',
+            '--no-self-update',
+          ],
+        ],);
       },
     }),
   ],

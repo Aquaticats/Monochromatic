@@ -93,7 +93,7 @@ const BUILD_TIME_DIGITS = 6;
 
 /**
  How many digits a build id's commit field holds, which is how many hex digits
- the workflow's `version` job keeps.
+ the stamp step of the workflow's `build` job keeps.
  */
 const BUILD_COMMIT_DIGITS = 12;
 
@@ -192,12 +192,12 @@ function separatorAfterField(index: number,): string {
 }
 
 /**
- Whether a word is the build id the workflow's `version` job stamps: the year,
+ Whether a word is the build id the workflow's `build` job stamps: the year,
  the month and the day in digits, the clock in digits, then the commit's own hex
  digits, with a dot between the date fields and a hyphen before the commit.
 
  The workflow builds the same word from one clock (`.github/workflows/site-publish.yml`,
- the `version` job's `stamp` step), and this task reads it to name the
+ the `build` job's `stamp` step), and this task reads it to name the
  collection, which is why the shape is checked here rather than trusted.
 
  @param value - the word the command line gave
@@ -438,7 +438,7 @@ const local = switchGiven({
 
 if (!isStampedBuild({ value: build, },)) {
   throw new Error(
-    `publish:fastly needs --build with the id the version job stamped, and '${build}' is not that shape. Nothing was published.`,
+    `publish:fastly needs --build with the id the build job's stamp step wrote, and '${build}' is not that shape. Nothing was published.`,
   );
 }
 

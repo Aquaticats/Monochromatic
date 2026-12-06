@@ -152,14 +152,20 @@ jobs:
       # it re-validates every locked entry, as pnpm does by default (package/cargo-shadow/cli/README.md). It replaces the former
       # `rust:install` and `rust:verify` mise tasks; the cache keeps crates.io histories and the digests of lockfiles that
       # passed. The database dump (about 2 GB, read once) fills a cold cache.
-      - name: Install the pinned Rust toolchain
+      # The Rust toolchain the whole job compiles with, from the lock through the shared action, so a workflow never types
+      # the date the daily update moves. The `rust-src` component is the linter's own prerequisite: its semantic rule
+      # reads `<sysroot>/lib/rustlib/src/rust/library` and refuses to install the component itself
+      # (package/linter/monochromatic-lint/src/rust_toolchain.rs), so the semantic tests of
+      # `//package/linter/monochromatic-lint:test` reported `core/processing-failure` on run 47654892146, where this job
+      # installed the toolchain with `--profile minimal` and answered no `rust-src` to the tests' own `rustc`. The action
+      # also hands `RUSTUP_TOOLCHAIN` to every later step, so that `rustc` is the toolchain installed here and not the
+      # runner image's default one, which carries no `rust-src` either (its own install script: `--profile=minimal`).
+      - name: Install the pinned Rust toolchain and the linter's rust-src
         id: rust_toolchain
         continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          toolchain="$(jq --raw-output '.tools.rust.version' toolchain.lock.json)"
-          rustup toolchain install "$toolchain" --profile minimal --no-self-update
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rust-src
       - name: Restore Rust trust cache
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
@@ -263,6 +269,7 @@ jobs:
             //package/toml-edit/core:test:unit \
             //package/container-limit/core:test:unit \
             //package/forbidden-strings/cli:test \
+            //package/monorepo-task/core-exec:test:ci-scan \
             //package/linter/monochromatic-lint:test
           do
             if task-run "$task"; then
