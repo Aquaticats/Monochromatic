@@ -391,6 +391,47 @@ await describe({
           },
         },),
         it({
+          name: 'starts the run unit in the slice where this machine counts agent work, beside the word that asks for the user manager',
+          fn: async () => {
+            /**
+             The word that puts the unit in the slice, as `AGENTS.md` rule `RXS` and
+             `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` write its name.
+
+             It is written here rather than taken from the constant the command builds it from: a test that imported a name `main`
+             does not export would fail to load at all, and this case has to fail on `main` as an assertion about the words.
+             */
+            const SLICE_WORD = '--slice=agent-work.slice';
+            /**
+             What starting one run answers, with nothing of the request changing: the slice is the unit's own, so every run carries
+             it.
+             */
+            const command = unitCommandOf({
+              runName: 'copy-route',
+              cpuPercent: 800,
+              memory: '12G',
+              taskCount: 3_000,
+              wallSeconds: 7_200,
+              pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+              home: '/home/a',
+              node: '/mise/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: '/runs/copy-route-4',
+              workingFolder: '/repo/.claude/worktrees/pi-copy-route',
+              promptFile: '/runs/copy-route-prompt.md',
+              scratchFolder: '/home/a/temp/agent/copy-route-scratch',
+              provider: 'neuralwatt',
+              model: 'deepseek-v4.1-flash',
+              idleSeconds: IDLE_SECONDS_OF_A_RUN,
+              turnCap: 400,
+            },);
+            // A unit that names no slice lands in `app.slice` beside the desktop's applications: on 2026-11-30 at 08:49 (-05:00),
+            // with thirty-two rounds running, every round's unit answered `app.slice` (issue 6749). This unit is the round's own, so
+            // it is the one that read measured.
+            expect(command.words,).toContain(SLICE_WORD,);
+            expect(command.words.indexOf(SLICE_WORD,),).toBe(command.words.indexOf('--user',) + 1,);
+          },
+        },),
+        it({
           name: 'hands a braced name, a whole bare name and a double dollar to the driver unchanged, with the expansion switched off in front of them',
           fn: async () => {
             /**

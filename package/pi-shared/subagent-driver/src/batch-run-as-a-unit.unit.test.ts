@@ -257,6 +257,38 @@ await describe({
           },
         },),
         it({
+          name: 'starts the batch unit in the slice where this machine counts agent work, beside the word that asks for the user manager',
+          fn: async () => {
+            /**
+             The word that puts the unit in the slice, as `AGENTS.md` rule `RXS` and
+             `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` write its name.
+
+             It is written here rather than taken from the constant the command builds it from: a test that imported a name `main`
+             does not export would fail to load at all, and this case has to fail on `main` as an assertion about the words.
+             */
+            const SLICE_WORD = '--slice=agent-work.slice';
+            /**
+             What starting one batch answers, with nothing of the request changing: the slice is the unit's own, so every batch
+             carries it.
+             */
+            const command = batchUnitCommandOf({
+              batchFile: '/runs/agents-batch-round-231.json',
+              deadlineSeconds: 7_200,
+              outputFile: '/runs/agents-batch-round-231.out',
+              pathOfMiseEnvironment: '/bin',
+              home: '/home/a',
+              node: '/bin/node',
+              batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
+              checkoutFolder: '/repo',
+            },);
+            // A unit that names no slice lands in `app.slice` beside the desktop's applications: on 2026-11-30 every round ran there
+            // while the record said the launcher put its units in `agent-work.slice` (issue 6749). The launchers a batch starts, and
+            // everything they start without a scope of its own, are counted where the batch's unit is.
+            expect(command.words,).toContain(SLICE_WORD,);
+            expect(command.words.indexOf(SLICE_WORD,),).toBe(command.words.indexOf('--user',) + 1,);
+          },
+        },),
+        it({
           name: 'hands a braced name, a whole bare name and a double dollar to the batch command unchanged, with the expansion switched off in front of them',
           fn: async () => {
             /**
