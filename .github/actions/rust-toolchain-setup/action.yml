@@ -8,6 +8,21 @@ description: >
   holds one command and no shell, it needs no dependency installed, and its readings are unit tested
   (`rust-toolchain-setup.unit.test.ts` beside it).
 
+  Its `minimal` profile installs no component beyond the compiler and the standard library. A job whose tasks read a
+  component passes it through `components`: each name is checked against `.tools.rust.options.rustComponents` of the lock
+  and added with `rustup component add`, so no workflow names a component the lock does not record. A task that reads the
+  Rust standard-library source (`package/linter/monochromatic-lint`, whose semantic rule refuses to install its own
+  `rust-src`) is the caller this exists for.
+
+inputs:
+  components:
+    description: >
+      Space-separated `rustup` component names to add to the toolchain the lock records, each one named by
+      `.tools.rust.options.rustComponents` of `toolchain.lock.json`; the step fails naming the row when a name is not
+      declared there. Empty adds none, which is what every job that compiles without reading a component wants.
+    required: false
+    default: ''
+
 runs:
   using: composite
   steps:
@@ -16,4 +31,6 @@ runs:
       # One command: the workflow shell rules of monochromatic-lint
       # (`.github/actions/monochromatic-lint.config.jsonc`) allow a step two code lines and no shell construct, and the
       # program appends RUSTUP_TOOLCHAIN to GITHUB_ENV, which the later steps of the calling job read.
+      env:
+        RUST_COMPONENTS: ${{ inputs.components }}
       run: node package/monorepo-task/core-exec/src/rust-toolchain-setup.ts
