@@ -1,41 +1,36 @@
 //! What:
-//!  The two facts of `RouteFacts` that are no machine fact of this route:
-//!  the checkout's covered entry,
+//!  The four facts of `RouteFacts` that plan steps 19 and 20 own:
+//!  the checkout's covered entry and the boot setup,
+//!  which this file is handed,
+//!  the cancel command's word and usage line,
+//!  read from the build's own grammar,
 //!  and Sanoid's coverage comparison,
-//!  beside the cancel command's one fact and the boot setup's,
-//!  which are read.
+//!  which is the one of the four still stated as not read.
 //! Why:
-//!  Plan steps 19 and 20 own the entry and the comparison,
-//!  and their own rounds read them:
-//!  the underlay entry is step 19's arm,
-//!  and the coverage comparison needs a `sanoid.conf` and a measured tree
-//!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
-//!  steps 19 and 20).
-//!  One value of `RouteFacts` needs all of them,
-//!  so this file answers the two nobody gathered the way a report must read such a fact:
+//!  Plan step 20 owns the coverage comparison,
+//!  and its round needs a `sanoid.conf` and a measured tree (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+//!  step 20),
+//!  so one value of `RouteFacts` needs it and this file answers it the way a report must read such a fact:
 //!  as not read,
 //!  with the reason naming the step that owns it.
-//!  The boot setup is no longer one of those:
+//!  The other three are handed through rather than read again:
+//!  `super::the_covered_entry_read` reads the entry at the checkout path,
 //!  `super::the_boot_setup_read` reads the plan's files,
 //!  the machine's key-loading unit and the datasets under the checkout,
-//!  and this file hands the value it answered into the tuple.
-//!  The cancel command's fact is the build's own grammar,
+//!  and the cancel command's fact is the build's own grammar,
 //!  read here from the command's `usage`.
-//!  A control that stood in the entry's facts by hand would claim a reading of a machine nobody made,
-//!  which is why the guest arm states the same two as not read.
+//!  A fact already read is handed in,
+//!  so no line can judge a state another line already read,
+//!  and no control standing in one of them by hand is needed any more:
+//!  each is what the gather answered.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const facts = theFactsALaterStepOwns({ account, bootSetup }); // [bootProtection, bootSetup, cancelCommand, sanoid]
+//! const facts = theFactsALaterStepOwns({ protection, bootSetup }); // [bootProtection, bootSetup, cancelCommand, sanoid]
 //! ```
 
-/// Where the underlay entry stands,
-/// which is the gate's own file.
-use crate::checkout_boot_units::BOOT_GATE_UNIT_PATH;
-/// The refusal a read of the entry answers.
-use crate::checkout_underlay_entry::underlay_entry_read::EntryReadRefusal;
 /// What the checkout's covered entry answered,
-/// and what the route requires of it.
+/// and the account the route requires it to belong to.
 use crate::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
 /// The boot setup's facts,
 /// which the gather read from this machine's places and pool.
@@ -52,33 +47,26 @@ use crate::worktree_clone_removal_cancel::cancel_arguments::{
     CANCEL_COMMAND_WORD,
     usage,
 };
-/// An owned path,
-/// which the entry's facts name.
-use std::path::PathBuf;
-
-/// Why the covered entry is not read here.
-const THE_ENTRY_IS_A_LATER_STEPS_FACT: &str = "this gather reads the machine's own route facts, and the checkout's covered entry is plan step 19's to read";
 
 /// Why the coverage comparison is not made here.
 const THE_COMPARISON_IS_A_LATER_STEPS_FACT: &str = "this gather reads the machine's own route facts, and Sanoid's coverage is plan step 20's to compare";
 
 /// What:
 ///  Everything this file is handed:
-///  the account a report is about,
-///  and the boot setup's facts,
-///  which the gather read.
+///  the covered entry's facts and the boot setup's,
+///  each of which another read of this folder answered.
 /// Why:
-///  The account is what the kernel judges a delegation against,
-///  and the boot setup travels in because its read needs the pool,
-///  the places and the layout the gather already holds.
+///  Both are read through the places and seams the gather already holds,
+///  so they travel in rather than being read a second time here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheFactsALaterStepOwns = { account: number; bootSetup: BootSetupFacts };
+/// type TheFactsALaterStepOwns = { protection: BootProtectionFacts; bootSetup: BootSetupFacts };
 /// ```
 pub(crate) struct TheFactsALaterStepOwns {
-    /// The account this report is about.
-    pub account: u32,
+    /// The checkout's covered entry,
+    /// read at the checkout path the route's layout names.
+    pub protection: BootProtectionFacts,
     /// The boot setup's facts,
     /// read from this machine's places and pool.
     pub boot_setup: BootSetupFacts,
@@ -86,9 +74,9 @@ pub(crate) struct TheFactsALaterStepOwns {
 
 /// What:
 ///  The four facts plan steps 19 and 20 own:
-///  two stated as not read,
+///  the entry and the boot setup the caller read,
 ///  the cancel command's read from the build's own grammar,
-///  and the boot setup the caller read.
+///  and the coverage comparison stated as not read.
 /// Why:
 ///  One `RouteFacts` value is what the report takes,
 ///  so the gather answers all four rather than leaving a value its checks cannot read,
@@ -96,7 +84,7 @@ pub(crate) struct TheFactsALaterStepOwns {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const facts = theFactsALaterStepOwns({ account, bootSetup });
+/// const facts = theFactsALaterStepOwns({ protection, bootSetup });
 /// ```
 pub(crate) fn the_facts_a_later_step_owns(
     input: TheFactsALaterStepOwns
@@ -106,16 +94,6 @@ pub(crate) fn the_facts_a_later_step_owns(
     CancelCommandFacts,
     SanoidReport,
 ) {
-    // What:     the covered entry as not read, with the step that owns the read named.
-    // Why:      A pass on an entry nobody read would tell a person the checkout is protected.
-    let protection: BootProtectionFacts = BootProtectionFacts {
-        entry: Err(EntryReadRefusal::Call {
-            what: "the entry",
-            path: PathBuf::from(BOOT_GATE_UNIT_PATH),
-            reason: String::from(THE_ENTRY_IS_A_LATER_STEPS_FACT),
-        }),
-        wanted_owner: input.account,
-    };
     // What:     the cancel command's word and usage line, which the build carries.
     // Why:      The line's only fact is the built command, so a value stating another word would report a command nobody ships.
     let cancel: CancelCommandFacts = CancelCommandFacts {
@@ -130,7 +108,15 @@ pub(crate) fn the_facts_a_later_step_owns(
         },
         Vec::new(),
     );
-    return (protection, input.boot_setup, cancel, sanoid);
+    // What:     the four facts in the order `RouteFacts` takes them, two of them the values this call was handed.
+    // Why:      The report prints these in one order, and a second reading here would let a line judge a state another
+    //           line already read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [protection, bootSetup, cancel, sanoid];
+    // ```
+    return (input.protection, input.boot_setup, cancel, sanoid);
 }
 
 /// Controls stay out of the release executable.
