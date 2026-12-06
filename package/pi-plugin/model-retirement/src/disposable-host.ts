@@ -32,39 +32,12 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 const HOST_TIMEOUT_MS = 120_000;
 
 /**
- Context window the disposable host overrides, against the bundled 272000.
+ Context window the disposable host overrides, which is this test's own input.
+
+ The window the catalog declares for the overridden model is read at run time, so a
+ catalog bump changes the value the override is told apart from rather than the check.
  */
 export const OVERRIDDEN_CONTEXT_WINDOW = 750_000;
-
-/**
- Provider whose metadata the assertions inspect.
- */
-export const TARGET_PROVIDER = 'openai-codex';
-
-/**
- Model the rule retires inside the target provider.
- */
-export const RETIRED_MODEL = 'gpt-6-sol';
-
-/**
- Model the rule keeps as that family's winner.
- */
-export const KEEPER_MODEL = 'gpt-6.1-sol';
-
-/**
- Provider whose models carry no endpoint, so only wrapping can filter it.
- */
-export const WRAPPED_PROVIDER = 'azure-openai-responses';
-
-/**
- Model the rule retires inside the endpoint-less provider.
- */
-export const WRAPPED_RETIRED = 'gpt-4.1';
-
-/**
- Model the rule keeps inside the endpoint-less provider.
- */
-export const WRAPPED_KEPT = 'gpt-5.5';
 
 /**
  Marker the probe prefixes onto every record it emits.
@@ -76,6 +49,32 @@ const PROBE_MARKER = '"probe":"model-retirement"';
 //region Types
 
 /**
+ One chat model as the host's registry reported it.
+ */
+export type ProbedModel = {
+  /**
+   Provider owning the model.
+   */
+  readonly provider: string;
+  /**
+   API type the model is served under.
+   */
+  readonly api: string;
+  /**
+   Model id the registry listed.
+   */
+  readonly id: string;
+  /**
+   Context window the registry reported, or -1 when the model declares none.
+   */
+  readonly contextWindow: number;
+  /**
+   Thinking levels the model still carries, counted from its level map.
+   */
+  readonly thinkingLevels: number;
+};
+
+/**
  One catalog snapshot the probe reported.
  */
 export type Snapshot = {
@@ -84,9 +83,9 @@ export type Snapshot = {
    */
   readonly phase: string;
   /**
-   Chat models the registry reported.
+   Chat models the registry reported, in registry order.
    */
-  readonly chatCount: number;
+  readonly chatModels: readonly ProbedModel[];
   /**
    Image models the registry reported.
    */
@@ -96,29 +95,10 @@ export type Snapshot = {
    */
   readonly classifierCount: number;
   /**
-   Context window of the overridden model, or -1 when it is absent.
+   Providers pi returned a configuration for, so the assertions can tell which
+   mechanism a provider was filtered through.
    */
-  readonly targetContextWindow: number;
-  /**
-   Thinking levels the overridden model still carries.
-   */
-  readonly targetThinkingLevels: number;
-  /**
-   Whether the model the rule retires was still listed.
-   */
-  readonly hasRetired: boolean;
-  /**
-   Whether the family winner was still listed.
-   */
-  readonly hasKeeper: boolean;
-  /**
-   Whether the model retired inside the endpoint-less provider was still listed.
-   */
-  readonly hasWrappedRetired: boolean;
-  /**
-   Whether the family winner inside the endpoint-less provider was still listed.
-   */
-  readonly hasWrappedKeeper: boolean;
+  readonly providersWithConfig: readonly string[];
 };
 
 /**
@@ -156,20 +136,36 @@ export type HostRun = {
 /**
  Build the `models.json` a disposable host starts with.
 
+ @param provider - provider owning the overridden model
+
+ @param modelId - model the override names, which filtering must keep
+
+ @param contextWindow - window the override sets, as this test's own input
+
  @returns JSON text carrying one context-window override and no credentials
 
  @example
  ```typescript
- modelsJsonFixture(); // '{ "providers": { "openai-codex": ... } }'
+ modelsJsonFixture({ provider: 'openai-codex', modelId: 'gpt-6-luna', contextWindow: 750_000 });
+ ```
  */
-export function modelsJsonFixture(): string {
+export function modelsJsonFixture(
+  {
+    provider,
+    modelId,
+    contextWindow,
+  }: {
+    readonly provider: string;
+    readonly modelId: string;
+    readonly contextWindow: number;
+  },
+): string {
   return JSON.stringify(
     {
       providers: {
-        [TARGET_PROVIDER]: {
+        [provider]: {
           modelOverrides: {
-            'gpt-6-luna': { contextWindow: OVERRIDDEN_CONTEXT_WINDOW, },
-            'gpt-6.1-sol': { contextWindow: OVERRIDDEN_CONTEXT_WINDOW, },
+            [modelId]: { contextWindow, },
           },
         },
       },
@@ -204,14 +200,22 @@ export function piCliPath(): string {
 /**
  Create one throwaway home with an agent directory holding the fixture models file.
 
+ @param modelsJson - contents of the host's `models.json`
+
  @returns the root to delete afterwards, the home, and the agent directory
 
  @example
  ```typescript
- const host = await createDisposableHome();
+ const host = await createDisposableHome({ modelsJson });
  ```
  */
-export async function createDisposableHome(): Promise<{
+export async function createDisposableHome(
+  {
+    modelsJson,
+  }: {
+    readonly modelsJson: string;
+  },
+): Promise<{
   readonly root: string;
   readonly home: string;
   readonly agentDir: string;
@@ -247,7 +251,7 @@ export async function createDisposableHome(): Promise<{
       agentDir,
       'models.json',
     ),
-    modelsJsonFixture(),
+    modelsJson,
   );
   return {
     root,
@@ -285,7 +289,6 @@ export async function removeDisposableHome(
 //endregion Host setup
 
 //region Output parsing
-
 /**
  Test whether an unknown value is a plain object record.
 
@@ -324,6 +327,28 @@ function parseJsonLine({ line, }: { readonly line: string; },): LineParse {
 }
 
 /**
+ Test whether an unknown value is one chat model the probe reported.
+
+ @param value - element of a snapshot's chat model list
+
+ @returns whether the value carries every field the assertions key on
+
+ @example
+ ```typescript
+ isProbedModel({ provider: 'azure', api: 'azure-openai-responses', id: 'gpt-4.1' }); // false
+ ```
+ */
+function isProbedModel(value: unknown,): value is ProbedModel {
+  if (!isRecord(value,))
+    return false;
+  return ((typeof value.provider) === 'string')
+    && ((typeof value.api) === 'string')
+    && ((typeof value.id) === 'string')
+    && ((typeof value.contextWindow) === 'number')
+    && ((typeof value.thinkingLevels) === 'number');
+}
+
+/**
  Test whether an unknown value is one probe snapshot.
 
  @param value - parsed JSON record from host stderr
@@ -332,23 +357,32 @@ function parseJsonLine({ line, }: { readonly line: string; },): LineParse {
 
  @example
  ```typescript
- isSnapshot({ phase: 'session_start', chatCount: 1532 }); // false
+ isSnapshot({ phase: 'session_start', chatModels: [] }); // false
  ```
  */
 function isSnapshot(value: unknown,): value is Snapshot {
   if (!isRecord(value,))
     return false;
-  return (value.probe === 'model-retirement')
-    && ((typeof value.phase) === 'string')
-    && ((typeof value.chatCount) === 'number')
-    && ((typeof value.imageCount) === 'number')
-    && ((typeof value.classifierCount) === 'number')
-    && ((typeof value.targetContextWindow) === 'number')
-    && ((typeof value.targetThinkingLevels) === 'number')
-    && ((typeof value.hasRetired) === 'boolean')
-    && ((typeof value.hasKeeper) === 'boolean')
-    && ((typeof value.hasWrappedRetired) === 'boolean')
-    && ((typeof value.hasWrappedKeeper) === 'boolean');
+  if (value.probe !== 'model-retirement')
+    return false;
+  if ((typeof value.phase) !== 'string')
+    return false;
+  if ((typeof value.imageCount) !== 'number')
+    return false;
+  if ((typeof value.classifierCount) !== 'number')
+    return false;
+  if (!Array.isArray(value.providersWithConfig,))
+    return false;
+  if (!value.providersWithConfig
+    .every(function isName(name,) {
+      return (typeof name) === 'string';
+    },)) {
+    return false;
+  }
+  if (!Array.isArray(value.chatModels,))
+    return false;
+  return value.chatModels
+    .every(isProbedModel,);
 }
 
 /**

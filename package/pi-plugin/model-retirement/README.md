@@ -154,17 +154,27 @@ a wrong retirement is only fixable by rebuilding,
 while a missed one
 costs a single row in the picker.
 
-Measured over pi-ai's bundled catalog of 1712 entries:
-585 retirements,
-38 abstentions,
-and no retirement whose keeper is not strictly newer.
-The numbers come from `src/retirement-table.fixture.json`,
-whose `catalogGeneratedAt` is `2026-11-02T10:43:28.346Z`
-and whose abstentions are 16 keeper ambiguities,
-15 unordered pairs and 7 versionless protected ids;
-the fixture is what the characterization test keeps current.
-The README first stated 1604 entries,
-551 retirements and 29 abstentions from an earlier catalog.
+Every count below is a reading of one catalog,
+and a catalog bump moves it.
+`mise run //package/pi-plugin/model-retirement:read:installed-catalog` prints today's
+reading:
+the catalog's stamp,
+its chat model and retirement counts,
+the providers those retirements sit in,
+and the abstention tally.
+Read that way on 2026-12-06 from the catalog stamped `2026-12-03T12:16:54.054Z`:
+1666 chat models,
+571 retirements in 31 providers,
+no retirement whose keeper is not strictly newer,
+and abstentions of 14 keeper ambiguities,
+16 unordered pairs and 6 versionless protected ids.
+That reading counts chat models only,
+which is what the pass decides over;
+the counts this README first stated counted every documented model,
+image and classifier included,
+against earlier catalogs: 1712 entries and 585 retirements in the catalog of
+`2026-11-02T10:43:28.346Z`,
+and 1604 entries and 551 retirements before that.
 
 ## How each provider is filtered
 
@@ -195,10 +205,10 @@ configuration registration cannot re-declare because pi throws.
 
 A provider is skipped only when pi exposes neither a configuration nor a composed provider
 for it.
-Measured in the real host:
+Measured in the real host on 2026-10-02,
+when the catalog held retirements in 39 providers:
 no provider is skipped,
-and all 39 providers with
-retirements are filtered.
+and all 39 were filtered.
 
 Per-model `headers` survive the wrapper path,
 which passes model objects through by
@@ -230,8 +240,9 @@ then re-tagged with the handler name.
   running on a retired model.
 
 There is no audit task.
-The session log and the pinned characterization fixture are the
-only two surfaces for the retirement table.
+The session log and the unit suite's invariant assertions over the installed catalog are
+the two surfaces for the retirement table,
+and `read:installed-catalog` prints what the catalog yields under the rule right now.
 
 ## Installation
 
@@ -318,48 +329,76 @@ A refusal of an unlisted registration,
 or a kept retired model,
 fails the task.
 
+`read:installed-catalog` prints the reading the installed catalog yields under the rule:
+its stamp,
+the chat model and retirement counts,
+the providers those retirements sit in,
+and the abstention tally.
+It asserts nothing,
+so it cannot go red on a catalog bump;
+it is how a reader finds the figures the checks ran against.
+
 ## Verification
 
 `verify:host` runs pi in RPC mode inside a throwaway home whose only content is a
 `models.json` carrying one context-window override,
 with no credentials and no other
 extension loaded.
-A probe extension loads before the built one and snapshots the
+A probe extension loads before the built one and reports the
 registry at `session_start`,
 before filtering,
 and at `resources_discover`,
-after it.
-The run asserts that the chat catalog shrank,
-that a retired id disappeared,
-that the
-family winner survived,
-that the `models.json` override still reports 750000 rather
-than the bundled 272000,
-that thinking levels survived,
-that image and classifier
-counts did not move,
-that a provider whose models carry no `baseUrl` was filtered
-through the wrapper path while keeping its own family winner,
-and that no provider was
-skipped.
-Fourteen assertions in total.
+after it:
+every chat model's provider,
+API,
+id,
+context window and thinking level count,
+the image and classifier counts,
+and which providers pi returns a configuration for.
+It names no model of its own.
+
+The run reads the catalog pi has installed,
+decides the retirements with this package's rule,
+and from that decides what to look at,
+so a catalog that moves changes the ids under test and not whether the run holds.
+Fourteen assertions:
+the catalog is readable before filtering,
+filtering shrank it,
+every id the rule retires was listed before and is gone after,
+every keeper is still listed,
+the `models.json` override reports 750000 before filtering and survives re-registration
+against the window the catalog declares for that model,
+thinking levels survive,
+image and classifier counts do not move,
+and the provider whose models carry no `baseUrl` was present before,
+lost its retired id through the wrapper,
+and kept its own family winner.
+That last claim also fails when the catalog holds no endpoint-less provider,
+naming what it looked for,
+so no green can come from an absent provider.
+The run's last line names the catalog stamp and counts it checked.
+
 The same probe,
 run against the real agent directory,
 is what reported the incumbent
 configuration key counts before and after filtering.
 
-`retirement-table.characterization.unit.test.ts` pins the full retirement table over
-the bundled catalog.
-A pi upgrade that changes any single retirement fails that test
-until the diff is reviewed and the fixture is regenerated with
-`mise run //package/pi-plugin/model-retirement:fixture:retirement-table`.
+`retirement-rule-over-installed-catalog.unit.test.ts` asserts what this package claims
+about its own rule over the catalog pi has installed:
+a retirement's keeper orders strictly newer,
+neither side of a retirement carries an empty version vector,
+and both sides are one family of one provider,
+one API and one name shape.
+It pins no table,
+so a catalog that moves without breaking that contract keeps it green;
+a red run means the catalog moved in a way the rule no longer keeps its promise about.
 
 ## Limits
 
 - Pi's extension API carries no stability guarantee,
   and its changelog records 59
   breaking changes.
-  The characterization suite and both verification tasks exist to
+  The unit suite's invariant assertions and both verification tasks exist to
   catch that early.
 - The wrapper path filters live,
   so a catalog refresh mid-session is filtered on the next
