@@ -364,7 +364,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
         };
     let written: RelinkEntry = entry(destination.as_path());
     let _not_taken: NotTaken = hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         &written,
@@ -405,7 +405,7 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let written: RelinkEntry = entry(destination.as_path());
     hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         &written,
@@ -496,7 +496,7 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let written: RelinkEntry = entry(destination.as_path());
     let held: WrittenRecord = hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         &written,
@@ -568,7 +568,7 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
     };
     let written: RelinkEntry = entry(destination.as_path());
     let not_taken: NotTaken = hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         &written,
@@ -609,7 +609,7 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
     let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
     let written: RelinkEntry = entry(destination.as_path());
     let not_taken: NotTaken = hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         &written,
@@ -748,7 +748,7 @@ fn a_hand_over_with_no_service_leaves_its_record_queued() {
     std::fs::create_dir_all(&destination).expect("the worktree");
     let written: RelinkEntry = entry(destination.as_path());
     let told: Result<WrittenRecord, NotTaken> = hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         &written,

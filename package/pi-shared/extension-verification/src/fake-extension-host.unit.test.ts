@@ -21,7 +21,6 @@ import {
   type ExtensionEventName,
   type FakeExtensionHost,
   type FakeExtensionHostOptions,
-  type HandlerLookup,
   HandlerLookupError,
 } from '../dist/final/node/index.mjs';
 
@@ -203,26 +202,24 @@ const FIXTURE_USAGE = {
 
  @param host - the host to look a handler up in
 
- @param lookup - the event and the lookup the case states
+ @param asked - the event the case asks for
 
  @returns the value the lookup threw
 
  @example
  ```ts
- const caught = thrownByLookup(host, { event: 'agent_settled', lookup: 'exactly-one' });
+ const caught = thrownByLookup(host, { event: 'agent_settled' });
  ```
  */
 function thrownByLookup(
   host: FakeExtensionHost,
-  lookup: {
+  asked: {
     /** Event whose handler the case asks for. */
     readonly event: ExtensionEventName;
-    /** How many handlers the case accepts for that event. */
-    readonly lookup: HandlerLookup;
   },
 ): unknown {
   try {
-    host.handlerFor(lookup,);
+    host.handlerFor(asked,);
     return NOTHING_THROWN;
   }
   catch (error: unknown) {
@@ -688,7 +685,7 @@ await describe({
     //region How a handler is looked up
 
     it({
-      name: 'answers the only handler for an event when the lookup requires exactly one',
+      name: 'answers the only handler an event carries',
       fn: async function answersTheOnlyHandler(): Promise<void> {
         /**
          Host under test.
@@ -705,40 +702,45 @@ await describe({
 
         expect(host.handlerFor({
           event: 'agent_settled',
-          lookup: 'exactly-one',
         },),).toBe(settled,);
       },
     },),
 
     it({
-      name: 'answers the first handler when the lookup takes the first of any number',
-      fn: async function answersTheFirstHandler(): Promise<void> {
+      name: 'refuses an event that carries two handlers',
+      fn: async function refusesAnEventThatCarriesTwo(): Promise<void> {
         /**
          Host under test.
          */
         const host = createFakeExtensionHost(HOST_OPTIONS,);
         /**
-         Handler registered first.
+         Handler the extension registered first, so the event carries two and
+         neither may be read.
          */
-        function first(): void {}
+        function firstHandler(): void {}
         host.api.on(
           'session_start',
-          first,
+          firstHandler,
         );
         host.api.on(
           'session_start',
-          function second(): void {},
+          function secondHandler(): void {},
         );
-
-        expect(host.handlerFor({
+        /**
+         Failure the lookup threw.
+         */
+        const caught = thrownByLookup(host, {
           event: 'session_start',
-          lookup: 'first',
-        },),).toBe(first,);
+        },);
+
+        expect(caught,).toBeInstanceOf(HandlerLookupError,);
+        expect((caught as HandlerLookupError).registered,).toBe(2,);
+        expect((caught as HandlerLookupError).event,).toBe('session_start',);
       },
     },),
 
     it({
-      name: 'refuses a duplicate registration under a lookup that requires exactly one',
+      name: 'names the event and the count in the failure a second handler throws',
       fn: async function refusesADuplicate(): Promise<void> {
         /**
          Host under test.
@@ -757,38 +759,32 @@ await describe({
          */
         const caught = thrownByLookup(host, {
           event: 'agent_settled',
-          lookup: 'exactly-one',
         },);
 
         expect(caught,).toBeInstanceOf(HandlerLookupError,);
         expect((caught as HandlerLookupError).registered,).toBe(2,);
-        expect((caught as HandlerLookupError).lookup,).toBe('exactly-one',);
         expect((caught as HandlerLookupError).event,).toBe('agent_settled',);
         expect((caught as HandlerLookupError).message,).toContain('carries 2 handler(s)',);
       },
     },),
 
     it({
-      name: 'refuses an event no handler was registered for, either way it is looked up',
+      name: 'refuses an event no handler was registered for',
       fn: async function refusesAnAbsentHandler(): Promise<void> {
         /**
          Host under test.
          */
         const host = createFakeExtensionHost(HOST_OPTIONS,);
         /**
-         Failures the two lookups threw.
+         Failure the lookup threw.
          */
-        const thrown = (['exactly-one', 'first',] as const).map(function lookup(event,) {
-          return thrownByLookup(host, {
-            event: 'agent_end',
-            lookup: event,
-          },);
+        const caught = thrownByLookup(host, {
+          event: 'agent_end',
         },);
 
-        expect(thrown,).toHaveLength(2,);
-        expect(thrown.map(function registeredCount(error,) {
-          return (error as HandlerLookupError).registered;
-        },),).toEqual([0, 0,],);
+        expect(caught,).toBeInstanceOf(HandlerLookupError,);
+        expect((caught as HandlerLookupError).registered,).toBe(0,);
+        expect((caught as HandlerLookupError).event,).toBe('agent_end',);
       },
     },),
 
@@ -801,7 +797,6 @@ await describe({
         const error = new HandlerLookupError({
           event: 'session_start',
           registered: 0,
-          lookup: 'first',
         },);
 
         expect(error.name,).toBe('HandlerLookupError',);

@@ -298,6 +298,12 @@ The host's `handlerFor({ event, lookup })` answers both lookups,
 and a unit test's harness is not a verification,
 so no record decides that the unit tests move onto the shared host.
 
+Moved on 2026-12-06:
+`handlerFor({ event })` answers the one handler an event carries,
+`lookup` is gone,
+and a plugin that wants one of several reads `handlersFor()`.
+The sentence above names the two lookups as they stood on the day of this round.
+
 ## What was run, and what each run named
 
 Every task ran through `mise run`,

@@ -22,7 +22,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! handOverRelink({ context, commonDir, destination, entry }); // enqueue one `relink` item, wake the service
+//! handOverRelink({ realGit, commonDir, destination, entry }); // enqueue one `relink` item, wake the service
 //! ```
 //!
 //! Files in this module,
@@ -70,8 +70,6 @@ use crate::service_route::route_from_environment;
 use crate::service_server::Bind;
 /// Import the directory the queue's states live in.
 use crate::service_work::work_directory;
-/// Import the real Git and its overlay a hand-over is made for.
-use crate::transaction_git::GitContext;
 /// Import the bound a hand-over waits for a greeting.
 use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// Import the queue's own names:
@@ -129,17 +127,17 @@ const TAG: &str = "packageRepairRelink";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// handOverToTheService({ context, commonDir, destination, entry });
+/// handOverToTheService({ realGit, commonDir, destination, entry });
 /// ```
 pub fn hand_over_to_the_service(
-    context: &GitContext,
+    real_git: &Path,
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
     start: &crate::start_directory::StartDirectory,
 ) -> Result<WrittenRecord, NotTaken> {
     return hand_over_with(
-        context,
+        real_git,
         common_dir,
         destination,
         entry,
@@ -162,10 +160,10 @@ pub fn hand_over_to_the_service(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// handOverWith({ context, commonDir, destination, entry, reach });
+/// handOverWith({ realGit, commonDir, destination, entry, reach });
 /// ```
 pub fn hand_over_with(
-    context: &GitContext,
+    real_git: &Path,
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
@@ -205,7 +203,7 @@ pub fn hand_over_with(
             )));
         }
     }
-    let reason: String = match (reach.router)(context.real_git.as_path(), common_dir) {
+    let reason: String = match (reach.router)(real_git, common_dir) {
         None => String::from("no commit service can be started from this session"),
         Some(route) => {
             let crate::service_route::Route {
@@ -401,12 +399,12 @@ type ClientConfig = crate::service_client::ClientConfig;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const handOverInAJob = ([context, commonDir, destination, entry]) => handOverToTheService(context, commonDir, destination, entry);
+/// const handOverInAJob = ([realGit, commonDir, destination, entry, start]) => handOverToTheService(realGit, commonDir, destination, entry, start);
 /// ```
 pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<WrittenRecord, NotTaken> {
-    let (context, common_dir, destination, entry, start): TheHandOver = state;
+    let (real_git, common_dir, destination, entry, start): TheHandOver = state;
     return hand_over_to_the_service(
-        &context,
+        real_git.as_path(),
         common_dir.as_path(),
         destination.as_path(),
         &entry,
@@ -415,20 +413,21 @@ pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<WrittenRecord, No
 }
 
 /// What a hand-over job reads:
-/// the Git context,
+/// the real Git program the route is named to,
 /// the repository's common directory,
 /// the new worktree,
-/// and the entry.
+/// the entry,
+/// and the directory the add was started in.
 /// Why:
 ///   A job reads only what it was handed,
-/// so the four travel together as owned values.
+/// so the five travel together as owned values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheHandOver = [GitContext, string, string, RelinkEntry];
+/// type TheHandOver = [string, string, string, RelinkEntry, StartDirectory];
 /// ```
 pub(super) type TheHandOver = (
-    GitContext,
+    PathBuf,
     PathBuf,
     PathBuf,
     RelinkEntry,

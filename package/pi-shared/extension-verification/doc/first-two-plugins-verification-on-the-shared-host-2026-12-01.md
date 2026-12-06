@@ -374,6 +374,13 @@ and `api` is an `ExtensionAPI` declared whole.
   throws `HandlerLookupError` naming the event,
   the count and the
   lookup.
+  Moved on 2026-12-06:
+  `handlerFor({ event })` answers the one handler an event carries,
+  and an event that carries none or more than one throws `HandlerLookupError`,
+  naming the event and the count.
+  `lookup` is gone.
+  A plugin that wants to pick one out of several reads `handlersFor()`.
+  The sentences above name the two lookups as they stood on 2026-12-01.
 - `sentMessages` and `tools` keep every message and every tool definition in order.
 
 A plugin opts into three fields of `FakeExtensionHostOptions` beyond the two it must state:
