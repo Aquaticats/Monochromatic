@@ -345,17 +345,15 @@ pub(crate) fn the_machines_route_facts(
 
 /// What:
 ///  The checkout's covered entry as the boot's own check judges it,
-///  read at the checkout path the layout named and compared with the account
-///  the folder above it is on.
+///  read at the checkout path the layout named,
+///  and compared with the account the folder above it is on.
 /// Why:
 ///  The line promised to a person is the underlay entry's own verdict
 ///  (`package/git-policy/cli/SPEC.md`,
 ///  "The ZFS route's checks"),
-///  and the account is the folder above the checkout's rather than this
-///  process's:
+///  and the account is the folder above the checkout's rather than this process's:
 ///  `the_required_owner` is the boot's own answer to that question,
-///  and a run as root would otherwise report a correctly owned entry as
-///  another account's.
+///  and a run as root would otherwise report a correctly owned entry as another account's.
 ///  A folder nobody could read answers the check's unknown from inside the read,
 ///  so no account is guessed here.
 ///
@@ -391,6 +389,7 @@ fn the_protection_of_the_covered_entry(
         unread,
     });
 }
+
 /// What:
 ///  Every live staging bind the caller's rows hold,
 ///  or the unknown the staging bind's check answers when the account's cache
