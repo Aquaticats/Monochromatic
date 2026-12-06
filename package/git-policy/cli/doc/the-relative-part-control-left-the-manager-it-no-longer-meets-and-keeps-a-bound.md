@@ -234,7 +234,52 @@ after the mend:
 - its whole module,
 the four controls of the file:
 `Summary [   0.611s] 4 tests run: 4 passed, 1528 skipped`,
-each of the four `PASS` lines named (`green-2-the-module-long-runtime-directory-on-de-r1-2026-12-06.txt`).
+each of the four `PASS` lines named (`green-2-the-module-long-runtime-directory-on-de-r1-2026-12-06.txt`);
+- its module again on the tip that holds the last merge of `main`:
+`Summary [   1.314s] 4 tests run: 4 passed, 1527 skipped`
+(`green-4-the-module-long-runtime-directory-on-the-merged-tip-2026-12-06.txt`).
+
+## Every check, with its exit status
+
+Each ran on the rented machine after the mend and,
+where it says so,
+again on the tip that holds the last merge of `main`:
+`2d862482e0`,
+merged as `f82cf6eb7d`.
+The status is the call's own.
+
+```text
+check, all targets                  exit 0   green-8-the-check-on-the-merged-tip-2026-12-06.txt
+clippy, all targets, -D warnings    exit 0   green-6-clippy-on-all-targets-on-the-merged-tip-2026-12-06.txt
+the module long_runtime_directory   exit 0   4 of 4 passed, green-4-...-on-the-merged-tip-2026-12-06.txt
+the whole source_guard module       exit 0   271 of 271 passed, no FAIL line
+                                             green-10-the-whole-source-guard-module-on-the-final-tip-2026-12-06.txt
+the format check of the crate       exit 0   green-9-the-format-check-after-the-last-merge-2026-12-06.txt
+```
+
+The `source_guard` run before the child-ownership fix was red and is kept as
+`red-3-the-source-guard-module-refused-the-tree-the-rewrite-left-on-de-r1-2026-12-06.txt`.
+It ran 271 tests,
+of which 270 passed and 1 failed;
+`green-5-the-whole-source-guard-module-after-the-child-ledger-fix-2026-12-06.txt` is the run that went green in the
+same tree before the last merge of `main`.
+The clippy and the check logs each name the crate compiled and the profile's own `Finished` line,
+so neither was a call that compiled nothing.
+
+## The other guard this rewrite met, and its fix
+
+`source_guard::test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own` refused the tree on the
+rented machine after the mend,
+and its own words name the fix:
+```text
+binary/binary_long_runtime_directory_tests.rs: the ledger still names 1 site(s) and the file holds 0, so remove 1 ledger line(s)
+```
+The site was the stand-in manager's start,
+which spawned the service it started and held the child itself,
+and that closure went with the stand-in bus.
+The line was removed from `src/native/source_guard/test_children_not_yet_owned.txt` in a commit of its own,
+and the whole `source_guard` module passed afterwards.
+That red is `red-3-the-source-guard-module-refused-the-tree-the-rewrite-left-on-de-r1-2026-12-06.txt`.
 
 ## What is not proved
 
