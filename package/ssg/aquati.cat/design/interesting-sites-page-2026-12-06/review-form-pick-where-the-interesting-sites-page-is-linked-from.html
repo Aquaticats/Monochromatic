@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick where the interesting-sites page is linked from</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fdf7ff; --fg: #1a1033; --muted: #5c5470; --border: #d9d0e6; --accent: #4e318f; --card: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #08061a; --fg: #e6def5; --muted: #a79fbd; --border: #3a3352; --accent: #bf97e3; --card: #121027; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-inline-size: 72rem; margin-inline: auto; padding: 1rem; }
+  h1, h2, h3 { line-height: 1.2; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }
+  figure { margin: 0; border: 1px solid var(--border); background: var(--card); padding: 0.5rem; }
+  figure img { display: block; inline-size: 100%; block-size: auto; border: 1px solid var(--border); }
+  figcaption { font-size: 0.875rem; color: var(--muted); padding-block-start: 0.25rem; }
+  section.option { border-block-start: 2px solid var(--border); padding-block: 1rem; }
+  .rank { font-weight: 700; }
+  .rejected { border-inline-start: 4px solid var(--muted); padding-inline-start: 0.75rem; }
+  fieldset { border: 1px solid var(--border); margin-block: 1rem; padding: 0.5rem 1rem 1rem; }
+  legend { font-weight: 700; padding-inline: 0.25rem; }
+  label.choice { display: flex; align-items: center; gap: 0.75rem; min-block-size: 3rem; cursor: pointer; }
+  label.choice input { inline-size: 1.25rem; block-size: 1.25rem; margin: 0; }
+  textarea { inline-size: 100%; min-block-size: 6rem; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--border); padding: 0.5rem; box-sizing: border-box; }
+  button { min-block-size: 3rem; min-inline-size: 3rem; padding-inline: 1rem; font: inherit; font-weight: 700; color: var(--bg); background: var(--accent); border: 2px solid var(--accent); cursor: pointer; }
+  button:focus-visible, label.choice:focus-within, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  pre#answers { white-space: pre-wrap; border: 1px dashed var(--border); padding: 0.5rem; }
+  blockquote { margin-inline: 0; padding-inline-start: 0.75rem; border-inline-start: 4px solid var(--border); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pick where the interesting-sites page is linked from</h1>
+  <p>
+    You asked for a page linking <a href="https://kit0444.github.io/">kit0444.github.io</a> and
+    <a href="https://cathy-cai.page/">cathy-cai.page</a>: not a post, and not framed as friends.
+    It is built and committed (<code>42c66b8990</code>) but nothing links to it yet and nothing is published.
+    This form shows the page, then four choices, each with its screenshots, pros and cons, and my ranking.
+  </p>
+  <p class="muted">
+    Answer in the question Claude Code is asking, or pick here and press <strong>Copy my answers</strong>
+    to paste them into the chat. Unapproved and non-final: built by the session, for you to choose from.
+  </p>
+
+  <h2>The page as built</h2>
+  <p>
+    One page per language (<code>/en/links</code>, <code>/ca/links</code>, <code>/zh/links</code>).
+    The heading is <q>Interesting sites</q> (<q lang="ca">Llocs interessants</q>, <q lang="zh">有趣的网站</q>),
+    the line under it <q>Other sites worth a visit.</q>,
+    and each entry is the site's own name from its main heading, linked, over the host the link goes to.
+    Each name link is 48 px tall; nothing runs past a 320 px screen; the language switcher goes to the same page in each language.
+  </p>
+  <div class="shots">
+    <figure><img src="screenshots/page-en--320px-light.png" alt="English page, 320 px wide, light scheme"><figcaption>English, 320 px, light</figcaption></figure>
+    <figure><img src="screenshots/page-en--320px-dark.png" alt="English page, 320 px wide, dark scheme"><figcaption>English, 320 px, dark</figcaption></figure>
+    <figure><img src="screenshots/page-zh--320px-light.png" alt="Chinese page, 320 px wide, light scheme"><figcaption>Chinese, 320 px, light</figcaption></figure>
+    <figure><img src="screenshots/page-ca--320px-light.png" alt="Catalan page, 320 px wide, light scheme"><figcaption>Catalan, 320 px, light</figcaption></figure>
+    <figure><img src="screenshots/page-en--1280px-light.png" alt="English page, 1280 px wide, light scheme"><figcaption>English, 1280 px, light</figcaption></figure>
+    <figure><img src="screenshots/page-en--1280px-dark.png" alt="English page, 1280 px wide, dark scheme"><figcaption>English, 1280 px, dark</figcaption></figure>
+  </div>
+
+  <h2>Choice 1: where the link to the page goes</h2>
+  <p>
+    Ranking: footer &gt; landing page &gt; header icon.
+    The footer beats the landing page because it is on every page, including the end of every post,
+    where a reader who is done looks for somewhere to go next; the landing page shows it only to readers who start there.
+    The landing page beats the header icon because its link says what it is in words,
+    while no icon means <q>interesting sites</q>, and a chain-link glyph reads as <q>copy link</q>.
+    Each preview was put into the real build in the browser with the markup and sizes I would ship;
+    the header icon's glyph is a stand-in drawn in SVG, since the site's icon font holds only the glyphs it uses.
+  </p>
+
+  <section class="option">
+    <h3><span class="rank">1st.</span> A text link under the footer line, on every page</h3>
+    <p><strong>How it works:</strong> one centred link below the rotating footer line, in every page's footer, 48 px tall.</p>
+    <p><strong>Pros:</strong> on every page, including the end of each post; a text label that says what it is; leaves the header as it is.
+      <strong>Cons:</strong> below the fold on long pages, so readers find it only when they reach the end.</p>
+    <div class="shots">
+          <figure><img src="screenshots/placement-footer--320px-light.png" alt="Footer link preview, 320 px wide, light scheme" loading="lazy"><figcaption>320 px, light</figcaption></figure>
+          <figure><img src="screenshots/placement-footer--320px-dark.png" alt="Footer link preview, 320 px wide, dark scheme" loading="lazy"><figcaption>320 px, dark</figcaption></figure>
+          <figure><img src="screenshots/placement-footer--1280px-light.png" alt="Footer link preview, 1280 px wide, light scheme" loading="lazy"><figcaption>1280 px, light</figcaption></figure>
+          <figure><img src="screenshots/placement-footer--1280px-dark.png" alt="Footer link preview, 1280 px wide, dark scheme" loading="lazy"><figcaption>1280 px, dark</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="option">
+    <h3><span class="rank">2nd.</span> A text link under the heading of each language's landing page</h3>
+    <p><strong>How it works:</strong> one link under the big heading on <code>/en</code>, <code>/ca</code> and <code>/zh</code>, above the post cards.</p>
+    <p><strong>Pros:</strong> seen at once by everyone who arrives at the landing page; a text label.
+      <strong>Cons:</strong> missing from every post and tag page, so a reader who lands on a post from a search never sees it; it sits above your portfolio cards and pushes them down.</p>
+    <div class="shots">
+          <figure><img src="screenshots/placement-landing--320px-light.png" alt="Landing page link preview, 320 px wide, light scheme" loading="lazy"><figcaption>320 px, light</figcaption></figure>
+          <figure><img src="screenshots/placement-landing--320px-dark.png" alt="Landing page link preview, 320 px wide, dark scheme" loading="lazy"><figcaption>320 px, dark</figcaption></figure>
+          <figure><img src="screenshots/placement-landing--1280px-light.png" alt="Landing page link preview, 1280 px wide, light scheme" loading="lazy"><figcaption>1280 px, light</figcaption></figure>
+          <figure><img src="screenshots/placement-landing--1280px-dark.png" alt="Landing page link preview, 1280 px wide, dark scheme" loading="lazy"><figcaption>1280 px, dark</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="option">
+    <h3><span class="rank">3rd.</span> An icon button in the header, beside the language globe</h3>
+    <p><strong>How it works:</strong> a 48 by 48 px icon link at the start of the header's icons, with <q>Interesting sites</q> as its accessible name and tooltip.</p>
+    <p><strong>Pros:</strong> on every page, at the top.
+      <strong>Cons:</strong> at 320 px it fits only by sitting flush against the <q>Aquaticat</q> name, with no gap (first screenshot); no icon says <q>interesting sites</q>, so sighted readers guess; a fourth icon crowds the header; the icon font must be re-subset for the new glyph.</p>
+    <div class="shots">
+          <figure><img src="screenshots/placement-header-icon--320px-light.png" alt="Header icon preview, 320 px wide, light scheme" loading="lazy"><figcaption>320 px, light</figcaption></figure>
+          <figure><img src="screenshots/placement-header-icon--320px-dark.png" alt="Header icon preview, 320 px wide, dark scheme" loading="lazy"><figcaption>320 px, dark</figcaption></figure>
+          <figure><img src="screenshots/placement-header-icon--1280px-light.png" alt="Header icon preview, 1280 px wide, light scheme" loading="lazy"><figcaption>1280 px, light</figcaption></figure>
+          <figure><img src="screenshots/placement-header-icon--1280px-dark.png" alt="Header icon preview, 1280 px wide, dark scheme" loading="lazy"><figcaption>1280 px, dark</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="option rejected">
+    <h3>Not offered: a text link in the header</h3>
+    <p>At 320 px it wraps onto two lines and overlaps the <q>Aquaticat</q> name, so it fails the phone width.</p>
+    <div class="shots">
+      <figure><img src="screenshots/placement-header--320px-light.png" alt="Header text link preview at 320 px, overlapping the site name"><figcaption>320 px, light: the overlap</figcaption></figure>
+      <figure><img src="screenshots/placement-header--1280px-light.png" alt="Header text link preview at 1280 px"><figcaption>1280 px, light</figcaption></figure>
+    </div>
+  </section>
+
+  <form id="answers-form">
+    <fieldset>
+      <legend>Choice 1: where the link goes</legend>
+      <label class="choice"><input type="radio" name="placement" value="Footer, on every page" checked> Footer, on every page (recommended)</label>
+      <label class="choice"><input type="radio" name="placement" value="Landing page only"> Landing page only</label>
+      <label class="choice"><input type="radio" name="placement" value="Header icon"> Header icon</label>
+    </fieldset>
+
+    <h2>Choice 2: the address</h2>
+    <p>
+      Ranking: <code>/en/links</code> &gt; <code>/en/interesting-sites</code>.
+      The short word names what the page is (a page of links), so it still fits if you reword the heading later;
+      the long one repeats today's heading and would read wrong after a rename, and changing a published address breaks links to it.
+      Bare <code>/links</code> with no language answers 404 either way, the way it does for tag pages; posts are the only pages with a language chooser at their bare address.
+    </p>
+    <fieldset>
+      <legend>Choice 2: the address</legend>
+      <label class="choice"><input type="radio" name="address" value="/en/links" checked> <code>/en/links</code> (recommended, as built)</label>
+      <label class="choice"><input type="radio" name="address" value="/en/interesting-sites"> <code>/en/interesting-sites</code></label>
+    </fieldset>
+
+    <h2>Choice 3: a line about each site</h2>
+    <p>
+      Ranking: name and host only &gt; one line each.
+      Name and host say nothing about a person that they did not put on the page you link, and nothing goes stale;
+      a line each helps a visitor choose, but it is your site describing real people, and a line like a study year or an affiliation goes out of date.
+      The drafts below add nothing beyond what each site says of itself:
+    </p>
+    <blockquote>
+      <p><strong lang="zh-CN">草莓奶油软糖</strong>: Kit0444's homepage, for passing the time and posting stray thoughts. In Chinese.<br>
+      <span lang="ca">La pàgina personal de Kit0444, per passar l'estona i publicar pensaments solts. En xinès.</span><br>
+      <span lang="zh-CN">Kit0444 的主页，用来消磨时间、发自己的瞎想。</span></p>
+      <p><strong>Zhizhen Cai</strong>: Zhizhen (Cathy) Cai, a computer science PhD student at UIUC working on system verification.<br>
+      <span lang="ca">Zhizhen (Cathy) Cai, estudiant de doctorat en informàtica a la UIUC que treballa en verificació de sistemes.</span><br>
+      <span lang="zh-CN">Zhizhen (Cathy) Cai，UIUC 计算机科学博士生，研究系统验证。</span></p>
+    </blockquote>
+    <fieldset>
+      <legend>Choice 3: a line about each site</legend>
+      <label class="choice"><input type="radio" name="descriptions" value="Name and host only" checked> Name and host only (recommended, as built)</label>
+      <label class="choice"><input type="radio" name="descriptions" value="Add the drafted lines"> Add the drafted lines</label>
+      <label class="choice"><input type="radio" name="descriptions" value="My own lines (in the notes)"> My own lines (write them in the notes)</label>
+    </fieldset>
+
+    <h2>Choice 4: publishing</h2>
+    <p>
+      Ranking: publish after your answers &gt; hold.
+      Publishing runs the site-publish workflow (about four minutes), which sweeps every page and checks all five names serve the new build;
+      holding leaves the page committed but unpublished until you ask.
+    </p>
+    <fieldset>
+      <legend>Choice 4: publishing</legend>
+      <label class="choice"><input type="radio" name="publish" value="Publish after these answers" checked> Publish after these answers (recommended)</label>
+      <label class="choice"><input type="radio" name="publish" value="Hold, I will ask"> Hold, I will ask</label>
+    </fieldset>
+
+    <h2>Anything else</h2>
+    <label for="notes">Notes, wording changes, or another placement:</label>
+    <textarea id="notes" name="notes"></textarea>
+    <p><button type="button" id="copy">Copy my answers</button> <span id="status" role="status"></span></p>
+    <pre id="answers" aria-label="Answers as text"></pre>
+  </form>
+</main>
+<script>
+  const form = document.getElementById('answers-form');
+  const out = document.getElementById('answers');
+  const status = document.getElementById('status');
+  function summary() {
+    const data = new FormData(form);
+    return ['Placement: ' + data.get('placement'), 'Address: ' + data.get('address'), 'Descriptions: ' + data.get('descriptions'), 'Publish: ' + data.get('publish'), 'Notes: ' + (data.get('notes') || '(none)')].join('\n');
+  }
+  function refresh() { out.textContent = summary(); }
+  form.addEventListener('input', refresh);
+  refresh();
+  document.getElementById('copy').addEventListener('click', async function copyAnswers() {
+    try { await navigator.clipboard.writeText(summary()); status.textContent = 'Copied. Paste it into the chat.'; }
+    catch (error) { status.textContent = 'Copying was refused by the browser; select the text below and copy it.'; console.warn(error); }
+  });
+</script>
+</body>
+</html>
