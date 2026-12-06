@@ -8447,7 +8447,8 @@ naming the two hooks of `package/claude-cpu-cap/daemon/doc/hooks-that-wait-by-de
 that can wait two intervals (4,000 ms) by design:
 `ccssh`,
 the session-start daily-update notice,
-which waits up to 40 seconds on `systemctl`, `systemd-analyze` and `git` reads
+which waits up to 40 seconds on `systemctl`,
+`systemd-analyze` and `git` reads
 (`NOTICE_TIMEOUT_MS` in `package/claude-code-plugin/source/src/handler/session-start-daily-update-notice.ts`);
 and `ccsr`,
 the stop reminder,
@@ -8456,12 +8457,14 @@ which waits up to 5 seconds on an HTTP request to the decision service
 It also said that the watcher had met one stalled hook run since its start (2026-12-05T04:42:15Z) and left it alone.
 
 The owner chose "Switch ending on (Recommended)".
-The option's text, quoted:
+The option's text,
+quoted:
 "the repository's unit starts the watcher with the word `end`;
 I record this telling beside your decision,
 a round changes the unit and its records,
 and I install it here after its merge."
-What it gives up, as the option said:
+What it gives up,
+as the option said:
 `ccssh`'s notice is dropped when a read stands still for 4 seconds instead of waiting its 40,
 and `ccsr`'s check is dropped at 4 seconds of its 5.
 
