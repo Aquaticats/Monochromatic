@@ -806,8 +806,8 @@ fn the_nesting_refusal_prints_the_commands_the_lookup_read_and_the_status() {
         ],
         chosen: Some(PathBuf::from(PROGRAM)),
     };
-    let text: String = describe_nesting_refusal(&arguments, Path::new(PROGRAM), MAX_NESTING, &lookup)
-        .join("\n");
+    let text: String =
+        describe_nesting_refusal(&arguments, Path::new(PROGRAM), MAX_NESTING, &lookup).join("\n");
     for expected in [
         "mpm i -g".to_string(),
         PROGRAM.to_string(),

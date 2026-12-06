@@ -301,10 +301,7 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             //           as one part per line; the last input says whether `PATH` was there to look on at all.
             // Why:      A person who sees only one line and no remedy has to guess whether mpm is missing or out of
             //           order on PATH, and a PATH that was never read is a third state they have to be told apart.
-            crate::notices::say_lines(&describe_missing_real_mpm(
-                &lookup,
-                path_variable.is_some(),
-            ));
+            crate::notices::say_lines(&describe_missing_real_mpm(&lookup, path_variable.is_some()));
             return NOT_FOUND_EXIT_CODE;
         }
     };
