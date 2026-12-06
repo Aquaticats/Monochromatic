@@ -1,7 +1,6 @@
 //! What:
 //! The controls of issue 6752:
-//! a `pnpm` whose execute bit is set only for a class of user this account is not in
-//! is passed over,
+//! a `pnpm` whose execute bit is set only for a class of user this account is not in is passed over,
 //! and the working `pnpm` behind it runs;
 //! and a `pnpm` this account may execute is still started.
 //! Why:

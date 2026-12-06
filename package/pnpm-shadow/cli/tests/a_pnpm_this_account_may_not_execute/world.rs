@@ -247,9 +247,10 @@ pub(crate) fn the_account_is_root() -> bool {
 /// What:
 /// `pub(crate) fn make_world() -> World` makes the scratch root,
 /// a scratch folder inside it,
-/// the `home`, `work` and `shadow` folders,
-/// and the link named `pnpm` to the built shadow.
-/// Why:
+/// the `home` folder,
+/// the `work` folder,
+/// the `shadow` folder,
+/// and the link named `pnpm` to the built shadow./// Why:
 /// Every control starts from this one arrangement,
 /// so what each control adds is the only thing that differs between them.
 ///
@@ -350,7 +351,8 @@ pub(crate) fn link_the_shadow(folder: &Path) {
 /// What:
 /// `pub(crate) fn a_program_named_pnpm(folder: &Path, mode: u32, marker: &str) -> PathBuf` writes a shell script
 /// named `pnpm` in `folder` that prints `marker` with the arguments it was given and ends with [`RUN_STATUS`],
-/// sets its mode to `mode`, and answers its path.
+/// sets its mode to `mode`,
+/// and answers its path.
 /// Why:
 /// This is a stand-in written here,
 /// not a capture of any pnpm:

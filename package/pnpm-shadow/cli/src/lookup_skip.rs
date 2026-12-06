@@ -12,8 +12,7 @@
 //! The reason is decided here and the words live here,
 //! so the lookup can stay one loop of decisions and the line can be read by a test.
 //! Issue 6752:
-//! a file named `pnpm` whose only execute bit is for a class of user the account is not in
-//! was accepted,
+//! the lookup accepted a file named `pnpm` whose only execute bit is for a class of user the account is not in,
 //! its start failed with `Permission denied`,
 //! and the working `pnpm` behind it on `PATH` never ran.
 //! So the execute question here is the system's own "may this account execute it",
