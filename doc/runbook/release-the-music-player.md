@@ -144,10 +144,12 @@ and fails loudly on:
     dispatch `--field dry-run=false` from `main` to make the release.
 5.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
-    A full run is the desktop builds (the two Alpine builds are the slowest,
+    A run on `main` is the desktop builds (the two Alpine builds are the slowest,
     because they are never cached)
     in parallel with the Android build,
     then a checksum job and the release job.
+    A proof run of a branch starts only the jobs of the platforms it named,
+    which the first line of its `detect` job log and its summary page state.
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
 7.  Verify one file as a user would (see the section on verifying attestations).
@@ -165,7 +167,7 @@ Release it by dispatching a real run from `main`,
 after a dry run has passed on `main`:
 
 ```bash
-# Rehearsal first: builds and signs everything, creates nothing.
+# Rehearsal first: builds and signs every platform's files (main always builds all of them), creates nothing.
 gh workflow run music-player-release.yml --ref main --field dry-run=true
 
 # The real release. Immutable: do this only after the dry run is green and you have read its output.
@@ -175,7 +177,7 @@ gh workflow run music-player-release.yml --ref main --field dry-run=false
 ## Dry run
 
 A dry run builds,
-packages and signs every file,
+packages and signs the files of the platforms it builds,
 runs the same checks as a real run,
 uploads the files as workflow artifacts that expire after one day,
 and prints in the `release` job log the exact `gh release create` command,
@@ -183,11 +185,63 @@ the tag,
 the asset list and the release notes it would use.
 It skips attestation and creates no tag and no release.
 
+Amended 2026-12-06:
+a dry run no longer builds every file on every dispatch.
+Its `platforms` input names the platforms to build,
+its default is `all`,
+and a dispatch from a branch builds only what it names
+unless the branch changed something every platform's build reads
+(`pnpm-lock.yaml`,
+`pnpm-workspace.yaml`,
+the root `package.json`,
+`toolchain.lock.json`,
+`rust-catalog.toml`,
+a `.cargo` setting,
+this workflow,
+a composite action under `.github/actions`,
+or anything under `package/monorepo-task`),
+which builds every platform and says in the log which file asked for it.
+The `detect` job's step "Select the platforms to build" prints the selection,
+the reason for it,
+the platforms the change reaches that the run does not build,
+and the changed paths no platform and no shared input is known to cover,
+and writes the same summary into the run's own summary page.
+The rule and both lists are in `package/monorepo-task/core-exec/src/music-player-release-selection.ts`
+and `.../music-player-release-platforms.ts`.
+Round two of the planning record is the owner's "Touched only" answer:
+`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`.
+
 Start one with `gh workflow run music-player-release.yml --ref <branch> --field dry-run=true`
-(the workflow file must exist on `main` before `gh workflow run` can find it).
+(the workflow file must exist on `main` before `gh workflow run` can find it),
+naming the platforms a change touches:
+
+```bash
+# One platform of a branch's change, then two more.
+gh workflow run music-player-release.yml --ref <branch> --field dry-run=true --field platforms=linux-x64
+gh workflow run music-player-release.yml --ref <branch> --field dry-run=true --field platforms=android,windows-x64
+```
+
+The platform names are `android`,
+`linux-x64`,
+`linux-arm64`,
+`linux-musl-x64`,
+`linux-musl-arm64`,
+`macos-arm64`,
+`windows-x64`,
+`windows-x64-gnu` and `windows-arm64`.
+A name this workflow does not build fails the step instead of building less,
+`all` cannot be mixed with other names,
+and `checksums` and the release job accept a shortened set only on a dry run:
+the run either checks the set its platform plan promised,
+or fails.
+A real release always builds every platform,
+and one dispatched with a subset is refused.
+
 On any ref other than `main` the Android app is signed with a throwaway key made for that run,
 and the run refuses `dry-run=false`.
-On `main` a dry run signs with the real release key,
+On `main` every run builds every platform,
+because that is the tree a release publishes;
+a dry run there signs with the real release key,
 so the signing path is proven without publishing.
 
 Download a dry run's files with `gh run download <run id> --dir <new empty directory>`.

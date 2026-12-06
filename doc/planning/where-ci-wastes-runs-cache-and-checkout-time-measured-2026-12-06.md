@@ -647,6 +647,23 @@ none is approved by the owner yet.
   Fixing the Dockerfile starts `playwright-image.yml`,
   which publishes an image,
   so it is left open here.
+- `7a499155fa`:
+  the selection and per-check record program,
+  `package/monorepo-task/core-exec/src/ci-push-checks.ts`,
+  for 30 checks,
+  with every replaced workflow's `paths:` pinned path by path
+  (Pi round `ci-push-checks-selection-and-per-check-records-program`).
+  The wiring round,
+  `ci-push-checks-workflow-replaces-the-nine-per-push-workflows`,
+  started at 15:00Z.
+- `8646ea6451`:
+  a dry-run dispatch of `music-player-release.yml` from a branch builds only the platforms it is given
+  (Pi round `ci-music-player-release-proof-runs-build-chosen-platforms`);
+  the merge kept both new entries of `package/monorepo-task/core-exec/rolldown.node.config.ts`,
+  and the package's build and type check passed after it.
+  Run 47664608533 dispatches one platform,
+  `linux-x64`,
+  from a throwaway branch at that commit.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
