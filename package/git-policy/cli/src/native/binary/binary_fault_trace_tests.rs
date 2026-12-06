@@ -423,8 +423,8 @@ enum WhichService {
 }
 
 /// What:
-///  A fixture and one staged repository whose commit's service is started by `service` with the tracer in front of
-///  it,
+///  A fixture and one staged repository whose commit's service is started by `service`,
+///  with the tracer in front of it,
 ///  the file the trace is written to,
 ///  and the runtime directory of the manager the fixture gives the command where the command starts the service.
 /// Why:
