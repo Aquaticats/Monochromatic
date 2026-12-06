@@ -375,6 +375,16 @@ under the name given here.
   in `check-and-clippy-of-the-final-tree.log`,
   and the suite exited 0 with `Summary [  51.620s] 1499 tests run: 1499 passed, 6 skipped`,
   in `the-whole-suite-of-the-final-tree.log`.
+- The fourth merge of `origin/main`,
+  which is `7701bb953b` and reported no conflict.
+  `main` moved once more while this round was working,
+  by seven commits and none of them under `package/mpm-shadow`.
+  `lint:types` exited 0 after it,
+  in `check-and-clippy-after-the-fourth-merge-of-origin-main.log`,
+  the suite exited 0 with `Summary [  46.364s] 1499 tests run: 1499 passed, 6 skipped`,
+  in `the-whole-suite-after-the-fourth-merge-of-origin-main.log`,
+  and `monochromatic-lint` named no line this branch added,
+  in `lint-after-the-fourth-merge-on-changed-files.log`.
 - The third merge of `origin/main`,
   which is `cb2c86caf9` and reported no conflict.
   `main` moved again after the second merge,
@@ -558,12 +568,13 @@ The `run-*` entries that listing prints are mounts of the account's own.
 
 ## The commit that closes the issue
 
-Two commits of this round carry `Closes #6882` in their message:
+Three commits of this round carry `Closes #6882` in their message:
 `9369da0364`,
+the commit that names the third and fourth merges,
 and the round's last one,
 which holds this line.
-Two rather than one because `main` moved twice after `9369da0364` was written,
-and a merge of `main` and a report that names the merge had to follow it.
+Three rather than one because `main` moved four times while the round worked,
+and each merge that followed a commit naming a merge needed a record beside it.
 The reason a closing line belongs there is in this report:
 the refusal's parts stand on separate lines from the built program,
 at exit status 126,
@@ -589,7 +600,9 @@ No commit of this round names any other issue.
   because this report shows the refusal's parts on separate lines from the built program.
 - `cb2c86caf9` is the third merge of `origin/main`,
   which reported no conflict.
+- `7701bb953b` is the fourth merge of `origin/main`,
+  which reported no conflict.
 - The round's last commit carries this report's final numbers:
-  the third merge's runs and findings,
+  the fourth merge's runs and findings,
   the commit list above,
   and this line.
