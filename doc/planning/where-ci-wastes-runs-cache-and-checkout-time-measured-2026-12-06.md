@@ -664,6 +664,17 @@ none is approved by the owner yet.
   Run 47664608533 dispatches one platform,
   `linux-x64`,
   from a throwaway branch at that commit.
+- `3e21b43e5b`:
+  `cargo-publish.yml` has one detect job,
+  `package/crate-release/cli/bin/detect-publish-state.ts`,
+  in place of 17,
+  and drops from 59 jobs to 43;
+  one crate's failure fails that crate and a `detection-result` job;
+  each cache restores everywhere and saves on `main` alone
+  (Pi round `ci-cargo-publish-one-detect-job-for-every-crate`).
+  Its dry-run dispatch for `forbidden-strings`,
+  run 47665748353,
+  was sent after the listing showed no run queued.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
