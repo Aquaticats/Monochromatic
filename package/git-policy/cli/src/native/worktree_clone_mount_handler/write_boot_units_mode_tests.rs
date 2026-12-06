@@ -166,12 +166,12 @@ fn plan_for(checkout: &Path) -> Vec<InstalledUnitFile> {
 ///  and never under the file system's root.
 /// Why:
 ///  a `Path::join` given an absolute path replaces the root,
-///  so a root of `/` answered `/reconcile-…service` and the mode wrote five
-///  files at the file system's root while the plan's own paths stayed
-///  untouched.
+///  so a root of `/` answered `/reconcile-…service`,
+///  and the mode wrote five files at the file system's root
+///  while the plan's own paths stayed untouched.
 ///  A guest of this round's read met it:
-///  the write answered "0 written and 5 already as this build writes them" for
-///  paths that began at `/`,
+///  the write answered "0 written and 5 already as this build writes them"
+///  for paths that began at `/`,
 ///  and the gate in `/etc/systemd/system` was the one another arm had written.
 ///
 /// In TS you'd write (pseudocode):
