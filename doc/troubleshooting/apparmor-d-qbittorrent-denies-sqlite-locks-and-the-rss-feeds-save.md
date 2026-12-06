@@ -9,7 +9,7 @@ This record is unapproved.
 
 qBittorrent 5.3.1 with its resume data storage set to SQLite
 (`Session\ResumeDataStorageType=SQLite` in `qBittorrent.conf`,
-shown in Tools, Options, Advanced as `SQLite database (experimental)`)
+shown on the Advanced page of qBittorrent's options as `SQLite database (experimental)`)
 stopped at every start while apparmor.d's `qbittorrent` profile enforced.
 The dialog said:
 
@@ -18,7 +18,8 @@ An unrecoverable error occurred.
 database is locked Unable to execute statement.
 ```
 
-The first such start, at 2026-12-06T04:09:42-05:00, also logged in `~/.local/share/qBittorrent/logs/qbittorrent.log`:
+The first such start at 2026-12-06T04:09:42-05:00 also logged
+in `~/.local/share/qBittorrent/logs/qbittorrent.log`:
 
 ```text
 (W) 2026-12-06T04:09:47 - Couldn't enable Write-Ahead Logging (WAL) journaling mode. Error: database is locked Unable to execute statement.
@@ -70,7 +71,7 @@ and the configuration folder `rwlk`.
 ```
 
 Both lines arrived in [`7f38dd25`][hist] (2023-12-01,
-"feat(profile): general update"),
+`feat(profile): general update`),
 the configuration one as `rwkl`,
 later reordered to `rwlk` in `ed6866d3`;
 `git log -L 59,62` shows no change to the data folder line since,
@@ -93,7 +94,9 @@ SQLite locks its database with `fcntl`.
 Creating the file needs only `w`,
 so the empty `torrents.db` appeared,
 and each lock then returned `EACCES`
-(the audit records show `syscall=72`, `fcntl`, `exit=-13`).
+(the audit records show `syscall=72`,
+which is `fcntl`,
+and `exit=-13`).
 SQLite reports `EACCES` from a lock call as `SQLITE_BUSY`,
 because NFS uses it for a held lock.
 [SQLite 3.54.1 source][sqlite]
@@ -205,7 +208,7 @@ and throws.
 
 The existing file also stops the one-time import of `BT_backup`,
 which runs only when `dbStorageExists` was false
-([session setup][qsel], lines 1478 to 1482).
+(lines 1478 to 1482 of [session setup][qsel]).
 So the empty file has to go before the next start,
 lock rule or not.
 
@@ -232,7 +235,7 @@ the four failed starts in between stopped earlier.
 ## Verification
 
 Versions:
-`qbittorrent` 5.3.1-1 (tag `release-5.3.1`, commit `f3cfbccd42`),
+`qbittorrent` 5.3.1-1 (tag `release-5.3.1` at commit `f3cfbccd42`),
 `apparmor` 4.1.8-2.1,
 `apparmor.d-git` v0.4916.0.r38.g4c4fec7-1
 (upstream `4c4fec70fc`;
@@ -417,7 +420,7 @@ none about locks,
 SQLite or RSS.
 
 Work in progress:
-#1308 ("Set of fixes: firefox, qbittorrent and pacman",
+#1308 (`Set of fixes: firefox, qbittorrent and pacman`,
 updated 2026-12-02) is the only open pull request that touches the profile;
 its `qbittorrent` hunks change the search-engine `python` child profile and remove a signal rule,
 and leave lines 59 and 62 alone.
@@ -618,7 +621,7 @@ This report was prepared with an AI assistant; the commands and results above we
 Pull request title:
 `fix(profile): qbittorrent: allow SQLite locks in the data folder and atomic saves in config subfolders`,
 one commit with the patch,
-body "Closes #<issue>." plus the "Proposed fix" section.
+body `Closes #<issue>.` plus the "Proposed fix" section.
 
 [prof]: https://github.com/roddhjav/apparmor.d/blob/b1512d3f62af608e67144fc225c7e1eaa6597bc8/apparmor.d/profiles-m-r/qbittorrent#L59-L62
 [hist]: https://github.com/roddhjav/apparmor.d/commit/7f38dd255e89851cd657b028268dc4c6fcbf4e7f
