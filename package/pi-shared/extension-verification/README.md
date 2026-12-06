@@ -93,7 +93,8 @@ An event's handler is read only where exactly one is registered:
 `spawn`,
 `statusline` and `terminal-title` took the first of however many were registered,
 and none of them can state that reading now.
-A plugin that wants the last handler registered, or any other reading,
+A plugin that wants the last handler registered,
+or any other reading,
 reads `handlersFor()` and picks its own.
 
 Three of those points stay each caller's own answer:
