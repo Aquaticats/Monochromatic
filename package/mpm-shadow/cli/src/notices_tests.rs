@@ -133,6 +133,7 @@ use super::{
     TheReportReachedTheStream,
     TheWordsAStreamLeftBehind,
     report_line_on,
+    say_lines_on,
     say_on,
     the_line_about_a_report_the_stream_did_not_take,
     write_the_words,
@@ -2216,5 +2217,114 @@ fn a_line_this_crate_says_carries_no_character_a_reader_cannot_see() {
         String::from_utf8_lossy(reported.as_slice()),
         "a home named a\\nline\n",
         "the report line ends once"
+    );
+}
+
+/// What:
+/// A notice this crate builds as several lines reaches the stream as several lines,
+/// with each of its lines ended once and nothing of the text before the writer.
+/// Why:
+/// A refusal is the only account a person gets of what stopped their command,
+/// and its parts (the cause,
+/// the `mpm` commands the lookup read,
+/// the ways past a count,
+/// the exit status) are meant to be read apart.
+/// The writer escaped the whole text,
+/// so a refusal arrived as one paragraph with the two characters `\` and `n` where its parts were
+/// meant to break (issue 6882).
+/// This control reads what a person reads,
+/// because it goes through the writer rather than around it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theBytesOfSayLinesOn(['mpm-shadow: a first line', '  cause: a second line'])).toBe('mpm-shadow: a first line\n  cause: a second line\n');
+/// ```
+#[test]
+fn a_notice_of_several_lines_reaches_the_stream_as_several_lines() {
+    // What: the stream this control reads back, which is the sentence every notice leaves by.
+    // Why: the bytes a person reads are the only thing that tells the two shapes apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said: Buffer[] = [];
+    // ```
+    let mut said: Vec<u8> = Vec::new();
+    // What: the parts of a refusal, made up here as the shape a refusal's own builder hands over.
+    // Why: the wire the mend is about is the one between a builder's parts and the writer, and this is it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = ['mpm-shadow: a first line, which opens the refusal', '  cause: a second line, which is the cause', '  what to do: a third line, which is the remedy'];
+    // ```
+    let lines: Vec<String> = vec![
+        "mpm-shadow: a first line, which opens the refusal".to_string(),
+        "  cause: a second line, which is the cause".to_string(),
+        "  what to do: a third line, which is the remedy".to_string(),
+    ];
+    // What: the write under test.
+    // Why: this is the call every refusal of several lines leaves by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sayLinesOn(said, lines, notYet());
+    // ```
+    say_lines_on(&mut said, &lines, &TheBoundAStreamRanOut::not_yet());
+    assert_eq!(
+        String::from_utf8_lossy(said.as_slice()),
+        "mpm-shadow: a first line, which opens the refusal\n  cause: a second line, which is the cause\n  what to do: a third line, which is the remedy\n",
+        "each part of the notice stands on a line of its own, and each line ends once"
+    );
+}
+
+/// What:
+/// A character nobody can see inside one line of a notice is still shown escaped,
+/// and only the ends between the notice's lines end lines.
+/// Why:
+/// This is the half of the rule the mend must keep:
+/// a home folder's name may hold a line break and a terminal escape,
+/// and a line break inside a sentence is shown as `\` and `n` rather than ending the line
+/// (`doc/paths-in-the-lines-this-tool-prints-2026-12-01.md`).
+/// The tempting mend,
+/// splitting the text at every line break,
+/// passes the control above and turns this character into a real line end,
+/// which is why both controls are here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(theBytesOfSayLinesOn(['a home named a\nline', '  cause: a second line'])).toBe('a home named a\\nline\n  cause: a second line\n');
+/// ```
+#[test]
+fn a_line_break_inside_one_line_of_a_notice_is_still_shown() {
+    // What: the stream this control reads back.
+    // Why: the two characters the rule writes are what tells a shown break from a line end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said: Buffer[] = [];
+    // ```
+    let mut said: Vec<u8> = Vec::new();
+    // What: the two parts, of which the first holds a path's line break and a terminal escape inside it.
+    // Why: that is the shape a notice takes when a home folder's name holds the two characters.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = ['mpm-shadow: a home named a\nline and an \u{1b}[31m escape', '  cause: the second line of the same refusal'];
+    // ```
+    let lines: Vec<String> = vec![
+        "mpm-shadow: a home named a\nline and an \u{1b}[31m escape".to_string(),
+        "  cause: the second line of the same refusal".to_string(),
+    ];
+    // What: the write under test.
+    // Why: a notice of several lines is the only writer whose split a path's own break could be lost in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sayLinesOn(said, lines, notYet());
+    // ```
+    say_lines_on(&mut said, &lines, &TheBoundAStreamRanOut::not_yet());
+    assert_eq!(
+        String::from_utf8_lossy(said.as_slice()),
+        "mpm-shadow: a home named a\\nline and an \\u{1b}[31m escape\n  cause: the second line of the same refusal\n",
+        "the break inside the first line is shown, and only the end between the two lines ends a line"
     );
 }

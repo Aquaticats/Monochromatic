@@ -343,7 +343,8 @@ fn a_start_refused_because_the_program_is_a_shadow_says_what_was_found_and_what_
         retry,
         depth: 0,
         lookup: &lookup,
-    });
+    })
+    .join("\n");
 
     for expected in [
         "mpm installed",
