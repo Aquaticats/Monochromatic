@@ -1102,6 +1102,23 @@ none is approved by the owner yet.
   it would not,
   because `cargo-dylint` builds its driver from crates.io,
   and the question was re-asked with that corrected.
+- Run 47696000495 (2026-12-06T20:10:54Z,
+  head `dd1814f99d`) is the first fully green push-checks run:
+  "3 run(s) read,
+  30 of 30 checks hold a record",
+  only the quick job and the status job ran (every heavy,
+  container and host-evidence job skipped,
+  nothing they read having changed),
+  `lint` linted its range and passed ("17 finding(s),
+  none of them an error finding outside the two exemptions"),
+  both exemptions printed that they absorbed nothing on that range,
+  and the status read "Every planned check passed;
+  this commit's status is green."
+  That meets the condition the deletion of the nine per-push workflows was held on.
+  `145d767a88` is nine hours behind `main`,
+  where 12 to 60 tracked files name each of the nine,
+  so a Pi round (`ci-the-nine-per-push-workflows-retire-on-todays-main-now-push-checks-passes`) started at 20:15Z to redo it on today's `main`
+  and to keep any trigger or job `push-checks.yml` does not carry.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

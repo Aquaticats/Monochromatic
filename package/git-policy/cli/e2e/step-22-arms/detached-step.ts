@@ -19,6 +19,8 @@
 
 import {
   awaitDetachedGuestScript,
+  type LastLine,
+  type Pull,
   startDetachedGuestScript,
 } from '../../bin/mvm-guest-detached-script.ts';
 import type { GuestFacts, } from '../../bin/mvm-guest-guest-facts.ts';
@@ -34,24 +36,29 @@ import {
 
  @param chosen - the run's guest and log folder
 
+ @param home - the home the guest's machine store stands under
+
  @param file - the log's name inside the guest's shared folder
 
  @returns the log's last line with text in it, or empty text while the script still works
 
  @example
  ```ts
- await lastLineOfTheSharedFolder({ chosen, file: 'guest-crate-build.log' });
+ await lastLineOfTheSharedFolder({ chosen, home: '/home/somebody', file: 'guest-crate-build.log' });
  ```
  */
 async function lastLineOfTheSharedFolder({
   chosen,
+  home,
   file,
 }: {
   readonly chosen: GuestFacts;
+  readonly home: string;
   readonly file: string;
 },): Promise<string> {
   return await lastLineWithText({
     path: sharedFile({
+      home,
       name: chosen.name,
       file,
     },),
@@ -63,6 +70,8 @@ async function lastLineOfTheSharedFolder({
 
  @param chosen - the run's guest and log folder
 
+ @param home - the home the guest's machine store stands under
+
  @param file - the log's name inside the guest's shared folder
 
  @returns the log's whole text, as the guest left it
@@ -71,18 +80,21 @@ async function lastLineOfTheSharedFolder({
 
  @example
  ```ts
- await pullFromTheSharedFolder({ chosen, file: 'adoption-arm.log', log: 'host-pull-arm.log' });
+ await pullFromTheSharedFolder({ chosen, home: '/home/somebody', file: 'adoption-arm.log', log: 'host-pull-arm.log' });
  ```
  */
 async function pullFromTheSharedFolder({
   chosen,
+  home,
   file,
 }: {
   readonly chosen: GuestFacts;
+  readonly home: string;
   readonly file: string;
   readonly log: string;
 },): Promise<string> {
   return await pullSharedLog({
+    home,
     name: chosen.name,
     file,
     logDir: chosen.logDir,
@@ -90,9 +102,43 @@ async function pullFromTheSharedFolder({
 }
 
 /**
+ The two readers of one run's host side of the share, each carrying the home that run reads it under.
+
+ @param home - the home the guest's machine store stands under
+
+ @returns the reader of a log's last line, and the reader that brings a log onto this host
+
+ @example
+ ```ts
+ const readers = readersOfOneRun({ home: '/home/somebody' });
+ ```
+ */
+function readersOfOneRun({ home, }: { readonly home: string },): {
+  readonly lastLine: LastLine;
+  readonly pull: Pull;
+} {
+  return {
+    lastLine: async function lastLineFromTheShare(asked,): Promise<string> {
+      return await lastLineOfTheSharedFolder({
+        ...asked,
+        home,
+      },);
+    },
+    pull: async function pullFromTheShare(asked,): Promise<string> {
+      return await pullFromTheSharedFolder({
+        ...asked,
+        home,
+      },);
+    },
+  };
+}
+
+/**
  Start one detached guest script, wait for its own end, and pull its log.
 
  @param chosen - the run's guest and log folder
+
+ @param home - the home the guest's machine store stands under, which the driver's own entry reads
 
  @param script - the shell script to run inside the guest
 
@@ -108,17 +154,19 @@ async function pullFromTheSharedFolder({
 
  @example
  ```ts
- const pulled = await detachedStep({ chosen, script: 'id', log: 'guest-id.log', timeoutMilliseconds: 900_000, finishTimeoutMilliseconds: 1_020_000 });
+ const pulled = await detachedStep({ chosen, home: '/home/somebody', script: 'id', log: 'guest-id.log', timeoutMilliseconds: 900_000, finishTimeoutMilliseconds: 1_020_000 });
  ```
  */
 export async function detachedStep({
   chosen,
+  home,
   script,
   log,
   timeoutMilliseconds,
   finishTimeoutMilliseconds,
 }: {
   readonly chosen: GuestFacts;
+  readonly home: string;
   readonly script: string;
   readonly log: string;
   readonly timeoutMilliseconds: number;
@@ -127,6 +175,7 @@ export async function detachedStep({
   // The log a previous attempt left still ends with its own status line, and the wait below reads a status line as the
   // end of the script it is waiting for, so the file goes before the new script is started.
   await discardSharedLog({
+    home,
     name: chosen.name,
     file: log,
   },);
@@ -137,11 +186,15 @@ export async function detachedStep({
     timeoutMilliseconds,
     nameCheck: 'step',
   },);
+  /**
+   The two readers of this run, which carry the home of this run's own rather than an environment of this process's.
+   */
+  const readers = readersOfOneRun({ home, },);
   return await awaitDetachedGuestScript({
     chosen,
     log,
     finishTimeoutMilliseconds,
-    lastLine: lastLineOfTheSharedFolder,
-    pull: pullFromTheSharedFolder,
+    lastLine: readers.lastLine,
+    pull: readers.pull,
   },);
 }

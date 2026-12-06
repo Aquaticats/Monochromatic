@@ -15975,7 +15975,10 @@ and
     or naming a program that is gone.
   Nothing of that is done now:
   this release writes no unit text,
-  keeps no program link,
+  keeps no program link of its own
+  (it points the one an earlier release left at its own program,
+  before its first connection and only when that link leads nowhere,
+  since `f2d1327193` of 2026-12-06),
   and asks no manager to read its units.
   What a commit leaves is the service's own address and note,
   and the scope the enhancement asks for is a transient unit.
@@ -28290,7 +28293,7 @@ for a forced `checkout`,
 a forced `switch` and a hard `reset` (`--hard`,
 `--merge`,
 `--keep`),
-the guard reads the paths of the tree that form writes (`git ls-tree -r -z --name-only <revision>`,
+the guard reads the paths of the tree that form writes (`git ls-tree -r -z --name-only --full-tree <revision>`,
 `HEAD` when the form names no tree)
 and asks Git which of them the worktree holds as ignored files,
 then refuses,

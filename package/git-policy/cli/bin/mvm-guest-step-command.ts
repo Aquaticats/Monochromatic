@@ -6,6 +6,11 @@
  stopped. The programs are `mvm`, the guest recipe's own driver and `tar`; none of them is read by a shell, so an argument
  is passed whole however it is spelled.
 
+ A driver's child is given the home a check handed the driver, when a run named one
+ (`bin/the-home-a-check-gives-its-children-for-tests.ts`), so a `mvm` started here keeps its machines under that home
+ rather than the account's; a run that named none gives its children this process's own environment, as every driver did
+ before.
+
  A driver names its logs and its bounds. A command whose status is the step's own answer is started through
  {@link runStepCommand}, and one whose failure is a refusal with nothing to judge is started through
  {@link runRequiredStepCommand}. A command that prints nothing a run reads is started through
@@ -48,6 +53,10 @@ import {
   type GateCommandOutcome,
   runGateCommand,
 } from './native-gate-run.ts';
+import {
+  environmentAGuestDriversChildIsGiven,
+  type TheEnvironmentAGuestDriversChildIsGiven,
+} from './the-home-a-check-gives-its-children-for-tests.ts';
 import { lastLines, } from './native-release-host-control-requirements.ts';
 
 /**
@@ -271,6 +280,38 @@ async function awaitStepCommand({
 }
 
 /**
+ The environment one child of a guest driver is handed, which a real run leaves as this process's own.
+
+ @param given - what a guest driver gives each child it starts
+
+ @returns the variables of the home a run named, or this process's own environment when it named none
+
+ @example
+ ```ts
+ spawn('mvm', ['list',], { env: theEnvironmentOfOneChild(await environmentAGuestDriversChildIsGiven()) });
+ ```
+ */
+function theEnvironmentOfOneChild(given: TheEnvironmentAGuestDriversChildIsGiven,): Readonly<NodeJS.ProcessEnv> {
+  return (given.kind === 'this-run-named-a-home') ? given.variables : process.env;
+}
+
+/**
+ The environment option one command of a guest driver is handed, which a real run leaves as this process's own.
+
+ @param given - what a guest driver gives each child it starts
+
+ @returns the option naming that environment, or an option naming nothing when the run named no home
+
+ @example
+ ```ts
+ await runGateCommand({ program: 'mvm', args: ['list',], deadlineMilliseconds: 60_000, ...theEnvironmentOptionOfOneChild(await environmentAGuestDriversChildIsGiven()) });
+ ```
+ */
+function theEnvironmentOptionOfOneChild(given: TheEnvironmentAGuestDriversChildIsGiven,): { readonly environment?: Readonly<NodeJS.ProcessEnv> } {
+  return (given.kind === 'this-run-named-a-home') ? { environment: given.variables, } : {};
+}
+
+/**
  Run one step command with its whole output kept in one named log, and answer the status it exited with.
 
  Both streams go to the one file, which is truncated first: a step's standard error has always been kept beside its
@@ -347,6 +388,9 @@ export async function runStepCommand({
         output.fd,
       ],
       detached: true,
+      // The home a run named, when it named one: a driver's children are handed it here rather than inheriting whatever
+      // home the driver was started with.
+      env: theEnvironmentOfOneChild(await environmentAGuestDriversChildIsGiven()),
     },
   );
   return await awaitStepCommand({
@@ -590,6 +634,8 @@ export async function runQuietStepCommand({
     {
       stdio: 'ignore',
       detached: true,
+      // The home a run named, when it named one.
+      env: theEnvironmentOfOneChild(await environmentAGuestDriversChildIsGiven()),
     },
   );
   return await awaitStepCommand({
@@ -650,6 +696,8 @@ export async function runVisibleStepCommand({
     {
       stdio: 'inherit',
       detached: true,
+      // The home a run named, when it named one.
+      env: theEnvironmentOfOneChild(await environmentAGuestDriversChildIsGiven()),
     },
   );
   return await awaitStepCommand({
@@ -715,10 +763,14 @@ export async function statusOf({
   /**
    How the command ended, which a command that never ran answers with minus one.
    */
+  /**
+   How the command ended, which a command that never ran answers with minus one.
+   */
   const outcome = await runGateCommand({
     program: command,
     args,
     deadlineMilliseconds: timeoutMilliseconds,
+    ...theEnvironmentOptionOfOneChild(await environmentAGuestDriversChildIsGiven()),
   },);
   return outcome.status;
 }
@@ -758,6 +810,7 @@ export async function answerOfHostCommand({
     program: command,
     args,
     deadlineMilliseconds: timeoutMilliseconds,
+    ...theEnvironmentOptionOfOneChild(await environmentAGuestDriversChildIsGiven()),
   },);
 }
 

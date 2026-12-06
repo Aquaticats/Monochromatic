@@ -496,17 +496,10 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
     ),
     `the build ran on ${A_LIVE_LABEL}\n`,
   );
-  // Each path is named: this repository's wrapper refuses a bulk `add`, and a commit
-  // names what it carries.
-  await gitIn({
-    args: [
-      'add',
-      '--',
-      'base.txt',
-      A_FILE_THE_WORKTREE_CARRIES,
-    ],
-    cwd: checkout,
-  },);
+  // Each path is named and nothing is staged before it, so the commit lands the tree
+  // plain Git lands: a commit that follows an `add` of paths named in another order
+  // lands a tree holding one directory twice
+  // (`doc/troubleshooting/git-policy-cli-a-pathspec-commit-after-an-add-writes-a-broken-tree.md`).
   await gitIn({
     args: [
       'commit',
@@ -541,14 +534,6 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
     ),
     `the same build ran on ${A_LIVE_LABEL}\n`,
   );
-  await gitIn({
-    args: [
-      'add',
-      '--',
-      A_FILE_ONLY_THE_CHECKOUT_CARRIES,
-    ],
-    cwd: checkout,
-  },);
   await gitIn({
     args: [
       'commit',
@@ -601,18 +586,6 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
       '',
     ].join('\n',),
   );
-  await gitIn({
-    args: [
-      'add',
-      '--',
-      join(
-        THE_TASK_FOLDER,
-        'mise.toml',
-      ),
-      THE_EVIDENCE_FILE,
-    ],
-    cwd: worktree,
-  },);
   await gitIn({
     args: [
       'commit',

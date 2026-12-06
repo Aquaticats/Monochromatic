@@ -164,6 +164,22 @@ pub(crate) fn start_seamed(
     wait: Duration,
     manager_start: &mut dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>,
 ) -> StartAttempt {
+    // What: The per-user link a commit service unit's `ExecStart=` names is pointed at this release's program before
+    //       anything asks a manager to start such a unit.
+    // Why:  The units an earlier release left name that link and never a release, so that an upgrade writes no text a
+    //       manager read (`service_instance.rs`'s `PROGRAM_LINK`, `doc/planning/git-wrapper-reload-remedy.md`), and the
+    //       layer that pointed it on every start is deleted with the unit writer. A toolchain update then leaves the link
+    //       naming the release folder it deleted, every start of that unit ends `status=203/EXEC` until its start limit,
+    //       and the first commit that needed the service was refused after its ten-second wait
+    //       (`doc/troubleshooting/git-wrapper-leftover-commit-service-unit-names-a-dangling-program-link.md`). The first
+    //       connection below is what asks the manager to start that unit, so this is the last moment the link can be
+    //       repaired, and a commit never fails, which is not a rule about running it again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pointItAtThisRelease(server);
+    // ```
+    crate::the_program_link_a_service_unit_runs::point_it_at_this_release(server);
     // What: What an earlier release left of this worktree goes before the address is looked at, and the socket unit that may hold it is stopped.
     // Why:  A loaded socket unit of an earlier release holds this address: the connect below would read it as another command's
     //       start, and this command would wait out its whole bound for a service that is the program an upgrade deleted.

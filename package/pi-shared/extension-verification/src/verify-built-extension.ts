@@ -62,7 +62,7 @@ export type VerifyBuiltExtensionOptions = {
    */
   readonly unexpectedRegistrations: UnexpectedRegistrationHandling;
   /**
-   What the verification leaves of the process-wide state it changed.
+   What the verification does with the process-wide state it runs under.
    */
   readonly processState: ProcessStateHandling;
   /**
@@ -317,7 +317,7 @@ export async function verifyBuiltExtension(
     return runAgainstTheHost(options,);
 
   /**
-   Throwaway `HOME` the verification runs under, disposed with what the plugin stated.
+   Throwaway `HOME` the verification runs under, put back when this scope ends.
    */
   using _state = await installProcessState({
     prefix: `extension-verification-of-${options.subject
@@ -325,7 +325,6 @@ export async function verifyBuiltExtension(
         ' ',
         '-',
       )}-`,
-    processState: options.processState,
   },);
 
   // Awaited here, so the throwaway `HOME` outlives the work this scope installs

@@ -20,7 +20,6 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
@@ -67,6 +66,9 @@ export function refuseAHostSideRead({
  The host folder a guest's shared folder is mounted from, which needs no guest
  agent to read.
 
+ @param home - the home the guest's machine store stands under, which is the account's own for a real run and the check's
+   own for a run a check started (`theHomeAGuestDriverReadsTheShareUnder`)
+
  @param name - the guest's name
 
  @param file - the file inside the shared folder
@@ -75,18 +77,20 @@ export function refuseAHostSideRead({
 
  @example
  ```ts
- sharedFile({ name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
+ sharedFile({ home: '/home/somebody', name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
  ```
  */
 export function sharedFile({
+  home,
   name,
   file,
 }: {
+  readonly home: string;
   readonly name: string;
   readonly file: string;
 },): string {
   return join(
-    homedir(),
+    home,
     '.local',
     'share',
     'mvm',
@@ -106,24 +110,29 @@ export function sharedFile({
  2026-11-28: the ninth `run` of this driver read the eighth attempt's `DONE=124` five seconds after starting its build,
  so a build that then ran for an hour was never waited for.
 
+ @param home - the home the guest's machine store stands under
+
  @param name - the guest's name
 
  @param file - the file inside the shared folder
 
  @example
  ```ts
- await discardSharedLog({ name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
+ await discardSharedLog({ home: '/home/somebody', name: 'zfs-step-22-measurements', file: 'step-22-measurements-arm.log' });
  ```
  */
 export async function discardSharedLog({
+  home,
   name,
   file,
 }: {
+  readonly home: string;
   readonly name: string;
   readonly file: string;
 },): Promise<void> {
   await rm(
     sharedFile({
+      home,
       name,
       file,
     },),
@@ -145,7 +154,7 @@ export async function discardSharedLog({
 
  @example
  ```ts
- await lastLineWithText({ path: sharedFile({ name: 'guest-one', file: 'arm.log' }) });
+ await lastLineWithText({ path: sharedFile({ home: '/home/somebody', name: 'guest-one', file: 'arm.log' }) });
  ```
  */
 export async function lastLineWithText({
@@ -185,6 +194,8 @@ export async function lastLineWithText({
  Pull one guest log into the run's own folder, and refuse a file that is not
  there rather than reading it as an empty log.
 
+ @param home - the home the guest's machine store stands under
+
  @param name - the guest's name
 
  @param file - the file's name inside the guest's shared folder
@@ -197,14 +208,16 @@ export async function lastLineWithText({
 
  @example
  ```ts
- const pulled = await pullSharedLog({ name: 'guest-one', file: 'arm.log', logDir: 'target/logs' });
+ const pulled = await pullSharedLog({ home: '/home/somebody', name: 'guest-one', file: 'arm.log', logDir: 'target/logs' });
  ```
  */
 export async function pullSharedLog({
+  home,
   name,
   file,
   logDir,
 }: {
+  readonly home: string;
   readonly name: string;
   readonly file: string;
   readonly logDir: string;
@@ -213,6 +226,7 @@ export async function pullSharedLog({
    The file's own path inside the guest's shared folder.
    */
   const path = sharedFile({
+    home,
     name,
     file,
   },);
