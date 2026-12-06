@@ -131,21 +131,42 @@ impl Drop for Scratch {
 }
 
 /// A tree the service answered it did not land,
-///  released beside the command when the answer's arm ends.
+///  removed by this command when the answer's arm ends.
 /// Why:
 ///   The tree is this command's again,
 ///  and it is read while the arm runs,
-///  so the release must wait for the arm to end and must not make the command wait for a recursive removal.
+///  so the removal waits for the arm to end.
+///  It runs here and now, bounded by `SCRATCH_REMOVAL_CEILING`,
+///  and not as a task of this process's runtime:
+///  the arm is the last thing a commit that stops here does,
+///  and the command then ends with `std::process::exit`, which ends a task that has not run,
+///  which left the whole tree in the repository until a sweep found it two hours later.
+///  Such a task also needs a worker,
+///  and the first worker this command asks for is one this drop builds,
+///  so a build that outlasted `BUILD_DEADLINE` left the tree the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class HandedBackTree { #path; [Symbol.dispose]() { startRemoval(#path); } }
+/// class HandedBackTree { #path; [Symbol.dispose]() { removeWithin(#path, SCRATCH_REMOVAL_CEILING); } }
 /// ```
 pub struct HandedBackTree(pub(crate) PathBuf);
 
 impl Drop for HandedBackTree {
+    /// What:
+    ///  Removes the tree the service handed back,
+    ///  and waits for it no longer than a scratch removal may take.
+    /// Why:
+    ///  Nothing this command does after it needs the tree,
+    ///  and a command that ended is not one a later sweep can ask whether its removal ran.
     fn drop(&mut self) {
-        crate::service_scratch_release_removal::start(self.0.clone());
+        // What: `remove_within` removes this one entry on a thread of its own and answers what became of it at the ceiling.
+        // Why:  the command is not held by a device that stalls, and it does not hand the removal to a thread nothing waits for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const removed = removeWithin(this.#path, SCRATCH_REMOVAL_CEILING);
+        // ```
+        let _removed: Removal = remove_within(self.0.as_path(), SCRATCH_REMOVAL_CEILING);
     }
 }
 

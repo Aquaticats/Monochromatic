@@ -23530,8 +23530,9 @@ and how long anyone waits:
   the tree goes back to its client,
   which reads the change it captured from the tree's private index to make the commit again
   (`retry_of` in `src/native/landing/service_replay.rs`)
-  and releases it beside its own command,
-  in a task and under the same ceiling.
+  and removes the tree itself when the arm that read it ends,
+  bounded by the same ceiling,
+  so a command that stops there leaves no tree behind.
   Removing it in the service took that read from under every rebuild,
   which failed with a private index that was not there.
   Nothing else in the service removes a tree a request named:
