@@ -125,8 +125,10 @@ No Rust source of this repository starts a container today:
 whose arguments its callers build;
 `package/cargo-shadow/cli/src/lean_podman_real_tests.rs` writes a stand-in program named `podman`
 in a scratch folder under the build directory and runs `podman image inspect` through it;
-and the three other Rust sources that name the tool do so in prose,
-in a sample source line and in a doc comment.
+and the six other Rust sources that name the tool do so in prose,
+in a sample source line,
+in a doc comment,
+and in the label a run summary's line opens with.
 
 A file whose only commands read the store or the registry starts nothing:
 `podman pull`,
@@ -143,6 +145,11 @@ and returns the `--build-arg` a bounded `podman build` needs.
 That build is `package/git-policy/cli.fuzz/bin/fuzz-build.ts`,
 which passes `buildLimitArguments(defaultContainerLimits)` and no weight option,
 as `podman build` has none.
+`package/linter/monochromatic-lint/bin/base-image.ts` is the same shape for the linter's test image:
+it pulls the tag its resolver chose,
+inspects the copy the host holds,
+and returns the argument that image's build stages,
+which `bin/test-container.ts` passes to its bounded `podman build`.
 
 A start whose bound is a size decision the owner has not made is listed by path in the test
 (`UNBOUNDED_SITE_DECISIONS`) with the reason,
