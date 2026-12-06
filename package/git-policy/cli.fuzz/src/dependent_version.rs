@@ -20,7 +20,7 @@
 
 /// Import the scanners under test,
 /// the manifest reader and the JSONC parser.
-use git_policy_cli::dependent_version_content::PolicyIncomplete;
+use git_policy_cli::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
 use git_policy_cli::dependent_version_imports::imports_package;
 use git_policy_cli::dependent_version_manifest::read_manifest_facts;
 use git_policy_cli::dependent_version_release::json_quote_units;
@@ -137,7 +137,7 @@ pub fn generated_manifest(data: &[u8]) -> GeneratedManifest {
 /// expect(replaceManifestVersion({ path, text: before, from, to })).toBe(after);
 /// ```
 pub fn check_generated_manifest(generated: &GeneratedManifest) {
-    let rewritten: Result<String, PolicyIncomplete> =
+    let rewritten: Result<String, WhatMakesAPolicyCheckIncomplete> =
         replace_manifest_version(PATH, &generated.before, &generated.from, &generated.to);
     assert_eq!(rewritten.as_ref(), Ok(&generated.after), "{generated:?}");
     check_version_edit(&generated.before, &generated.from, &generated.to);
@@ -190,7 +190,7 @@ pub fn check_version_edit(
 ) -> Option<bool> {
     let quote = |value: &str| return json_quote_units(&value.encode_utf16().collect::<Vec<u16>>());
     let (quoted_from, quoted_to): (String, String) = (quote(from), quote(to));
-    let outcome: Result<String, PolicyIncomplete> = replace_manifest_version(PATH, text, from, to);
+    let outcome: Result<String, WhatMakesAPolicyCheckIncomplete> = replace_manifest_version(PATH, text, from, to);
     match &outcome {
         Ok(rewritten) => {
             let replaced: bool = (0..=text.len()).any(|start| {
@@ -210,7 +210,7 @@ pub fn check_version_edit(
             );
         }
         Err(error) => assert!(
-            matches!(error, PolicyIncomplete::ManifestShape { .. }),
+            matches!(error, WhatMakesAPolicyCheckIncomplete::ManifestShape { .. }),
             "{error:?}"
         ),
     }
