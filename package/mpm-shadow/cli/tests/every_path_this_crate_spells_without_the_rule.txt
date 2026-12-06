@@ -13,6 +13,7 @@ src/shadow_identity/vetted_program.rs	2	program.display()	shown-at-the-line	a re
 src/start_failure.rs	1	argument.to_string_lossy()	shown-at-the-line	an argument of the command line a start-failure message names, and that message reaches `notices::say`
 src/start_failure/cause_and_remedy.rs	2	program.display()	shown-at-the-line	the cause and the remedy of a start failure, which reach `notices::say` through `describe_start_failure`
 src/start_failure/path_commands.rs	1	candidate.path.display()	shown-at-the-line	the step sentences about the programs on `PATH`, which reach `notices::say` inside the start failure's message
+src/toolchain/an_unreadable_process_of_the_account.rs	1	directory.display()	not-printed	an assertion's message in the stand-in a case starts, which the test harness prints and no line of this tool carries
 src/toolchain/archive_staging/leftovers_of_a_killed_install.rs	1	entry.file_name().to_string_lossy()	not-printed	a hidden sibling's own name, read as the text whose parser splits it into a version, a purpose and an owner
 src/toolchain/bin_paths.rs	1	directory.to_string_lossy()	not-printed	a string of the JSON document `bin --json` prints, which the document's own writer escapes
 src/toolchain/bin_paths.rs	1	link.to_string_lossy()	not-printed	the same JSON document's string for the link a bin is exposed by
