@@ -12,7 +12,8 @@
  beside the round's report.
 
  The state the page calls the incident's own is a `v12/metadata` file that a moved version is missing from while
- `v12/metadata-full` is current; the scripted night below stands in for the moment the proof reads exactly that.
+ `v12/metadata-full` is current; the scripted night this file feeds the group stands in for the moment the proof reads
+ exactly that.
 
  @module
  */
@@ -478,7 +479,7 @@ await describe({
             expect(report.committed,).toStrictEqual([],);
             expect(world.commits,).toStrictEqual([],);
             /**
-             The whole report, for reading the two assertions below out of it.
+             The whole report, for reading the refusal's two parts out of it.
              */
             const problems = report.problems.join('\n',);
             expect(problems,).toContain('ERR_PNPM_TARBALL_URL_MISMATCH',);
@@ -486,7 +487,8 @@ await describe({
             // The lock the night's own update wrote is put back, so a merge owner reads the tree as it was.
             expect(world.files.get(`${REPOSITORY}/pnpm-lock.yaml`,),).toBe('lock-before-the-night',);
             expect(world.files.get(`${REPOSITORY}/pnpm-workspace.yaml`,),).toBe(WORKSPACE_BEFORE,);
-            // And the proof really ran: a night whose plan has no proof lands, and this test then fails above.
+            // And the proof really ran: a night whose plan has no proof lands, and the assertion on the outcome fails
+            // first, because that night reports `landed`.
             expect(
               world.ran.filter(function readsOffline(label,) {
                 return label.includes('--offline',);

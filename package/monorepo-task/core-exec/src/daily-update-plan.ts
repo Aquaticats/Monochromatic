@@ -175,7 +175,7 @@ export function dailyUpdateGroups({
    */
   const globalPlanPath = `${dirname(globalLockPath,)}/${GLOBAL_PLAN_FILE_NAME}`;
   /**
-   The instant this plan was built, which fixes what the two metadata-mirror commands below evaluate time-dependent
+   The instant this plan was built, which fixes what the step's two metadata-mirror commands evaluate time-dependent
    policy as of. A fixed reference time is part of the verdict pnpm writes into `<cache>/lockfile-verified.jsonl`, and no
    record any earlier command wrote holds one, so both of those commands run the lockfile gate instead of answering from
    a verdict.
@@ -381,12 +381,13 @@ export function dailyUpdateGroups({
             // entry the same process has just resolved is answered from memory, so a night that moves entries writes no
             // file into either slot the offline read uses, and a merge owner's offline regeneration then refuses the
             // moved entries until something online fetches them. This command is that fetch, and it writes the two slots
-            // without touching a lock the installs above left satisfying the manifests and the catalog. pnpm's
+            // without touching a lock the two `pnpm install` commands of the tail left satisfying the manifests and the
+            // catalog. pnpm's
             // repeat-install shortcut returns before it reads the verifier or the verification cache when nothing has
             // changed since the last install (pnpm/crates/package-manager/src/install/run/fast_path.rs:69-74, tag
             // v12.26.0), which is exactly the state this command runs in; the fixed reference time is what makes its
             // verification a cache entry of its own, since no record written before it holds one, so the gate runs and
-            // fetches instead of answering from the verdict the installs above recorded
+            // fetches instead of answering from the verdict those two installs recorded
             // (pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier.rs:438-497).
             miseExec({
               words: [

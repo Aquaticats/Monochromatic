@@ -409,7 +409,7 @@ runs the repository's own lockfile command twice and lands the night only when t
   (`pnpm/crates/package-manager/src/install/run/fast_path.rs:62-100`);
   the fixed reference time makes its verification a cache entry of its own,
   since no record written before it holds one,
-  so the gate fetches instead of answering from a verdict the installs above recorded
+  so the gate fetches instead of answering from a verdict the tail's two installs recorded
   (`pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier.rs:438-497`).
 - `mise exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=<the plan's instant> --reporter=ndjson`
   is the proof:
