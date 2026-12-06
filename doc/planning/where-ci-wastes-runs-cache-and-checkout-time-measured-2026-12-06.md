@@ -1244,7 +1244,11 @@ run as the workflow runs it with `SINCE=whole-tree`,
 printed the linter's 135,380 findings,
 absorbed 28 and then 52 in the two families,
 counted the 866 outside them in its failure line and named the first five,
-and ended with status 1 in 29 s on this checkout.
+and ended with status 1.
+Run twice on this checkout it took 29 s and then 75 s,
+the second while other rounds were building,
+so the time is what this machine gave and not a claim about the step's cost.
+The counted numbers were the same in both runs.
 
 Red first:
 before the wiring,
