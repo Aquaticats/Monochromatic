@@ -279,10 +279,18 @@ pub enum IgnoreSource {
 #[derive(Debug, PartialEq, Eq)]
 pub enum IgnoreChange {
     /// One source is turned on (`true`) or off (`false`).
-    One(IgnoreSource, bool),
+    One(
+        /// Which of ripgrep's ignore sources this change names.
+        IgnoreSource,
+        /// Whether that one source is respected after this change.
+        bool,
+    ),
     /// Five sources are turned on or off together;
     /// the `--ignore-file` source keeps its own switch.
-    EverySourceButFiles(bool),
+    EverySourceButFiles(
+        /// Whether those five sources are respected after this change.
+        bool,
+    ),
 }
 
 /// What:
