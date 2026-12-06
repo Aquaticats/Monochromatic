@@ -401,15 +401,34 @@ and the stand-in is ended either way.
 One word where the unit starts the watcher chooses what happens,
 `Environment=CPU_WATCH_HOOK_RUN_MODE` in `systemd/claude-cpu-watch.service`:
 
-- `report`,
+- `end`,
   the mode the repository's unit file names,
-  writes the line it would write,
-  `HOOK-RUN-WOULD-END` at `info` and then `HOOK-RUN-WOULD-KILL`,
-  and signals nothing.
-- `end` ends the run as described above.
+  ends the run as described above.
+- `report` names a run it would end and signals nothing:
+  it writes the line it would write,
+  `HOOK-RUN-WOULD-END` at `info` and then `HOOK-RUN-WOULD-KILL`.
+  It is still a mode this watcher has,
+  and `DEFAULT_HOOK_RUN_MODE` in `src/hook-run-ending.ts` is `report`,
+  so a watcher started with no word starts in it.
 
-The word stays `report` because the measurement covered twenty minutes of one day:
-a day of report lines from every real session is read before anyone changes it to `end`.
+The word is `end` because the day of lines that was waited for has been read.
+The unit was active from 2026-12-04 16:34:31 EST,
+and a bounded read of its journal at 2026-12-06T07:28:26-05:00 held 73 lines,
+with one hook run that made no progress in it:
+`HOOK-RUN-WOULD-END` for session 2033084,
+run 1809553 (`node-MainThread`),
+at 2026-12-05T04:42:15.640Z,
+and the `HOOK-RUN-WOULD-KILL` line the pass after it wrote at 2026-12-05T04:42:17.643Z.
+The run was named and left alone.
+The owner switched the ending on at 2026-12-06T07:48:51-05:00,
+after the session named the two hooks this can cut,
+each with the file and line of its wait in `doc/hooks-that-wait-by-design-2026-12-04.md`:
+`ccssh`,
+whose notice is dropped when a read stands still for 4 seconds instead of waiting its 40,
+and `ccsr`,
+whose check is dropped at 4 seconds of its 5
+(the same decision page,
+"The owner told which hooks wait by design").
 
 Two limits the test gives up,
 both named in the determination:

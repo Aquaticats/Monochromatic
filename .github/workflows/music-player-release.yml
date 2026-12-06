@@ -171,9 +171,9 @@ jobs:
           use_release_key=true
         fi
 
-        # Only runs on main and manual dispatches save caches. This workflow has no pull request trigger.
+        # Only runs on main save caches; a dispatch from another branch restores main's and saves none (ci-caching.md).
         save_cache=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] || [ "$REF" = 'refs/heads/main' ]; then
+        if [ "$REF" = 'refs/heads/main' ]; then
           save_cache=true
         fi
 
@@ -1548,7 +1548,7 @@ jobs:
 
       - name: Trim the caches to the dependencies
         # Same condition as the save step; a run that does not save has nothing to trim.
-        if: ${{ steps.cache.outputs.cache-hit != 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
         run: |
           set -euo pipefail
           # Keep only what a later run reuses. The three crates of this repository (the player, truepeak-core and the
@@ -1567,7 +1567,7 @@ jobs:
         # Pull requests never save: a branch can only be read by itself, and
         # the repository's cache quota is small. The first condition line
         # that matches is enough; a hit on the exact key has nothing new.
-        if: ${{ steps.cache.outputs.cache-hit != 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: |
@@ -1786,7 +1786,7 @@ jobs:
         (cd "$dest" && tar --extract --gzip --file "$archive")
         echo "$(cygpath --windows "$dest")" >> "$GITHUB_PATH"
 
-    # Decide once whether this run may write caches: main and manual dispatch.
+    # Decide once whether this run may write caches: runs on main only, dispatches from main included.
     - name: Decide whether this run saves caches
       id: policy
       env:
@@ -1799,7 +1799,6 @@ jobs:
           case "$REF" in
             refs/heads/main) save=true ;;
           esac
-          if [ "$EVENT" = 'workflow_dispatch' ]; then save=true; fi
         fi
         echo "save=$save" >> "$GITHUB_OUTPUT"
         echo "Cache saves allowed: $save (event $EVENT, ref $REF)"

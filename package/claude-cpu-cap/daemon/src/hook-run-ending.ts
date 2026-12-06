@@ -2,9 +2,10 @@
  Which of the two things the watcher does with a hook run that made no progress, and the boundary it sends a signal through.
 
  The word comes from the environment the unit starts the watcher with, `CPU_WATCH_HOOK_RUN_MODE`, and the repository's unit
- file starts it in `report`: the measurement of the progress real hook runs make covered twenty minutes of one day
- (`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`), so a day of lines from every real session is read before
- the word is changed to `end`. Until then a run is named as one the watcher would end and nothing is signalled.
+ file starts it in `end`: the day of lines that was waited for held one run the watcher named and left alone, and the owner
+ switched the ending on at 2026-12-06T07:48:51-05:00 after the session named the two hooks that wait by design (`README.md`,
+ "A hook run that makes no progress"). `report` stays a mode this program has, and a watcher started with no word starts in
+ it: it names a run it would end and signals nothing.
 
  @module
  */
