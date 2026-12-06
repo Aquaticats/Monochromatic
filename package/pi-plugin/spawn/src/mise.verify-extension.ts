@@ -221,7 +221,8 @@ async function driveLifecycleHandlers(
  @returns what the verification proved, naming every registration
 
  @throws when the built module is not an extension, when a registration is
- missing, or when a lifecycle handler fails
+ missing, when the extension registers one the list does not name, or when a
+ lifecycle handler fails
 
  @example
  ```typescript
@@ -236,8 +237,9 @@ async function verifyExtension(): Promise<string> {
     subject: 'spawn-pi extension',
     builtExtensionUrl: BUILT_EXTENSION_URL,
     expectedRegistrations: EXPECTED_REGISTRATIONS,
-    // This package reported only the registrations it expected before 2026-12-01.
-    unexpectedRegistrations: 'accepted',
+    // The list names every registration the built extension makes, so a name
+    // nobody reviewed and a second handler on a listed event are both refused.
+    unexpectedRegistrations: 'refused',
     // This package's fake set no `HOME` and changed no working folder; the state
     // it does change, `PI_CODING_AGENT_DIR`, is its own disposable below.
     processState: 'unchanged',

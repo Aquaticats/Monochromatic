@@ -45,11 +45,16 @@ const TOOL_START_EVENT = 'tool_execution_start';
 const TOOL_END_EVENT = 'tool_execution_end';
 
 /**
- Registrations this verification requires, in the names a verification compares.
+ Registrations this verification requires, in the names a verification compares:
+ every registration the built extension makes, in the order it makes them.
  */
 const EXPECTED_REGISTRATIONS = [
   `event:${TOOL_START_EVENT}`,
   `event:${TOOL_END_EVENT}`,
+  'event:session_start',
+  'event:session_shutdown',
+  'event:agent_end',
+  'event:before_agent_start',
 ] as const;
 
 /**
@@ -243,7 +248,8 @@ async function assertsTheCompletionTitle(
 
  @returns verification result text naming the registrations and the title this package checks
 
- @throws when the built module is not an extension, a registration is missing, or the title is wrong
+ @throws when the built module is not an extension, a registration is missing,
+ the extension registers one the list does not name, or the title is wrong
 
  @example
  ```ts
@@ -258,8 +264,9 @@ async function verifyExtension(): Promise<string> {
     subject: SUBJECT,
     builtExtensionUrl: BUILT_EXTENSION_URL,
     expectedRegistrations: EXPECTED_REGISTRATIONS,
-    // This package required the two tool events and accepted any other registration before 2026-12-01.
-    unexpectedRegistrations: 'accepted',
+    // The list names every registration the built extension makes, so a name
+    // nobody reviewed and a second handler on a listed event are both refused.
+    unexpectedRegistrations: 'refused',
     // This verification sets no `HOME` and changes no working folder.
     processState: 'unchanged',
     host: HOST_OPTIONS,

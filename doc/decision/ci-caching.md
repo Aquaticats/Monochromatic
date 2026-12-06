@@ -721,3 +721,15 @@ one sample each.
   before this change.
 - `toml-edit-fuzz.yml` spends 174 s in its conformance step (2026-09-24 run),
   more than everything a cache could remove.
+
+Measured on GitHub 2026-12-06 (dated note on the wrapper fuzz sidecar cache):
+in run 47706384048 (head `5c06567512`) the restore missed,
+the type check took 232 s (`Finished` "in 3m 50s")
+and the save took 4 s;
+in the next heavy run,
+47707401774 (head `944531e595`),
+the restore took 2 s for an entry of 125,521,829 bytes ("Cache Size:
+~120 MB") and the type check took 58 s (`Finished` "in 56.18s"),
+so that step went from 232 s to 60 s with its restore,
+one cold and one warm sample.
+The stored entry is about half the 253 MiB the rented machines measured before.
