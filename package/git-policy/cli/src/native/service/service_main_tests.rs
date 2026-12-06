@@ -1,10 +1,6 @@
 //! Controls for the words that select the service mode and for the places that may use them.
 
 use super::*;
-use crate::service_provision::{
-    SERVICE_UNIT,
-    SERVICE_UNIT_NAME,
-};
 // What:
 //  `release_sources_in` lists the files of this crate the module tree reaches as release code,
 //  and the other three name a source file, read one of them, and give the crate's own source root.
@@ -128,44 +124,6 @@ fn an_option_that_is_not_text_is_refused() {
     assert_eq!(
         service_options(arguments.as_slice()),
         Err(OsString::from_vec(vec![b'/', 0xff, b'x']))
-    );
-}
-
-/// The unit's `ExecStart` starts the program with the very words that select the mode,
-/// so the unit and the dispatch cannot drift.
-#[test]
-fn the_unit_starts_the_program_with_the_service_mode_words() {
-    let exec: &str = SERVICE_UNIT
-        .lines()
-        .find(|line| {
-            return line.starts_with("ExecStart=");
-        })
-        .expect("an ExecStart line");
-    let after_program: Vec<&str> = exec
-        .trim_start_matches("ExecStart=")
-        .split_whitespace()
-        .skip(1)
-        .collect();
-    assert_eq!(
-        after_program
-            .iter()
-            .take(SERVICE_WORDS.len())
-            .copied()
-            .collect::<Vec<&str>>(),
-        SERVICE_WORDS.to_vec(),
-        "{exec}"
-    );
-    assert!(
-        exec.trim_start_matches("ExecStart=")
-            .starts_with("@SERVICE_BINARY@ "),
-        "{exec}"
-    );
-    assert!(SERVICE_UNIT_NAME.ends_with(".service"));
-    assert!(
-        SERVICE_UNIT.lines().any(|line| {
-            return line == "SyslogIdentifier=monochromatic-git-policy-cli-service";
-        }),
-        "the journal identifier stays"
     );
 }
 

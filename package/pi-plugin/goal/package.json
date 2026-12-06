@@ -28,6 +28,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
     "@monochromatic-dev/pi-shared-model-review": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*"
   },

@@ -1402,7 +1402,7 @@ await describe({
           name: 'publish:aws: the flags read from its source are the flags its own parser enforces',
           fn: async () => {
             /**
-             A build id of the shape the version job stamps, which the parser does not read past.
+             A build id of the shape the build job stamps, which the parser does not read past.
              */
             const build = '2026.12.03.041500-4f3a1b2c9d0e';
             /**

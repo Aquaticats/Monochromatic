@@ -38,14 +38,12 @@
 //! ```
 
 use crate::service_instance::socket_unit_instance;
-use crate::service_provision_host_and_manager::Manager;
 use crate::systemd_dbus::{
     Bus,
-    CallError,
     EXCHANGE_WAIT,
-    NO_SUCH_UNIT,
     session_bus_path,
 };
+use crate::systemd_dbus_the_calls_a_stop_asks::stop_one_unit_alone;
 
 /// What:
 ///  Stops the socket of `instance` when this service is of one and was retired before it served anything.
@@ -89,7 +87,7 @@ pub fn stop_own_socket_before_serving_anything(instance: &str) -> bool {
         }
     };
     bus.within(EXCHANGE_WAIT);
-    return match stop_alone(&mut bus, socket_unit_instance(instance).as_str()) {
+    return match stop_one_unit_alone(&mut bus, socket_unit_instance(instance).as_str()) {
         Ok(()) => {
             crate::service_log!(
                 "this commit service of {instance} was retired before it served anything, and it stopped its own socket so no connection starts it again"
@@ -102,21 +100,6 @@ pub fn stop_own_socket_before_serving_anything(instance: &str) -> bool {
             );
             false
         }
-    };
-}
-
-/// One stop of a unit and of nothing that requires it,
-/// where a unit the manager does not hold is stopped already.
-fn stop_alone(
-    manager: &mut dyn Manager,
-    unit: &str,
-) -> Result<(), CallError> {
-    return match manager.stop_alone(unit) {
-        Err(CallError::Manager {
-            name,
-            ..
-        }) if name == NO_SUCH_UNIT => Ok(()),
-        other => other,
     };
 }
 

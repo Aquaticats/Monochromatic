@@ -3,11 +3,21 @@
 //!  protocol,
 //!  server,
 //!  client,
-//!  journal,
-//!  provisioning and logging.
+//!  journal and logging.
 //! Why:
 //!  The service is a mode of the one executable with a life of its own:
 //! the operating system starts it on demand.
+//!
+//! The folder holds no layer that writes a unit file or asks a manager to start the commit service:
+//! a command starts the service itself (`service_server_start_by_the_wrapper.rs`),
+//! the unit templates and the provisioning that wrote them are deleted
+//! (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+//! `:134` to `:143`),
+//! and what still reads an earlier release's unit files is `service_server_earlier_release_units.rs`
+//! over `the_earlier_releases_unit_files_and_their_markers.rs`.
+//! What asks a manager at all is a stop of a unit that exists:
+//! the two sockets a service stops,
+//! over `systemd_dbus_the_calls_a_stop_asks.rs`.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -61,10 +71,6 @@
 //! - `service_plans_of_a_gone_repository.rs`:
 //!   the pushes a service owes a repository that no longer exists:
 //!   the retry plan of each branch whose Git directory is proven gone ends.
-//! - `service_provision_slow_manager_notice.rs`:
-//!   the line a commit prints when the service manager has not answered its provisioning within a moment.
-//! - `service_provision_unit_file_ownership_and_writes.rs`:
-//!   checks and writes on the unit files of the commit service.
 //! - `service_push_programs_held_in_memory.rs`:
 //!   the program search list and the transport settings of the command that asked for a push,
 //!   held only in the memory of the service that runs it.
@@ -183,10 +189,10 @@
 //!   where the session bus of this user listens.
 //! - `systemd_dbus.rs`:
 //!   a minimal D-Bus client for the user session bus,
-//!   for the provisioning's two calls.
-//! - `service_provision_host_and_manager.rs`:
-//!   what provisioning knows about the machine and the manager it asks,
-//!   the earlier release's unit names and what a refused call is to the person.
+//!   for the calls a stop of a unit makes.
+//! - `systemd_dbus_the_calls_a_stop_asks.rs`:
+//!   the two calls a stop of a unit asks the session bus for,
+//!   and the manager that answers them.
 //! - `service_instance.rs`:
 //!   which commit service instance belongs to a worktree:
 //!   its name,
@@ -224,9 +230,12 @@
 //!   what a stopped instance's journal comes to:
 //!   the records of the batches that landed,
 //!   and the work a person may still want in it.
-//! - `service_provision_loaded_unit_texts.rs`:
-//!   the record of the unit texts the service manager last read for one instance,
-//!   which tells an installation it runs from files a kill left behind.
+//! - `the_earlier_releases_unit_files_and_their_markers.rs`:
+//!   the unit files an earlier release left on a machine:
+//!   the folder they stand in,
+//!   the names the single service was called by,
+//!   the words that mark a file as this wrapper's own,
+//!   and the two steps a sweep needs to stop or remove one.
 //! - `service_review.rs`:
 //!   the service's handler for a review work item,
 //!   bounded by a call deadline and a total budget.
@@ -360,37 +369,6 @@
 //! - `service_main.rs`:
 //!   the service as a mode of the one executable:
 //!   the words that select it and the start of the service.
-//! - `service_provision_earlier_service_retirement.rs`:
-//!   the retirement of the single service of the earlier releases.
-//! - `service_provision_instance_unloaded.rs`:
-//!   dropping the service manager's copy of one worktree's units,
-//!   so the next start reads the unit files as they are.
-//! - `service_provision_refusals_before_the_wait.rs`:
-//!   the states in which provisioning already knows no service can answer this command,
-//!   so the command says why instead of waiting out the start ceiling.
-//! - `service_provision_which_program_the_install_is.rs`:
-//!   the file the toolchain's launcher record of this checkout names,
-//!   which is the installed wrapper,
-//!   or nothing where no install is known.
-//! - `service_provision_the_line_a_program_that_is_not_the_install_says.rs`:
-//!   the one line a program that is not the installed wrapper says when it moves the link the commit service is
-//!   started from,
-//!   and the reading that decides whether the line is due.
-//! - `service_provision_the_unit_texts.rs`:
-//!   the two unit files for one host,
-//!   with every placeholder filled in.
-//! - `service_provision_the_links_the_units_run.rs`:
-//!   the links the unit files run,
-//!   and the one write both come to.
-//! - `service_provision_what_is_already_in_place.rs`:
-//!   whether there is anything left to do,
-//!   read without touching the session bus.
-//! - `service_provision_the_calls_to_the_manager.rs`:
-//!   the reset,
-//!   the start,
-//!   and the stop of the earlier release's socket.
-//! - `service_provision.rs`:
-//!   the wrapper's own provisioning of the commit service's socket activation.
 //! - `service_server_log_file_of_an_instance.rs`:
 //!   the file a service the wrapper started writes its output to.
 //! - `service_server_start_spawns_a_detached_process.rs`:
@@ -921,67 +899,12 @@ pub mod service_client_reach_service_the_waits_own_steps;
 /// starting it when nothing answers.
 pub mod service_client_reach_service;
 
-/// What provisioning knows about the machine and the manager it asks,
-/// the earlier release's unit names and what a refused call is to the person.
-pub mod service_provision_host_and_manager;
-
 /// The note an instance's units leave beside their socket,
 /// and the two functions that write it.
 pub mod service_files_of_a_stopped_instance_note_beside_socket;
 
-/// The retirement of the single service of the earlier releases.
-pub mod service_provision_earlier_service_retirement;
-
-/// The two unit files for one host,
-/// with every placeholder filled in.
-pub mod service_provision_the_unit_texts;
-
-/// The links the unit files run,
-/// and the one write both come to.
-pub mod service_provision_the_links_the_units_run;
-
-/// Whether there is anything left to do,
-/// read without touching the session bus.
-pub mod service_provision_what_is_already_in_place;
-
-/// The reset,
-/// the start,
-/// and the stop of the earlier release's socket.
-pub mod service_provision_the_calls_to_the_manager;
-
-/// The wrapper's own provisioning of the commit service's socket activation.
-pub mod service_provision;
-
 /// The socket a service stops when it was retired before it served anything.
 pub mod service_own_socket_of_a_retire_that_served_nothing;
-
-/// Dropping the service manager's copy of one worktree's units,
-/// so the next start reads the unit files as they are.
-pub mod service_provision_instance_unloaded;
-
-/// The states in which provisioning already knows no service can answer this command,
-/// so the command says why instead of waiting out the start ceiling.
-pub mod service_provision_refusals_before_the_wait;
-
-/// The file the toolchain's launcher record of this checkout names,
-/// which is the installed wrapper,
-/// or nothing where no install is known.
-pub mod service_provision_which_program_the_install_is;
-
-/// The one line a program that is not the installed wrapper says when it moves the link the commit service is started
-/// from,
-/// and the reading that decides whether the line is due.
-pub mod service_provision_the_line_a_program_that_is_not_the_install_says;
-
-/// The record of the unit texts the service manager last read for one instance,
-/// which tells an installation it runs from files a kill left behind.
-pub mod service_provision_loaded_unit_texts;
-
-/// The line a commit prints when the service manager has not answered its provisioning within a moment.
-pub mod service_provision_slow_manager_notice;
-
-/// Checks and writes on the unit files of the commit service.
-pub mod service_provision_unit_file_ownership_and_writes;
 
 /// The names the user manager is reached by on the session bus,
 /// and the error names a bus or the manager answers with.
@@ -1082,3 +1005,5 @@ pub mod service_review;
 /// read from the wrapper's environment,
 /// sent in the work message.
 pub mod service_review_key;
+pub mod systemd_dbus_the_calls_a_stop_asks;
+pub mod the_earlier_releases_unit_files_and_their_markers;

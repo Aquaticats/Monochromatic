@@ -187,10 +187,15 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
   ].map((path,) => ({ path, role: 'starts' as const, }),),
-  // Files whose only container command is `podman build`, which has no weight option.
+  // Files whose container commands are image builds, which have no weight option, and, in the rented gate's images
+  // module, the pull and the inspect of the store those builds read.
   ...[
     'package/forbidden-strings/core/mise.toml',
     'package/git-policy/cli.fuzz/bin/container.ts',
+    // The rented gate's two builds and the store reads around them: the derived base is `native-test-base.ts`'s, the
+    // test image is `podman build` under `buildLimitArguments`, and `pullTheBase` runs `podman pull` and
+    // `podman image inspect` before either.
+    'package/git-policy/cli/bin/native-rented-gate-images.ts',
     'package/git-policy/cli/bin/native-test-base.ts',
     'package/monorepo-task/core-exec/src/playwright-image-build.ts',
     'package/mutation-test/cli/src/host/image.ts',
@@ -198,8 +203,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/zfs/request-to-openzfs-kernel-device/build-gate-image.ts',
   ].map((path,) => ({ path, role: 'builds' as const, }),),
   // Files that run a container with limits their caller or a sibling module built, the module that builds the limits the
-  // gate's containers are handed, the one gate runner every one of them is started through, and the gate's entry script,
-  // which hands that runner the bounds a sibling module builds.
+  // gate's containers are handed, the one gate runner every one of them is started through, the gate's entry script,
+  // which hands that runner the bounds a sibling module builds, and the rented gate's program, which starts its own two
+  // containers from the bounds the modules beside it build.
   ...[
     'package/forbidden-strings/cli.fuzz/bin/smoke-container.ts',
     'package/forbidden-strings/cli/bin/guard-container.ts',
@@ -212,6 +218,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-gate-container-limits.ts',
     'package/git-policy/cli/bin/native-gate-container.ts',
     'package/git-policy/cli/bin/native-planted-controls.ts',
+    // The rented gate's program starts the suite's container and Clippy's, each with the complete `podman run` limits
+    // its own modules built, and names that array `limits` as the gate's other runners do.
+    'package/git-policy/cli/bin/native-rented-gate-program.ts',
     'package/git-policy/cli/bin/test-native-container.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
@@ -224,10 +233,19 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // `package/git-policy/cli.fuzz/bin/fuzz-build.ts` hands its bounded `podman build`. The gate's syscall profile
   // and its image retention read what `podman info` and `podman images` printed, and its replaced-image removal runs
   // `podman image rm`; none of them starts a container. Its cgroup-memory reader says which files a `podman run --rm`
-  // leaves behind and reads the kernel's own accounting of a container its launcher started.
+  // leaves behind and reads the kernel's own accounting of a container its launcher started. The linter's base-image
+  // resolver pulls the tag it resolved and inspects the copy the host holds, as the fuzz sidecars' resolver does, and the
+  // rented machine's preparation installs the static engine and runs `podman info` and `podman --version` to see it work.
   // mvm's OVHcloud image file names `docker` as one of the application image labels the catalogue carries,
   // which it leaves out when it picks a plain system image.
+  //
+  // Five of these say what the tool does in prose and run nothing: the rented gate's test filter describes the argument
+  // array `podman run` receives, its timeline module says which lines `podman build` and `podman ps` print, and its
+  // snapshot module says that `podman build` compares a source's time with the time it recorded; the site publishing
+  // workflow's comment says the Playwright image carries no `podman`; and the vm builder says `podman run` maps container
+  // root to host root (`podman-run(1)`), which is why a rootful step's files belong to root.
   ...[
+    '.github/workflows/site-publish.yml',
     'package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
@@ -247,11 +265,16 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-gate-replaced-image.ts',
     'package/git-policy/cli/bin/native-gate-run-containers.ts',
     'package/git-policy/cli/bin/native-gate-syscall-profile.ts',
+    'package/git-policy/cli/bin/native-gate-test-filter.ts',
     'package/git-policy/cli/bin/native-image-retention.ts',
     'package/git-policy/cli/bin/native-mutation-parallel.ts',
+    'package/git-policy/cli/bin/native-rented-gate-prepare.ts',
+    'package/git-policy/cli/bin/native-rented-gate-snapshot.ts',
+    'package/git-policy/cli/bin/native-rented-gate-timeline.ts',
     'package/git-policy/cli/bin/native-verification-process.ts',
     'package/git-policy/cli/bin/service-manager-install-proof.ts',
     'package/git-policy/cli/bin/service-manager-scenario.ts',
+    'package/linter/monochromatic-lint/bin/base-image.ts',
     'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
@@ -273,6 +296,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
     'package/test-harness/core-matrix/src/locked-tool-build-arguments.ts',
     'package/vm-builder/cli/src/image-signing.ts',
+    'package/vm-builder/cli/src/output-ownership.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The Rust sources that name the tool. `cargo-shadow`'s real Podman is the one place a Rust program runs it: it runs
   // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its
@@ -280,13 +304,18 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // under the build directory and run `podman image inspect` through it, so they start nothing either. The step that
   // reaches `lean_podman_real.rs` names the tool in prose, the cleanup's tests drive a fake Podman and hold a sample
   // source line whose `podman build` is text, and the gate's process-look control names a `podman run` line only in a doc
-  // comment, as the length an ordinary command line reaches.
+  // comment, as the length an ordinary command line reaches. The run summary's mechanism labels carry the word
+  // `podman` a line opens with, and the two forced-removal tests quote the shape of the gate's `podman run` and the line
+  // it printed, each in a doc comment.
   ...[
     'package/cargo-shadow/cli/src/lean_podman_cleanup_tests.rs',
     'package/cargo-shadow/cli/src/lean_podman_real.rs',
     'package/cargo-shadow/cli/src/lean_podman_real_tests.rs',
     'package/cargo-shadow/cli/src/lean_run_steps.rs',
+    'package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs',
     'package/git-policy/cli/src/native/landing/earlier_service_process_look_tests.rs',
+    'package/git-policy/cli/src/native/worktree_clone_forced_removal/the_never_end_set_tests.rs',
+    'package/git-policy/cli/src/native/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads_tests.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
 ];
 

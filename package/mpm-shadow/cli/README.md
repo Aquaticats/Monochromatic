@@ -5145,6 +5145,19 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   the line on standard error says how much of it arrived.
   A report that is several lines is the same:
   a stream that refuses it part-way can leave it short.
+- A notice of several lines is written one line at a time,
+  each line shown by the sentence rule and followed by its own line end
+  (`src/notices.rs`,
+  `say_lines`),
+  so the parts of a refusal stand apart where a person reads them:
+  the cause,
+  the `mpm` commands the lookup read,
+  the ways past a count,
+  and the exit status.
+  A line break inside one of those lines is a character of a path or of the system's own words,
+  and is still shown as `\n` rather than ending the line,
+  which is the rule for a path in a sentence
+  (`src/a_path_in_a_printed_line.rs`).
 - The argument parser's own `--version` and `--help` text is written by clap's writer,
   which is not this module's:
   it makes no wait at all,

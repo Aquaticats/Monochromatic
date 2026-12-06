@@ -3,9 +3,11 @@
  prefix are mvm's, an instance the project lists as deleted is nobody's while
  one it lists as deleting stays mvm's, a name is matched exactly, the public
  IPv4 is picked out of the address list, an instance that reaches a failed
- status stops the wait, and a wait for accepted deletes ends only when two reads
- an interval apart find the machine gone from the project's listing and from its
- own record, says each status once, and names what still stands at its bound.
+ status stops the wait, a wait that reads a body carrying no image and an
+ `imageId` that is the empty string says so without naming the machine, and a
+ wait for accepted deletes ends only when two reads an interval apart find the
+ machine gone from the project's listing and from its own record, says each
+ status once, and names what still stands at its bound.
 
  Instance bodies here are stand-ins written by hand from OVHcloud's schema
  (`cloud.instance.Instance`, `cloud.instance.IpAddress`), never a recording, so
@@ -47,6 +49,7 @@ import {
   jsonAnswer,
   scriptedStandIn,
   serverErrorAnswer,
+  STAND_IN_PROJECT,
   throwMessage,
 } from './fixture.ovh-api-stand-in.ts';
 
@@ -774,6 +777,78 @@ await describe({
     },),
 
     //endregion Waiting
+
+    //region A wait over one instance records an answer that names no image
+
+    it({
+      name: 'waitUntilRunning says an answer that names no image, and says nothing for an answer that carries one',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         Address the stand-in answer holds, which a line this wait writes must
+         not: the machine stands while the wait runs, so its address is one of
+         the values the owner's rule keeps out of a round's evidence.
+         */
+        const ADDRESS_IN_THE_ANSWER = '192.0.2.10';
+        /**
+         The answer issue 6889 is about, in the shape OVHcloud's schema allows
+         it: no `image` at all beside an `imageId` that is the empty string.
+         */
+        const namingNoImage = instanceAnswer({
+          imageId: '',
+          ip: ADDRESS_IN_THE_ANSWER,
+          withImage: false,
+        },);
+        using standIn = scriptedStandIn([
+          jsonAnswer(namingNoImage,),
+          jsonAnswer(instanceAnswer({},),),
+        ],);
+        /**
+         What every wait of this case said, in order.
+         */
+        const said: string[] = [];
+        const instance = await waitUntilRunning({
+          instanceId: 'instance-1',
+          name: 'dev',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        // The body as the wait read it: the line records what it saw and hands the body on untouched.
+        expect(instance,).toEqual(namingNoImage,);
+        expect(said,).toHaveLength(1,);
+        // The one line, in its own words, which is what the page keeping this state quotes.
+        expect(said[0],).toBe(
+          `the instance answer carries no image and an imageId that is the empty string, in region ${namingNoImage.region}`,
+        );
+        /**
+         Values of the answer that line must not hold: its label, its identifier,
+         its address, and the project it belongs to.
+         */
+        const FROM_THE_ANSWER = [
+          namingNoImage.name,
+          namingNoImage.id,
+          ADDRESS_IN_THE_ANSWER,
+          STAND_IN_PROJECT,
+        ] as const;
+        for (const value of FROM_THE_ANSWER) {
+          expect(said[0],).not.toContain(value,);
+        }
+        /**
+         Instance the second answer reports, which carries its image.
+         */
+        const carryingItsImage = await waitUntilRunning({
+          instanceId: 'instance-1',
+          name: 'dev',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(carryingItsImage.image,).toBeDefined();
+        // A wait over an answer that carries its image says nothing at all.
+        expect(said,).toHaveLength(1,);
+      },
+    },),
+
+    //endregion A wait over one instance records an answer that names no image
 
     //region A wait over one instance repeats a failed read
 
