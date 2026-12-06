@@ -3,8 +3,9 @@
 Diagnosis recorded on `2026-12-06T05:40:00-05:00`,
 revised at `2026-12-06T06:07:00-05:00` after the first prototype missed a case.
 The host's own empty file was removed by hand;
-the reproduction repository is private;
-nothing was posted upstream.
+the reproduction repository is public;
+the report was filed upstream as [issue #25496][i25496] with [pull request #25497][pr25497]
+("Filed").
 This record is unapproved.
 
 ## Symptom
@@ -498,6 +499,34 @@ Preferences: only `Session\ResumeDataStorageType=SQLite` and the accepted legal 
 [patch]: https://github.com/Aquaticat/qbittorrent-empty-torrents-db-reproduction/blob/ab9f93691d9f17a796fc8cf27d7edc88a0a0a5b5/resume-database-is-created-when-its-schema-is-missing.patch
 ~~~
 
+## Filed (2026-12-06T06:41:17-05:00)
+
+On the owner's choice,
+the reproduction repository was made public at 2026-12-06T06:40:04-05:00;
+the repository page and run 47642037231 then returned HTTP 200 to an anonymous `curl`,
+and its four links in the draft were opened in `agent-browser` and landed on their quoted text.
+Same-day checks before posting:
+`master` was still `8791497b4d`,
+the patch applied to it,
+and the six searches in "Upstream filing decision" found no new report.
+
+The draft went out under the owner's account as [issue #25496][i25496] at 2026-12-06T06:41:17-05:00.
+The fix went to the fork `Aquaticat/qBittorrent` (created that day),
+branch `fix-empty-resume-database`,
+as one commit `7b40a029b2` on top of `8791497b4d`,
+authored as `Aquaticat` with the account's noreply address,
+subject `Create resume database when its schema is missing` and `Closes #25496.` in its body.
+[Pull request #25497][pr25497] opened at 2026-12-06T06:42:22-05:00;
+GitHub lists it as closing #25496 and mergeable,
+and its six CI workflows wait at `action_required` for a maintainer to approve a first-time contributor's runs.
+The clone it was made in had its `origin` push address set to `DISABLED`,
+so only the fork received a push.
+
+The risk stays the owner's:
+both posts carry the owner's GitHub account.
+What happens next is the maintainers' call;
+follow-ups are the owner's decision.
+
 [qmain]: https://github.com/qbittorrent/qBittorrent/blob/f3cfbccd42dc07e7aa174b525f6d6dfd2d0595a0/src/app/main.cpp#L114-L117
 [sqliteopen]: https://github.com/sqlite/sqlite/blob/57520227c95396ce39ba6ecaac8d475b78dd3964/src/os_unix.c#L6670
 [create]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/src/base/bittorrent/dbresumedatastorage.cpp#L424-L439
@@ -516,6 +545,8 @@ Preferences: only `Session\ResumeDataStorageType=SQLite` and the accepted legal 
 [contrib]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/CONTRIBUTING.md?plain=1#L55-L57
 [form]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/.github/ISSUE_TEMPLATE/bug_report.yml#L8-L26
 [stale]: https://github.com/qbittorrent/qBittorrent/blob/8791497b4d60b705838c8c3dfc696a6ce0768dcf/.github/workflows/stale_bot.yaml#L21-L24
+[i25496]: https://github.com/qbittorrent/qBittorrent/issues/25496
+[pr25497]: https://github.com/qbittorrent/qBittorrent/pull/25497
 
 Every link outside the draft and inside it was opened in `agent-browser` on 2026-12-06 and landed on its quoted text
 (page text checked for the quote,

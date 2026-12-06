@@ -27,8 +27,12 @@ use std::collections::{
 /// Imports the directory a removal names.
 use std::path::PathBuf;
 
-/// Imports the keep rule this crate's three kinds of version share.
-use super::the_versions_the_pass_keeps::the_names_that_stay;
+/// Imports the keep rule this crate's three kinds of version share,
+/// and the answer it gives.
+use super::the_versions_the_pass_keeps::{
+    TheNamesThatStay,
+    the_names_that_stay,
+};
 
 /// Imports the prefix that marks a crate this repository publishes.
 use crate::constants::OWN_CRATE_PREFIX;
@@ -147,15 +151,65 @@ pub fn plan_prune(
         // ```ts
         // const stay = theNamesThatStay(versions, namedHere);
         // ```
-        let stay: BTreeSet<String> = the_names_that_stay(versions, named_here);
+        let stay: TheNamesThatStay = the_names_that_stay(versions, named_here);
         for candidate in versions {
-            if stay.contains(&candidate.version) {
+            if stay.names.contains(&candidate.version) {
                 continue;
             }
             removals.push((crate_name.clone(), candidate.version.clone()));
         }
     }
     return removals;
+}
+
+/// What:
+/// For each crate this repository does not publish,
+/// the versions of it that stay only because the keep rule cannot place them,
+/// in crate name order.
+/// Why:
+/// Such a version is a folder a person can only remove by hand,
+/// and this pass keeps it for ever with no word about it unless one line names it;
+/// naming it changes no decision,
+/// because the rule already keeps it.
+/// The crates this repository publishes are left out:
+/// their rule keeps every version that is not older than the newest finished one,
+/// pinned or not,
+/// so a name it cannot place is kept by that recorded rule rather than for want of an order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function planTheNamesKeptForWantOfAnOrder(present: Map<string, PresentVersion[]>, named: Map<string, Set<string>>): [string, Set<string>][]
+/// ```
+pub(crate) fn plan_the_names_kept_for_want_of_an_order(
+    present: &BTreeMap<String, Vec<PresentVersion>>,
+    named: &BTreeMap<String, BTreeSet<String>>,
+) -> Vec<(String, BTreeSet<String>)> {
+    // What: the crates and the versions of each this rule cannot place, gathered in one list.
+    // Why: the caller says one line per crate, before it deletes anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept: [string, Set<string>][] = [];
+    // ```
+    let mut kept: Vec<(String, BTreeSet<String>)> = Vec::new();
+    for (crate_name, versions) in present {
+        if crate_name.starts_with(OWN_CRATE_PREFIX) {
+            continue;
+        }
+        // What: the names of this crate that stay, with the ones among them the order cannot place.
+        // Why: one answer here is the answer the plan was made from, so no line can name a version this run deletes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stay = theNamesThatStay(versions, named.get(crateName));
+        // ```
+        let stay: TheNamesThatStay = the_names_that_stay(versions, named.get(crate_name));
+        if stay.cannot_order.is_empty() {
+            continue;
+        }
+        kept.push((crate_name.clone(), stay.cannot_order));
+    }
+    return kept;
 }
 
 /// What:

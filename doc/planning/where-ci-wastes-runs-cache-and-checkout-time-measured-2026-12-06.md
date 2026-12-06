@@ -248,7 +248,9 @@ and a high one for runs whose only job was skipped):
   ... and has no `push` trigger"
   ([the CodeQL run amplification record](../troubleshooting/github-codeql-protected-branch-run-amplification.md),
   "Resolution status").
-- `catalog-specifiers` gains a path filter on what it reads:
+- Withdrawn 2026-12-06T11:52Z,
+  see "The gate read of the plan":
+  `catalog-specifiers` gains a path filter on what it reads:
   every `package.json`,
   `package.json5`,
   `package.yaml` and `package.yml` (the last three are what it refuses by name),
@@ -364,74 +366,199 @@ then the cache,
 then the wait on a push,
 then file upkeep,
 with every runner minute counted as if billed.
-Each item names where it was decided.
+"Owner" marks the owner's own answer;
+"taken,
+veto open" marks the session's reading.
+Amended 2026-12-06T11:52Z by the gate read under "The gate read of the plan".
+
+### Step zero
+
+- One manual dispatch of `advisory-core.yml` as it stands,
+  to learn whether the profile can pass at all:
+  all six dispatches and all eight pull-request runs on record failed,
+  the newest (46328522201,
+  2026-11-30) in `Unit fast subset`.
+  A red found there is fixed before the per-push job relies on a passing baseline.
 
 ### Results that never arrive
 
-- `advisory-core.yml`:
-  the gate job goes.
-  One job per push to `main`,
-  one running and one waiting per ref,
-  checks the whole range since the last head it checked,
-  so a push whose run was replaced is still covered by the next.
-  It chooses its checks from the paths that range changed,
-  through the tested scope program `package/toml-edit/core.fuzz/src/ci-scope.ts`,
-  and runs everything when it cannot tell.
-  The lint of changed files runs on every push;
-  the drift checks when a file-enforcer output or source changed
-  (the managed set read from `file-enforcer.config.jsonc`);
-  the toolchain lock check when the plan or lock changed;
-  the pnpr config check when its sources changed;
-  the Rust frozen-lockfile check when a Cargo file changed;
-  and each build or unit task of the fast subsets only when its package changed.
-  Decided:
-  round three,
-  "We're focusing on CI this session.",
-  with the first-ranked CI option taken.
-- `scorecard.yml`:
-  a daily schedule,
-  `branch_protection_rule` and `workflow_dispatch`;
-  the push trigger and the rate-limit job go.
-  Decided:
-  adopted from the owner's first answer,
+- `advisory-core.yml` (taken,
   veto open,
-  with the CodeQL precedent.
+  after the owner's "We're focusing on CI this session."):
+  - The gate job goes.
+    One job per push to `main`,
+    one running and one waiting,
+    an exception to the per-push `cancel-in-progress: true` rule of the CI provider decision,
+    named as such in the file.
+  - The cheap checks run on every push:
+    the four drift checks (5 s together in run 46258168787)
+    and the lint of the files the range changed.
+  - Only the expensive checks are chosen by what changed:
+    each build and unit task when its package or anything it depends on changed
+    (`workspace:*` and Cargo `path =` entries followed),
+    the Rust frozen-lockfile check when a Cargo file or `toolchain.lock.json` changed,
+    and every one of them when a shared input changed
+    (root configs,
+    lock files,
+    the workflow,
+    the composite actions,
+    `package/monorepo-task`).
+    `container-limit/core:test:unit` reads every tracked file,
+    so it runs on every push.
+    The setup steps only those checks need (`pkg-config`,
+    the Rust toolchain,
+    the trust cache) run only with them,
+    so a push that changes only documents stays one billed minute.
+  - The range starts at the last head whose run passed under this revision of the workflow,
+    stamped the way `forbidden-strings.yml` stamps its validated heads;
+    a failed check stays selected until a run passes;
+    with no such head,
+    the run checks everything.
+  - The selection and the range are a new tested Node program,
+    not workflow shell (the repository's shell line cap on this workflow)
+    and not `ci-scope.ts`,
+    whose decision keeps push events unscoped.
+    The two unit tests that pin today's fast-subset loop and lint selection change with it.
+  - A daily scheduled run of the whole profile catches what a selection misses.
+- `scorecard.yml` (taken,
+  veto open):
+  a daily schedule and `branch_protection_rule`,
+  the triggers the pinned action supports;
+  the push trigger,
+  the rate-limit job,
+  and the analysis job's `needs` and `if` on it go.
 
 ### The cache
 
-- The 11 entries of the merged music player branch are deleted.
-- `cache-prune.yml` gains a pass that deletes the entries of any branch GitHub no longer has.
-  Decided:
-  the caching policy's own rule,
-  "Delete the entries a feature branch wrote once the branch has merged or been dropped."
+- The 11 entries of the merged music player branch are deleted
+  (the caching policy's rule,
+  "Delete the entries a feature branch wrote once the branch has merged or been dropped.").
+- `cache-prune.yml` gains a pass that deletes the entries of a branch only on an exact-ref 404,
+  never on an error body,
+  never for pull request or tag refs,
+  with the dry-run default kept.
+- A dispatch of a release workflow from a branch restores `main`'s caches and saves none,
+  and the caching policy's "Save only on `main` and on dispatch" becomes saving on `main` alone
+  (owner,
+  round four,
+  "Restore only (Recommended)").
+- The advisory job's `rust-catalog-trust` cache saves only from `main`,
+  is measured,
+  and joins `FAMILIES` and the caching policy.
 
 ### The wait on a push
 
-- `forbidden-strings.yml` fetches `main`'s history alone instead of all 1419 refs,
-  and the per-push checkouts take a partial clone where their steps allow it.
-  Each change is timed against an unchanged control run in the same round before it is kept.
-- `catalog-specifiers.yml` runs only when a file it reads changes (the list in "Adopted from the stated principle").
-- `git-policy-cli-fuzz.yml` spends 165 s compiling with no cache;
-  a target cache saved from `main` alone is measured against the caching policy's rules,
-  and kept with an edit to that policy only if it pays for its restore and its share of the cap.
-  Decided:
-  adopted from the owner's first answer,
-  veto open.
+- `forbidden-strings.yml` fetches `main`'s history alone with its own `git fetch`
+  instead of all heads and tags,
+  and the per-push checkouts take a partial clone where their steps allow it;
+  each change is timed against an unchanged control run in the same round before it is kept.
+- `catalog-specifiers.yml` runs when a file it reads changes,
+  its installer files under `package/monorepo-task/core-exec/src/` included,
+  plus one scheduled full check a day
+  (owner,
+  round four,
+  "Inputs + daily (Recommended)").
+- `git-policy-cli-fuzz.yml`:
+  a target cache saved from `main` alone is measured,
+  and kept with an edit to the caching policy only if it pays for its restore and its share of the cap.
 
 ### File upkeep
 
-- `music-player-release.yml`:
-  a branch proof run takes the platforms to build,
-  and the release from `main` still builds every one.
-  Decided:
-  round two,
-  "Touched only (Recommended)".
+- `music-player-release.yml` (owner,
+  "Touched only (Recommended)"):
+  a dry-run dispatch takes the platforms to build;
+  a change to a shared input selects every platform;
+  `checksums` and `release` accept the subset on dry runs only,
+  and a real release refuses one;
+  [the release runbook](../runbook/release-the-music-player.md) is amended where it says a dry run builds every file.
 - `cargo-publish.yml`:
-  a separate proposal after this work.
-  Decided:
-  adopted,
-  veto open,
-  the narrower reading.
+  a separate proposal after this work (taken,
+  veto open).
+
+## The gate read of the plan
+
+A Claude Sonnet subagent read the plan and every file it rests on on 2026-12-06,
+finishing at 11:52Z after 302 tool calls:
+a same-vendor second pass,
+not an independent review.
+Its findings and what became of each:
+
+- High,
+  the range had no safe start:
+  the record's 998 "successful" runs all skipped the checks,
+  and the profile has never passed.
+  Taken:
+  a passing,
+  stamped baseline,
+  reds stay selected,
+  and step zero.
+- High,
+  "only when its package changed" misses dependencies and the container ledger's tree-wide input.
+  Taken.
+- Medium,
+  `ci-scope.ts` scopes merge groups only.
+  Taken:
+  a new tested program.
+- Medium,
+  scoping the drift checks saves nothing.
+  Taken.
+- Medium,
+  the `catalog-specifiers` path filter contradicts the recorded answer
+  "CI home:
+  a separate always-run workflow on push and pull request to main"
+  (`doc/handover/catalog-specifier-policy.md`,
+  "Last design round (user answers)"),
+  misses the installer files its action runs,
+  and skips silently past GitHub's 3,000-file diff limit.
+  Withdrawn from the plan and put to the owner in round four.
+- Medium,
+  a platform subset breaks `checksums` and `release`.
+  Taken.
+- Medium,
+  a documents-only run could bill two minutes.
+  Taken:
+  setup steps follow the selection.
+- Medium,
+  the trust cache would be a new unpruned family.
+  Taken.
+- Low,
+  the prune pass needs a fail-safe "gone",
+  the concurrency exception is unstated,
+  two unit tests and the shell cap constrain the rewrite,
+  "Decided" labels overstated the owner's words,
+  Scorecard's job wiring and supported triggers,
+  and the `forbidden-strings` fetch needs its own command.
+  Taken.
+- Its better options:
+  a daily whole-profile run (taken),
+  a dispatch first (taken as step zero),
+  scoping only the expensive steps (taken),
+  and making branch dispatches of the music player release restore-only,
+  which changes the caching policy's "Save only on `main` and on dispatch":
+  put to the owner in round four.
+
+### Round four, asked 2026-12-06
+
+- Whether `catalog-specifiers` stays an always-run check or runs on its inputs plus once a day.
+- Whether branch dispatches of the music player release stop saving build caches.
+
+### Round four, answered 2026-12-06T12:16:06Z
+
+- How `catalog-specifiers` runs:
+  "Inputs + daily (Recommended)":
+  it runs when a manifest,
+  its settings file,
+  the toolchain lock,
+  its installer files or its own workflow changes,
+  plus one full check a day.
+  This replaces the design round's "CI home:
+  a separate always-run workflow on push and pull request to main"
+  (`doc/handover/catalog-specifier-policy.md`,
+  "Last design round (user answers)").
+- Whether branch dispatches of a release save build caches:
+  "Restore only (Recommended)":
+  a dispatch from a branch restores `main`'s caches and saves none,
+  which changes the caching policy's "Save only on `main` and on dispatch" to saving on `main` alone.
 
 ### Not in this work
 

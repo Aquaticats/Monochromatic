@@ -65,7 +65,8 @@ steps 3 and 5.
   which GitHub's **Recent Deliveries** marks failed by design.
   The runbook that installs them is `../HANDOVER.origin-webhook-setup.md`.
 - `aquati.cat-sysupdate-release@.service`:
-  what the webhook starts, with the build id as its instance
+  what the webhook starts,
+  with the build id as its instance
   (the owner,
   2026-12-06:
   "Retry until it lands (Recommended)").
