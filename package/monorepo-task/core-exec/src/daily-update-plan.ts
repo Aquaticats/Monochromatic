@@ -5,9 +5,9 @@
  each group lands or fails as a unit.
 
  The one thing this module reads from outside itself is the clock: {@link dailyUpdateGroups} is built once per run, and
- the two pnpm metadata-mirror commands carry the instant it was built as their fixed reference time. A fixed reference
- time is part of pnpm's verification-cache key and no verdict written before it holds one, so those two commands run the
- lockfile gate instead of answering from a record (see the commands' own comments).
+ the two pnpm metadata-mirror commands carry the instant it was built, and that instant one second later, as their fixed
+ reference times. A fixed reference time is part of pnpm's verification-cache key and no verdict written before it holds
+ one, so those two commands run the lockfile gate instead of answering from a record (see the commands' own comments).
 
  @module
  */
