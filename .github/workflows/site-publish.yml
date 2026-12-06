@@ -190,7 +190,9 @@ jobs:
 
     - name: Write the build manifest
       env:
-        BUILD: ${{ needs.build.outputs.build }}
+        # The stamp is a step of this job, so its output is read from the step; a job's own outputs reach only the
+        # jobs that need it (publish/site-publish-job-outputs.unit.test.ts).
+        BUILD: ${{ steps.stamp.outputs.build }}
       run: task-run //package/ssg/aquati.cat:publish:manifest -- --build "$BUILD"
 
     - name: Upload the build
