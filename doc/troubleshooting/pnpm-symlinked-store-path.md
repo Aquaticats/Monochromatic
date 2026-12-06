@@ -1133,13 +1133,17 @@ store mounts from the built module:
 RESOLVED: describe.ts and its p-limit import loaded
 ```
 
-The unit cases in `package/test-harness/core-matrix/src/pnpm-store-mount.unit.test.ts` fail with four
-`[FAIL]` lines when the below-root mount is removed from the built artifact,
+Four cases in `package/test-harness/core-matrix/src/pnpm-store-mount.unit.test.ts`
+fail (`[FAIL]`) when the below-root mount is removed from the built artifact,
 and pass with it:
 `mounts the store below the container root, where a link of a /workspace mount lands`,
 `reads the mount below the container root from the physical spelling, where the host gave one`,
 `reads the physical spelling from the environment when a caller names none`,
 and `spells each host spelling the same on both sides, so a link that keeps the host depth lands on the store`.
+A fifth case holds the arithmetic rather than the mount list:
+it resolves two link targets read out of this machine's main checkout,
+one written for a `node_modules` at the checkout root and one for a package's,
+and expects both to land on `STORE_DIRECTORY_BELOW_CONTAINER_ROOT`.
 
 ### What is not verified
 
