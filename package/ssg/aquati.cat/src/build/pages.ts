@@ -15,8 +15,8 @@ import {
 import type { Post, } from '../lib/content.ts';
 import type { Logger, } from '../lib/types.ts';
 import { indexPage, } from '../page/index.ts';
+import { INTERESTING_SITES_PAGE_NAME, } from '../lib/interesting-sites-page-name.ts';
 import {
-  INTERESTING_SITES_PAGE_NAME,
   interestingSitesPage,
   refusePostNamedLikeTheSitesPage,
 } from '../page/interesting-sites.ts';

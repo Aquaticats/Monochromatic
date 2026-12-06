@@ -2349,6 +2349,7 @@ and one counts the starts of it that have failed.
 `--checkout-folder`,
 `--resume-log`,
 `--resume-unit`,
+`--ceiling-rounds`,
 `--pass-seconds`,
 `--passes`,
 `--launcher-seconds`,
@@ -2370,9 +2371,17 @@ one a pass kept ready work waiting half an hour for no reason.
 The machine-wide cap is the launcher's question,
 not this pass's.
 The gate it asks bounds what the writer pool admits:
-a pass starts no held batch while the rounds running reach the gate's ceiling,
-which is 20 unless a session sets the gate's `--ceiling-rounds` otherwise,
+a pass starts no held batch while the rounds running reach the ceiling,
+which is 20 unless a session sets `--ceiling-rounds` otherwise,
 and the launcher keeps its own machine-wide question.
+`--ceiling-rounds` is the count of rounds running at which the gate refuses a held batch,
+which a session sets with that option:
+this pass hands the value it was given to its gate unchanged on every question it asks,
+so a session that raises the ceiling to measure it writes the count once,
+on this pass's own command line.
+A pass given none hands nothing,
+which leaves the gate's own default standing,
+and no count of the ceiling is typed in this pass.
 
 A start that fails ends its batch with one line naming it as not started and why,
 the batch's file stays in the waiting folder with the count of that entry's failed starts beside it,

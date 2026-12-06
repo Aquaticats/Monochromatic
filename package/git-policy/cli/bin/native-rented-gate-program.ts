@@ -87,9 +87,9 @@ const CRATE_DIRECTORY: string = join(
 /**
  One container's report, whose status is the status that container's program exited with.
 
- @param bounds - the container's complete `podman run` bounds
+ @param limits - the container's complete `podman run` limits, which the modules beside this one built
 
- @param args - the words after those bounds: the image, and the command it runs
+ @param args - the words after those limits: the image, and the command it runs
 
  @param name - the step's own name, as the report prints it
 
@@ -97,15 +97,15 @@ const CRATE_DIRECTORY: string = join(
 
  @example
  ```ts
- const suite = await containerStepOf({ bounds: bounds.suite, args: [image], name: 'suite' });
+ const suite = await containerStepOf({ limits: bounds.suite, args: [image], name: 'suite' });
  ```
  */
 async function containerStepOf({
-  bounds,
+  limits,
   args,
   name,
 }: {
-  readonly bounds: readonly string[];
+  readonly limits: readonly string[];
   readonly args: readonly string[];
   readonly name: string;
 },): Promise<{ readonly status: number }> {
@@ -116,7 +116,7 @@ async function containerStepOf({
         command: 'podman',
         args: [
           'run',
-          ...bounds,
+          ...limits,
           ...args,
         ],
         allowFailure: true,
@@ -131,21 +131,21 @@ async function containerStepOf({
 
  @param image - the test image's ID, which Clippy runs from
 
- @param bounds - Clippy's complete `podman run` bounds
+ @param limits - Clippy's complete `podman run` limits
 
  @returns the report of the Clippy step
 
  @example
  ```ts
- const clippy = await clippyStepOf({ image, bounds: bounds.clippy });
+ const clippy = await clippyStepOf({ image, limits: bounds.clippy });
  ```
  */
 async function clippyStepOf({
   image,
-  bounds,
+  limits,
 }: {
   readonly image: string;
-  readonly bounds: readonly string[];
+  readonly limits: readonly string[];
 },): Promise<{ readonly status: number }> {
   /**
    The repository's locked Rust toolchain, whose sysroot the Clippy container mounts read-only.
@@ -154,8 +154,8 @@ async function clippyStepOf({
   console.log(`The Clippy step runs the repository's locked Rust toolchain ${toolchain.toolchain}`,);
   return await containerStepOf({
     name: 'clippy',
-    bounds: [
-      ...bounds,
+    limits: [
+      ...limits,
       '--security-opt',
       'label=disable',
       '--volume',
@@ -301,7 +301,7 @@ async function main(): Promise<number> {
    */
   const suite = await containerStepOf({
     name: 'suite',
-    bounds: [
+    limits: [
       ...gateContainerArgumentsOf({ identity: suiteIdentity, },),
       ...bounds.suite,
     ],
@@ -322,7 +322,7 @@ async function main(): Promise<number> {
    */
   const clippy = await clippyStepOf({
     image: built.image,
-    bounds: [
+    limits: [
       ...gateContainerArgumentsOf({ identity: clippyIdentity, },),
       ...bounds.clippy,
     ],

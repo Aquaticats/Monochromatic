@@ -577,6 +577,17 @@ none is approved by the owner yet.
 - 2026-12-06T13:25:30Z:
   step zero dispatched,
   `advisory-core.yml` run 47654892146 from `main`.
+- 2026-12-06T13:35:00Z:
+  step zero ended red.
+  The builds and the drift checks passed;
+  2 of the 6 unit tasks failed:
+  `//package/container-limit/core:test:unit`
+  (its ledger does not list 12 tracked files that name podman or docker)
+  and `//package/linter/monochromatic-lint:test`
+  (`run_directive_tests::semantic_findings_follow_the_same_directive_rules`).
+  Two Pi fix rounds started at 13:37Z and 13:39Z,
+  `fix-container-limit-ledger-lists-every-file-that-names-a-container-program`
+  and `fix-monochromatic-lint-semantic-findings-follow-directive-rules-test`.
 - 2026-12-06T13:25:52Z:
   the 11 entries of the merged music player branch deleted by their ids;
   the cache listing for that ref answers 0 entries after.
@@ -598,6 +609,32 @@ none is approved by the owner yet.
 - `b5755e2e13`:
   `music-player-release.yml` and `npm-release.yml` save caches only on `main`,
   and the caching policy carries the owner's "Restore only (Recommended)".
+- `70966173a1`:
+  the container start sites ledger lists the 12 files step zero found unlisted
+  (Pi round `fix-container-limit-ledger-lists-every-file-that-names-a-container-program`).
+- `5a25c325fc`:
+  the linter's semantic test was red because the job's Rust toolchain had no `rust-src`;
+  `.github/actions/rust-toolchain-setup` gained a `components` input checked against the lock,
+  and `advisory-core.yml` asks it for `rust-src`
+  (Pi round `fix-monochromatic-lint-semantic-findings-follow-directive-rules-test`,
+  record `doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md`).
+  The push workflow that replaces `advisory-core.yml` must ask for `rust-src` the same way.
+  A second dispatch of `advisory-core.yml`,
+  run 47659907688,
+  passed both unit tasks
+  and found a third red:
+  `package/config/pnpr/config.yaml` lacked two workspace packages its generator publishes.
+- `4408b398cd`:
+  `config.yaml` regenerated with `mise run //package/config/pnpr:generate:config`;
+  the diff is those two packages and the count.
+  Run 47661484887 checks the whole profile again.
+- Measured in run 47659907688:
+  the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
+  (`pnpr config drift`,
+  while the enforce step printed "The PNPR_CONFIG_DRIFT step failed").
+  So the push workflow's per-check record cannot be a check step's own conclusion;
+  it is a separate step that runs only when its check passed or was not needed.
+  The selection round was told at 14:31Z.
 - Started 2026-12-06T13:32Z to 13:35Z as Pi rounds on the virtual writer,
   each in its own worktree:
   `ci-cargo-publish-one-detect-job-for-every-crate` (which also makes `cargo-publish.yml`'s caches save on `main` alone),

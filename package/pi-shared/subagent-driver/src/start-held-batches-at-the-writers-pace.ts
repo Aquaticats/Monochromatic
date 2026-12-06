@@ -73,7 +73,7 @@ const COMMAND = 'start-held-batches-at-the-writers-pace';
  The command's command line, for the error message.
  */
 const USAGE =
-  `${COMMAND} --waiting-folder=<folder> --started-folder=<folder> --gate=<command> --launcher=<command> --runs-folder=<folder> [--checkout-folder=<folder>] [--resume-log=<file>] [--resume-unit=<unit>] [--pass-seconds=<n>] [--passes=<n>] [--launcher-seconds=<n>] [--deadline-seconds=<n>]`;
+  `${COMMAND} --waiting-folder=<folder> --started-folder=<folder> --gate=<command> --launcher=<command> --runs-folder=<folder> [--checkout-folder=<folder>] [--resume-log=<file>] [--resume-unit=<unit>] [--ceiling-rounds=<n>] [--pass-seconds=<n>] [--passes=<n>] [--launcher-seconds=<n>] [--deadline-seconds=<n>]`;
 
 /**
  Seconds between two passes. Three hundred is the session's own sleep, kept as it was: a held batch waited up to 32 minutes
@@ -150,6 +150,11 @@ const RESUME_LOG_OPTION = '--resume-log=';
  The option that names the resume loop's unit, which the gate reads.
  */
 const RESUME_UNIT_OPTION = '--resume-unit=';
+
+/**
+ The option that names the count of rounds running at which the gate refuses a held batch, which this pass hands on unchanged.
+ */
+const CEILING_ROUNDS_OPTION = '--ceiling-rounds=';
 
 /**
  The option that names seconds between two passes.
@@ -292,6 +297,33 @@ function numberOptionOf({
 }
 
 /**
+ Reads the count of rounds running at which the gate refuses a held batch, which this pass hands to its gate on every question.
+
+ This pass ships no count of its own: a run given none hands its gate nothing, and the gate keeps the default its own doc names. A
+ run given anything but a whole number above zero is refused here, before the pass asks its gate anything, because a count no gate
+ could use is a command line that says something other than what its caller meant.
+
+ @param given - the option's text, which is empty when the caller named none
+
+ @returns the text the caller wrote, or empty text when it wrote none
+
+ @throws HeldBatchStarterOptionsError when the text is no whole number above zero
+ */
+function ceilingRoundsOf({ given, }: { readonly given: string },): string {
+  if (given === '') {
+    return '';
+  }
+  /**
+   The count the text names.
+   */
+  const ceiling = Number(given,);
+  if ((!Number.isSafeInteger(ceiling,)) || (ceiling <= 0)) {
+    throw heldBatchStarterOptionsErrorOf(`--ceiling-rounds must be a whole number above zero; it was "${given}".\nUsage: ${USAGE}`,);
+  }
+  return given;
+}
+
+/**
  The folder of held batches.
  */
 const waitingFolder = requiredOptionOf({
@@ -348,6 +380,16 @@ const resumeLog = optionIn({
 const resumeUnit = optionIn({
   commandLine: words,
   option: RESUME_UNIT_OPTION,
+},);
+
+/**
+ The count of rounds running at which the gate refuses a held batch, as the caller wrote it, or empty text when it named none.
+ */
+const ceilingRounds = ceilingRoundsOf({
+  given: optionIn({
+    commandLine: words,
+    option: CEILING_ROUNDS_OPTION,
+  },),
 },);
 
 /**
@@ -422,6 +464,7 @@ async function gateAnswer(): Promise<GateAnswer> {
     words: [
       ...((resumeLog === '') ? [] : [`--resume-log=${resumeLog}`,]),
       ...((resumeUnit === '') ? [] : [`--resume-unit=${resumeUnit}`,]),
+      ...((ceilingRounds === '') ? [] : [`--ceiling-rounds=${ceilingRounds}`,]),
       `--runs-folder=${runsFolder}`,
     ],
     environment: environmentForTheChild({

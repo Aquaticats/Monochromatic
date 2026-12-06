@@ -6,10 +6,11 @@
 //!  and read by the wrapper where `PATH` offers no real Git.
 //! Why:
 //!  Nothing the wrapper installs records the real Git it shadows.
-//!  Until this release the one file that names one is the unit of the commit service
-//!  (`service_provision.rs`),
-//!  whose `ExecStart` line holds `--git <path>`,
-//!  the Git the wrapper resolved when it last provisioned the service.
+//!  Until this release the one file that named one was the unit of the commit service,
+//!  whose `ExecStart` line held `--git <path>`,
+//!  the Git the wrapper resolved when it last provisioned the service,
+//!  and the layer that provisioned that unit is deleted,
+//!  so no file this release writes names a real Git.
 //!  A service a command starts itself writes no unit at all
 //!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md:94` to `:100`),
 //!  so the record has to be the service's own file:
@@ -65,7 +66,6 @@
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { MAX_SCRIPT_INSPECTION_BYTES } from './real-git-candidate.ts';
-/// import { SERVICE_UNIT_NAME, runtimeUnitDir } from './service-provision.ts';
 /// import { SOCKET_DIRECTORY } from './service-instance.ts';
 /// import { runtimeDirectory } from './service-host-of-a-worktree.ts';
 /// import { readPlainFile, GIT_FILE_LIMIT } from './plain-file.ts';
@@ -74,12 +74,6 @@
 use crate::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
 /// `SOCKET_DIRECTORY` is the folder an instance's own files sit in.
 use crate::service_instance::SOCKET_DIRECTORY;
-/// `SERVICE_UNIT_NAME` and `runtime_unit_dir` name an earlier release's unit file,
-///  which the reader below still reads.
-use crate::service_provision::{
-    SERVICE_UNIT_NAME,
-    runtime_unit_dir,
-};
 /// `Read` supplies `read_to_end` and `take`,
 /// the bounded read below.
 use std::io::Read;
@@ -96,13 +90,6 @@ use std::path::{
 /// The ending of the record of one worktree's real Git,
 /// inside the folder the instance's own files sit in.
 const RECORD_ENDING: &str = ".git";
-
-/// The option of the service program that names the Git it starts,
-///  on a unit file of an earlier release.
-const GIT_OPTION: &str = "--git";
-
-/// The key of the unit line that holds the service program and its options.
-const EXEC_START_KEY: &str = "ExecStart=";
 
 /// What:
 ///  The record of one worktree's real Git:
@@ -161,25 +148,6 @@ pub(crate) fn record_folder_below(
         return None;
     }
     return Some(named.join(SOCKET_DIRECTORY));
-}
-
-/// What:
-///  An earlier release's service unit below a runtime directory,
-///  when that directory is an absolute path.
-/// Why:
-///   A relative runtime directory would name a different file for each directory a command runs in,
-///  which is no record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unitTextBelow(runtime) { return runtime && isAbsolute(runtime) ? serviceUnitFile(runtime) : undefined; }
-/// ```
-pub(crate) fn unit_text_below(runtime: Option<&Path>) -> Option<PathBuf> {
-    let directory: &Path = runtime?;
-    if !directory.is_absolute() {
-        return None;
-    }
-    return Some(service_unit_file(directory));
 }
 
 /// What:
@@ -432,133 +400,7 @@ fn read_within_the_bound(path: &Path) -> Option<Vec<u8>> {
     return Some(bytes);
 }
 
-/// What:
-///  The unit file of the commit service below a runtime directory.
-///  `&Path` borrows a path (sibling:
-/// `PathBuf` owns one),
-/// and `PathBuf` is returned because the result is built here.
-/// Why:
-///  An earlier release's service unit is written there,
-/// and nowhere else is searched:
-///  a record found by looking through other places would be a guess.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function serviceUnitFile(runtimeDir: string): string { return join(runtimeDir, 'systemd/user/cli-git@.service'); }
-/// ```
-pub fn service_unit_file(runtime_dir: &Path) -> PathBuf {
-    return runtime_unit_dir(runtime_dir).join(SERVICE_UNIT_NAME);
-}
-
-/// What:
-///  Whether one word of a line is the Git option.
-///  `&&str` is a borrow of a borrowed word,
-/// which is the shape `.position(...)` hands its predicate.
-/// Why:
-///  A named predicate keeps the search below a plain call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isGitOption = (word: string) => word === '--git';
-/// ```
-fn is_git_option(word: &&str) -> bool {
-    return *word == GIT_OPTION;
-}
-
-/// What:
-///  The absolute path after `--git` on the `ExecStart` line of an earlier release's unit.
-///  `Option<PathBuf>` is the path or nothing (`PathBuf | undefined`).
-/// Why:
-///  That release wrote the path unquoted,
-/// so whitespace cuts the line into words and the word after `--git` is the path.
-///  A relative path is no record,
-/// because it would mean a different file for each directory the wrapper runs in.
-///  A path with a space in it is cut short and then fails the checks of the resolver,
-/// which is the safe outcome.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function recordedGitPath(unitText: string): string | undefined;
-/// ```
-pub fn recorded_git_path(unit_text: &str) -> Option<PathBuf> {
-    for line in unit_text.lines() {
-        // What:
-        //  `let Some(command) = ... else { continue; };` takes the value out of an `Option` or skips to the next line.
-        //  `.strip_prefix(key)` removes the key from the start and gives nothing when the key is not there.
-        // Why:
-        //  Only a line that starts with `ExecStart=` holds the service's command line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const command = line.trimStart().startsWith('ExecStart=') ? line.trimStart().slice('ExecStart='.length) : undefined; if (command === undefined) continue;
-        // ```
-        let Some(command) = line.trim_start().strip_prefix(EXEC_START_KEY) else {
-            continue;
-        };
-        // What:
-        //  `.split_whitespace()` cuts the line into words;
-        //  `.collect()` gathers them into an owned list, `Vec<&str>` (siblings: `[&str; N]`, a fixed-size array, and `&[&str]`, a borrowed view).
-        //  `: Vec<&str>` is the type written out, since `.collect()` cannot guess the list kind.
-        // Why:
-        //  A list can be searched for the option and indexed for the word after it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const words = command.split(/\s+/).filter(Boolean);
-        // ```
-        let words: Vec<&str> = command.split_whitespace().collect();
-        // `words.iter().position(is_git_option)` is the index of the first word the predicate accepts, or nothing.
-        let Some(option_at) = words.iter().position(is_git_option) else {
-            continue;
-        };
-        // What:
-        //  `.get(n)` is a checked index that gives `Some(word)` or `None` where `words[n]` would panic.
-        // Why:
-        //  The option may be the last word of a damaged line, and a damaged record names nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const value = words[optionAt + 1]; if (value === undefined) continue;
-        // ```
-        let Some(value) = words.get(option_at + 1) else {
-            continue;
-        };
-        // `PathBuf::from(value)` copies the word into an owned path.
-        let path: PathBuf = PathBuf::from(value);
-        if path.is_absolute() {
-            // `Some(...)` wraps the found path; this is the function's result.
-            return Some(path);
-        }
-    }
-    // `None` says there is no record.
-    return None;
-}
-
-/// What:
-///  The Git an earlier release's unit file records,
-/// read with the bound a launcher record is read with.
-/// Why:
-///  The unit is a few hundred bytes,
-/// so a file past the bound is not the wrapper's unit and names nothing.
-///  An unreadable or missing file names nothing either,
-/// and the caller keeps its stop.
-///  It is read only while the units are still written:
-///  a service a command starts writes this module's own record instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readRecordedGitFromTheUnit(unitFile): string | undefined;
-/// ```
-pub(crate) fn read_recorded_git_from_the_unit(unit_file: &Path) -> Option<PathBuf> {
-    // The unit's bytes are text a release wrote, so a file that is not text names nothing here.
-    let bytes: Vec<u8> = read_within_the_bound(unit_file)?;
-    let text: String = String::from_utf8(bytes).ok()?;
-    return recorded_git_path(text.as_str());
-}
-
-/// Controls for the record the server writes,
-/// the unit text,
-/// and the bounds.
+/// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "real_git_record_tests.rs"]
 mod tests;

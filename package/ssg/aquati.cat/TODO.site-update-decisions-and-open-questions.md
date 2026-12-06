@@ -1401,6 +1401,81 @@ and no Frontend Masters line.
 - The public page `src/content/en/todo.mdx` says the site "was hastily constructed" and lists one item:
   the "-> en" and "-> zh" links need better styling.
 
+## The page of other people's sites, 2026-12-06T08:57:53-05:00
+
+Unapproved and non-final:
+built by the session from the owner's answers;
+the owner declares completion.
+
+The owner asked on 2026-12-06:
+"Add a friendly links page to my site.
+Links:
+kit0444.github.io cathy-cai.page",
+then "It probably shouldn't be a post.",
+then "And it probably shouldn't be framed as \"friends\"?
+Maybe just \"interesting sites\" or something?"
+
+Answers of 2026-12-06T08:37:52-05:00,
+to choices put with built screenshots in
+`design/interesting-sites-page-2026-12-06/review-form-pick-where-the-interesting-sites-page-is-linked-from.html`:
+
+- Where the link goes:
+  "Header icon",
+  over the footer (ranked first) and the landing page.
+- The address:
+  "/en/links (Recommended)".
+- A line about each site:
+  "Add the drafted lines",
+  over name and host only (ranked first),
+  with the risk that a degree or an affiliation in a line goes out of date stated in the option.
+  The lines are the drafts put to the owner in full,
+  in English,
+  Catalan and Chinese.
+- Publishing:
+  "Publish after building (Recommended)".
+
+Answer of 2026-12-06T08:57:53-05:00:
+four 48 pixel controls and the name need 314 pixels where a 320 pixel screen leaves 288,
+so the owner chose "Wrap icons to a second row" over hiding the name text on narrow screens (ranked first).
+The header wraps with `flex-wrap`,
+so the nav takes a line of its own only when the line cannot hold it.
+
+Found while building:
+the theme toggle's target was 20 by 20 pixels,
+under the 48 pixel floor the other header controls keep.
+Both options of the 08:57:53 question made it 48 by 48,
+and it is.
+
+Stated without a question:
+
+- The page has no MDX,
+  dates or tags,
+  so it is in no post grid,
+  tag page,
+  feed or search index.
+- The build refuses a post named `links`,
+  which would be written over the page
+  (a planted `src/content/en/links.mdx` stopped the build with `PostNamedLikeTheSitesPageError`).
+- The bare `/links`,
+  with no language,
+  answers the not-found page,
+  as a tag page's bare address does.
+
+Published:
+run 47658896262 of `site-publish` built commit `5aefad2552` as `2026.12.06.140705-5aefad255237`,
+and every job passed,
+6 minutes 45 seconds from dispatch to the end of `verify`,
+which asked all five names for the build.
+Its `wait-origin` job took 2 minutes 47 seconds,
+against 27 seconds in run 47653454693 that morning;
+the server's journal would say how many retries the origin's update made,
+and that is the owner's to read.
+`https://aquati.cat/en/links` was then read in agent-browser at 320 pixels:
+the two-line header,
+the icon linking `/en/links`,
+the lines in English and in Chinese,
+no overflow and no page error.
+
 ## Open questions
 
 None for the owner now.

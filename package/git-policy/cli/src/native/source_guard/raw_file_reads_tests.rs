@@ -180,22 +180,6 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     ("service/service_journal_record_age.rs", 1, "own-record"),
-    ("service/service_provision.rs", 1, "own-record"),
-    (
-        "service/service_provision_what_is_already_in_place.rs",
-        1,
-        "own-record",
-    ),
-    (
-        "service/service_provision_earlier_service_retirement.rs",
-        1,
-        "person-path",
-    ),
-    (
-        "service/service_provision_unit_file_ownership_and_writes.rs",
-        1,
-        "own-record",
-    ),
     ("shadow/shadow_pool_member.rs", 1, "person-path"),
     (
         "standards_review/standards_review_append.rs",

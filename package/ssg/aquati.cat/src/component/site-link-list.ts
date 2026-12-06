@@ -2,8 +2,8 @@
  List of other people's sites, one entry per site.
 
  Renders a `<site-link-list>` custom element wrapping a semantic `<ul>`. Each entry
- is the site's own name, linked to the site, over the host the link leads to, so a
- reader sees where a link goes before following it.
+ is the site's own name, linked to the site, then one line on what the site is, then
+ the host the link leads to, so a reader sees where a link goes before following it.
 
  The list lays out in the post grid's columns, so the page that holds it lines up
  with the language landing page beside it.
@@ -43,6 +43,10 @@ export type LinkedSite = {
    screen reader pronounces the name in its own language whatever the page's is.
    */
   readonly nameLang: string;
+  /**
+   One line on what the site is, in the language of the page that lists it.
+   */
+  readonly description: string;
 };
 
 //endregion Types
@@ -94,6 +98,10 @@ export function css(): string {
       ],
     },),
     $({
+      rule: 'site-link-list .description',
+      decls: { 'margin-block': 0, },
+    },),
+    $({
       rule: 'site-link-list .host',
       decls: {
         'margin-block': 0,
@@ -110,7 +118,7 @@ export function css(): string {
 //region HTML
 
 /**
- Renders one site as a list item: its name as a linked heading, then its host.
+ Renders one site as a list item: its name as a linked heading, its line, then its host.
 
  @param site - site to render
 
@@ -133,6 +141,11 @@ function siteItem(site: LinkedSite,): string {
       },),
       h({
         tag: 'p',
+        class: 'description',
+        text: site.description,
+      },),
+      h({
+        tag: 'p',
         class: 'host',
         text: new URL(site.url,).host,
       },),
@@ -149,7 +162,7 @@ function siteItem(site: LinkedSite,): string {
 
  @example
  ```ts
- const markup = html([{ url: 'https://example.com/', name: 'Example', nameLang: 'en' }]);
+ const markup = html([{ url: 'https://example.com/', name: 'Example', nameLang: 'en', description: 'An example.' }]);
  ```
  */
 export function html(sites: readonly LinkedSite[],): string {

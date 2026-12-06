@@ -5,10 +5,13 @@ Documentation=file://%h/Monochromatic/package/claude-cpu-cap/daemon/README.md
 StartLimitIntervalSec=0
 
 [Service]
-# The one word that chooses what a hook run which makes no progress gets: `report` writes the line it would write and
-# signals nothing, and `end` ends the run with its descendants. It stays `report` until a day of report lines from every
-# real session has been read (README, "A hook run that makes no progress").
-Environment=CPU_WATCH_HOOK_RUN_MODE=report
+# The one word that chooses what a hook run which makes no progress gets: `end` ends the run with its descendants, and
+# `report` names the run it would end and signals nothing. A run is ended once nothing of it moved across two of the
+# watcher's own intervals, which costs `ccssh` its notice at 4 seconds of its 40 and `ccsr` its check at 4 of its 5
+# (README, "A hook run that makes no progress"). The owner switched it on at 2026-12-06T07:48:51-05:00, and the record
+# is doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md, "The owner
+# told which hooks wait by design".
+Environment=CPU_WATCH_HOOK_RUN_MODE=end
 # The manager does not read the shell's PATH: `env` finds `node` on the user manager's own PATH, which
 # ~/.config/environment.d/ can extend, so the unit follows whichever Node the machine installs.
 ExecStart=/usr/bin/env node %h/Monochromatic/package/claude-cpu-cap/daemon/src/cpu-watch.ts

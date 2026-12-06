@@ -1,4 +1,4 @@
-# Where the interesting-sites page is linked from, 2026-12-06T13:33:25-05:00
+# Where the interesting-sites page is linked from, 2026-12-06T08:33:25-05:00
 
 Unapproved and non-final:
 built by the session for the owner to choose from.
@@ -25,6 +25,15 @@ nothing links to it and nothing is published until the owner answers.
   The placement previews were put into that build in the browser with the markup and sizes the session would ship;
   the header icon's glyph is a stand-in drawn in SVG,
   since the site's icon font holds only the glyphs it uses.
+- The owner answered on 2026-12-06T08:37:52-05:00:
+  the header icon,
+  the address `links`,
+  the drafted lines,
+  and publishing once built.
+  The follow-up section of the form on fitting the header icon at 320 px,
+  and the `header-icon-fit-*` screenshots,
+  show the two ways the icon fits at 320 pixels at the 48 pixel target floor;
+  the owner answered "Wrap icons to a second row" at 2026-12-06T08:57:53-05:00.
 - A text link in the header is not offered:
   at 320 pixels it wraps onto two lines and overlaps the site name
   (`screenshots/placement-header--320px-light.png`).

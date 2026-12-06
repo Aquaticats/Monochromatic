@@ -4,6 +4,11 @@
 //! and that an account with no runtime directory or no bus is told so.
 
 use super::*;
+use crate::systemd_dbus::{
+    CallError,
+    NO_SUCH_UNIT,
+};
+use crate::systemd_dbus_the_calls_a_stop_asks::Manager;
 
 /// A manager that records the stops it is asked for and can refuse one,
 /// and holds no unit.
@@ -20,28 +25,6 @@ impl Manager for Recorder {
     ) {
     }
 
-    fn reset_failed(
-        &mut self,
-        _unit: &str,
-    ) -> Result<(), CallError> {
-        return Ok(());
-    }
-
-    fn start(
-        &mut self,
-        _unit: &str,
-    ) -> Result<(), CallError> {
-        return Ok(());
-    }
-
-    fn stop(
-        &mut self,
-        unit: &str,
-    ) -> Result<(), CallError> {
-        self.stops.borrow_mut().push(format!("stop {unit}"));
-        return Ok(());
-    }
-
     fn stop_alone(
         &mut self,
         unit: &str,
@@ -51,20 +34,6 @@ impl Manager for Recorder {
             Some(failure) => Err(failure),
             None => Ok(()),
         };
-    }
-
-    fn active_state(
-        &mut self,
-        _unit: &str,
-    ) -> Result<Option<String>, CallError> {
-        return Ok(None);
-    }
-
-    fn listen(
-        &mut self,
-        _unit: &str,
-    ) -> Result<Option<Vec<String>>, CallError> {
-        return Ok(None);
     }
 }
 
@@ -78,7 +47,7 @@ impl Manager for Recorder {
 #[test]
 fn the_stop_is_the_sockets_and_never_the_services() {
     let mut recorder: Recorder = Recorder::default();
-    stop_alone(&mut recorder, "example@abc.socket").expect("the manager took the stop");
+    stop_one_unit_alone(&mut recorder, "example@abc.socket").expect("the manager took the stop");
     assert_eq!(
         recorder.stops.borrow().clone(),
         vec![String::from("stop-alone example@abc.socket")]
@@ -98,11 +67,12 @@ fn a_unit_the_manager_does_not_hold_is_stopped_and_any_other_refusal_is_returned
         name: String::from(NO_SUCH_UNIT),
         text: String::new(),
     });
-    stop_alone(&mut missing, "example@abc.socket").expect("a unit that is not there is stopped");
+    stop_one_unit_alone(&mut missing, "example@abc.socket")
+        .expect("a unit that is not there is stopped");
     let mut refused: Recorder = Recorder::default();
     *refused.refusal.borrow_mut() = Some(CallError::TimedOut);
     assert_eq!(
-        stop_alone(&mut refused, "example@abc.socket"),
+        stop_one_unit_alone(&mut refused, "example@abc.socket"),
         Err(CallError::TimedOut)
     );
 }
