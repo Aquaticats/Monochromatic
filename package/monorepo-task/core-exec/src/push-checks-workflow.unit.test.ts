@@ -25,6 +25,7 @@ import {
 import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
+  JOB_NAMES,
   jobVariableOf,
   recordStepNameOf,
   type PushCheck,
@@ -79,6 +80,15 @@ const QUICK_JOB = 'quick';
  The job that turns every result into the commit's status.
  */
 const STATUS_JOB = 'status';
+/**
+ The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
+ deepening refreshes.
+ */
+const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
+/**
+ The quick job's step that makes the one checkout every push reads.
+ */
+const CHECKOUT_STEP_NAME = 'Check out this commit';
 /**
  The runner each platform of the catalogue runs on.
  */
@@ -733,7 +743,7 @@ await describe({
           },
         },),
         it({
-          name: 'read the Actions API and attestations and write nothing, which is what the record store and the scan need',
+          name: 'read the Actions API, attestations and the check runs of a replaced job\'s annotations, and write nothing',
           fn: async () => {
             /**
              The `permissions:` block.
@@ -744,11 +754,24 @@ await describe({
             },);
             expect(permissions,).toContain('  actions: read',);
             expect(permissions,).toContain('  attestations: read',);
+            // The last job reads a cancelled job's check run annotations, which `checks: read` is what a token needs for.
+            expect(permissions,).toContain('  checks: read',);
             expect(permissions,).toContain('  contents: read',);
             expect(permissions.some(function isWrite(line: string,): boolean {
               return line.trim()
                 .endsWith('write',);
             },),).toBe(false,);
+            // Each permission says why it is there, and the reply to a replaced job cites the annotation it reads.
+            /**
+             The comment that stands beside the check runs permission.
+             */
+            const comments = permissions.filter(function isComment(line: string,): boolean {
+              return line.trim()
+                .startsWith('#',);
+            },);
+            expect(comments.some(function isAboutAnnotations(line: string,): boolean {
+              return line.includes('annotation',);
+            },),).toBe(true,);
           },
         },),
       ],
@@ -803,7 +826,27 @@ await describe({
               },);
               expect(group,).toContain(`-${id}-`,);
               expect(group,).toContain('github.event_name',);
+              // The group is exactly what the last job composes from GITHUB_WORKFLOW, the job, GITHUB_EVENT_NAME and
+              // GITHUB_REF, which is how it recognises GitHub's replacement message for this job's own group.
+              expect(group,).toBe(
+                '${{ github.workflow }}-' + id + '-${{ github.event_name }}-${{ github.ref }}',
+              );
             }
+          },
+        },),
+        it({
+          name: 'carries in the program the job names the Actions API matches a cancelled job by',
+          fn: async () => {
+            for (const job of JOBS) {
+              expect(valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'name',
+              },),).toBe(JOB_NAMES[job.id],);
+            }
+            // A name the file does not carry would be a listing entry no cancel could ever match.
+            expect(Object.keys(JOB_NAMES,).toSorted(),).toStrictEqual(JOBS.map(function idOf(job: WorkflowJob,): string {
+              return job.id;
+            },).toSorted(),);
           },
         },),
       ],
@@ -1256,6 +1299,8 @@ await describe({
              */
             const text = (step?.lines ?? []).join('\n',);
             expect(text,).toContain('PLAN: ${{ toJSON(needs.quick.outputs) }}',);
+            // The annotation read of a replaced job goes through `gh api`, which takes its token in GH_TOKEN.
+            expect(text,).toContain('GH_TOKEN: ${{ github.token }}',);
             // The quick job's checks report through its outputs, so its own conclusion is the only line that says a
             // step of that job failed.
             expect(text,).toContain('QUICK_RESULT: ${{ needs.quick.result }}',);
@@ -1308,6 +1353,57 @@ await describe({
       ],
     },),
     //endregion The scan's place
+    //region The history the plan deepens
+    describe({
+      name: 'the history the plan deepens',
+      children: [
+        it({
+          name: 'checks out this commit one commit deep and blobless, fetches main, and runs the plan after that fetch',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the file declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where each of the three steps this region is about stands, so their order is part of the case.
+             */
+            const checkoutAt = steps.findIndex(function isCheckout(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === CHECKOUT_STEP_NAME;
+            },);
+            /**
+             Where the step that fetches main stands.
+             */
+            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === FETCH_STEP_NAME;
+            },);
+            /**
+             Where the plan runs.
+             */
+            const planAt = steps.findIndex(function isPlan(step: WorkflowStep,): boolean {
+              return step.fields.get('id',) === 'plan';
+            },);
+            expect(checkoutAt,).toBeGreaterThanOrEqual(0,);
+            expect(fetchAt,).toBeGreaterThan(checkoutAt,);
+            expect(planAt,).toBeGreaterThan(fetchAt,);
+            /**
+             The checkout step's own lines, which hold its inputs one depth below `with:`.
+             */
+            const checkout = (steps[checkoutAt]?.lines ?? []).join('\n',);
+            expect(checkout,).toContain('uses: actions/checkout@',);
+            expect(checkout,).toContain('filter: blob:none',);
+            expect(checkout,).toContain('fetch-depth: 1',);
+            expect(checkout,).toContain('persist-credentials: false',);
+            expect((steps[fetchAt]?.fields.get('run',) ?? ''),).toBe(
+              'git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main',
+            );
+            expect((steps[planAt]?.fields.get('run',) ?? ''),).toBe(
+              'node package/monorepo-task/core-exec/src/ci-push-checks.ts',
+            );
+          },
+        },),
+      ],
+    },),
+    //endregion The history the plan deepens
     //region The plan's own record list
     describe({
       name: 'the plan',
