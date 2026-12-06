@@ -1,6 +1,7 @@
 /**
  The disposable runner the forbidden-strings scan suite drives: a stand-in `PATH`, a run-list fixture, a runner temporary
- folder, and the program started the way `.github/workflows/forbidden-strings.yml` starts it.
+ folder, and the program started the way `.github/workflows/push-checks.yml` starts it: the step that workflow has run since
+ 2026-12-06, when it replaced `.github/workflows/forbidden-strings.yml`.
 
  The program is the source file the workflow runs, not a built copy, because the workflow runs it right after checkout with
  the runner's Node and no installed dependencies. The scanner is the repository's own release binary, so a case's finding is

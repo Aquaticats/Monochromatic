@@ -956,6 +956,19 @@ remain distinct exit-2 engine failures;
 
 ### GitHub Actions
 
+Note 2026-12-06T15:34:00-05:00:
+the workflow this section names was deleted this day.
+The scan is the `forbidden-strings` check of `.github/workflows/push-checks.yml`,
+run by the same program,
+`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+with the same secret,
+the same release archive and the same
+`validated-tree-watermark-v1` marker on its push runs.
+What follows still describes it:
+a push to `main` scans the tree-to-tree delta from the newest commit whose tree
+a previous successful run validated,
+and a pull request or merge-queue entry scans the changed files against its base.
+
 `.github/workflows/forbidden-strings.yml` remains independent of local
 wrapper state.
  It downloads the release matching the scanner crate version,
