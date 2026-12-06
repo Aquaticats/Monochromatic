@@ -1,7 +1,5 @@
 # The ZFS route's root modes as modes of the one wrapper executable
 
-# The ZFS route's root modes as modes of the one wrapper executable
-
 ## Status
 
 A proposal whose eleven choices the owner has answered.
