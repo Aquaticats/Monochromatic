@@ -1040,21 +1040,45 @@ fn a_shell_whose_working_directory_is(scene: &TheSceneOfAShell<'_>) -> Child {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const shell = command.spawn()!; const led = waitForTheSessionItLeads(shell.pid); if (!led) { kill(shell); throw ... } ownGroup(shell);
+    // const shell = command.spawn()!; const led = waitForTheSessionItLeads(shell.pid); const ms = led ?? theShellThatNeverLed(shell); ownGroup(shell);
     // ```
-    let mut shell: Child = command.spawn().unwrap_or_else(|error| {
-        panic!("the shell whose working directory is the clone starts: {error}")
-    });
-    let Some(led_after_ms) = wait_for_the_session_it_leads(shell.id()) else {
-        let (word, _gone): (String, bool) = what_became_of(&mut shell);
-        panic!(
-            "the shell the arm started leads a session of its own within {} s, which is the session this arm reads and the process group it hands to `own_group`, so that group dies with the test: the kernel answered {word}",
-            THE_SESSIONS_OWN_DEADLINE.as_secs_f64()
-        );
-    };
-    println!("REMOVAL-FORCE arm={THE_SHELLS_POOL} session-led-after-ms={led_after_ms}");
+    // What: the shell's own start, its wait, and the group this test then owns.
+    // Why:  `source_guard`'s ownership rule reads `own_group` on the start's line or the three after it,
+    //  and this arm needs its wait between the two,
+    //  so the next four lines are written to fit that window rather than excusing a site that is owned.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shell = command.spawn(); const led = waitForTheSessionItLeads(shell.pid);
+    // if (!led) theShellThatNeverLed(shell); ownGroup(shell);
+    // ```
+    let mut shell: Child = command.spawn().expect("the clone's shell starts");
+    let led: Option<u128> = wait_for_the_session_it_leads(shell.id());
+    let led_after_ms: u128 = led.unwrap_or_else(|| the_shell_that_never_led(&mut shell));
     own_group(&shell);
+    println!("REMOVAL-FORCE arm={THE_SHELLS_POOL} session-led-after-ms={led_after_ms}");
     return shell;
+}
+
+/// What:
+///  End a shell that never led the session the arm reads,
+///  and fail with what was waited for,
+///  which is what the kernel says of the process rather than the arm's guess.
+/// Why:
+///  `own_group` may only be handed a group the child leads,
+///  so a shell that never called `setsid` is ended here instead of being handed over,
+///  and the run says which program the arm started and what became of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theShellThatNeverLedItsSession(shell: Child): never { const word = whatBecameOf(shell).word; throw new Error(`… within ${deadline} s: the kernel answered ${word}`); }
+/// ```
+fn the_shell_that_never_led(shell: &mut Child) -> ! {
+    let (word, _gone): (String, bool) = what_became_of(shell);
+    panic!(
+        "the shell the arm started leads a session of its own within {} s, which is the session this arm reads and the process group it hands to `own_group`, so that group dies with the test: the kernel answered {word}",
+        THE_SESSIONS_OWN_DEADLINE.as_secs_f64()
+    );
 }
 
 /// What:

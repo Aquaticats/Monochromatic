@@ -5,7 +5,11 @@ the owner declares completion.
 This is round D1's guest run,
 stamped at 2026-12-06T09:30:09-05:00 by the clock of the commit that wrote it,
 which is `c9d3220bab`,
-and the runs below are the ones its log folder holds.
+and extended at 2026-12-06T12:27:51-05:00 by the resume that made the shell's
+group its own only once the shell leads the session (`43792b49c5`,
+`a72b11d591`),
+whose three arms were run again in a guest of that resume's own.
+The runs below are the ones the round's log folder holds.
 The plan is the page
 [the build of the read before the first unmount](../../../../doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md),
 its section "Round D1:
@@ -147,6 +151,24 @@ which is what makes the command's refusal the third kind and not a child of the 
 The command's words and status go to two files beside the pool's image,
 because a shell that held a file of the clone would hold it through a second handle.
 
+The shell's group is the test's to end only once the shell leads it:
+`own_group` refuses a number that is not the child's own group.
+A child exec'd as `/usr/bin/setsid` has not called `setsid` when `spawn` answers,
+which the merge owner measured on a workstation as 0 of 30 first asks with every CPU,
+9 of 30 pinned to one and 2 of 30 to four.
+So the arm waits for the session the shell leads,
+bounded by the bound this file already states for the same shape,
+and a wait that passes its bound fails with words naming what it waited for.
+Every run prints how long the wait took:
+
+```text
+REMOVAL-FORCE arm=16 session-led-after-ms=0
+```
+
+The red run below answered the same line with `session-led-after-ms=20`,
+which is a first ask that came too early and the wait that made it right,
+so the wait is not decoration.
+
 The line the arm printed:
 
 ```text
@@ -156,7 +178,7 @@ REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone holder-word=sh holder-after
 The command's own words:
 
 ```text
-two forces were given, and process 153469 (sh) holds the clone at /root/removal-force-arm-16/checkout/.claude/worktrees/fix-flaky-test through its working directory, and it is the shell this command was started from, so this command ended nothing.
+two forces were given, and process 157195 (sh) holds the clone at /root/removal-force-arm-16/checkout/.claude/worktrees/fix-flaky-test through its working directory, and it is the shell this command was started from, so this command ended nothing.
 Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at 'fix-flaky-test', and no destruction plan was written.
 Ways forward: this command cannot end the shell it was started from, so leave the worktree in that shell, or close it, and start the same line from a shell outside the worktree; then run `git worktree remove --force --force 'fix-flaky-test'` again.
 ```
@@ -260,64 +282,97 @@ the act's own line for an ending `none`,
 nothing mounted at the slot,
 and the slot folder gone.
 
-## The red this round kept, and the green after the restore
+## The reds this round kept, and the greens after the restores
 
-The arm is committed first,
-which is `4afbf5255c`.
-Then the one release statement it asserts is taken out on the rented machine:
-the entry's call to the endings in place,
+The arm is committed before it is trusted.
+Every red below comes from a failed assertion,
+and never from a build that did not compile.
+Each plant is one release statement or one release decision,
+written on the rented machine,
+never committed,
+and undone there from a copy a checksum matches.
+
+### The endings in place, taken out
+
+The first red took out the entry's call to the endings,
 `end_the_holders_the_read_passed`,
 at `removal_entry.rs:395`,
-and the line that folds its lines into the report's.
-That edit is never committed,
-and the tree is restored from a copy taken before it,
-which a checksum proves is the file the commit holds.
-
-The red run,
-`arm --arms 7e`,
-gave this reading line:
+with the line that folds its lines into the report's.
+`arm --arms 7e` then printed:
 
 ```text
 REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own holder-word=sleep holder-after=alive-when-read bystander-word=sleep bystander-after=alive-when-read exit=1 clone-after=stands mounted-at-the-slot-after=yes plan-after=0 act-line=none
 ```
 
-and failed at an assertion:
+and failed at
 
 ```text
 thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm' panicked at src/native/binary/binary_zfs_sweep_guest_tests.rs:327:5:
 the control's own cleanup could not unmount /root/removal-force-arm-17/checkout/.claude/worktrees/fix-flaky-test
 ```
 
-That failure names the wrong place.
-The removal did not end the holder,
-so the clone stood mounted at its slot,
-and the arm's own cleanup could not take a mount down that a task of the clone still held.
-The arm now ends the unit its own manager gave it before it takes its fixture away,
-so a later red of this arm prints its own assertion's sentence.
-The red above is kept as it was read,
-because it shows what the arm was worth without the endings,
-which its reading line says with `exit=1` and `holder-after=alive-when-read`.
+which names the wrong place,
+because the clone stood mounted at its slot and a task of the clone held it,
+so the arm's own cleanup could not take that mount down.
+The commit `a72b11d591` changed what the cleanup does first,
+which is to wait for the manager client it starts,
+and then to end the unit before the fixture goes.
+So the arm's own assertion is the first one that fails.
 
-The green run after the restore,
-`arm --arms 7d,7e,7f`,
-ran three tests and passed all three:
+### The refusal, taken out, and the endings taken out again
 
-```text
-PASS [   3.102s] (1/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm
-PASS [   2.251s] (2/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_shell_standing_in_the_clones_arm
-PASS [   1.895s] (3/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_slot_nothing_holds_arm
-Summary [   7.250s] 3 tests run: 3 passed, 1549 skipped
-```
+The second red planted two things on one tree:
+the act no longer returns the refusal its kind check makes
+(`the_path_holders_the_command_ends.rs`),
+and the entry makes no endings in place at all (`removal_entry.rs`).
 
-The three arms of `012c437ae4`'s reading,
-`arm --arms 7a,7b,7c`,
-ran in three seconds of the suite's own time:
+`arm --arms 7d` then failed at its own assertion,
+which is the one this arm exists for,
+and its first line was still the reading it prints:
 
 ```text
-Summary [   3.474s] 3 tests run: 3 passed, 1549 skipped
+REMOVAL-FORCE arm=16 session-led-after-ms=20
+REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone holder-word=sh holder-after=alive-when-read bystander-word=sleep bystander-after=alive-when-read exit=1 clone-after=stands mounted-at-the-slot-after=yes plan-after=0 act-line=none
 ```
 
-and the build before each arm run took ten minutes at the crate's one job on this machine.
+```text
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_shell_standing_in_the_clones_arm' panicked at src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs:1503:5:
+the refusal names the holder as the shell this command was started from: REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone holder-word=sh holder-after=alive-when-read …
+```
+
+`arm --arms 7e` on the same tree failed at its own assertion too:
+
+```text
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm' panicked at src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs:2096:5:
+assertion `left == right` failed: two forces end the holder in place and the removal finishes: REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own holder-word=sleep holder-after=alive-when-read …
+```
+
+with `Summary [   2.974s] 1 test run: 0 passed, 1 failed, 1533 skipped` each.
+
+### The green after the restore
+
+The two files went back to their copies,
+which `md5sum` matched against the committed files,
+and the guest ran the three arms again:
+
+```text
+PASS [   2.922s] (1/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holder_the_command_may_end_arm
+PASS [   1.973s] (2/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_shell_standing_in_the_clones_arm
+PASS [   1.733s] (3/3) monochromatic-git-policy-cli::native_binary zfs_removal_force_guest_holders::zfs_removal_force_guest_a_slot_nothing_holds_arm
+Summary [   6.630s] 3 tests run: 3 passed, 1531 skipped
+```
+
+and each arm was also run on its own,
+one test by name per log:
+
+```text
+Summary [   2.113s] 1 test run: 1 passed, 1533 skipped    (arm 7d, zfs_removal_force_guest_a_shell_standing_in_the_clones_arm)
+Summary [   2.948s] 1 test run: 1 passed, 1533 skipped    (arm 7e, zfs_removal_force_guest_a_holder_the_command_may_end_arm)
+Summary [   1.785s] 1 test run: 1 passed, 1533 skipped    (arm 7f, zfs_removal_force_guest_a_slot_nothing_holds_arm)
+```
+
+The guest's own build of each tree took 7 m 46 s and 7 m 50 s,
+and its arms took seconds beside it.
 
 ## What these runs do not show
 
