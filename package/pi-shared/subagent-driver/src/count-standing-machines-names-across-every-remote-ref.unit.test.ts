@@ -628,14 +628,13 @@ await describe({
               'grep',
               '--name-only',
               '--fixed-strings',
-              '--regexp',
+              // git grep writes the option that names a pattern as -e and has no longer form of it.
+              '-e',
               MADE_UP_NAME,
-              '--',
               `refs/remotes/origin/${THE_OTHER_BRANCH}`,
             ],
           },),
-          `refs/remotes/origin/${THE_OTHER_BRANCH}:${THE_FILE_HOLDING_NO_WHOLE_WORD}`,
-        );
+        ).toBe(`refs/remotes/origin/${THE_OTHER_BRANCH}:${THE_FILE_HOLDING_NO_WHOLE_WORD}`,);
         /**
          The listing program, whose one row names the made-up machine.
          */
