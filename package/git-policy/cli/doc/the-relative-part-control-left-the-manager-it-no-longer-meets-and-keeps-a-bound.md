@@ -266,6 +266,26 @@ same tree before the last merge of `main`.
 The clippy and the check logs each name the crate compiled and the profile's own `Finished` line,
 so neither was a call that compiled nothing.
 
+### The last merge of `main`, and the same five checks on the tip that holds it
+
+`main` moved again while this round worked:
+`c0f49c2575` brings a change to `machine_route_facts` and to the ZFS doctor route of this crate.
+So the five checks ran once more on the tip that holds it:
+`603af62a0a`.
+
+```text
+check, all targets                  exit 0   final-1-the-check-on-the-tip-that-holds-the-last-merge.txt
+clippy, all targets, -D warnings    exit 0   final-2-clippy-on-all-targets-on-the-tip-that-holds-the-last-merge.txt
+the whole source_guard module       exit 0   271 of 271 passed, no FAIL line
+                                             final-3-the-whole-source-guard-module-on-the-tip.txt
+the module long_runtime_directory   exit 0   4 of 4 passed, 1527 skipped
+                                             final-4-the-module-long-runtime-directory-on-the-tip.txt
+format check of the crate           exit 0   final-5-the-format-check-on-the-tip.txt
+```
+
+Each of those calls unpacked this worktree's whole tree and said so in its own line,
+so the crate compiled from the tip rather than from a tree an earlier call left.
+
 ## The other guard this rewrite met, and its fix
 
 `source_guard::test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own` refused the tree on the
