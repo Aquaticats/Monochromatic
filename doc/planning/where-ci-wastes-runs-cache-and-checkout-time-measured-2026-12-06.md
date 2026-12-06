@@ -884,6 +884,28 @@ none is approved by the owner yet.
   It gives up a green commit whose heavy checks never ran at exactly that commit;
   a failure shows on the later run.
   The owner ranked it over keeping the replaced commit red and over a heavy job per push.
+- Built on branch `feat/ci-push-checks-status-keeps-a-replaced-heavy-run-green`,
+  unapproved and non-final:
+  the last job reads the annotation on every cancelled job of its own run
+  (`ci-push-checks-status-annotations.ts`,
+  matched by the `name:` the workflow gives each job),
+  and calls a job replaced only when a message is exactly GitHub's replacement message
+  for that job's own concurrency group.
+  A replaced job's planned checks print as `moved`,
+  the run passes when nothing else failed,
+  and every other annotation,
+  an empty one,
+  and a failed read keep it red with the reason printed;
+  `push-checks.yml` gains `checks: read` and the status step's `GH_TOKEN`.
+  It covers every job that carries a concurrency group,
+  not the heavy Linux job alone.
+  Measured against the real API with run 47677572586's plan and job results:
+  `14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`, exit 0;
+  a run id the API refuses and a ref that makes another group both exit 1.
+  The line names "a later run",
+  never a commit,
+  because an annotation names no run.
+  The package's README records the rule under "A replaced waiting job".
 - `81cac9779e` fixes the `env-local-json` container red:
   pnpm's relative store links climb one `..` per folder to the home folder,
   so a checkout mounted at `/workspace` resolves them to `/.local/share/pnpm/store`,

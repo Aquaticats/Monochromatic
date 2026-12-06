@@ -25,7 +25,12 @@
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import type { PushCheck, } from './ci-push-checks-types.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+  type PushCheck,
+} from './ci-push-checks-types.ts';
 
 
 //region The words the answer is written in
@@ -275,7 +280,16 @@ export function recordOf({ text, }: { readonly text: string; },): Readonly<Recor
  ```
  */
 export function concurrencyGroupOf(names: RunIdentity & { readonly job: string; },): string {
-  return [names.workflow, names.job, names.event, names.ref,].join('-',);
+  /**
+   The four parts of the group, in the order the workflow's expression writes them.
+   */
+  const parts = [
+    names.workflow,
+    names.job,
+    names.event,
+    names.ref,
+  ];
+  return parts.join('-',);
 }
 
 /**
@@ -341,12 +355,17 @@ export type JobReplacement =
  ```
  */
 export function cancelledJobsOf({ input, }: { readonly input: StatusInput; },): readonly string[] {
-  return input.jobs.filter(function isCancelled(job: JobAnswer,): boolean {
-    return (job.result === CANCELLED_JOB_RESULT) && (job.job !== QUICK_JOB);
-  },)
-    .map(function idOf(job: JobAnswer,): string {
-      return job.job;
-    },);
+  /**
+   The jobs GitHub reported as cancelled, in the order the input lists them.
+   */
+  const cancelled: string[] = [];
+  for (const job of input.jobs) {
+    if (job.result !== CANCELLED_JOB_RESULT) continue;
+    // The quick job takes no concurrency group, so nothing can have replaced it and there is no annotation to read.
+    if (job.job === QUICK_JOB) continue;
+    cancelled.push(job.job,);
+  }
+  return cancelled;
 }
 
 /**
@@ -369,13 +388,42 @@ function quotedOf({ messages, }: { readonly messages: readonly string[]; },): st
 }
 
 /**
+ One job's own answer, out of the plan's input.
+
+ @param input - the comparison's input
+
+ @param job - the job's id, as the workflow spells it
+
+ @returns the answer, or `present: false` when the workflow handed none
+
+ @example
+ ```ts
+ answerFor({ input, job: 'heavy-linux' });
+ ```
+ */
+function answerFor({
+  input,
+  job,
+}: {
+  readonly input: StatusInput;
+  readonly job: string;
+},): Absence<JobAnswer> {
+  for (const candidate of input.jobs) {
+    if (candidate.job === job) return present(candidate,);
+  }
+  return NOTHING_FOUND;
+}
+
+/**
  Whether one job is a job GitHub replaced, and when it is not, why it stays red.
 
  GitHub ends a replaced job and a hand-cancelled job with the same result, so the result alone proves nothing: only the
  job's own annotation does, and only when it is exactly the replacement message for that job's own concurrency group.
  Anything else, including a read that failed, is a job nobody can call replaced, and it keeps the run red.
 
- @param options - the comparison's input and the job asked about
+ @param input - the comparison's input, whose jobs and run's names decide the answer
+
+ @param job - the job's id, as the workflow spells it
 
  @returns the answer for that job
 
@@ -400,19 +448,24 @@ export function replacementOf({
   /**
    The job's own answer, which the workflow hands over for every job the catalogue names.
    */
-  const answer = input.jobs.find(function isJob(candidate: JobAnswer,): boolean {
-    return candidate.job === job;
+  const found = answerFor({
+    input,
+    job,
   },);
-  if (answer === undefined) {
+  if (!found.present) {
     return {
       replaced: false,
       why: `the workflow handed no answer for the job ${job}`,
     };
   }
-  if (answer.result !== CANCELLED_JOB_RESULT) {
+  /**
+   What that job's own result is.
+   */
+  const { result, } = found.value;
+  if (result !== CANCELLED_JOB_RESULT) {
     return {
       replaced: false,
-      why: `its result is "${answer.result === '' ? 'unreported' : answer.result}", not "${CANCELLED_JOB_RESULT}"`,
+      why: `its result is "${result === '' ? 'unreported' : result}", not "${CANCELLED_JOB_RESULT}"`,
     };
   }
   /**
@@ -438,16 +491,27 @@ export function replacementOf({
       why: `its annotations could not be read (${annotation.message}), so nothing can say whether GitHub replaced it`,
     };
   }
-  if (annotation.messages.includes(replacementMessageOf({ group, },),)) {
-    return { replaced: true, };
+  /**
+   The messages GitHub wrote on this job's check run, which the replacement message is looked for among.
+   */
+  const { messages, } = annotation;
+  /**
+   The message GitHub writes for this job's own group when a higher-priority waiting request takes its place.
+   */
+  const expected = replacementMessageOf({ group, },);
+  if (messages.includes(expected,)) return { replaced: true, };
+  if (messages.length === 0) {
+    return {
+      replaced: false,
+      why: `it carries no annotation at all, and GitHub's replacement message for the concurrency group ${group} is what would say a later run took its place`,
+    };
   }
   return {
     replaced: false,
-    why: annotation.messages.length === 0
-      ? `it carries no annotation at all, and GitHub's replacement message for the concurrency group ${group} is what would say a later run took its place`
-      : `its annotations are not GitHub's replacement message for the concurrency group ${group}: ${quotedOf({ messages: annotation.messages, },)}`,
+    why: `its annotations are not GitHub's replacement message for the concurrency group ${group}: ${quotedOf({ messages, },)}`,
   };
 }
+
 
 //endregion A job GitHub replaced while it waited
 
@@ -710,24 +774,26 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
    job is named with the reason it stays red, which is the sentence the annotation reader refused with or the messages it
    found.
    */
-  const failedJobs = input.jobs.filter(function isFailed(job: JobAnswer,): boolean {
-    if ((job.result === SUCCEEDED) || (job.result === SKIPPED)) return false;
-    return !replacementOf({
+  /**
+   One line per job that did not pass and was not replaced, which is what the step prints to standard error.
+   */
+  const failedJobs: string[] = [];
+  for (const job of input.jobs) {
+    if ((job.result === SUCCEEDED) || (job.result === SKIPPED)) continue;
+    /**
+     What this job's own answer says about a replacement, which decides whether it is a failure at all.
+     */
+    const replacement = replacementOf({
       input,
       job: job.job,
-    },).replaced;
-  },)
-    .map(function name(job: JobAnswer,): string {
-      if (job.result !== CANCELLED_JOB_RESULT) return `${job.job} ended "${job.result}"`;
-      /**
-       Why this cancelled job is not a replaced one, which is what a reader needs to act on.
-       */
-      const replacement = replacementOf({
-        input,
-        job: job.job,
-      },);
-      return `${job.job} ended "${CANCELLED_JOB_RESULT}", and ${replacement.replaced ? 'a later run replaced it' : replacement.why}`;
     },);
+    if (replacement.replaced) continue;
+    if (job.result !== CANCELLED_JOB_RESULT) {
+      failedJobs.push(`${job.job} ended "${job.result}"`,);
+      continue;
+    }
+    failedJobs.push(`${job.job} ended "${CANCELLED_JOB_RESULT}", and ${replacement.why}`,);
+  }
   /**
    The checks whose answer is not a pass and not a decision the plan made on purpose.
    */
@@ -771,12 +837,22 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
  ```
  */
 export function runOf(): RunIdentity {
+  /**
+   The five names the workflow leaves to every step, each of which GitHub sets to nothing when it names nothing.
+   */
+  const {
+    GITHUB_WORKFLOW,
+    GITHUB_EVENT_NAME,
+    GITHUB_REF,
+    GITHUB_REPOSITORY,
+    GITHUB_RUN_ID,
+  } = process.env;
   return {
-    workflow: process.env['GITHUB_WORKFLOW'] ?? '',
-    event: process.env['GITHUB_EVENT_NAME'] ?? '',
-    ref: process.env['GITHUB_REF'] ?? '',
-    repository: process.env['GITHUB_REPOSITORY'] ?? '',
-    runId: process.env['GITHUB_RUN_ID'] ?? '',
+    workflow: GITHUB_WORKFLOW ?? '',
+    event: GITHUB_EVENT_NAME ?? '',
+    ref: GITHUB_REF ?? '',
+    repository: GITHUB_REPOSITORY ?? '',
+    runId: GITHUB_RUN_ID ?? '',
   };
 }
 

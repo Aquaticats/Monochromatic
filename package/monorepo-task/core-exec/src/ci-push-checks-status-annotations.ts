@@ -17,20 +17,23 @@
  path this module reads was measured on a real run: run 47677572586's heavy Linux check run 146172162060 answers one
  annotation, the replacement message (read 2026-12-06).
 
+ The job runs this module on the runner's own Node with no dependency installed, so every import is `node:` or a sibling
+ file that is.
+
  @module
  */
 
 import { JOB_NAMES, } from './ci-push-checks-job-names.ts';
-import { answerOf, READ_ATTEMPTS, } from './ci-push-checks-records.ts';
+import {
+  answerOf,
+  READ_ATTEMPTS,
+} from './ci-push-checks-records.ts';
 import {
   cancelledJobsOf,
   type AnnotationRead,
   type StatusInput,
 } from './ci-push-checks-status-logic.ts';
-import type {
-  ProgramRunner,
-  ProgramRun,
-} from './ci-push-checks-types.ts';
+import type { ProgramRunner, } from './ci-push-checks-types.ts';
 
 //region The API's own words
 
@@ -46,7 +49,7 @@ const JOBS_PAGE_SIZE = 100;
  How many annotations of one check run are read in one request.
 
  A cancelled job carries the one annotation GitHub wrote when it took the job off the queue; the page is the API's
- default maximum, so nothing a replacement writes is left on a second page.
+ maximum, so nothing a replacement writes is left on a second page.
  */
 const ANNOTATIONS_PAGE_SIZE = 100;
 
@@ -61,9 +64,13 @@ const JOBS_QUERY = `?filter=latest&per_page=${String(JOBS_PAGE_SIZE,)}`;
 const ANNOTATIONS_QUERY = `?per_page=${String(ANNOTATIONS_PAGE_SIZE,)}`;
 
 /**
- The variables `gh` and this module address the reads with, named in the sentence a run without them gets.
+ The variable the repository the reads are addressed in comes from.
  */
 const REPOSITORY_VARIABLE = 'GITHUB_REPOSITORY';
+
+/**
+ The variable this run's own identifier comes from.
+ */
 const RUN_ID_VARIABLE = 'GITHUB_RUN_ID';
 
 //endregion The API's own words
@@ -71,16 +78,41 @@ const RUN_ID_VARIABLE = 'GITHUB_RUN_ID';
 //region Reading one answer
 
 /**
+ The text a caught value says, for a reason a reader acts on.
+
+ `caughtValueText` from `caught-value-core` is the shared way to read a caught value, and this module cannot use it: the
+ last job runs it on the runner's Node with no dependency installed. So a value that is not an error gets a sentence
+ saying so instead of being turned into text.
+
+ @param error - what a read threw
+
+ @returns the message the read gave, or a sentence naming that it gave none
+
+ @example
+ ```ts
+ reasonOf({ error: new Error('not JSON') }); // 'not JSON'
+ ```
+ */
+function reasonOf({ error, }: { readonly error: unknown; },): string {
+  if (!Error.isError(error,)) return 'a read failed and its refusal is not an error';
+  return error.message;
+}
+
+/**
  One `gh api` read's parsed answer, tried more than once before it is refused.
 
  The Actions API answers a 5xx or a timeout on its own busy moments, and a commit must not turn red for one; the retries
  are what tell a busy API from a read that cannot happen at all.
 
- @param options - the runner, the path asked for, and how many attempts one read may take
+ @param runner - the program every read goes through
+
+ @param path - the API path read
+
+ @param left - how many attempts this read still has, `READ_ATTEMPTS` at the first
 
  @returns the parsed answer
 
- @throws {@link SelectionError} when every attempt failed or answered something that is not JSON
+ @throws {@link SelectionError} when the last attempt failed or answered something that is not JSON
 
  @example
  ```ts
@@ -90,24 +122,16 @@ const RUN_ID_VARIABLE = 'GITHUB_RUN_ID';
 async function readAnswer({
   runner,
   path,
-  attempts = READ_ATTEMPTS,
+  left = READ_ATTEMPTS,
 }: {
   readonly runner: ProgramRunner;
   readonly path: string;
-  readonly attempts?: number;
+  readonly left?: number;
 },): Promise<unknown> {
-  /**
-   What the last attempt refused with, which is what the caller is told once every attempt has failed.
-   */
-  let message = `the Actions API read ${path} failed ${String(attempts,)} times`;
-  /* oxlint-disable eslint/no-await-in-loop -- the attempts are ordered fallbacks whose first success answers, so running them at once would spend the requests the ordering exists to save. */
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    /**
-     What this attempt's program answered.
-     */
-    let answer: ProgramRun;
-    try {
-      answer = await runner({
+  try {
+    return answerOf({
+      asked: `the Actions API read ${path}`,
+      run: await runner({
         program: 'gh',
         args: [
           'api',
@@ -115,40 +139,18 @@ async function readAnswer({
           'GET',
           path,
         ],
-      },);
-    }
-    catch (error) {
-      message = `the Actions API read ${path} could not be started: ${String(error,)}`;
-      continue;
-    }
-    try {
-      return answerOf({
-        asked: `the Actions API read ${path}`,
-        run: answer,
-      },);
-    }
-    catch (error) {
-      if (Error.isError(error,)) message = error.message;
-    }
+      },),
+    },);
   }
-  /* oxlint-enable eslint/no-await-in-loop */
-  throw new Error(message,);
-}
-
-/**
- The text a caught value says, for a reason a reader acts on.
-
- @param error - what a read threw
-
- @returns the message, or the value as text when it is not an error
-
- @example
- ```ts
- reasonOf(new Error('not JSON')); // 'not JSON'
- ```
- */
-function reasonOf(error: unknown,): string {
-  return Error.isError(error,) ? error.message : String(error,);
+  catch (error) {
+    // The last attempt's own refusal is the answer: a busy API and a path nobody may read read differently.
+    if (left <= 1) throw error;
+    return await readAnswer({
+      runner,
+      path,
+      left: left - 1,
+    },);
+  }
 }
 
 //endregion Reading one answer
@@ -162,13 +164,13 @@ function reasonOf(error: unknown,): string {
 
  @param answer - the parsed answer of this run's job list
 
- @returns each name and check run id, and each entry whose shape this module cannot read
+ @returns each name and check run id
 
  @throws {@link Error} when the answer holds no job list at all, which is not an empty list
 
  @example
  ```ts
- jobIdsOf({ jobs: [{ id: 7, name: 'heavy Linux checks' }] });
+ jobIdsOf({ answer: { jobs: [{ id: 7, name: 'heavy Linux checks' }] } });
  ```
  */
 function jobIdsOf({ answer, }: { readonly answer: unknown; },): ReadonlyMap<string, number> {
@@ -178,7 +180,7 @@ function jobIdsOf({ answer, }: { readonly answer: unknown; },): ReadonlyMap<stri
   /**
    The list the answer holds, or nothing when the API answered a shape this program does not know.
    */
-  const jobs = (answer as { readonly jobs?: unknown; }).jobs;
+  const { jobs, } = answer as { readonly jobs?: unknown; };
   if (!Array.isArray(jobs,)) {
     throw new Error('this run\'s job list holds no jobs array',);
   }
@@ -189,17 +191,24 @@ function jobIdsOf({ answer, }: { readonly answer: unknown; },): ReadonlyMap<stri
   for (const job of jobs as readonly unknown[]) {
     if (((typeof job) !== 'object') || (job === null)) continue;
     /**
-     The job's name, which the workflow's `name:` is matched against.
+     The job's own fields, of which the name and the identifier are read.
      */
-    const name: unknown = (job as { readonly name?: unknown; }).name;
-    /**
-     The identifier the annotations of that job are read with.
-     */
-    const id: unknown = (job as { readonly id?: unknown; }).id;
-    if (((typeof name) !== 'string') || ((typeof id) !== 'number')) continue;
+    const {
+      name,
+      id,
+    } = job as {
+      readonly name?: unknown;
+      readonly id?: unknown;
+    };
+    if ((typeof name) !== 'string') continue;
+    if ((typeof id) !== 'number') continue;
     // A name the list holds twice keeps its first entry: every entry of one name is one attempt of one job, and the
     // latest attempt is what this list was asked for.
-    if (!ids.has(name,)) ids.set(name, id,);
+    if (ids.has(name,)) continue;
+    ids.set(
+      name,
+      id,
+    );
   }
   return ids;
 }
@@ -219,7 +228,7 @@ function jobIdsOf({ answer, }: { readonly answer: unknown; },): ReadonlyMap<stri
 
  @example
  ```ts
- messagesOf([{ message: 'Canceling since ... exists' }]);
+ messagesOf({ answer: [{ message: 'Canceling since ... exists' }] });
  ```
  */
 function messagesOf({ answer, }: { readonly answer: unknown; },): readonly string[] {
@@ -227,7 +236,7 @@ function messagesOf({ answer, }: { readonly answer: unknown; },): readonly strin
     throw new Error('the annotations answer is not a list of annotations',);
   }
   /**
-   Every annotation's message, as far as the answer names one.
+   Every annotation's message, in the order the API listed them.
    */
   const messages: string[] = [];
   for (const annotation of answer as readonly unknown[]) {
@@ -235,9 +244,9 @@ function messagesOf({ answer, }: { readonly answer: unknown; },): readonly strin
       throw new Error('the annotations answer holds an entry that is not an annotation',);
     }
     /**
-     The annotation's own message, which the replacement decision reads word for word.
+     The annotation's own fields, of which the message is read.
      */
-    const message: unknown = (annotation as { readonly message?: unknown; }).message;
+    const { message, } = annotation as { readonly message?: unknown; };
     if ((typeof message) !== 'string') {
       throw new Error('the annotations answer holds an annotation with no message',);
     }
@@ -253,7 +262,13 @@ function messagesOf({ answer, }: { readonly answer: unknown; },): readonly strin
 /**
  One cancelled job's annotations, read and matched to this run's job list.
 
- @param options - the job's id, this run's jobs by name, the repository and the program every read goes through
+ @param job - the job's id, as the workflow spells it
+
+ @param ids - this run's jobs by the name the workflow gives each
+
+ @param repository - the repository the reads are addressed in
+
+ @param runner - the program every read goes through
 
  @returns what the annotations say, or why nobody could read them
 
@@ -307,17 +322,130 @@ async function annotationOf({
   catch (error) {
     return {
       kind: 'unread',
-      message: reasonOf(error,),
+      message: reasonOf({ error, },),
     };
   }
 }
+
+/**
+ One unread answer per cancelled job, all carrying the same reason.
+
+ @param cancelled - every cancelled job's id
+
+ @param message - the reason none of them could be read
+
+ @returns one answer per job, by job id
+
+ @example
+ ```ts
+ unreadOf({ cancelled: ['heavy-linux'], message: 'GITHUB_RUN_ID is not set' });
+ ```
+ */
+function unreadOf({
+  cancelled,
+  message,
+}: {
+  readonly cancelled: readonly string[];
+  readonly message: string;
+},): Readonly<Record<string, AnnotationRead>> {
+  /**
+   One answer per job, by job id.
+   */
+  const answers: Record<string, AnnotationRead> = {};
+  for (const job of cancelled) {
+    answers[job] = {
+      kind: 'unread',
+      message,
+    };
+  }
+  return answers;
+}
+
+/**
+ What reading this run's own job list answered: the jobs by name, or why nobody could read them.
+ */
+type JobListRead =
+  | {
+    readonly kind: 'read';
+    /**
+     Each job's name, and the check run id its annotations are read with.
+     */
+    readonly ids: ReadonlyMap<string, number>;
+  }
+    | {
+      readonly kind: 'unread';
+      /**
+       What the read refused with.
+       */
+      readonly message: string;
+    };
+
+/**
+ This run's own job list, read once.
+
+ @param runner - the program every read goes through
+
+ @param repository - the repository the read is addressed in
+
+ @param runId - this run's own identifier
+
+ @returns each job by name, or why nobody could read them
+
+ @example
+ ```ts
+ await jobListOf({ runner, repository: 'o/r', runId: '47677572586' });
+ ```
+ */
+async function jobListOf({
+  runner,
+  repository,
+  runId,
+}: {
+  readonly runner: ProgramRunner;
+  readonly repository: string;
+  readonly runId: string;
+},): Promise<JobListRead> {
+  try {
+    return {
+      kind: 'read',
+      ids: jobIdsOf({
+        answer: await readAnswer({
+          runner,
+          path: `repos/${repository}/actions/runs/${runId}/jobs${JOBS_QUERY}`,
+        },),
+      },),
+    };
+  }
+  catch (error) {
+    return {
+      kind: 'unread',
+      message: reasonOf({ error, },),
+    };
+  }
+}
+
+/**
+ One cancelled job's annotations, with the job they belong to.
+ */
+type JobAnnotation = {
+  /**
+   The job's id, as the workflow spells it.
+   */
+  readonly job: string;
+  /**
+   What that job's annotations say, or why nobody could read them.
+   */
+  readonly answer: AnnotationRead;
+};
 
 /**
  What every cancelled job's annotations say, read from this run's own job list.
 
  A read that fails leaves its job unread; nothing here guesses, and no job is read that was not cancelled.
 
- @param options - the comparison's input and the program every read goes through
+ @param input - the comparison's input, whose jobs and run's names decide what is read
+
+ @param runner - the program every read goes through
 
  @returns one answer per cancelled job, by job id
 
@@ -339,70 +467,56 @@ export async function annotationsOf({
   const cancelled = cancelledJobsOf({ input, },);
   if (cancelled.length === 0) return {};
   /**
-   The repository the reads are addressed in, and this run's own identifier.
+   The repository the reads are addressed in and this run's own identifier.
    */
-  const { repository, runId, } = input.run;
+  const {
+    repository,
+    runId,
+  } = input.run;
   if ((repository === '') || (runId === '')) {
-    /**
-     Why no read could be addressed.
-     */
-    const missing = repository === '' ? REPOSITORY_VARIABLE : RUN_ID_VARIABLE;
-    /**
-     One unread answer per cancelled job, all with the same reason.
-     */
-    const unnamed: Record<string, AnnotationRead> = {};
-    for (const job of cancelled) {
-      unnamed[job] = {
-        kind: 'unread',
-        message: `${missing} is not set, so the annotations of a cancelled job cannot be read`,
-      };
-    }
-    return unnamed;
-  }
-  /**
-   This run's jobs, by the name the workflow gives each of them.
-   */
-  let ids: ReadonlyMap<string, number>;
-  try {
-    ids = jobIdsOf({
-      answer: await readAnswer({
-        runner,
-        path: `repos/${repository}/actions/runs/${runId}/jobs${JOBS_QUERY}`,
-      },),
+    return unreadOf({
+      cancelled,
+      message: `${repository === '' ? REPOSITORY_VARIABLE : RUN_ID_VARIABLE} is not set, so the annotations of a cancelled job cannot be read`,
     },);
   }
-  catch (error) {
-    /**
-     What every cancelled job is told when this run's own job list could not be read.
-     */
-    const refusal = `this run's jobs could not be read (${reasonOf(error,)}), so no cancelled job's annotations can be found`;
-    /**
-     One unread answer per cancelled job, all with the same reason.
-     */
-    const unlisted: Record<string, AnnotationRead> = {};
-    for (const job of cancelled) {
-      unlisted[job] = {
-        kind: 'unread',
-        message: refusal,
-      };
-    }
-    return unlisted;
+  /**
+   This run's jobs, read once, which every cancelled job's annotation read is addressed through.
+   */
+  const listing = await jobListOf({
+    runner,
+    repository,
+    runId,
+  },);
+  if (listing.kind === 'unread') {
+    return unreadOf({
+      cancelled,
+      message: `this run's jobs could not be read (${listing.message}), so no cancelled job's annotations can be found`,
+    },);
   }
+  /**
+   The check run ids, by the name the workflow gives each job.
+   */
+  const { ids, } = listing;
   /**
    Each cancelled job's annotations, read one job's own call at a time.
    */
-  const answers = await Promise.all(cancelled.map(async function answerFor(job: string,): Promise<readonly [string, AnnotationRead]> {
-    return [
+  const read = await Promise.all(cancelled.map(async function answerFor(job: string,): Promise<JobAnnotation> {
+    return {
       job,
-      await annotationOf({
+      answer: await annotationOf({
         job,
         ids,
         repository,
         runner,
       },),
-    ] as const;
+    };
   },),);
-  return Object.fromEntries(answers,);
+  /**
+   The same answers, by job id, which is what the comparison reads them under.
+   */
+  const answers: Record<string, AnnotationRead> = {};
+  for (const entry of read) answers[entry.job] = entry.answer;
+  return answers;
 }
 
 /**
@@ -411,7 +525,9 @@ export async function annotationsOf({
  A run with nothing cancelled is answered as it came: this step asks GitHub nothing about a run where every job ran or was
  not selected.
 
- @param options - the comparison's input and the program every read goes through
+ @param input - the comparison's input
+
+ @param runner - the program every read goes through
 
  @returns the input, with `annotations` filled in
 

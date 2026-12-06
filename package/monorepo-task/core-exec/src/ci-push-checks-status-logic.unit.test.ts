@@ -308,6 +308,42 @@ function inputOf2({
 }
 
 /**
+ One run's answer for a push that planned the logger fuzz check, whose heavy job was cancelled, with the annotations a case
+ gives that job.
+
+ @param options - the job's id and what its annotations say
+
+ @returns the run's answer
+
+ @example
+ ```ts
+ cancelledHeavyRunOf({ job: 'heavy-linux', annotations: {} });
+ ```
+ */
+function cancelledHeavyRunOf({
+  job,
+  annotations,
+}: {
+  readonly job: string;
+  readonly annotations: StatusInput['annotations'];
+},): ReturnType<typeof verdictOf> {
+  return verdictOf({
+    input: inputOf2({
+      plan: planOf2({
+        planned: [LOGGER_FUZZ,],
+        reported: [],
+        outcomes: {},
+      },),
+      named: [jobOf2({
+        job,
+        result: CANCELLED,
+      },),],
+      annotations,
+    },),
+  },);
+}
+
+/**
  One check's answer out of a report.
 
  @param options - the report and the check's id
@@ -679,34 +715,16 @@ await describe({
              */
             const job = jobOfCheck({ id: LOGGER_FUZZ, },);
             /**
-             One run's answer for the annotations a fixture gives that job.
-             */
-            const reportOfAnnotations = function reportOfAnnotations(
-              annotations: StatusInput['annotations'],
-            ): ReturnType<typeof verdictOf> {
-              return verdictOf({
-                input: inputOf2({
-                  plan: planOf2({
-                    planned: [LOGGER_FUZZ,],
-                    reported: [],
-                    outcomes: {},
-                  },),
-                  named: [jobOf2({
-                    job,
-                    result: CANCELLED,
-                  },),],
-                  annotations,
-                },),
-              },);
-            };
-            /**
              Any annotation that is not the replacement message. The words are made up for the boundary this case needs:
              nothing here claims GitHub writes them for a cancel a person asked for.
              */
-            const byHand = reportOfAnnotations({
-              [job]: {
-                kind: 'read',
-                messages: ['The job was canceled by a person.',],
+            const byHand = cancelledHeavyRunOf({
+              job,
+              annotations: {
+                [job]: {
+                  kind: 'read',
+                  messages: ['The job was canceled by a person.',],
+                },
               },
             },);
             expect(byHand.passed,).toBe(false,);
@@ -716,16 +734,22 @@ await describe({
             },).verdict,).toBe('failed',);
             expect(byHand.failedJobs.join('\n',),).toContain('are not GitHub\'s replacement message',);
             // A job GitHub ended with no annotation at all, which is what a timeout leaves behind.
-            const unannotated = reportOfAnnotations({
-              [job]: {
-                kind: 'read',
-                messages: [],
+            const unannotated = cancelledHeavyRunOf({
+              job,
+              annotations: {
+                [job]: {
+                  kind: 'read',
+                  messages: [],
+                },
               },
             },);
             expect(unannotated.passed,).toBe(false,);
             expect(unannotated.failedJobs.join('\n',),).toContain('no annotation at all',);
             // A job nobody read the annotations of, which must never be read as replaced.
-            const unread = reportOfAnnotations({},);
+            const unread = cancelledHeavyRunOf({
+              job,
+              annotations: {},
+            },);
             expect(unread.passed,).toBe(false,);
             expect(unread.failedJobs.join('\n',),).toContain('nothing read its annotations',);
           },

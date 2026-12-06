@@ -35,7 +35,7 @@ const CANCELLED_JOB = 'heavy-linux';
  The job id and name the fixture's listing answers for the cancelled job above, which is what the annotation read is
  addressed by.
  */
-const CANCELLED_CHECK_RUN = 146172162060;
+const CANCELLED_CHECK_RUN = 146_172_162_060;
 
 /**
  The second cancelled job, the same size as the first, so a case can prove one annotation read is made per cancelled job.
@@ -470,19 +470,28 @@ await describe({
          */
         const scripted = scriptedRun({ answers: {}, },);
         /**
-         The input with its job list's own names missing, one case each.
+         The input with its job list's own names missing, one arm each, with the variable that is then missing.
          */
         const unnamed = [
           {
-            ...RUN,
-            repository: '',
+            run: {
+              ...RUN,
+              repository: '',
+            },
+            missing: 'GITHUB_REPOSITORY',
           },
           {
-            ...RUN,
-            runId: '',
+            run: {
+              ...RUN,
+              runId: '',
+            },
+            missing: 'GITHUB_RUN_ID',
           },
         ];
-        for (const run of unnamed) {
+        /**
+         What each arm's read answered for the cancelled job.
+         */
+        const answers = await Promise.all(unnamed.map(async function answerFor(arm) {
           /**
            The input with its annotation reads filled in.
            */
@@ -492,17 +501,19 @@ await describe({
                 job: CANCELLED_JOB,
                 result: CANCELLED,
               },),],
-              run,
+              run: arm.run,
             },),
             runner: scripted.runner,
           },);
-          /**
-           What the read answered for the cancelled job.
-           */
-          const answer = read.annotations[CANCELLED_JOB];
+          return {
+            arm,
+            answer: read.annotations[CANCELLED_JOB],
+          };
+        },),);
+        for (const { arm, answer, } of answers) {
           expect(answer?.kind,).toBe('unread',);
           if (answer?.kind !== 'unread') throw new Error('the read answered a replaced job for a run it could not address',);
-          expect(answer.message,).toMatch(/GITHUB_REPOSITORY|GITHUB_RUN_ID/u,);
+          expect(answer.message,).toContain(arm.missing,);
         }
         expect(scripted.asked,).toStrictEqual([],);
       },
