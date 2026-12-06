@@ -303,40 +303,8 @@ fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf> {
 /// so a rustc path that really holds `$$` is still named.
 ///
 /// In TS you'd write (pseudocode):
-/// const cReadings = (written:
-/// Buffer):
-/// Buffer[] => { const out:
-/// number[] = [];
-/// let changed = false;
-/// let i = 0;
-/// while (i < written.length) { const c = written[i];
-/// if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24);
-/// i += 2;
-/// changed = true;
-/// continue;
-/// } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23);
-/// i += 2;
-/// changed = true;
-/// continue;
-/// } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09);
-/// i += 2;
-/// changed = true;
-/// continue;
-/// } if (c === 0x5c) { let run = 0;
-/// while (written[i + run] === 0x5c) run += 1;
-/// if (run % 2 === 0 && written[i + run] === 0x20) { for (let k = 0;
-/// k < run / 2;
-/// k += 1) out.push(0x5c);
-/// out.push(0x20);
-/// i += run + 1;
-/// changed = true;
-/// continue;
-/// } } out.push(c);
-/// i += 1;
-/// } return changed ?
-/// [Buffer.from(out)] :
-/// [];
-/// };
+/// ```ts
+/// const cReadings = (written: Buffer): Buffer[] => { const out: number[] = []; let changed = false; let i = 0; while (i < written.length) { const c = written[i]; if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24); i += 2; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23); i += 2; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09); i += 2; changed = true; continue; } if (c === 0x5c) { let run = 0; while (written[i + run] === 0x5c) run += 1; if (run % 2 === 0 && written[i + run] === 0x20) { for (let k = 0; k < run / 2; k += 1) out.push(0x5c); out.push(0x20); i += run + 1; changed = true; continue; } } out.push(c); i += 1; } return changed ? [Buffer.from(out)] : []; };
 /// ```
 fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
     let mut reading: Vec<u8> = Vec::with_capacity(written.len());
