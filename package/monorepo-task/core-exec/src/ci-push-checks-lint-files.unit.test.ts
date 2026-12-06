@@ -22,6 +22,7 @@ import {
   LintSelectionError,
   refusedArgumentListLineOf,
   STATIC_PATHSPECS,
+  staticCoverageOf,
   staticFilesOf,
   WHOLE_TREE_LINE,
   wholeTreeLinesOf,
@@ -211,26 +212,6 @@ await describe({
           },
         },),
         it({
-          name: 'lists every tracked static file when the plan\'s range is the whole tree',
-          fn: async () => {
-            /**
-             The stand-in Git and what it was asked.
-             */
-            const { run, requests } = recordingGit({ listing: '', },);
-            expect(await staticFilesOf({
-              since: 'whole-tree',
-              cwd: '/checkout',
-              run,
-            },),).toStrictEqual([],);
-            expect(requests[0]?.args,).toStrictEqual([
-              'ls-files',
-              '-z',
-              '--',
-              ...STATIC_PATHSPECS,
-            ],);
-          },
-        },),
-        it({
           name: 'fails rather than reporting a clean lint of no files when Git cannot list the range',
           fn: async () => {
             /**
@@ -257,6 +238,81 @@ await describe({
       ],
     },),
     //endregion The range
+    //region The whole tree's coverage
+    describe({
+      name: staticCoverageOf.name,
+      children: [
+        it({
+          name: 'asks Git what the pathspecs name, what an ignore source hides, and what is untracked, and counts each',
+          fn: async () => {
+            /**
+             The stand-in Git, answering a tracked list, one ignored tracked file and two untracked files.
+             */
+            const { run, requests } = sequenceGit({
+              listings: ['doc/a.md\0src/b.rs\0.github/workflows/ci.yml\0', 'package-paused/a.md\0', 'new.md\0draft.mdx\0',],
+            },);
+            expect(await staticCoverageOf({
+              cwd: '/checkout',
+              run,
+            },),).toStrictEqual({
+              tracked: 3,
+              ignoredTracked: 1,
+              untracked: 2,
+            },);
+            expect(requests.map(function argsOf(request,) {
+              return request.args;
+            },),).toStrictEqual([
+              [
+                'ls-files',
+                '-z',
+                '--',
+                ...STATIC_PATHSPECS,
+              ],
+              [
+                'ls-files',
+                '-z',
+                '-i',
+                '-c',
+                '--exclude-standard',
+                '--',
+                ...STATIC_PATHSPECS,
+              ],
+              [
+                'ls-files',
+                '-z',
+                '--others',
+                '--exclude-standard',
+                '--',
+                ...STATIC_PATHSPECS,
+              ],
+            ],);
+          },
+        },),
+        it({
+          name: 'fails rather than claiming coverage when Git cannot answer',
+          fn: async () => {
+            /**
+             What the measurement threw.
+             */
+            let caught: unknown;
+            try {
+              await staticCoverageOf({
+                cwd: '/checkout',
+                run: recordingGit({
+                  listing: '',
+                  status: FAILED_STATUS,
+                },).run,
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(LintSelectionError,);
+          },
+        },),
+      ],
+    },),
+    //endregion The whole tree's coverage
     //region The listing
     describe({
       name: 'listedPathsOf',

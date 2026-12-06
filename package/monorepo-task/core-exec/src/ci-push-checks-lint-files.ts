@@ -87,9 +87,12 @@ export type GitRunner = (request: {
 }) => Promise<GitAnswer>;
 
 /**
- The files the linter must read for one range.
+ The files one commit range changed, of those the linter reads.
 
- @param since - a commit the range starts at, or {@link WHOLE_TREE_START}
+ A whole-tree range has no arm here on purpose: it builds no list at all, and what it covers is
+ {@link staticCoverageOf}.
+
+ @param since - the commit the range starts at
 
  @param cwd - the checkout
 
@@ -101,7 +104,7 @@ export type GitRunner = (request: {
 
  @example
  ```ts
- await staticFilesOf({ since: 'whole-tree', cwd, run });
+ await staticFilesOf({ since: '0123456789abcdef', cwd, run });
  ```
  */
 export async function staticFilesOf({
@@ -114,24 +117,17 @@ export async function staticFilesOf({
   readonly run: GitRunner;
 },): Promise<readonly string[]> {
   return await listedFilesOf({
-    args: since === WHOLE_TREE_START
-      ? [
-        'ls-files',
-        '-z',
-        '--',
-        ...STATIC_PATHSPECS,
-      ]
-      : [
-        'diff',
-        '--name-only',
-        '--no-renames',
-        '--diff-filter=ACMRT',
-        '-z',
-        since,
-        'HEAD',
-        '--',
-        ...STATIC_PATHSPECS,
-      ],
+    args: [
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--diff-filter=ACMRT',
+      '-z',
+      since,
+      'HEAD',
+      '--',
+      ...STATIC_PATHSPECS,
+    ],
     cwd,
     run,
   },);
