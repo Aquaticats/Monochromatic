@@ -159,11 +159,8 @@ impl Fixture {
             .permissions();
         permissions.set_mode(0o755);
         fs::set_permissions(&program, permissions).expect("make the program executable");
-        fs::write(
-            copy.join(COMPLETE_MARKER),
-            format!("{TOOL_ID} {version}\n"),
-        )
-        .expect("write the completion marker the archive route writes last");
+        fs::write(copy.join(COMPLETE_MARKER), format!("{TOOL_ID} {version}\n"))
+            .expect("write the completion marker the archive route writes last");
         return copy;
     }
 
@@ -194,7 +191,7 @@ impl Fixture {
             .env("XDG_CACHE_HOME", self.directory.path().join("cache"))
             .env("XDG_STATE_HOME", self.directory.path().join("state"))
             .output()
-            .expect("run mpm-shadow")
+            .expect("run mpm-shadow");
     }
 }
 

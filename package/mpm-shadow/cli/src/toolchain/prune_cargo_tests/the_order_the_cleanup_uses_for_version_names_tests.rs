@@ -25,7 +25,9 @@ use std::collections::BTreeSet;
 /// Imports the rule under control,
 /// the versions it is given,
 /// and the two helpers the tests below state their inputs with.
+use super::super::prune_cargo::PresentVersion;
 use super::super::prune_cargo::plan_prune;
+use super::super::prune_cargo::the_versions_the_pass_keeps::the_names_that_stay;
 use super::{
     named,
     present,
@@ -64,8 +66,10 @@ fn the_removed_versions(removals: &[(String, String)]) -> BTreeSet<String> {
 /// ```ts
 /// const THE_TWO_LISTING_ORDERS = [['b1391', 'b1398', 'b1392', 'b1399'], ['b1399', 'b1398', 'b1392', 'b1391']];
 /// ```
-const THE_TWO_LISTING_ORDERS: [[&str; 4]; 2] =
-    [["b1391", "b1398", "b1392", "b1399"], ["b1399", "b1398", "b1392", "b1391"]];
+const THE_TWO_LISTING_ORDERS: [[&str; 4]; 2] = [
+    ["b1391", "b1398", "b1392", "b1399"],
+    ["b1399", "b1398", "b1392", "b1391"],
+];
 
 /// What:
 /// The two highest build numbers of the four stay beside the pinned one,
@@ -210,4 +214,53 @@ fn the_dotted_names_keep_the_two_newest_and_the_older_two_go() {
             "the two newest dotted names and the pinned one stay: {listing:?} {removals:?}"
         );
     }
+}
+
+/// What:
+/// The names the keep rule keeps only for want of an order are the ones a run says one line about,
+/// and a pinned name is not one of them.
+/// Why:
+/// A name that is kept because a lock pins it has the lock for its reason,
+/// so a line saying the order could not place it would name a reason that is not the one it stayed for;
+/// the answer is what the walk and the `cargo` route both print their one line from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const revisions = ['0123456789abcdef0123456789abcdef01234567', '89abcdef0123456789abcdef0123456789abcdef', 'fedcba9876543210fedcba9876543210fedcba98'];
+/// const versions = revisions.map((version) => ({ version, finished: true }));
+/// expect(theNamesThatStay(versions, undefined).cannotOrder).toEqual(new Set(revisions));
+/// expect(theNamesThatStay(versions, new Set([revisions[1]])).cannotOrder).toEqual(new Set([revisions[0], revisions[2]]));
+/// ```
+#[test]
+fn the_names_the_rule_keeps_for_want_of_an_order_are_the_ones_a_run_names() {
+    let revisions: [&str; 3] = [
+        "0123456789abcdef0123456789abcdef01234567",
+        "89abcdef0123456789abcdef0123456789abcdef",
+        "fedcba9876543210fedcba9876543210fedcba98",
+    ];
+    let mut versions: Vec<PresentVersion> = Vec::new();
+    for revision in revisions {
+        versions.push(PresentVersion {
+            version: revision.to_string(),
+            finished: true,
+        });
+    }
+    let every_name: BTreeSet<String> = the_names_that_stay(&versions, None).cannot_order;
+    assert_eq!(
+        every_name,
+        BTreeSet::from([
+            revisions[0].to_string(),
+            revisions[1].to_string(),
+            revisions[2].to_string()
+        ]),
+        "every revision is one the order cannot place against the others"
+    );
+    let pinned: BTreeSet<String> = BTreeSet::from([revisions[1].to_string()]);
+    let unpinned_names: BTreeSet<String> =
+        the_names_that_stay(&versions, Some(&pinned)).cannot_order;
+    assert_eq!(
+        unpinned_names,
+        BTreeSet::from([revisions[0].to_string(), revisions[2].to_string()]),
+        "the pinned revision stays for the lock's reason, so no line claims the order kept it"
+    );
 }
