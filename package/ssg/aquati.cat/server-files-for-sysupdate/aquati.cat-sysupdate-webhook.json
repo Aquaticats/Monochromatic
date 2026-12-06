@@ -1,12 +1,12 @@
 [
   {
     "id": "aquati-cat-sysupdate",
-    "execute-command": "/usr/bin/systemctl",
+    "execute-command": "/bin/sh",
     "pass-arguments-to-command": [
-      { "source": "string", "name": "start" },
-      { "source": "string", "name": "--no-block" },
-      { "source": "string", "name": "--no-ask-password" },
-      { "source": "string", "name": "aquati.cat-sysupdate.service" }
+      { "source": "string", "name": "-c" },
+      { "source": "string", "name": "exec /usr/bin/systemctl start --no-block --no-ask-password \"aquati.cat-sysupdate-release@$1.service\"" },
+      { "source": "string", "name": "aquati-cat-sysupdate-release" },
+      { "source": "payload", "name": "release.tag_name" }
     ],
     "http-methods": ["POST"],
     "response-message": "fetch requested\n",
@@ -32,6 +32,13 @@
             "type": "value",
             "value": "published",
             "parameter": { "source": "payload", "name": "action" }
+          }
+        },
+        {
+          "match": {
+            "type": "regex",
+            "regex": "^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$",
+            "parameter": { "source": "payload", "name": "release.tag_name" }
           }
         }
       ]

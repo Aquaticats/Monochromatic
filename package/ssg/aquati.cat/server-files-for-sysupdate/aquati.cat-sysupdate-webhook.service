@@ -1,8 +1,11 @@
 # /etc/systemd/system/aquati.cat-sysupdate-webhook.service
-# Receives the release webhook of Aquaticats/aquati.cat-builds and starts aquati.cat-sysupdate.service at once, so the
-# origin fetches a new build without waiting for the timer (owner, 2026-12-05: "Webhook through Caddy").
+# Receives the release webhook of Aquaticats/aquati.cat-builds and starts aquati.cat-sysupdate-release@<build>.service
+# at once, so the origin fetches a new build without waiting for the timer (owner, 2026-12-05: "Webhook through Caddy";
+# 2026-12-06: "Retry until it lands (Recommended)").
 # Caddy proxies /hooks/aquati-cat-sysupdate here only from GitHub's webhook ranges; the hooks file checks the signature,
-# the event and the action; the polkit rule lets this user start that one unit and nothing else.
+# the event, the action and that the release's tag is a build id; the polkit rule lets this user start that unit's
+# instances and nothing else. The hooks file runs /bin/sh only to join the unit's name around the tag, which webhook
+# 2.8.0 cannot do in one argument; the tag arrives as $1, never as script text.
 [Unit]
 Description=Start the aquati.cat update when GitHub reports a published build release
 After=network-online.target
