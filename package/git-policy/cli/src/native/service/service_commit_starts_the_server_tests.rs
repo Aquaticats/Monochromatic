@@ -79,7 +79,8 @@ fn a_service_already_made_is_not_made_again() {
 ///  and a program that cannot open the files it needs to load is refused before it writes anything of its own,
 ///  so the person is told the program and the number they would have to raise.
 ///  The host's program here is `/bin/true`,
-///  which runs and exits without binding: this control is about what the words say,
+///  which runs and exits without binding:
+///  this control is about what the words say,
 ///  and not about a program of this build that cannot load.
 #[test]
 fn a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log() {

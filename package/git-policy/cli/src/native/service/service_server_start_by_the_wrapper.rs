@@ -294,32 +294,6 @@ pub(crate) fn start_seamed(
 }
 
 /// What:
-///  The number of open files this command may have at once,
-///  which `ulimit -n` prints,
-///  or nothing when the account sets no such limit.
-/// Why:
-///  The service this command starts inherits this number,
-///  so it is the fact that says whether a program which cannot load was refused for want of descriptors,
-///  and the person is owed the number this command has rather than a guess.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// openFilesThisCommandMayHave() // 1024, or undefined when the account sets none
-/// ```
-fn open_files_this_command_may_have() -> Option<u64> {
-    // What: `getrlimit` reads the two bounds this process holds for one resource, and `.current` is the soft one, which is
-    //       the bound a new open is refused by; `None` there means the account sets no bound at all.
-    // Why:  the soft bound is the one this command runs under and the one the service it starts inherits, so it is the
-    //       number a person raises.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return process.getrlimit('nofile').soft; // undefined when unlimited
-    // ```
-    return rustix::process::getrlimit(rustix::process::Resource::Nofile).current;
-}
-
-/// What:
 ///  The words for a start that sent no greeting,
 ///  which name the program this command starts for the worktree's service,
 ///  the number of open files this command gives it,
@@ -346,18 +320,6 @@ fn not_greeted(
     program: &Path,
     log: &Path,
 ) -> String {
-    // What: the number of open files this command may have at once, and the word a person reads when the account sets none.
-    // Why:  the service inherits this number, so it is the fact that says whether a program which cannot load was refused
-    //       for want of descriptors.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const limit = openFiles === undefined ? 'unlimited' : String(openFiles);
-    // ```
-    let limit: String = match open_files_this_command_may_have() {
-        Some(number) => number.to_string(),
-        None => String::from("unlimited"),
-    };
     return format!(
         "the commit service of this worktree was started and sent no greeting within {} seconds, so this command was not \
          served. The program this command starts for the worktree's service is {}, and a program that cannot open the \
@@ -366,7 +328,19 @@ fn not_greeted(
          {}; if it says nothing, remove that file and the address beside it and run the command again",
         START_WAIT.as_secs(),
         program.display(),
-        limit,
+        // What: `getrlimit` reads the two bounds this process holds on one resource, and `.current` is the soft one, which
+        //       is the bound a new open is refused by; `None` there means the account sets no bound at all, and `unlimited`
+        //       is the word a person reads then.
+        // Why:  the service this command starts inherits this bound, so it is the number a person would have to raise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const limit = process.getrlimit('nofile').soft ?? 'unlimited';
+        // ```
+        match rustix::process::getrlimit(rustix::process::Resource::Nofile).current {
+            Some(number) => number.to_string(),
+            None => String::from("unlimited"),
+        },
         log.display()
     );
 }
