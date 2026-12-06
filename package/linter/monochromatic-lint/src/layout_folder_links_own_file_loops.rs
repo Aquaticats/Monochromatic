@@ -84,7 +84,8 @@ pub(crate) struct OwnFileLoop {
 ///  A group's own code makes no edge of the entry graph
 ///  (the shelf rule reports the file and a group's summary is what its child folders use),
 ///  so the loop checks of the entries never see such a use.
-///  Without this check, new code in a tolerated group file could add a loop,
+///  Without this check,
+///  new code in a tolerated group file could add a loop,
 ///  and the allow list promises that new code cannot add one.
 ///  The search runs over the entry graph with every own-file use added as an edge,
 ///  so a loop that two own-file uses close is seen as one that a single use closes.
@@ -92,16 +93,19 @@ pub(crate) struct OwnFileLoop {
 ///  so a nested group is searched like any other.
 ///  Two entries close a loop exactly when the searched graph puts them in one strongly connected set,
 ///  which is computed once for the package;
-///  only a use that closes one is reported, so a package of groups that close none walks nothing.
+///  only a use that closes one is reported,
+///  so a package of groups that close none walks nothing.
 ///  One walk answers every such use of one group:
 ///  it reads the uses backwards from the group once,
 ///  and each use takes its own shortest route from that table,
 ///  where a walk per use read the graph once for each of them.
-///  The reverse index the walks read is built once for the package, as `uses_leading_in` says.
+///  The reverse index the walks read is built once for the package,
+///  as `uses_leading_in` says.
 ///  A use the folder loop already holds is left to the loop checks,
 ///  which report it or the use added inside a tolerated loop.
 ///  A use of the group's own child folders joins no two entries and owes nothing.
-///  The finding is keyed by the use it reports, `own-file-loop <group> -> <used folder>`,
+///  The finding is keyed by the use it reports,
+///  `own-file-loop <group> -> <used folder>`,
 ///  so a tree that already holds one can record it on a list;
 ///  a list of every finding never grows,
 ///  so a use added later still has no line to hold it.
@@ -268,7 +272,8 @@ pub(crate) fn held_own_file_loops(
 ///  with the reference that proves each.
 /// Why:
 ///  One answer serves both checks about a loop a group's own file closes:
-///  whether the list holds the loop, and whether the list reports it.
+///  whether the list holds the loop,
+///  and whether the list reports it.
 ///  A use of a group's own file is left out,
 ///  because its own finding records it;
 ///  a use between two folders of one entry makes no edge of the entry graph;
@@ -365,7 +370,8 @@ pub(crate) fn uses_joining_a_tolerated_own_file_loop(
 /// Why:
 ///  A loop is tolerated only while every use inside it is listed,
 ///  and a `uses` line is what records one use,
-///  except the use written in the group's own file, which `own-file-loop` records.
+///  except the use written in the group's own file,
+///  which `own-file-loop` records.
 ///  The finding prints that line as its key,
 ///  so a round records the loop in one run of the rule;
 ///  once the loop's own-file findings are listed the use carries no key,
@@ -398,7 +404,8 @@ pub(crate) fn uses_inside_a_reported_own_file_loop(
 /// What:
 ///  The finding for a use inside a loop a group's own file closes that no line records yet.
 /// Why:
-///  The loop is reported, so its uses do not need a finding of their own to be visible;
+///  The loop is reported,
+///  so its uses do not need a finding of their own to be visible;
 ///  the finding is how the rule prints the `uses` line that records the use,
 ///  and a round writes that line so the loop is held.
 ///

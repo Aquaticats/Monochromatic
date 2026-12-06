@@ -251,7 +251,8 @@ pub(super) fn observe_rustup_toolchain(
 /// Why:
 /// The path is what the version question runs,
 /// and its absence is the answer that the channel is not installed;
-/// a question nobody answered is neither of those, so it travels out as the failure it is.
+/// a question nobody answered is neither of those,
+/// so it travels out as the failure it is.
 fn resolved_rustc(
     ctx: &Context,
     channel: &str,

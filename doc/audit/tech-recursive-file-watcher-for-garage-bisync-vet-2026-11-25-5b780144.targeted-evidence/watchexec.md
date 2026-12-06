@@ -64,7 +64,7 @@ in a session that ran from 18:02 to 18:40 -05:00.
 The clone was made exactly as instructed:
 
 ```console
-$ gh repo clone watchexec/watchexec "/home/user/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2.8.0
+gh repo clone watchexec/watchexec "/home/user/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2.8.0
 ```
 
 Clone path:
@@ -1151,7 +1151,7 @@ Primary evidence:
   too many watches" with the Linux help
   "you will want to increase your inotify.max_user_watches,
   see inotify(7) and
-  https://watchexec.github.io/docs/inotify-limits.html".
+  <https://watchexec.github.io/docs/inotify-limits.html>".
 - The latch:
   `crates/lib/src/sources/fs/recursor.rs:2186-2201` sets `self.resource_latched = true` and pushes that error once
   (`if !self.resource_reported`),
@@ -1362,7 +1362,7 @@ Issue counts come from `gh api -X GET search/issues`;
 the twelve month
 window starts 2025-11-25.
 
-#### E24 Tracker volume and repository state
+### E24 Tracker volume and repository state
 
 Candidate and version:
 repository at `main`,
@@ -1408,7 +1408,7 @@ Access date:
 Outcome:
 active project with a small but real open backlog.
 
-#### E25 The ten most recently updated issues
+### E25 The ten most recently updated issues
 
 Candidate and version:
 repository tracker.
@@ -1487,7 +1487,7 @@ Outcome:
 responsive on recent issues;
 no stale unanswered bug among the ten.
 
-#### E26 The ten most recently updated pull requests
+### E26 The ten most recently updated pull requests
 
 Candidate and version:
 repository tracker.
@@ -1575,7 +1575,7 @@ merge latency from days to a week,
 no unreviewed external merge in the
 sample.
 
-#### E27 Release cadence, and how far `main` runs ahead of the tag
+### E27 Release cadence, and how far `main` runs ahead of the tag
 
 Candidate and version:
 repository releases.
@@ -1639,7 +1639,7 @@ four in late August and
 September),
 and a seven-week gap between the tag and `main` at the access date.
 
-#### E28 Maintainer concentration
+### E28 Maintainer concentration
 
 Candidate and version:
 repository `main`.
@@ -1674,7 +1674,7 @@ one active maintainer (`passcod`),
 with bot automation and drive-by contributors;
 no second regular committer in the window.
 
-#### E29 Bug handling, security reporting and abandonment signals
+### E29 Bug handling, security reporting and abandonment signals
 
 Candidate and version:
 repository tracker.

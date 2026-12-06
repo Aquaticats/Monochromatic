@@ -134,6 +134,27 @@ export const REMOVAL_FORCE_ARMS: readonly RemovalForceArm[] = [
       'REMOVAL-FORCE arm=15 holder-shape=own-mount-namespace',
     ],
   },
+  {
+    only: '7d',
+    test: 'a_shell_standing_in_the_clones_arm',
+    markers: [
+      'REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone',
+    ],
+  },
+  {
+    only: '7e',
+    test: 'a_holder_the_command_may_end_arm',
+    markers: [
+      'REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own',
+    ],
+  },
+  {
+    only: '7f',
+    test: 'a_slot_nothing_holds_arm',
+    markers: [
+      'REMOVAL-FORCE arm=18 holder-shape=nothing-holds-it',
+    ],
+  },
 ];
 
 /**

@@ -42,6 +42,7 @@ use super::super::scope::{
     EnvMap,
     Scope,
 };
+/// Imports the builder of the command a remedy prints.
 use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the argument reader,
 /// the selection a command line makes,
@@ -82,7 +83,9 @@ pub fn run_update(
 /// What:
 /// Runs `update` (or `outdated`) in a scope for the tools the `names` arguments select
 /// (every tool when `names` is empty).
-/// An argument is a pattern, a tool id, or a tool id with a version (`cargo:fastmod@2.0.0`),
+/// An argument is a pattern,
+/// a tool id,
+/// or a tool id with a version (`cargo:fastmod@2.0.0`),
 /// which sets that entry's request to the version and resolves its row.
 /// Why:
 /// With `check` set nothing is installed and nothing is written.

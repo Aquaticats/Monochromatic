@@ -60,12 +60,10 @@ const EXPECTED_CUSTOM_TYPE = 'current-time-context';
 /**
  What the fake host is told about points no shared behaviour decides.
 
- This package's fake answered the thinking level with `'off'` and recorded a
- provider registration by the name it was given, and this verification reads
- neither.
+ This package's fake answered the thinking level with `'off'`, and this
+ verification reads no thinking level.
  */
 const HOST_OPTIONS = {
-  recordsProviderAs: 'name-or-provider-id',
   thinkingLevel: 'off',
 } as const satisfies FakeExtensionHostOptions;
 

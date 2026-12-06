@@ -13,7 +13,8 @@ use std::fs;
 /// What:
 /// `use std::io::Read;` imports the trait whose `read` method a file is read through.
 /// Why:
-/// One arm below reads this process's own memory, and that read is the system call whose answer it needs.
+/// One arm below reads this process's own memory,
+/// and that read is the system call whose answer it needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,7 +40,8 @@ use crate::test_scratch::scratch;
 
 /// The most bytes of a record any read of it takes.
 /// Why:
-/// The reader a control calls here takes a bound, and the failure under test is the entry's kind rather than the text's length.
+/// The reader a control calls here takes a bound,
+/// and the failure under test is the entry's kind rather than the text's length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,7 +83,8 @@ fn the_error_of_a_read_the_reader_refused(directory: &Path) -> std::io::Error {
 /// What:
 /// `fn the_error_of_an_open_at(path: &Path) -> std::io::Error` is the error a plain open of that path answers.
 /// Why:
-/// A mode, a kind and a link are failures the kernel reports,
+/// A mode,
+/// a kind and a link are failures the kernel reports,
 /// and each control below needs the kernel's own answer rather than a text about it.
 ///
 /// In TS you'd write (pseudocode):
@@ -102,7 +105,8 @@ fn the_error_of_an_open_at(path: &Path) -> std::io::Error {
 
 /// What:
 /// `fn the_error_of_a_read_of_memory_no_page_stands_at() -> std::io::Error` is the kernel's own answer to a read of this
-/// process's memory at an address nothing is mapped at, which is `EIO`.
+/// process's memory at an address nothing is mapped at,
+/// which is `EIO`.
 /// Why:
 /// The arm that needs an input error needs one a real system call made:
 /// a file system that answers `EIO` on one bad sector cannot be built here without a broken disk.

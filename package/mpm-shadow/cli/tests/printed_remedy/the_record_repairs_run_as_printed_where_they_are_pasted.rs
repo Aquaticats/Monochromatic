@@ -5,21 +5,28 @@
 //! and one that does not work before that.
 //! Why:
 //! The record at `<data home>/monochromatic-dev/mpm-shadow/read-locks` is written after the machine-wide lock
-//! step, and a record this account cannot read or write stops `install --global` and `update --global` before they
+//! step,
+//! and a record this account cannot read or write stops `install --global` and `update --global` before they
 //! install anything (`M3` of `doc/second-pass-read-of-0.2.7-alpha.32-of-2026-12-01.md`).
 //! The sentence that state prints is the whole remedy a person gets for it,
-//! so it has to say what to mend first, with the file and the operating system's own words,
+//! so it has to say what to mend first,
+//! with the file and the operating system's own words,
 //! and only then the command to run:
 //! a sentence that named no command left them with "run the command again" and nothing to paste.
 //! Both arms are measured here rather than reasoned from the source:
-//! the command the sentence names, run while the record is still broken, fails;
-//! the same command, after the one mend the sentence names, answers
-//! `toolchain lock already current` and leaves the record naming the lock.
+//! the command the sentence names,
+//! run while the record is still broken,
+//! fails;
+//! the same command,
+//! after the one mend the sentence names,
+//! answers `toolchain lock already current` and leaves the record naming the lock.
 //! The second control holds the other repair this state can print,
 //! the keep line that names `mpm-shadow install --global` for a folder that holds no plan:
-//! that command refuses until the machine-wide plan is there, which is the first thing the sentence now names.
+//! that command refuses until the machine-wide plan is there,
+//! which is the first thing the sentence now names.
 //! The machine is `a_machine_with_both_scopes_installed`'s,
-//! so nothing here reads or writes the real `~/.config`, `~/.local` or `~/.cargo`.
+//! so nothing here reads or writes the real `~/.config`,
+//! `~/.local` or `~/.cargo`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,8 +54,10 @@ use crate::text;
 /// What the run prints once it is past the record of locks and at the install step,
 /// which is the work the record's failure had stopped.
 /// Why:
-/// The command the sentence names is the run's own install, so passing means the lock step and the install step both
-/// ran; a report line from the install step is what proves the second one did.
+/// The command the sentence names is the run's own install,
+/// so passing means the lock step and the install step both
+/// ran;
+/// a report line from the install step is what proves the second one did.
 const THE_INSTALL_STEP: &str = "toolchain install:";
 
 /// What:

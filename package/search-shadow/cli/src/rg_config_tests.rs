@@ -21,7 +21,8 @@
 /// What:
 /// Imports the reader and the record it returns.
 /// Why:
-/// Every case calls `read` directly, with the value the environment would have held.
+/// Every case calls `read` directly,
+/// with the value the environment would have held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,7 +34,8 @@ use super::{
 };
 
 /// What:
-/// Imports `OsString` (owned operating-system text; the sibling `String` is UTF-8 only).
+/// Imports `OsString` (owned operating-system text;
+/// the sibling `String` is UTF-8 only).
 /// Why:
 /// The reader takes the environment's value in the same type the environment hands out.
 ///
@@ -46,7 +48,8 @@ use std::ffi::OsString;
 /// What:
 /// Imports the file-system module (write the fixture files).
 /// Why:
-/// The fixture is a real file on disk, which is what the reader opens.
+/// The fixture is a real file on disk,
+/// which is what the reader opens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +180,8 @@ fn no_config_on_the_command_line_stops_the_read() {
     );
 }
 
-/// After `--` the word `--no-config` is a pattern or a path, not the flag,
+/// After `--` the word `--no-config` is a pattern or a path,
+/// not the flag,
 /// so the file is still read.
 #[test]
 fn no_config_after_a_double_dash_does_not_stop_the_read() {

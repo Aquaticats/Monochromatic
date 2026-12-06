@@ -59,10 +59,10 @@ in `begin_new_exec()` of `fs/exec.c` at upstream commit `8d7fe9885c62fc9a95bf55d
 ```
 
 (`fs/exec.c` lines 1240 to 1244 of that commit,
-https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/fs/exec.c#L1240-L1244).
+<https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/fs/exec.c#L1240-L1244>).
 The same clearing happens in `commit_creds()` when the exec changes the effective ids or narrows the capability set
 (`kernel/cred.c` lines 384 to 390 of that commit,
-https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/kernel/cred.c#L384-L390):
+<https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/kernel/cred.c#L384-L390>):
 
 ```c
 		/* mm-less tasks share init_task's exec_state */
@@ -75,7 +75,7 @@ Third,
 AppArmor marks an exec that enters a profile as a secure exec.
 `profile_transition()` and `profile_onexec()` set the flag the kernel reads
 (`security/apparmor/domain.c` lines 776 to 783 and 855 to 862 of that commit,
-https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/security/apparmor/domain.c#L776-L783):
+<https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/security/apparmor/domain.c#L776-L783>):
 
 ```c
 	if (!(perms.xindex & AA_X_UNSAFE)) {
@@ -86,7 +86,7 @@ https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/
 
 and `apparmor_bprm_creds_for_exec()` sets it directly for an unsafe exec
 (`security/apparmor/domain.c` line 1077,
-https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/security/apparmor/domain.c#L1077).
+<https://github.com/torvalds/linux/blob/8d7fe9885c62fc9a95bf55d9db244d9672a8aadc/security/apparmor/domain.c#L1077>).
 A profile that attaches to a program's path is such a transition:
 on this machine `/etc/apparmor.d/git` attaches the `git` profile to `/{,usr/}bin/git` and its siblings,
 and `/etc/apparmor.d/sleep` attaches `sleep` to `/{,usr/}bin/sleep`.

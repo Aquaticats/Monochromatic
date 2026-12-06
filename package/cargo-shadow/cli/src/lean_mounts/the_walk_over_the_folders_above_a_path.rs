@@ -193,7 +193,8 @@ pub(super) fn not_mounted_at_or_above<'a>(
 /// so the question about the folder there answers nothing,
 /// while the folders the mount's line shows are the file system that may be away,
 /// and a workspace missing below the bind is kept by the fact that names them
-/// (H-2 of the second-pass read of `0.1.5-alpha.30`, issue 6843).
+/// (H-2 of the second-pass read of `0.1.5-alpha.30`,
+/// issue 6843).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

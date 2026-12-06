@@ -62,9 +62,12 @@ const NOT_A_WORKSPACE: [&str; 5] = [
 /// because a cargo home spelled otherwise than `~/.cargo` was read as sources
 /// (Low 5 of the same read).
 pub struct SourceScopes {
-    /// The build base as the configuration spells it, and as the file system spells it when that is another string.
+    /// The build base as the configuration spells it,
+    /// and as the file system spells it when that is another string.
     /// Why both:
-    /// a base reached through a symbolic link, or a cargo home spelled two ways, is one directory with two names,
+    /// a base reached through a symbolic link,
+    /// or a cargo home spelled two ways,
+    /// is one directory with two names,
     /// and a prerequisite under it spelled the other way was read as a workspace source
     /// (Low 1 of the alpha.21 read).
     bases: Vec<PathBuf>,
@@ -134,7 +137,8 @@ impl SourceScopes {
         };
     }
 
-    /// Where the build base is, as the configuration spells it.
+    /// Where the build base is,
+    /// as the configuration spells it.
     pub fn base(&self) -> &Path {
         return &self.bases[0];
     }
