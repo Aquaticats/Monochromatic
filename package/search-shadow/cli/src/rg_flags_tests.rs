@@ -1,5 +1,6 @@
 //! What:
-//! Unit tests of the ripgrep flag lists in `rg_flags.rs` against ripgrep's own manual.
+//! Unit tests of the ripgrep flag lists against ripgrep's own manual:
+//! the long flag names in `rg_flags_the_long_flags.rs` and the short letters in `rg_flags.rs`.
 //! Why:
 //! The lists were written by hand,
 //! and a value flag missing from them once made a working piped search refuse

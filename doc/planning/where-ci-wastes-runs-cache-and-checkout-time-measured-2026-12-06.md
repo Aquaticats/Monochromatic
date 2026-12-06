@@ -764,6 +764,21 @@ none is approved by the owner yet.
   The first resume of the wiring round failed before it began,
   because the session's stored worktree had been removed;
   it was started fresh at 16:28Z with the earlier round's report as its first reading.
+- `124b26ae1e`:
+  the toml-edit fuzz coverage gate passes again;
+  both files stay fully covered,
+  the refactor `568f5f6434` had deleted 14 code lines from each a day after the freeze,
+  and the baseline is refrozen with the package's own task
+  (Pi round `fix-toml-edit-fuzz-coverage-gate-regressed-in-two-files`).
+- `2a53cc1058`:
+  the logger fuzz coverage gate passes again;
+  `src/sink/file.ts` had 23 reachable lines the never-updated driver skipped,
+  now covered 267/267,
+  and `src/create-logger.ts` lost code to modules split out after the freeze,
+  so its count is refrozen
+  (Pi round `fix-logger-fuzz-coverage-gate-regressed-in-two-files`).
+  Neither drop is a Node counting shift:
+  in each package the files whose code did not change keep their counts.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
