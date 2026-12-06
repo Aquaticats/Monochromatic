@@ -67,6 +67,9 @@ use crate::constants::OWN_CRATE_PREFIX;
 mod the_hidden_installs_it_names;
 /// The older versions of this repository's own release-archive tools.
 mod the_release_archives;
+/// The lines about the versions no order here places,
+/// which the other routes and the `cargo` route both keep.
+mod the_versions_no_order_places_it_says;
 
 /// Imports that pass,
 /// which the prune runs after the versions and the release archives,
@@ -75,25 +78,21 @@ use self::the_hidden_installs_it_names::prune_hidden_siblings;
 /// Imports the removal of the older release-archive versions of this repository's own tools.
 use self::the_release_archives::prune_archives;
 
+/// Imports the versions of one tool kept for want of an order,
+/// and the one line this command says about each tool.
+use self::the_versions_no_order_places_it_says::say_the_lines_about_the_versions_no_order_places;
 /// Imports the downloads a finished install left directly inside `<toolchain root>/downloads`,
 /// and the removal of every one of them that nothing is still writing.
 use super::the_flat_downloads_a_finished_install_left::prune_flat_downloads;
 /// Imports the read of the known locks taken again immediately before each deletion,
 /// which keeps a version a lock names by then.
 use super::the_known_locks_read_again::a_known_lock_names_this_now;
-/// Imports the versions of one tool kept for want of an order,
-/// and the one line this command says about each tool.
-use super::the_names_kept_for_want_of_an_order::{
-    AVersionKeptForWantOfAnOrder,
-    the_kept_name_line,
-};
 /// Imports the rule that picks the versions to delete,
 /// and the versions of a crate it keeps only because its order cannot place them.
 use super::the_rule_that_decides_what_goes::{
     PresentVersion,
     newest_finished,
     plan_prune,
-    plan_the_names_kept_for_want_of_an_order,
     stays,
 };
 /// Imports the tool folders no known lock names,
@@ -372,19 +371,9 @@ pub fn prune_toolchain(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const kept of whatTheWalkJudges.keptForWantOfAnOrder) say(theKeptNameLine(kept));
-    // for (const [crate, versions] of planTheNamesKeptForWantOfAnOrder(present, names.crates)) say(theKeptNameLine({ tool: crate, versions }));
+    // sayTheLinesAboutTheVersionsNoOrderPlaces(whatTheWalkJudges, present, names);
     // ```
-    for kept in &what_the_walk_judges.kept_for_want_of_an_order {
-        crate::notices::say(&the_kept_name_line(kept));
-    }
-    for (crate_name, versions) in plan_the_names_kept_for_want_of_an_order(&present, &names.crates)
-    {
-        crate::notices::say(&the_kept_name_line(&AVersionKeptForWantOfAnOrder {
-            tool: crate_name,
-            versions,
-        }));
-    }
+    say_the_lines_about_the_versions_no_order_places(&what_the_walk_judges, &present, &names);
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();

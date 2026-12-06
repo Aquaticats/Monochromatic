@@ -37,13 +37,13 @@
 //! which is the fault two controls in `prune_cargo_tests` hold.
 //! A name is older than another by the version order first;
 //! when that order answers Equal,
-//! a name that is a prefix and a whole number (`b1398`, `b9829`)
-//! is ordered by that number against a name of the same prefix.
+//! a name of a prefix and a whole number is ordered by its number against a name of the same prefix,
+//! which places `b1399` above `b1398` and `b9829` above `b1391`.
 //! A name the rule still cannot tell is older than two of the versions it keeps is kept,
 //! because deleting it could delete the newer of two builds:
-//! `compare_versions` calls `b1398` and `b1399` Equal
-//! (the second-pass read of `0.2.7-alpha.35` met that in the machine-wide store and records it under M2,
-//! `doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`),
+//! `compare_versions` calls `b1398` and `b1399` Equal,
+//! which the second-pass read of `0.2.7-alpha.35` met in the machine-wide store
+//! (`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md` M2),
 //! and a name kept that way is what a run names in one line rather than deleting in silence.
 //!
 //! In TS you'd write (pseudocode):
@@ -101,7 +101,8 @@ pub(crate) const VERSION_NAMES_OF_A_TOOL_THAT_STAY: usize = 2;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TheNamesThatStay {
     /// Every name that stays:
-    /// the ones this rule's order keeps, and every name a known lock pins.
+    /// the ones this rule's order keeps,
+    /// and every name a known lock pins.
     pub(crate) names: BTreeSet<String>,
     /// The names kept only because no order here places them against another kept name,
     /// and that no known lock pins.
@@ -183,7 +184,8 @@ fn a_whole_number_is_below(
 /// the version order decides first,
 /// and only when it answers Equal do the two build numbers decide,
 /// which is the order `compare_versions` itself must not take:
-/// the lock's update reads that order too, and a build number is no version's precedence.
+/// the lock's update reads that order too,
+/// and a build number is no version's precedence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,7 +266,9 @@ fn the_rule_cannot_tell_which_is_newer(
 /// and those two are newer whatever order the names were read in.
 /// The walk is repeated until no name qualifies,
 /// because a name that qualified on two names which themselves go is older than the two that kept those
-/// (the relation is transitive: the version order is total, and a build number decides inside one of its Equal answers),
+/// (the relation is transitive:
+/// the version order is total,
+/// and a build number decides inside one of its Equal answers),
 /// so a pass that deleted on the first answer alone could delete a name whose only witnesses were deleted after it.
 ///
 /// In TS you'd write (pseudocode):

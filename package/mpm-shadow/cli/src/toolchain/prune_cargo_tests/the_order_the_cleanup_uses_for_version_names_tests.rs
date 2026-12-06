@@ -5,7 +5,7 @@
 //! and the dotted names the release read used as its control are unchanged.
 //! Why:
 //! The second-pass read of `0.2.7-alpha.35` met a store where the count kept an older build and deleted a newer one
-//! (`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`, M2):
+//! (`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md` M2):
 //! `compare_versions` answers Equal for `b1398` and `b1399`,
 //! and a stable sort then keeps whichever two the file system listed first.
 //! A control here states what the count must keep without any file system,
@@ -132,7 +132,8 @@ fn the_four_build_numbered_names_keep_the_two_highest_numbers_beside_an_older_pi
 }
 
 /// What:
-/// Three git revisions, whose names are 40 hexadecimal digits and which the version order calls Equal,
+/// Three git revisions,
+/// whose names are 40 hexadecimal digits and which the version order calls Equal,
 /// are all kept.
 /// Why:
 /// The order cannot tell which of them is the newer,
@@ -165,7 +166,8 @@ fn three_names_the_version_order_cannot_sort_are_all_kept() {
 /// What:
 /// Three names of no number at all are all kept.
 /// Why:
-/// `alpha`, `beta` and `gamma` are one version to the version order,
+/// `alpha` and `beta` are one version to the version order,
+/// and so is `gamma`,
 /// and nothing in a name tells the cleanup which of them is the newer,
 /// so the count cannot say that any of them is outside its two.
 ///

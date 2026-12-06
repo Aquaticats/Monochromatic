@@ -601,7 +601,8 @@ fn the_names_that_stay_in_one_tool_directory(
 /// function theCopiesTheWalkJudges(listed: ListedVersionDirectories[], named: NamedByTheLocks): WhatTheWalkJudges
 /// ```
 pub(super) struct WhatTheWalkJudges {
-    /// The copies this run judges, in the order the walk takes them,
+    /// The copies this run judges,
+    /// in the order the walk takes them,
     /// which the deletion and the line about a copy kept for want of a marker both walk.
     pub(super) copies: Vec<ACopyTheWalkJudges>,
     /// The versions of each tool that stay only because the keep rule cannot place them,

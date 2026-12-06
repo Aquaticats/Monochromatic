@@ -4,7 +4,7 @@
 //! Why:
 //! A name the keep rule cannot place is kept instead of deleted,
 //! because deleting it could delete the newer of two builds
-//! (`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`, M2);
+//! (`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md` M2);
 //! it therefore stays for ever without a word unless this line names it,
 //! and no lock of a person's may ever want it.
 //! The line changes no decision,

@@ -9,7 +9,8 @@
 
 /// Imports the sorted collection the names are stated in.
 /// Why:
-/// The line reads the names from a set, so a control states them the way the pass holds them.
+/// The line reads the names from a set,
+/// so a control states them the way the pass holds them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

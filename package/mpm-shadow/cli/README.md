@@ -3115,25 +3115,28 @@ and a copy whose install did not finish takes no place among the two and is judg
 and one it still cannot place is kept and named in one line.**
 A name is compared as a version first (`compare_versions`),
 and that order answers Equal for a name that is not a dotted number:
-`b1391`, `b1398` and `b1399` are one version to it,
-and so are two 40-digit Git revisions.
+`b1391` and `b1399` are one version to it,
+and so are `b1398` and a pair of 40-digit Git revisions.
 So the count reads a name that is a common prefix followed by a whole number,
 `b1398` or `b9829`,
 by those numbers against a name of the same prefix,
-which makes `b1399` newer than `b1398`, and `b1398` newer than `b1392`.
+which makes `b1399` newer than `b1398`,
+and `b1398` newer than `b1392`.
 A name this still cannot place against a name the tool keeps is kept rather than deleted,
 because deleting it could delete the newer of two builds,
 and the pass says one line naming the tool and those names,
 as it says one line about a copy it keeps for want of a completion marker:
-they stay until a person removes a directory by hand, once no lock of theirs wants it.
+they stay until a person removes a directory by hand,
+once no lock of theirs wants it.
 A name the count cannot place is therefore never deleted for being outside the two newest,
 so a store whose version names are Git revisions keeps every revision,
 and each pass says the one line about them.
 That order is the keep rule's own and not `compare_versions`',
 because a lock's update reads that order too,
-and a build number is no version's precedence
-(`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`, M2,
-with the store it met and the four names `b1391 b1392 b1398 b1399`).
+and a build number is no version's precedence.
+The second-pass read of `0.2.7-alpha.35` found the store's wrong deletion under M2,
+with the four names `b1391 b1392 b1398 b1399`,
+at `doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`.
 
 A tool directory this repository publishes is not judged by that walk at all:
 it carries the `current` link that names the version that runs,

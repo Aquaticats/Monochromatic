@@ -6,11 +6,12 @@
 //! Why:
 //! The second-pass read of `0.2.7-alpha.35` found the pass deleting a newer build of a real store because the
 //! version order answers Equal for such names and the listing order then decided
-//! (`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`, M2);
+//! (`doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md` M2);
 //! the controls in `prune_cargo_tests` state the rule,
 //! while these run the built binary over a disposable store of this machine's own layout,
 //! which is what a person meets and what a `--dry-run` prints.
-//! Nothing here reads or writes the real `~/.config`, `~/.local` or `~/.cargo`.
+//! Nothing here reads or writes the real `~/.config`,
+//! `~/.local` or `~/.cargo`.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -201,7 +202,8 @@ impl Fixture {
 /// Why:
 /// Every line of that report is `would delete <path>`,
 /// and what these controls decide is which folders that report names and not the order the walk happened to read
-/// them in, which is the file system's.
+/// them in,
+/// which is the file system's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,7 +224,8 @@ fn the_paths_it_would_delete(output: &Output) -> BTreeSet<String> {
 
 /// What:
 /// Four finished copies of the tool whose names are a prefix and a whole number,
-/// one of them pinned, keep the two highest numbers and name the older two for deletion.
+/// one of them pinned,
+/// keep the two highest numbers and name the older two for deletion.
 /// Why:
 /// `b1398` and `b1399` are Equal to the version order,
 /// so a count that reads only that order keeps whichever two the file system listed first,
