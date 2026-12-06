@@ -34,8 +34,21 @@
 //! const gathered = the_machines_route_facts({ places: fixture.places, pool: AScriptedPool.a_healthy_machine(), store: fixture.store(), readiness: fixture.readiness, receipts: fixture.receipts });
 //! ```
 
-/// The four places and the two readers a control gathers over.
+/// What:
+///  The four places and the two readers a control gathers over.
 use super::the_route_places::TheRoutePlaces;
+/// The facts every unit text of the plan is built from,
+/// which this fixture's checkout and a control's key unit fill.
+use crate::checkout_boot_units::boot_unit_facts::CheckoutBootFacts;
+/// One file of the plan,
+/// which this fixture writes at its install path.
+use crate::checkout_boot_units::boot_unit_facts::InstalledUnitFile;
+/// The plan a setup run writes,
+/// which this fixture writes under its own unit folder.
+use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
+/// The folder systemd reads a unit from,
+/// which the plan's paths hang under.
+use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 /// One mount row in the kernel's grammar,
 /// which the route's own test facts already build.
 use crate::doctor_zfs_route::route_test_facts::mount_row;
@@ -66,6 +79,8 @@ use crate::worktree_clone_mount::{
     SlotIdentityStore,
     StoreRefusal,
 };
+/// The root-owned program every unit line starts.
+use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH;
 /// The handler's reader of the readiness record.
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 /// The folder the handler files its receipts in.
@@ -78,6 +93,30 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  One file of the boot setup's plan as a control knows it:
+///  the path systemd reads it at,
+///  which the report prints,
+///  and the path this fixture wrote,
+///  which a control changes.
+/// Why:
+///  A finding names the install path a person edits,
+///  while the bytes a control writes stand under the fixture's own root,
+///  and one value keeps the two from being mistaken for each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheInstalledFile = { installedAt: string; writtenAt: string };
+/// ```
+pub(crate) struct TheInstalledFile {
+    /// The path under the unit folder the plan names,
+    /// which is what the report prints and a person edits.
+    pub installed_at: PathBuf,
+    /// The path this fixture wrote,
+    /// which a control removes or rewrites.
+    pub written_at: PathBuf,
+}
 
 /// The slot this fixture records,
 /// which is the one managed clone below the container.
@@ -210,6 +249,72 @@ impl TheFixturesReaders {
         fixture.write_the_boot_identity();
         fixture.record_the_identities();
         return fixture;
+    }
+
+    /// What:
+    ///  Every file of the boot setup's plan written at its install path,
+    ///  under this fixture's own unit folder,
+    ///  so a control reads a machine whose setup run wrote the plan.
+    /// Why:
+    ///  The boot setup's check judges the bytes at each install path.
+    ///  It compares them with the text this build's plan writes there,
+    ///  so a control that judges a file standing as planned must write it.
+    ///  A control's own text would prove nothing about that comparison.
+    ///  The unit folder is the fixture's,
+    ///  so no control writes under `/etc/systemd/system`.
+    ///  Each answer names both paths:
+    ///  the path systemd reads,
+    ///  which the report prints,
+    ///  and the path this fixture wrote,
+    ///  which a control changes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// fixture.installThePlan(null); // [{ installedAt: '/etc/systemd/system/…', writtenAt: '<fixture>/etc/systemd/system/…' }, …]
+    /// ```
+    pub(crate) fn install_the_plan(
+        &self,
+        key_unit: Option<&str>,
+    ) -> Vec<TheInstalledFile> {
+        // What:     the facts every text of the plan is built from, which are this fixture's checkout and the key unit the caller states.
+        // Why:      A control that judges a machine with a key-loading unit must install the plan a machine with one gets.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const facts = { checkout: fixture.checkout, rootFile: '/usr/libexec/…', keyUnit: keyUnit };
+        // ```
+        let facts: CheckoutBootFacts = CheckoutBootFacts {
+            checkout: self.checkout.clone(),
+            root_file: PathBuf::from(ROOT_MODE_INSTALL_PATH),
+            key_unit: key_unit.map(|name| return String::from(name)),
+        };
+        // What:     the plan's files, each with the path systemd reads it at and the whole text written there.
+        // Why:      One plan value is what a setup run writes, so a control installs exactly what that run installs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const plan = installPlan(facts, []);
+        // ```
+        let plan: Vec<InstalledUnitFile> =
+            install_plan(&facts, &[]).expect("the fixture's checkout builds the plan");
+        // What:     the files this call wrote, in the plan's own order.
+        // Why:      A control names the file it changes on the fixture's side and reads the path the report names on the other.
+        let mut written: Vec<TheInstalledFile> = Vec::with_capacity(plan.len());
+        for file in plan {
+            // What:         the file's path under this fixture's unit folder, keeping the plan's own components after `/etc/systemd/system`.
+            // Why:          The check reads the place, and the plan names the path systemd reads; the only difference must be the fixture's root.
+            let relative: &Path = file
+                .path
+                .strip_prefix(SYSTEM_UNIT_DIRECTORY)
+                .expect("the plan writes under the unit folder");
+            let target: PathBuf = self.places.system_unit_directory.join(relative);
+            write_file(target.as_path(), file.text.as_str());
+            written.push(TheInstalledFile {
+                installed_at: file.path,
+                written_at: target,
+            });
+        }
+        return written;
     }
 
     /// What:

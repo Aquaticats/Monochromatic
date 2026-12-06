@@ -2189,6 +2189,28 @@ with the timer kept as the backstop (`HANDOVER.origin-webhook-setup.md`);
 until the owner installs it,
 step 2 below still holds.
 
+Amended 2026-12-06T05:58:51-05:00,
+unapproved and non-final:
+the owner installed the webhook on 2026-12-06
+(GitHub's ping reached it at 10:42:12Z).
+At publish run 47640041787 the `published` delivery answered `200` at 10:50:49Z,
+and `wait-origin`'s wait step took one second,
+because the origin already answered the new build on its first poll;
+the timer of step 2 is now the backstop.
+
+Amended 2026-12-06T06:28:07-05:00,
+unapproved and non-final:
+of three publishes on 2026-12-06,
+two found the origin on the new build within seconds of the `published` delivery,
+and one (run 47641525550) waited for the timer although its delivery answered `200`;
+GitHub's `releases/latest`,
+which the server reads,
+was seen to move 17 s after a publish from the workstation and sooner from the server,
+so the miss is inferred to be the server reading it before it moved.
+Since `af223dd344` the Fastly job runs beside the AWS job,
+both after the release,
+so an AWS failure no longer holds the Fastly name back.
+
 1.  The release appears in the builds repository.
     This is the origin's only commit point,
     and what makes it one is that a draft is not what `releases/latest` names:

@@ -1,0 +1,22 @@
+# /etc/systemd/system/aquati.cat-sysupdate-release@.service
+# Started by the release webhook with the published build's id as its instance (owner, 2026-12-06: "Retry until it
+# lands (Recommended)"). The update reads GitHub's releases/latest, which can still name the previous release for some
+# seconds after a publish (17 s as seen from the workstation in publish run 47643024240), so an update started at once
+# can find nothing new; in run 47641525550 the origin then waited for the timer.
+# Each run starts aquati.cat-sysupdate.service, so only that unit ever runs systemd-sysupdate and a timer run already
+# going is waited for, and then succeeds only when the releases folder holds this build. Until then systemd starts it
+# again 15 seconds later, eight runs at most (the start limit, counted over ten minutes so slow runs still reach it);
+# after that the timer stays the backstop.
+[Unit]
+Description=Install aquati.cat build %i as soon as GitHub's newest release names it
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=8
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl start aquati.cat-sysupdate.service
+ExecStart=/usr/bin/test -d /srv/aquati.cat/releases/aquati.cat_%i
+Restart=on-failure
+RestartSec=15s

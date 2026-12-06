@@ -47,15 +47,36 @@ steps 3 and 5.
   The first is the hooks file of Ubuntu's `webhook` program (2.8.0 on Ubuntu 24.04),
   installed as `/etc/webhook/aquati.cat-sysupdate.json`:
   it needs a valid `X-Hub-Signature-256`,
-  the event `release` and the action `published`,
+  the event `release`,
+  the action `published` and a tag in the shape of a build id
+  (`BUILD_PATTERN` in `.github/workflows/site-publish.yml`,
+  kept equal by `publish/server-files-build-id-pattern.unit.test.ts`),
   and reads its secret from the environment through `-template`.
   The second runs it as `aquati-cat-webhook` on `127.0.0.1:9741`;
-  the third is the polkit rule that lets that user start `aquati.cat-sysupdate.service` and nothing else.
+  the third is the polkit rule that lets that user start `aquati.cat-sysupdate-release@<build>.service` and nothing else.
   Under Ubuntu 24.04's `webhook` this hooks file answered an unsigned request and a signed `ping` with `403`,
   a wrong signature with `500`,
   a signed published release with `200` and `fetch requested`,
   and a `GET` with `405` (measured 2026-12-05 in an `ubuntu:24.04` container).
+  On the server a publish sends one delivery per release action:
+  at publish run 47640041787 (2026-12-06T10:50:49Z) `published` answered `200`,
+  and `created`,
+  `edited` and `released` each answered `403`,
+  which GitHub's **Recent Deliveries** marks failed by design.
   The runbook that installs them is `../HANDOVER.origin-webhook-setup.md`.
+- `aquati.cat-sysupdate-release@.service`:
+  what the webhook starts, with the build id as its instance
+  (the owner,
+  2026-12-06:
+  "Retry until it lands (Recommended)").
+  GitHub's `releases/latest` can still name the previous release for some seconds after a publish,
+  so one update right away can find nothing new,
+  as in publish run 47641525550.
+  Each run starts `aquati.cat-sysupdate.service`,
+  so only that unit runs `systemd-sysupdate`,
+  and succeeds once `/srv/aquati.cat/releases` holds the build;
+  until then systemd runs it again 15 seconds later,
+  eight runs at most.
 - `signature-check/`:
   one file signed with that key,
   its `SHA256SUMS` and the detached signature,

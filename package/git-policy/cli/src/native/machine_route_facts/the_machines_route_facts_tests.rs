@@ -33,6 +33,9 @@ use super::{
     TheMachinesReads,
     the_machines_route_facts,
 };
+/// The gate's install path,
+/// which the boot setup's finding names.
+use crate::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
 /// One check's stable name,
 /// and its report line.
 use crate::doctor_zfs_route::check_outcome::{
@@ -144,19 +147,38 @@ fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
         .filter(|report| return report.unknown())
         .map(|report| return report.check)
         .collect();
-    // The three facts a later step owns answer unknown naming that step, the backup coverage's own line answers
+    // The two facts a later step owns answer unknown naming that step, the backup coverage's own line answers
     // unknown because its arm is not built, and the slot's walk refuses a store a fixture cannot put under root
-    // control; the cancel command's line passes on the build's own grammar, and every other check answers from its own
-    // fact.
+    // control; the cancel command's line passes on the build's own grammar, the boot setup's line answers the plan
+    // this fixture's unit folder does not hold, and every other check answers from its own fact.
     assert_eq!(
         unknown,
         vec![
             Check::SlotIdentity,
             Check::BootProtection,
-            Check::ServiceUnit,
             Check::BackupCoverage,
             Check::Sanoid,
         ]
+    );
+    // What:     the boot setup's line, which this control reads beside the others it counts.
+    // Why:      A machine whose unit folder holds no plan is a finding rather than an unknown, and that is the change
+    //           this round made to the line. The finding names the install path systemd reads, so a person knows which
+    //           file to write.
+    let setup: &CheckReport = reports
+        .iter()
+        .find(|report| return report.check == Check::ServiceUnit)
+        .expect("the section prints the boot setup's line");
+    assert!(
+        setup
+            .line()
+            .contains("zfs: service-unit: finding: installed-file: "),
+        "{}",
+        setup.line()
+    );
+    assert!(
+        setup.line().contains(BOOT_GATE_UNIT_PATH),
+        "{}",
+        setup.line()
     );
 }
 

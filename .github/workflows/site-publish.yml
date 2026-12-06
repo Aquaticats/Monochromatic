@@ -465,8 +465,11 @@ jobs:
   fastly:
     # Publishes a new named collection through the static publisher, points the service's `live` collection at it, and
     # then deletes the collections that expired. The three run in one task, one after another, so the cleanup can never
-    # overlap a publish (VETTING.fastly-static-publisher-2026-12-03, condition 4).
-    needs: [version, aws]
+    # overlap a publish (VETTING.fastly-static-publisher-2026-12-03, condition 4). It runs beside `aws` since 2026-12-06:
+    # the first draft (2ee71b2429) ran it after `aws`, and no record names a failure that order prevents. Both wait for
+    # the release, the origin's commit point, and run 47640041787 spent 48 s here after `aws`'s 4 min. An `aws` failure
+    # therefore no longer holds the Fastly name back.
+    needs: [version, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
@@ -509,7 +512,7 @@ jobs:
     # Asks all five names which build they serve, so "the same build in five places" is a measurement and not an
     # intention. mirror.fastly.aquati.cat joined on 2026-12-05, after a local publish:verify of build
     # 2026.12.05.093636-2ae136aca0ee passed on all five.
-    needs: [version, fastly, wait-origin]
+    needs: [version, aws, fastly, wait-origin]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:

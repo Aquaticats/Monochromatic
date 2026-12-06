@@ -19,6 +19,7 @@
 //! the real `.git/monochromatic-git-policy-cli` of this repository is never used.
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
@@ -51,6 +52,7 @@ use super::wait_notice::{
 use git_policy_cli::commit_timing::TIMING_FILE;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;
 use git_policy_cli::service_client::ask_to_retire;
+use git_policy_cli::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::service_instance::{
     instance_of,
     socket_for,
@@ -4371,70 +4373,157 @@ fn a_commit_nothing_answers_states_the_bound_that_ran_out() {
     remove_settled(&fixture);
 }
 
+// The control that stood here, `a_commit_whose_session_bus_answers_nothing_states_the_bound_that_ran_out`,
+//  is deleted, because the state it was written for cannot be made any more.
+//  It bound a listener at the runtime directory's `bus` that accepted a connection and answered nothing,
+//  which is what a stopped or overloaded service manager looks like from outside,
+//  and asserted that the commit ended with exit 1 after twenty seconds in one exchange with that manager,
+//  that the record said `manager-did-not-answer`,
+//  and that the person read "did not answer" and "20 seconds".
+//  The decision of 2026-11-12 took its subject away:
+//  "the base's behaviour is what happens whenever the manager is absent,
+//  slow,
+//  refusing or in error",
+//  at lines 140 to 142 of
+//  `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`.
+//  A commit whose manager answers nothing is served by that base, the wrapper's own start, and lands,
+//  which `a_commit_whose_manager_answers_nothing_lands` holds.
+//  The deleted control's own arrangement could no longer reach a manager:
+//  its command carried no session bus address,
+//  and a manager is asked only for a bus inside the session's own runtime directory.
+//  The bound a commit states when nothing answers is the client's own start wait,
+//  which `a_commit_nothing_answers_states_the_bound_that_ran_out` holds.
+
 /// What:
-///  A commit whose session bus accepts the connection and answers nothing says so,
-///  with the time its one exchange was given,
-///  and never that this computer cannot start the service on demand.
+///  A commit whose service manager answers nothing lands,
+///  and that manager's silence costs the commit less than the client's own start wait.
 /// Why:
-///  This is the shape three of the seven stopped records of 2026-11-12 have:
-///  `provisionMs` of twenty seconds,
-///  `reachMs` and `sends` at zero,
-///  and no service ever greeted,
-///  while the person read that their computer cannot start the commit service on demand
-///  and the record said `unidentified`.
-///  The bus here is a listener that accepts and says nothing,
-///  which is what a stopped or overloaded manager looks like from outside.
+///  The decision of 2026-11-12 makes the wrapper's own start the base every other case falls to.
+///  Its own words are at lines 140 to 142 of
+///  `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`:
+///  "the base's behaviour is what happens whenever the manager is absent,
+///  slow,
+///  refusing or in error".
+///  A manager that takes the bus and answers nothing is the slow one,
+///  and the library holds that answer on its own:
+///  a manager that has not answered the probe by the probe's bound is no manager to this command
+///  (`service_server_start_through_the_manager_tests.rs`,
+///  `a_probe_that_does_not_answer_in_time_is_no_manager`).
+///  Nothing joined that to a commit:
+///  `start_seamed` (`service_server_start_by_the_wrapper.rs`) asks the manager only where the probe answered,
+///  so a commit whose manager says nothing is served by the base's own start.
+///  This control states that ending,
+///  and it is what took the subject of
+///  `a_commit_whose_session_bus_answers_nothing_states_the_bound_that_ran_out` away:
+///  a manager that answers nothing is a commit that lands.
 #[test]
-fn a_commit_whose_session_bus_answers_nothing_states_the_bound_that_ran_out() {
-    use std::os::unix::net::UnixListener;
-    let fixture: Fixture = fixture("timing-manager-silent");
+fn a_commit_whose_manager_answers_nothing_lands() {
+    let fixture: Fixture = fixture("timing-manager-answers-nothing");
     let repo: PathBuf = base_repository(&fixture);
-    let name: String = format!("timing-manager-silent-{}", std::process::id());
+    let name: String = format!("timing-manager-answers-nothing-{}", std::process::id());
     let runtime: PathBuf = runtime_for(name.as_str());
     std::fs::create_dir_all(runtime.as_path()).expect("the runtime directory");
-    let _silent: UnixListener = UnixListener::bind(runtime.join("bus"))
-        .expect("a session bus that accepts nothing and answers nothing");
+    // What: the session bus, a listener that accepts the connection and answers nothing.
+    // Why:  that is what a stopped or overloaded manager looks like from outside, and it is a socket inside the runtime
+    //       directory this command is given, which is the one place a manager of its own session is looked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bus = join(runtime, 'bus'); const silent = listen(bus);
+    // ```
+    let bus: PathBuf = runtime.join("bus");
+    let _bus: UnixListener =
+        UnixListener::bind(bus.as_path()).expect("a session bus that accepts and answers nothing");
+    // What: how long the manager's own program answers nothing for: the whole bound of the commit that asks it, so only
+    //       the probe's own bound can end it and the stand-in never ends by itself.
+    // Why:  a stand-in that ended on its own would be a manager that answered, which is the other arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const silentFor = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let silent_for: u64 = COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the bound of one commit is a number of seconds");
+    let asked: PathBuf = fixture.root.join("manager-asked.txt");
+    // What: the manager's own program, in the folder the command's PATH puts before every other, as `systemd-run`.
+    // Why:  the probe asks the program this name finds (`find_on_path`), so this file is the manager this commit reaches;
+    //       it records each ask and then answers nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(join(fixture, 'bin/systemd-run'), `#!/bin/sh\nprintf 'asked\\n' >> '${asked}'\nexec /bin/sleep ${silentFor}\n`);
+    // ```
+    let program: PathBuf = fixture.root.join("bin").join("systemd-run");
+    std::fs::write(
+        program.as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'asked\\n' >> '{}'\nexec /bin/sleep {silent_for}\n",
+            asked.display()
+        ),
+    )
+    .expect("a manager that records the ask and answers nothing");
+    std::fs::set_permissions(
+        program.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("the manager's program runs");
+    // What: the commit, under the session's two facts: the runtime directory it is given, and a bus inside that directory.
+    // Why:  a manager is a manager of this session only where both name the same place (`bus_is_ours`), and the fixture's
+    //       environment carries no bus address of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commitACommand(fixture, repo, runtime).env('DBUS_SESSION_BUS_ADDRESS', `unix:path=${bus}`);
+    // ```
     let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);
-    let served = commit_a(&fixture, &repo, runtime.as_path());
+    let mut command: Command = commit_a_command(&fixture, &repo, runtime.as_path());
+    command.env(
+        "DBUS_SESSION_BUS_ADDRESS",
+        format!("unix:path={}", bus.display()),
+    );
+    let served = observe(&mut command, b"");
     let stderr: String = String::from_utf8_lossy(served.stderr.as_slice()).into_owned();
-    println!("COMMIT WITHOUT AN ANSWER FROM THE MANAGER: {stderr}");
-    assert_eq!(served.code, Some(1), "{stderr}");
-    assert_eq!(
+    println!("COMMIT WITH A MANAGER THAT ANSWERS NOTHING: {stderr}");
+    assert_eq!(served.code, Some(0), "the commit landed: {stderr}");
+    assert_ne!(
         git_text(&fixture, &repo, &["rev-parse", "HEAD"]),
         before,
-        "nothing was committed: {stderr}"
+        "the commit is the branch's new tip: {stderr}"
+    );
+    // What: the manager's own record of the asks the commit made of it.
+    // Why:  a commit that never asked could not have found a manager here, and the sentence this control states is about a
+    //       manager that was asked and said nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = readFileSync(asked, 'utf8');
+    // ```
+    let recorded: String =
+        std::fs::read_to_string(asked.as_path()).expect("the manager's program records each ask");
+    assert!(
+        !recorded.trim().is_empty(),
+        "the commit asked the manager of its own session: {stderr}"
     );
     let found: Vec<serde_json::Value> = records(&repo);
     let record: &serde_json::Value = found
         .last()
-        .unwrap_or_else(|| panic!("the stopped commit wrote no record"));
-    println!("TIMING RECORD (manager answers nothing): {record}");
-    assert_eq!(record["outcome"], "stopped", "{record}");
-    assert_eq!(record["sends"], 0, "no request was ever written: {record}");
-    assert_eq!(
-        record["reachMs"], 0,
-        "the client never reached a service: {record}"
-    );
+        .unwrap_or_else(|| panic!("the landed commit wrote no record"));
+    println!("TIMING RECORD (a manager answers nothing and the commit lands): {record}");
+    assert_eq!(record["outcome"], "landed", "{record}");
+    // What: the client's own start wait, in milliseconds, as the number the record's `provisionMs` is compared with.
+    // Why:  it is the bound a commit states when nothing answers, so a start shorter than it is a start the manager's
+    //       silence did not cost the whole of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const startWaitMs = START_WAIT.asMilliseconds();
+    // ```
+    let start_wait_ms: u64 =
+        u64::try_from(START_WAIT.as_millis()).expect("ten seconds of milliseconds");
     assert!(
-        number(record, "provisionMs") >= 19_000,
-        "the record states the exchange that ran out: {record}"
-    );
-    assert_eq!(record["stop"]["kind"], "client-failure", "{record}");
-    assert_eq!(
-        record["stop"]["reason"], "manager-did-not-answer",
-        "{record}"
-    );
-    assert!(
-        stderr.contains("did not answer"),
-        "the person is told what happened: {stderr}"
-    );
-    assert!(
-        stderr.contains("20 seconds"),
-        "the words name the time one exchange is given: {stderr}"
-    );
-    assert!(
-        !stderr.contains("cannot start the commit service on demand"),
-        "a busy manager is not an absent one: {stderr}"
+        number(record, "provisionMs") < start_wait_ms,
+        "a manager that answered nothing cost this commit's start less than the client's own start wait: {record}"
     );
     remove_settled(&fixture);
 }
