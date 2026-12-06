@@ -823,6 +823,13 @@ fn one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_sm
         "one reading of a folder of {RECORDS} records must list it in no more calls than one of \
          {RECORDS_OF_THE_SMALL_FOLDER}: {large_reading} against {small_reading}"
     );
+    assert!(
+        large.record_opens <= small.record_opens,
+        "one reading opens the records it listed and no others, so a folder of {RECORDS} records must open no more \
+         of them than one of {RECORDS_OF_THE_SMALL_FOLDER}: {} against {}",
+        large.record_opens,
+        small.record_opens
+    );
     // The fixtures go, and their records with them.
     remove_settled(&small_fixture);
     remove_settled(&large_fixture);
