@@ -569,6 +569,54 @@ Amended 2026-12-06T13:11Z by the second gate read under "The second gate read".
   and a real release refuses one;
   [the release runbook](../runbook/release-the-music-player.md) is amended where it says a dry run builds every file.
 
+## Built so far
+
+Each item is committed on `main` and auto-pushed unless it says otherwise;
+none is approved by the owner yet.
+
+- 2026-12-06T13:25:30Z:
+  step zero dispatched,
+  `advisory-core.yml` run 47654892146 from `main`.
+- 2026-12-06T13:35:00Z:
+  step zero ended red.
+  The builds and the drift checks passed;
+  2 of the 6 unit tasks failed:
+  `//package/container-limit/core:test:unit`
+  (its ledger does not list 12 tracked files that name podman or docker)
+  and `//package/linter/monochromatic-lint:test`
+  (`run_directive_tests::semantic_findings_follow_the_same_directive_rules`).
+  Two Pi fix rounds started at 13:37Z and 13:39Z,
+  `fix-container-limit-ledger-lists-every-file-that-names-a-container-program`
+  and `fix-monochromatic-lint-semantic-findings-follow-directive-rules-test`.
+- 2026-12-06T13:25:52Z:
+  the 11 entries of the merged music player branch deleted by their ids;
+  the cache listing for that ref answers 0 entries after.
+- `d4537c07b3`:
+  `scorecard.yml` runs daily and on `branch_protection_rule`,
+  with no push trigger and no rate-limit job.
+- `e7592c52e7`:
+  `cache-prune.yml` deletes every entry of a branch GitHub answers 404 "Branch not found" for,
+  before the family pass.
+  Its dry-run dispatch,
+  run 47655303148,
+  passed:
+  it listed 9 entries,
+  found `refs/heads/main` present,
+  and would delete nothing.
+  The 404 test was checked by hand first:
+  a live branch whose name holds a slash answered 200 raw and encoded,
+  and the deleted branch answered 404 "Branch not found".
+- `b5755e2e13`:
+  `music-player-release.yml` and `npm-release.yml` save caches only on `main`,
+  and the caching policy carries the owner's "Restore only (Recommended)".
+- Started 2026-12-06T13:32Z to 13:35Z as Pi rounds on the virtual writer,
+  each in its own worktree:
+  `ci-cargo-publish-one-detect-job-for-every-crate` (which also makes `cargo-publish.yml`'s caches save on `main` alone),
+  `ci-forbidden-strings-scan-steps-become-a-tested-node-program`,
+  `ci-push-checks-selection-and-per-check-records-program`
+  and `ci-music-player-release-proof-runs-build-chosen-platforms`.
+  The push workflow itself is wired once the scan program and the selection program have landed.
+
 ## The gate read of the plan
 
 A Claude Sonnet subagent read the plan and every file it rests on on 2026-12-06,
