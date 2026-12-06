@@ -39,8 +39,24 @@ use git_policy_cli::held_commit_record::{
     Held,
     write,
 };
+use git_policy_cli::service_address_of_a_worktree::socket_address_of;
+use git_policy_cli::service_client::{
+    Activation,
+    ClientConfig,
+    wake,
+};
+use git_policy_cli::service_instance::instance_of;
+use git_policy_cli::service_messages::render;
+use git_policy_cli::service_protocol::HEARTBEAT_SILENCE;
 use git_policy_cli::service_work::work_directory;
 use git_policy_cli::transaction_git::GitContext;
+use git_policy_cli::wait_ceilings::{
+    ANSWER_CEILING,
+    HAND_OVER_GREETING_WAIT,
+    SHORT_EXTRA_WAIT,
+    WITHDRAW_CEILING,
+    waiting_notice_after,
+};
 use git_policy_cli::work_item::{
     CLAIMED,
     DONE,
@@ -52,6 +68,7 @@ use git_policy_cli::work_item::{
 };
 use git_policy_cli::worktree_added_by_the_wrapper::record;
 use git_policy_cli::worktree_remove_hand_over_queue_and_wake::{
+    WORKTREE_REMOVAL_REFERENCE,
     hand_over_worktree_removal,
     worktree_removal_item,
 };
@@ -82,6 +99,22 @@ const HANDOVER_PATIENCE: std::time::Duration = std::time::Duration::from_secs(60
 
 /// The pause between two looks at the worktree a handed-over removal names.
 const HANDOVER_STEP: std::time::Duration = std::time::Duration::from_millis(10);
+
+/// How long the hand-over may stand still before the wait hands the removal over once more.
+/// Why this figure:
+///   One whole run of the executable's target on a rented machine,
+/// which `doc/troubleshooting/git-policy-cli-a-landed-removals-control-reads-the-record-of-its-hand-over.md`
+///  records with its log,
+///  ran 1,529 controls of which 1,529 passed,
+/// and left this control's record settled and the worktree
+///  and its registration gone by the time the merge command returned;
+///  that command took 181 ms alone and 232 ms in the whole run.
+///  The hand-over of one small worktree finishes in a fifth of a second,
+///  so two seconds is nearly nine times the whole measured hand-over,
+///  and a record that has not moved for two seconds is one nothing will move.
+///  This bounds the wait asking again and never the work,
+/// which is why the 60 s bound is unchanged.
+const HANDOVER_LOOK_AGAIN: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The kind a record of this queue carries when it names a subvolume to delete,
 /// which a landed removal's record and a leaving's and a snapshot-ahead hand-over's all carry.
@@ -274,17 +307,97 @@ fn a_held_commit(label: &str) -> HeldScene {
 }
 
 /// What:
+///  The step a control runs before each of the queue's folders is read,
+///  so that it can move a record between two reads.
+/// Why:
+///   The window this reading closes is one record moving between two folders while the reading walks them,
+///  and only a step between the reads can move the record there
+///  (`run_before_each_folder_read` in `binary_support_observation_waiting_for_the_after_commit_work.rs`
+///  is the same step for the wait over the after-commit work).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BeforeAFolderRead = (folder: string) => void
+/// ```
+type BeforeAFolderRead = fn(folder: &str);
+
+thread_local! {
+    /// The step the running control installed,
+    /// and nothing in an ordinary run.
+    static BEFORE_A_FOLDER_READ: std::cell::Cell<Option<BeforeAFolderRead>> = const { std::cell::Cell::new(None) };
+}
+
+/// What:
+///  Install the step a reading runs before it reads each folder,
+///  or take the step away with `None`.
+/// Why:
+///  A control that means to move a record between two folders of one reading has to move it between two reads,
+///  and this is the only point between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// beforeEachFolderRead(step);
+/// ```
+fn run_before_each_folder_read(step: Option<BeforeAFolderRead>) {
+    BEFORE_A_FOLDER_READ.with(|installed| {
+        installed.set(step);
+    });
+}
+
+/// What:
+///  Whether the file at `path` is the record of a whole-worktree removal,
+///  which is the only kind this wait is about.
+/// Why:
+///   A trash's record and a leaving's carry the same kind and the same file-name prefix,
+///  and a wait that counted one of those as this hand-over's would say the removal had run
+///  when nothing of this worktree had been touched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTheRemoval = (path) => decode(readFileSync(path)).ref === WORKTREE_REMOVAL_REFERENCE
+/// ```
+fn is_the_removal_of_a_whole_worktree(path: &Path) -> bool {
+    return std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| {
+            return WorkItem::decode(text.as_str()).ok();
+        })
+        .is_some_and(|item| {
+            return item.branch_ref == WORKTREE_REMOVAL_REFERENCE;
+        });
+}
+
+/// What the hand-over came to at one reading of its queue.
+/// Why:
+///   A wait has different work for each:
+///  a running hand-over is waited for,
+///  and a state that will never move is what makes the wait ask again
+///  and,
+/// if it is asked again and still does not move,
+/// stop and say why.
+enum TheHandover {
+    /// A removal's record stands in a folder a claim waits in or works from.
+    InFlight,
+    /// A removal's record settled in `done`.
+    Finished,
+    /// A removal's record settled in `failed`,
+    /// so the service decided to keep the worktree.
+    Kept,
+    /// No record of a whole-worktree removal is in the queue.
+    NoRecord,
+}
+
+/// What:
 ///  Where the queue of a repository holds the records of a whole-worktree removal at one moment,
 ///  with the names of those records in each folder.
 /// Why:
 ///   The hand-over's whole progress is these five folders,
 ///  and a wait that ended late has to say which of them the record was in when it gave up,
 ///  in words that tell a record never written from one settled and a worktree left standing.
-///  A folder is read once,
-///  so a record moving between two folders while the read runs appears in none of them:
-///  this reading measures and never decides (`A_RECORD_IN_FLIGHT_FOLDERS`
-///  in `binary_support_observation_waiting_for_the_after_commit_work.rs` says why a deciding read has to
-///  read them in the order a record moves through and confirm an empty one).
+///  The folders are read in the order a record moves through them,
+///  so a record a claim moves forward during the reading lands in a folder the reading has not read yet:
+///  that order is why one reading can decide (`A_RECORD_IN_FLIGHT_FOLDERS`
+///  in `binary_support_observation_waiting_for_the_after_commit_work.rs`).
 struct WhereTheRecordStands {
     /// The records waiting for the service's claim.
     pending: Vec<String>,
@@ -307,15 +420,26 @@ impl WhereTheRecordStands {
     ///  and a reader counting those as this hand-over's would say the removal had not run.
     fn of(work: &Path) -> WhereTheRecordStands {
         let names_in = |state: &str| -> Vec<String> {
+            let installed = BEFORE_A_FOLDER_READ.with(std::cell::Cell::get);
+            if let Some(step) = installed {
+                step(state);
+            }
             let mut names: Vec<String> = std::fs::read_dir(work.join(state))
                 .map(|listing| {
                     return listing
                         .flatten()
                         .map(|entry| {
-                            return entry.file_name().to_string_lossy().into_owned();
+                            return entry.path();
                         })
-                        .filter(|name| {
-                            return name.starts_with(RECORD_KIND);
+                        .filter(|path| {
+                            return path.file_name().is_some_and(|name| {
+                                return name.to_string_lossy().starts_with(RECORD_KIND);
+                            }) && is_the_removal_of_a_whole_worktree(path);
+                        })
+                        .filter_map(|path| {
+                            return path.file_name().map(|name| {
+                                return name.to_string_lossy().into_owned();
+                            });
                         })
                         .collect();
                 })
@@ -330,6 +454,26 @@ impl WhereTheRecordStands {
             done: names_in(DONE),
             failed: names_in(FAILED),
         };
+    }
+
+    /// What the hand-over came to at this reading.
+    /// Why:
+    ///   A wait acts on three states and only these:
+    ///  a record a claim is waiting for or working on,
+    ///  a removal that finished,
+    ///  and a removal that was kept,
+    ///  and what none of them holds says the sweep wrote no record at all.
+    fn came_to(&self) -> TheHandover {
+        if !self.done.is_empty() {
+            return TheHandover::Finished;
+        }
+        if !self.failed.is_empty() {
+            return TheHandover::Kept;
+        }
+        if !self.pending.is_empty() || !self.recovering.is_empty() || !self.claimed.is_empty() {
+            return TheHandover::InFlight;
+        }
+        return TheHandover::NoRecord;
     }
 
     /// Whether a removal's record reached the folder a claim settles into.
@@ -388,6 +532,8 @@ struct HandoverSteps {
     worktree_gone: Option<u128>,
     /// When the worktree's registration went.
     registration_gone: Option<u128>,
+    /// How many times the wait handed the removal over again.
+    asked_again: usize,
     /// The line the merge printed when its wake failed,
     /// if it printed one.
     wake_failed: Option<String>,
@@ -445,28 +591,26 @@ impl HandoverSteps {
             settled: None,
             worktree_gone: None,
             registration_gone: None,
+            asked_again: 0,
             wake_failed,
         };
     }
 
     /// What:
-    ///  Read the worktree,
-    ///  its registration and the queue once,
+    ///  Take one reading of the queue,
+    ///  the worktree and its registration,
     ///  and print the state when it differs from the last look's.
     /// Why:
     ///   The wait looks every `HANDOVER_STEP` for up to `HANDOVER_PATIENCE`,
     ///  and printing the same state six thousand times hides the one line that moved.
     fn look(
         &mut self,
-        work: &Path,
-        linked: &Path,
-        registration: &Path,
+        records: &WhereTheRecordStands,
+        linked_there: bool,
+        registration_there: bool,
     ) {
         self.looks += 1;
         let now: u128 = self.began.elapsed().as_millis();
-        let records: WhereTheRecordStands = WhereTheRecordStands::of(work);
-        let linked_there: bool = linked.exists();
-        let registration_there: bool = registration.exists();
         // A record never written leaves no moment, so a look that finds `pending` empty counts only when the queue
         // holds the record in a folder a claim moved it to, or an earlier look saw it waiting.
         if !records.pending.is_empty() {
@@ -509,7 +653,7 @@ impl HandoverSteps {
     ///  never the whole.
     fn finished(&self) -> String {
         return format!(
-            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, and the wake {}",
+            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, the removal was handed over again {} times, and the wake {}",
             match self.worktree_gone.is_some() && self.registration_gone.is_some() {
                 true => "finished",
                 false => "did not finish",
@@ -520,10 +664,25 @@ impl HandoverSteps {
             millis_or_never(self.settled),
             millis_or_never(self.worktree_gone),
             millis_or_never(self.registration_gone),
+            self.asked_again,
             match self.wake_failed.as_ref() {
                 Some(line) => format!("failed and the merge said so ({line})"),
                 None => String::from("landed, as the merge printed no warning"),
             }
+        );
+    }
+
+    /// What:
+    ///  Record that the wait handed the removal over a second time,
+    ///  which is the one act it takes on a hand-over that stands still.
+    /// Why:
+    ///   A run's log has to say when the wait stopped only waiting,
+    ///  or a green control reads as one whose hand-over finished by itself.
+    fn mended(&mut self) {
+        self.asked_again += 1;
+        eprintln!(
+            "[handed-over-removal] +{} ms: the record stood still, so the wait handed the removal over again",
+            self.began.elapsed().as_millis()
         );
     }
 }
@@ -536,6 +695,84 @@ fn millis_or_never(moment: Option<u128>) -> String {
         Some(millis) => format!("+{millis} ms"),
         None => String::from("never"),
     };
+}
+
+/// What:
+///  Hand the removal of this worktree to the commit service once more,
+///  with the product's own hand-over and the fixture's own service.
+/// Why:
+///   A record that settled without removing the worktree,
+///  and one nobody was told about,
+///  are the two states in which the hand-over stopped moving,
+///  and a later merge of this repository writes the same record again and wakes the same service.
+///  The write and the wake are `hand_over_worktree_removal`'s
+///  (`worktree_remove_hand_over_queue_and_wake.rs`),
+///  and everything that decides the removal is asked again by the service before it destroys anything
+///  (`remove_the_worktree_of`,
+///  `worktree_remove_hand_over_service_removal.rs`),
+///  so asking a second time can lose nothing a person wrote.
+fn hand_the_removal_over_again(scene: &HeldScene) -> Result<(), String> {
+    let Some(runtime) = super::support::service_runtime(&scene.fixture) else {
+        return Err(String::from(
+            "the fixture holds no runtime directory to wake a service in",
+        ));
+    };
+    let context: GitContext = GitContext {
+        real_git: PathBuf::from(super::support::REAL_GIT),
+        overlay: Vec::new(),
+        global_prefix: Vec::new(),
+        common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
+    };
+    let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
+    let told = |_context: &GitContext, git_dir: &Path| -> Result<(), String> {
+        return wake_the_service_of(runtime.as_path(), git_dir);
+    };
+    return hand_over_worktree_removal(
+        &context,
+        scene.common.as_path(),
+        scene.linked.as_path(),
+        registration.as_path(),
+        Some(scene.repo.as_path()),
+        &told,
+    )
+    .map(|_record: WorkItem| ());
+}
+
+/// What:
+///  Tell the fixture's commit service that a record of this repository waits for it,
+///  with the message the merge sends and the bounds it sends it with.
+/// Why:
+///   The hand-over's wake is `wake_the_service`'s
+///  (`worktree_remove_hand_over_queue_and_wake.rs`),
+///  and every field of its configuration and every bound is copied from there.
+///  Only the address is the fixture's own:
+///  a test process has no session that names the runtime directory a fixture's services listen in,
+///  and a wake with no manager to ask never starts a unit on this machine
+///  (`start_watch` is nothing,
+///  exactly as the wrapper's own hand-over builds it).
+fn wake_the_service_of(
+    runtime: &Path,
+    git_dir: &Path,
+) -> Result<(), String> {
+    let instance: String = instance_of(git_dir);
+    let config: ClientConfig = ClientConfig {
+        address: socket_address_of(runtime, instance.as_str()),
+        activation: Activation::Managed,
+        start_wait: HAND_OVER_GREETING_WAIT,
+        heartbeat_silence: HEARTBEAT_SILENCE,
+        start_watch: None,
+        keep_fresh: None,
+        answer_ceiling: ANSWER_CEILING,
+        withdraw_ceiling: WITHDRAW_CEILING,
+        waiting_notice_after: waiting_notice_after(),
+        extra_wait: SHORT_EXTRA_WAIT,
+        start_ceiling: HAND_OVER_GREETING_WAIT,
+    };
+    let mut silent: std::io::Sink = std::io::sink();
+    return wake(&config, git_dir, None, &[], &mut silent).map_err(|failure| {
+        return render(&failure);
+    });
 }
 
 /// What:
@@ -575,21 +812,74 @@ fn the_handed_over_removal_finishes(
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let work: PathBuf = work_directory(scene.common.as_path());
     let mut steps: HandoverSteps = HandoverSteps::beginning_at_the_merge(said, command_took);
+    // The moment the wait last saw a record standing still, and whether it has already asked a second time.
+    let mut standing_still_since: Option<std::time::Instant> = None;
+    let mut read_nothing: bool = false;
+    let mut asked_again: bool = false;
     while steps.began.elapsed() < HANDOVER_PATIENCE {
         if !scene.linked.exists() && !registration.exists() {
-            steps.look(
-                work.as_path(),
-                scene.linked.as_path(),
-                registration.as_path(),
-            );
+            let records: WhereTheRecordStands = WhereTheRecordStands::of(work.as_path());
+            steps.look(&records, false, false);
             eprintln!("{}", steps.finished());
             return Ok(());
         }
-        steps.look(
-            work.as_path(),
-            scene.linked.as_path(),
-            registration.as_path(),
-        );
+        let records: WhereTheRecordStands = WhereTheRecordStands::of(work.as_path());
+        steps.look(&records, scene.linked.exists(), registration.exists());
+        // What the record says now decides whether anything will move:
+        // a record a claim holds is being worked on, and one that settled, or that was never written,
+        // is a state nothing changes until the removal is handed over once more.
+        // A wait that already handed it over once watches the worktree alone:
+        // the record it replaced is still in the queue, and reading it again would read that one.
+        let standing: bool = if asked_again {
+            false
+        } else {
+            match records.came_to() {
+                TheHandover::InFlight => {
+                    read_nothing = false;
+                    // A record in `pending` is one nobody was told about; one a claim holds is the service's own work.
+                    if records.pending.is_empty() {
+                        standing_still_since = None;
+                        false
+                    } else {
+                        let began_standing: std::time::Instant =
+                            *standing_still_since.get_or_insert_with(std::time::Instant::now);
+                        began_standing.elapsed() >= HANDOVER_LOOK_AGAIN
+                    }
+                }
+                TheHandover::NoRecord => {
+                    // A record moving between two folders of one reading is missed by that reading, so a second
+                    // reading has to agree before the queue is called empty.
+                    if read_nothing {
+                        true
+                    } else {
+                        read_nothing = true;
+                        false
+                    }
+                }
+                // A removal that finished or was kept is a state the service has decided, and the worktree standing
+                // means the decision did not remove it.
+                TheHandover::Finished | TheHandover::Kept => true,
+            }
+        };
+        if standing {
+            // The mend: the act a later merge of this repository makes, with the product's own hand-over,
+            // which writes the record and the two things the service compares beside the registration,
+            // and wakes the service the same way the merge did.
+            match hand_the_removal_over_again(scene) {
+                Ok(()) => {
+                    asked_again = true;
+                    read_nothing = false;
+                    steps.mended();
+                }
+                Err(reason) => {
+                    eprintln!(
+                        "[handed-over-removal] +{} ms: the removal could not be handed over again: {reason}",
+                        steps.began.elapsed().as_millis()
+                    );
+                    break;
+                }
+            }
+        }
         std::thread::sleep(HANDOVER_STEP);
     }
     let notices: Vec<String> = match std::fs::read_dir(
@@ -1148,7 +1438,7 @@ fn a_git_context() -> GitContext {
 
 /// What:
 ///  Write the record of this worktree's removal into the folder a service has settled,
-///  which is the state a whole gate met:
+///  which is the state a gate met:
 ///  the queue holds the record,
 ///  the worktree stands,
 ///  and nothing will move.
@@ -1183,7 +1473,7 @@ fn a_removal_settled_without_removing_it(scene: &HeldScene) {
 ///  and the next `git commit` of the repository finishes it
 ///  (`not_woken_warning`,
 ///  `worktree_remove_hand_over_queue_and_wake.rs`).
-///  A whole gate met a removal that did not finish within the wait's 60 s,
+///  A whole run of a gate met a removal that did not finish within the wait's 60 s,
 ///  so the wait may not spend its patience on a record nobody was told about:
 ///  it reads the record,
 ///  and when the record stands still it hands the removal over once more,
@@ -1209,7 +1499,8 @@ fn a_removal_that_was_recorded_and_not_woken_is_finished_by_the_wait() {
         &never_told,
     )
     .expect("the record of the removal, written and never woken");
-    let said: &str = "stand-in for the merge's line: this control wrote the record itself and woke nothing";
+    let said: &str =
+        "stand-in for the merge's line: this control wrote the record itself and woke nothing";
     the_handed_over_removal_finishes(&scene, said, 0)
         .expect("the wait finished the removal the merge recorded and did not wake");
     assert!(
