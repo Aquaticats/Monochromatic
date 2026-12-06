@@ -632,7 +632,8 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
 /// Why:
 ///  A command whose answer takes no lock skips the pass,
 ///  so what one reading of the record folder costs is counted through a command that takes one.
-///  Each arm names its own trace file, so two fixtures of one control cannot read each other's trace.
+///  Each arm names its own trace file,
+///  so two fixtures of one control cannot read each other's trace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -667,7 +668,8 @@ fn lock_taking_starts_trace(
 ///  The listing calls the reading of the record folder made in one trace:
 ///  the calls of the last run of `getdents64` calls on that folder by one process.
 /// Why:
-///  A pass lists the record folder twice over, and only one of them is a reading of it:
+///  A pass lists the record folder twice over,
+///  and only one of them is a reading of it:
 ///  the walk of the Git directory reads the folder's entries up to its own entry bound
 ///  (`abandoned_locks.rs`,
 ///  `MOST_ENTRIES`),
@@ -679,7 +681,9 @@ fn lock_taking_starts_trace(
 ///  what follows it is the opening of the records it read and the sweep of the ones that explain nothing,
 ///  and neither lists the folder again.
 ///  Measured on a rented machine's btrfs at 4,000 and at 20,000 records of the same names,
-///  one start's trace holds two such runs: the walk's, of 9 and of 16 calls, and the reading's, of two.
+///  one start's trace holds two such runs:
+///  the walk's, of 9 and of 16 calls,
+///  and the reading's, of two.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -749,7 +753,8 @@ fn reading_listings(
 ///  Both folders are far past the bound,
 ///  so a reading that stopped short of it would show the same calls at either size only by reading nothing.
 ///  The count is the reading's own run of listing calls and not every listing of the folder:
-///  a pass also walks the Git directory, which reads the folder's entries to its own bound
+///  a pass also walks the Git directory,
+///  which reads the folder's entries to its own bound
 ///  (`abandoned_locks.rs`,
 ///  `MOST_ENTRIES`),
 ///  and that reading is another round's subject (`reading_listings` says how the two are told apart).
