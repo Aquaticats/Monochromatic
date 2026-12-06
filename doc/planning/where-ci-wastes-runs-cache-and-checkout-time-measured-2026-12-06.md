@@ -1108,6 +1108,48 @@ none is approved by the owner yet.
     and the coordinating session is the one that enables it and reads that run.
     Nothing here is approved or final.
 
+- 2026-12-06T19:15Z,
+  Pi round `ci-push-checks-quick-job-sets-up-the-lint-toolchain-only-when-its-range-holds-rust`,
+  which built the owner's 18:22Z answer to the toolchain question;
+  nothing here is approved or final.
+  - The plan publishes `check-lint-reads-rust`:
+    true for a whole-tree range;
+    true for a commit range holding a path a Rust pathspec of `STATIC_PATHSPECS` names;
+    false when the check does not run
+    (`package/monorepo-task/core-exec/src/ci-push-checks-rust-range.ts`,
+    committed as `936e993334`).
+  - The `quick` job runs `./.github/actions/rust-toolchain-setup` with `components: rust-src`
+    under `!cancelled() && steps.plan.outputs.check-lint-reads-rust == 'true'`,
+    between the plan and the lint step,
+    which amends the plan's line that setup runs only in the heavy jobs
+    (`package/monorepo-task/core-exec/README.md`,
+    "One workflow for every push check",
+    committed as `69e1fc69cd`).
+    The lint check's marker is bumped to `ci-push-checks-static-changed-v3`,
+    because what the check's steps run changed.
+  - Measured on this checkout,
+    one Rust file per arm,
+    each arm's whole output in the round's kept logs:
+    with the toolchain unset and `cargo-dylint` reachable,
+    the lint step ends at status 2 with
+    `rust/avoidable-closure could not check this package: `cargo dylint` exited with 1`;
+    with `RUSTUP_TOOLCHAIN` set to the lock's nightly,
+    the rustup proxies first on `PATH`,
+    and `cargo-dylint` and `dylint-link` reachable,
+    it still ends at 2,
+    because `dylint_linting` 6.4.0 does not compile on a nightly at or past 2026-11-24
+    (`doc/troubleshooting/dylint-linting-6-4-0-does-not-compile-on-a-nightly-where-erroroutputtype-is-private.md`);
+    with no `cargo-dylint` on `PATH`,
+    which is every CI job today,
+    the rule is skipped as a warning and the linter ends at 0.
+  - Open,
+    for the owner:
+    the toolchain step is a prerequisite the closure rule needs and not enough to make it run in CI.
+    `cargo-dylint` and `dylint-link` are two more tools no job installs and `repo-tools-setup`
+    knows no name for either,
+    and installing them turns a Rust range red until upstream releases the fix above.
+    No run of `push-checks.yml` has exercised the new step on GitHub.
+
 ## The gate read of the plan
 
 A Claude Sonnet subagent read the plan and every file it rests on on 2026-12-06,
