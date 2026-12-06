@@ -400,7 +400,7 @@ jobs:
           if (remaining <= 0) break;
           await wait(Math.min(POLL_INTERVAL_MILLISECONDS, remaining));
         }
-        throw new Error(`The origin did not answer build ${build} within ${DEADLINE_MILLISECONDS / 60000} minutes, so no mirror was written. The last answer read was: ${lastAnswer}. A server that has not taken the release yet needs its timer's journal read (design, runbook step 4); a build that answers another id means the release never reached releases/latest/download.`);
+        throw new Error(`The origin did not answer build ${build} within ${DEADLINE_MILLISECONDS / 60000} minutes. The mirror jobs run beside this wait, so the mirrors may already serve a build the origin lacks. The last answer read was: ${lastAnswer}. A server that has not taken the release needs the Recent Deliveries of the aquati.cat-builds webhook and the journals of aquati.cat-sysupdate-webhook.service and aquati.cat-sysupdate.service read (package/ssg/aquati.cat/HANDOVER.origin-webhook-setup.md, section What to check); a build that answers another id means the release never reached releases/latest/download.`);
 
   aws:
     # Writes the S3 copy both AWS names serve, through Origin Access Control. No stored key: the job assumes
@@ -508,8 +508,7 @@ jobs:
   verify:
     # Asks all five names which build they serve, so "the same build in five places" is a measurement and not an
     # intention. mirror.fastly.aquati.cat joined on 2026-12-05, after a local publish:verify of build
-    # 2026.12.05.093636-2ae136aca0ee passed on all five. On the first publish this fails on the three mirror names, because their live switches are the owner's
-    # runbook steps 17 and 18; the owner's own `publish:verify` in step 19 is what then closes it (design, Part 3).
+    # 2026.12.05.093636-2ae136aca0ee passed on all five.
     needs: [version, fastly, wait-origin]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
