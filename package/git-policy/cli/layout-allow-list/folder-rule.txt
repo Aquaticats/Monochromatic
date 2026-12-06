@@ -376,7 +376,6 @@ missing-link src/native/repair -> src/native/process
 missing-link src/native/repair -> src/native/push
 missing-link src/native/repair -> src/native/service
 missing-link src/native/repair -> src/native/subvolume
-missing-link src/native/repair -> src/native/transaction
 missing-link src/native/repair -> src/native/worktree
 missing-link src/native/repair -> src/native/worktree_copying
 missing-link src/native/repo_read -> src/native/candidate
@@ -527,7 +526,6 @@ names-group src/native/merge src/native/invocation
 names-group src/native/policy src/native/invocation
 names-group src/native/process src/native/invocation
 names-group src/native/push src/native/invocation
-names-group src/native/repair src/native/health
 names-group src/native/repair src/native/invocation
 names-group src/native/repo_read src/native/health
 names-group src/native/repo_read src/native/invocation
@@ -872,14 +870,12 @@ uses src/native/push -> src/native/worktree
 uses src/native/push -> src/native/worktree_copying
 uses src/native/repair -> src/native
 uses src/native/repair -> src/native/foundation
-uses src/native/repair -> src/native/health
 uses src/native/repair -> src/native/invocation
 uses src/native/repair -> src/native/landing
 uses src/native/repair -> src/native/process
 uses src/native/repair -> src/native/push
 uses src/native/repair -> src/native/service
 uses src/native/repair -> src/native/subvolume
-uses src/native/repair -> src/native/transaction
 uses src/native/repair -> src/native/worktree
 uses src/native/repair -> src/native/worktree_copying
 uses src/native/repo_read -> src/native/candidate
