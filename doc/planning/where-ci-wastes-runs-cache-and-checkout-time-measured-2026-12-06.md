@@ -737,7 +737,10 @@ none is approved by the owner yet.
 - Run 47671949236 planned all 30 checks ("0 of 30 checks hold a record",
   as a first run should),
   and its heavy Linux,
-  `env-local-json` and Linux host evidence jobs passed;
+  `env-local-json` and Linux host evidence jobs concluded success
+  (corrected 2026-12-06T17:30Z:
+  under `continue-on-error` a job concludes success when a check step fails,
+  and the `env-local-json` container check's own outcome in that run was failure);
   it still ended red:
   the scanner install step had no `GH_TOKEN` for its provenance check,
   which skipped the quick checks after it,
