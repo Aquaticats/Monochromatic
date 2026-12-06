@@ -106,7 +106,10 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
 //region One task of the fast subsets, per check
 
 /**
- One task of the two fast subsets `.github/workflows/advisory-core.yml` runs today, as the entry it becomes.
+ One task of the two fast subsets `.github/workflows/advisory-core.yml` ran, as the entry it becomes.
+
+ The workflow was deleted on 2026-12-06, when `.github/workflows/push-checks.yml` replaced it; its two steps are the order
+ this list keeps.
 
  The plan selects among these eleven tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)"), so each one
  is its own check with its own record: a red build of one package must not hold back the unit test of another.
@@ -146,7 +149,8 @@ type FastSubsetTask = {
  The eleven tasks of the fast subsets, as the checks the plan selects among.
 
  The build tasks come from the `Build fast subset` step and the unit tasks from the `Unit fast subset` step of
- `.github/workflows/advisory-core.yml`, in the order those steps name them. `//package/container-limit/core:test:unit`
+ `.github/workflows/advisory-core.yml`, in the order those steps named them before the workflow was deleted on 2026-12-06.
+ `//package/container-limit/core:test:unit`
  runs on every push because the ledger it tests reads every tracked file (owner, 2026-12-06, the plan's own selection
  rule).
  */
@@ -268,7 +272,8 @@ function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
 //region The quick checks
 
 /**
- The four drift checks, in the order `.github/workflows/advisory-core.yml` runs them.
+ The four drift checks, in the order `.github/workflows/advisory-core.yml` ran them, before the push-checks workflow
+ replaced it on 2026-12-06.
 
  Each reads committed outputs rather than a range: `file-enforcer` renders the files it owns, `mpm-shadow` compares the
  plan with the lock, `pnpr` renders its own configuration, and the local pass reads the tree after the install. The gate
@@ -428,7 +433,6 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/logger/core/',
       'package/logger/core.fuzz/',
       'doc/decision/logger-fuzzing.md',
-      '.github/workflows/logger-fuzz.yml',
     ],
     wholeTree: false,
     alwaysRun: false,
@@ -446,7 +450,6 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/toml-edit/core.fuzz/',
       'package/test-fixture/toml-edit/',
       'doc/decision/toml-edit-fuzzing.md',
-      '.github/workflows/toml-edit-fuzz.yml',
     ],
     wholeTree: false,
     alwaysRun: false,
@@ -467,7 +470,6 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/forbidden-strings/cli/',
       'package/forbidden-strings/core/',
       'package/linter/monochromatic-lint/',
-      '.github/workflows/git-policy-cli-fuzz.yml',
     ],
     wholeTree: false,
     alwaysRun: false,
@@ -477,7 +479,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
 
 /**
  The host-evidence checks: the jobs `.github/workflows/readonly-semantic-bridge.yml` and `.github/workflows/fs-id.yml`
- run on Linux, macOS and Windows.
+ ran on Linux, macOS and Windows, before `.github/workflows/push-checks.yml` replaced them on 2026-12-06.
 
  Each operating system is its own check with its own record, because one system's red must not hold back another's green,
  and because the plan's rule for an unreadable record names "a heavy check on another operating system" rather than a
@@ -504,7 +506,6 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
         'package/oxlint-plugin/shared/',
         'package/test-fixture/oxlint-no-restricted-syntax/',
         'pnpm-lock.yaml',
-        '.github/workflows/readonly-semantic-bridge.yml',
       ],
       wholeTree: false,
       alwaysRun: false,
@@ -525,7 +526,6 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       marker: `${MARKER_MASTHEAD}-fs-id-v1`,
       reads: [
         'package/fs-id/core/',
-        '.github/workflows/fs-id.yml',
       ],
       wholeTree: false,
       alwaysRun: false,
@@ -534,7 +534,8 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
 ];
 
 /**
- The env-local-json checks: the host job and the container job `.github/workflows/env-local-json.yml` runs.
+ The env-local-json checks: the host job and the container job `.github/workflows/env-local-json.yml` ran, before
+ `.github/workflows/push-checks.yml` replaced them on 2026-12-06.
 
  The container job proves the same readers inside Ubuntu as root and as a non-root user, so it has its own record: a
  container-only failure must not force the host job to run again, and the other way round.
@@ -557,7 +558,6 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
       'task.ts',
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
-      '.github/workflows/env-local-json.yml',
     ],
     wholeTree: false,
     alwaysRun: false,
@@ -580,7 +580,6 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
       'task.ts',
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
-      '.github/workflows/env-local-json.yml',
     ],
     wholeTree: false,
     alwaysRun: false,

@@ -190,14 +190,12 @@ async function driveLifecycleHandlers(
    */
   const sessionStart = host.handlerFor<ExtensionHandler<SessionStartEvent>>({
     event: 'session_start',
-    lookup: 'first',
   },);
   /**
    The extension's session-shutdown handler.
    */
   const sessionShutdown = host.handlerFor<ExtensionHandler<SessionShutdownEvent>>({
     event: 'session_shutdown',
-    lookup: 'first',
   },);
 
   await sessionStart(

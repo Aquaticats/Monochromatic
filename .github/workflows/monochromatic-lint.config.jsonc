@@ -8,6 +8,10 @@
 // scripts move into TypeScript, and delete the block once the file passes the default budgets
 // (2 lines and no banned construct). Raising a number needs the repository owner's approval.
 // Design and measurements: doc/planning/workflow-shell-line-limit.md.
+//
+// Four blocks left on 2026-12-06 with the files they governed, deleted when .github/workflows/push-checks.yml
+// replaced the nine per-push workflows: advisory-core.yml, env-local-json.yml, forbidden-strings.yml and
+// logger-fuzz.yml. No number here was raised.
 [
   {
     "name": "shell-steps",
@@ -25,16 +29,6 @@
     },
   },
   {
-    "name": "shell-ratchet-advisory-core-yml",
-    "files": ["advisory-core.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 37 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 6 },
-      "shell/no-or-chain": { "severity": "error", "max": 3 },
-      "shell/no-semicolon": { "severity": "error", "max": 4 },
-    },
-  },
-  {
     "name": "shell-ratchet-cargo-publish-yml",
     // Measured 2026-12-06T09:15:29-05:00 on the branch that replaced the 17 per-crate detect scripts with one job that runs a
     // TypeScript program: the worst step of the file is the gpc wait for the index at 26 lines, and the file's steps
@@ -46,25 +40,6 @@
       "shell/no-dollar-paren": { "severity": "error", "max": 2 },
       "shell/no-or-chain": { "severity": "error", "max": 2 },
       "shell/no-pipe": { "severity": "error", "max": 2 },
-      "shell/no-semicolon": { "severity": "error", "max": 4 },
-    },
-  },
-  {
-    "name": "shell-ratchet-env-local-json-yml",
-    "files": ["env-local-json.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 6 },
-    },
-  },
-  {
-    // Re-measured 2026-12-06, after the five scan steps became
-    // package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts: what is left of this file's shell is the
-    // release download, and its numbers are that step's own.
-    "name": "shell-ratchet-forbidden-strings-yml",
-    "files": ["forbidden-strings.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 40 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 3 },
       "shell/no-semicolon": { "severity": "error", "max": 4 },
     },
   },
@@ -88,17 +63,6 @@
       "shell/no-dollar-paren": { "severity": "error", "max": 3 },
       "shell/no-pipe": { "severity": "error", "max": 2 },
       "shell/no-semicolon": { "severity": "error", "max": 6 },
-    },
-  },
-  {
-    "name": "shell-ratchet-logger-fuzz-yml",
-    "files": ["logger-fuzz.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 10 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 1 },
-      "shell/no-or-chain": { "severity": "error", "max": 1 },
-      "shell/no-pipe": { "severity": "error", "max": 1 },
-      "shell/no-semicolon": { "severity": "error", "max": 2 },
     },
   },
   {

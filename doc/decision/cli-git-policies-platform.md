@@ -1066,6 +1066,11 @@ Consumer lockfiles and self-contained builds govern plugin inputs.
   exact partial-staging regression.
 - `.github/workflows/forbidden-strings.yml`:
   independent scanner CI.
+  Note 2026-12-06T15:34:00-05:00:
+  the workflow was deleted this day,
+   and the independent scanner CI is its `forbidden-strings` check of
+   `.github/workflows/push-checks.yml`,
+   which runs the same program from the same release archive.
 - GitHub issues #341 through #356:
   completed dependency-ordered implementation and release-readiness slices.
 - GitHub issue #357:

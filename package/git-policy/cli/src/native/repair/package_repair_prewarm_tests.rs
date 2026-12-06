@@ -7,7 +7,6 @@ use super::{
     PREWARM_REFERENCE,
     PrewarmEntry,
     Reach,
-    common_directory_awaiting,
     decode,
     encode,
     hand_over_with,
@@ -258,7 +257,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
         start_wait: std::time::Duration::from_millis(200),
     };
     let _reason: String = hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         entries.as_slice(),
@@ -296,7 +295,7 @@ fn a_hand_over_with_no_service_leaves_the_record_and_says_why() {
     let entries: Vec<PrewarmEntry> =
         vec![entry("/w/package/linter/rust", "/cache/old", "/cache/new")];
     let told: Result<(), String> = hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         entries.as_slice(),
@@ -336,7 +335,7 @@ fn a_hand_over_of_nothing_writes_no_record() {
     std::fs::create_dir_all(&common).expect("the common directory");
     std::fs::create_dir_all(&destination).expect("the worktree");
     hand_over_with(
-        &git_context(),
+        git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
         &[],
@@ -373,11 +372,9 @@ fn the_common_directory_of_a_repository_whose_name_is_not_text_is_gits() {
         &["init", "--quiet", "--initial-branch=main"],
     );
     let context = git_context();
-    let named: PathBuf = crate::lazy_runtime::run_on_runtime(async {
-        return common_directory_awaiting(&context, repo.as_path()).await;
-    })
-    .expect("the runtime")
-    .expect("Git names the common directory");
+    let named: PathBuf =
+        crate::the_git_facts_a_package_repair_is_given::common_directory(&context, repo.as_path())
+            .expect("Git names the common directory");
     assert_eq!(
         named,
         std::fs::canonicalize(repo.join(".git")).expect("the common directory")
@@ -426,10 +423,10 @@ fn the_common_directory_of_a_repository_whose_name_ends_in_a_space_is_gits() {
         ],
     );
     let context = git_context();
-    let named: PathBuf = crate::lazy_runtime::run_on_runtime(async {
-        return common_directory_awaiting(&context, linked.as_path()).await;
-    })
-    .expect("the runtime")
+    let named: PathBuf = crate::the_git_facts_a_package_repair_is_given::common_directory(
+        &context,
+        linked.as_path(),
+    )
     .expect("Git names the common directory");
     assert_eq!(
         named,
@@ -511,7 +508,7 @@ fn a_worktree_added_again_at_the_same_path_gets_its_own_filling() {
         std::fs::create_dir_all(common.as_path()).expect("the common directory");
         std::fs::create_dir_all(destination.as_path()).expect("the first worktree");
         let _told: Result<(), String> = hand_over_with(
-            &git_context(),
+            git_context().real_git.as_path(),
             common.as_path(),
             destination.as_path(),
             entries.as_slice(),
@@ -543,7 +540,7 @@ fn a_worktree_added_again_at_the_same_path_gets_its_own_filling() {
         std::fs::create_dir_all(destination.as_path())
             .expect("a worktree added again at the same path");
         let _told_again: Result<(), String> = hand_over_with(
-            &git_context(),
+            git_context().real_git.as_path(),
             common.as_path(),
             destination.as_path(),
             entries.as_slice(),

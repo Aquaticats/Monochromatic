@@ -416,7 +416,11 @@ async function runCreate({
       [THE_BACKEND_THE_SUBJECT_MUST_DRIVE]: THE_LOCAL_BACKEND.kind,
       HOME: (checkHome === undefined) ? folders.withoutACheckHome : folders.startedWith,
       [THE_RECORD_OF_THE_RECIPE_STEP]: record,
-      ...((checkHome === undefined) ? {} : { CHECK_HOME: checkHome, }),
+      // The arm that hands no check home must hand none: the stand-in's environment is this process's own, which a run of
+      // `test:unit` under a named `CHECK_HOME` would hand on, and a driver given one hands its own step that folder
+      // rather than the home it was started with, so the arm that proves the reading can see a write would read the
+      // wrong store. A value that is undefined is left out of a child's environment.
+      CHECK_HOME: checkHome,
     } as NodeJS.ProcessEnv,
     workingDirectory: scratch.path,
   },);
