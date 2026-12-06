@@ -269,6 +269,7 @@ jobs:
             //package/toml-edit/core:test:unit \
             //package/container-limit/core:test:unit \
             //package/forbidden-strings/cli:test \
+            //package/monorepo-task/core-exec:test:ci-scan \
             //package/linter/monochromatic-lint:test
           do
             if task-run "$task"; then
