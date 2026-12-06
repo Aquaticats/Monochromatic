@@ -19,7 +19,7 @@ use super::{
 ///  which `DEFAULT_IGNORABLE_CODE_POINTS` names in its own doc:
 ///  `DerivedCoreProperties-17.0.0.txt`,
 ///  `DerivedGeneralCategory-17.0.0.txt` and `PropList-17.0.0.txt`
-///  from https://www.unicode.org/Public/17.0.0/ucd/.
+///  from <https://www.unicode.org/Public/17.0.0/ucd/>.
 /// Why:
 ///  The ranges are spelled out for one release of that file,
 ///  while the categories beside them come from the tables `unicode-properties` links.
@@ -161,7 +161,7 @@ fn a_whitespace_character_is_no_character_of_this_set() {
 ///  `DerivedCoreProperties-17.0.0.txt` (property `Default_Ignorable_Code_Point`,
 ///  date 2025-07-30),
 ///  `DerivedGeneralCategory-17.0.0.txt` (`Cf` and `Cc`) and `PropList-17.0.0.txt` (`White_Space`),
-///  all three from https://www.unicode.org/Public/17.0.0/ucd/,
+///  all three from <https://www.unicode.org/Public/17.0.0/ucd/>,
 ///  taking the property's code points and leaving out every `Cf`,
 ///  `Cc` and whitespace one.
 ///  The code point before the first end is the one the general categories give it:

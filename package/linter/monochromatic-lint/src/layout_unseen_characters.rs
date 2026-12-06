@@ -51,7 +51,7 @@ use unicode_properties::UnicodeGeneralCategory;
 ///  Source:
 ///  `DerivedCoreProperties-17.0.0.txt`,
 ///  the property `Default_Ignorable_Code_Point`,
-///  from https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt,
+///  from <https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt>,
 ///  the same release as the general-category tables this crate links,
 ///  taking that property's code points and leaving out every `Cf` and `Cc` code point
 ///  (`DerivedGeneralCategory-17.0.0.txt`) and every whitespace code point (`PropList-17.0.0.txt`).
