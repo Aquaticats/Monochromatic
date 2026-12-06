@@ -63,7 +63,7 @@ in a session that ran from 18:23 to 18:40 -05:00.
 The clone was made exactly as instructed:
 
 ```console
-$ gh repo clone Qard/onchange "/home/user/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v7.1.0
+gh repo clone Qard/onchange "/home/user/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v7.1.0
 ```
 
 Clone path:

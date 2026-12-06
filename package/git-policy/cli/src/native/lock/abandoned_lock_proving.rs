@@ -396,10 +396,12 @@ pub(crate) fn clear_one_against(
 ///    (`Judge::pid_file_state`,
 ///    `PidFile::Names`,
 ///    `PidFile::Older`).
-///  - **the same birth stamp as the lock, under a record of this repository's own commands.**
+///  - **the same birth stamp as the lock,
+///    under a record of this repository's own commands.**
 ///    A file system may record births in ticks coarse enough that the two files one Git writes microseconds apart
 ///    share one,
-///    and this volume is one of them: measured 2026-11-30,
+///    and this volume is one of them:
+///    measured 2026-11-30,
 ///    eight files made one after another carry one birth stamp,
 ///    and a Git killed while it holds a lock leaves its lock and its PID file equal.
 ///    From the two times alone that state proves nothing,

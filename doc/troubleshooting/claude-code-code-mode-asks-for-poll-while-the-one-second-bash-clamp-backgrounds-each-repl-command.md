@@ -26,7 +26,7 @@ A command with no timeout of its own said "did not finish within its 1s timeout"
 and the script's log carried lines like
 
 ```text
-$ `pacman -Qo /usr/bin/lumine-capture /usr/bin/spectacle`: moved to the background before it finished, so its result doesn't have the output.
+`pacman -Qo /usr/bin/lumine-capture /usr/bin/spectacle`: moved to the background before it finished, so its result doesn't have the output.
 ```
 
 While a script ran on past the reply,

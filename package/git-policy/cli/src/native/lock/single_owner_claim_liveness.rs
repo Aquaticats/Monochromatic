@@ -115,7 +115,8 @@ pub(crate) fn own_record() -> Result<ClaimRecord, MigrateError> {
 }
 
 /// What:
-///  This process's claim record, as a command's own removal writes it.
+///  This process's claim record,
+///  as a command's own removal writes it.
 /// Why:
 ///  The record's four facts are the owner's identity and nothing about the work,
 ///  so the claim a command takes says nothing a person has to wait out differently.

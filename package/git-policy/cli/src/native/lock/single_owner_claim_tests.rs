@@ -557,7 +557,8 @@ fn a_claim_on_a_flushing_thread_flushes_its_record_and_its_directory() {
 }
 
 /// What:
-///  A claim a forced removal's detached child holds says so, and says when it began,
+///  A claim a forced removal's detached child holds says so,
+///  and says when it began,
 ///  so a second command on the slot is told a forced act is in flight rather than that another
 ///  command of the wrapper is working there.
 /// Why:
