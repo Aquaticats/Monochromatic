@@ -573,7 +573,7 @@ impl HandoverSteps {
     ///  never the whole.
     fn finished(&self) -> String {
         return format!(
-            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, the removal was handed over again {} times, and the wake {}",
+            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, and the wake {}",
             match self.worktree_gone.is_some() && self.registration_gone.is_some() {
                 true => "finished",
                 false => "did not finish",
