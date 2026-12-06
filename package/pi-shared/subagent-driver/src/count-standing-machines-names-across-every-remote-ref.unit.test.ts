@@ -96,6 +96,18 @@ const NAMES_THAT_ARE_NO_WHOLE_WORD: readonly string[] = [
 ];
 
 /**
+ The object id a stand-in `git for-each-ref` answers for its one ref: made up, because the two cases that read it answer no repository
+ of their own, and forty hexadecimal digits only so its row holds the shape the count reads.
+ */
+const A_STAND_IN_OBJECT_ID = '0123456789abcdef0123456789abcdef01234567';
+
+/**
+ The object id a stand-in `git grep` names in a row no read of this count asked for: made up for the same reason as
+ `A_STAND_IN_OBJECT_ID`, and another one, so the row stands under an object the count never passed.
+ */
+const AN_OBJECT_ID_NOBODY_PASSED = 'fedcba9876543210fedcba9876543210fedcba98';
+
+/**
  The first remote branch's name, which is the one whose file holds the made-up name.
  */
 const THE_BRANCH_HOLDING_THE_NAME = 'the-round-s-branch';
@@ -760,6 +772,40 @@ await describe({
       },
     },),
     it({
+      name: 'counts nothing when a row of the refs carries no object id',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        // A stand-in git, written here by hand: its one row carries the ref's name and the ref it points at but no object id, which
+        // is no row the format this count asks for prints, and no ref this count can read.
+        await writeProgram({
+          folder: folder.bins,
+          name: 'git',
+          body: [
+            `if [ "$1" = "for-each-ref" ]; then ${PRINTF_ONE_LINE}'refs/remotes/origin/one'; exit 0; fi`,
+            'exit 0',
+          ].join('\n',),
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${folder.path}`,],
+          folder,
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('NO REMOTE REFS, NO COUNT',);
+        expect(ran.stdout,).not.toContain('refs holding its name',);
+      },
+    },),
+    it({
       name: 'stops one machine\'s count with a line naming its prefix when the grep answer is not the rows this count reads',
       fn: async () => {
         await using folder = await makeFolderWithPrograms();
@@ -771,7 +817,7 @@ await describe({
           folder: folder.bins,
           name: 'git',
           body: [
-            `if [ "$1" = "for-each-ref" ]; then ${PRINTF_ONE_LINE}'refs/remotes/origin/one'; exit 0; fi`,
+            `if [ "$1" = "for-each-ref" ]; then printf '%s\\t\\t%s\\n' 'refs/remotes/origin/one' '${A_STAND_IN_OBJECT_ID}'; exit 0; fi`,
             String.raw`printf '%s\0' 'a row that names no ref'`,
           ].join('\n',),
         },);
@@ -797,6 +843,44 @@ await describe({
       },
     },),
     it({
+      name: 'stops one machine\'s count with a line when a row stands under an object this count did not pass',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         A stand-in git, written here by hand: it answers one remote ref, and a grep whose row stands under an object id the count
+         never passed, which is no answer a real git gives and one this count must refuse rather than count a ref from.
+         */
+        await writeProgram({
+          folder: folder.bins,
+          name: 'git',
+          body: [
+            `if [ "$1" = "for-each-ref" ]; then printf '%s\\t\\t%s\\n' 'refs/remotes/origin/one' '${A_STAND_IN_OBJECT_ID}'; exit 0; fi`,
+            String.raw`printf '%s\0' '${AN_OBJECT_ID_NOBODY_PASSED}:a-file.log'`,
+          ].join('\n',),
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${folder.path}`,],
+          folder,
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('COUNT FAILED, NO COUNT | prefix zz |');
+        expect(ran.stdout,).toContain('names an object this count did not pass',);
+        expect(ran.stdout,).not.toContain(AN_OBJECT_ID_NOBODY_PASSED,);
+        expect(ran.stdout,).not.toContain('refs holding its name',);
+      },
+    },),
+    it({
       name: 'stops one machine\'s count with a line and masks every ref a failed grep named',
       fn: async () => {
         await using folder = await makeFolderWithPrograms();
@@ -812,7 +896,7 @@ await describe({
           folder: folder.bins,
           name: 'git',
           body: [
-            `if [ "$1" = "for-each-ref" ]; then ${PRINTF_ONE_LINE}'${aRef}'; exit 0; fi`,
+            `if [ "$1" = "for-each-ref" ]; then printf '%s\\t\\t%s\\n' '${aRef}' '${A_STAND_IN_OBJECT_ID}'; exit 0; fi`,
             `${PRINTF_ONE_LINE}"fatal: bad object ${aRef}" >&2`,
             'exit 2',
           ].join('\n',),

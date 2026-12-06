@@ -18,12 +18,12 @@ import { prefixOfMachineName, } from './machines-standing-by-prefix.ts';
 //region Constants
 
 /**
- The tab `git for-each-ref` puts between a ref's name and the ref it points at when that ref is another one.
+ The tab `git for-each-ref` puts between the fields of a ref: the ref's name, the ref it points at, and the object it holds.
  */
-const SYMREF_SEPARATOR = '\t';
+const FIELD_SEPARATOR = '\t';
 
 /**
- The colon `git grep` puts between a ref's name and the path of the file it found the name in.
+ The colon `git grep` puts between an object id and the path of the file it found the name in.
  */
 const REF_AND_PATH_SEPARATOR = ':';
 
@@ -154,9 +154,15 @@ export function machinesNamedIn({ shown, }: { readonly shown: string },): readon
  */
 export type RemoteRefs = {
   /**
-   The refs a machine's name is counted in, in git's own order.
+   The refs a machine's name is counted in, in git's own order, which a failed read's words are masked of.
    */
   readonly names: readonly string[];
+
+  /**
+   The object id each ref of `names` points at, in the same order and one entry for each ref: what a grep is given where a ref's
+   name stood, so a ref deleted after the read of the refs still answers, and one object that two refs point at stands twice.
+   */
+  readonly objects: readonly string[];
 
   /**
    How many refs pointed at another ref and were therefore not read.
@@ -165,7 +171,7 @@ export type RemoteRefs = {
 };
 
 /**
- One row of `git for-each-ref`'s answer: the ref it names, and the ref that one points at.
+ One row of `git for-each-ref`'s answer: the ref it names, the ref that one points at, and the object the ref holds.
  */
 type ARefRow = {
   /**
@@ -177,49 +183,57 @@ type ARefRow = {
    The ref this one points at, empty when it stands for a tree of its own.
    */
   readonly symref: string;
+
+  /**
+   The object id the ref resolves to, which is what a grep is given in place of the ref's name.
+   */
+  readonly object: string;
 };
 
 /**
  Reads the remote refs of a checkout out of `git for-each-ref`'s answer.
 
- @param shown - what `git for-each-ref --format=%(refname)%09%(symref) refs/remotes` printed
+ @param shown - what `git for-each-ref --format=%(refname)%09%(symref)%09%(objectname) refs/remotes` printed
 
- @returns every ref that stands for a tree of its own, and how many pointed at another ref
+ @returns every ref that stands for a tree of its own with the object id it points at, and how many pointed at another ref
 
  @example
  ```ts
- const { names, symbolic } = remoteRefsIn({ shown: 'refs/remotes/origin/main\t\nrefs/remotes/origin/HEAD\trefs/remotes/origin/main\n' });
+ const { names, objects, symbolic } = remoteRefsIn({ shown: 'refs/remotes/origin/main\t\t1e2d3c\nrefs/remotes/origin/HEAD\trefs/remotes/origin/main\t1e2d3c\n' });
  ```
  */
 export function remoteRefsIn({ shown, }: { readonly shown: string },): RemoteRefs {
   /**
-   The ref each row names, and the ref that one points at, which is empty when it points at none.
+   The ref each row names, the ref that one points at, and the object it holds.
    */
   const rows = rowsOf({ shown, },)
     .map(function fieldsOf(row,): ARefRow {
       /**
-       Where the ref this one points at begins, which is where the row ends when it points at none.
+       The three fields the format asks for, which a row of another shape leaves empty.
        */
-      const separator = row.indexOf(SYMREF_SEPARATOR,);
+      const [name = '', symref = '', object = '',] = row.split(FIELD_SEPARATOR,);
       return {
-        name: ((separator === (-1)) ? row : row.slice(
-          0,
-          separator,
-        )).trim(),
-        symref: (separator === (-1)) ? '' : row.slice(separator + SYMREF_SEPARATOR.length,)
-          .trim(),
+        name: name.trim(),
+        symref: symref.trim(),
+        object: object.trim(),
       };
     },)
     .filter(function namesARef(fields,) {
-      return fields.name !== '';
+      return (fields.name !== '') && (fields.object !== '');
     },);
+  /**
+   The rows that hold a tree of their own, which are the refs this count reads.
+   */
+  const read = rows.filter(function standsForATree(fields,) {
+    return fields.symref === '';
+  },);
   return {
-    names: rows.filter(function standsForATree(fields,) {
-      return fields.symref === '';
-    },)
-      .map(function nameOf(fields,) {
-        return fields.name;
-      },),
+    names: read.map(function nameOf(fields,) {
+      return fields.name;
+    },),
+    objects: read.map(function objectOf(fields,) {
+      return fields.object;
+    },),
     symbolic: rows.filter(function pointsAtARef(fields,) {
       return fields.symref !== '';
     },)
@@ -259,46 +273,93 @@ export class GrepAnswerNotReadError extends Error {
 /**
  Reads the refs and the files one `git grep` found a name in.
 
+ The rows name the object id the grep was given, not the ref that asks for it, so each row is counted once for each ref the read
+ of the refs pointed at that object: an object two refs point at holds the name in one file for each of them.
+
  @param shown - what `git grep --name-only -z` printed for one name
+
+ @param objects - the object ids the grep was passed, one for each ref the read of the refs answered
 
  @returns how many refs hold the name, and how many files in all
 
- @throws GrepAnswerNotReadError when a row is not the `ref:path` pair this reads, so no count rests on the answer
+ @throws GrepAnswerNotReadError when a row is not the `object:path` pair this reads, or names an object this count did not pass, so
+ no count rests on the answer
 
  @example
  ```ts
- const { refs, files } = refsAndFilesOf({ shown: 'refs/remotes/origin/main:doc/a.log\0' });
+ const { refs, files } = refsAndFilesOf({ shown: '1e2d3c:doc/a.log\0', objects: ['1e2d3c', '1e2d3c'] });
  ```
  */
-export function refsAndFilesOf({ shown, }: { readonly shown: string },): RefsAndFiles {
+export function refsAndFilesOf({
+  shown,
+  objects,
+}: {
+  readonly shown: string;
+  readonly objects: readonly string[];
+},): RefsAndFiles {
   /**
-   The ref of every row git printed, one row for each file it found the name in.
+   How many refs of the read pointed at each object id the grep was passed.
    */
-  const refs = shown
+  const refsOfObject = new Map<string, number>();
+  for (const object of objects) {
+    refsOfObject.set(
+      object,
+      (refsOfObject.get(object,) ?? 0) + 1,
+    );
+  }
+  /**
+   The rows git printed, one row for each file it found the name in under one object id it was passed.
+   */
+  const rows = shown
     .split('\0',)
     .filter(function holdsSomething(row,) {
       return row.trim() !== '';
-    },)
-    .map(function refOfRow(row,) {
+    },);
+  /**
+   The object id each row stands under, which a row of another shape stops before it is named.
+   */
+  const rowObjects = rows.map(function objectOfRow(row,) {
+    /**
+     Where the object id's hex ends and the file's path begins.
+     */
+    const separator = row.indexOf(REF_AND_PATH_SEPARATOR,);
+    if (separator === (-1)) {
+      // The row is not a pair, and a name found in a place this cannot name is no count: saying so stops the count rather than
+      // reporting a ref nobody can check.
+      throw new GrepAnswerNotReadError(
+        'the answer git grep gave is not the ref:path rows this count reads, so no ref and no file is counted from it.',
+      );
+    }
+    return row.slice(
+      0,
+      separator,
+    );
+  },);
+  /**
+   How many refs hold the name, which is one for each ref that points at an object a row stands under.
+   */
+  const refs = [...new Set(rowObjects,)].reduce(
+    function added(
+      total,
+      object,
+    ) {
       /**
-       Where the ref's name ends and the file's path begins.
+       How many refs the read of the refs pointed at that object.
        */
-      const separator = row.indexOf(REF_AND_PATH_SEPARATOR,);
-      if (separator === (-1)) {
-        // The row is not a pair, and a name found in a place this cannot name is no count: saying so stops the count rather than
-        // reporting a ref nobody can check.
+      const refsUnderIt = refsOfObject.get(object,);
+      // An object this count never passed is no object of the remote it read, and a row that names one stands for no ref of it.
+      if (refsUnderIt === undefined) {
         throw new GrepAnswerNotReadError(
-          'the answer git grep gave is not the ref:path rows this count reads, so no ref and no file is counted from it.',
+          'the answer git grep gave names an object this count did not pass, so no ref and no file is counted from it.',
         );
       }
-      return row.slice(
-        0,
-        separator,
-      );
-    },);
+      return total + refsUnderIt;
+    },
+    0,
+  );
   return {
-    refs: new Set(refs,).size,
-    files: refs.length,
+    refs,
+    files: rows.length,
   };
 }
 

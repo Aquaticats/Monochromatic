@@ -11,7 +11,8 @@
 
  The listing is read from the program the caller names, through the package's own seam for running a program, so a test hands the
  command a stand-in and this file asks no provider anything by itself. It reads refs and never writes one: the only two reads it
- makes of git are `for-each-ref` and one `grep` per machine.
+ makes of git are `for-each-ref` and one `grep` per machine, and every ref reaches the grep as the object id the read of the refs
+ answered for it, so a branch deleted while the machines are counted still reads.
 
  It names no machine, no address, no identifier, no project, no account, no key and no ref: a numeral, the two letters of a prefix
  and the words of a read that failed are all its lines carry. A listing that failed is no count at all, so the command says so and
@@ -40,6 +41,7 @@ import {
 import {
   machineCountFailedLineOf,
   machineCountLineOf,
+  maskedObjectsIn,
   maskedRefsIn,
   noRemoteRefsLineOf,
   refsFailedLineOf,
@@ -180,23 +182,23 @@ type MachineCount =
 
  @param machine - the machine whose label is counted, which no line of this command prints
 
- @param refs - every ref of the checkout's remote
+ @param objects - the object id of every ref of the checkout's remote, one for each ref, which the grep is given in place of a ref
 
  @returns the refs and files that hold the name, or the words the read failed with
 
  @example
  ```ts
- const counted = await countOfMachine({ checkoutFolder: '/repo', machine: { prefix: 'yg', name: 'yg-hopper' }, refs: ['refs/remotes/origin/main'] });
+ const counted = await countOfMachine({ checkoutFolder: '/repo', machine: { prefix: 'yg', name: 'yg-hopper' }, objects: ['1e2d3c'] });
  ```
  */
 async function countOfMachine({
   checkoutFolder,
   machine,
-  refs,
+  objects,
 }: {
   readonly checkoutFolder: string;
   readonly machine: NamedMachine;
-  readonly refs: readonly string[];
+  readonly objects: readonly string[];
 },): Promise<MachineCount> {
   /**
    What git answered when asked which files of every ref hold this name.
@@ -212,7 +214,7 @@ async function countOfMachine({
       // git grep writes the option that names a pattern as -e and has no longer form of it.
       '-e',
       machine.name,
-      ...refs,
+      ...objects,
     ],
     folder: checkoutFolder,
     timeoutMilliseconds: GIT_READ_TIMEOUT_MILLISECONDS,
@@ -228,7 +230,10 @@ async function countOfMachine({
     return { problem: complaintOfAnswer({ answered: grepped, },), };
   }
   try {
-    return refsAndFilesOf({ shown: grepped.stdout, },);
+    return refsAndFilesOf({
+      shown: grepped.stdout,
+      objects,
+    },);
   }
   catch (caught) {
     // A row this read cannot name is no count, and the words it answers with are its own, so no row of git's answer reaches a
@@ -361,7 +366,7 @@ else {
     command: 'git',
     words: [
       'for-each-ref',
-      '--format=%(refname)%09%(symref)',
+      '--format=%(refname)%09%(symref)%09%(objectname)',
       'refs/remotes',
     ],
     folder: checkoutFolder,
@@ -381,7 +386,7 @@ else {
     /**
      How many refs of the remote this count reads, which every machine's count is taken over.
      */
-    const refsRead = remote.names
+    const refsRead = remote.objects
       .length;
     // A checkout whose remote holds no ref is no place to count a name: a count over no ref is no count of a remote, and a `0`
     // here would answer "no branch holds it" from a checkout that was never fetched.
@@ -407,16 +412,23 @@ else {
         const counted = await countOfMachine({
           checkoutFolder,
           machine,
-          refs: remote.names,
+          objects: remote.objects,
         },);
         if ('problem' in counted) {
+          /**
+           What the read failed with, with every ref and every object id this count passed masked out of it.
+           */
+          const complaint = maskedObjectsIn({
+            shown: maskedRefsIn({
+              shown: counted.problem,
+              refs: remote.names,
+            },),
+            objects: remote.objects,
+          },);
           process.stdout
             .write(`${machineCountFailedLineOf({
               prefix: machine.prefix,
-              complaint: maskedRefsIn({
-                shown: counted.problem,
-                refs: remote.names,
-              },),
+              complaint,
             },)}\n`,);
           process.exitCode = 1;
           continue;

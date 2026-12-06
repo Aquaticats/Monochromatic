@@ -3,7 +3,7 @@
  two counts that machine is judged by, and the line of a read that failed.
 
  A line carries a numeral, the two letters of a prefix and the words of a read that failed, and never a machine's name, an address,
- an identifier, a project, an account, a key or the name of a ref.
+ an identifier, a project, an account, a key, the name of a ref or an object id.
 
  @module
  */
@@ -18,9 +18,51 @@ import { maskedProjectIdentifier, } from './the-lines-a-machines-standing-count-
  */
 export const MASKED_REF: string = '<a remote ref>';
 
+/**
+ Text that replaces an object id wherever the words of a failed read carry one, because the count passes object ids to git and the
+ page a count is recorded in holds none.
+ */
+export const MASKED_OBJECT: string = '<a remote object>';
+
 //endregion Constants
 
-//region Masking a ref's name
+//region Masking what the count passed
+
+/**
+ Replaces each text this count passed wherever it stands in a program's words.
+
+ @param shown - the words the program printed
+
+ @param givens - the texts the count passed to the program, each replaced as it is met
+
+ @param replacement - what stands where one of them stood
+
+ @returns the words with the replacement where a given text stood
+
+ @example
+ ```ts
+ const said = maskedIn({ shown: 'fatal: bad object 1e2d3c', givens: ['1e2d3c'], replacement: '<a remote object>' });
+ ```
+ */
+function maskedIn({
+  shown,
+  givens,
+  replacement,
+}: {
+  readonly shown: string;
+  readonly givens: readonly string[];
+  readonly replacement: string;
+},): string {
+  /**
+   The words, with each given text replaced as it is met.
+   */
+  let masked = shown;
+  for (const given of givens) {
+    masked = masked.split(given,)
+      .join(replacement,);
+  }
+  return masked;
+}
 
 /**
  Rewrites the words of a program that failed so that no remote ref it named stands in them.
@@ -43,18 +85,42 @@ export function maskedRefsIn({
   readonly shown: string;
   readonly refs: readonly string[];
 },): string {
-  /**
-   The words, with each ref this count read replaced as it is met.
-   */
-  let masked = shown;
-  for (const ref of refs) {
-    masked = masked.split(ref,)
-      .join(MASKED_REF,);
-  }
-  return masked;
+  return maskedIn({
+    shown,
+    givens: refs,
+    replacement: MASKED_REF,
+  },);
 }
 
-//endregion Masking a ref's name
+/**
+ Rewrites the words of a program that failed so that no object id this count passed stands in them.
+
+ @param shown - the words the program printed
+
+ @param objects - the object ids this count passed to the program, every one of which is masked
+
+ @returns the words with `<a remote object>` where an object id stood
+
+ @example
+ ```ts
+ const said = maskedObjectsIn({ shown: 'fatal: unable to parse object: 1e2d3c', objects: ['1e2d3c'] });
+ ```
+ */
+export function maskedObjectsIn({
+  shown,
+  objects,
+}: {
+  readonly shown: string;
+  readonly objects: readonly string[];
+},): string {
+  return maskedIn({
+    shown,
+    givens: objects,
+    replacement: MASKED_OBJECT,
+  },);
+}
+
+//endregion Masking what the count passed
 
 //region The lines the count prints
 
