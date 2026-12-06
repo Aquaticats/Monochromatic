@@ -79,7 +79,9 @@ use super::observe::observe_all;
 use super::prune_cargo::{
     PresentVersion,
     THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN,
+    a_scan_that_holds_nothing,
     prune_toolchain,
+    read_the_table_as,
 };
 use super::published_archive::{
     current_link_of,
@@ -1291,16 +1293,17 @@ impl AStandInThatHidesItsRecord {
         }
         // What: this test binary again, running the stand-in's own case, with both of its streams thrown away.
         // Why: the stand-in states nothing this test reads, and a captured harness report of it would only wait.
-        let child: Child = Command::new(std::env::current_exe().expect("the test binary's own path"))
-            .arg("--exact")
-            .arg(THE_STAND_INS_OWN_CASE)
-            .arg("--ignored")
-            .arg("--test-threads=1")
-            .env(A_STAND_IN_THAT_HIDES_ITS_RECORD, "yes")
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("start the stand-in that hides its record");
+        let child: Child =
+            Command::new(std::env::current_exe().expect("the test binary's own path"))
+                .arg("--exact")
+                .arg(THE_STAND_INS_OWN_CASE)
+                .arg("--ignored")
+                .arg("--test-threads=1")
+                .env(A_STAND_IN_THAT_HIDES_ITS_RECORD, "yes")
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .expect("start the stand-in that hides its record");
         // What: the process number the kernel gave this start, which is the entry the read is made on.
         // Why: a process number the test took from anywhere else would be no process of its own.
         let pid: i32 = i32::try_from(child.id()).expect("a process number fits one");
@@ -1447,6 +1450,11 @@ fn other_repository_tool(
 #[test]
 fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_versions_and_is_never_warned_about()
  {
+    // What: the process-table answer this case's prune judges by, armed for this test thread until the case returns.
+    // Why: `keeps` then answers `false` for every copy without reading this machine's table or a copy's birth,
+    //  which is what the five controls of the process rule already do;
+    //  the case's verdict is its own state and no longer whichever processes this account happens to be running.
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     serve_releases(&rig, &["0.2.0", "0.2.1"]);
     let root = rig.scope.toolchain_root.clone();
