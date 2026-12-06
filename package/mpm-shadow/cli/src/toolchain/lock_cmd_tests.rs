@@ -50,7 +50,7 @@ fn check_fails_without_a_lock_and_names_update() {
     fs::remove_file(&scope.lock_file).expect("remove the lock");
     let error = run_lock(&scope, LockMode::Check).expect_err("no lock");
     assert_eq!(error.kind, ErrorKind::Drift);
-    assert!(error.message.contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("mpm-shadow update"), "{error}");
 }
 
 #[test]
@@ -65,13 +65,13 @@ fn check_fails_after_a_plan_edit_that_the_lock_has_not_seen_and_names_lock() {
     assert_eq!(error.kind, ErrorKind::Drift);
     assert!(
         error
-            .message
+            .text()
             .contains("node differs between the plan and the lock in: bins"),
         "{error}"
     );
     assert!(
         error
-            .message
+            .text()
             .contains("mpm-shadow install --lockfile-only --offline"),
         "{error}"
     );
@@ -87,7 +87,7 @@ fn check_fails_on_a_hand_edited_resolved_version() {
     )
     .expect("edit");
     let error = run_lock(&scope, LockMode::Check).expect_err("the digest no longer matches");
-    assert!(error.message.contains("edited by hand"), "{error}");
+    assert!(error.text().contains("edited by hand"), "{error}");
 }
 
 #[test]
@@ -180,11 +180,11 @@ fn lock_refuses_a_new_tool_names_update_and_leaves_the_lock_untouched() {
     let error = run_lock(&scope, LockMode::Write).expect_err("a new tool needs the network");
     assert!(
         error
-            .message
+            .text()
             .contains("cargo:new-thing is in the plan but not in the lock"),
         "{error}"
     );
-    assert!(error.message.contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("mpm-shadow update"), "{error}");
     assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
 }
 
@@ -198,7 +198,7 @@ fn lock_refuses_a_changed_pin_without_touching_the_lock() {
     fs::write(&scope.plan_file, edited).expect("edit the plan");
     let before = fs::read_to_string(&scope.lock_file).expect("read");
     let error = run_lock(&scope, LockMode::Write).expect_err("a pin change needs the network");
-    assert!(error.message.contains("request"), "{error}");
+    assert!(error.text().contains("request"), "{error}");
     assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
 }
 
@@ -222,10 +222,10 @@ fn a_lock_without_a_digest_is_refused_and_the_remedy_is_to_rebuild_it() {
     .expect("write the digest-less lock");
     for mode in [LockMode::Write, LockMode::Check] {
         let refused = run_lock(&scope, mode).expect_err("a lock nobody signed is not accepted");
-        assert!(refused.message.contains("no digest"), "{refused}");
+        assert!(refused.text().contains("no digest"), "{refused}");
         assert!(
             refused
-                .message
+                .text()
                 .contains("delete it and run `mpm-shadow update`"),
             "{refused}"
         );
@@ -252,8 +252,8 @@ fn publishing_refuses_when_the_plan_changed_after_it_was_read() {
     .expect("concurrent edit");
     let before = fs::read_to_string(&scope.lock_file).expect("read");
     let error = publish_lock(&scope, &revisions, "{}", "").expect_err("the plan moved");
-    assert!(error.message.contains("toolchain.plan.jsonc"), "{error}");
-    assert!(error.message.contains("run the command again"), "{error}");
+    assert!(error.text().contains("toolchain.plan.jsonc"), "{error}");
+    assert!(error.text().contains("run the command again"), "{error}");
     assert_eq!(fs::read_to_string(&scope.lock_file).expect("read"), before);
 }
 
@@ -269,7 +269,7 @@ fn publishing_refuses_when_the_lock_changed_after_it_was_read() {
         "",
     )
     .expect_err("the lock moved");
-    assert!(error.message.contains("toolchain.lock.json"), "{error}");
+    assert!(error.text().contains("toolchain.lock.json"), "{error}");
     assert_eq!(
         fs::read_to_string(&scope.lock_file).expect("read"),
         "{\"someone\": \"else\"}"

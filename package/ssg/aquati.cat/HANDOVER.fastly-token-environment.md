@@ -71,6 +71,43 @@ TODO
 6.  Tell the session the token has moved,
     so the next publish checks it.
 
+### Steps through the web interface
+
+Status:
+TODO
+
+The same move with no command to copy.
+A command copied from rendered text can carry a non-breaking space:
+on 2026-12-06 one did,
+and `gh` answered `HTTP 404: Not Found` for a URL holding `Monochromatic%C2%A0`,
+changing nothing.
+If a pasted command answers that way,
+type it instead,
+or follow these steps.
+
+1.  Open `https://github.com/Aquaticats/Monochromatic/settings/environments` and select **site-publish-fastly**.
+    Expected:
+    the environment's page lists the deployment branch rule `main`.
+2.  Under **Environment secrets**,
+    select **Add secret**
+    (GitHub's documentation spells it **Add Secret** on one page and **Add secret** on another).
+    Expected:
+    a form asking for the secret's name and value.
+3.  Type `FASTLY_API_TOKEN` as the name,
+    paste the token as the value,
+    and select **Add secret**.
+    Expected:
+    `FASTLY_API_TOKEN` is listed under **Environment secrets**.
+4.  Open `https://github.com/Aquaticats/Monochromatic/settings/secrets/actions`.
+    Expected:
+    `FASTLY_API_TOKEN` is listed under **Repository secrets**.
+5.  Select the delete button on the `FASTLY_API_TOKEN` row,
+    then confirm in the dialog that opens.
+    Expected:
+    the row is gone.
+6.  Tell the session the token has moved,
+    so the next publish checks it.
+
 ## What to check
 
 Status:

@@ -195,11 +195,11 @@ fn a_file_that_exists_is_used_as_it_is_and_a_deleted_one_is_read_through_proc() 
     );
     let error = usable_source(gone.clone(), false).expect_err("no /proc");
     assert!(
-        error.message.contains(&gone.display().to_string()),
+        error.text().contains(&gone.display().to_string()),
         "the error names the vanished path: {error}"
     );
     assert!(
-        error.message.contains("no longer exists") && !error.message.contains("/proc"),
+        error.text().contains("no longer exists") && !error.text().contains("/proc"),
         "and does not blame a /proc path: {error}"
     );
 }

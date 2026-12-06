@@ -51,9 +51,9 @@ fn a_tampered_file_is_refused_with_both_hashes() {
     let error =
         run_verify_archive(&scope, "linux-x64", "node", &file).expect_err("the hash differs");
     assert_eq!(error.kind, ErrorKind::Failure);
-    assert!(error.message.contains(&sha256_hex(b"archive")), "{error}");
-    assert!(error.message.contains(&sha256_hex(b"tampered")), "{error}");
-    assert!(error.message.contains("do not run it"), "{error}");
+    assert!(error.text().contains(&sha256_hex(b"archive")), "{error}");
+    assert!(error.text().contains(&sha256_hex(b"tampered")), "{error}");
+    assert!(error.text().contains("do not run it"), "{error}");
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn an_unknown_tool_or_platform_is_a_configuration_error_naming_what_the_lock_has
     let platform =
         run_verify_archive(&scope, "macos-arm64", "node", &file).expect_err("no such platform");
     assert!(
-        platform.message.contains("it records: linux-x64"),
+        platform.text().contains("it records: linux-x64"),
         "{platform}"
     );
 }
@@ -76,7 +76,7 @@ fn a_missing_file_is_reported_and_a_hand_edited_lock_cannot_vouch() {
     assert!(
         run_verify_archive(&scope, "linux-x64", "node", &file)
             .expect_err("no file")
-            .message
+            .text()
             .contains("cannot open")
     );
     fs::write(&file, b"archive").expect("restore");
@@ -88,7 +88,7 @@ fn a_missing_file_is_reported_and_a_hand_edited_lock_cannot_vouch() {
     .expect("hand edit");
     let refused =
         run_verify_archive(&scope, "linux-x64", "node", &file).expect_err("the digest fails first");
-    assert!(refused.message.contains("edited by hand"), "{refused}");
+    assert!(refused.text().contains("edited by hand"), "{refused}");
 }
 
 #[test]
@@ -96,5 +96,5 @@ fn without_a_lock_there_is_nothing_to_verify_against() {
     let (_directory, scope, file) = scope_with_node_hash(b"archive", b"archive");
     fs::remove_file(&scope.lock_file).expect("remove the lock");
     let error = run_verify_archive(&scope, "linux-x64", "node", &file).expect_err("no lock");
-    assert!(error.message.contains("no recorded SHA-256"), "{error}");
+    assert!(error.text().contains("no recorded SHA-256"), "{error}");
 }

@@ -36,42 +36,22 @@ depends = ["build"]
 depends = ["build"]
 run = "node src/mise.verify-extension.ts"
 
-[tasks."fixture:retirement-table"]
-description = "Regenerate the pinned retirement table from the installed pi-ai catalog"
+[tasks."read:installed-catalog"]
+description = "Print the reading the installed pi-ai catalog yields under this package's rule"
 depends = ["build"]
 shell = "node --input-type=module-typescript -e"
 run = """
-const { readdirSync, readFileSync, writeFileSync } = await import('node:fs')
-const { fileURLToPath } = await import('node:url')
 const { decideRetirements } = await import('./dist/final/node/index.mjs')
-const dataDirectory = fileURLToPath(new URL('./data/', import.meta.resolve('@earendil-works/pi-ai/providers/all')))
-const entries = []
-for (const file of readdirSync(dataDirectory).toSorted()) {
-  if (!file.endsWith('.json') || file === '.manifest.json')
-    continue
-  const provider = file.slice(0, -'.json'.length)
-  const document = JSON.parse(readFileSync(`${dataDirectory}/${file}`, 'utf8'))
-  for (const [api, models] of Object.entries(document)) {
-    if (typeof models !== 'object' || models === null)
-      continue
-    for (const model of Object.values(models)) {
-      if (model !== null && typeof model === 'object' && 'id' in model)
-        entries.push({ provider, api, modelId: model.id })
-    }
-  }
-}
-const manifest = JSON.parse(readFileSync(`${dataDirectory}/.manifest.json`, 'utf8'))
+const { readInstalledCatalog, toCatalogEntries } = await import('./src/installed-catalog.ts')
+const catalog = await readInstalledCatalog()
+const entries = toCatalogEntries({ models: catalog.chatModels })
 const decision = decideRetirements({ entries })
-const fixture = {
-  catalogGeneratedAt: manifest.generatedAt,
-  catalogSchemaVersion: manifest.schemaVersion,
-  entryCount: entries.length,
-  retirementCount: decision.retirements.length,
-  abstentions: decision.abstentions,
-  retirements: decision.retirements,
-}
-writeFileSync('./src/retirement-table.fixture.json', `${JSON.stringify(fixture, null, 1)}\n`)
-console.log(`retirement table regenerated: ${String(fixture.entryCount)} entries, ${String(fixture.retirementCount)} retirements, catalog ${String(fixture.catalogGeneratedAt)}`)
+const providers = new Set(decision.retirements.map(function onProvider(retirement) {
+  return retirement.provider
+}))
+console.log(`catalog ${catalog.generatedAt}, schema ${String(catalog.schemaVersion)}`)
+console.log(`${String(entries.length)} chat models, ${String(decision.retirements.length)} retirements in ${String(providers.size)} providers`)
+console.log(`abstentions ${JSON.stringify(decision.abstentions)}`)
 """
 
 [tasks."verify:host"]

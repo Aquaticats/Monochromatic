@@ -140,7 +140,7 @@ fn sync_refuses_when_the_plan_and_lock_disagree_before_starting_anything() {
     assert_eq!(error.kind, ErrorKind::Drift);
     assert!(
         error
-            .message
+            .text()
             .contains("mpm-shadow install --lockfile-only --offline"),
         "{error}"
     );

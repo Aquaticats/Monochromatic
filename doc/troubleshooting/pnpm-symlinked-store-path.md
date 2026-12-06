@@ -1009,3 +1009,147 @@ Finished in 5.56s
 The denial text itself reached the model twice,
 once for the absolute path and once for the `PATH` assignment added by commit `55089a1ad5`,
 and the run left exactly one commit behind.
+
+## A container resolves a link from where it mounts the checkout (2026-12-06)
+
+Recorded by the run that made the env-local-json reader container matrix pass again.
+Unapproved and non-final:
+the fix has been measured on this machine and not yet on a GitHub runner.
+
+### Symptom
+
+The `container` job of `.github/workflows/env-local-json.yml`,
+and its `env-local-json-container` job in `.github/workflows/push-checks.yml`,
+failed from run 42371181449 (2026-11-07T12:08:53Z) to run 47676427553 (2026-12-06T17:00:17Z).
+GitHub no longer serves the logs of the workflow's earlier runs,
+so 42371181449 is the oldest failure that can be read,
+and every run read from it onwards carried the same error.
+Both matrix cells failed the same way, after 25 to 33 seconds:
+
+```text
+[matrix] [container:ubuntu / root / node] [FAIL]
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'p-limit'
+  imported from /workspace/package/test-harness/core/src/describe.ts
+```
+
+The cell ran
+`podman run --rm --memory=2g --cpus=2 --pids-limit=2048 --security-opt label=disable -v '<checkout>:/workspace'`
+and then the store mount at the path this machine's links name:
+`--volume '<home>/.local/share/pnpm/store:<home>/.local/share/pnpm/store:ro'`.
+The first failing run, 42371181449, mounted only the checkout,
+with `-v '/home/runner/work/Monochromatic/Monochromatic:/workspace:Z'`:
+the store mount was added the next day and left this defect in place.
+
+The change that started it is `70af0c823b`
+(`chore(pnpm): use the global virtual store (virtualStoreType: global)`, 2026-11-02T23:45:09-05:00),
+which replaced the in-tree `node_modules/.pnpm` copies with links into the home store.
+Run 42371181449 is the first run of the workflow after that commit,
+and no run of the workflow exists between the commit and that run,
+so that commit is the earliest cause the readable record can carry.
+The runs before it answer HTTP 410, so "no failure before that run" is not something this record shows.
+
+### Root cause
+
+pnpm writes a fresh install's `node_modules` entries as symbolic links whose target is relative to that entry's own
+directory (`pnpm/crates/fs/src/symlink_dir.rs`, `relative_target_for`, as read for the section above).
+The runner's checkout and this machine's main checkout both carry that shape;
+the worktree this run edited carries absolute targets instead, because a worktree add relinks them.
+From an entry under the home directory the target is therefore a run of `..` components that reaches the home
+directory, followed by `.local/share/pnpm/store/v11/links/...`.
+
+The number of `..` components is fixed when pnpm runs, from the depth of the entry on the host that installed.
+A container sees the same tree at another path:
+the matrix mounts the checkout at `/workspace`, one component deep instead of the runner's five
+(`/home/runner/work/Monochromatic/Monochromatic`).
+The link still climbs as many components as the runner's depth asked for,
+so the climb runs past the container's root,
+the kernel keeps `/` for every remaining `..`,
+and the entry resolves to `/.local/share/pnpm/store/...`.
+The mounted store at `/home/runner/.local/share/pnpm/store` is not on that path,
+and nothing points at it.
+
+Measured on this machine, with the matrix's own podman shape and the main checkout,
+whose links pnpm wrote as relative paths at its own depth:
+
+```text
+link /workspace/package/test-harness/core/node_modules/p-limit
+  -> ../../../../../.local/share/pnpm/store/v11/links/@/p-limit/7.3.3/.../node_modules/p-limit
+  | resolves to /.local/share/pnpm/store/v11/links/@/p-limit/7.3.3/.../node_modules/p-limit
+FAILED: ERR_MODULE_NOT_FOUND Cannot find package 'p-limit' imported from
+  /workspace/package/test-harness/core/src/describe.ts
+```
+
+The runner's own install printed the same relative spelling in every failing run read:
+
+```text
+Packages are copied from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/runner/.local/share/pnpm/store/v11
+  Virtual store is at:             ../../../.local/share/pnpm/store/v11/links
+```
+
+### Why the mount added on 2026-11-08 did not fix it
+
+Commit `ab79139c48` mounted the store read-only at the spelling `$HOME/.local/share/pnpm/store`,
+and `doc/handover/container-limits-everywhere.md` recorded the workload passing
+(`mise run //package/env-local-json/core:test:container`, 2026-11-09T01:32:39Z, both combinations).
+That pass was real and did not reach this defect:
+in that worktree each entry points at the store by absolute path
+(`readlink package/test-harness/core/node_modules/p-limit` printed `/home/user/.local/share/pnpm/store/v11/links/...`),
+so it resolves wherever the tree is mounted,
+whereas a fresh `pnpm install` writes a relative target,
+which the main checkout here and the runner's checkout both carry.
+The record's own wording carries the mistake:
+it says a checkout mounted at `/workspace` makes the links "climb past the filesystem root and land on
+`/home/user/.local/share/pnpm/store`".
+A climb past the root drops the home directory with it,
+so the landing point is `/.local/share/pnpm/store`.
+
+### Fix
+
+`pnpmStoreMountArguments()` in `package/test-harness/core-matrix/src/pnpm-store-mount.ts` now also mounts the store
+below the container's root,
+at `STORE_DIRECTORY_BELOW_CONTAINER_ROOT`,
+which is `/` followed by the `storeDir` setting's home-relative spelling.
+Every container that takes the mount therefore resolves both shapes:
+a checkout mounted at its host path through the same-path mount,
+and one mounted at a single folder such as `/workspace` or `/work` through the below-root mount.
+The limit follows from the arithmetic:
+a link's climb is fixed when pnpm writes it,
+so a checkout mounted at some third depth resolves to neither spelling.
+Mounting `node_modules` at `/work/checkout` for instance lands the same entry on
+`/work/.local/share/pnpm/store`,
+and a mount deeper than the host path lands it under that deeper prefix.
+Neither shape is covered, and no container this repository starts mounts the checkout either way.
+
+The same rule governs the Playwright tasks in `mise.toml` and `package/test-harness/core/mise.toml`,
+which mount the checkout at `/work` and take the same arguments.
+
+Measured with the built module's own mounts over the same relative-link checkout:
+
+```text
+store mounts from the built module:
+  --volume /home/user/.local/share/pnpm/store:/home/user/.local/share/pnpm/store:ro
+  --volume /home/user/.local/share/pnpm/store:/.local/share/pnpm/store:ro
+RESOLVED: describe.ts and its p-limit import loaded
+```
+
+Four cases in `package/test-harness/core-matrix/src/pnpm-store-mount.unit.test.ts`
+fail (`[FAIL]`) when the below-root mount is removed from the built artifact,
+and pass with it:
+`mounts the store below the container root, where a link of a /workspace mount lands`,
+`reads the mount below the container root from the physical spelling, where the host gave one`,
+`reads the physical spelling from the environment when a caller names none`,
+and `spells each host spelling the same on both sides, so a link that keeps the host depth lands on the store`.
+A fifth case holds the arithmetic rather than the mount list:
+it resolves two link targets read out of this machine's main checkout,
+one written for a `node_modules` at the checkout root and one for a package's,
+and expects both to land on `STORE_DIRECTORY_BELOW_CONTAINER_ROOT`.
+
+### What is not verified
+
+No run of either workflow has been observed with this fix:
+the coordinating session dispatches nothing.
+No container mounts the checkout at a third depth today.
+One that did would need a mount at the path its own climb lands on,
+which the helper cannot name because it is not told the container's mount point.
+`/work`, where the Playwright tasks mount the checkout, resolves through the same below-root mount as `/workspace`.

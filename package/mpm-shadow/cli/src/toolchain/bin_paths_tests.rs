@@ -81,7 +81,7 @@ fn a_binary_declared_twice_is_refused() {
     let env = EnvMap::from_pairs(&[("HOME", "/h")]);
     let scope = repo_scope(std::path::Path::new("/w"), &env).expect("a scope");
     let error = bin_paths_output(&plan, &scope, &env).expect_err("a duplicate name");
-    assert!(error.message.contains("\"slopo\""), "{error}");
+    assert!(error.text().contains("\"slopo\""), "{error}");
 }
 
 #[test]

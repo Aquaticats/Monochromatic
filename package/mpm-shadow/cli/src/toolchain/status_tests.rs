@@ -40,13 +40,13 @@ fn status_refuses_when_the_plan_and_lock_disagree_and_starts_nothing() {
     assert_eq!(error.kind, ErrorKind::Drift);
     assert!(
         error
-            .message
+            .text()
             .contains("mpm-shadow install --lockfile-only --offline"),
         "{error}"
     );
     assert!(
         error
-            .message
+            .text()
             .contains("cargo:fd-find differs between the plan and the lock in: bins"),
         "{error}"
     );
@@ -67,7 +67,7 @@ fn status_refuses_a_hand_edited_lock_by_its_digest() {
     .expect("edit");
     let runner = FakeRunner::new();
     let error = run_status(&scope, &env, &runner, &linux()).expect_err("the digest fails");
-    assert!(error.message.contains("edited by hand"), "{error}");
+    assert!(error.text().contains("edited by hand"), "{error}");
     assert!(runner.calls().is_empty());
 }
 
@@ -76,7 +76,7 @@ fn status_without_a_lock_names_update() {
     let (_directory, scope, env) = sample_scope_on_disk();
     fs::remove_file(&scope.lock_file).expect("remove");
     let error = run_status(&scope, &env, &FakeRunner::new(), &linux()).expect_err("no lock");
-    assert!(error.message.contains("mpm-shadow update"), "{error}");
+    assert!(error.text().contains("mpm-shadow update"), "{error}");
 }
 
 #[test]

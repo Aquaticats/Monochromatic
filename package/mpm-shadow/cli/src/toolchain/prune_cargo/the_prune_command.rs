@@ -75,7 +75,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
     let scope: Scope = match resolve_scope(matches.get_flag("global"), &start, &env) {
         Ok(found) => found,
         Err(error) => {
-            crate::notices::say(&format!("mpm-shadow: {error}"));
+            crate::toolchain::error::say_the_refusal(&error);
             return error.exit_code();
         }
     };
@@ -146,7 +146,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
             return 0;
         }
         Err(error) => {
-            crate::notices::say(&format!("mpm-shadow: {error}"));
+            crate::toolchain::error::say_the_refusal(&error);
             error.exit_code()
         }
     };
@@ -176,7 +176,7 @@ fn run_the_managers(
     let (_plan, lock): (ToolchainPlan, Lock) = match load_agreeing(scope) {
         Ok(loaded) => loaded,
         Err(error) => {
-            crate::notices::say(&format!("mpm-shadow: {error}"));
+            crate::toolchain::error::say_the_refusal(&error);
             return error.exit_code();
         }
     };
@@ -258,7 +258,7 @@ fn run_the_managers(
             return i32::from(!retirement.failed.is_empty());
         }
         Err(error) => {
-            crate::notices::say(&format!("mpm-shadow: {error}"));
+            crate::toolchain::error::say_the_refusal(&error);
             error.exit_code()
         }
     };

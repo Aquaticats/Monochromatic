@@ -1,0 +1,19 @@
+MATCH   red-1's TIMEOUT line
+MATCH   red-1's summary
+MATCH   the test thread's line
+MATCH   the stand-in bus thread's line
+MATCH   the log-copy thread's line
+MATCH   the supervisor thread's line
+MATCH   the stand-in bus's listening row
+MATCH   the commit the hung control landed
+MATCH   the abstract name the command's service bound
+MATCH   the planted fault's panic line
+MATCH   the planted fault's assertion
+MATCH   the planted fault's summary
+MATCH   green-1's summary
+MATCH   green-2's summary
+MATCH   the stand-in bus's path line, in main's own file
+MATCH   the answers file's mod line, in main's own file
+MATCH   the only caller of the stand-in bus, in main's own file
+MATCH   the answers file's only reader, in main's own file
+QUOTATION-FAILURES=0

@@ -193,7 +193,7 @@ pub fn remove_version(
     if plan.archive
         && let Err(error) = remove_downloads(&plan.root, &plan.tool_id, version)
     {
-        return Err(error.message);
+        return Err(error.text());
     }
     return Ok(());
 }

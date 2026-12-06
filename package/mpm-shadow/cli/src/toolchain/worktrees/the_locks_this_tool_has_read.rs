@@ -341,7 +341,7 @@ pub(in crate::toolchain::worktrees) fn record(
              record that a lock is at {}, and a later run that cannot reach that lock will read it as a lock that is \
              not there; check that this account may write that file and that the disk holding it has room, {}",
             shown_in_a_sentence(&file),
-            error.message,
+            error.text(),
             shown_in_a_sentence(lock),
             the_steps_after_the_record_is_mended(command)
         )),

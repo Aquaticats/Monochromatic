@@ -122,23 +122,46 @@ fn resolve_before_installing(
         None,
     )?;
     if report.has_failures() {
-        let mut message: String = String::from(
-            "mpm-shadow install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:\n",
-        );
+        // What:     the parts of the refusal, in the order a person reads them: the opening sentence, one line per
+        //           entry the lookup could not resolve, and the two commands that fix it.
+        // Why:      each part is a line of its own, so the writer's escape of a line's characters never has to carry one
+        //           (issue 6882).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const parts: string[] = ['mpm-shadow install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:'];
+        // ```
+        let mut parts: Vec<String> = vec![String::from(
+            "mpm-shadow install could not resolve the plan entries the lock lacks, so it wrote nothing and installed nothing:",
+        )];
         for outcome in &report.outcomes {
             if let OutcomeKind::Failed {
                 reason,
             } = &outcome.kind
             {
-                message.push_str(&format!("  {}: {reason}\n", outcome.id));
+                // What:     the one entry that failed, indented by the two spaces every later part begins with.
+                // Why:      a person has to know which row of the plan the lookup failed for.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // parts.push(`  ${outcome.id}: ${reason}`);
+                // ```
+                parts.push(format!("  {}: {reason}", outcome.id));
             }
         }
-        message.push_str(&format!(
+        // What:     the two commands that fix the lookup, as the last part.
+        // Why:      the remedy is what a person acts on, so it ends the refusal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // parts.push(`fix the lookup and run ... again, or run ... to see it on its own`);
+        // ```
+        parts.push(format!(
             "fix the lookup and run `{}` again, or run `{}` to see it on its own",
             the_command(scope.kind, "install", ""),
             the_command(scope.kind, "update", "<id>")
         ));
-        return Err(ToolchainError::failure(message));
+        return Err(ToolchainError::failure_lines(parts));
     }
     let mut resolved: Vec<(String, String)> = Vec::new();
     for outcome in &report.outcomes {

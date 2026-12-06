@@ -358,7 +358,7 @@ pub fn named_installs(
             Err(error) => {
                 named.unreadable.push(UnreadableLock {
                     file: file.clone(),
-                    state: error.message,
+                    state: error.text(),
                     remedy: the_remedy_for_a_lock_that_is_not_a_lock(file),
                 });
                 continue;

@@ -135,17 +135,17 @@ fn a_bin_the_folder_cannot_hold_is_refused_naming_the_row_the_bin_and_the_limit(
         .expect_err("a bin the file system cannot hold a link's temporary name for is refused");
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("declares the bin {bin:?} of fixtool")),
         "the refusal names the row and the bin: {}",
-        error.message
+        error.text()
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("names of at most {longest} bytes")),
         "the refusal names the limit the file system answered: {}",
-        error.message
+        error.text()
     );
     // What: the longest bin name that fits, which is the limit minus the bytes a temporary name adds.
     // Why: the reader has to be told the number to shorten the name to, and this is that number.
@@ -153,22 +153,22 @@ fn a_bin_the_folder_cannot_hold_is_refused_naming_the_row_the_bin_and_the_limit(
         .saturating_sub(u64::try_from(the_bytes_a_temporary_name_adds()).expect("a small reserve"));
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("is at most {the_most_that_fits} bytes")),
         "the refusal says the longest bin name that would fit: {}",
-        error.message
+        error.text()
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&scope.plan_file.display().to_string()),
         "the refusal names the plan file a person edits: {}",
-        error.message
+        error.text()
     );
     assert!(
-        error.message.contains("options.binAliases"),
+        error.text().contains("options.binAliases"),
         "the refusal says how a shorter exposed name is declared: {}",
-        error.message
+        error.text()
     );
 }
 
@@ -188,12 +188,12 @@ fn the_question_is_put_to_the_nearest_directory_that_exists() {
     let error = refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope)
         .expect_err("the same file system answers through the directory above the folder");
     assert!(
-        error.message.contains(&format!(
+        error.text().contains(&format!(
             "names of at most {} bytes",
             the_longest_name_there(directory.path())
         )),
         "the nearest existing directory answers for the folder: {}",
-        error.message
+        error.text()
     );
 }
 
@@ -239,18 +239,18 @@ fn a_name_at_the_limit_is_written_and_one_byte_more_fails_with_the_systems_own_e
     let error = atomic_symlink(&exposure.join(&one_more), &probe)
         .expect_err("one byte past the limit is refused by the file system");
     assert!(
-        error.message.contains("File name too long"),
+        error.text().contains("File name too long"),
         "the write fails with the system's own words: {}",
-        error.message
+        error.text()
     );
     assert!(
-        error.message.contains(
+        error.text().contains(
             &the_temporary_link_of(&exposure.join(&one_more), Owner::here())
                 .display()
                 .to_string()
         ),
         "the failure names the temporary name rather than the plan, which is what the check replaces: {}",
-        error.message
+        error.text()
     );
 }
 /// What:
@@ -319,9 +319,9 @@ fn a_bin_of_the_longest_fitting_length_is_accepted_and_one_byte_more_is_refused(
     let error = refuse_bin_names_the_exposure_folder_cannot_hold(&one_more_plan, &one_more_scope)
         .expect_err("one byte past the longest name that fits is refused");
     assert!(
-        error.message.contains(&format!("is at most {most} bytes")),
+        error.text().contains(&format!("is at most {most} bytes")),
         "the refusal names the longest bin name that fits: {}",
-        error.message
+        error.text()
     );
     // What: a bin name of two-byte characters whose characters fit and whose bytes do not.
     // Why: the file system counts bytes, so a name read as characters would be accepted here and fail at the
@@ -372,10 +372,10 @@ fn reading_the_plan_refuses_a_bin_the_exposure_folder_cannot_hold() {
     );
     assert!(
         error
-            .message
+            .text()
             .contains(&format!("declares the bin {bin:?} of fixtool")),
         "the refusal is the check's own, reached through the plan reader: {}",
-        error.message
+        error.text()
     );
 }
 
@@ -498,7 +498,7 @@ fn the_name_limit_comes_from_the_file_system_and_not_from_a_number_written_here(
         refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope).unwrap_or_else(|error| {
             panic!(
                 "the longest bin name the planted limit of {planted} bytes holds is accepted: {}",
-                error.message
+                error.text()
             )
         });
         let (one_more_plan, one_more_scope) =
@@ -508,10 +508,10 @@ fn the_name_limit_comes_from_the_file_system_and_not_from_a_number_written_here(
                 .expect_err("one byte past the planted limit is refused");
         assert!(
             error
-                .message
+                .text()
                 .contains(&format!("names of at most {planted} bytes")),
             "the refusal names the limit the file system answered ({planted}), not a number written here: {}",
-            error.message
+            error.text()
         );
     }
     // What: a file system that answers no names at all, planted for one more arm.
