@@ -87,6 +87,12 @@ counted the same day:
 214 entries at the top of `.git`,
 293,319 bytes of `.git/config`,
 and an index of 5,390,181 bytes.
+The same counts two hours later,
+each with its command in `keep/step3-retake/facts.md`,
+are 2,056 `rr-cache` entries,
+45 registered worktrees,
+15 reference files and 1,810,551 records:
+other rounds of this repository added and removed worktrees between the two readings.
 
 ## How the split was measured, and what the instrument cannot see
 
@@ -401,7 +407,8 @@ the walk lists:
   (`ls -U <common git dir>/rr-cache | wc --lines`),
   which is 2,057 `openat`s and 4,118 `getdents64` calls for 368,592 bytes;
 - `.git/worktrees`,
-  the 48 registered worktrees:
+  the registered worktrees,
+  48 when the page's first reading was taken and 45 when `keep/step3-retake/facts.md` counted them:
   87,478 bytes in 1,019 calls,
   8.0 and 8.9 ms;
 - `.git/monochromatic-git-policy-cli-worktree-copy`:
