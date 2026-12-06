@@ -136,10 +136,13 @@ with the index's bytes on the left and the person's on the right,
 and the run's own line was
 `test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1538 filtered out; finished in 1.06s`.
 On this round's tip the whole of that target's `discard` module passed:
-`49 tests run: 49 passed, 1490 skipped`,
+`49 tests run: 49 passed, 1492 skipped`,
 and the new control,
 `a_forced_form_typed_below_the_top_judges_the_paths_outside_that_directory` and
 `a_forced_form_never_writes_over_an_entry_git_did_not_put_there` are `PASS` by name in it.
+The same module passed before the last merge of `origin/main`,
+`49 tests run: 49 passed, 1490 skipped` there,
+which is the count the numbers above changed by because that merge added controls to the target.
 
 ## The checks, on a rented machine
 
@@ -156,24 +159,39 @@ After the last commit and the last merge of `origin/main`:
   of which 321 are under `command::` and 258 under `repo_read::`.
   Neither of the two changed files of those folders has a `_tests.rs` file beside it,
   so no sidecar module's count is owed.
-- `native:rented:test:binary` with the filter `discard::` ended 0 after `49 tests run: 49 passed, 1490 skipped`.
-- `native:rented:test` with the filter `source_guard::` ended 0.
+- `native:rented:test:binary` with the filter `discard::` ended 0 after `49 tests run: 49 passed, 1492 skipped`.
+- `native:rented:test` with the filter `source_guard::` ended 0 after `272 tests run: 272 passed, 12273 skipped`.
+
+The same four actions ran before the last merge of `origin/main` and ended 0,
+with the library's `738 tests run: 738 passed, 11807 skipped` and the whole `source_guard` module's
+`272 tests run: 272 passed, 12273 skipped`.
+Each call's line named the sources this round changed as the sources it gave the machine's time,
+which is how a green run counts here:
+a call that compiled nothing would have said none changed.
+
+That merge brought in another round's work,
+and none of this round's six files was in it:
+`binary_service_native_tests.rs` and `binary_support_scratch_left_behind.rs` under the executable's target,
+`SPEC.md`,
+and a line of `source_guard/test_waits_not_yet_bounded.txt`.
+None of the six files this round changed was in it,
+and the merged tree's copies of them are this round's.
 
 The machine was destroyed at the end of the round,
-before any commit of this page,
-and a listing of the round's prefix named no machine after it.
+after those calls and before the commit of this page's last words,
+and a listing of the round's prefix answered that no machine begins it.
 
 ## The diff's size
 
-Measured with `git diff --numstat origin/main...HEAD` from the repository's top level after the change commit:
-the Rust outside test files carries 456 lines added and 108 removed,
+Measured with `git diff --numstat origin/main...HEAD` from the repository's top level at the tip:
+the Rust outside test files carries 463 lines added and 108 removed,
 over five files,
 of which three existed on `main`,
 and `tokei` counts 437 code lines where `main`'s copies hold 370,
 so 67 more code lines,
 the rest of the additions being the doc comments this crate asks for.
-The test file `binary_discard_tests.rs` carries 160 lines added and none removed.
-This page carries the rest.
+The test file `binary_discard_tests.rs` carries 160 lines added and none removed,
+and this page carries 229.
 
 ## What was not verified, and the limits
 
