@@ -1672,6 +1672,19 @@ const THE_ENDABLE_HOLDERS_UNIT: &str = "dm-removal-force-holder-17";
 const THE_UNIT_MAKER: &str = "/usr/bin/systemd-run";
 
 /// What:
+///  The program that ends every task of one unit of the guest's manager.
+/// Why:
+///  An arm owns the holder it asked the manager for,
+///  so the arm ends it on every path it takes,
+///  and the unit's own name is the one the arm made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_UNIT_ENDER = '/usr/bin/systemctl';
+/// ```
+const THE_UNIT_ENDER: &str = "/usr/bin/systemctl";
+
+/// What:
 ///  How long an arm waits for the guest's manager to start the unit it asked for.
 /// Why:
 ///  The manager answers in milliseconds on an idle guest,
@@ -1789,6 +1802,51 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
 }
 
 /// What:
+///  End every task of the unit this arm started and wait until the manager lists none.
+/// Why:
+///  The arm owns the holder it asked the guest's manager for,
+///  and a holder that outlived its arm would hold a clone in its own folder,
+///  which the arm's cleanup could not remove,
+///  so it ends on every path,
+///  whether the removal ended it first or not.
+///  The unit's own name is the one the arm made,
+///  so no other round's or arm's job is touched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync('/usr/bin/systemctl', ['--no-ask-password', 'kill', '--signal=SIGKILL', unit]);
+/// while (theUnitsProcesses(unit).length > 0 && Date.now() < deadline) await sleep(50);
+/// ```
+fn end_the_unit_the_arm_started() {
+    if the_units_processes(THE_ENDABLE_HOLDERS_UNIT).is_empty() {
+        return;
+    }
+    let mut kill: Command = Command::new(THE_UNIT_ENDER);
+    kill.args([
+        "--no-ask-password",
+        "kill",
+        "--signal=SIGKILL",
+        format!("{THE_ENDABLE_HOLDERS_UNIT}.service").as_str(),
+    ]);
+    kill.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut ended: Child = kill
+        .spawn()
+        .unwrap_or_else(|error| panic!("the guest's manager is asked to end the arm's own unit: {error}"));
+    let (_said, _gone): (String, bool) = what_became_of(&mut ended);
+    let deadline: Instant = Instant::now() + THE_UNITS_OWN_DEADLINE;
+    while Instant::now() < deadline {
+        if the_units_processes(THE_ENDABLE_HOLDERS_UNIT).is_empty() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    panic!(
+        "the arm ended its own unit within {} s: {THE_ENDABLE_HOLDERS_UNIT}",
+        THE_UNITS_OWN_DEADLINE.as_secs_f64()
+    );
+}
+
+/// What:
 ///  Arm 17:
 ///  a task of this account in a unit of its own,
 ///  holding the clone through its working directory,
@@ -1875,6 +1933,16 @@ fn zfs_removal_force_guest_a_holder_the_command_may_end_arm() {
         plans,
         act_line: act_line.as_str(),
     });
+    // What: the reading's own facts,
+    //       carried before the arm ends its holder and takes its fixture away,
+    //       so every assertion below judges what the command did.
+    // Why:  the arm's cleanup ends the unit and takes the mount down,
+    //       and a reading taken after that would answer `gone` for every holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reading = { line, exit, holderEnded: !holderStands, cloneStands, mountedAtTheSlot, plans, said };
+    // ```
     let reading: TheReading = TheReading {
         line,
         exit,
@@ -1884,7 +1952,24 @@ fn zfs_removal_force_guest_a_holder_the_command_may_end_arm() {
         plans,
         said,
     };
-    print_the_reading_and_take_the_fixture_away(&arm, THE_ENDABLE_HOLDERS_POOL, &reading);
+    println!("{}", reading.line);
+    println!("REMOVAL-FORCE arm={THE_ENDABLE_HOLDERS_POOL} said-begin");
+    println!("{}", reading.said);
+    println!("REMOVAL-FORCE arm={THE_ENDABLE_HOLDERS_POOL} said-end");
+    // What: the arm's own holder and the clone's mount, ended and taken down before any assertion runs.
+    // Why:  the reading is complete at this point, and a removal that refused the holder leaves the mount a task of the
+    //  clone still holds, which the arm's own cleanup could not take down: ending the unit first makes every path
+    //  clean, and the assertions then judge the facts this arm already captured.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // endTheUnitTheArmStarted(); if (mountRow(slot)) unmountAt(slot); arm.tearDown();
+    // ```
+    end_the_unit_the_arm_started();
+    if mount_row(arm.place.slot.as_path()).is_some() {
+        unmount_at(arm.place.slot.as_path());
+    }
+    arm.tear_down();
     assert_eq!(
         holder_at.as_deref(),
         Some(arm.place.slot.as_path()),

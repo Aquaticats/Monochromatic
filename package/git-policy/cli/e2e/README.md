@@ -3521,6 +3521,36 @@ with the command's own words after the lines:
   the clone's dataset gone,
   nothing mounted at the slot,
   no plan.
+- `7d`,
+  a shell whose own working directory is the clone,
+  in a session of its own,
+  which types the person's words from inside itself and stays alive holding the clone.
+  This is the holder the owner's answer of 2026-12-02 is about,
+  and no arm of this driver had typed it:
+  the command refused by name with the line to run again and exited `1`,
+  the clone stood mounted at its slot with no plan and no process ended,
+  and the shell was alive when the arm read it.
+  The arm then typed the same line from a shell outside the worktree,
+  once the shell that held the clone had ended,
+  and the removal finished.
+  The page `the-typed-command-against-a-shell-standing-in-the-clone-and-the-holder-it-may-end.md`,
+  beside this file,
+  holds its reading and the command's own words.
+- `7e`,
+  a task of this account in a unit of its own,
+  holding the clone through its working directory and standing outside the command's unit and control group.
+  This is the order's other state:
+  two forces ended it in place before the plan,
+  the report named the ending of its process,
+  and the removal finished.
+  The same page holds its reading,
+  and what the guest's own managers answered when this arm was built.
+- `7f`,
+  a slot nothing holds:
+  the positive control of the two above,
+  which pays the read and finishes in the command,
+  with the bystander spared.
+  The same page holds its reading.
 
 The three arms ran 79 s together.
 What they show is the wrapper of `012c437ae4` as it stands:
@@ -3552,6 +3582,10 @@ is refused by name with the line to run again and exits 1
 the paragraph on a two-force removal).
 The two rows' `act-line=none` and `exit=1` are therefore not what a run of the arm's own wrapper prints for them,
 and the arms need re-taking in a guest of a later round.
+That re-taking is the page
+`the-typed-command-against-a-shell-standing-in-the-clone-and-the-holder-it-may-end.md`,
+beside this file,
+which reads the three rows again in a guest of this round's own and adds three arms to this driver.
 
 ### What the arm asserts now: the weighing refuses a copy no task holds
 
