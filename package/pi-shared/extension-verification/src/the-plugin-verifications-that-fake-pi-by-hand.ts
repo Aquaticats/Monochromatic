@@ -12,7 +12,9 @@
 
  So this file walks the two folders that hold Pi plugins and refuses any
  `verify:extension` file that holds one of the two fake signs or imports nothing
- from this package. One verification fakes nothing at all and is named below.
+ from this package. No verification is exempt: `rate-limit-fallback`'s starts real
+ `pi` sessions and comparison of the names its factory registers now come first in
+ the same task, so every walked file calls this package.
 
  @module
  */
@@ -49,18 +51,6 @@ const VERIFICATION_FILE_NAME = 'mise.verify-extension.ts';
  */
 export const PACKAGE_EVERY_VERIFICATION_CALLS
   = '@monochromatic-dev/pi-shared-extension-verification';
-
-/**
- Verifications that fake nothing, and so import this package nowhere.
-
- `rate-limit-fallback`'s verification starts two real `pi` processes in a
- disposable `HOME` and reads what they printed, so it has no interface to fake
- and nothing to call here. It is walked with every other file all the same, and
- must hold neither fake sign.
- */
-export const VERIFICATIONS_THAT_FAKE_NOTHING: readonly string[] = [
-  'package/pi-plugin/rate-limit-fallback/src/mise.verify-extension.ts',
-];
 
 //endregion The folders and the file this check walks
 
@@ -348,8 +338,7 @@ export async function pluginVerificationsThatFakePiByHand(
       .map(function namesTheSign(sign,) {
         return `holds a hand-written fake (\`${sign}\`)`;
       },);
-    if ((!VERIFICATIONS_THAT_FAKE_NOTHING.includes(file.path,))
-      && (!callsThisPackage(file.source,)))
+    if (!callsThisPackage(file.source,))
       reasons.push(`imports nothing from ${PACKAGE_EVERY_VERIFICATION_CALLS}`,);
     if (reasons.length === 0)
       continue;

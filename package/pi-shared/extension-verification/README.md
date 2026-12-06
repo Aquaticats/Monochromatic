@@ -102,10 +102,19 @@ an unexpected registration,
 the process-wide state a verification changes,
 and the thinking level a host reports before an extension sets one:
 
-- `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one:
-  `'high'` in four fakes of 2026-12-01 and `'off'` in four.
+- `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one.
+  The shared default is `'off'`,
+  which all sixteen verifications that call this runner state on 2026-12-06
+  (`policy.ts` says when a verification may state another value).
+  `guardrail`,
+  `neuralwatt`,
+  `qwen-token-plan-individual` and
+  `thinking-default` answered `'high'` on 2026-12-01 because their own fakes did,
+  and each now states the default with a sentence beside it saying what its
+  extension does with the level:
+  none of the four reads it while it registers.
 - `unexpectedRegistrations` is what a verification does with a registration it did not expect:
-  `refused` in fourteen of the fifteen verifications that call this runner,
+  `refused` in fifteen of the sixteen verifications that call this runner,
   each of which names every registration its built extension makes,
   so a name nobody reviewed and a second handler on a listed event are both refused.
   `advisor` states `'accepted'`,
@@ -167,6 +176,20 @@ The package's own tests cover every exported function,
 every member of the host,
 and the runner's refusals.
 
+Each opt-in surface has a case named for it in
+`src/fake-extension-host.unit.test.ts`,
+so a surface removed from the host is a `FAIL` line naming its case:
+the injected `sendMessage` spy
+(`records a sent message, keeps its options and calls the sendMessage spy the caller passed`),
+tool-parameter inspection
+(`keeps the parameter schema of a registered tool, so a plugin can read one parameter out of it`),
+the settings a plugin reads while it registers,
+the MCP servers it reads,
+the virtual models it registers,
+the renderers it registers,
+a provider object's own `id`,
+and an event's one handler.
+
 ## Tests
 
 ```sh
@@ -190,7 +213,7 @@ mise run //package/pi-shared/extension-verification:test:unit
   not a default.
   `'accepted'` still refuses a name the expectation states once and the extension registers twice,
   because the expectation states the count.
-- Fourteen of the fifteen verifications that call this runner today state `'refused'`
+- Fifteen of the sixteen verifications that call this runner today state `'refused'`
   and name every registration their built extension makes,
   so a registration nobody named and a repeated one are both refused.
   `advisor` states `'accepted'`,
@@ -203,7 +226,9 @@ mise run //package/pi-shared/extension-verification:test:unit
   naming that check's file,
   test name and line.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
-  `guardrail` and `search-fetch` state `'home-restored'`,
+  `guardrail`,
+  `search-fetch`,
+  `bash-poke` and `rate-limit-fallback` state `'home-restored'`,
   and no value leaves `HOME` changed.
 - A plugin registers a provider object,
   a name or neither,
@@ -240,15 +265,23 @@ with a row for each of the twelve verifications the earlier rounds moved:
   and the check that holds that state refuses a hand-written fake:
   `pluginVerificationsThatFakePiByHand` walks every `mise.verify-extension.ts`
   under `package/pi-plugin` and `package/search-fetch/pi-plugin`.
-  One verification is admitted without an import from this package:
-  `rate-limit-fallback`'s,
-  whose verification starts a real session through Pi's SDK,
+  One verification starts real processes:
+  `rate-limit-fallback`'s runs a real session through Pi's SDK
   and real `pi` command-line processes in a disposable `HOME`,
   and reads what they printed.
-- Three plugin folders declare no `verify:extension` task
-  (`auto-mode`,
-  `bash-poke` and `refresh-before-load`),
-  and one task runs no file the check walks:
+  It calls this package all the same,
+  because the comparison of the names its factory registers now runs first in its task,
+  so no walked file is exempt from importing this package.
+- Two plugin folders declare no `verify:extension` task
+  (`auto-mode` and `refresh-before-load`),
+  and each records the decision in its own README:
+  `auto-mode` has no extension for Pi to load
+  (`package.json` names no `pi.extensions` and its entry exports nothing),
+  and `refresh-before-load` is loaded from TypeScript source and builds no file,
+  so neither has a built extension this runner could import;
+  the unit case `registers the reload command and the two handlers, and starts no refresh of its own`
+  compares the second one's two event names and its command name exactly.
+  One task runs no file the check walks:
   `openai-fast`'s runs `host.unit.test.ts` against Pi's real SDK.
   `cost-dismissal`'s named `src/mise.verify-extension.ts` from `094f868e2b`
   (2026-10-29) until 2026-12-06,
