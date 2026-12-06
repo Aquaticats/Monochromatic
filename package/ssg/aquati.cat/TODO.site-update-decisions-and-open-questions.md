@@ -1573,11 +1573,32 @@ looked into:
   and the research below covers ways to need less of it.
 
 Research:
-the Pi run `research-merging-site-publish-jobs-without-shared-credentials`,
-on branch `docs/ssg-aquati-cat-research-merging-publish-jobs-without-shared-credentials`,
-is writing `RESEARCH.merging-site-publish-jobs-without-sharing-credentials-2026-12-06.md`;
-it was sent the caching policy and the CI plan of the same day
+the Pi run `research-merging-site-publish-jobs-without-shared-credentials`
+wrote it on branch `docs/ssg-aquati-cat-research-merging-publish-jobs-without-shared-credentials`,
+after it was sent the caching policy and the CI plan of the same day
 (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
+
+Research,
+answered:
+`RESEARCH.merging-site-publish-jobs-without-sharing-credentials-2026-12-06.md`
+(merged as `af49c91a86`;
+two of its citations checked against their sources by the coordinating session)
+finds that no merge of `release`,
+`aws`,
+`fastly` or `verify` keeps each credential from the other job's code,
+because permissions,
+environments and the fresh machine are all set per job.
+It ranks by wall time a job image holding Node,
+pnpm and the tools first
+(ceiling 18 to 40 seconds,
+its pull unmeasured),
+then trimming the setup of `release` and `verify`,
+then a cache (ceiling about 5 seconds),
+then reusable workflows (none),
+then a credential's step in a container inside a merged job
+(no established saving,
+and the one option that crosses credentials).
+`zizmor` in its auditor persona warns that `FASTLY_API_TOKEN` is read outside an environment.
 
 ## Open questions
 

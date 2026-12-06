@@ -45,6 +45,26 @@ and the workflow dispatch that proves the OIDC route.
 The dashboard route (steps 12 to 16 of `Steps`) is only a fallback when the token lacks the `trusted-publishing` scope.
 This flow is how `monochromatic-search-shadow` and `monochromatic-mpm-shadow` were published on 2026-10-29.
 
+## Amended 2026-12-06: the publish workflow decides every crate in one detect job
+
+`cargo-publish.yml` had one detect job per crate when this runbook was written,
+named for the crate's job prefix,
+such as `je-detect`,
+`nws-detect` and `fec-detect`.
+Since 2026-12-06 it has one `detect` job that decides every crate of
+`package/crate-release/cli/releasable-crates.json`,
+and a job reads its crate's state as `needs.detect.outputs.<crate>_should_publish`,
+`..._version` and `..._goes_to_crates_io`,
+with the crate's hyphens written as underscores.
+Every `*-detect` name below is a record of the run it describes and stays as it was;
+where a step tells you what to expect from the workflow today,
+the note beside it names the one `detect` job.
+The reason is billed minutes:
+one trigger started 17 detect jobs with 17 checkouts,
+each billing its own minute
+(`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
+"Release workflows").
+
 ## Crate and version covered
 
 - Crate name:
@@ -56,6 +76,7 @@ This flow is how `monochromatic-search-shadow` and `monochromatic-mpm-shadow` we
 - Workflow:
    `.github/workflows/cargo-publish.yml`,
    jobs `je-detect` and `je-publish-crate`
+   (`je-detect` is the one `detect` job since 2026-12-06)
 - License:
    `LGPL-3.0-or-later`,
    with `LICENSES/LGPL-3.0-or-later.txt` and `LICENSES/GPL-3.0-or-later.txt` shipped in the package
@@ -323,7 +344,8 @@ TODO
     A later real version is published by bumping `version` in
     `package/jsonc-edit/core-rust/Cargo.toml`,
     pushing to `main`,
-    and letting the `je-detect` job notice the bump;
+    and letting the workflow's `detect` job notice the bump
+    (its `je-detect` job when this step was written);
     or by dispatching the same workflow with **dry-run** unchecked once the version is new.
 
 ### Restore
@@ -812,7 +834,8 @@ so 0.1.2 must be on crates.io before any of them publishes a new version.
     then run `cargo logout`.
 8.  Merge the branch to `main`.
     The pushed range adds the five new `Cargo.toml` files to `main`,
-    so every `*-detect` job reads that as a version bump and runs the publish job:
+    so the `detect` job reads every one of them as a version bump
+    (the five `*-detect` jobs it replaced when this step was written) and each crate's publish job runs:
     each authenticates through Trusted Publishing and logs `already on crates.io; skipping publish.`,
     and the `fec-*` jobs build the two Linux archives and create the immutable release
     `monochromatic-file-enforcer-cli-v0.1.0`.
@@ -893,7 +916,8 @@ Proven on GitHub:
 the dispatched dry run `41167704851` (`monochromatic-file-enforcer-cli`,
 dry-run on,
 from the branch,
-2026-10-31) passed every `*-detect` job,
+2026-10-31) passed every `*-detect` job
+(the per-crate detect jobs the one `detect` job replaced on 2026-12-06),
 `fec-release-state`
 and both `fec-build-binary` jobs (x86_64 on `ubuntu-24.04`,
 aarch64 on `ubuntu-24.04-arm`),
@@ -1039,8 +1063,9 @@ using the jobs `nws-detect`,
 
 1.  Bump `version` in `package/nested-wayland-session/cli/Cargo.toml` and push to `main`,
     or dispatch the workflow with **dry-run** unchecked for a version whose tag does not exist.
-    `nws-detect` compares the version before and after the push,
-    so a push that leaves it unchanged runs the detect job and nothing else.
+    The `detect` job compares the version before and after the push
+    (its `nws-detect` job when this step was written),
+    so a push that leaves the version unchanged runs the detect job and nothing else.
 2.  Expected outcome:
     `nws-publish-crate` uploads the crate (or logs that the version is already on crates.io),
     the two builds attest their archives,

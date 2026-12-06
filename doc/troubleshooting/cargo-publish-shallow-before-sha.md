@@ -269,6 +269,19 @@ A landing procedure can also avoid the trigger:
  push it on its own before fast-forwarding it to a merge,
  so each push spans one generation.
 
+## Where the fetch lives now
+
+Amended 2026-12-06:
+the fix moved out of the workflow.
+One `detect` job decides every crate of `package/crate-release/cli/releasable-crates.json`,
+and fetches the pre-push head once,
+in `bin/detect-publish-state.ts`
+(`ensureCommit`),
+before any crate is decided;
+a fetch or a read of that commit that still fails ends the whole run instead of publishing a bumped version.
+The workflow's own text no longer holds the shell above,
+and the harness's `detect-sim.ts` runs per-crate scripts that no longer exist.
+
 ## What does not work
 
 - `fetch-depth: 0`:
