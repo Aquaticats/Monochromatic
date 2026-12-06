@@ -1538,6 +1538,15 @@ mod zfs_unmount_guest;
 #[path = "binary_zfs_shutdown_unmount_guest_tests.rs"]
 mod zfs_shutdown_unmount_guest;
 
+/// Plan step 19's stop line in a real shutdown of the round's own machine.
+/// This boot's readiness is published.
+/// One idle clone stands mounted at a slot.
+/// One clone is held by a process the arm starts.
+/// The guest is rebooted.
+/// The previous boot's journal is then read for the gate's stop line.
+#[path = "binary_zfs_shutdown_stop_line_guest_tests.rs"]
+mod zfs_shutdown_stop_line_guest;
+
 /// Plan step 13's managed Git lock in the throwaway guest:
 /// Git's own lock,
 /// the clone mounted over the slot,

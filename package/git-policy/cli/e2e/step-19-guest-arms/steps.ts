@@ -40,6 +40,7 @@ import {
   recordTheCheckout,
 } from './layout.ts';
 import { migrateAndRollBack, } from './migration.ts';
+import { theStopsPassInARealShutdown, } from './shutdown.ts';
 
 /**
  One step of the ZFS binding's guest recipe, run with the driver's own template words.
@@ -243,6 +244,12 @@ export function theSteps({
       'migration',
       async function migration(): Promise<void> {
         await migrateAndRollBack({ chosen, },);
+      },
+    ],
+    [
+      'shutdown',
+      async function shutdown(): Promise<void> {
+        await theStopsPassInARealShutdown({ chosen, },);
       },
     ],
     [
