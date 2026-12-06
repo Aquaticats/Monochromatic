@@ -24,10 +24,8 @@
  */
 
 import { JOB_NAMES, } from './ci-push-checks-job-names.ts';
-import {
-  answerOf,
-  READ_ATTEMPTS,
-} from './ci-push-checks-records.ts';
+import { answerOf, } from './ci-push-checks-api-answer.ts';
+import { READ_ATTEMPTS, } from './ci-push-checks-records.ts';
 import {
   cancelledJobsOf,
   type AnnotationRead,
