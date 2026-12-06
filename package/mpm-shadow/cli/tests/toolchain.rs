@@ -22,6 +22,9 @@ use mpm_shadow::toolchain::scope::{
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
 };
+/// Imports the builder of the command a remedy prints,
+/// so a control derives the remedy it expects from the same builder the refusal calls.
+use mpm_shadow::toolchain::the_command_a_remedy_prints::the_command;
 /// Imports the operating-system text types,
 /// whose text-only cousins are `&str` and `String`,
 /// so a fixture can give the binary a `PATH` whose bytes are not text.
@@ -69,6 +72,32 @@ const OLD_LOCK: &str = r#"{
   }
 }
 "#;
+
+/// What:
+/// The plan the disagreement control writes:
+/// the two rows the fixture's lock holds and one the lock does not name.
+/// Why:
+/// A row the lock lacks is the disagreement L1 of the second-pass read of `0.2.7-alpha.37` met at the
+/// machine-global scope,
+/// and it is the arm whose remedy names the tools to resolve rather than the offline lock-only run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLAN_WITH_A_ROW_THE_LOCK_LACKS = `{ "schemaVersion": 1, "tools": { ...PLAN.tools, "npm:left-pad": { ... } } }`;
+/// ```
+const PLAN_WITH_A_ROW_THE_LOCK_LACKS: &str = r#"{
+  // Two tools the fixture's lock holds, and one it does not.
+  "schemaVersion": 1,
+  "tools": {
+    "bin": { "request": "github:marcosnils/bin@0.29.4", "route": "archive", "bins": ["bin"] },
+    "cargo:fd-find": { "request": "cargo:fd-find@latest", "route": "cargo-binstall", "packageId": "fd-find", "bins": ["fd"] },
+    "npm:left-pad": { "request": "npm:left-pad@latest", "route": "mpm-pnpm", "bins": ["left-pad"] },
+  },
+}
+"#;
+
+/// The row `PLAN_WITH_A_ROW_THE_LOCK_LACKS` names and the fixture's lock does not.
+const THE_ROW_THE_LOCK_LACKS: &str = "npm:left-pad";
 
 struct Fixture {
     directory: tempfile::TempDir,
@@ -569,6 +598,70 @@ fn install_and_list_refuse_when_the_plan_and_lock_disagree_and_name_the_remedy()
             .exists(),
         "nothing was installed under the home"
     );
+}
+
+/// What:
+/// The refusal of a plan and a lock that disagree reaches standard error as its parts,
+/// one to a line,
+/// at both scopes.
+/// Why:
+/// L1 of the second-pass read of `0.2.7-alpha.37` met this refusal as one line holding the two characters
+/// `\` and `n` where its parts were meant to break,
+/// and a control that only searches the text for a part cannot tell those two apart (issue 6882, L5).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stderrOf(run(['list'])).split('\n')).toEqual([opening, disagreement, remedy]);
+/// ```
+#[test]
+fn the_plan_and_lock_disagreement_refusal_prints_its_parts_as_lines() {
+    let fixture = Fixture::new();
+    fixture.sign_lock(&fixture.work());
+    fs::write(
+        fixture.work().join(PLAN_FILE_NAME),
+        PLAN_WITH_A_ROW_THE_LOCK_LACKS,
+    )
+    .expect("write the plan whose extra row the lock lacks");
+    // What: the machine-global scope's own plan and lock, under the config directory `global_scope` reads.
+    // Why: L1 met the refusal there, and the scope is what the remedy's `-g` word comes from.
+    let global: PathBuf = fixture
+        .directory
+        .path()
+        .join("home")
+        .join(".config")
+        .join("monochromatic-dev")
+        .join("toolchain");
+    fs::create_dir_all(&global).expect("make the machine-global scope");
+    for name in [PLAN_FILE_NAME, LOCK_FILE_NAME] {
+        fs::copy(fixture.work().join(name), global.join(name)).expect("copy the scope's file");
+    }
+    for (arguments, scope) in [
+        (&["list"][..], ScopeKind::Repo),
+        (&["list", "--global"][..], ScopeKind::Global),
+    ] {
+        let verb: String = arguments.join(" ");
+        let output: Output = fixture.run(arguments);
+        let stderr: String = text(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{verb}: {stderr}");
+        // What: the parts the refusal is built of: the opening, the one disagreement, and the remedy.
+        // Why: the remedy is derived from the builder every remedy in this crate calls, so a moved scope word
+        //  or a renamed verb breaks this control rather than passing it.
+        let expected: Vec<String> = vec![
+            String::from("mpm-shadow: the toolchain plan and lock disagree:"),
+            format!("  {THE_ROW_THE_LOCK_LACKS} is in the plan but not in the lock"),
+            format!(
+                "run `{}` to resolve just those tools (it needs the network; every other row keeps its version), or `{}` to resolve every tool",
+                the_command(scope, "update", THE_ROW_THE_LOCK_LACKS),
+                the_command(scope, "update", "")
+            ),
+        ];
+        let lines: Vec<&str> = stderr.lines().collect();
+        assert_eq!(lines, expected, "{verb}: the refusal's lines");
+        assert!(
+            !stderr.contains("\\n"),
+            "{verb}: a part holds the two characters a line break is shown as: {stderr}"
+        );
+    }
 }
 
 #[test]
