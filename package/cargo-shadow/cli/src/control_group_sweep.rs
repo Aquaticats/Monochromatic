@@ -977,8 +977,13 @@ pub(crate) mod tests;
 #[path = "control_group_sweep_reports_tests.rs"]
 mod control_group_sweep_reports_tests;
 
+/// What:
 /// The clock the ages of the units a sweep judges are read on,
 /// and the boot-time reading the control compares that clock with.
+/// Why:
+/// The reading of a clock is a role of its own,
+/// so the file that judges units does not also hold how this machine counts time,
+/// and the two clocks a suspend parts are read in one place.
 /// `#[path]` keeps its file beside this one and named for what it holds.
 /// What it does not hold:
 /// any judgement about a unit or any question to a manager,
