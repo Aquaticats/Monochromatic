@@ -738,6 +738,40 @@ await describe({
     },),
 
     it({
+      name: 'refuses an event that carries two handlers',
+      fn: async function refusesAnEventThatCarriesTwo(): Promise<void> {
+        /**
+         Host under test.
+         */
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        /**
+         Handler the extension registered first, which a lookup that picks used to
+         answer instead of refusing.
+         */
+        function firstHandler(): void {}
+        host.api.on(
+          'session_start',
+          firstHandler,
+        );
+        host.api.on(
+          'session_start',
+          function secondHandler(): void {},
+        );
+        /**
+         Failure the lookup threw.
+         */
+        const caught = thrownByLookup(host, {
+          event: 'session_start',
+          lookup: 'first',
+        },);
+
+        expect(caught,).toBeInstanceOf(HandlerLookupError,);
+        expect((caught as HandlerLookupError).registered,).toBe(2,);
+        expect((caught as HandlerLookupError).event,).toBe('session_start',);
+      },
+    },),
+
+    it({
       name: 'refuses a duplicate registration under a lookup that requires exactly one',
       fn: async function refusesADuplicate(): Promise<void> {
         /**
