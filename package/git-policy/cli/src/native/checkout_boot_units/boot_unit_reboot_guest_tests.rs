@@ -33,12 +33,14 @@
 //!  `CLI_GIT_ZFS_STEP19_UNDERLAY` to a folder on the home dataset the checkout
 //!  path falls through to while it is unmounted,
 //!  `CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT` to the nested dataset's mountpoint,
+//!  `CLI_GIT_ZFS_STEP19_NESTED_DIRECT` and its two neighbours to a second
+//!  nested dataset whose mountpoint is one name under the checkout,
 //!  and `CLI_GIT_ZFS_STEP19_SLOT` to the slot of one managed clone while a
 //!  clone is expected to stand.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! writePlan(installPlan(facts, [nested])); await exec('systemctl enable --now reconcile-...service');
+//! writePlan(installPlan(facts, nestedMounts)); await exec('systemctl enable --now reconcile-...service');
 //! // the driver reboots here
 //! await waitForGate(); expect(await gateProperty('ActiveState')).toBe('active');
 //! ```
@@ -94,6 +96,17 @@ pub const CHECKOUT_DATASET_VARIABLE: &str = "CLI_GIT_ZFS_STEP19_CHECKOUT_DATASET
 /// The clone container the add route clones into.
 pub const CONTAINER_VARIABLE: &str = "CLI_GIT_ZFS_STEP19_CONTAINER";
 
+/// The second nested dataset,
+/// whose mountpoint is one name under the checkout,
+/// which the driver names only where the arm holds that state.
+pub const NESTED_DIRECT_VARIABLE: &str = "CLI_GIT_ZFS_STEP19_NESTED_DIRECT";
+
+/// That second dataset's own mountpoint.
+pub const NESTED_DIRECT_MOUNTPOINT_VARIABLE: &str = "CLI_GIT_ZFS_STEP19_NESTED_DIRECT_MOUNTPOINT";
+
+/// The short word that second dataset's unit name carries.
+pub const NESTED_DIRECT_SLUG_VARIABLE: &str = "CLI_GIT_ZFS_STEP19_NESTED_DIRECT_SLUG";
+
 /// The readiness record the gate publishes for this boot.
 pub const READINESS_RECORD: &str = "/run/git-worktree-clone-mount-readiness/result";
 
@@ -142,6 +155,41 @@ fn nested() -> NestedDatasetMount {
         mountpoint: PathBuf::from(mountpoint),
         slug,
     };
+}
+
+/// What:
+///  The nested datasets the plan carries:
+///  the design's own four-component one,
+///  and the one whose mountpoint is a direct child of the checkout,
+///  which the driver names only where the arm holds that state.
+/// Why:
+///  the plan writes one unit per nested dataset,
+///  so the arm enables,
+///  reads and removes exactly the units its own run carries,
+///  and a driver that names no second dataset still holds the design's one.
+fn nested_datasets() -> Vec<NestedDatasetMount> {
+    let mut mounts: Vec<NestedDatasetMount> = vec![nested()];
+    // What: `if let Ok(...)` reads the variable and keeps its value, and runs the block only where it is set.
+    // Why: the direct child dataset is the step this arm was given, and a run that names none carries one dataset.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const direct = env['CLI_GIT_ZFS_STEP19_NESTED_DIRECT'];
+    // if (direct !== undefined) mounts.push({ dataset: direct, mountpoint, slug });
+    // ```
+    if let Ok(dataset) = std::env::var(NESTED_DIRECT_VARIABLE) {
+        let mountpoint: String = std::env::var(NESTED_DIRECT_MOUNTPOINT_VARIABLE)
+            .unwrap_or_else(|_| panic!("{NESTED_DIRECT_MOUNTPOINT_VARIABLE} names its mountpoint"));
+        let slug: String = std::env::var(NESTED_DIRECT_SLUG_VARIABLE).unwrap_or_else(|_| {
+            panic!("{NESTED_DIRECT_SLUG_VARIABLE} names its unit's short word")
+        });
+        mounts.push(NestedDatasetMount {
+            dataset,
+            mountpoint: PathBuf::from(mountpoint),
+            slug,
+        });
+    }
+    return mounts;
 }
 
 /// Write one file of the plan at its path and give it the mode a setup writes.
@@ -227,20 +275,27 @@ fn this_boot() -> String {
         .to_string();
 }
 
-/// Write the plan and enable the gate and the nested dataset's unit.
+/// The unit names one plan carries,
+/// the gate's first and one per nested dataset after it.
+fn unit_names() -> Vec<String> {
+    let mut names: Vec<String> = vec![String::from(BOOT_GATE_UNIT_NAME)];
+    for one in &nested_datasets() {
+        names.push(nested_unit_name(one.slug.as_str()));
+    }
+    return names;
+}
+
+/// Write the plan and enable the gate and the nested datasets' units.
 fn install() {
-    let plan: Vec<InstalledUnitFile> = install_plan(&facts(), &[nested()])
+    let plan: Vec<InstalledUnitFile> = install_plan(&facts(), nested_datasets().as_slice())
         .unwrap_or_else(|refusal| panic!("{}", refusal.message()));
     for file in &plan {
         write_plan_file(file);
     }
     let reload = run_bounded(SYSTEMCTL, &["daemon-reload"]);
     assert!(reload.succeeded, "the manager reloads: {}", reload.said);
-    let slug: String = std::env::var(NESTED_SLUG_VARIABLE)
-        .unwrap_or_else(|_| panic!("{NESTED_SLUG_VARIABLE} names its unit's short word"));
-    let nested_unit: String = nested_unit_name(slug.as_str());
-    for unit in [BOOT_GATE_UNIT_NAME, nested_unit.as_str()] {
-        let enabled = run_bounded(SYSTEMCTL, &["enable", unit]);
+    for unit in unit_names() {
+        let enabled = run_bounded(SYSTEMCTL, &["enable", unit.as_str()]);
         assert!(
             enabled.succeeded,
             "`{unit}` is enabled by its own `[Install]` line: {}",
@@ -260,22 +315,38 @@ fn read() {
     let result: String = property_of(BOOT_GATE_UNIT_NAME, "Result");
     let boot: String = this_boot();
     let published: Option<String> = readiness_record();
-    let nested_mountpoint: PathBuf = nested().mountpoint;
-    let nested_mounted: bool = is_mounted(nested_mountpoint.as_path());
-    let slug: String = std::env::var(NESTED_SLUG_VARIABLE)
-        .unwrap_or_else(|_| panic!("{NESTED_SLUG_VARIABLE} names its unit's short word"));
-    let nested_unit: String = nested_unit_name(slug.as_str());
-    let nested_state: String = property_of(nested_unit.as_str(), "ActiveState");
+    let nested_mounts: Vec<NestedDatasetMount> = nested_datasets();
     let underlay: String = std::env::var(UNDERLAY_VARIABLE)
         .unwrap_or_else(|_| panic!("{UNDERLAY_VARIABLE} names the home underlay"));
-    let underlay_nested: PathBuf = Path::new(underlay.as_str()).join(
-        nested_mountpoint
+    // What: one reading per nested dataset, as `(mountpoint, the unit's ActiveState, whether the kernel shows it mounted)`.
+    // Why: the plan writes one unit per dataset, so a run that carries two has two units to judge, and the boot is
+    //  healthy only where every one of them mounted its dataset.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readings = nestedMounts.map((one) => ({ mountpoint: one.mountpoint, unit: activeState(unitName(one.slug)), mounted: isMounted(one.mountpoint) }));
+    // ```
+    let mut readings: Vec<(PathBuf, String, bool)> = Vec::new();
+    for one in &nested_mounts {
+        let unit: String = nested_unit_name(one.slug.as_str());
+        let unit_state: String = property_of(unit.as_str(), "ActiveState");
+        let mounted: bool = is_mounted(one.mountpoint.as_path());
+        println!(
+            "STEP19-BOOT nested mountpoint={} unit={unit_state} mounted={mounted}",
+            one.mountpoint.display()
+        );
+        readings.push((one.mountpoint.clone(), unit_state, mounted));
+    }
+    // Whether any nested mountpoint's own folder stands in the home underlay, which no unit may make.
+    let underlay_folder: bool = nested_mounts.iter().any(|one| {
+        let relative: &Path = one
+            .mountpoint
             .strip_prefix(facts().checkout.as_path())
-            .unwrap_or_else(|_| panic!("the nested dataset's mountpoint lies inside the checkout")),
-    );
+            .unwrap_or_else(|_| panic!("a nested dataset's mountpoint lies inside the checkout"));
+        return Path::new(underlay.as_str()).join(relative).exists();
+    });
     println!(
-        "STEP19-BOOT read expect={expectation} gate={state} {result} nested-unit={nested_state} nested-mounted={nested_mounted} underlay-folder={}",
-        underlay_nested.exists()
+        "STEP19-BOOT read expect={expectation} gate={state} {result} underlay-folder={underlay_folder}"
     );
     if expectation == "healthy" {
         assert_eq!(state, "active", "the gate ran and stayed up: {result}");
@@ -290,11 +361,19 @@ fn read() {
             record.contains("sweep finished"),
             "the sweep finished: {record}"
         );
-        assert!(
-            nested_mounted,
-            "the nested dataset's unit mounted it under the verified checkout: {}",
-            nested_mountpoint.display()
-        );
+        for (mountpoint, unit_state, mounted) in &readings {
+            assert_eq!(
+                unit_state,
+                "ActiveState=active",
+                "the unit the plan writes for {} ran: {unit_state}",
+                mountpoint.display()
+            );
+            assert!(
+                mounted,
+                "the nested dataset's unit mounted it under the verified checkout: {}",
+                mountpoint.display()
+            );
+        }
         if let Ok(slot) = std::env::var(SLOT_VARIABLE) {
             let slot_path: PathBuf = facts().checkout.join(".claude/worktrees").join(slot);
             assert!(
@@ -314,19 +393,22 @@ fn read() {
         state, "active",
         "a boot without its checkout does not run the gate"
     );
+    for (mountpoint, unit_state, mounted) in &readings {
+        assert!(
+            !mounted,
+            "no nested dataset attaches without the checkout: {}",
+            mountpoint.display()
+        );
+        assert_eq!(
+            unit_state,
+            "ActiveState=inactive",
+            "the nested dataset's unit never ran, because the gate it requires did not: {}",
+            mountpoint.display()
+        );
+    }
     assert!(
-        !nested_mounted,
-        "no nested dataset attaches without the checkout: {}",
-        nested_mountpoint.display()
-    );
-    assert_eq!(
-        nested_state, "ActiveState=inactive",
-        "the nested dataset's unit never ran, because the gate it requires did not"
-    );
-    assert!(
-        !underlay_nested.exists(),
-        "no unit made the nested mountpoint in the home underlay: {}",
-        underlay_nested.display()
+        !underlay_folder,
+        "no unit made a nested mountpoint in the home underlay"
     );
     match published {
         Some(record) => {
@@ -342,13 +424,10 @@ fn read() {
 
 /// Take the plan's files away again and stop the units from starting.
 fn remove() {
-    let plan: Vec<InstalledUnitFile> = install_plan(&facts(), &[nested()])
+    let plan: Vec<InstalledUnitFile> = install_plan(&facts(), nested_datasets().as_slice())
         .unwrap_or_else(|refusal| panic!("{}", refusal.message()));
-    let slug: String = std::env::var(NESTED_SLUG_VARIABLE)
-        .unwrap_or_else(|_| panic!("{NESTED_SLUG_VARIABLE} names its unit's short word"));
-    let nested_unit: String = nested_unit_name(slug.as_str());
-    for unit in [BOOT_GATE_UNIT_NAME, nested_unit.as_str()] {
-        let disabled = run_bounded(SYSTEMCTL, &["disable", unit]);
+    for unit in unit_names() {
+        let disabled = run_bounded(SYSTEMCTL, &["disable", unit.as_str()]);
         assert!(
             disabled.succeeded,
             "`{unit}` is disabled: {}",
