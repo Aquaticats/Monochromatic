@@ -142,6 +142,9 @@ no run of `.github/workflows/push-checks.yml` has restored or saved this entry y
 so its restore and save times on a runner are estimates from the steps named above
 and the shape test pins the steps' names,
 keys and guards rather than their effect.
+A Pi round wrote this section on 2026-12-06;
+it is unapproved and non-final,
+and the owner declares completion.
 
 ## Amended on 2026-12-06: a dispatch from another branch restores and never saves
 
