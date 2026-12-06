@@ -151,8 +151,14 @@ mod layout_allow_entries_unseen_character_notes;
 /// The findings a layout rule tolerates today,
 ///  read from the file its `allow` option names.
 mod layout_allow_list;
+/// The reading of a dead line one edit would leave,
+///  and the words and runs that reading is built from.
+mod layout_allow_list_dead_entry_edits;
 /// The findings for the allow-list entries that tolerate nothing.
 mod layout_allow_list_dead_entry_findings;
+/// The sentences a dead line earns:
+///  the file name advice and the characters a repair takes out.
+mod layout_allow_list_dead_entry_messages;
 /// Reading one allow-list file,
 ///  under the byte cap its reader accepts.
 mod layout_allow_list_reading;
