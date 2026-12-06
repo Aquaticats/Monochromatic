@@ -108,6 +108,41 @@ fn a_file_with_no_execute_bit_names_the_command_that_repairs_it() {
 }
 
 #[test]
+fn a_file_this_account_may_not_execute_says_the_bit_is_there_and_the_account_may_not_use_it() {
+    let block: String = passed_over_line(&one(SkipReason::NotExecutableByThisAccount), NAME);
+
+    assert!(
+        block.contains("is a file this account may not execute"),
+        "{block}"
+    );
+    assert!(
+        block.contains("sets an execute bit for another class of user"),
+        "the line does not say the bit is there: {block}"
+    );
+    // What:     `!block.contains("is a file with no execute bit")` asks that the sentence for a file that has none is
+    // not printed for this case.
+    // Why:      A person sent to add a bit that is already set runs a command that changes nothing for them,
+    // which is the repair the issue says must not be named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(block).not.toContain('is a file with no execute bit');
+    // ```
+    assert!(
+        !block.contains("is a file with no execute bit"),
+        "the line for a missing bit is printed for a file that has one: {block}"
+    );
+    assert!(
+        block.contains("if this account owns it"),
+        "the line does not say when `chmod +x` helps: {block}"
+    );
+    assert!(
+        block.contains("put the real pnpm behind it on PATH"),
+        "the line names no repair that works for a file this account does not own: {block}"
+    );
+}
+
+#[test]
 fn a_socket_is_named_as_no_regular_file() {
     let block: String = passed_over_line(&one(SkipReason::NotARegularFile), NAME);
 

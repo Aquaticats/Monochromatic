@@ -43,6 +43,9 @@ use crate::world::{
     run,
     the_account_is_root,
 };
+/// Imports the exit code the shadow answers when the search found no program,
+/// so the expectation and the code cannot disagree.
+use pnpm_shadow::constants::NOT_FOUND_EXIT_CODE;
 /// Imports the borrowed and owned path types.
 use std::path::PathBuf;
 
@@ -145,8 +148,10 @@ fn a_pnpm_this_account_may_not_execute_is_passed_over_and_the_working_one_behind
         );
     }
     let world: World = make_world();
-    let path: Vec<PathBuf> =
-        make_the_candidate_and_the_working_program(&world, EXECUTE_BY_ANOTHER_CLASS_OF_USER_ONLY_MODE);
+    let path: Vec<PathBuf> = make_the_candidate_and_the_working_program(
+        &world,
+        EXECUTE_BY_ANOTHER_CLASS_OF_USER_ONLY_MODE,
+    );
 
     let output = run(&world, &path);
     let stdout: String = stdout_of(&output);
@@ -194,5 +199,67 @@ fn a_pnpm_this_account_may_execute_is_started_and_the_one_behind_it_does_not_run
     assert!(
         stderr.is_empty(),
         "a search that found a pnpm said something of its own: {stderr}"
+    );
+}
+
+#[test]
+fn a_pnpm_this_account_may_not_execute_alone_is_named_with_the_bit_it_may_not_use() {
+    if the_account_is_root() {
+        // What:     `panic!` is the failure this control reports when its fixture can deny nothing.
+        // Why:      Root may execute a file that carries any execute bit,
+        // so the mode 0010 candidate denies root nothing and the line this control reads would name no reason.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('run the suite as an account that is not root');
+        // ```
+        panic!(
+            "this control needs an account root is not: root may execute a file with any execute bit, so the mode 0010 candidate it builds denies root nothing. Run the suite as an account that is not root."
+        );
+    }
+    let world: World = make_world();
+    let first: PathBuf = a_folder_holding("first", &world.root);
+    let candidate: PathBuf = a_program_named_pnpm(
+        &first,
+        EXECUTE_BY_ANOTHER_CLASS_OF_USER_ONLY_MODE,
+        FIRST_MARKER,
+    );
+    let path: Vec<PathBuf> = vec![world.shadow_folder.clone(), first];
+
+    let output = run(&world, &path);
+    let stdout: String = stdout_of(&output);
+    let stderr: String = stderr_of(&output);
+
+    assert_eq!(
+        output.status.code(),
+        Some(NOT_FOUND_EXIT_CODE),
+        "the search did not answer that it found no pnpm: {stderr}"
+    );
+    assert!(
+        stdout.is_empty(),
+        "a search that found nothing ran something anyway: {stdout:?}"
+    );
+    assert!(
+        stderr.contains(&format!("{candidate:?}")),
+        "the line does not name the entry it passed over: {stderr}"
+    );
+    // What:     `stderr.contains("is a file this account may not execute")` asks for the sentence of this reason.
+    // Why:      A person told the file has no execute bit would run `chmod` for a bit that is already set.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stderr).toContain('is a file this account may not execute');
+    // ```
+    assert!(
+        stderr.contains("is a file this account may not execute"),
+        "the line does not say why the entry was passed over: {stderr}"
+    );
+    assert!(
+        !stderr.contains("is a file with no execute bit"),
+        "the line names a repair for a missing bit on a file that has one: {stderr}"
+    );
+    assert!(
+        !stderr.contains("could not start"),
+        "the search started the file it was deciding about: {stderr}"
     );
 }

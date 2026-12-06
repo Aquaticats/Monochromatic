@@ -11,6 +11,13 @@
 //! so there was nothing to remove or repair.
 //! The reason is decided here and the words live here,
 //! so the lookup can stay one loop of decisions and the line can be read by a test.
+//! Issue 6752:
+//! a file named `pnpm` whose only execute bit is for a class of user the account is not in
+//! was accepted,
+//! its start failed with `Permission denied`,
+//! and the working `pnpm` behind it on `PATH` never ran.
+//! So the execute question here is the system's own "may this account execute it",
+//! never "is any execute bit set".
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,6 +27,21 @@
 //! export function judge(path: string): 'runnable' | SkipReason { ... }
 //! export function passedOverText(entries: PassedOver[], name: string): string { ... }
 //! ```
+
+/// What:
+/// `use std::ffi::CString;` imports the owned C text type (siblings:
+/// `String`,
+/// which carries no terminator,
+/// and `&str`,
+/// the borrowed kind).
+/// Why:
+/// The system's own "may this account execute it" call reads a NUL-terminated buffer and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's `Buffer` plays this part, with the terminating zero written by hand.
+/// ```
+use std::ffi::CString;
 
 /// Imports the file-system module,
 /// which describes a candidate and reads its mode.
@@ -39,6 +61,19 @@ use std::fs;
 /// // Node throws an Error whose `code` ('ELOOP', 'EACCES') plays the part of ErrorKind.
 /// ```
 use std::io;
+
+/// What:
+/// `use std::os::unix::ffi::OsStrExt;` imports a trait (a named bundle of methods,
+/// like a TS interface) that lends a path's exact bytes with `.as_bytes()`.
+/// Why:
+/// A path may carry bytes that are not valid UTF-8,
+/// and the system's own call takes the bytes as they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: every Node path is text, and `Buffer.from(path)` encodes it.
+/// ```
+use std::os::unix::ffi::OsStrExt;
 
 /// What:
 /// `use std::os::unix::fs::PermissionsExt;` imports a trait (a named bundle of methods,
@@ -89,6 +124,7 @@ const EXECUTE_BITS: u32 = 0o111;
 ///   | { kind: 'dangling-link' }
 ///   | { kind: 'folder' }
 ///   | { kind: 'no-execute-bit' }
+///   | { kind: 'not-executable-by-this-account' }
 ///   | { kind: 'not-a-regular-file' }
 ///   | { kind: 'undescribed'; errorKind: string; systemText: string }
 ///   | { kind: 'is-this-shadow' }
@@ -103,8 +139,11 @@ pub enum SkipReason {
     /// A folder,
     /// or a link that leads to one.
     Folder,
-    /// A file whose mode has no execute bit.
+    /// A file whose mode has no execute bit at all.
     NoExecuteBit,
+    /// A file whose mode sets an execute bit for a class of user this account is not in,
+    /// so this account may not run it.
+    NotExecutableByThisAccount,
     /// A socket,
     /// a pipe or a device:
     /// something no shell would run as a program.
@@ -178,7 +217,7 @@ pub struct PassedOver {
 /// type Judgement = { kind: 'runnable' } | { kind: 'nothing-there' } | { kind: 'passed-over'; reason: SkipReason };
 /// ```
 pub enum Judgement {
-    /// The candidate is a file with an execute bit,
+    /// The candidate is a file this account may execute,
     /// so a shell would try to run it.
     Runnable,
     /// Nothing stands at the path,
@@ -194,12 +233,92 @@ pub enum Judgement {
 }
 
 /// What:
-/// `pub fn judge(path: &Path) -> Judgement` asks the file system about one candidate and answers whether a program
-/// could stand there,
-/// or why nothing could.
+/// `fn this_account_may_execute(path: &Path) -> bool` asks the system whether this process's effective account may
+/// execute the file at `path`,
+/// and answers `true` or `false`.
+/// Why:
+/// The kernel decides that right from the whole of the file's state:
+/// the owner's bits when the account owns the file,
+/// the group's when the account is in the file's group,
+/// otherwise other users',
+/// and whether the file system the file stands on records execution at all.
+/// No reading of the mode number alone gives the same answer:
+/// mode `0010` sets an execute bit for the file's group,
+/// so "any execute bit is set" says yes where the kernel says no to the account that owns the file (issue 6752).
+/// It never starts the candidate:
+/// it asks about the file,
+/// so the lookup cannot run a program it is still deciding about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisAccountMayExecute(path: string): boolean {
+///   try { accessSync(path, fs.constants.X_OK); return true; } catch { return false; }
+/// }
+/// ```
+fn this_account_may_execute(path: &Path) -> bool {
+    // What:     `path.as_os_str().as_bytes()` lends the path's exact bytes, and `CString::new(...)` copies them into an
+    // owned buffer with a NUL byte appended; it answers `Result`, `Ok(buffer)` or `Err` when the bytes already hold a
+    // NUL, which no file name can.
+    // Why:      The C function below reads a NUL-terminated buffer and nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nulTerminated = Buffer.concat([Buffer.from(path), Buffer.from([0])]);
+    // ```
+    let nul_terminated: Result<CString, std::ffi::NulError> =
+        CString::new(path.as_os_str().as_bytes());
+    // What:     `match ... { Ok(text) => text, Err(_) => return false }` takes the buffer out of the `Result`, and
+    // leaves the function with `false` in the failure case; `Err(_)` throws the error value away unread.
+    // Why:      A path that cannot be handed to the system's call is a file this account cannot be shown to execute,
+    // and the search goes on to the next entry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (nulTerminated === undefined) return false;
+    // ```
+    let call_path: CString = match nul_terminated {
+        Ok(text) => text,
+        Err(_) => return false,
+    };
+    // What:     `unsafe { ... }` is a block where the compiler stops checking memory safety, because it cannot see the
+    // inside of a C function; `libc::euidaccess(call_path.as_ptr(), libc::X_OK)` asks the C library's `euidaccess`,
+    // which is the system's `faccessat` with `X_OK` and its "use the effective account" flag, and answers `0` when the
+    // account may execute the file and `-1` when it may not.
+    // Why:      This is the system's own answer to the question the kernel asks when it starts a program,
+    // so a set-user-identifier file, an access-control list or a file system that records no permissions is answered
+    // the way a shell would be answered.
+    // Gotcha:   `unsafe` does not mean the call is dangerous here; it means the compiler cannot prove it safe.
+    // SAFETY:   the pointer is a NUL-terminated buffer this function owns for the call's length, and the mode is a
+    // constant.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer: number = nativeEuidAccess(callPath, fs.constants.X_OK);
+    // ```
+    let answer: i32 = unsafe { libc::euidaccess(call_path.as_ptr(), libc::X_OK) };
+    // What:     `answer == 0` is the tail expression of this function, so it is the answer: the system answers `0` for
+    // "may execute" and `-1` for every refusal.
+    // Why:      Hand the yes-or-no form of the system's answer to the lookup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return answer === 0;
+    // ```
+    return answer == 0;
+}
+
+/// What:
+/// `pub fn judge(path: &Path) -> Judgement` asks the file system about one candidate and answers whether this account
+/// could run a program that stands there,
+/// or why it could not.
 /// Why:
 /// The lookup followed `path.is_file()` and then the execute bits,
 /// and that answer is what this function keeps.
+/// Two questions follow:
+/// whether the mode sets an execute bit at all,
+/// which is the missing bit a person repairs with `chmod`,
+/// and whether the account asking may use an execute bit that is set,
+/// which is what a shell tests and what the kernel decides when it starts a program (issue 6752).
 /// It follows a symbolic link,
 /// as the crate always did,
 /// so a link that leads to a folder is a folder and a link that leads nowhere is seen to lead nowhere.
@@ -214,6 +333,7 @@ pub enum Judgement {
 ///   if (described === undefined) return { kind: 'nothing-there' };
 ///   if (!described.isFile()) return { kind: 'passed-over', reason: { kind: 'folder' } };
 ///   if ((described.mode & EXECUTE_BITS) === 0) return { kind: 'passed-over', reason: { kind: 'no-execute-bit' } };
+///   if (!thisAccountMayExecute(path)) return { kind: 'passed-over', reason: { kind: 'not-executable-by-this-account' } };
 ///   return { kind: 'runnable' };
 /// }
 /// ```
@@ -297,35 +417,60 @@ pub fn judge(path: &Path) -> Judgement {
         };
     }
     // What:     `metadata.permissions().mode()` reads the file's mode number, and `& EXECUTE_BITS` keeps only the three
-    // execute bits; `!= 0` asks whether any of them is set.
-    // Why:      A file without an execute bit is a program the system will not run, which is the third state of
-    // issue 6754.
+    // execute bits; `== 0` asks whether none of them is set.
+    // Why:      A file with no execute bit at all is a program no user may run, and `chmod` is the repair,
+    // which is the third state of issue 6754.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if ((metadata.mode & EXECUTE_BITS) !== 0) return { kind: 'runnable' };
+    // if ((metadata.mode & EXECUTE_BITS) === 0) return { kind: 'passed-over', reason: { kind: 'no-execute-bit' } };
     // ```
-    if (metadata.permissions().mode() & EXECUTE_BITS) != 0 {
-        // What:     `Judgement::Runnable` is the case that says a program could stand here.
-        // Why:      The lookup goes on to the checks only a file's bytes can answer.
+    if (metadata.permissions().mode() & EXECUTE_BITS) == 0 {
+        // What:     `Judgement::PassedOver { reason: SkipReason::NoExecuteBit }` is this arm's answer: the mode sets no
+        // execute bit, so the reason is the missing bit.
+        // Why:      The line can then name the file and say `chmod +x` repairs it,
+        // which is true of a file whose mode sets no execute bit.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { kind: 'runnable' };
+        // return { kind: 'passed-over', reason: { kind: 'no-execute-bit' } };
         // ```
-        return Judgement::Runnable;
+        return Judgement::PassedOver {
+            reason: SkipReason::NoExecuteBit,
+        };
     }
-    // What:     `Judgement::PassedOver(SkipReason::NoExecuteBit)` is the tail expression of this function: a file with
-    // no execute bit is passed over, and the reason is the missing bit.
-    // Why:      The line can then name the file and say `chmod +x` repairs it.
+    // What:     `this_account_may_execute(path)` asks the system whether this account may use the file's execute bit,
+    // and `!` inverts the answer.
+    // Why:      One execute bit is set, but a mode names three classes of user and the kernel reads only the one this
+    // account belongs to; a file of mode `0010` that this account owns is the state issue 6752 was filed about.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { kind: 'passed-over', reason: { kind: 'no-execute-bit' } };
+    // if (!thisAccountMayExecute(path)) return { kind: 'passed-over', reason: { kind: 'not-executable-by-this-account' } };
     // ```
-    return Judgement::PassedOver {
-        reason: SkipReason::NoExecuteBit,
-    };
+    if !this_account_may_execute(path) {
+        // What:     `Judgement::PassedOver { reason: SkipReason::NotExecutableByThisAccount }` is this arm's answer: the
+        // mode names an execute bit, and this account may not use it.
+        // Why:      The line has to say that the bit is there and the account may not use it,
+        // because the repair is not the `chmod +x` that a missing bit needs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'passed-over', reason: { kind: 'not-executable-by-this-account' } };
+        // ```
+        return Judgement::PassedOver {
+            reason: SkipReason::NotExecutableByThisAccount,
+        };
+    }
+    // What:     `Judgement::Runnable` is the tail expression of this function: the file is a regular file, its mode sets
+    // an execute bit, and this account may use one.
+    // Why:      The lookup goes on to the checks only a file's bytes can answer, and a shell would try to run it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { kind: 'runnable' };
+    // ```
+    return Judgement::Runnable;
 }
 
 /// What:

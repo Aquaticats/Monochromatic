@@ -128,6 +128,19 @@ fn reason_words(
         SkipReason::NoExecuteBit => String::from(
             "is a file with no execute bit, so no shell can run it: run `chmod +x` on it, or remove it",
         ),
+        // What:     `SkipReason::NotExecutableByThisAccount` is the case of a file whose mode sets an execute bit for a
+        // class of user this account is not in.
+        // Why:      The repair is not the `chmod +x` a missing bit needs,
+        // and a person told to add a bit that is already there is sent to a command that changes nothing for them;
+        // so the sentence says what stands there, and both repairs that work.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'not-executable-by-this-account': return `is a file this account may not execute, although its mode sets an execute bit for another class of user: run \`chmod +x\` on it if this account owns it, or put the real ${name} behind it on PATH`;
+        // ```
+        SkipReason::NotExecutableByThisAccount => format!(
+            "is a file this account may not execute, although its mode sets an execute bit for another class of user: run `chmod +x` on it if this account owns it, or put the real {name} behind it on PATH"
+        ),
         // What:     `SkipReason::NotARegularFile` is the case of a socket, a pipe or a device.
         // Why:      Nothing can be done with it but remove it, and the sentence says so.
         //

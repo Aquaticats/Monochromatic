@@ -276,6 +276,47 @@ Measured the same minute:
 with `PATH=:<stand-in folder>` and a script named `pnpm` in the folder the command stood in,
 `/bin/sh -c 'pnpm list'` ran that script and the shadow ran the stand-in behind the entry.
 
+### A candidate this account may not execute
+
+The search asks the system whether this account may execute a candidate,
+never whether any of the file's three execute bits is set
+(`euidaccess` with `X_OK` in `src/lookup_skip.rs`,
+which is the system's `faccessat` with `X_OK` and its "use the effective account" flag).
+A mode names three classes of user, and the kernel reads only the one the account asking belongs to:
+a file of mode `0010` sets the execute bit for its group,
+so a test of "any execute bit is set" accepts it where the kernel refuses it to the file's owner.
+When this account may not execute the candidate,
+the search passes it over and goes on to the next `pnpm` on `PATH`,
+which is what a shell's own search does over the same list.
+The lookup never starts a candidate to find out:
+the question is asked about the file,
+so no program the search is still deciding about is run.
+
+Measured 2026-12-06T07:56:38-05:00 in a folder of the round's own with a `HOME` and a `PATH` of its own,
+against the release binary built from this branch:
+with `PATH` = a link named `pnpm` to that binary,
+then a `pnpm` of mode `0010`,
+then a stand-in for the real `pnpm`,
+`pnpm run task` ran the stand-in,
+printed its own line and ended `0` with nothing on standard error,
+where the binary built before the change ended `126` in the same fixture
+(measured 2026-12-06T07:48:42-05:00) with
+
+```text
+pnpm-shadow: could not start <the masked file>: Permission denied (os error 13)
+```
+
+The same `PATH` without the stand-in ended `127` (measured 2026-12-06T07:56:49-05:00),
+and the entry it passed over is named with what stands there and what ends it:
+
+```text
+pnpm-shadow: "<the masked file>" is a file this account may not execute, although its mode sets an execute bit for another class of user: run `chmod +x` on it if this account owns it, or put the real pnpm behind it on PATH
+```
+
+`chmod +x` is named because it is the repair for a file this account owns,
+and the second repair is there for a file it does not own,
+where no `chmod` of the person's would help.
+
 The identity and loop rules still win over every entry:
 a candidate that resolves to this binary,
 carries the shadow identity,
@@ -312,6 +353,10 @@ The reasons come from `src/lookup_skip.rs` and their words from `src/passed_over
   or a link that leads to one;
 - a file with no execute bit,
   with `chmod +x` named as the repair;
+- a file this account may not execute,
+  although its mode sets an execute bit for another class of user,
+  with `chmod +x` named as the repair when this account owns the file
+  and the real `pnpm` behind it named for a file it does not own;
 - a socket,
   a pipe or a device,
   which no shell can run;

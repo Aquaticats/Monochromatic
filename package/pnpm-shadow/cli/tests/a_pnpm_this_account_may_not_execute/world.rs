@@ -168,8 +168,10 @@ pub(crate) const EXECUTE_BY_ANOTHER_CLASS_OF_USER_ONLY_MODE: u32 = 0o010;
 /// ```ts
 /// const SCRATCH_ROOT = `${CARGO_TARGET_TMPDIR}/a-pnpm-this-account-may-not-execute`;
 /// ```
-pub(crate) const SCRATCH_ROOT: &str =
-    concat!(env!("CARGO_TARGET_TMPDIR"), "/a-pnpm-this-account-may-not-execute");
+pub(crate) const SCRATCH_ROOT: &str = concat!(
+    env!("CARGO_TARGET_TMPDIR"),
+    "/a-pnpm-this-account-may-not-execute"
+);
 
 /// What:
 /// `pub(crate) struct World` is one control's world:
@@ -231,9 +233,7 @@ pub(crate) fn the_account_is_root() -> bool {
     // ```ts
     // return fs.statSync('/proc/self').uid === 0;
     // ```
-    let owner: u32 = fs::metadata("/proc/self")
-        .expect("read /proc/self")
-        .uid();
+    let owner: u32 = fs::metadata("/proc/self").expect("read /proc/self").uid();
     // What:     `owner == 0` is the tail expression, so it is the answer.
     // Why:      Only root owns a file as user 0.
     //
@@ -384,9 +384,7 @@ pub(crate) fn a_program_named_pnpm(
     // ```ts
     // const script = `#!/bin/sh\nprintf '%s\\n' "${marker} $*"\nexit ${RUN_STATUS}\n`;
     // ```
-    let script: String = format!(
-        "#!/bin/sh\nprintf '%s\\n' \"{marker} $*\"\nexit {RUN_STATUS}\n"
-    );
+    let script: String = format!("#!/bin/sh\nprintf '%s\\n' \"{marker} $*\"\nexit {RUN_STATUS}\n");
     fs::write(&program, script).expect("write a program named pnpm");
     // What:     `std::fs::Permissions::from_mode(mode)` builds the permissions value the mode number names, and
     // `set_permissions` gives it to the file.
