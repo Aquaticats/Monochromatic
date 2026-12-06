@@ -1436,8 +1436,7 @@ to choices put with built screenshots in
 
 Answer of 2026-12-06T08:57:53-05:00:
 four 48 pixel controls and the name need 314 pixels where a 320 pixel screen leaves 288,
-so the owner chose "Wrap icons to a second row"
-over hiding the name text on narrow screens (ranked first).
+so the owner chose "Wrap icons to a second row" over hiding the name text on narrow screens (ranked first).
 The header wraps with `flex-wrap`,
 so the nav takes a line of its own only when the line cannot hold it.
 
@@ -1461,6 +1460,21 @@ Stated without a question:
   with no language,
   answers the not-found page,
   as a tag page's bare address does.
+
+Published:
+run 47658896262 of `site-publish` built commit `5aefad2552` as `2026.12.06.140705-5aefad255237`,
+and every job passed,
+6 minutes 45 seconds from dispatch to the end of `verify`,
+which asked all five names for the build.
+Its `wait-origin` job took 2 minutes 47 seconds,
+against 27 seconds in run 47653454693 that morning;
+the server's journal would say how many retries the origin's update made,
+and that is the owner's to read.
+`https://aquati.cat/en/links` was then read in agent-browser at 320 pixels:
+the two-line header,
+the icon linking `/en/links`,
+the lines in English and in Chinese,
+no overflow and no page error.
 
 ## Open questions
 

@@ -609,6 +609,19 @@ none is approved by the owner yet.
 - `b5755e2e13`:
   `music-player-release.yml` and `npm-release.yml` save caches only on `main`,
   and the caching policy carries the owner's "Restore only (Recommended)".
+- `70966173a1`:
+  the container start sites ledger lists the 12 files step zero found unlisted
+  (Pi round `fix-container-limit-ledger-lists-every-file-that-names-a-container-program`).
+- `5a25c325fc`:
+  the linter's semantic test was red because the job's Rust toolchain had no `rust-src`;
+  `.github/actions/rust-toolchain-setup` gained a `components` input checked against the lock,
+  and `advisory-core.yml` asks it for `rust-src`
+  (Pi round `fix-monochromatic-lint-semantic-findings-follow-directive-rules-test`,
+  record `doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md`).
+  The push workflow that replaces `advisory-core.yml` must ask for `rust-src` the same way.
+  A second dispatch of `advisory-core.yml`,
+  run 47659907688,
+  confirms both on GitHub.
 - Started 2026-12-06T13:32Z to 13:35Z as Pi rounds on the virtual writer,
   each in its own worktree:
   `ci-cargo-publish-one-detect-job-for-every-crate` (which also makes `cargo-publish.yml`'s caches save on `main` alone),

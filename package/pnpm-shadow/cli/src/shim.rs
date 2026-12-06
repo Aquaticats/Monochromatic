@@ -111,8 +111,11 @@ use crate::real_binary::{
     Lookup,
     find_in_path,
 };
-/// Imports the line a refused start prints and the error it hands a caller.
+/// Imports the line a refused start prints,
+/// the line a start the system itself refused prints,
+/// and the error a refusal hands a caller.
 use crate::refused_start::{
+    describe_failed_start,
     describe_refused_start,
     into_error,
 };
@@ -499,7 +502,10 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
         mark_start(&mut command, StartMode::Exec, SHADOWED_NAME);
         let error: std::io::Error = command.exec();
-        eprintln!("{}", describe_refused_start(&program, &error.to_string()));
+        // What: the line a start the system itself refused prints, chosen by the error's kind (`describe_failed_start`).
+        // Why: this failure is the kernel's own answer, and a `NotFound` here covers a missing interpreter as well as
+        // a missing file, which the line has to tell apart (issue 6753).
+        eprintln!("{}", describe_failed_start(&program, &error));
         return EXEC_FAILED_EXIT_CODE;
     }
 
@@ -537,7 +543,10 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             return code;
         }
         Err(error) => {
-            eprintln!("{}", describe_refused_start(&program, &error.to_string()));
+            // What: the line a start the system itself refused prints, chosen by the error's kind (`describe_failed_start`).
+            // Why: `run_program` hands on either the check's refusal or the system's own error for the start, and a
+            // `NotFound` in the second covers a missing interpreter as well as a missing file (issue 6753).
+            eprintln!("{}", describe_failed_start(&program, &error));
             return EXEC_FAILED_EXIT_CODE;
         }
     }

@@ -25,7 +25,8 @@
   ],
   "dependencies": {
     "@monochromatic-dev/agent-harness-shared-terminal-title": "workspace:*",
-    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*"
+    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",

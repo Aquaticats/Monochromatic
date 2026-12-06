@@ -147,10 +147,7 @@ fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
             return Some((record, recorded));
         }
     }
-    // A unit that cannot be read, or that names no absolute Git, is no record either.
-    let unit_file: &Path = inputs.service_unit.as_deref()?;
-    let recorded: PathBuf = crate::real_git_record::read_recorded_git_from_the_unit(unit_file)?;
-    return Some((unit_file.to_path_buf(), recorded));
+    return None;
 }
 
 /// What:
@@ -164,7 +161,7 @@ fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
 ///  It says what happened (no real Git after the wrapper on `PATH`,
 /// and which `PATH`),
 ///  what was done (which file,
-/// read from beside the worktree's socket or from an earlier release's unit),
+/// read from beside the worktree's socket),
 ///  and the one way to make it stop (put the file's directory on the `PATH` of the program that ran the command).
 ///  An empty `PATH` is said in words,
 /// as the failure does.

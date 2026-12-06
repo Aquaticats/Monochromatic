@@ -411,8 +411,7 @@ Every page's header links the page with a chain-link icon,
 named by the label `interestingSitesTitle` for screen readers and on hover.
 Every header control is one touch target square,
 the theme toggle included,
-and when the brand and the controls do not fit on one line
-the nav wraps to a line of its own,
+and when the brand and the controls do not fit on one line the nav wraps to a line of its own,
 as it does at 320 pixels.
 
 The page shares the posts' folder,

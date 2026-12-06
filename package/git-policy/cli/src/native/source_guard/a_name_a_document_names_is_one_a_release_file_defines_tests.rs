@@ -157,24 +157,9 @@ const THE_NAMES_NO_RELEASE_FILE_DEFINES: &[ANameNoReleaseFileDefines] = &[
         why: "the status of a coordinated run is answered by `the_end_of_the_run` in `lock/index_writer_forward_after_the_run.rs`, which raises Git's own signal through `end_as_git_ended`, so a name put back sends a reader to a function nothing defines",
     },
     ANameNoReleaseFileDefines {
-        retired: "two_releases_write_one_unit_text_naming_the_link",
-        stands_instead: "a_release_change_of_every_kind_changes_no_unit_text",
-        why: "the control of the four ways a release changes is `a_release_change_of_every_kind_changes_no_unit_text` in `service/service_provision_tests.rs`, so a name put back sends a reader to a control no file bears",
-    },
-    ANameNoReleaseFileDefines {
-        retired: "a_release_change_moves_the_link_and_asks_the_manager_nothing",
-        stands_instead: "a_moved_program_moves_only_the_link",
-        why: "the control that moves the link of an upgrade and leaves the installation one the manager read is `a_moved_program_moves_only_the_link` in `service/service_provision_tests.rs`, so a name put back sends a reader to a control no file bears",
-    },
-    ANameNoReleaseFileDefines {
         retired: "an_installation_whose_link_names_another_program_is_not_in_place",
         stands_instead: "units_are_in_place_only_when_they_match_and_the_socket_exists",
         why: "`in_place` reads no link, so no control could bear that name: it answers about the unit texts, the record of what the manager was told, the earlier releases' units and the socket, and `units_are_in_place_only_when_they_match_and_the_socket_exists` pins those",
-    },
-    ANameNoReleaseFileDefines {
-        retired: "a_link_naming_a_removed_program_is_pointed_at_this_program",
-        stands_instead: "a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload",
-        why: "the pointer the earlier releases named is written by `point_earlier_releases_pointer` and read back by `a_machine_carrying_either_earlier_releases_template_is_brought_over_without_a_reload` in `service/service_provision_tests.rs`, so a name put back sends a reader to a control no file bears",
     },
 ];
 
