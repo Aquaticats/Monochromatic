@@ -491,9 +491,8 @@ export async function readRecordsOf({
     note.deepening = await deepenHistoryTo(oldest.createdAt,);
   }
   /* oxlint-disable eslint/no-await-in-loop -- the runs are read newest first and the loop stops as soon as every check has a record, so reading several runs at once would spend API calls the ordering exists to avoid. */
-  for (const run of runs) {
+  for (const run of mayRead) {
     if (stateOf.size === checks.length) break;
-    if (note.runsRead >= runsLimit) break;
     if (run.id === ownRunId) continue;
     /**
      What this run's head is to this head, which is what makes its record count for this head.
