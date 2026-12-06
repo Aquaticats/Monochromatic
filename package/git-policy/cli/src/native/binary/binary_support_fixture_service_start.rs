@@ -95,12 +95,14 @@ pub const fn service_executable() -> &'static str {
 ///  A child that inherits the run's stream inherits both,
 ///  and a run of the suite under a unit has the journal there:
 ///  on 2026-11-14 this machine's user journal held twelve lines of services saying their release at start,
-///  written by debug builds in two agents' worktrees, in those agents' transient scopes.
+///  written by debug builds in two agents' worktrees,
+///  in those agents' transient scopes.
 ///  A disposable `HOME` and `XDG_RUNTIME_DIR` move neither,
 ///  so the stream itself is what a control's service may not be given.
 ///  The null device is the answer the crate's guide gives a child whose streams nothing reads
 ///  (`doc/how-to-write-this-packages-code-and-tests.md`,
-///  "Own every child, end it on every path").
+///  "Own every child,
+///  end it on every path").
 pub fn the_stream_a_fixture_service_writes_to() -> Stdio {
     return Stdio::null();
 }

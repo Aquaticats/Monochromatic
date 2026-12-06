@@ -106,7 +106,8 @@ impl Cadence {
     /// The cadence for a value of the variable;
     ///  a missing,
     /// zero or malformed value falls back to the standard one.
-    ///  The variable's own name is the program's, so the caller passes it in
+    /// The variable's own name is the program's,
+    /// so the caller passes it in
     /// (`push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE`),
     /// and this file names no variable of the program.
     ///

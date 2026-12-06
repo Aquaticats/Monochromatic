@@ -390,7 +390,8 @@ fn a_group_own_file_that_uses_only_its_own_child_folders_makes_no_loop_finding()
 }
 
 /// A folder loop already reports the use a group's own file makes inside it,
-///  so that use is reported once, by the loop of folders,
+///  so that use is reported once,
+///  by the loop of folders,
 ///  and not again by the entries it would join.
 #[test]
 fn a_group_own_file_use_that_a_folder_loop_holds_is_reported_once() {
@@ -789,7 +790,8 @@ fn package_of_groups_closing_one_loop(
     return package_with(listed.as_slice());
 }
 
-/// Every loop a group's own file closes is found, so the controls below measure a walk that ran.
+/// Every loop a group's own file closes is found,
+/// so the controls below measure a walk that ran.
 fn own_file_loops_of(root: &Path) -> Vec<String> {
     return findings_of(root)
         .into_iter()
@@ -819,9 +821,11 @@ fn one_reverse_index_answers_every_group_that_closes_a_loop() {
     );
 }
 
-/// A group whose own file uses two folders, each of which uses a different child of the group,
+/// A group whose own file uses two folders,
+///  each of which uses a different child of the group,
 ///  closes two loops in one group:
-///  both findings are reported, and one walk answers both of them.
+///  both findings are reported,
+///  and one walk answers both of them.
 #[test]
 fn one_walk_answers_two_loops_of_one_group() {
     let fixture = package_with(&[
@@ -931,7 +935,8 @@ fn a_listed_path_that_climbs_out_and_back_tolerates_the_use_it_names() {
     );
 }
 
-/// The findings of a package with an allow list, as the rule made them,
+/// The findings of a package with an allow list,
+///  as the rule made them,
 ///  so a control can read a finding's help and not only its message.
 fn findings_asked_with(
     root: &Path,
@@ -967,8 +972,10 @@ fn write_two_route_min(fixture: &crate::test_fs::Fixture) {
 }
 
 /// A use that joins a loop a group's own file closes says how a list written before the change
-///  is migrated: delete that loop's `own-file-loop` lines and write the lines the next run prints.
-///  Only this help says so, so a run that lost the sentence would send a reader to edit a list
+///  is migrated:
+///  delete that loop's `own-file-loop` lines and write the lines the next run prints.
+///  Only this help says so,
+///  so a run that lost the sentence would send a reader to edit a list
 ///  that no round may grow.
 #[test]
 fn a_use_joining_a_tolerated_own_file_loop_says_how_to_migrate_the_list() {
@@ -1135,7 +1142,8 @@ fn package_of_many_entries_reaching_one_group(entries: usize) -> crate::test_fs:
 
 /// A group that many entries reach directly stops its walk at the first of them,
 ///  which is the one its own file uses:
-///  the entries behind that one answer no use of the group, so none of them is read.
+///  the entries behind that one answer no use of the group,
+///  so none of them is read.
 #[test]
 fn a_directly_answered_use_stops_the_walk_at_the_entry_it_asked_for() {
     // What: how many folders reach the group, named so the count is no magic number.

@@ -47,7 +47,9 @@ use std::{
 ///  the name to spell in its sentence,
 ///  whether that name is a folder's,
 ///  why it cannot be written,
-///  and, for the arrow words, the one shape it has and the rename that fixes it.
+///  and,
+///  for the arrow words,
+///  the one shape it has and the rename that fixes it.
 /// Why:
 ///  A finding points at a file and names a cause,
 ///  and the cause is a name in the path rather than the file itself:
@@ -64,13 +66,16 @@ use std::{
 pub(crate) struct UnlistableFound {
     /// The file whose key the name would appear in.
     pub(crate) file: PathBuf,
-    /// The path of the offending name, written from the package folder.
+    /// The path of the offending name,
+    /// written from the package folder.
     pub(crate) written: String,
-    /// Which of the package's names this is, so the sentence says what to rename.
+    /// Which of the package's names this is,
+    /// so the sentence says what to rename.
     pub(crate) kind: UnlistableKind,
     /// Why no list line could hold the name.
     pub(crate) reason: UnlistableName,
-    /// The one shape of the arrow words and what renaming must give, when that is the reason.
+    /// The one shape of the arrow words and what renaming must give,
+    /// when that is the reason.
     pub(crate) shape: Option<(&'static str, &'static str)>,
 }
 
@@ -78,7 +83,8 @@ pub(crate) struct UnlistableFound {
 ///  Which of a package's names a refusal points at.
 /// Why:
 ///  The sentence that follows says what to rename,
-///  and a folder, a module file and an entry of a `uses` folder are three different things to go and look at:
+///  and a folder,
+///  a module file and an entry of a `uses` folder are three different things to go and look at:
 ///  a reader told to rename "the file" for an entry of a `uses` folder looks for a module file that is not there.
 ///
 /// In TS you'd write (pseudocode):
@@ -91,7 +97,8 @@ pub(crate) enum UnlistableKind {
     Folder,
     /// The module file a path ends in.
     File,
-    /// An entry of a `uses` folder, which is a link or a name that should be one.
+    /// An entry of a `uses` folder,
+    /// which is a link or a name that should be one.
     LinkEntry,
 }
 
@@ -113,9 +120,12 @@ pub(crate) enum UnlistableKind {
 ///  so the parts checked are exactly those parts,
 ///  and the last part of each is a name rather than a folder,
 ///  because a file name and an entry of a `uses` folder are no paths:
-///  their keys write them as the source does, backslash and arrow words included.
+///  their keys write them as the source does,
+///  backslash and arrow words included.
 ///  The arrow words are refused only when a rule that reads a `uses` line is selected for the package:
-///  the file rule reads no such line, and it names such a folder in a key, which holds the name as written.
+///  the file rule reads no such line,
+///  and it names such a folder in a key,
+///  which holds the name as written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,7 +224,8 @@ pub(crate) fn unlistable_name(
 ///  A folder above an entry is one every module file of the package sits inside or under,
 ///  and this walk runs only after `unlistable_name` found no such folder unlistable,
 ///  so the arrow words of a folder name are asked about here with `false`:
-///  the answer cannot differ, and passing a selection through would only suggest it could.
+///  the answer cannot differ,
+///  and passing a selection through would only suggest it could.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

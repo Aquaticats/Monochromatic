@@ -276,7 +276,8 @@ fn start_a_child() -> (Blocker, Child) {
 ///  One task this control started and has already ended,
 ///  named by the pair a pin is taken with.
 /// Why:
-///  The stage answers a task the kernel shows gone as `gone`, which is an ending,
+///  The stage answers a task the kernel shows gone as `gone`,
+///  which is an ending,
 ///  so a control can show the act's line for an ending without racing a signal
 ///  against the machine this control shares with every other run.
 ///
@@ -319,7 +320,8 @@ fn the_work<'a>(
 /// What:
 ///  A locked holder that is this account's own service unit has that unit stopped
 ///  through the manager,
-///  and the two lines name the unit, the copy that went with it and the command
+///  and the two lines name the unit,
+///  the copy that went with it and the command
 ///  that starts it again.
 /// Why:
 ///  This is the owner's answer built:
@@ -1447,7 +1449,8 @@ fn a_stopped_unit_files_one_entry_whose_fields_are_the_lines() {
 ///  whose fields are that line's own facts.
 /// Why:
 ///  Each task ended after a stop that failed is an ending the record has to carry,
-///  and the state the stop met, the tasks and the read afterwards are what a person
+///  and the state the stop met,
+///  the tasks and the read afterwards are what a person
 ///  asks of it.
 ///
 /// In TS you'd write (pseudocode):

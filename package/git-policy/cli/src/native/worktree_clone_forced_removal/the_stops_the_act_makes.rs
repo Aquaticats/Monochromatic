@@ -45,7 +45,8 @@ use std::path::Path;
 use std::time::Duration;
 
 /// What:
-///  The stop of the locked units, as the act asks it.
+///  The stop of the locked units,
+///  as the act asks it.
 /// Why:
 ///  A control that runs an arm of the act may ask this account's manager nothing,
 ///  so the act asks one method and the control answers it with its own stand-in.
