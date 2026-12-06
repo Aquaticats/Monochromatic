@@ -143,14 +143,17 @@ mise run //package/pi-shared/extension-verification:test:unit
 The report of the round that built this package and moved the first two plugins:
 [the first two plugins' verification on the shared host](doc/first-two-plugins-verification-on-the-shared-host-2026-12-01.md).
 
-The report of the round that moved the next four, whose fakes each sat beside a unit test that
-keeps reading the same harness:
+The report of the round that moved the next four,
+whose fakes each sat beside a unit test that keeps reading the same harness:
 [four plugin verifications after the shared host](doc/the-four-plugin-verifications-after-the-shared-host-2026-12-06.md).
 
 ## What is open
 
 - The four defects issue 621 lists stay as each plugin's own answer, which is what `policy.ts` keeps.
-- The other plugins' verifications move in later rounds, in sets that share no file:
-  `agent-settled-notification`, `current-time-context`, `statusline` and `terminal-title` moved on
-  2026-12-06, and eight verifications still fake Pi's interface in their own file.
+- The other plugins' verifications move in later rounds,
+  in sets that share no file:
+  `agent-settled-notification`,
+  `current-time-context`,
+  `statusline` and `terminal-title` moved on 2026-12-06,
+  and eight verifications still fake Pi's interface in their own file.
 - A scripted `exec` is not offered, because no verification of 2026-12-01 needed one.
