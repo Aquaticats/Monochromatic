@@ -1,97 +1,102 @@
 /**
  Verifies built current-time-context extension registration and message shape.
- 
+
+ The extension half used to fake Pi's extension interface in this package's test
+ harness; it now calls the shared runner, which records what the built factory
+ registered and hands back the host it registered against. The message half keeps
+ this package's own shape: the `before_agent_start` handler is driven with this
+ package's events and context, and the message it returns is checked against
+ {@link isTimeContextContent}.
+
+ The point this package's own fake answered before 2026-12-01 stays its answer:
+ the first handler registered for an event is the one it drives.
+
  @module
  */
 
-import type { ExtensionFactory, } from '@earendil-works/pi-coding-agent';
+import {
+  verifyBuiltExtension,
+  type FakeExtensionHostOptions,
+  type RegistrationOutcome,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+
 import {
   createBeforeAgentStartEvent,
   createExtensionContext,
-  fakePiApi,
-  getBeforeAgentStartHandler,
+  type BeforeAgentStartHandler,
 } from './test-support.ts';
 import { isTimeContextContent, } from './time-context-shape.ts';
 
 //region Constants
 
 /**
- Built extension path consumed by Pi.
+ What the built extension is, named by the answer and by every failure.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const SUBJECT = 'current-time-context extension';
 
 /**
- Expected event registration from the extension entry point.
+ URL of the built file Pi loads, as this package's own build wrote it.
  */
-const EXPECTED_REGISTRATION = 'event:before_agent_start';
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
+
+/**
+ `before_agent_start` event this extension registers a handler for.
+ */
+const BEFORE_AGENT_START_EVENT = 'before_agent_start';
+
+/**
+ Registrations the built extension must make, in the names a verification compares.
+ */
+const EXPECTED_REGISTRATIONS = [`event:${BEFORE_AGENT_START_EVENT}`,] as const;
 
 /**
  Expected custom message type emitted by the extension.
  */
 const EXPECTED_CUSTOM_TYPE = 'current-time-context';
 
-//endregion Constants
-
-//region Types
-
 /**
- Built current-time-context extension module shape.
- */
-type CurrentTimeContextExtensionModule = {
-  /**
-   Pi extension factory.
-   */
-  default: ExtensionFactory;
-};
+ What the fake host is told about points no shared behaviour decides.
 
-//endregion Types
+ This package's fake answered the thinking level with `'off'` and recorded a
+ provider registration by the name it was given, and this verification reads
+ neither.
+ */
+const HOST_OPTIONS = {
+  recordsProviderAs: 'name-or-provider-id',
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
+
+//endregion Constants
 
 //region Verification
 
 /**
- Verifies built extension registers and emits hidden time context: builds a
- {@link fakePiApi} harness, drives the captured handler (found via
- {@link getBeforeAgentStartHandler}) with a {@link createBeforeAgentStartEvent}
- event and {@link createExtensionContext}, then checks the resulting message
- content with {@link isTimeContextContent}.
- 
- @returns verification result text
- 
- @throws when built extension import, registration, or handler output fails
- 
+ Drives the `before_agent_start` handler the built extension registered and checks the message it returns.
+
+ @param host - the fake host the built factory registered against
+
+ @throws when the handler answers no message, another custom type, content of another shape, or a visible message
+
  @example
- ```typescript
- console.log(await verifyBuiltExtension());
+ ```ts
+ await assertsTheMessage({ host, module, registrations: [] });
  ```
  */
-async function verifyBuiltExtension(): Promise<string> {
+async function assertsTheMessage(
+  {
+    host,
+  }: RegistrationOutcome,
+): Promise<void> {
   /**
-   Built extension module imported through package output.
+   Captured before-agent-start handler, read the way this package's fake read it.
    */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isCurrentTimeContextExtensionModule(mod,)) {
-    throw new Error(
-      'built current-time-context extension does not export a default extension factory',
-    );
-  }
-
-  /**
-   Fake Pi API harness for registration and handler verification.
-   */
-  const harness = fakePiApi();
-  await mod.default(harness.api,);
-
-  if (!harness.registrations
-    .includes(EXPECTED_REGISTRATION,)) {
-    throw new Error(
-      `missing current-time-context registration: ${EXPECTED_REGISTRATION}`,
-    );
-  }
-
-  /**
-   Captured before-agent-start handler.
-   */
-  const handler = getBeforeAgentStartHandler(harness.handlers,);
+  const handler = host.handlerFor<BeforeAgentStartHandler>({
+    event: BEFORE_AGENT_START_EVENT,
+    lookup: 'first',
+  },);
 
   /**
    Handler result emitted by the built extension.
@@ -128,30 +133,39 @@ async function verifyBuiltExtension(): Promise<string> {
   )) {
     throw new Error('current-time-context message was not hidden',);
   }
-
-  return 'current-time-context extension verified: event:before_agent_start, hidden <time>HH:MM</time>';
 }
 
 /**
- Detects built current-time-context extension module shape.
- 
- @param value - imported module namespace
- 
- @returns whether module exports extension factory
- 
+ Verifies the built extension registers `before_agent_start` and emits hidden time context.
+
+ @returns verification result text naming the registration and the message this package checks
+
+ @throws when the built module is not an extension, the registration is missing, or the message fails a check
+
  @example
- ```typescript
- isCurrentTimeContextExtensionModule(await import('../dist/final/node/index.mjs'));
+ ```ts
+ console.log(await verifyExtension());
  ```
  */
-function isCurrentTimeContextExtensionModule(
-  value: unknown,
-): value is CurrentTimeContextExtensionModule {
-  if ((value === null) || ((typeof value) !== 'object'))
-    return false;
-  return ('default' in value) && ((typeof value.default) === 'function');
+async function verifyExtension(): Promise<string> {
+  /**
+   What the runner proved about the built factory.
+   */
+  const { message, } = await verifyBuiltExtension({
+    subject: SUBJECT,
+    builtExtensionUrl: BUILT_EXTENSION_URL,
+    expectedRegistrations: EXPECTED_REGISTRATIONS,
+    // This package named only the registration it expected before 2026-12-01.
+    unexpectedRegistrations: 'accepted',
+    // This verification sets no `HOME` and changes no working folder.
+    processState: 'unchanged',
+    host: HOST_OPTIONS,
+    afterRegistration: assertsTheMessage,
+  },);
+
+  return `${message}; hidden <time>HH:MM</time> message`;
 }
 
 //endregion Verification
 
-console.log(await verifyBuiltExtension(),);
+console.log(await verifyExtension(),);

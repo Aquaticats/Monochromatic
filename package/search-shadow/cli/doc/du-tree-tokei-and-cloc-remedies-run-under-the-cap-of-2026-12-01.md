@@ -181,6 +181,20 @@ failed printing to stdout: Broken pipe (os error 32)
 because `tokei` writes again after the cap has closed its pipe.
 Standard error is not capped,
 so a reader sees it.
+
+Note of 2026-12-06T10:58:16-05:00:
+that last sentence describes the release that ran on 2026-12-01.
+Since `0.2.3-alpha.5` standard error is capped on its own,
+at 8,388,608 bytes,
+and both pipes close once either stream passes that cap,
+so a line a tool writes on standard error after that closure is not passed on.
+The measurement is in the release read of `0.2.3-alpha.5`,
+[its case `e1` and its L2](second-pass-read-of-0.2.3-alpha.5-of-2026-12-06.md):
+a stand-in that wrote 9 MiB to standard error ended with status 124 and 8,389,909 bytes on `0.2.3-alpha.5`,
+where `0.2.3-alpha.4` passed all 9,437,184 bytes and ended 0;
+[the tool-by-tool page](what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md)
+states the cap as it stands and holds no stop line of either release.
+
 ## `cloc`
 
 The capped run,

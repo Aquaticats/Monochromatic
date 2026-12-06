@@ -117,6 +117,10 @@ None found.
 
 ### L1: the sweep of abandoned start folders follows a link, and what that lets it empty is not recorded
 
+Mended on 2026-12-06 by `686c3e7891` (merged 11:53:30-05:00) in all four shadow crates:
+the sweep leaves a name that is a link alone,
+and a control red first in each crate holds it.
+
 What is wrong:
 `open_start_folder` in `src/shadow_identity/start_name_directory.rs` (line 652) opens each name with `fs::File::open`,
 which follows a link,

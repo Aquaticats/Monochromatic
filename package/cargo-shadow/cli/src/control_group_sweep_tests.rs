@@ -757,6 +757,7 @@ fn the_age_of_a_unit_is_read_on_the_clock_this_machine_reports() {
 /// which is the one wiring the binary has.
 #[test]
 fn a_run_sweeps_before_it_asks_for_its_own_scope() {
+    crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let root: tempfile::TempDir = scratch();
     let manager: StandInManager = stand_in(root.path());
     let slice: PathBuf = root.path().join("a-slice");

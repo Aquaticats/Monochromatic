@@ -79,6 +79,9 @@ because that folder's owner could replace the start folder and the link inside i
 A start that runs the tool as a child removes its folder when the real tool has finished;
 a start that replaces the shadow's own process cannot,
 and the next start removes a folder older than a minute.
+A name in that folder that is a symbolic link is left alone,
+and nothing in the folder it leads to is removed:
+the sweep removes only a real folder this account owns and names like a start folder.
 
 What the route gives up against the release before it:
 the link is a name in a folder this account owns,
@@ -4783,24 +4786,56 @@ and the task ended `0` with
 `cargo-shadow tests: ending: every test this host can run ran here, and all of them passed (status 0).`
 
 On this machine with neither `$XDG_RUNTIME_DIR` nor `$DBUS_SESSION_BUS_ADDRESS` set,
-the state a check with no user manager has:
+the state a check with no user manager has,
+measured 2026-12-06 before the change:
 170 tests were left out,
-`Summary [  42.075s] 1286 tests run: 1285 passed, 1 failed, 199 skipped`,
-and the task ended `100` with the ending line that names a failed test.
+`Summary [  48.961s] 1289 tests run: 1288 passed, 1 failed, 199 skipped`,
+and the task ended `100` with the ending line that names a failed test,
+`FAIL [   1.120s] ( 107/1289) monochromatic-cargo-shadow control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope`.
 So the ending this section is about,
 `69`,
-was not reached here:
-one control of the left-out route fails where no scope can be had,
+was not reached by that run:
 `control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope`
-(`src/control_group_sweep_tests.rs:780`).
-That control asks `bounded_run::contain()` for this host's own route,
-and then checks that the run swept a leftover through its stand-in manager;
-a host with no manager gives `contain()` the weaker path,
-so nothing sweeps.
-Its own message says a control in that state proves nothing about the wiring,
-and it carries no guard line of the other controls,
-so on such a host it is named failed rather than left out.
-The `69` ending is held by `src/test_task_endings_tests.rs`,
+asked `bounded_run::contain()` for this host's own route,
+a host with no manager gave it the weaker arm,
+which sweeps nothing,
+and the assertion that the leftover was swept named the control failed,
+with its own message,
+`the run did not sweep the leftover before it asked for its own scope`.
+It carried no guard line of the other controls,
+so on such a host it was named failed rather than left out,
+and the control stands at `src/control_group_sweep_tests.rs:759`.
+
+Measured 2026-12-06 after the change,
+two runs of the whole `test` task,
+each output kept for the round that measured them.
+With neither variable set,
+171 tests were left out,
+and among them is that control,
+which now says why in a line of its own:
+
+```text
+cargo-shadow tests: not run [control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope]: this host cannot give it a delegated control group (the user manager cannot be asked where app.slice is (systemctl failed (Failed to connect to user scope bus via local transport: Argument list too long))); it runs where a user manager answers on a cgroup v2 mount, for example inside `systemd-run --user --scope --property=Delegate=yes -- mise run //package/cargo-shadow/cli:test`
+```
+
+`Summary [  51.085s] 1288 tests run: 1288 passed, 200 skipped`,
+and the task ended `69`:
+`cargo-shadow tests: ending: the tests named above were left out, and none of the tests that ran failed; sysexits' EX_UNAVAILABLE says a support program these tests need is not here, so this is neither success nor a failed test, and a caller that can accept it must name this status itself (status 69).`
+So `69` is reached by a real run:
+the control begins with the guard line the crate's other scope controls carry,
+`crate::cgroup_test_support::this_test_needs_a_delegated_scope()`
+(`src/control_group_sweep_tests.rs:760`),
+so a host with no manager leaves it out by name,
+with the reason and the command that runs it elsewhere.
+Where a manager answers,
+the control arms its stand-in sweep,
+`contain()` takes its scope arm and the leftover is swept:
+on this machine with its user manager,
+`Summary [  70.440s] 1459 tests run: 1459 passed, 29 skipped`,
+with this control's own line
+`PASS [   0.203s] ( 147/1459) monochromatic-cargo-shadow control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope`,
+and the task ended `0`.
+The `69` ending is no longer held only by `src/test_task_endings_tests.rs`,
 which drives the task's own program with a stand-in for the suite.
 
 On a rented `b3-8-flex` machine of Ubuntu 26.04,
