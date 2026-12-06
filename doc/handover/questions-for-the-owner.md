@@ -4634,7 +4634,9 @@ One round builds the first three and one the fourth.
   The review of the next release is asked to count the faults itself.
 - 2026-12-02T02:24:43-05:00,
   one `mvm create` failed once on OVHcloud and the round that met it named another region.
-  It is issue 6889 with no round:
+  It is issue 6889 with no round,
+  mended since by `79bec8a3a5` and by `ca53dbecb7` on 2026-12-06,
+  and open still for a kept answer of a real instance:
   the backend asked for an image with an empty identifier and read the list of every image.
 - 2026-12-02T00:43:27-05:00,
   what a forced act leaves in the folder `forced-acts`,
