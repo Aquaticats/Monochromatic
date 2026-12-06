@@ -808,6 +808,107 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 }
 
 /// What:
+/// `fn the_sweep_leaves_a_name_that_is_a_link_alone()` is the control for the sweep and a symbolic link:
+/// a name in the start folder that is a link,
+/// leading to a folder of this account which holds a plain file,
+/// is left where it is,
+/// while a real folder a replaced start left behind is still removed.
+/// Why:
+/// The sweep unlinks what is inside a folder and then removes the folder,
+/// so a name that is followed to the folder it leads to empties a folder this account owns
+/// that no start made and that the sweep was never meant to touch.
+/// The link has to be made by hand in a folder only this account or root can write,
+/// which is why a real run has not met it,
+/// and the file a person loses is the plain files of the folder the link leads to.
+/// Taking the link check out of `open_start_folder` turns this test red,
+/// and the real folder beside the link shows the sweep still removes what it is for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the sweep leaves a name that is a link alone', () => {
+///   const roots = mkdirWithMode('start-names', 0o700)
+///   const leadsTo = mkdir('folder-a-link-leads-to')
+///   writeFile(join(leadsTo, 'plain-file-that-must-stay.txt'), 'kept\n')
+///   age(leadsTo, 3600)
+///   symlinkSync(leadsTo, join(roots, 'start-7777-0'))
+///   const abandoned = agedStartFolder(roots, 'start-8888-0')
+///   startNameMake('rg', checked)                        // the sweep runs inside this call
+///   expect(lstatSync(join(roots, 'start-7777-0')).isSymbolicLink()).toBe(true)
+///   expect(exists(join(leadsTo, 'plain-file-that-must-stay.txt'))).toBe(true)
+///   expect(exists(abandoned)).toBe(false)
+/// })
+/// ```
+#[test]
+fn the_sweep_leaves_a_name_that_is_a_link_alone() {
+    let folder = scratch();
+    let roots: PathBuf = folder.path().join("start-names");
+    // What: the folder the starts name themselves in, with the mode the code makes it with.
+    // Why: a folder another account may write in is refused as a root before the sweep is reached at all.
+    use std::os::unix::fs::DirBuilderExt;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&roots)
+        .expect("make the folder the starts name themselves in");
+    // What: `long_ago` is an hour before the clock, which is past the minute the sweep waits for.
+    // Why: the sweep looks only at a folder older than that, so the folder the link leads to and the
+    // abandoned one both have to carry an old reading for the two halves of this test to mean anything.
+    let long_ago: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    // What: the folder the link leads to, holding the plain file the sweep must not remove.
+    // Why: a plain file directly inside that folder is what the sweep would remove, so its survival is
+    // what this test answers.
+    let leads_to: PathBuf = folder.path().join("folder-a-link-leads-to");
+    fs::create_dir_all(&leads_to).expect("make the folder the link leads to");
+    // What: the file a person would lose, written with one line of its own.
+    // Why: it has to be a plain file directly in the folder, which is the kind the sweep unlinks.
+    let kept: PathBuf = leads_to.join("plain-file-that-must-stay.txt");
+    fs::write(&kept, b"kept\n").expect("write the file a person would lose");
+    fs::File::open(&leads_to)
+        .expect("open the folder the link leads to")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the folder the link leads to");
+    // What: the name itself: a link called like the folder of a replaced start, standing in the root.
+    // Why: the sweep reads every name of the root that begins with the start prefix, and this one leads
+    // elsewhere, which is the state the test is about.
+    let linked: PathBuf = roots.join("start-7777-0");
+    std::os::unix::fs::symlink(&leads_to, &linked).expect("make the link named like a start folder");
+    // What: the positive control: a real folder a replaced start left behind, holding the link it would hold,
+    // and as old as the sweep's threshold is past.
+    // Why: a sweep that removed nothing at all would otherwise pass this test.
+    let abandoned: PathBuf = roots.join("start-8888-0");
+    fs::create_dir_all(&abandoned).expect("make the abandoned folder");
+    fs::write(abandoned.join("rg"), b"").expect("write a file where the link would be");
+    fs::File::open(&abandoned)
+        .expect("open the abandoned folder")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the abandoned folder");
+    use_root_for_test(Some(RootChoice::Use(roots.clone())));
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    // What: the start itself, which sweeps the abandoned folders before it makes its own.
+    // Why: the sweep has no entry point of its own, so a start is how a test reaches it.
+    let made: StartName = StartName::make(OsStr::new("rg"), &checked).expect("name a start");
+    drop(made);
+    use_root_for_test(None);
+
+    assert!(
+        linked.symlink_metadata().is_ok(),
+        "the sweep removed a name that is a link: {}",
+        linked.display()
+    );
+    assert!(
+        kept.is_file(),
+        "the sweep emptied the folder a link leads to: {} is not there",
+        kept.display()
+    );
+    assert!(
+        !abandoned.exists(),
+        "the sweep left a folder a replaced start left behind: {}",
+        abandoned.display()
+    );
+}
+
+/// What:
 /// `const ANOTHER_ACCOUNT: u32` is the account number a test gives a folder to,
 /// so the folder belongs to an account that is not the one running the test.
 /// `u32` is the width an account number has in the system's own records;
