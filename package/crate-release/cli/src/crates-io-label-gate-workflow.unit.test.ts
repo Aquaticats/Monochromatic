@@ -1,8 +1,4 @@
-import { spawnSync } from 'node:child_process';
-import {
-  existsSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -12,21 +8,24 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { defaultWorkflow } from './constants.ts';
 import {
+  type CrateRegistry,
   loadCrateRegistry,
   registryCrateNames,
 } from './crate-registry.ts';
-import { labelCases } from './crates-io-version-label-cases.ts';
 import {
-  goesToCratesIo,
-  releaseLabel,
-} from './crates-io-version-label.ts';
+  alreadyOnCratesIoNotice,
+  defaultWorkflow,
+  detectProgramPath,
+  detectionOutputFields,
+  publishStateFields,
+} from './constants.ts';
+import {
+  declaredOutputNames,
+  manifestOf,
+  outputName,
+} from './detect-publish-state.ts';
 import { findRepositoryRoot } from './repository-root.ts';
-import {
-  createStubFixture,
-  type StubFixture,
-} from './stub-tools-fixture.ts';
 import {
   type JobBlock,
   jobBlocks,
@@ -41,21 +40,6 @@ const root = findRepositoryRoot({
   startDirectory: import.meta.dirname,
   exists: existsSync,
 });
-
-/**
- Repository-relative folder of the action that decides whether a version goes to crates.io.
- */
-const decisionActionFolder = '.github/actions/decide-whether-a-version-goes-to-crates-io';
-
-/**
- Name of the job output, the step output and the environment variable that carry the decision.
- */
-const decisionOutput = 'goes_to_crates_io';
-
-/**
- The environment variable a script reads the decision from.
- */
-const decisionVariable = 'GOES_TO_CRATES_IO';
 
 /**
  Read a repository file as text.
@@ -74,9 +58,9 @@ async function readRepositoryFile(path: string): Promise<string> {
 }
 
 /**
- The registry this package ships.
+ The registry this package ships, which the workflow's choices and paths match.
  */
-const registry = await loadCrateRegistry({
+const registry: CrateRegistry = await loadCrateRegistry({
   packageDirectory: join(
     root,
     'package',
@@ -92,174 +76,32 @@ const registry = await loadCrateRegistry({
 });
 
 /**
+ The crates of the registry, in the order the registry lists them.
+ */
+const crateNames = registryCrateNames(registry);
+
+/**
  Lines of the publish workflow.
  */
 const publishLines = (await readRepositoryFile(`.github/workflows/${defaultWorkflow}`)).split('\n');
+
+/**
+ The whole publish workflow as one text.
+ */
+const publishText = publishLines.join('\n');
 
 /**
  Every job of the publish workflow.
  */
 const jobs = jobBlocks(publishLines);
 
-/**
- Lines of the decision action.
- */
-const actionLines = (await readRepositoryFile(`${decisionActionFolder}/action.yml`)).split('\n');
-
-/**
- The script of the decision action.
- */
-const actionScript = (runScripts(actionLines)[0] ?? [])
-  .join('\n');
-
-/**
- The interpreter the decision action's step declares, read from the action instead of assumed, so a change there fails
- the invariant below rather than silently running the script some other way.
- */
-const actionShell = (actionLines.find(function isShell(line) {
-  return line.trim()
-    .startsWith('shell:');
-}) ?? '').trim()
-  .slice('shell:'.length)
-  .trim();
-
-/**
- The shell a workflow step's script runs in when the step names none: the runner's default bash.
- */
-const bashShell = 'bash {0}';
-
-/**
- How long one step's script may run.
-
- Every spawn in this file used to wait without a bound, so a child that could not finish held the whole suite in an
- indefinite wait (`ep_poll` on the parent). A `node` that cannot start a thread under a full task ceiling sleeps for
- good instead of failing (`doc/troubleshooting/node-26-child-stuck-when-a-full-task-ceiling-refuses-its-threads.md`),
- and the shared per-user ceiling has been reached before. The file's peak is eight tasks and a green run of it takes
- about five seconds, so twenty seconds is several times any legitimate step and still ends the suite by itself.
- */
-const stepTimeoutMilliseconds = 20_000;
-
-/**
- What a finished step's script wrote and which status it exited with. A step that produced no status never becomes one
- of these, because that is a failure the caller has to see, not a value to compare.
- */
-type StepResult = {
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-};
-
-/**
- Run a step's script the way GitHub runs it, with a bound on the wait.
-
- GitHub writes a step's `run:` body to an extensionless file and gives it to the interpreter the step's `shell:` names:
- `node {0}` for the decision action, and the default bash for a step that names none.
-
- @param options - the fixture directory, the script, the interpreter, and the environment the step reads
-
- @returns the status, stdout and stderr of the finished step
-
- @throws Error when the step spawns nothing, is killed, or is still running when the bound expires
-
- @example
- ```ts
- runStep({ fixture, script, shell: 'node {0}', env: {} });
- ```
- */
-function runStep({
-  fixture,
-  script,
-  shell,
-  env,
-}: {
-  readonly fixture: StubFixture;
-  readonly script: string;
-  readonly shell: string;
-  readonly env: Readonly<Record<string, string>>;
-}): StepResult {
-  /**
-   Whether the step runs the file through Node, as the `node {0}` shell in the action's step declares. The launcher is
-   extensionless because Actions writes one, and Node detects the module syntax of the body.
-   */
-  const runsNode = shell === 'node {0}';
-  /**
-   The command and its arguments: the interpreter with the script file, or bash with the script as its argument.
-   */
-  const command = runsNode ? process.execPath : 'bash';
-  const args = runsNode ? ['decide-action'] : ['-c', script];
-  if (runsNode)
-    writeFileSync(join(fixture.directory, 'decide-action'), script);
-  const child = spawnSync(command, args, {
-    cwd: fixture.directory,
-    env: {
-      ...fixture.environment(),
-      ...env,
-    },
-    encoding: 'utf8',
-    timeout: stepTimeoutMilliseconds,
-    killSignal: 'SIGKILL',
-  });
-  if (child.error !== undefined)
-    throw new Error(
-      `the ${shell} step did not finish within ${String(stepTimeoutMilliseconds)} ms`,
-      { cause: child.error, },
-    );
-  if (child.status === null)
-    throw new Error(`the ${shell} step produced no exit status, so it was killed by ${String(child.signal)}`);
-  return {
-    status: child.status,
-    stdout: child.stdout,
-    stderr: child.stderr,
-  };
-}
-
-/**
- Jobs whose id is, or ends with, a suffix.
-
- @param suffix - end of the job id, after the crate prefix
- @returns the jobs in file order
- */
-function jobsEnding(suffix: string): readonly JobBlock[] {
-  return jobs.filter(function endsWithSuffix(job) {
-    return (job.id === suffix) || job.id.endsWith(`-${suffix}`);
-  });
-}
-
-/**
- Text every upload step holds before it publishes: the crates.io existence check that answers whether the version is
- already published, and the notice it logs instead of uploading a duplicate.
- */
-const cratesIoExistenceCheck = 'crates.io/api/v1/crates/';
-
-/**
- Text an upload step logs when the version is already on crates.io.
- */
-const duplicateUploadNotice = 'already on crates.io';
-
-/**
- The crate prefix of a job id: `ms-` for `ms-detect`, nothing for `detect`.
-
- @param id - job id
- @param suffix - end of the id
- @returns the prefix with its hyphen
- */
-function prefixOf({
-  id,
-  suffix,
-}: {
-  readonly id: string;
-  readonly suffix: string;
-}): string {
-  return id.slice(
-    0,
-    id.length - suffix.length
-  );
-}
+//region Reading the workflow
 
 /**
  Text of a step without its comment lines.
 
  @param step - lines of the step
+
  @returns the step as text, so a word in a comment does not count
  */
 function stepText(step: readonly string[]): string {
@@ -274,6 +116,7 @@ function stepText(step: readonly string[]): string {
  A step line without its indentation and without the dash that starts the step.
 
  @param line - one line of a step
+
  @returns the line as a key and value
  */
 function withoutDash(line: string): string {
@@ -285,7 +128,9 @@ function withoutDash(line: string): string {
  The value of a `key: value` line of a step, or an empty text when there is none.
 
  @param step - lines of the step
+
  @param key - key without its colon
+
  @returns the value after the key
  */
 function stepValue({
@@ -304,546 +149,550 @@ function stepValue({
 }
 
 /**
- Words that mark a step as one that touches crates.io.
+ The jobs whose id is, or ends with, a suffix.
+
+ @param suffix - end of the job id
+
+ @returns the jobs in file order
  */
-const cratesIoMarkers: readonly string[] = ['crates.io', 'cargo publish', 'cargo package', 'crates-io-auth'];
+function jobsEnding(suffix: string): readonly JobBlock[] {
+  return jobs.filter(function endsWithSuffix(job) {
+    return (job.id === suffix) || job.id.endsWith(`-${suffix}`);
+  });
+}
 
 /**
- Whether a step touches crates.io: it names crates.io, publishes, packages or logs in to the registry.
+ The crate whose crate directory a job's steps run in.
+
+ @param job - a job that runs cargo
+
+ @returns the crate name of the registry
+
+ @throws Error when the job's steps name no single directory, or a directory the registry does not name
+ */
+function crateOfWorkDirectory(job: JobBlock): string {
+  /**
+   The directories the job's steps run in.
+   */
+  const directories = [...new Set(stepBlocks(job.lines).map(function workingDirectory(step) {
+    return stepValue({
+      step,
+      key: 'working-directory'
+    });
+  }).filter(function isNamed(directory) {
+    return directory !== '';
+  }))];
+  if (directories.length !== 1)
+    throw new Error(`${job.id} runs its steps in ${String(directories.length)} directories, so this test cannot tell which crate it publishes`);
+  /**
+   The crate whose crate directory that is.
+   */
+  const crate = crateNames.find(function worksIn(candidate) {
+    return registry.get(candidate)
+      ?.crateDirectory === directories[0];
+  });
+  if (crate === undefined)
+    throw new Error(`${job.id} works in ${String(directories[0])}, which is no crate directory of the registry`);
+  return crate;
+}
+
+/**
+ The `needs` entries a job declares.
+
+ @param job - one job
+
+ @returns the job ids, in the order written
+ */
+function needsOf(job: JobBlock): readonly string[] {
+  /**
+   The declaration, which is either one job or a list of them.
+   */
+  const written = (job.lines.find(function isNeeds(line) {
+    return line.startsWith('    needs:');
+  }) ?? '').slice('    needs:'.length)
+    .trim();
+  if (written.startsWith('['))
+    return written.slice(
+      1,
+      -1
+    ).split(',')
+      .map(function trimmed(entry) {
+        return entry.trim();
+      });
+  return written === '' ? [] : [written];
+}
+
+/**
+ The `if` a job itself runs under, which sits in the file's own indentation.
+
+ @param job - one job
+
+ @returns the condition, or an empty text when it has none
+ */
+function jobCondition(job: JobBlock): string {
+  return (job.lines.find(function isJobCondition(line) {
+    return line.startsWith('    if:');
+  }) ?? '').slice('    if:'.length)
+    .trim();
+}
+
+/**
+ Every `needs.<job>.outputs.<name>` the workflow names.
+
+ @returns the references, each as the job id and the output name
+ */
+function outputReferences(): readonly (readonly [
+  string,
+  string,
+])[] {
+  /**
+   One reference per match, with the job id and the output name captured.
+   */
+  const found = publishText.matchAll(/needs\.([a-z0-9-]+)\.outputs\.([a-z0-9_-]+)/gu);
+  return [...found].map(function pair(match) {
+    return [
+      match[1] ?? '',
+      match[2] ?? '',
+    ] as const;
+  });
+}
+
+//endregion Reading the workflow
+
+//region The jobs this test reads
+
+/**
+ The detect jobs of the workflow: the single `detect` job, and any job per crate that is left over.
+ */
+const detectJobs = jobs.filter(function isDetect(job) {
+  return (job.id === 'detect') || job.id.endsWith('-detect');
+});
+
+/**
+ The one `detect` job.
+ */
+const detectJob = jobs.find(function isTheDetect(job) {
+  return job.id === 'detect';
+});
+
+/**
+ The step of the detect job that runs the program.
+ */
+const detectStep = stepBlocks(detectJob?.lines ?? [])
+  .find(function isDetectStep(step) {
+    return stepValue({
+      step,
+      key: 'id'
+    }) === 'detect';
+  });
+
+/**
+ The script the detect step runs.
+ */
+const detectScript = (runScripts(detectStep ?? [])[0] ?? []).join('\n');
+
+/**
+ The jobs that publish a crate to crates.io, whose id ends with `publish-crate`.
+ */
+const publishJobs = jobsEnding('publish-crate');
+
+/**
+ The jobs that create a GitHub release.
+ */
+const releaseJobs = jobsEnding('create-release');
+
+/**
+ The crate each publish chain belongs to, by the prefix of its job ids: `ms-` for `ms-publish-crate`, empty for the
+ crate whose jobs carry no prefix.
+ */
+const crateOfPrefix = new Map(publishJobs.map(function crateOfJob(job) {
+  return [
+    job.id.slice(
+      0,
+      job.id.length - 'publish-crate'.length
+    ),
+    crateOfWorkDirectory(job),
+  ];
+}));
+
+/**
+ Words that mark a step as one that touches crates.io.
+ */
+const cratesIOMarkers: readonly string[] = [
+  'crates.io',
+  'cargo publish',
+  'cargo package',
+  'crates-io-auth',
+];
+
+/**
+ Whether a step touches crates.io.
 
  @param step - lines of the step
+
  @returns true for a step that must not run for a version that never goes to crates.io
  */
 function touchesCratesIo(step: readonly string[]): boolean {
-  return cratesIoMarkers.some(function appearsInStep(marker) {
+  return cratesIOMarkers.some(function appearsInStep(marker) {
     return stepText(step)
       .includes(marker);
   });
 }
 
-/**
- Whether a step reads the decision: it names the output, the variable, or the action that makes it.
-
- @param step - lines of the step
- @returns true when the step is the decision or reads it
- */
-function readsDecision(step: readonly string[]): boolean {
-  const text = stepText(step);
-  return text.includes(decisionOutput) || text.includes(decisionVariable) || text.includes(decisionActionFolder);
-}
-
-/**
- Run the decision action's script on a manifest that holds a version.
-
- @param fixture - stub fixture whose directory is the working directory
- @param version - version to write into the manifest
- @returns what the script wrote to its output file, as key and value pairs
- */
-async function decide({
-  fixture,
-  version,
-}: {
-  readonly fixture: StubFixture;
-  readonly version: string;
-}): Promise<Readonly<Record<string, string>>> {
-  await fixture.write({
-    path: 'Cargo.toml',
-    text: `[package]\nname = "x"\nversion = "${version}"\n`,
-  });
-  await fixture.write({
-    path: 'out',
-    text: ''
-  });
-  const child = runStep({
-    fixture,
-    script: actionScript,
-    shell: actionShell,
-    env: {
-      MANIFEST_PATH: 'Cargo.toml',
-      GITHUB_OUTPUT: join(
-        fixture.directory,
-        'out'
-      ),
-    },
-  });
-  expect(child.status).toBe(0);
-  return Object.fromEntries((await fixture.read('out')).split('\n')
-    .filter(function nonBlank(line) {
-      return line !== '';
-    })
-    .map(function pair(line): [string, string] {
-      const equals = line.indexOf('=');
-      return [line.slice(
-        0,
-        equals
-      ), line.slice(equals + 1)];
-    }));
-}
-
-/**
- Versions the workflow's own text can hold on one manifest line: the ones of the label table without a line break.
- */
-const manifestLineCases = labelCases.filter(function holdsNoBreak({ version }) {
-  return !version.includes('\n');
-});
-
-/**
- What one detect job shows the publish jobs, read from its text.
- */
-type DetectFacts = {
-  readonly id: string;
-  readonly crate: string;
-  readonly manifest: string;
-  readonly script: string;
-};
-
-/**
- Read the single-quoted text that follows a marker.
-
- @param text - script text
- @param marker - text that ends just before the opening quote's content
- @param job - job id, for the message
- @returns the text up to the closing quote
- @throws Error when the marker or the closing quote is missing
- */
-function quotedAfter({
-  text,
-  marker,
-  job,
-}: {
-  readonly text: string;
-  readonly marker: string;
-  readonly job: string;
-}): string {
-  const start = text.indexOf(marker);
-  if (start === (-1))
-    throw new Error(`${job} does not hold ${marker}`);
-  const from = start + marker.length;
-  const end = text.indexOf(
-    '\'',
-    from
-  );
-  if (end === (-1))
-    throw new Error(`${job} does not close the quote after ${marker}`);
-  return text.slice(
-    from,
-    end
-  );
-}
-
-/**
- Read the crate, the manifest and the script of a detect job.
-
- @param job - a `detect` job
- @returns the facts, or throws when the job lacks one
- */
-function detectFacts(job: JobBlock): DetectFacts {
-  const step = stepBlocks(job.lines)
-    .find(function isDetect(candidate) {
-      return stepValue({
-        step: candidate,
-        key: 'id'
-      }) === 'detect';
-    });
-  if (step === undefined)
-    throw new Error(`${job.id} has no step with the id detect`);
-  const text = stepText(step);
-  return {
-    id: job.id,
-    crate: quotedAfter({
-      text,
-      marker: 'INPUT_CRATE" = \'',
-      job: job.id
-    }),
-    manifest: quotedAfter({
-      text,
-      marker: 'cargo_toml=\'',
-      job: job.id
-    }),
-    script: (runScripts(step)[0] ?? []).join('\n'),
-  };
-}
-
-/**
- Run the decision action and then the detect script of a job for a manual dispatch of its crate.
-
- @param facts - what the detect job names
- @param version - version the manifest holds
- @param event - workflow event name
- @returns the outputs of the detect script and of the decision, and the programs the stubs recorded
- */
-async function runDetect({
-  facts,
-  version,
-  event,
-}: {
-  readonly facts: DetectFacts;
-  readonly version: string;
-  readonly event: string;
-}): Promise<{
-  readonly detect: Readonly<Record<string, string>>;
-  readonly decision: Readonly<Record<string, string>>;
-  readonly programs: readonly string[];
-}> {
-  await using fixture = await createStubFixture();
-  const manifestText = `[package]\nname = "${facts.crate}"\nversion = "${version}"\n`;
-  await fixture.write({
-    path: facts.manifest,
-    text: manifestText
-  });
-  await fixture.write({
-    path: 'Cargo.toml',
-    text: manifestText
-  });
-  const decision = await decide({
-    fixture,
-    version
-  });
-  await fixture.write({
-    path: 'detect-out',
-    text: ''
-  });
-  const child = runStep({
-    fixture,
-    script: facts.script,
-    shell: bashShell,
-    env: {
-      EVENT_NAME: event,
-      INPUT_CRATE: facts.crate,
-      BEFORE_SHA: '',
-      [decisionVariable]: decision[decisionOutput] ?? '',
-      GITHUB_OUTPUT: join(
-        fixture.directory,
-        'detect-out'
-      ),
-    },
-  });
-  expect(child.status).toBe(0);
-  return {
-    detect: Object.fromEntries((await fixture.read('detect-out')).split('\n')
-      .filter(function nonBlank(line) {
-        return line !== '';
-      })
-      .map(function pair(line): [string, string] {
-        const equals = line.indexOf('=');
-        return [line.slice(
-          0,
-          equals
-        ), line.slice(equals + 1)];
-      })),
-    decision,
-    programs: (await fixture.calls()).map(function programOf(call) {
-      return call.program;
-    }),
-  };
-}
-
-/**
- The detect jobs of the workflow.
- */
-const detectJobs = jobsEnding('detect');
-
-/**
- The publish-crate jobs of the workflow.
- */
-const publishJobs = jobsEnding('publish-crate');
-
-/**
- The create-release jobs of the workflow.
- */
-const releaseJobs = jobsEnding('create-release');
+//endregion The jobs this test reads
 
 await describe({
-  name: 'the crates.io label gate of the publish workflow',
+  name: 'the publish workflow decides every crate in one detect job',
   children: [
+    //region One detect job for the whole registry
+
     describe({
-      name: 'the decision action',
+      name: 'one detect job',
       children: [
         it({
-          name: 'has a script to run',
-          fn: async () => {
-            expect(actionScript).toContain(decisionOutput);
+          name: 'has exactly one detect job, and no job per crate',
+          fn: () => {
+            expect(detectJobs.map(function idOf(job) {
+              return job.id;
+            })).toEqual(['detect']);
+            // The control: the reader found the file's jobs, so an empty answer above means one detect job rather
+            // than a file this test could not read.
+            expect(jobs.length).toBeGreaterThan(crateNames.length);
           },
         }),
         it({
-          name: 'runs that script as a Node step, which is how this file runs it, so the two cannot drift apart',
-          fn: async () => {
-            expect(actionShell).toBe('node {0}');
+          name: 'runs the repository\'s own tested program, not a script of the workflow',
+          fn: () => {
+            expect(detectScript).toContain(`node ${detectProgramPath}`);
+            expect(existsSync(join(
+              root,
+              detectProgramPath
+            ))).toBe(true);
           },
         }),
-        ...manifestLineCases.map(function actionCase({
-          version,
-          label,
-        }) {
-          return it({
-            name: `decides ${JSON.stringify(version)} as the TypeScript decision does: ${label}, ${goesToCratesIo(version) ? 'to crates.io' : 'never to crates.io'}`,
-            fn: async () => {
-              await using fixture = await createStubFixture();
-              const outputs = await decide({
-                fixture,
-                version
+        it({
+          name: 'installs the pinned Node before the program runs, because a TypeScript program needs a Node that strips types',
+          fn: () => {
+            /**
+             The steps of the job, in order.
+             */
+            const steps = stepBlocks(detectJob?.lines ?? []);
+            /**
+             Position of the step that runs the program.
+             */
+            const runsAt = steps.findIndex(function isDetectStep(step) {
+              return stepValue({
+                step,
+                key: 'id'
+              }) === 'detect';
+            });
+            /**
+             Position of the step that installs Node.
+             */
+            const setsUpAt = steps.findIndex(function isSetup(step) {
+              return stepText(step)
+                .includes('./.github/actions/task-cli-setup');
+            });
+            expect(runsAt).toBeGreaterThan(-1);
+            expect(setsUpAt).toBeGreaterThan(-1);
+            expect(setsUpAt).toBeLessThan(runsAt);
+          },
+        }),
+        it({
+          name: 'declares one output per fact of every crate of the registry, and the two that report a failed crate',
+          fn: () => {
+            /**
+             The output names the job declares, in the order written.
+             */
+            const declared = [...(detectJob?.lines.join('\n') ?? '')
+              .matchAll(/^ {6}([a-z0-9_-]+):/gmu)]
+              .map(function named(match) {
+                return match[1] ?? '';
               });
-              expect(outputs[decisionOutput]).toBe(
-                String(goesToCratesIo(version)),
-              );
-              expect(outputs.label).toBe(releaseLabel(version));
-            },
-          });
+            expect(declared).toEqual(declaredOutputNames(registry));
+          },
         }),
         it({
-          name: 'says unlabelled and never to crates.io for a manifest without a version line',
-          fn: async () => {
-            await using fixture = await createStubFixture();
-            await fixture.write({
-              path: 'Cargo.toml',
-              text: '[package]\nname = "x"\n'
+          name: 'declares every output name the workflow reads, so a name that the job does not declare cannot read as an empty text',
+          fn: () => {
+            /**
+             The names the job declares.
+             */
+            const declared = new Set(declaredOutputNames(registry));
+            /**
+             The names the workflow reads but the job does not declare.
+             */
+            const undeclared = outputReferences()
+              .filter(function readsDetect([job, name]) {
+                return (job === 'detect') && (!declared.has(name));
+              })
+              .map(function spelled([, name]) {
+                return name;
+              });
+            expect(undeclared).toEqual([]);
+          },
+        }),
+        it({
+          name: 'reads no other job\'s outputs, because no job per crate is left',
+          fn: () => {
+            expect([...new Set(outputReferences().map(function jobOf([job]) {
+              return job;
+            }))]).toEqual(['detect']);
+          },
+        }),
+        it({
+          name: 'fails the run for a crate whose detection failed, in a job of its own, so no other crate\'s chain is skipped',
+          fn: () => {
+            /**
+             The job that reports the failure.
+             */
+            const reporting = jobs.filter(function isReporter(job) {
+              return jobCondition(job)
+                .includes(`needs.detect.outputs.${detectionOutputFields.failed}`);
             });
-            await fixture.write({
-              path: 'out',
-              text: ''
+            expect(reporting.map(function idOf(job) {
+              return job.id;
+            })).toHaveLength(1);
+            /**
+             The reporting job.
+             */
+            const reporter = reporting[0];
+            expect(needsOf(reporter ?? {
+              id: '',
+              lines: [],
+            })).toEqual(['detect']);
+            /**
+             The scripts of that job.
+             */
+            const scripts = stepBlocks(reporter?.lines ?? [])
+              .flatMap(function scriptOf(step) {
+                return runScripts(step);
+              })
+              .map(function joined(lines) {
+                return lines.join('\n');
+              })
+              .join('\n');
+            expect(scripts).toContain(`needs.detect.outputs.${detectionOutputFields.errors}`);
+            expect(scripts).toContain('exit 1');
+            // Nothing needs that job, so its failure ends the run and skips no other chain.
+            expect(needsOf(jobs.find(function isLater(job) {
+              return needsOf(job)
+                .includes(reporter?.id ?? 'detect-failed');
+            }) ?? {
+              id: '',
+              lines: [],
+            })).toEqual([]);
+          },
+        }),
+        it({
+          name: 'starts every publish, build and release job from that one detect job',
+          fn: () => {
+            /**
+             The jobs that read a detection.
+             */
+            const gated = jobs.filter(function readsDetection(job) {
+              return job.lines.join('\n')
+                .includes('needs.detect.outputs.');
             });
-            const child = runStep({
-              fixture,
-              script: actionScript,
-              shell: actionShell,
-              env: {
-                MANIFEST_PATH: 'Cargo.toml',
-                GITHUB_OUTPUT: join(
-                  fixture.directory,
-                  'out'
-                ),
-              },
-            });
-            expect(child.status).toBe(0);
-            expect(await fixture.read('out')).toContain(`${decisionOutput}=false`);
+            expect(gated.length).toBeGreaterThan(crateNames.length);
+            expect(jobs.flatMap(function needsAnotherDetection(job) {
+              return needsOf(job)
+                .filter(function isPerCrateDetect(need) {
+                  return need.endsWith('-detect') && (need !== 'detect');
+                });
+            })).toEqual([]);
           },
         }),
       ],
     }),
+
+    //endregion One detect job for the whole registry
+
+    //region The publish and release jobs
+
     describe({
-      name: 'the jobs of the workflow',
+      name: 'the publish and release jobs',
       children: [
         it({
-          name: 'has one detect job and one publish-crate job for every crate of the registry',
-          fn: async () => {
-            expect(detectJobs.length).toBe(registryCrateNames(registry).length);
-            expect(publishJobs.length).toBe(registryCrateNames(registry).length);
+          name: 'covers every crate of the registry with one publish-crate job that works in its crate directory',
+          fn: () => {
+            expect(publishJobs.map(crateOfWorkDirectory)
+              .toSorted()).toEqual(crateNames.toSorted());
           },
         }),
         it({
-          name: 'has a detect job for each crate that decides from the crate manifest it also reads the version from, and exposes the decision',
-          fn: async () => {
-            for (const job of detectJobs) {
-              const facts = detectFacts(job);
-              const steps = stepBlocks(job.lines);
-              const deciding = steps.filter(function usesAction(step) {
-                return stepValue({
-                  step,
-                  key: 'uses'
-                }) === `./${decisionActionFolder}`;
-              });
-              expect(deciding.map(function jobOf() {
-                return job.id;
-              })).toEqual([job.id]);
-              const [step] = deciding;
-              expect(stepText(step ?? [])).toContain(`manifest-path: '${facts.manifest}'`);
-              expect(stepValue({
-                step: step ?? [],
-                key: 'id'
-              })).toBe('label');
-              expect(job.lines.join('\n')).toContain(`${decisionOutput}: \${{ steps.label.outputs.${decisionOutput} }}`);
-              expect(steps.indexOf(step ?? [])).toBeLessThan(steps.findIndex(function isDetect(candidate) {
-                return stepValue({
-                  step: candidate,
-                  key: 'id'
-                }) === 'detect';
-              }));
-            }
-          },
-        }),
-        it({
-          name: 'covers every registry crate with the detect job that names it',
-          fn: async () => {
-            expect(detectJobs.map(function crateOf(job) {
-              return detectFacts(job).crate;
-            }).toSorted()).toEqual(registryCrateNames(registry).toSorted());
-          },
-        }),
-        it({
-          name: 'lets every step that touches crates.io, outside the decision itself, read the decision of its own crate',
-          fn: async () => {
+          name: 'gates each crates.io step of a publish-crate job on the detection of its own crate',
+          fn: () => {
+            /**
+             One line per step that touches crates.io and does not read its own crate's decision.
+             */
             const ungated: string[] = [];
+            /**
+             Steps that touch crates.io, so the comparison below ran on something.
+             */
             let gated = 0;
-            for (const job of jobs)
-              for (const step of stepBlocks(job.lines))
-                if (touchesCratesIo(step) && (!stepText(step).includes(decisionActionFolder))) {
-                  gated += 1;
-                  if (!readsDecision(step))
-                    ungated.push(`${job.id}: ${step[0] ?? ''}`);
-                }
-            expect(ungated).toEqual([]);
-            expect(gated).toBeGreaterThan(registryCrateNames(registry).length);
-          },
-        }),
-        it({
-          name: 'gates each publish-crate step on the detect job of its own crate',
-          fn: async () => {
-            const ungated: string[] = [];
             for (const job of publishJobs) {
-              const prefix = prefixOf({
-                id: job.id,
-                suffix: 'publish-crate'
-              });
-              for (const step of stepBlocks(job.lines))
-                if (touchesCratesIo(step) && (!stepValue({
+              /**
+               The crate this job publishes.
+               */
+              const crate = crateOfWorkDirectory(job);
+              /**
+               The decision of that crate, as the workflow spells it.
+               */
+              const gate = `needs.detect.outputs.${outputName({
+                crate,
+                field: publishStateFields.goesToCratesIo
+              })} == 'true'`;
+              for (const step of stepBlocks(job.lines)) {
+                if (!touchesCratesIo(step))
+                  continue;
+                gated += 1;
+                if (!stepValue({
                   step,
                   key: 'if'
-                }).includes(`needs.${prefix}detect.outputs.${decisionOutput} == 'true'`)))
+                }).includes(gate))
                   ungated.push(`${job.id}: ${step[0] ?? ''}`);
+              }
             }
             expect(ungated).toEqual([]);
-          },
-        }),
-        it({
-          name: 'queries crates.io before every upload, so a re-run to rebuild the release binaries never fails on a duplicate upload',
-          fn: async () => {
-            const unguarded: string[] = [];
-            let uploads = 0;
-            for (const job of publishJobs)
-              for (const step of stepBlocks(job.lines)) {
-                const script = (runScripts(step)[0] ?? []).join('\n');
-                const uploadsThisVersion = script.includes('cargo publish');
-                if (!uploadsThisVersion)
-                  continue;
-                const onlyDryRun = script.includes('--dry-run');
-                if (onlyDryRun)
-                  continue;
-                uploads += 1;
-                const guarded = script.includes(cratesIoExistenceCheck) && script.includes(duplicateUploadNotice);
-                if (!guarded)
-                  unguarded.push(`${job.id}: ${script.split('\n')[0] ?? ''}`);
-              }
-            expect(unguarded).toEqual([]);
-            expect(uploads).toBe(registryCrateNames(registry).length);
+            expect(gated).toBeGreaterThan(crateNames.length);
           },
         }),
         it({
           name: 'never gates a publish-crate job as a whole, because a skipped job would skip the GitHub release that needs it',
-          fn: async () => {
+          fn: () => {
             expect(publishJobs.filter(function gatesJob(job) {
-              return (job.lines.find(function isJobCondition(line) {
-                return line.startsWith('    if:');
-              }) ?? '').includes(decisionOutput);
+              return jobCondition(job)
+                .includes(publishStateFields.goesToCratesIo);
             }).map(function idOf(job) {
               return job.id;
             })).toEqual([]);
           },
         }),
         it({
-          name: 'tells every GitHub release whether its crate is on crates.io, from the detect job of its own crate',
-          fn: async () => {
+          name: 'queries crates.io before every upload, so a re-run to rebuild the release binaries never fails on a duplicate upload',
+          fn: () => {
+            /**
+             One line per upload that does not ask crates.io about the version first.
+             */
+            const unguarded: string[] = [];
+            /**
+             Uploads that are not a dry run.
+             */
+            let uploads = 0;
+            for (const job of publishJobs)
+              for (const step of stepBlocks(job.lines)) {
+                /**
+                 The step's script.
+                 */
+                const script = (runScripts(step)[0] ?? []).join('\n');
+                if (!script.includes('cargo publish'))
+                  continue;
+                if (script.includes('--dry-run'))
+                  continue;
+                uploads += 1;
+                if (!(script.includes('crates.io/api/v1/crates/') && script.includes(alreadyOnCratesIoNotice)))
+                  unguarded.push(`${job.id}: ${script.split('\n')[0] ?? ''}`);
+              }
+            expect(unguarded).toEqual([]);
+            expect(uploads).toBe(crateNames.length);
+          },
+        }),
+        it({
+          name: 'tells every GitHub release whether its crate is on crates.io, from the one detect job',
+          fn: () => {
             expect(releaseJobs.length).toBeGreaterThan(0);
             for (const job of releaseJobs) {
-              const prefix = prefixOf({
-                id: job.id,
-                suffix: 'create-release'
-              });
-              const notes = stepBlocks(job.lines)
+              /**
+               The prefix of the job's crate, which the crate's publish-crate job carries too.
+               */
+              const prefix = job.id.slice(
+                0,
+                job.id.length - 'create-release'.length
+              );
+              /**
+               The crate whose release this job creates.
+               */
+              const crate = crateOfPrefix.get(prefix);
+              expect(crate).toBeDefined();
+              /**
+               The step that creates the release.
+               */
+              const creating = stepBlocks(job.lines)
                 .filter(function createsRelease(step) {
-                  return stepText(step).includes('gh release create');
+                  return stepText(step)
+                    .includes('gh release create');
                 });
-              expect(notes.map(function jobOf() {
+              expect(creating.map(function idOf() {
                 return job.id;
               })).toEqual([job.id]);
-              expect(stepText(notes[0] ?? [])).toContain(`${decisionVariable}: \${{ needs.${prefix}detect.outputs.${decisionOutput} }}`);
+              expect(stepText(creating[0] ?? ''))
+                .toContain(`GOES_TO_CRATES_IO: \${{ needs.detect.outputs.${outputName({
+                  crate: crate ?? '',
+                  field: publishStateFields.goesToCratesIo
+                })} }}`);
             }
           },
         }),
       ],
     }),
+
+    //endregion The publish and release jobs
+
+    //region The inputs the workflow and the registry share
+
     describe({
-      name: 'the detect jobs run for a manual dispatch of each crate',
-      children: detectJobs.flatMap(function detectCases(job) {
-        const facts = detectFacts(job);
-        return [
-          it({
-            name: `${facts.crate}: an alpha version still publishes its GitHub release and skips crates.io`,
-            fn: async () => {
-              const result = await runDetect({
-                facts,
-                version: '0.2.7-alpha.1',
-                event: 'workflow_dispatch'
-              });
-              expect(result.detect.should_publish).toBe('true');
-              expect(result.detect.version).toBe('0.2.7-alpha.1');
-              expect(result.decision[decisionOutput]).toBe('false');
-            },
-          }),
-          it({
-            name: `${facts.crate}: a beta version skips crates.io`,
-            fn: async () => {
-              const result = await runDetect({
-                facts,
-                version: '0.2.7-beta.3',
-                event: 'workflow_dispatch'
-              });
-              expect(result.detect.should_publish).toBe('true');
-              expect(result.decision[decisionOutput]).toBe('false');
-            },
-          }),
-          it({
-            name: `${facts.crate}: a release candidate and a plain number go to crates.io`,
-            fn: async () => {
-              const results = await Promise.all(['0.2.7-rc.1', '0.2.7'].map(async function detectVersion(version) {
-                return await runDetect({
-                  facts,
-                  version,
-                  event: 'workflow_dispatch'
-                });
-              }));
-              for (const result of results) {
-                expect(result.detect.should_publish).toBe('true');
-                expect(result.decision[decisionOutput]).toBe('true');
-              }
-            },
-          }),
-          it({
-            name: `${facts.crate}: a push of an alpha version asks no crates.io index`,
-            fn: async () => {
-              const alpha = await runDetect({
-                facts,
-                version: '0.2.7-alpha.1',
-                event: 'push'
-              });
-              expect(alpha.programs).not.toContain('curl');
-              expect(alpha.detect.should_publish).toBe('true');
-            },
-          }),
-        ];
-      }),
-    }),
-    describe({
-      name: 'the forbidden-strings push check',
+      name: 'the inputs the workflow shares with the registry',
       children: [
         it({
-          name: 'asks the crates.io index for a pushed plain number, which the alpha test above proves it skips for an alpha',
-          fn: async () => {
-            const facts = detectJobs.map(detectFacts)
-              .find(function isScanner(candidate) {
-                return candidate.crate === 'forbidden-strings';
+          name: 'starts a push that changes any crate\'s manifest, and no other path',
+          fn: () => {
+            /**
+             The paths the push trigger watches.
+             */
+            const watched = [...publishText.matchAll(/^ {4}- '([^']+)'$/gmu)]
+              .map(function pathOf(match) {
+                return match[1] ?? '';
               });
-            expect(facts).not.toBe(undefined);
-            if (facts === undefined)
-              return;
-            const result = await runDetect({
-              facts,
-              version: '0.2.7',
-              event: 'push'
+            expect(watched.toSorted()).toEqual(crateNames.map(function manifestOfCrate(crate) {
+              /**
+               The crate's registry entry.
+               */
+              const entry = registry.get(crate);
+              if (entry === undefined)
+                throw new Error(`no registry entry for ${crate}`);
+              return manifestOf(entry);
+            }).toSorted());
+          },
+        }),
+        it({
+          name: 'offers every crate of the registry as a dispatch choice, in registry order',
+          fn: () => {
+            /**
+             The dispatch choices, which the block after `options:` lists.
+             */
+            const optionsAt = publishLines.findIndex(function isOptions(line) {
+              return line.trim() === 'options:';
             });
-            expect(result.programs).toContain('curl');
+            expect(optionsAt).toBeGreaterThan(-1);
+            /**
+             The choices below it, each one dash and a name.
+             */
+            const choices = publishLines.slice(optionsAt + 1)
+              .filter(function isChoice(line) {
+                return line.trim()
+                  .startsWith('- ');
+              })
+              .map(function nameOf(line) {
+                return line.trim()
+                  .slice('- '.length);
+              });
+            expect(choices).toEqual(crateNames);
           },
         }),
       ],
     }),
+
+    //endregion The inputs the workflow and the registry share
   ],
 });
