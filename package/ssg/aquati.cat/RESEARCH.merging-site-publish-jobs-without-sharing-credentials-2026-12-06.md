@@ -26,6 +26,13 @@ the saving of a cache entry and of a container image pull is not measured on a r
 and both are named as unmeasured wherever they appear;
 one text-fragment check could not be done the way [AGENTS.md][] rule `TXF` asks (see "Limits of this research").
 
+Added 2026-12-06T10:26:43-05:00 by the coordinating session:
+publish run 47661713872 of the merged shape has since passed every job in 4 minutes 6 seconds,
+its origin wait taking 1 second and `verify`'s checkout and setup about 10 seconds
+(`TODO.site-update-decisions-and-open-questions.md`,
+"Faster publishes by merging jobs").
+The statements in this file that no merged run has gone past `build` were true when it was written.
+
 ## What this file rests on and how I read it
 
 The workflow.
