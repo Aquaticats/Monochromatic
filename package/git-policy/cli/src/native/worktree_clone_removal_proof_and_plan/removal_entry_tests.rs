@@ -3,7 +3,9 @@
 //!  a healthy removal that writes its plan and prints its loss,
 //!  each refusal that stops it before the unmount is asked,
 //!  an answer that does not prove the unmount,
-//!  and a plan that already stands.
+//!  a plan that already stands,
+//!  and the stop of an unmount the slot refuses after the act ended a holder,
+//!  which prints the lock two forces deleted and the process the act ended.
 //! Why:
 //!  The design's order is the whole guarantee:
 //!  the proof refuses before anything is written,
@@ -33,7 +35,12 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     SnapshotOutcome,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
+    AStagingFolderAControlAnswers,
+    ScriptedForcedArm,
+    ScriptedHolders,
+    a_scan_with_a_holder,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     EnteredRemoval,
     EnteringTheRemoval,
@@ -1217,5 +1224,83 @@ fn two_forces_still_destroy_a_clone_they_cannot_prove_that_inherited_nothing() {
         fixture.the_plan_folder_holds(),
         1,
         "the removal went on and wrote its plan"
+    );
+}
+
+/// What:
+///  A removal whose act ended a holder and whose slot then refused the unmount
+///  prints the lock two forces deleted and the process the act ended,
+///  above the sentence of the step that refused.
+/// Why:
+///  The line of the lock's deletion is the only record that it went,
+///  and the closing sentence of an unfinished removal tells the person to find what holds the clone,
+///  which may be a process this same command ended
+///  (`removal_completion.rs`: "every act of force travels out of the step that made it").
+///  The unmount step stands after the endings at both entries,
+///  so a stop there must carry `prepared.forced.lines`, the lock's line included
+///  (the second-pass read of `0.6.1-alpha.62`, its finding L1).
+#[test]
+fn an_unmount_the_slot_refuses_after_a_persons_lock_went_prints_the_lock_and_the_ending() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-unmount-after-a-deleted-lock");
+    let pool: ScriptedPool = fixture.healthy_pool();
+    let lock: PathBuf = fixture.registration.join("locked");
+    std::fs::write(lock.as_path(), b"a person's words\n").expect("the person's lock writes");
+    // What: the scan the act reads, with one holder in another namespace, and the line its ending answered.
+    // Why:  the endings' lines are the part no later command restores, and a control that stated none could not show
+    //       that a stop at the unmount keeps them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holders = ScriptedHolders.always(aScanWithAHolder());
+    // const ending = 'two forces were given, so this removal ended process 4242 (sleep) …';
+    // ```
+    let holders: ScriptedHolders = ScriptedHolders::always(a_scan_with_a_holder());
+    let ending: String = String::from(
+        "two forces were given, so this removal ended process 4242 (sleep) in mount namespace mnt:[4026532001] through an open file (exited-after-the-ask), so the clone it held may unmount",
+    );
+    let arm: ScriptedForcedArm = ScriptedForcedArm::ending_with(vec![ending.clone()]);
+    let unmount: ScriptedUnmount = ScriptedUnmount::refusing("the-slot");
+    let stop: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+        holders: Some(&holders),
+        forced_arm: Some(&arm),
+    })
+    .expect_err("an unmount the slot refuses stops the removal");
+    assert!(
+        !lock.exists(),
+        "two forces deleted the person's lock before the unmount was asked"
+    );
+    assert_eq!(
+        unmount.times_asked(),
+        1,
+        "the unmount was asked once, after the endings and before the plan"
+    );
+    let said: String = stop.message();
+    assert!(
+        said.contains("deleted the lock at") && said.contains(lock.display().to_string().as_str()),
+        "the stop names the lock this removal deleted, by its path: {said}"
+    );
+    assert!(
+        said.contains(ending.as_str()),
+        "the stop keeps the line of the process the act ended: {said}"
+    );
+    assert!(
+        said.contains("then this removal stopped:"),
+        "the acts come before the step's own sentence: {said}"
+    );
+    assert!(
+        said.contains("did not prove the clone absent"),
+        "the step's own sentence is the one a person reads: {said}"
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no plan was written by a removal that stopped at its unmount"
     );
 }
