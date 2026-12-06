@@ -699,7 +699,10 @@ jobs:
     name: filesystem identity host evidence (macos)
     needs: quick
     if: ${{ !cancelled() && (needs.quick.outputs.check-fs-id-macos-runs == 'true') }}
-    runs-on: macos-15
+# The label the replaced fs-id.yml ran this evidence on, kept as it stood: `-latest` is the newest stable macOS GitHub
+# offers (macOS 26 Arm64 today, actions/runner-images README), where the semantic-bridge job pins macos-15 because
+# readonly-semantic-bridge.yml did. A pin here would quietly drop the newest macOS from the evidence.
+    runs-on: macos-latest
     timeout-minutes: 30
     concurrency:
       group: ${{ github.workflow }}-fs-id-macos-${{ github.event_name }}-${{ github.ref }}
