@@ -274,6 +274,16 @@ present or broken,
 writing one,
 and the extension list with this plugin in it.
 
+No `verify:extension` task runs here,
+and an unexpected registration is allowed by it,
+because Pi loads this package from TypeScript source and the package builds no file,
+so there is no built extension for the shared fake host to import;
+instead the case
+`registers the reload command and the two handlers, and starts no refresh of its own`
+in `src/index.unit.test.ts` compares the two event names and the command name exactly
+(`:715` and `:716`),
+so a registration nobody reviewed fails it.
+
 That the plugin actually does this in a real Pi was measured outside the suite,
 in a disposable home with the account's settings shape:
 red,

@@ -1,6 +1,19 @@
 /**
  Run the real Pi SDK and the real Pi command against stand-in members, without inherited credentials,
- user config, or project extensions.
+ user config, or project extensions, after the shared fake host has compared the registration names
+ the built extension makes.
+
+ Three verifications in one task:
+
+ - the shared runner imports the built file, calls its factory against one fake host and compares what
+   it registered with every registration this package's extension makes,
+ - the SDK verifier drives a real session of the built extension,
+ - the command-line verifier starts real `pi` processes with this package installed from a `packages`
+   list.
+
+The registration comparison runs first because it costs milliseconds and needs no model, so a
+registration nobody reviewed fails the task before the sessions start.
+
  @module
  */
 
@@ -10,7 +23,57 @@ import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
 import { fileURLToPath, } from 'node:url';
+import { verifyBuiltExtension, } from '@monochromatic-dev/pi-shared-extension-verification/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+//region The registrations the built extension makes
+
+/**
+ URL of the built file Pi loads, as this package's own build wrote it.
+ */
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
+
+/**
+ Registrations the built extension must make, in the names a verification compares.
+
+ The factory registers the keyless pool provider, then the writer and the reviewer virtual models,
+ then one `session_start` handler that binds the session's registry. Both virtual models record the
+ same name, so it is stated twice.
+ */
+const EXPECTED_REGISTRATIONS = [
+  'provider:rate-limit-fallback',
+  'virtual-model:registered',
+  'virtual-model:registered',
+  'event:session_start',
+] as const;
+
+/**
+ What comparing the registrations proved, printed before the sessions run.
+ */
+const { message: registrationMessage, } = await verifyBuiltExtension({
+  subject: 'rate-limit-fallback extension',
+  builtExtensionUrl: BUILT_EXTENSION_URL,
+  expectedRegistrations: EXPECTED_REGISTRATIONS,
+  // The list names every registration the built extension makes, so a name
+  // nobody reviewed and a second handler on a listed event are both refused.
+  unexpectedRegistrations: 'refused',
+  // The built extension's logger resolves its file sink while the module is
+  // imported, so the run gets a throwaway `HOME` this runner puts back rather
+  // than a person's state folder.
+  processState: 'home-restored',
+  host: {
+    // The router reads Pi's thinking level per request and the factory registers
+    // nothing from it, so the shared default states the level and no other value
+    // would change what this comparison sees.
+    thinkingLevel: 'off',
+  },
+},);
+console.log(registrationMessage,);
+
+//endregion The registrations the built extension makes
 
 /**
  Byte streams one verifier left behind.

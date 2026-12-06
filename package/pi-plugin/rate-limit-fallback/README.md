@@ -1417,8 +1417,9 @@ a member's own non-size error still ends the turn at that member either way.
   the window that ends first;
   what the pool reports when its budget cannot reach it;
   and that Pi's own defaults are read when the settings name no retry policy.
-- `mise run //package/pi-plugin/rate-limit-fallback:verify:extension` runs two
-  verifiers in one disposable,
+- `mise run //package/pi-plugin/rate-limit-fallback:verify:extension` compares the registrations the
+  built extension makes,
+  then runs two verifiers in one disposable,
   offline home.
   The first loads the built extension
   in a real Pi session through the SDK and checks request-time registry auth,
@@ -1462,6 +1463,15 @@ a member's own non-size error still ends the turn at that member either way.
   the failed attempt is recorded with the member's own sentence kept in that wording,
   the retried request is answered by the member after it,
   and nothing is compacted.
+  Before either verifier starts,
+  the task imports the built file once and compares what its factory registered with every name it makes:
+  `provider:rate-limit-fallback`,
+  `virtual-model:registered` twice,
+  and `event:session_start`;
+  the same comparison refuses a registration the list does not name and a second handler on a listed event
+  (`@monochromatic-dev/pi-shared-extension-verification`).
+  It runs first because it costs milliseconds and needs no model,
+  so a registration nobody reviewed fails the task before a session starts.
 - `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline` reads every
   pool member's live quota endpoint through the shipped `readQuotaWithinDeadline`,
   shows the deadline abandoning a transport that never answers,
