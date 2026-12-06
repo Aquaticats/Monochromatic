@@ -571,11 +571,12 @@ pub fn say_lines(lines: &[String]) {
 /// so a control can hand it a stream of its own and read what a person would;
 /// each line is written as one text with its line end,
 /// which is the same one write per line a notice of one line makes,
-/// so a stream that takes a prefix of a line leaves a line without its end rather than a line joined
-/// to the next one.
+/// so a stream that takes a prefix of a line leaves a line without its end,
+/// rather than a line joined to the next one.
 /// Each line goes through the sentence rule on its own,
 /// which is the whole difference from writing one joined text:
-/// the ends between the lines are the notice's, and a line break inside a line is not.
+/// the ends between the lines are the notice's,
+/// and a line break inside a line is not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -587,8 +588,8 @@ pub(crate) fn say_lines_on(
     ran_out: &TheBoundAStreamRanOut,
 ) {
     // What: one line of the notice at a time.
-    // Why: each line is shown by the sentence rule on its own, so the ends between lines stay line ends
-    //  while a break inside one line is shown as the two characters `\` and `n`.
+    // Why: each line is shown by the sentence rule on its own,
+    //  so the ends between lines stay line ends while a break inside one line is shown as `\` and `n`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
