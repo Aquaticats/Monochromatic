@@ -120,6 +120,36 @@
     </div>
   </section>
 
+
+  <section class="option" id="fit-at-320">
+    <h2>Follow-up: fitting the header icon at 320 px</h2>
+    <p>
+      You chose the header icon. At the 48 px target floor the header cannot hold the name and four icons at 320 px:
+      the four icons need 192 px and the logo with the name 114 px, while 320 px leaves 288 px inside the padding.
+      The contrast toggle is also only 20 by 20 px today, below that floor, so both options below make it 48 by 48 px as well.
+      At 352 px and wider both options look the same: one row, the name shown, four 48 px icons.
+    </p>
+    <p>
+      Ranking: hide the name text &gt; wrap to two rows.
+      Hiding the name keeps the header one row tall at every width and the logo still links home, with the name kept for screen readers;
+      wrapping keeps the name in sight but makes the header 129 px tall instead of 81 px on those screens, pushing every page's content down.
+    </p>
+    <h3><span class="rank">1st.</span> Below 352 px, show the logo without the name text</h3>
+    <div class="shots">
+      <figure><img src="screenshots/header-icon-fit-hide-the-name-text--320px-light.png" alt="Header with the name text hidden, 320 px wide, light scheme" loading="lazy"><figcaption>320 px, light</figcaption></figure>
+      <figure><img src="screenshots/header-icon-fit-hide-the-name-text--320px-dark.png" alt="Header with the name text hidden, 320 px wide, dark scheme" loading="lazy"><figcaption>320 px, dark</figcaption></figure>
+      <figure><img src="screenshots/header-icon-fit-hide-the-name-text--390px-light.png" alt="Header with the name text hidden, 390 px wide, light scheme" loading="lazy"><figcaption>390 px, light</figcaption></figure>
+      <figure><img src="screenshots/header-icon-fit-hide-the-name-text--390px-dark.png" alt="Header with the name text hidden, 390 px wide, dark scheme" loading="lazy"><figcaption>390 px, dark</figcaption></figure>
+    </div>
+    <h3><span class="rank">2nd.</span> Below 352 px, put the icons on a second row</h3>
+    <div class="shots">
+      <figure><img src="screenshots/header-icon-fit-wrap-to-two-rows--320px-light.png" alt="Header wrapped to two rows, 320 px wide, light scheme" loading="lazy"><figcaption>320 px, light</figcaption></figure>
+      <figure><img src="screenshots/header-icon-fit-wrap-to-two-rows--320px-dark.png" alt="Header wrapped to two rows, 320 px wide, dark scheme" loading="lazy"><figcaption>320 px, dark</figcaption></figure>
+      <figure><img src="screenshots/header-icon-fit-wrap-to-two-rows--390px-light.png" alt="Header wrapped to two rows, 390 px wide, light scheme" loading="lazy"><figcaption>390 px, light</figcaption></figure>
+      <figure><img src="screenshots/header-icon-fit-wrap-to-two-rows--390px-dark.png" alt="Header wrapped to two rows, 390 px wide, dark scheme" loading="lazy"><figcaption>390 px, dark</figcaption></figure>
+    </div>
+  </section>
+
   <form id="answers-form">
     <fieldset>
       <legend>Choice 1: where the link goes</legend>
