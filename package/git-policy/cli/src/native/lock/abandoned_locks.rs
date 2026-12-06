@@ -25,7 +25,11 @@
 //!  The records of the processes this repository's commands started are read once for the whole
 //!  pass (`RecordedHolders`),
 //!  and every lock and every standing line is judged against that one picture,
-//!  so a start costs what that folder holds once and not once per lock file a repository keeps.
+//!  so a start costs what one reading of that folder lists and not once per lock file a repository keeps.
+//!  That reading is a bounded window of the folder's names,
+//!  and the sweep at the end of the pass removes the records of gone holders the window listed,
+//!  so successive passes walk the whole folder and a folder a broken command filled shrinks one window per pass
+//!  (issue 6923).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -287,8 +291,8 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
         return outcome;
     };
     let common_dir: PathBuf = common_directory_of(first.as_path());
-    // One read of the records serves every lock of this pass, so a Git start costs what the folder of records holds once and
-    //  not once per lock file a repository keeps.
+    // One read of the records serves every lock of this pass, so a Git start costs what one window of the folder of
+    //  records lists and not once per lock file a repository keeps.
     let records: RecordedHolders = RecordedHolders::read(common_dir.as_path());
     for lock in &candidates {
         match proving::clear_one_against(lock.as_path(), &records) {

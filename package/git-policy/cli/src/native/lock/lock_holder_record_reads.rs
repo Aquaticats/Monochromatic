@@ -49,9 +49,22 @@ use std::path::{
     PathBuf,
 };
 
-/// How many record files one lookup reads,
-/// so a folder a broken command filled cannot hold a command.
-const MOST_RECORDS: usize = 512;
+/// How many entries of the record folder one reading lists,
+/// which is also the most records one pass reads and the most one pass can sweep.
+/// Why this many:
+///  A pass judged a lock against at most 512 records before this round,
+///  which `MOST_RECORDS` named while the bound was the taking's,
+///  so a repository whose folder holds no more than that is read whole,
+///  as it always was,
+///  and the bound now falls on the reading rather than on the taking.
+///  A folder a broken command filled buys one window of records per pass:
+///  the 1,756,015 records of issue 6923 go in 3,431 passes at this bound.
+///  Measured on a rented machine's btrfs,
+///  one reading of a folder of 20,000 records lists it in the same number of listing calls as one of 4,000,
+///  which is the count this bound and not the folder sets;
+///  the measurement and the arms are in
+///  `doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`.
+const MOST_ENTRIES_READ: usize = 512;
 
 /// The longest record one read takes.
 const RECORD_LIMIT: u64 = SMALL_FILE_LIMIT;
@@ -95,16 +108,28 @@ fn holders_of(text: &str) -> Vec<(i64, String)> {
 }
 
 /// What:
-///  Every holder every record of the repository names,
+///  Every holder the records a reading of the folder lists name,
 ///  each with the file that names it,
-///  in file-name order and at most `MOST_RECORDS` files.
+///  in file-name order and over at most `MOST_ENTRIES_READ` entries.
 /// Why:
 ///   A lookup and a sweep ask the same question of the same files,
 ///  so they read them once through one function.
+///  The reading stops the folder's own listing once it has listed that many entries,
+///  rather than listing every name to sort them and keeping a few,
+///  because a folder of 1,756,015 records cost every command that took a lock 3,432 listing calls for the 512
+///  records it used (issue 6923).
+///  What the reading leaves out is not lost:
+///  the pass that follows sweeps the records of gone holders it listed,
+///  and the folder's next listing therefore begins with the names that stood behind them,
+///  so successive passes walk the whole folder and a folder of many records shrinks
+///  (`RecordedHolders`'s `sweep`).
+///  A record the reading leaves out explains no lock of that pass,
+///  and a lock no record explains keeps the bounded wait and the report it always had,
+///  which is the safe side of the proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const name of readdirSync(folder).sort()) { holders.push(...parseRecord(name)) }
+/// for (const name of readdirSync(folder).slice(0, MOST_ENTRIES_READ).sort()) { holders.push(...parseRecord(name)) }
 /// ```
 fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
     let folder: PathBuf = folder_of(common_dir);
@@ -112,7 +137,9 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
         return Vec::new();
     };
     let mut names: Vec<std::ffi::OsString> = Vec::new();
-    for entry in entries.flatten() {
+    // `take` stops asking the folder for entries at the bound, so the listing calls a pass makes are the bound's and
+    //  never the folder's.
+    for entry in entries.flatten().take(MOST_ENTRIES_READ) {
         let kind: Option<std::fs::FileType> = entry.file_type().ok();
         if matches!(kind, Some(found) if found.is_file()) {
             names.push(entry.file_name());
@@ -120,7 +147,7 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
     }
     names.sort();
     let mut records: Vec<(PathBuf, Vec<(i64, String)>)> = Vec::new();
-    for name in names.into_iter().take(MOST_RECORDS) {
+    for name in names {
         let path: PathBuf = folder.join(name);
         // A record is read as a plain file: a pipe planted at its name would hold the reader, and the bound above says what one
         //  read may take.
@@ -129,15 +156,16 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
         };
         let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
         let holders: Vec<(i64, String)> = holders_of(text.as_ref());
-        if !holders.is_empty() {
-            records.push((path, holders));
-        }
+        // A record that was read and names nobody is kept in the picture with nobody in it, so the sweep removes it: a
+        //  kill between the name and the first line leaves one, and a record naming nobody explains no lock.
+        records.push((path, holders));
     }
     return records;
 }
 
 /// What:
-///  Every record of one repository, read once,
+///  Every record one reading of this repository's record folder listed,
+///  with the holders it names,
 ///  so one pass judges every lock of a Git directory against one picture of what the
 ///  commands of this repository started.
 /// Why:
@@ -150,14 +178,19 @@ fn every_holder(common_dir: &Path) -> Vec<(PathBuf, Vec<(i64, String)>)> {
 ///  so a record a sweep removes between two locks cannot make two locks of one pass disagree.
 ///  The folder is read once per pass even when it does not exist,
 ///  which is the one failed lookup a repository that holds no lock pays.
+///  The read takes a window of the folder's names and not the whole folder,
+///  and the sweep is what moves the window on,
+///  because a pass that walked the whole folder cost a command whatever the folder held (issue 6923).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const records = RecordedHolders.read(commonDir); records.identitiesOf(42); records.provedGone(42);
 /// ```
 pub(crate) struct RecordedHolders {
-    /// Every record file with the holders it names,
-    ///  in file-name order.
+    /// Every record one reading listed,
+    ///  with the holders it names,
+    ///  in file-name order,
+    ///  and one that names nobody keeps its empty list so the sweep removes it.
     records: Vec<(PathBuf, Vec<(i64, String)>)>,
 }
 
@@ -226,12 +259,19 @@ impl RecordedHolders {
     }
 
     /// What:
-    ///  Remove every record whose holders are all gone
+    ///  Remove every record of this reading whose holders are all gone
     ///  and whose numbers no standing lock of the repository names.
     /// Why:
     ///  The sweep is the pass's last step,
     ///  and it decides from the picture the pass judged its locks against,
     ///  so it cannot remove a record a lock of that same pass still needs.
+    ///  It is also what moves the reading on through a folder larger than one reading lists:
+    ///  the next pass's listing begins with the names that stood behind the records removed here,
+    ///  so a folder of gone holders' records shrinks by one reading per pass
+    ///  and a record whose holder still runs stays until a pass meets it again after that holder ends.
+    ///  Two commands sweeping at once remove the same litter harmlessly,
+    ///  and nothing here writes a name down,
+    ///  so no pass holds a lock over the folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -269,7 +309,9 @@ impl RecordedHolders {
 ///  A caller deciding a lock judges them all,
 ///  because the first one found is not the only fact about the number.
 ///  A pass over many locks asks `RecordedHolders` instead,
-///  because this call reads the whole folder.
+///  because this call reads one window of the folder and a pass reads it once for every lock.
+///  A record of a folder larger than one window that this call does not list names nobody here,
+///  and an empty answer is what keeps a lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,14 +399,18 @@ fn proved_gone_among(
 }
 
 /// What:
-///  Remove every record whose holders are all gone
+///  Remove every record one reading of the folder gives whose holders are all gone
 ///  and whose numbers no standing lock of the repository names.
 /// Why:
 ///   A record is the proof a lock's holder is gone,
 ///  so it stays exactly as long as it can explain a lock;
 ///  a record whose commands are over and whose numbers stand beside no lock is litter.
-///  Nothing here waits and nothing is renamed over another file,
-///  so two commands sweeping at once remove the same litter harmlessly.
+///  Nothing here waits,
+///  nothing is renamed,
+///  and the reading writes no name down,
+///  so two commands sweeping at once remove the same litter harmlessly
+///  and no pass holds a lock over the folder.
+///  A folder that holds more records than one reading lists loses a reading's worth per pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
