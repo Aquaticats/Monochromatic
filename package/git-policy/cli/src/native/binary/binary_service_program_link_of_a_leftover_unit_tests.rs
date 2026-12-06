@@ -20,7 +20,8 @@
 //!  it lands,
 //!  on its first attempt,
 //!  served by the program the unit's link leads to.
-//!  A stand-in plays the manager, because a control may start no service manager
+//!  A stand-in plays the manager,
+//!  because a control may start no service manager
 //!  (`AGENTS.md` rule `MHX`) and the machine that runs these controls has none to give a throwaway unit to:
 //!  it holds the worktree's address,
 //!  and it starts the program the unit's `ExecStart=` names on a connection,
@@ -90,7 +91,8 @@ const THE_SOCKET_UNIT_FILE: &str = "monochromatic-git-policy-cli@.socket";
 const THE_SERVICE_UNIT_FILE: &str = "monochromatic-git-policy-cli@.service";
 
 /// What:
-///  The socket unit's text, as the release that wrote it wrote it,
+///  The socket unit's text,
+///  as the release that wrote it wrote it,
 ///  with the lines that unit needs and nothing else.
 /// Why:
 ///  The manager owns this worktree's address for as long as this unit is loaded,
@@ -107,14 +109,16 @@ const THE_SERVICE_UNIT_FILE: &str = "monochromatic-git-policy-cli@.service";
 const THE_SOCKET_UNIT_TEXT: &str = "[Unit]\nDescription=Commit service socket of one worktree for the git wrapper\n\n[Socket]\nListenStream=%t/monochromatic-git-policy-cli/%i.sock\nSocketMode=0600\nDirectoryMode=0700\n";
 
 /// What:
-///  The service unit's text, as the release that wrote it wrote it:
+///  The service unit's text,
+///  as the release that wrote it wrote it:
 ///  the program link its `ExecStart=` names,
 ///  the instance and state-directory specifiers the manager substitutes,
 ///  and the `Restart=on-failure` that turned one failed start into five and then a start limit.
 /// Why:
 ///  `ExecStart=` is the line this control is about,
 ///  and `Restart=` is what the record's journal counted
-///  (`status=203/EXEC` five times, then `start-limit-hit`).
+///  (`status=203/EXEC` five times,
+///  then `start-limit-hit`).
 ///  Copied from that same capture,
 ///  "the service unit's own text",
 ///  whose `ExecStart=` line spells `/run/user/1000/monochromatic-git-policy-cli-bin`:
@@ -141,7 +145,8 @@ const EXEC_FAILURES_BEFORE_THE_START_LIMIT: usize = 5;
 /// What:
 ///  How often the stand-in looks at its address and at the flag that ends it.
 /// Why:
-///  It accepts without waiting, so a connection it does not take yet is taken one look later,
+///  It accepts without waiting,
+///  so a connection it does not take yet is taken one look later,
 ///  and a flag the control sets is read in a few milliseconds rather than at the end of a wait.
 ///
 /// In TS you'd write (pseudocode):
@@ -155,7 +160,8 @@ const A_LOOK_EVERY: Duration = Duration::from_millis(5);
 ///  however the control ends.
 /// Why:
 ///  A stand-in still holding the address after its control panicked keeps the test thread waiting at the
-///  scope's end for ever, and the run's own hang guard is five minutes away.
+///  scope's end for ever,
+///  and the run's own hang guard is five minutes away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,7 +173,8 @@ impl Drop for EndsTheStandInOnDrop<'_> {
     /// What:
     ///  `store(true, SeqCst)` writes the flag every thread reads next.
     /// Why:
-    ///  the stand-in's loop reads this one flag, so writing it is all that ends the stand-in.
+    ///  the stand-in's loop reads this one flag,
+    ///  so writing it is all that ends the stand-in.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -214,7 +221,8 @@ fn the_units_program(
 }
 
 /// What:
-///  One start of a unit: the program its `ExecStart=` names,
+///  One start of a unit:
+///  the program its `ExecStart=` names,
 ///  the words after it,
 ///  and the address the service is given in place of the socket a manager passes.
 /// Why:
@@ -269,13 +277,15 @@ fn start_the_units_program(
 ///  holding one worktree's address as a socket unit does,
 ///  and starting the program the unit's `ExecStart=` names on a connection.
 /// Why:
-///   The manager holds the address, so a command of this release finds it taken and starts no service of its own;
+///   The manager holds the address,
+///  so a command of this release finds it taken and starts no service of its own;
 ///  what answers a commit is the program the unit's link leads to,
 ///  which is the whole question this control asks.
 ///  Every attempt and its answer are written to `record`,
 ///  in the words the record quotes from the journal,
 ///  so a failure names what the manager did.
-///  After the program starts, the address belongs to it and this thread only keeps the program's group owned
+///  After the program starts,
+///  the address belongs to it and this thread only keeps the program's group owned
 ///  until the control ends.
 ///
 /// In TS you'd write (pseudocode):
