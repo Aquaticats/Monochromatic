@@ -557,8 +557,9 @@ jobs:
       - name: Restore the wrapper fuzz sidecar's build folder
         id: fuzz-cache
         if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
-# The sidecar's compile is the longest step of this job that nothing caches: 230 s uncached in run 47699111456, and 79 s
-# with this folder restored. One entry of 272 MiB compressed pays for its own 5 s restore, so `doc/decision/ci-caching.md`
+# The sidecar's compile is the longest step of this job that nothing caches: 230 s uncached in run 47699111456, and
+# about 80 s with this folder restored, which two rented machines of the runner's size measured as 44 to 51 s against
+# 126 to 142 s. One entry of 253 MiB compressed pays for its own 2 to 15 s restore, so `doc/decision/ci-caching.md`
 # carries the measurement of 2026-12-06 as its `cargo-v2-cli-git-fuzz` family. The toolchain stands in the key as the
 # hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts; the restore prefix ends before
 # the lock hashes, so a push that moved one recompiles only what changed.
