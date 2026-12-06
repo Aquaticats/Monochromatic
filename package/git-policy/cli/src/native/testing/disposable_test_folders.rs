@@ -3,7 +3,8 @@
 //!  to keep or remove it,
 //!  and to own the helper processes that work in it.
 //! Why:
-//!  These helpers name no program, no program variable and no program command,
+//!  These helpers name no program,
+//!  no program variable and no program command,
 //!  so a library's own tests can reach them while the library stands on its own
 //!  (the source layout plan's section "The test helpers split":
 //!  the half that names no program is to leave this package).
@@ -13,15 +14,21 @@
 //!  the watchdog `arm_watchdog` and its quiet window,
 //!  the fixtures of one test thread and their removal,
 //!  `fixture_with_prefix` and `fixture`,
-//!  `age`, `remove` and `track_for_this_thread`,
+//!  `age`,
+//!  `remove` and `track_for_this_thread`,
 //!  `spawn_owned_quiet`,
 //!  and the stand-in process table three controls write:
-//!  `an_empty_process_table`, `A_HIDDEN_PROGRAMS_UNLISTED_NAME` and `saying_its_program_is`.
+//!  `an_empty_process_table`,
+//!  `A_HIDDEN_PROGRAMS_UNLISTED_NAME` and `saying_its_program_is`.
 //!  What stands in a file of its own beside this one,
 //!  and reaches its callers through `test_support.rs` as it did before:
-//!  `fixture_root`, `settle_fixture`, `this_test_binary`, `forbid_core_dumps` and the removal of a whole tree
-//!  in `fixture_support_shared_by_both_test_targets.rs`,
-//!  `spawn_owned`, `own_group` and `end_owned_groups` in `test_process_owner.rs`,
+//!  `fixture_root`,
+//!  `settle_fixture`,
+//!  `this_test_binary`,
+//!  `forbid_core_dumps`,
+//!  and the removal of a whole tree in `fixture_support_shared_by_both_test_targets.rs`,
+//!  `spawn_owned`,
+//!  `own_group` and `end_owned_groups` in `test_process_owner.rs`,
 //!  `SharedSink` and `ActionSink` in `fixture_notice_sinks.rs`,
 //!  `run_child_under_file_size_limit` in `file_size_limit_child_test_support.rs`,
 //!  `run_the_body_where_no_thread_can_start` in `no_threads_child_test_support.rs`,
@@ -61,7 +68,8 @@ use std::path::{
 };
 
 /// What:
-///  `Command` is a program waiting to be started, holding its words and its environment,
+///  `Command` is a program waiting to be started,
+///  holding its words and its environment,
 ///  and `Child` is the running program that starting it answered.
 ///  The siblings a reader may expect are `Output` (a program that already ended) and `Stdio` (one stream of it).
 /// Why:
@@ -108,7 +116,9 @@ use super::test_process_owner::{
 
 /// What:
 ///  The folder lifecycle both test targets run on:
-///  the run's fixture root, the one folder of a call, its removal,
+///  the run's fixture root,
+///  the one folder of a call,
+///  its removal,
 ///  and whether this run asked for every fixture to be kept.
 /// Why:
 ///  The two targets each kept a copy of these helpers once and the copies drifted apart,
@@ -382,9 +392,9 @@ pub(crate) fn track_for_this_thread(root: &Path) {
 /// What:
 ///  Move a path's modification time two minutes into the past without following a symbolic link.
 /// Why:
-///   An index entry whose file is as new as the index file proves nothing by its stat fields (the command hashes it again),
-/// so a
-///  control that needs a provably clean worktree ages its files before the index records them,
+///   An index entry whose file is as new as the index file proves nothing by its stat fields,
+///  because the command hashes the file again,
+///  so a control that needs a provably clean worktree ages its files before the index records them,
 /// and one that needs an entry the index cannot vouch for ages the index file instead.
 ///
 /// In TS you'd write (pseudocode):
