@@ -356,23 +356,24 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [plan, planPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, plan);
+    // const [rewrittenPlan, planPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, plan);
     // ```
-    let (plan, plan_path): (DestructionPlan, PathBuf) = the_plan_a_resumed_removal_writes(
-        &TheUnmountAndThePlan {
-            common_dir: entry.common_dir,
-            slot: entry.slot,
-            staging: request.staging,
-            unmount: request.unmount,
-            clock: request.clock,
-            prepared: &prepared,
-        },
-        plan,
-    )?;
+    let (rewritten_plan, plan_path): (DestructionPlan, PathBuf) =
+        the_plan_a_resumed_removal_writes(
+            &TheUnmountAndThePlan {
+                common_dir: entry.common_dir,
+                slot: entry.slot,
+                staging: request.staging,
+                unmount: request.unmount,
+                clock: request.clock,
+                prepared: &prepared,
+            },
+            plan,
+        )?;
     let lost: NamesToBeLost = NamesToBeLost {
         slot: String::from(entry.slot),
         dataset: prepared.recorded.clone_dataset.clone(),
-        snapshots: plan
+        snapshots: rewritten_plan
             .named_snapshots()
             .iter()
             .map(|snapshot| return snapshot.name.clone())
@@ -381,7 +382,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     };
     return Ok(EnteredRemoval {
         pool: prepared.recorded.pool,
-        plan,
+        plan: rewritten_plan,
         plan_path,
         lost,
         forced: prepared.forced,
