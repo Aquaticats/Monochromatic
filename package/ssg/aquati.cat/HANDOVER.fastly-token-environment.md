@@ -5,8 +5,7 @@ written by the session on 2026-12-06 for the owner to run.
 
 ## What this proves
 
-The token the `fastly` job of `.github/workflows/site-publish.yml` publishes with
-moves from a repository secret,
+The token the `fastly` job of `.github/workflows/site-publish.yml` publishes with moves from a repository secret,
 which a workflow run from any branch can read,
 to the environment `site-publish-fastly`,
 which accepts runs from `main` only and asks no approval.
