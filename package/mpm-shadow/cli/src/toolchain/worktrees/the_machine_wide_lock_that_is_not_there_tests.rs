@@ -57,7 +57,8 @@ use crate::test_scratch::scratch;
 use crate::toolchain::error::ToolchainError;
 /// Imports the environment a record's place is computed from,
 /// the scope whose machine-wide lock the rule names,
-/// and the plan's file name, which the keep line names for the folder that holds no plan.
+/// and the plan's file name,
+/// which the keep line names for the folder that holds no plan.
 use crate::toolchain::scope::{
     EnvMap,
     PLAN_FILE_NAME,
@@ -75,7 +76,8 @@ use std::os::unix::fs::PermissionsExt;
 /// Why:
 /// The rule is reached by `prune --toolchain` and `prune --managers` in a checkout,
 /// and the command its sentence names is the run's own;
-/// this file reads the sentences of one of them, so one spelling stands for both and no assertion rests on the verb.
+/// this file reads the sentences of one of them,
+/// so one spelling stands for both and no assertion rests on the verb.
 fn the_command_of_this_prune() -> String {
     return String::from("mpm-shadow prune --toolchain");
 }

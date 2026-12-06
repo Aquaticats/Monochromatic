@@ -12,7 +12,8 @@
 //! The repository's JSONC crate parses the text and reports where each value sits,
 //! and this module splices the new request into exactly that place:
 //! one JSON string literal,
-//! so the neighbouring keys, their comments and the file's own indentation stay byte for byte.
+//! so the neighbouring keys,
+//! their comments and the file's own indentation stay byte for byte.
 //! The work is one file per part,
 //! named for what each holds:
 //! the span of one entry's request value (`the_span_of_the_requests_value`),
@@ -29,7 +30,8 @@
 /// read from the parser's positions.
 mod the_span_of_the_requests_value;
 
-/// Imports the span type the parser reports, which is a pair of byte offsets.
+/// Imports the span type the parser reports,
+/// which is a pair of byte offsets.
 use monochromatic_jsonc_edit::JsoncSpan;
 
 /// Imports the reader of one entry's request span.

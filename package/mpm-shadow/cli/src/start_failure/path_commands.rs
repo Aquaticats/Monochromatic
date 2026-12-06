@@ -41,7 +41,8 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Every message that tells a person to sort out their `mpm` commands must show which ones were seen:
 /// a file without its execute bit and a directory of that name need different repairs,
 /// and neither can be guessed from "no real `mpm` found".
-/// A `PATH` that is not set holds neither files nor directories, so the list says that instead of "none"
+/// A `PATH` that is not set holds neither files nor directories,
+/// so the list says that instead of "none"
 /// (issue 6803).
 /// The lines come back as a list because the message they belong to is read as separate lines,
 /// and a path inside one of them keeps its own line break escaped (issue 6882).
@@ -222,7 +223,8 @@ pub fn describe_missing_real_mpm(
 /// What:
 /// The remedy for a lookup that found no real `mpm`,
 /// built from what the candidates are;
-/// with no `PATH` read at all, it names setting the variable first.
+/// with no `PATH` read at all,
+/// it names setting the variable first.
 /// Why:
 /// A file that lost its execute bit is repaired by `chmod`,
 /// a directory of that name by replacing or dropping it,
