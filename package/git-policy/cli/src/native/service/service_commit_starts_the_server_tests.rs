@@ -109,7 +109,7 @@ fn a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log() {
     // ```
     assert!(
         said.contains(host.server().program.display().to_string().as_str()),
-        "the message names the program the start ran: {said}"
+        "the message names the program this command starts: {said}"
     );
     // What: `ulimit -n` is the shell's own command for the limit on open files, and a program that cannot load at that
     //       limit never reaches its first line.

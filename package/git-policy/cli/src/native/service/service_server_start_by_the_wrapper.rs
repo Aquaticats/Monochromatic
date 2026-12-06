@@ -294,11 +294,44 @@ pub(crate) fn start_seamed(
 }
 
 /// What:
+///  The number of open files this command may have at once,
+///  which `ulimit -n` prints,
+///  or nothing when the account sets no such limit.
+/// Why:
+///  The service this command starts inherits this number,
+///  so it is the fact that says whether a program which cannot load was refused for want of descriptors,
+///  and the person is owed the number this command has rather than a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// openFilesThisCommandMayHave() // 1024, or undefined when the account sets none
+/// ```
+fn open_files_this_command_may_have() -> Option<u64> {
+    // What: `getrlimit` reads the two bounds this process holds for one resource, and `.current` is the soft one, which is
+    //       the bound a new open is refused by; `None` there means the account sets no bound at all.
+    // Why:  the soft bound is the one this command runs under and the one the service it starts inherits, so it is the
+    //       number a person raises.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return process.getrlimit('nofile').soft; // undefined when unlimited
+    // ```
+    return rustix::process::getrlimit(rustix::process::Resource::Nofile).current;
+}
+
+/// What:
 ///  The words for a start that sent no greeting,
-///  which name the file the service's output went to.
+///  which name the program this command starts for the worktree's service,
+///  the number of open files this command gives it,
+///  and the file the service's output went to.
 /// Why:
 ///   A person whose command failed this way has one thing to read,
 ///  and a message that named nothing about the service is what sent them looking for a service that does not exist.
+///  A program that cannot open the files it needs to load never reaches its first line,
+///  so the words name the two facts that would refuse it:
+///  the program this command starts,
+///  which the person can run themselves,
+///  and the limit on open files the service inherits from this command.
 ///  Removing the address beside the log is the remedy for a socket file a killed service left,
 ///  because a service binds over a stale file and refuses a directory.
 ///  The words name no command of their own,
@@ -306,14 +339,34 @@ pub(crate) fn start_seamed(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// notGreeted('/run/user/1000/monochromatic-git-policy-cli/3f9a.log') // 'the commit service was started and sent no greeting ...'
+/// notGreeted({ program: '/usr/local/bin/git', log: '/run/user/1000/monochromatic-git-policy-cli/3f9a.log' })
+/// // 'the commit service was started and sent no greeting within 10 seconds, so this command was not served. ...'
 /// ```
-fn not_greeted(log: &Path) -> String {
+fn not_greeted(
+    program: &Path,
+    log: &Path,
+) -> String {
+    // What: the number of open files this command may have at once, and the word a person reads when the account sets none.
+    // Why:  the service inherits this number, so it is the fact that says whether a program which cannot load was refused
+    //       for want of descriptors.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limit = openFiles === undefined ? 'unlimited' : String(openFiles);
+    // ```
+    let limit: String = match open_files_this_command_may_have() {
+        Some(number) => number.to_string(),
+        None => String::from("unlimited"),
+    };
     return format!(
         "the commit service of this worktree was started and sent no greeting within {} seconds, so this command was not \
-         served. Its output is in {}; if it says nothing, remove that file and the address beside it and run the command \
-         again.",
+         served. The program this command starts for the worktree's service is {}, and a program that cannot open the \
+         files it needs to load never reaches its first line: a limit on open files is what refuses it. This command's \
+         limit on open files is {}, which `ulimit -n` prints and raises when it is given another number. Its output is in \
+         {}; if it says nothing, remove that file and the address beside it and run the command again",
         START_WAIT.as_secs(),
+        program.display(),
+        limit,
         log.display()
     );
 }
@@ -321,7 +374,8 @@ fn not_greeted(log: &Path) -> String {
 /// What:
 ///  Starts the server of the service host a route handed back,
 ///  and reports a start that does not greet,
-///  naming the file its output went to.
+///  naming the program this command starts for the worktree's service,
+///  the limit on open files this command holds and the file its output went to.
 /// Why:
 ///   Two of the start's three endings mean the service is there and none of them is the command's failure,
 ///  and the third is the one failure a person reads,
@@ -330,15 +384,16 @@ fn not_greeted(log: &Path) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// switch (start(host.server())) { case 'greeted': case 'another-command-starts-it': return; case 'did-not-greet': throw couldNotStart(log) }
+/// switch (start(host.server())) { case 'greeted': case 'another-command-starts-it': return; case 'did-not-greet': throw couldNotStart({ program: host.server().program, log }) }
 /// ```
 pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailure> {
     let server: ServerToStart = host.server();
     return match start(&server) {
         StartAttempt::Greeted | StartAttempt::AnotherCommandStartsIt => Ok(()),
-        StartAttempt::DidNotGreet(log) => {
-            Err(ClientFailure::CouldNotStart(not_greeted(log.as_path())))
-        }
+        StartAttempt::DidNotGreet(log) => Err(ClientFailure::CouldNotStart(not_greeted(
+            server.program.as_path(),
+            log.as_path(),
+        ))),
     };
 }
 

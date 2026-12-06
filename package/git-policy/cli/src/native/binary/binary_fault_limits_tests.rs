@@ -1920,7 +1920,7 @@ fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() 
     );
     assert!(
         case.stderr.contains(case.program.as_str()),
-        "the program the start ran is named as this build names it ({}): {}",
+        "the program this command starts is named as this build names it ({}): {}",
         case.program,
         case.stderr
     );
