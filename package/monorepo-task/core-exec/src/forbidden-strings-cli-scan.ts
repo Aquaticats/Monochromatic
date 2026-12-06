@@ -292,34 +292,47 @@ async function runScan({ run, }: { readonly run: ScanRun; },): Promise<number> {
     repository: run.repository,
     branch: run.branch,
   },);
-  /**
-   The steps in the workflow's order; a step whose predecessor failed runs only when it declares a status check, which is
-   the runner's own rule and the workflow's `if: ${{ !cancelled() }}`, and the run keeps the status of the first step that
-   failed.
-   */
-  return await scanSteps({
+  return await runSteps({ steps: scanSteps({
     run,
     baselineSource,
-  },)
-    .reduce(
+  },), },);
+}
+
+/**
+ Runs the steps in the workflow's order and answers the status of the one that failed first.
+
+ A step whose predecessor failed runs only when it declares a status check, which is the runner's own rule and the
+ workflow's `if: ${{ !cancelled() }}`.
+
+ @param steps - The steps, in the order the workflow declares them
+
+ @returns The status of the first step that failed, and 0 when every step passed
+
+ @example
+ ```ts
+ const status = await runSteps({ steps });
+ ```
+ */
+async function runSteps({ steps, }: { readonly steps: readonly ScanStep[]; },): Promise<number> {
+  return await steps.reduce(
     async function runStepAfter(
       carried: Promise<number>,
       step: ScanStep,
     ): Promise<number> {
-        /**
-         The status of the first step that failed, before this one runs.
-         */
+      /**
+       The status of the first step that failed, before this one runs.
+       */
       const failedStatus = await carried;
       if ((failedStatus !== 0) && (!step.runsAfterFailure))
         return failedStatus;
-        /**
-         What this step gave the run.
-         */
+      /**
+       What this step gave the run.
+       */
       const status = await runOneStep({ step, },);
       return ((status !== 0) && (failedStatus === 0)) ? status : failedStatus;
     },
     Promise.resolve(0,),
-    );
+  );
 }
 
 /**
