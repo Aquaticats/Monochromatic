@@ -624,6 +624,11 @@ Their effects stayed out of every session until this rebuild.
 (a search of the mise tasks,
 the workflows and the file-enforcer rules found no other),
 and CI runs it in `.github/workflows/advisory-core.yml`;
+Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+and the check is the `committed-file-drift` check of
+`.github/workflows/push-checks.yml`,
+which renders the same outputs with the same command;
 its rule kinds (concat,
 mirror,
 mode-only,
@@ -649,6 +654,12 @@ a task in `package/claude-code-plugin` builds every bundle into a scratch direct
 and compares each file with its tracked copy.
 CI runs it in `.github/workflows/advisory-core.yml` after `prepare:pnpm`,
 next to the file-enforcer drift steps.
+Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+and the same order holds in `.github/workflows/push-checks.yml`,
+whose quick job runs `task-run prepare:pnpm`,
+then the `local-file-drift` and `pnpr-config-drift` checks;
+the bundle comparison this paragraph proposes still has no CI step.
 Pros:
 it covers all plugin bundles at once
 (`bash-output-filter` and `terminal-title` inline `unbash` too and had drifted the same way until their

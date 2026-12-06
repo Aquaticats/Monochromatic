@@ -13,6 +13,7 @@ import {
   coveredFoldersOf,
   type DependencyGraph,
 } from './ci-push-checks-manifests.ts';
+import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
 import {
   anyPathMatches,
   folderOfPattern,
@@ -32,17 +33,29 @@ import type {
 export const REASON_PATH_LIMIT = 3;
 
 /**
- Every path pattern one check reads, with the folders its named folders declare.
+ Every path pattern one check reads, with the folders its named folders declare and the shared inputs every check reads.
+
+ The shared inputs are the plan's own rule and not a pattern a check repeats: a change to a workflow,
+ a composite action,
+ the task orchestration package or a root configuration file reaches every job,
+ so it selects every check
+ (`SHARED_INPUT_PATTERNS`).
+ A check that reads the whole tree already reads them,
+ and adding them here changes nothing for it.
+
+ A check no longer names the workflow file that used to run it either: the shared inputs cover that file, and the file a
+ check names is the one that exists today.
 
  @param check - the check whose patterns are read
 
  @param graph - the dependency graph its coverage closes over
 
- @returns the check's own patterns, then one folder pattern per dependency folder its named folders declare
+ @returns the check's own patterns, then one folder pattern per dependency folder its named folders declare, then the
+   shared inputs
 
  @example
  ```ts
- patternsOfCheck({ check, graph, }); // ['package/logger/core.fuzz/', 'package/logger/core/', ...]
+ patternsOfCheck({ check, graph, }); // ['package/logger/core.fuzz/', 'package/logger/core/', ..., '.github/workflows/']
  ```
  */
 export function patternsOfCheck({
@@ -85,6 +98,7 @@ export function patternsOfCheck({
   return [
     ...check.reads,
     ...fromGraph,
+    ...SHARED_INPUT_PATTERNS,
   ];
 }
 

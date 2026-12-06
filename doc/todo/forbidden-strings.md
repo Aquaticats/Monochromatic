@@ -17,6 +17,11 @@ Current commands and architecture live in `package/forbidden-strings/cli/README.
 `package/forbidden-strings/cli/PERF.md`,
 `package/git-policy/cli/README.md`,
 and `.github/workflows/forbidden-strings.yml`.
+Note 2026-12-06T15:36:00-05:00:
+the last of those was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows;
+the scanner's CI is that workflow's `forbidden-strings` check,
+run by `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`.
 
 This record explains the original plan for blocking enumerable literal/regex strings from being introduced in commits,
 both locally and in CI.
@@ -320,7 +325,12 @@ This means CI enforces whatever the secret holds,
   to `forbidden-strings.local.txt` on first setup;
   contains only an obviously-fake placeholder line
 - `.github/workflows/forbidden-strings.yml`:
-  CI mirror;
+  CI mirror
+  (Note 2026-12-06T15:36:00-05:00:
+  deleted this day;
+  the `forbidden-strings` check of `.github/workflows/push-checks.yml` is the CI
+  mirror now);
+  
    materializes the deny-list
   from a repository secret,
    builds the scanner once (cached),

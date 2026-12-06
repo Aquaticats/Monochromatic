@@ -64,6 +64,15 @@ The JS side already runs pnpm catalogs (`catalogMode: strict`),
    and has a check-only mode with named diagnostics and a list of affected crates.
 - The check runs in `.github/workflows/advisory-core.yml` after `task-run prepare:pnpm`,
    beside the JS `pnpm install --frozen-lockfile` gate.
+  Note 2026-12-06T15:34:00-05:00:
+  that workflow was deleted this day,
+   and the check is the `rust-frozen-lockfile` check of
+   `.github/workflows/push-checks.yml`,
+   which runs in that workflow's heavy Linux job,
+   after `task-run prepare:pnpm` in the quick job.
+   Its trust base is the commit its own record last passed at,
+   where the deleted step took the push's previous commit,
+   and the shared trust cache restores in every run and saves from `main` only.
 
 ### Update and tightening
 

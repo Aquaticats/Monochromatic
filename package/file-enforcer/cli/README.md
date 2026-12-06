@@ -81,6 +81,11 @@ omit the option.
 
 Order for CI on a fresh checkout:
 
+Note 2026-12-06T15:40:00-05:00:
+the workflow named in the comment below was deleted this day,
+and the same order is the quick job of `.github/workflows/push-checks.yml`,
+whose checks are `committed-file-drift` and `local-file-drift`.
+
 ```sh
 # the order .github/workflows/advisory-core.yml runs
 file-enforcer check --outputs committed   # exit 0: every committed output matches the checked-in files

@@ -99,6 +99,17 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
 ]);
 
 /**
+ The checks that run on a runner their platform's label does not name, with the label each one declares.
+
+ The two replaced host-evidence workflows disagreed on macOS and each job keeps what it ran: `readonly-semantic-bridge.yml`
+ pinned `macos-15`, and `fs-id.yml` used `macos-latest`, which is the newest stable macOS GitHub offers. Both files were
+ deleted on 2026-12-06, so the disagreement is recorded here rather than in a comment nobody reads.
+ */
+const RUNNER_OF_CHECK = new Map<string, string>([
+  ['fs-id-macos', 'macos-latest',],
+]);
+
+/**
  How many spaces start a line.
  */
 function indentOf(line: string,): number {
@@ -1168,10 +1179,15 @@ await describe({
           name: 'runs every check in its own job on the runner the catalogue names for that check\'s platform',
           fn: async () => {
             for (const check of CHECK_CATALOGUE) {
+              /**
+               The label this check declares, which is its platform's own unless the table above names the check.
+               */
+              const expected = RUNNER_OF_CHECK.get(check.id,)
+                ?? RUNNER_OF_PLATFORM.get(check.platform,);
               expect(valueOfKey({
                 lines: jobHeaderOf({ job: jobOf({ id: check.job, },), },),
                 key: 'runs-on',
-              },),).toBe(RUNNER_OF_PLATFORM.get(check.platform,),);
+              },),).toBe(expected,);
             }
           },
         },),
