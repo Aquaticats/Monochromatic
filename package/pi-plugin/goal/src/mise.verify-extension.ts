@@ -103,8 +103,8 @@ const EXPECTED_REGISTRATIONS: readonly string[] = [
  Refuses a counted event that carries another number of handlers.
 
  A second handler on a counted event is also refused by the comparison's
- `repeated` clause, which names the event; this check states the count each
- counted event must carry and reports the number it found.
+ `repeated` clause, which names the event; this check is a second guard that
+ restates each counted event's count and reports both numbers.
 
  @param host - the fake host the built extension registered against
 
