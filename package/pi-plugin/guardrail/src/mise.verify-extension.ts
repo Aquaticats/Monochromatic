@@ -6,9 +6,7 @@
  now calls the shared runner, which records what the built factory registered.
 
  The points this package's own fake answered before 2026-12-01 stay its answers:
- a throwaway `HOME` the verification puts back, a thinking level of `'high'`,
- and a provider registration recorded as `'complete-provider'` for every
- argument that is not a provider name.
+ a throwaway `HOME` the verification puts back, and a thinking level of `'high'`.
 
  @module
  */
@@ -59,7 +57,6 @@ const { message, } = await verifyBuiltExtension({
   // found; `config.ts` reads `HOME` to find a user's config.
   processState: 'home-restored',
   host: {
-    recordsProviderAs: 'name-or-complete-provider-marker',
     thinkingLevel: 'high',
   },
 },);

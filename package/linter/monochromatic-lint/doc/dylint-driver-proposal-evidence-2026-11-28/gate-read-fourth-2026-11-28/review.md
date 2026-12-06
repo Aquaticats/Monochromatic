@@ -95,7 +95,7 @@ label or consistency error a reader could trip on.
    The file does not say so,
    and one of its sentences says the opposite (Medium 6).
 
-# What I read and what I ran
+## What I read and what I ran
 
 Read whole:
 the brief,
@@ -196,11 +196,11 @@ each quoting the lines this review relies on:
 - `probe-11-first-screen-labels-against-evidence.txt`
 - `probe-12-stale-channel-setup-and-the-probe-that-strips-the-variable.txt`
 
-# Findings
+## Findings
 
-## High
+### High
 
-### High 1: question 1's recommendation holds in two states the first screen does not name
+#### High 1: question 1's recommendation holds in two states the first screen does not name
 
 Passages:
 first screen,
@@ -331,9 +331,9 @@ a floating channel frozen at `5df8c02af` with the components added by the
 installer's own commands.
 No new run is needed for the first half.
 
-## Medium
+### Medium
 
-### Medium 1: the order K1 over K2 over I does not follow from M12, M15a and M16, and one of its reasons is contradicted by the cleaner
+#### Medium 1: the order K1 over K2 over I does not follow from M12, M15a and M16, and one of its reasons is contradicted by the cleaner
 
 Passages:
 "The ranking of Decision 1" (`:1353-1407`),
@@ -434,7 +434,7 @@ inference;
 replace "which rustup keeps" with what the cleaner keeps;
 delete "moves on its own".
 
-### Medium 2: the preference is not asked as a preference, and the record's whole passage cuts against K1's form
+#### Medium 2: the preference is not asked as a preference, and the record's whole passage cuts against K1's form
 
 Passages:
 `:1400-1407`,
@@ -518,7 +518,7 @@ reverses the 2026-10-18 arrangement and that K2 is the pin the record lists as n
 "implemented" changed to what
 the record says and the timer's state.
 
-### Medium 3: "needs an installer step nobody has built" is stronger than the four sources bear
+#### Medium 3: "needs an installer step nobody has built" is stronger than the four sources bear
 
 Passages:
 `:541-542`,
@@ -568,7 +568,7 @@ name the test;
 keep the owner-for-the-channel's-move cost,
 which is real.
 
-### Medium 4: the first screen does not let the owner answer, and four of five labels checked carry an error
+#### Medium 4: the first screen does not let the owner answer, and four of five labels checked carry an error
 
 Passages:
 `:42-152`.
@@ -687,7 +687,7 @@ correct the four labels;
 give question 5 its five recommendations in one line each,
 or say that it is five questions.
 
-### Medium 5: M14 arm A is a defect with one fix and one small choice, and the proposal offers a choice between "report" and "leave"
+#### Medium 5: M14 arm A is a defect with one fix and one small choice, and the proposal offers a choice between "report" and "leave"
 
 Passages:
 `:394-406`,
@@ -792,7 +792,7 @@ ask the owner only whether a named-but-absent
 toolchain reports as a warning skip (the recorded contract for a missing prerequisite) or as a processing failure,
 and keep `cargo dylint`'s output in M14 arm A or label "checked nothing" inferred.
 
-### Medium 6: the file does not say which questions come first, and says the opposite
+#### Medium 6: the file does not say which questions come first, and says the opposite
 
 Passages:
 `:2222-2227`,
@@ -866,9 +866,9 @@ three lines on the first screen ("answer 1 and 2 together first;
 5 and 7 can wait;
 6 changes nothing unless you choose a pin") and `:2224-2226` corrected.
 
-## Low
+### Low
 
-### Low 1: M15a is cited for a RUNPATH entry its logs do not hold
+#### Low 1: M15a is cited for a RUNPATH entry its logs do not hold
 
 `:928-931` and `:1106-1109` cite M15a arm B for "one RUNPATH entry into the dated toolchain".
 No log of M15a holds a `readelf` or RUNPATH line;
@@ -883,7 +883,7 @@ Settle:
 cite M13 for the RUNPATH,
 or add the `readelf` line to M15a.
 
-### Low 2: the `Containerfile` path is wrong
+#### Low 2: the `Containerfile` path is wrong
 
 `:831-832` gives `third-round-2026-11-28/scripts/Containerfile`;
 the file is `third-round-2026-11-28/Containerfile`
@@ -894,7 +894,7 @@ high.
 Settle:
 drop `scripts/`.
 
-### Low 3: "printed in every run log" is false for M16 and M15b, and M10's binary is asserted
+#### Low 3: "printed in every run log" is false for M16 and M15b, and M10's binary is asserted
 
 `:839-841` says the linter's digest is "printed in every run log".
 `m15b/run.txt` runs no linter,
@@ -923,7 +923,7 @@ Settle:
 print the digest in M16,
 or say it is from the host script.
 
-### Low 4: M12 arm A's record does not carry the compiler's error line
+#### Low 4: M12 arm A's record does not carry the compiler's error line
 
 `:881-883`,
 `:897-898` and `:1292-1293` say the record "ends with the compiler's own `E0603` text" and "quotes the compiler's
@@ -947,7 +947,7 @@ Settle:
 say "the end of cargo's messages,
 including the tail of the first error".
 
-### Low 5: M16's script comment describes a floating channel the container did not have
+#### Low 5: M16's script comment describes a floating channel the container did not have
 
 `m16-in-container.sh` line 5 says "the floating channel is minimal (M15a left it so)".
 M16 ran in a fresh container from the image (`run-m16.sh`:
@@ -965,7 +965,7 @@ Settle:
 correct the comment,
 or print the floating components in M16.
 
-### Low 6: M12 has no arm with the variable set, though the criterion says T exports it
+#### Low 6: M12 has no arm with the variable set, though the criterion says T exports it
 
 Decision 1's criterion is "with Decision 2's answer T exporting the variable" (`:1357-1359`);
 M12 ran with it unset
@@ -985,7 +985,7 @@ Settle:
 one M12 arm with `RUSTUP_TOOLCHAIN=nightly`,
 or one sentence saying the variable does not reach the library build.
 
-## One thing outside the five points that would mislead an answer
+### One thing outside the five points that would mislead an answer
 
 Question 6's recommendation says keeping `@latest` "carries upstream's fix to the machine without a person"
 (`:2314-2315`;
@@ -1001,7 +1001,7 @@ pin does not hold today;
 the recommendation (keep,
 which is the status quo) is unaffected.
 
-# Verdict
+## Verdict
 
 **Not ready to put to the owner as written;
 it needs a handful of text edits and no new run.**
@@ -1049,7 +1049,7 @@ The fewest changes:
    Low 3 and Low 6 are the two that touch the evidence Decision 1
    rests on.
 
-# What I did not review, and why
+## What I did not review, and why
 
 - The measurements M1 to M11 and M13:
   the earlier reads checked M1 to M11 against their logs;
@@ -1084,7 +1084,7 @@ The fewest changes:
 - Issue 6643's text and the 6316 comments,
   and the numbers of M3 beyond the recount probe.
 
-# Rules of the brief I broke
+## Rules of the brief I broke
 
 - Two commands ran outside a `systemd-run --user --scope` unit although they wrote files:
   the first call

@@ -104,7 +104,8 @@ pub(crate) fn srcset_candidates(
 }
 
 /// What:
-///  Separator, descriptor and comma-in-URL controls.
+///  Separator,
+///  descriptor and comma-in-URL controls.
 /// Why:
 ///  A candidate list read wrongly would rewrite one URL over another candidate's bytes.
 #[cfg(test)]

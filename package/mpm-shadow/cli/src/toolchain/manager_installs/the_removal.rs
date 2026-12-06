@@ -35,6 +35,7 @@ use super::super::runner::RunRequest;
 /// Imports `ScopeKind` from `super::super::scope`,
 /// the scope a control reads a record back in and a remedy names.
 use super::super::scope::ScopeKind;
+/// Imports the builder of the command a remedy prints.
 use super::super::the_command_a_remedy_prints::the_command;
 /// Imports that this run read the machine-wide lock,
 /// which is what a later run's absence is judged against.

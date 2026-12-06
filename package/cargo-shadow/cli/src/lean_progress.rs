@@ -477,7 +477,8 @@ fn staging_name(
 /// The names of the records a pass writes through a staging name of its own.
 /// Why:
 /// A staging file left behind is named after one of these and the process that staged it,
-/// and a name that begins with something else is another program's file, which no pass removes.
+/// and a name that begins with something else is another program's file,
+/// which no pass removes.
 const THE_RECORDS_A_PASS_STAGES: [&str; 4] = [
     PROGRESS_FILE_NAME,
     crate::lean_clock::CLOCK_RECORD_FILE_NAME,
@@ -503,7 +504,8 @@ const THE_RECORDS_A_PASS_STAGES: [&str; 4] = [
 /// so a writer's file is always a name whose number the kernel has.
 /// What it leaves:
 /// a staging file whose number a live process has taken since the writer died,
-/// which is left for ever, because nothing here can tell a process that took a number from one that kept it;
+/// which is left for ever,
+/// because nothing here can tell a process that took a number from one that kept it;
 /// the retired `lean-progress.new`,
 /// which an older version staged the record under and which this version neither opens nor removes;
 /// and one window this check cannot close.

@@ -60,7 +60,8 @@ pub const INSPECT_LIMIT: Duration = Duration::from_secs(120);
 /// What:
 /// `impl Default for RealPodman` is Podman as the search path finds it.
 /// Why:
-/// A run uses the `podman` on its `PATH`, as every other program it starts,
+/// A run uses the `podman` on its `PATH`,
+/// as every other program it starts,
 /// and a value every field of which has a default should say so as `Default` does.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,6 +69,17 @@ pub const INSPECT_LIMIT: Duration = Duration::from_secs(120);
 /// const realPodman = (): RealPodman => ({ program: 'podman' });
 /// ```
 impl Default for RealPodman {
+    /// What:
+    /// `fn default() -> RealPodman` is Podman as the search path finds it.
+    /// Why:
+    /// `Default` needs a value built with no argument,
+    /// and the one this type means is the program the
+    /// run would start.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const realPodman = (): RealPodman => ({ program: 'podman' });
+    /// ```
     fn default() -> RealPodman {
         return RealPodman::running(std::path::Path::new("podman"));
     }
@@ -109,9 +121,11 @@ fn short_id(text: &str) -> String {
 /// and `no such image` is the words of the storage error that lookup is answered with,
 /// which are in the installed `podman` 6.2.1 binary (`strings /usr/bin/podman`,
 /// read 2026-11-28).
-/// The list held `unable to find image` as well, which no `podman image inspect` prints and which is not in that binary,
+/// The list held `unable to find image` as well,
+/// which no `podman image inspect` prints and which is not in that binary,
 /// so it is gone:
-/// a word nothing prints makes a form that is really there read as unaskable, and the image is kept
+/// a word nothing prints makes a form that is really there read as unaskable,
+/// and the image is kept
 /// (Low 8 of the alpha.21 read).
 ///
 /// In TS you'd write (pseudocode):
@@ -136,8 +150,11 @@ pub const CONTAINER_LIST_ARGUMENTS: [&str; 6] = [
 ];
 
 /// Real Podman.
-/// What: `program` is the `podman` this value runs.
-/// Why: a control of the reader runs a stand-in without touching the machine's own Podman, and the program is the one thing the
+/// What:
+/// `program` is the `podman` this value runs.
+/// Why:
+/// a control of the reader runs a stand-in without touching the machine's own Podman,
+/// and the program is the one thing the
 /// control has to choose (Low 8 of the alpha.21 read).
 pub struct RealPodman {
     /// The `podman` program to run.

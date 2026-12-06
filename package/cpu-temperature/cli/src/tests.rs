@@ -36,8 +36,14 @@ use crate::{
 
 /// Fixture values in the units exposed by Linux.
 const FLOOR: u64 = 2_000_000;
+/// The highest trip point the fixture's policy names,
+/// in microdegrees Celsius.
 const MAXIMUM: u64 = 6_000_000;
+/// The wanted temperature the fixture's target file holds,
+/// in millidegrees Celsius.
 const TARGET: i32 = 80_000;
+/// How far below the trip point the fixture lets the controller keep the temperature,
+/// in degrees Celsius.
 const MARGIN: u16 = 3;
 
 /// Own the tree supplying the watcher and stage CPUFreq attributes in it.
@@ -48,6 +54,12 @@ struct Fixture {
     chip: PathBuf,
 }
 
+/// Builds the fixture's policy and its hwmon chip once,
+/// and holds the private directory both live in.
+/// TypeScript pseudocode
+/// ```ts
+/// // The class whose constructor below stages the fixture.
+/// ```
 impl Fixture {
     /// Create one policy and one hwmon chip with two temperature inputs.
     fn new() -> Self {

@@ -83,7 +83,8 @@ fn the_machine_wide_lock_of(scope: &Scope) -> Option<&PathBuf> {
 /// so the record is written where the read happens.
 /// A dry run and a read-only verb write nothing,
 /// and the caller that knows which of those it is passes the answer in,
-/// with the command that run was: the sentence it prints names that command after the mend it asks for.
+/// with the command that run was:
+/// the sentence it prints names that command after the mend it asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -762,7 +762,8 @@ fn the_documents_that_state_the_accepted_clock_states_name_the_one_the_remedy_le
     );
 }
 
-/// A record cut short, a record a mode refuses and a name a folder is at are states no later pass reads differently:
+/// A record cut short,
+/// a record a mode refuses and a name a folder is at are states no later pass reads differently:
 /// the file is the same at the next pass,
 /// so the line may send a person to remove it.
 /// The pass withholds everything in each of them,

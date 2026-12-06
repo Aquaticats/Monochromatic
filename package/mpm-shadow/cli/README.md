@@ -4609,6 +4609,9 @@ and the next start removes a folder older than a minute.
 A name in that folder that is a symbolic link is left alone,
 and nothing in the folder it leads to is removed:
 the sweep removes only a real folder this account owns and names like a start folder.
+It reads a name's own record before it opens anything,
+and it never opens a name whose own record is not a folder,
+so a named pipe there is left alone rather than waited on.
 
 What the route gives up against the release before it:
 the link is a name in a folder this account owns,
@@ -5334,3 +5337,16 @@ as the five controls of `src/toolchain/prune_cargo_tests/what_the_running_proces
 `a_hidden_process_that_started_after_the_version_keeps_it`,
 `a_version_whose_birth_cannot_be_read_stays`,
 and the two arms of `the_two_times_a_version_made_now_is_judged_by_are_the_machines_own`).
+Three cases keep the real table instead,
+and each is named here so a reader does not read the rule above as one the code breaks:
+`a_version_a_running_child_stands_in_stays` and
+`a_version_a_running_child_stands_in_stays_when_the_store_is_reached_through_a_link`,
+both of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs`,
+and `a_flat_download_a_running_child_holds_open_stays`
+of `src/toolchain/prune_cargo_tests/the_flat_downloads_a_finished_install_left_tests.rs`.
+Each stands a real child of the test's own inside a copy or on a file and asserts that nothing is removed,
+so a keep another process adds cannot turn its verdict,
+and naming an answer there would take away this crate's only proof
+that the walk reads `/proc/<pid>/cwd`,
+`/proc/<pid>/fd`
+and a store the account reaches through a link.

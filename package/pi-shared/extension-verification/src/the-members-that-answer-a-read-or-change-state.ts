@@ -67,7 +67,7 @@ export type StateMembers = Pick<
 
  @example
  ```ts
- const members = answerOrChange({ recording, stated: { recordsProviderAs: 'name-or-provider-id', thinkingLevel: 'off' } });
+ const members = answerOrChange({ recording, stated: { thinkingLevel: 'off' } });
  ```
  */
 export function answerOrChange(

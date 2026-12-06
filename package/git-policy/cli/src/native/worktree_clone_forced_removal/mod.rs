@@ -501,7 +501,8 @@ pub(crate) mod the_sentences_of_the_stops;
 pub(crate) mod the_stop_of_one_locked_unit;
 
 /// The stop as the act asks it,
-/// its release's seat, and the release's own answers.
+/// its release's seat,
+/// and the release's own answers.
 pub(crate) mod the_stops_the_act_makes;
 
 /// The sentences an ending files when it is not made whole,
