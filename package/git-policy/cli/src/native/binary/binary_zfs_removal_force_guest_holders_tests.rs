@@ -172,6 +172,30 @@ const A_HOLDERS_OWN_END: &str = "600";
 const THE_NAMESPACES_OWN_DEADLINE: Duration = Duration::from_secs(10);
 
 /// What:
+///  How long a wait for the session the arm's shell leads may take,
+///  which is a stop for a shell that never became a session leader,
+///  and never a deadline the guest is expected to meet.
+/// Why:
+///  The same shape as a holder's own namespace above,
+///  and the same bound:
+///  `spawn` answers once the program is exec'd,
+///  `setsid` makes the session and the group between its own start and the `sh` it execs,
+///  so a group handed to `own_group` before that call stands is this process's own,
+///  which `own_group` refuses.
+///  So the two waits share one bound and one reason,
+///  rather than two numbers a reader has to compare.
+///  Measured in the guest:
+///  the arm's own line says how long this wait took on the run that took it
+///  (`REMOVAL-FORCE arm=16 session-led-after-ms=…`),
+///  and the run this file was written for answered it in a few milliseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SESSIONS_OWN_DEADLINE: Duration = THE_NAMESPACES_OWN_DEADLINE;
+/// ```
+const THE_SESSIONS_OWN_DEADLINE: Duration = THE_NAMESPACES_OWN_DEADLINE;
+
+/// What:
 ///  The word a holder's file keeps in the clone for the arm to open,
 ///  which is the checkout's own one file.
 /// Why:
@@ -509,6 +533,36 @@ fn wait_for_its_own_namespace(pid: u32) -> bool {
             receiver.recv_timeout(Duration::from_millis(20));
     }
     return false;
+}
+
+/// What:
+///  Wait,
+///  bounded,
+///  until one child of the run leads a session of its own,
+///  and answer how long that took in milliseconds.
+/// Why:
+///  `setsid` makes the session and the process group after `spawn` answered,
+///  and before the `sh` it execs,
+///  so a group read at the first ask can still be this test process's own;
+///  and `own_group` refuses a number that is not the child's own group.
+///  The kernel gives a process its session and its group in one call,
+///  so a session the child leads is the group it leads,
+///  which is why this wait reads the session this arm already reads for its assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const began = Date.now(); while (Date.now() - began < deadline) { if (sessionOf(pid) === pid) return Date.now() - began; await sleep(20); } return undefined;
+/// ```
+fn wait_for_the_session_it_leads(pid: u32) -> Option<u128> {
+    let began: Instant = Instant::now();
+    let deadline: Instant = began + THE_SESSIONS_OWN_DEADLINE;
+    while Instant::now() < deadline {
+        if the_session_of(pid) == Some(pid) {
+            return Some(began.elapsed().as_millis());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    return None;
 }
 
 /// What:
@@ -978,19 +1032,27 @@ fn a_shell_whose_working_directory_is(scene: &TheSceneOfAShell<'_>) -> Child {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    // What: the shell itself, whose process group the test then owns.
+    // What: the shell itself, whose process group the test owns once the shell leads it.
     // Why:  `spawn_owned` would make the child lead a process group of its own, and `setsid` cannot lead a session when it
     //  already leads a group: it would fork a second process, and the session would belong to that one rather than to the
-    //  shell this arm reads and ends. `setsid` makes the shell lead a session and a group at once, so the group is
-    //  handed to `own_group` the moment the child starts.
+    //  shell this arm reads and ends. `setsid` makes the shell lead a session and a group in one call, and that call
+    //  stands after `spawn` answered, so the group is only the shell's once the session is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const shell = command.spawn()!; ownGroup(shell);
+    // const shell = command.spawn()!; const led = waitForTheSessionItLeads(shell.pid); if (!led) { kill(shell); throw ... } ownGroup(shell);
     // ```
-    let shell: Child = command.spawn().unwrap_or_else(|error| {
+    let mut shell: Child = command.spawn().unwrap_or_else(|error| {
         panic!("the shell whose working directory is the clone starts: {error}")
     });
+    let Some(led_after_ms) = wait_for_the_session_it_leads(shell.id()) else {
+        let (word, _gone): (String, bool) = what_became_of(&mut shell);
+        panic!(
+            "the shell the arm started leads a session of its own within {} s, which is the session this arm reads and the process group it hands to `own_group`, so that group dies with the test: the kernel answered {word}",
+            THE_SESSIONS_OWN_DEADLINE.as_secs_f64()
+        );
+    };
+    println!("REMOVAL-FORCE arm={THE_SHELLS_POOL} session-led-after-ms={led_after_ms}");
     own_group(&shell);
     return shell;
 }
