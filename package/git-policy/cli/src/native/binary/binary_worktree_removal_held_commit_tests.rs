@@ -30,6 +30,7 @@ use super::support::{
     remove,
     run_direct,
     run_wrapped,
+    service_log,
     stderr_of,
     work_listing,
 };
@@ -265,6 +266,253 @@ fn a_held_commit(label: &str) -> HeldScene {
 }
 
 /// What:
+///  Where the queue of a repository holds the records of a whole-worktree removal at one moment,
+///  with the names of those records in each folder.
+/// Why:
+///   The hand-over's whole progress is these five folders,
+///  and a wait that ended late has to say which of them the record was in when it gave up,
+///  in words that tell a record never written from one settled and a worktree left standing.
+///  A folder is read once,
+///  so a record moving between two folders while the read runs appears in none of them:
+///  this reading measures and never decides (`A_RECORD_IN_FLIGHT_FOLDERS`
+///  in `binary_support_observation_waiting_for_the_after_commit_work.rs` says why a deciding read has to
+///  read them in the order a record moves through and confirm an empty one).
+struct WhereTheRecordStands {
+    /// The records waiting for the service's claim.
+    pending: Vec<String>,
+    /// The records a claim is recovering.
+    recovering: Vec<String>,
+    /// The records a service claimed.
+    claimed: Vec<String>,
+    /// The removals that finished.
+    done: Vec<String>,
+    /// The removals that were kept.
+    failed: Vec<String>,
+}
+
+impl WhereTheRecordStands {
+    /// What:
+    ///  Read the queue of `work`,
+    ///  keeping only the records of a whole-worktree removal.
+    /// Why:
+    ///   The same queue holds a push's records and a maintenance's,
+    ///  and a reader counting those as this hand-over's would say the removal had not run.
+    fn of(work: &Path) -> WhereTheRecordStands {
+        let names_in = |state: &str| -> Vec<String> {
+            let mut names: Vec<String> = std::fs::read_dir(work.join(state))
+                .map(|listing| {
+                    return listing
+                        .flatten()
+                        .map(|entry| {
+                            return entry.file_name().to_string_lossy().into_owned();
+                        })
+                        .filter(|name| {
+                            return name.starts_with(RECORD_KIND);
+                        })
+                        .collect();
+                })
+                .unwrap_or_default();
+            names.sort();
+            return names;
+        };
+        return WhereTheRecordStands {
+            pending: names_in(PENDING),
+            recovering: names_in(RECOVERING),
+            claimed: names_in(CLAIMED),
+            done: names_in(DONE),
+            failed: names_in(FAILED),
+        };
+    }
+
+    /// Whether a removal's record reached the folder a claim settles into.
+    fn settled(&self) -> bool {
+        return !self.done.is_empty() || !self.failed.is_empty();
+    }
+
+    /// Whether the queue holds a removal's record at all.
+    fn any(&self) -> bool {
+        return !self.pending.is_empty()
+            || !self.recovering.is_empty()
+            || !self.claimed.is_empty()
+            || self.settled();
+    }
+
+    /// The five folders with the removal's records each holds,
+    /// in the order a record moves through them.
+    fn said(&self) -> String {
+        return format!(
+            "pending={:?} recovering={:?} claimed={:?} done={:?} failed={:?}",
+            self.pending, self.recovering, self.claimed, self.done, self.failed
+        );
+    }
+}
+
+/// What:
+///  What one wait for a handed-over removal saw,
+///  with the moment each step of the hand-over happened:
+///  the record leaving `pending`,
+///  the record settling,
+///  the worktree going,
+///  and its registration following.
+/// Why:
+///   A wait that ended near its bound,
+///  or at it,
+///  says which step took that time only if it measured the steps;
+///  a failure that names the queue alone says where the record stood and never when it got there.
+///  The line is a measurement of the control's own,
+///  so it goes to the control's own error stream,
+///  and every line it prints is a step that happened.
+struct HandoverSteps {
+    /// The moment the merge returned.
+    began: std::time::Instant,
+    /// How many looks the wait took.
+    looks: usize,
+    /// The words of the last look,
+    /// so a line prints only when the state moved.
+    last: String,
+    /// Whether an earlier look found the record still waiting in `pending`.
+    saw_pending: bool,
+    /// When the removal's record left `pending`.
+    left_pending: Option<u128>,
+    /// When the removal's record reached `done` or `failed`.
+    settled: Option<u128>,
+    /// When the worktree went.
+    worktree_gone: Option<u128>,
+    /// When the worktree's registration went.
+    registration_gone: Option<u128>,
+    /// The line the merge printed when its wake failed,
+    /// if it printed one.
+    wake_failed: Option<String>,
+}
+
+impl HandoverSteps {
+    /// What:
+    ///  Begin measuring at the moment the merge returned,
+    ///  keeping the merge's own warning when its wake failed.
+    /// Why:
+    ///   A hand-over that was recorded and not woken is the one state where nothing will ever claim the record,
+    ///  and the merge's warning is the only word that says so,
+    ///  so the trace keeps it beside the queue's own progress.
+    fn beginning_at_the_merge(said: &str) -> HandoverSteps {
+        let wake_failed: Option<String> = said
+            .lines()
+            .find(|line| {
+                return line.contains("recorded and not woken");
+            })
+            .map(|line| {
+                return line.trim().to_string();
+            });
+        eprintln!(
+            "[handed-over-removal] the merge returned, and {}: {}",
+            match wake_failed {
+                Some(_) => "its own line says the removal was recorded and not woken",
+                None => "it printed no line saying the removal was not woken",
+            },
+            wake_failed.as_deref().unwrap_or("")
+        );
+        return HandoverSteps {
+            began: std::time::Instant::now(),
+            looks: 0,
+            last: String::new(),
+            saw_pending: false,
+            left_pending: None,
+            settled: None,
+            worktree_gone: None,
+            registration_gone: None,
+            wake_failed,
+        };
+    }
+
+    /// What:
+    ///  Read the worktree,
+    ///  its registration and the queue once,
+    ///  and print the state when it differs from the last look's.
+    /// Why:
+    ///   The wait looks every `HANDOVER_STEP` for up to `HANDOVER_PATIENCE`,
+    ///  and printing the same state six thousand times hides the one line that moved.
+    fn look(
+        &mut self,
+        work: &Path,
+        linked: &Path,
+        registration: &Path,
+    ) {
+        self.looks += 1;
+        let now: u128 = self.began.elapsed().as_millis();
+        let records: WhereTheRecordStands = WhereTheRecordStands::of(work);
+        let linked_there: bool = linked.exists();
+        let registration_there: bool = registration.exists();
+        // A record never written leaves no moment, so a look that finds `pending` empty counts only when the queue
+        // holds the record in a folder a claim moved it to, or an earlier look saw it waiting.
+        if !records.pending.is_empty() {
+            self.saw_pending = true;
+        } else if self.left_pending.is_none() && (self.saw_pending || records.any()) {
+            self.left_pending = Some(now);
+        }
+        if self.settled.is_none() && records.settled() {
+            self.settled = Some(now);
+        }
+        if self.worktree_gone.is_none() && !linked_there {
+            self.worktree_gone = Some(now);
+        }
+        if self.registration_gone.is_none() && !registration_there {
+            self.registration_gone = Some(now);
+        }
+        let words: String = format!(
+            "worktree={} registration={} {}",
+            match linked_there {
+                true => "still there",
+                false => "gone",
+            },
+            match registration_there {
+                true => "still stands",
+                false => "gone",
+            },
+            records.said()
+        );
+        if words != self.last {
+            eprintln!("[handed-over-removal] +{now} ms: {words}");
+            self.last = words;
+        }
+    }
+
+    /// What:
+    ///  The one line that says how long the hand-over took and what each step of it took.
+    /// Why:
+    ///   A reader of a whole run compares this line across the controls that ran,
+    ///  so the slow step is the one with the number,
+    ///  never the whole.
+    fn finished(&self) -> String {
+        return format!(
+            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, and the wake {}",
+            match self.worktree_gone.is_some() && self.registration_gone.is_some() {
+                true => "finished",
+                false => "did not finish",
+            },
+            self.began.elapsed().as_millis(),
+            self.looks,
+            millis_or_never(self.left_pending),
+            millis_or_never(self.settled),
+            millis_or_never(self.worktree_gone),
+            millis_or_never(self.registration_gone),
+            match self.wake_failed.as_ref() {
+                Some(line) => format!("failed and the merge said so ({line})"),
+                None => String::from("landed, as the merge printed no warning"),
+            }
+        );
+    }
+}
+
+/// A step's moment in the wait,
+/// in milliseconds after the merge returned,
+/// or that it never happened.
+fn millis_or_never(moment: Option<u128>) -> String {
+    return match moment {
+        Some(millis) => format!("+{millis} ms"),
+        None => String::from("never"),
+    };
+}
+
+/// What:
 ///  Wait,
 /// bounded,
 /// for the worktree whose landed branch a merge handed to the commit service to go,
@@ -297,12 +545,19 @@ fn the_handed_over_removal_finishes(
     scene: &HeldScene,
     said: &str,
 ) -> Result<(), String> {
-    let began: std::time::Instant = std::time::Instant::now();
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
-    while began.elapsed() < HANDOVER_PATIENCE {
+    let work: PathBuf = work_directory(scene.common.as_path());
+    let mut steps: HandoverSteps = HandoverSteps::beginning_at_the_merge(said);
+    while steps.began.elapsed() < HANDOVER_PATIENCE {
         if !scene.linked.exists() && !registration.exists() {
+            eprintln!("{}", steps.finished());
             return Ok(());
         }
+        steps.look(
+            work.as_path(),
+            scene.linked.as_path(),
+            registration.as_path(),
+        );
         std::thread::sleep(HANDOVER_STEP);
     }
     let notices: Vec<String> = match std::fs::read_dir(
@@ -321,8 +576,13 @@ fn the_handed_over_removal_finishes(
         true => "still there",
         false => "gone",
     };
+    eprintln!("{}", steps.finished());
+    let steps_said: String = steps.finished();
+    // The service's own words are the only record of what it did with the record, and a panic removes the fixture they
+    // were written beside, so a failure carries them.
+    let service_said: String = service_log(scene.fixture.root.as_path());
     return Err(format!(
-        "the hand-over the merge made did not finish within {HANDOVER_PATIENCE:?}: the worktree {} is {state}, its registration {}, and the queue says {}; what this repository recorded about keeping it is {notices:?}. What the merge said: {said}",
+        "the hand-over the merge made did not finish within {HANDOVER_PATIENCE:?}: the worktree {} is {state}, its registration {}, and the queue says {}; what this repository recorded about keeping it is {notices:?}. {steps_said}. {service_said}. What the merge said: {said}",
         scene.linked.display(),
         match registration.exists() {
             true => "still stands",
