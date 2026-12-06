@@ -30,7 +30,8 @@
 //! Every refusal therefore declines and the real ripgrep decides:
 //! a refused search costs the search,
 //! while a passed search costs one walk at the lowest disk priority.
-//! The flag lists in `rg_flags.rs` are complete for ripgrep 16.0.0,
+//! The flag lists are complete for ripgrep 16.0.0,
+//! the long flag names in `rg_flags_the_long_flags.rs` and the short letters in `rg_flags.rs`,
 //! and a test holds them against the installed ripgrep's own manual.
 //!
 //! In TS you'd write (pseudocode):
@@ -80,8 +81,8 @@ use crate::rg_config::RipgrepConfig;
 /// whether it only prints,
 /// and whether it reads its file from standard input when the value is `-`.
 /// Why:
-/// The lists themselves live in `rg_flags.rs`,
-/// one file for ripgrep's own vocabulary,
+/// The long flag names live in `rg_flags_the_long_flags.rs`,
+/// the short letters and the questions in `rg_flags.rs`,
 /// and this file only asks about the words it reads.
 ///
 /// In TS you'd write (pseudocode):
