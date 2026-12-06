@@ -422,13 +422,16 @@ pub(super) fn a_holder_could_not_be_weighed(
 ///  The clause of a clone still at its slot says nothing was changed and nothing was ended,
 ///  which is true of a refusal made before any signal
 ///  and false of the sentence that prints the lines of the holders it ended above the clause.
-///  So that sentence asks for a claim it can check: nothing was destroyed,
+///  So that sentence asks for a claim it can check:
+///  nothing was destroyed,
 ///  and the sentence itself is what says which processes went.
 ///  Both states of a clone still at its slot answer that one claim,
 ///  because a two-force removal that lost no lock stands in the state before any act of force
 ///  and makes its endings after that state was read:
-///  the state and the endings are one message, so the state's own "nothing was changed" would deny them.
-///  The two disagree on one fact only, the destruction plan an earlier run may have left,
+///  the state and the endings are one message,
+///  so the state's own "nothing was changed" would deny them.
+///  The two disagree on one fact only,
+///  the destruction plan an earlier run may have left,
 ///  and the clause names it.
 ///  A state whose clone never stands at its slot keeps the clause it had,
 ///  because no sentence after an ending reaches that state.

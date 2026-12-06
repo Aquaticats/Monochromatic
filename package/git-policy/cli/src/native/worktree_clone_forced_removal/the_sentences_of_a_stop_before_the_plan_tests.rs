@@ -61,14 +61,16 @@ fn the_clause_beside_the_endings_never_says_nothing_was_ended() {
 ///  The clause of the sentence that names the processes it ended never says nothing was changed,
 ///  in the state before any act of force and in the two states after one.
 /// Why:
-///  That sentence prints "It ended:" and the lines of the processes it ended above this clause,
+///  That sentence prints "It ended:"
+///  and the lines of the processes it ended above this clause,
 ///  and an ended process is a change no later command restores,
 ///  so a clause that said nothing was changed would deny the same message's own ending.
 ///  A two-force removal that lost no lock stands in the first state,
 ///  because the state this clause is handed is read before the endings it then makes,
 ///  so that state is the one a plain two-force removal's stop is in
 ///  (the merge owner's fourth hold of run 1 of this round).
-///  The claim the clause may make is the one it can check: nothing was destroyed.
+///  The claim the clause may make is the one it can check:
+///  nothing was destroyed.
 #[test]
 fn the_clause_beside_the_endings_never_says_nothing_was_changed() {
     for changed in [
