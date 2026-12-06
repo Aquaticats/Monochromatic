@@ -1835,3 +1835,10 @@ mod what_the_running_processes_hold_tests;
 /// and a dry run names the flat ones and leaves them.
 #[path = "prune_cargo_tests/the_flat_downloads_a_finished_install_left_tests.rs"]
 mod the_flat_downloads_a_finished_install_left_tests;
+
+/// The controls of the order the cleanup uses over version names:
+/// four names of a prefix and a whole number keep the two highest numbers in either listing order,
+/// names the version order cannot place are all kept,
+/// and the dotted names the release read used as its control are unchanged.
+#[path = "prune_cargo_tests/the_order_the_cleanup_uses_for_version_names_tests.rs"]
+mod the_order_the_cleanup_uses_for_version_names_tests;

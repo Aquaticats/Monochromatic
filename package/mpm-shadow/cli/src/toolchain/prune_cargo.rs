@@ -89,6 +89,13 @@ mod the_lock_a_control_rewrites_while_the_prune_runs;
 /// The marker an install left in the store,
 /// taken away before the pass deletes anything.
 mod the_marker_the_pass_removes;
+/// The versions of one tool kept only because the cleanup cannot tell which of two names is newer,
+/// and the one line this command says about each such tool.
+mod the_names_kept_for_want_of_an_order;
+/// Unit tests of that line,
+/// held as its exact text.
+#[cfg(test)]
+mod the_names_kept_for_want_of_an_order_tests;
 /// The `prune --toolchain` command itself.
 mod the_prune_command;
 /// The deletion of the versions no lock names.

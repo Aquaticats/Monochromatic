@@ -110,13 +110,20 @@ use super::super::worktrees::KnownLocks;
 /// Imports the read taken again immediately before each deletion,
 /// which keeps a copy a lock names by then.
 use super::the_known_locks_read_again::a_known_lock_names_this_now;
+/// Imports the versions one tool keeps for want of an order,
+/// which the line beside them names.
+use super::the_names_kept_for_want_of_an_order::AVersionKeptForWantOfAnOrder;
 /// Imports one version directory of a tool,
 /// with whether its install finished,
 /// which is the shape the keep rule reads a tool's copies in.
 use super::the_rule_that_decides_what_goes::PresentVersion;
 /// Imports the keep rule the `cargo` route already keeps by:
-/// a tool's two newest finished versions and every version a known lock pins.
-use super::the_versions_the_pass_keeps::the_names_that_stay;
+/// a tool's two newest finished versions and every version a known lock pins,
+/// with the names among them the rule cannot place.
+use super::the_versions_the_pass_keeps::{
+    TheNamesThatStay,
+    the_names_that_stay,
+};
 /// Imports what a failed run says it removed,
 /// and the sentence a removal that cannot finish leaves about the name it holds the copy at,
 /// chosen by what this run can say about itself.
@@ -504,7 +511,10 @@ pub(super) struct ACopyTheWalkJudges {
 
 /// What:
 /// The version names of one tool directory that stay:
-/// its two newest finished versions and every version a known lock pins.
+/// its two newest finished versions,
+/// every version a known lock pins,
+/// and every name the order cannot place against those;
+/// with the names of the last kind held apart for the one line a run says.
 /// Why:
 /// This is the whole keep rule of one tool directory,
 /// and it is the one function the `cargo` route already keeps by,
@@ -517,7 +527,7 @@ pub(super) struct ACopyTheWalkJudges {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theNamesThatStayInOneToolDirectory(tool: ListedVersionDirectories, bins: string[], pinned: Set<string> | undefined): Set<string> {
+/// function theNamesThatStayInOneToolDirectory(tool: ListedVersionDirectories, bins: string[], pinned: Set<string> | undefined): TheNamesThatStay {
 ///   const present = tool.versions.map((version) => ({ version: version.name, finished: theCopyFinished(join(tool.directory, version.name), version.finish, bins) }));
 ///   return theNamesThatStay(present, pinned);
 /// }
@@ -526,7 +536,7 @@ fn the_names_that_stay_in_one_tool_directory(
     tool: &ListedVersionDirectories,
     bins: &[String],
     pinned: Option<&BTreeSet<String>>,
-) -> BTreeSet<String> {
+) -> TheNamesThatStay {
     // What: one entry per version directory the listing found, with whether its install finished.
     // Why: the keep rule counts finished copies and keeps pinned ones, so it reads exactly these two facts.
     //
@@ -573,24 +583,48 @@ fn the_names_that_stay_in_one_tool_directory(
 /// Every version directory under the toolchain root that this walk judges,
 /// in the order the walk takes them:
 /// tool directories in name order,
-/// and each tool's versions newest name first.
+/// and each tool's versions newest name first,
+/// and the versions of each tool that stay only because the keep rule cannot place them.
 /// Why:
 /// The tool-level questions below are asked once, here,
-/// so the deletions and the line about a copy kept for want of a marker cannot come to disagree about which
-/// copies they are about;
-/// and a copy the tool's keep rule leaves out is the only kind either of them is about:
+/// so the deletions and the two lines about a copy kept for want of a marker and about a name kept for want of an
+/// order cannot come to disagree about which copies they are about;
+/// and a copy the tool's keep rule leaves out is the only kind any of them is about:
 /// a version a known lock pins,
-/// and one of the tool's two newest finished versions,
+/// one of the tool's two newest finished versions,
+/// and a name the order cannot place,
 /// stay.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theCopiesTheWalkJudges(listed: ListedVersionDirectories[], named: NamedByTheLocks): ACopyTheWalkJudges[]
+/// type WhatTheWalkJudges = { copies: ACopyTheWalkJudges[]; keptForWantOfAnOrder: AVersionKeptForWantOfAnOrder[] };
+/// function theCopiesTheWalkJudges(listed: ListedVersionDirectories[], named: NamedByTheLocks): WhatTheWalkJudges
+/// ```
+pub(super) struct WhatTheWalkJudges {
+    /// The copies this run judges,
+    /// in the order the walk takes them,
+    /// which the deletion and the line about a copy kept for want of a marker both walk.
+    pub(super) copies: Vec<ACopyTheWalkJudges>,
+    /// The versions of each tool that stay only because the keep rule cannot place them,
+    /// which the line about such a version names and which the deletion never takes.
+    pub(super) kept_for_want_of_an_order: Vec<AVersionKeptForWantOfAnOrder>,
+}
+
+/// What:
+/// The copies this walk judges,
+/// and the versions of each tool it keeps only because the keep rule cannot place them.
+/// Why:
+/// One listing and one set of locks decide both answers,
+/// so no line can name a version the same run deletes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theCopiesTheWalkJudges(listed: ListedVersionDirectories[], named: NamedByTheLocks): WhatTheWalkJudges
 /// ```
 pub(super) fn the_copies_the_walk_judges(
     listed: &[ListedVersionDirectories],
     named: &NamedByTheLocks,
-) -> Vec<ACopyTheWalkJudges> {
+) -> WhatTheWalkJudges {
     // What: the copies the walk judges, in the order the walk takes them.
     // Why: the deletion and the line both walk this list, so one order serves both.
     //
@@ -599,6 +633,14 @@ pub(super) fn the_copies_the_walk_judges(
     // const judged: ACopyTheWalkJudges[] = [];
     // ```
     let mut judged: Vec<ACopyTheWalkJudges> = Vec::new();
+    // What: the versions of each tool that stay only because the keep rule cannot place them.
+    // Why: those are kept anyway, so this list changes no decision; it is what the one line a run says is built from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keptForWantOfAnOrder: AVersionKeptForWantOfAnOrder[] = [];
+    // ```
+    let mut kept_for_want_of_an_order: Vec<AVersionKeptForWantOfAnOrder> = Vec::new();
     // What: the directory names of the release archives of this repository some known lock names.
     // Why: those are judged by the newest-finished rule in `prune_archives`, and a version no lock names must not be
     //  taken from them here, where the rule that keeps their newest copy does not run.
@@ -708,7 +750,20 @@ pub(super) fn the_copies_the_walk_judges(
         // ```ts
         // const stay = theNamesThatStayInOneToolDirectory(tool, bins, pinned);
         // ```
-        let stay: BTreeSet<String> = the_names_that_stay_in_one_tool_directory(tool, bins, pinned);
+        let stay: TheNamesThatStay = the_names_that_stay_in_one_tool_directory(tool, bins, pinned);
+        // What: whether this tool keeps any name the order cannot place, which the run says one line about.
+        // Why: such a name is a folder a person can only remove by hand, and the line is the only thing that says so.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (stay.cannotOrder.size > 0) keptForWantOfAnOrder.push({ tool: name, versions: stay.cannotOrder });
+        // ```
+        if !stay.cannot_order.is_empty() {
+            kept_for_want_of_an_order.push(AVersionKeptForWantOfAnOrder {
+                tool: name.to_string(),
+                versions: stay.cannot_order.clone(),
+            });
+        }
         for version in &tool.versions {
             // What: whether this version is one of the names the tool keeps.
             // Why: a version another tree pins, and one of the tool's two newest finished versions,
@@ -718,7 +773,7 @@ pub(super) fn the_copies_the_walk_judges(
             // ```ts
             // if (stay.has(version.name)) continue;
             // ```
-            if stay.contains(&version.name) {
+            if stay.names.contains(&version.name) {
                 continue;
             }
             // What: the version directory itself, which is what the removal takes and what a line names.
@@ -738,7 +793,10 @@ pub(super) fn the_copies_the_walk_judges(
             });
         }
     }
-    return judged;
+    return WhatTheWalkJudges {
+        copies: judged,
+        kept_for_want_of_an_order,
+    };
 }
 
 /// What:
