@@ -413,40 +413,99 @@ fn a_record_the_folder_refused_is_told_with_the_answer_the_system_gave() {
 }
 
 /// What:
-///  The same sentence for a second cause the folder can meet:
-///  the folder is not there.
+///  A record folder taken away from under a running board is made again for the next request,
+///  and a folder that cannot be made is still told with the answer the system gave beside its own path.
 /// Why:
-///  A sentence that named one fixed cause would read the same here,
-///  and the answer has to be the system's own (issue 6289).
+///  A run of `landing::service_land` as threads of one process on one processor answered a commit
+///  `unavailable` at `<the fixture>/journal/busy/first.decision` with `No such file or directory`,
+///  six times,
+///  until its client ended `MayNotHaveLanded`:
+///  the folder the board owns was not there and nothing made it again
+///  (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
+///  Every file in that folder is this board's own,
+///  and a request that decided nothing is not a request that failed,
+///  so the folder is made again for it;
+///  a folder that cannot be made is a cause a person repairs,
+///  and it is named rather than dropped (`AGENTS.md` rule LG2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(admission.unavailable[0].cause).toContain('No such file or directory');
+/// const record = board(); rmSync(record.directory, { recursive: true });
+/// expect(admit(record, ['later'])).toEqual({ unavailable: [], dropped: [] });
+/// const blocked = board(); rmSync(blocked.directory, { recursive: true }); writeFileSync(blocked.directory, 'a file');
+/// expect(admit(blocked, ['later']).unavailable[0].cause).toBe(theRecordThatCouldNotBeWritten(blocked.directory, refused));
 /// ```
 #[test]
-fn a_record_whose_folder_is_gone_is_told_with_its_own_answer() {
+fn a_record_folder_that_was_taken_away_is_made_again_and_one_that_cannot_be_made_is_told() {
+    // What: `board()` is a record whose journal is one this thread's fixtures make, so the folder taken away below is
+    //       this control's own and no other control reads or writes it.
+    // Why:  a control that took away another control's folder would prove this repair on a folder nobody owns.
     let record: Arc<LandingBoard> = board();
+    // What: the folder the board owns is removed, leaving the state a real run met.
+    // Why:  no decision of any request removes that folder, so its absence is never something a request decided.
     std::fs::remove_dir_all(record.directory.as_path()).expect("take the record's folder away");
-    let refused: std::io::Error = std::fs::File::create(record.directory.join("a-probe"))
-        .expect_err("the folder is not there");
+    // What: the group is admitted, and the second `String` list says which requests a withdrawal took.
+    // Why:  this is the call a service makes before it lands a batch, so the answer is what a commit's fate rests on.
     let admission: GroupAdmission = record.begin_group(ids(&["later"]).as_slice());
+    assert!(
+        admission.unavailable.is_empty(),
+        "the request is admitted although its folder was taken away: {:?}",
+        admission.unavailable
+    );
+    assert!(
+        admission.dropped.is_empty(),
+        "and no withdrawal is invented for it: {:?}",
+        admission.dropped
+    );
+    assert!(
+        record.is_in_flight("later"),
+        "its record is written in the folder made again"
+    );
+    // What: a second board, whose place is taken by a plain file so the directory can never be made.
+    // Why:  the other half of the mend: a folder the service cannot make has to be told, beside its own path and the
+    //       answer the system gave, and never dropped.
+    let blocked: Arc<LandingBoard> = board_stuck_after(AT_ONCE);
+    std::fs::remove_dir_all(blocked.directory.as_path()).expect("take the second record's folder away");
+    std::fs::write(
+        blocked.directory.as_path(),
+        b"a file where the folder was",
+    )
+    .expect("a file at the folder's name");
+    // What: the answer the operating system gives a write in this place, taken from the system and never typed.
+    // Why:  the sentence the client reads must be this answer, so a place that did not refuse the write fails here
+    //       before the sentence is read.
+    let refused: std::io::Error = std::fs::File::create(blocked.directory.join("a-probe"))
+        .expect_err("the folder's name holds a file");
+    let refused_admission: GroupAdmission = blocked.begin_group(ids(&["later"]).as_slice());
     assert_eq!(
         refused.raw_os_error(),
-        Some(libc::ENOENT),
-        "this control's cause is the folder that is not there"
+        Some(libc::ENOTDIR),
+        "this control's cause is the file standing at the folder's name"
     );
-    let cause: &String = admission.unavailable[0]
+    assert_eq!(
+        refused_admission.unavailable.len(),
+        1,
+        "one request could not be admitted: {:?} {:?}",
+        refused_admission.unavailable,
+        refused_admission.dropped
+    );
+    // What: the refusal's own words, which is the folder and the answer the system gave there.
+    // Why:  a refusal that dropped the answer leaves a person with a path and no repair.
+    let cause: &String = refused_admission.unavailable[0]
         .cause
         .as_ref()
         .expect("the client is told the cause of its refusal");
-    println!("the cause: {cause}");
-    assert!(
-        cause.contains("No such file or directory"),
-        "it names this cause's own answer: {cause}"
+    assert_eq!(
+        cause,
+        &the_record_that_could_not_be_written(
+            blocked.directory.as_path(),
+            &refused,
+        ),
+        "the sentence is the folder and the answer the write met"
     );
     assert!(
-        !cause.contains("Permission denied"),
-        "and not the other cause's words: {cause}"
+        cause.contains("Not a directory"),
+        "it names this cause's own answer: {cause}"
     );
 }
 
