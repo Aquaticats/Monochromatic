@@ -528,6 +528,11 @@
 //!   the two readings of `git reflog expire --dry-run`'s answer:
 //!   the answer Git gave for the entries this program read,
 //!   and whether that answer is about exactly those entries.
+//! - `worktree_removal_the_names_that_die_with_the_worktree.rs`:
+//!   the names a worktree's own Git directory holds that a removal deletes with it:
+//!   the references Git keeps for one worktree,
+//!   every object a log below `logs` names,
+//!   and every object the records of an operation that stopped name.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -882,6 +887,12 @@ pub mod worktree_removal_the_lines_of_a_reflog;
 /// the answer Git gave for the entries this program read,
 /// and whether that answer is about exactly those entries.
 pub mod worktree_removal_the_entries_gits_own_expiry_keeps;
+
+/// The names a worktree's own Git directory holds that a removal deletes with it:
+/// the references Git keeps for one worktree,
+/// every object a log below `logs` names,
+/// and every object the records of an operation that stopped name.
+pub mod worktree_removal_the_names_that_die_with_the_worktree;
 
 /// The pieces every reading of a worktree's own records stands on:
 /// the bound one record is read under,

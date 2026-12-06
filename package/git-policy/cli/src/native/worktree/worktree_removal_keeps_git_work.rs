@@ -52,23 +52,18 @@
 // import { detachedHead } from './worktree_removal_detached_head';
 // ```
 use crate::worktree_removal_detached_head::detached_head;
-// What:     `use crate::worktree_removal_what_a_record_holds::{NAME_RECORD_LIMIT, as_git_prints_an_object_name,
-//           push_object_names, read_a_record_or_nothing, refusal_words};` imports the bound one record is read under, the
-//           case Git prints one in, the object names one record's text holds, the read of one record that may not be
-//           there, and the words a refused read is said in.
-// Why:      The readings of a record are files of this folder, and these questions are the same in each, so they stand in
-//           one file rather than in every reader.
+// What:     `use crate::worktree_removal_what_a_record_holds::{NAME_RECORD_LIMIT, as_git_prints_an_object_name};`
+//           imports the bound one record is read under and the case Git prints an object name in.
+// Why:      The readings of a record are files of this folder, and these two questions are the same in each, so they
+//           stand in one file rather than in every reader.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { NAME_RECORD_LIMIT, asGitPrintsAnObjectName, pushObjectNames, readARecordOrNothing, refusalWords } from './worktree_removal_what_a_record_holds';
+// import { NAME_RECORD_LIMIT, asGitPrintsAnObjectName } from './worktree_removal_what_a_record_holds';
 // ```
 use crate::worktree_removal_what_a_record_holds::{
     NAME_RECORD_LIMIT,
     as_git_prints_an_object_name,
-    push_object_names,
-    read_a_record_or_nothing,
-    refusal_words,
 };
 // What:     `use crate::worktree_removal_the_sentence_a_person_reads::{Held, sentence};` imports one object a worktree's
 //           own state names and the sentence a person reads about it.
@@ -83,16 +78,6 @@ use crate::worktree_removal_the_sentence_a_person_reads::{
     Held,
     sentence,
 };
-// What:     `use crate::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;` imports the objects the records
-//           of a `git notes merge` that stopped name.
-// Why:      Those records sit in the worktree's own Git directory like the others, and the reading of them lives beside the
-//           words they are kept by.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { notesMergeNames } from './worktree_removal_a_notes_merge_that_stopped';
-// ```
-use crate::worktree_removal_a_notes_merge_that_stopped::notes_merge_names;
 // What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};`
 //           imports how a Git is started and what it answers.
 // Why:      The question is Git's own reachability reading, so it asks Git rather than walking objects itself.
@@ -107,15 +92,6 @@ use crate::transaction_git::{
     GitRequest,
     run_git,
 };
-// What:     `use crate::worktree_ladder_target::checkout_environment;` imports the two variables that
-//           make a Git read one named worktree rather than the one its working directory is in.
-// Why:      The references Git keeps per worktree are read from that worktree's own Git directory.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { checkoutEnvironment } from './worktree_ladder_target';
-// ```
-use crate::worktree_ladder_target::checkout_environment;
 // What:     `use crate::worktree_removal_the_lines_of_a_reflog::{complete_lines, is_a_reflog_file_name,
 //           reflog_line_names, the_message_of_a_reflog_line, the_same_object_name};` imports the lines of a text Git
 //           reads, whether a file name is one Git reads as a reflog, the two object names one line holds, the message
@@ -154,6 +130,22 @@ use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_entries_git_k
 // ```
 #[cfg(test)]
 pub(crate) use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_gave;
+// What:     `use crate::worktree_removal_the_names_that_die_with_the_worktree::{files_beneath,
+//           names_that_die_with_the_worktree, per_worktree_references};` imports the walk of every file below a
+//           directory, every object a worktree's own Git directory names in a log or a record, and the references Git
+//           keeps for that one worktree.
+// Why:      Those names die with the worktree, so they moved to a file of their own, and this module keeps naming the
+//           three readings it already called.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export { filesBeneath, namesThatDieWithTheWorktree, perWorktreeReferences } from './worktree_removal_the_names_that_die_with_the_worktree';
+// ```
+use crate::worktree_removal_the_names_that_die_with_the_worktree::{
+    files_beneath,
+    names_that_die_with_the_worktree,
+    per_worktree_references,
+};
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.
 //
@@ -195,72 +187,6 @@ const PER_WORKTREE_PREFIXES: &[&str] = &["refs/worktree/", "refs/bisect/", "refs
 /// const SHOWN_OBJECTS = 3;
 /// ```
 const SHOWN_OBJECTS: usize = 3;
-
-/// The records a worktree's own Git directory keeps directly that can name an object.
-/// Why:
-///  Each is Git's own record of an operation,
-///  and a removal deletes it with the directory:
-///  `ORIG_HEAD` after a reset or a rebase,
-///  `MERGE_HEAD` of a merge that stopped,
-///  `CHERRY_PICK_HEAD` and `REVERT_HEAD`,
-///  `REBASE_HEAD` of a stopped rebase,
-///  `MERGE_AUTOSTASH` of a merge whose autostash waits,
-///  `BISECT_LOG`,
-/// `BISECT_EXPECTED_REV` and `BISECT_START` of a bisect,
-///  and `FETCH_HEAD`,
-/// which `git-fetch(1)` writes for what it brought here.
-///  A commit made here and fetched by its object name is named by nothing else,
-///  so a question that left `FETCH_HEAD` out let a collection take it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NAMING_RECORDS = ['ORIG_HEAD', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'MERGE_AUTOSTASH', 'BISECT_LOG', 'BISECT_EXPECTED_REV', 'BISECT_START', 'FETCH_HEAD'];
-/// ```
-const NAMING_RECORDS: &[&str] = &[
-    "ORIG_HEAD",
-    "MERGE_HEAD",
-    "CHERRY_PICK_HEAD",
-    "REVERT_HEAD",
-    "REBASE_HEAD",
-    "MERGE_AUTOSTASH",
-    "BISECT_LOG",
-    "BISECT_EXPECTED_REV",
-    "BISECT_START",
-    "FETCH_HEAD",
-];
-
-/// The records inside the directories an operation in progress keeps,
-/// with the directory each stands in.
-/// Why:
-///  A rebase,
-/// an `am`,
-/// a cherry-pick of several commits and a bisect keep their place in a directory,
-///  and these are the files there that name a commit;
-///  the messages and patch bodies beside them are text a person wrote,
-///  and a name read out of those would keep a worktree for a commit nothing names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NAMING_RECORD_FILES = [['rebase-merge', 'onto'], ['rebase-merge', 'orig-head'], ...];
-/// ```
-const NAMING_RECORD_FILES: &[(&str, &str)] = &[
-    ("rebase-merge", "onto"),
-    ("rebase-merge", "orig-head"),
-    ("rebase-merge", "stopped-sha"),
-    ("rebase-merge", "git-rebase-todo"),
-    ("rebase-merge", "git-rebase-todo.backup"),
-    ("rebase-merge", "done"),
-    ("rebase-merge", "dropped"),
-    ("rebase-merge", "rewritten-list"),
-    ("rebase-merge", "autostash"),
-    ("rebase-apply", "onto"),
-    ("rebase-apply", "orig-head"),
-    ("rebase-apply", "rewritten"),
-    ("rebase-apply", "autostash"),
-    ("sequencer", "head"),
-    ("sequencer", "todo"),
-    ("sequencer", "abort-safety"),
-];
 
 /// What:
 ///  One worktree a removal takes:
@@ -505,164 +431,6 @@ fn one_holder_per_object(held: Vec<Held>) -> Vec<Held> {
         }
     }
     return named;
-}
-
-/// What:
-///  The references Git keeps in one worktree,
-///  with the object each names.
-/// Why:
-///  Those references live in the worktree's own Git directory and the removal deletes them,
-///  so an object they alone name dies with it,
-///  and a person's `refs/worktree/person-keep` is the ordinary way to be in that state.
-///  A directory holding no reference has none,
-///  and asking Git there would cost a process for nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function perWorktreeReferences(context, root, admin): [name, object][]; // throws the reason
-/// ```
-fn per_worktree_references(
-    context: &GitContext,
-    root: &Path,
-    admin: &Path,
-) -> Result<Vec<(String, String)>, String> {
-    if !admin.join("refs").is_dir() && !admin.join("packed-refs").exists() {
-        return Ok(Vec::new());
-    }
-    let arguments: Vec<OsString> = [
-        OsString::from("for-each-ref"),
-        OsString::from("--format=%(refname)%09%(objectname)"),
-        OsString::from("refs/worktree"),
-        OsString::from("refs/bisect"),
-        OsString::from("refs/rewritten"),
-    ]
-    .to_vec();
-    let request: GitRequest = GitRequest {
-        cwd: root.to_path_buf(),
-        arguments,
-        without_prefix: true,
-        environment: checkout_environment(admin, root),
-        ..GitRequest::default()
-    };
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("the references this worktree keeps cannot be listed ({error})");
-    })?;
-    if output.code != Some(0) {
-        return Err(format!(
-            "the references this worktree keeps cannot be listed ({})",
-            String::from_utf8_lossy(output.stderr.as_slice()).trim()
-        ));
-    }
-    let mut found: Vec<(String, String)> = Vec::new();
-    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
-        let Some((name, object)) = line.split_once('\t') else {
-            continue;
-        };
-        if object.is_empty() {
-            continue;
-        }
-        found.push((name.to_owned(), as_git_prints_an_object_name(object)));
-    }
-    return Ok(found);
-}
-
-/// What:
-///  Every object a worktree's own Git directory names in a log or a record that a removal deletes with it,
-///  with the record that names it.
-/// Why:
-///  These are the names a reflog is:
-///  the `HEAD` reflog after an amend,
-///  a reset or a rebase in the worktree,
-///  a reference's own log,
-///  and the records of an operation that stopped.
-///  A log line Git would not read as a reflog entry names nothing,
-///  so a file whose lines Git cannot read is no proof that nothing is lost there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function namesThatDieWithTheWorktree(context, root, admin): [object, holder][]; // throws the reason
-/// ```
-fn names_that_die_with_the_worktree(
-    context: &GitContext,
-    root: &Path,
-    admin: &Path,
-) -> Result<Vec<(String, String)>, String> {
-    let mut held: Vec<(String, String)> = Vec::new();
-    for path in files_beneath(admin.join("logs").as_path()).map_err(|error| {
-        return format!("nothing proves which logs of the worktree would go with it ({error})");
-    })? {
-        let Some(name) = path.file_name() else {
-            continue;
-        };
-        if !is_a_reflog_file_name(name.as_encoded_bytes()) {
-            continue;
-        }
-        let holder: String = log_holder(admin, path.as_path());
-        let text: Vec<u8> =
-            crate::private_storage::read_regular_file(path.as_path(), NAME_RECORD_LIMIT).map_err(
-                |refusal| {
-                    return format!(
-                        "{holder} cannot be read ({}), so nothing proves which commit it holds",
-                        refusal_words(&refusal)
-                    );
-                },
-            )?;
-        for line in complete_lines(text.as_slice()) {
-            let Some((old, new)) = reflog_line_names(line) else {
-                continue;
-            };
-            for object in [old, new] {
-                if object.bytes().all(|byte| return byte == b'0') {
-                    continue;
-                }
-                held.push((object, holder.clone()));
-            }
-        }
-    }
-    for name in NAMING_RECORDS {
-        let holder: String = format!("the record `{name}`");
-        let text: Vec<u8> = read_a_record_or_nothing(admin.join(name).as_path(), holder.as_str())?;
-        push_object_names(&mut held, text.as_slice(), holder);
-    }
-    for &(directory, name) in NAMING_RECORD_FILES {
-        let holder: String = format!("the record `{directory}/{name}`");
-        let text: Vec<u8> =
-            read_a_record_or_nothing(admin.join(directory).join(name).as_path(), holder.as_str())?;
-        push_object_names(&mut held, text.as_slice(), holder);
-    }
-    // What:     the objects the records of a `git notes merge` that stopped name, which is the merged notes commit so far.
-    // Why:      a worktree in that state is clean, so nothing else of the proof refuses, and the record that names the
-    //           commit goes with the worktree.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // held.push(...notesMergeNames(admin));
-    // ```
-    held.append(&mut notes_merge_names(context, root, admin)?);
-    return Ok(held);
-}
-
-/// What:
-///  The words for the log at `path`,
-///  as the person reads them in a sentence.
-/// Why:
-///  The `HEAD` reflog is the one whose loss a person understands at once,
-///  and every other log is named by the reference it belongs to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function logHolder(admin, path): string;
-/// ```
-fn log_holder(
-    admin: &Path,
-    path: &Path,
-) -> String {
-    let shown: &Path = path.strip_prefix(admin).unwrap_or(path);
-    let text: String = shown.display().to_string();
-    return match text.as_str() {
-        "logs/HEAD" => String::from("its HEAD reflog"),
-        _ => format!("the log `{text}`"),
-    };
 }
 
 /// What:
@@ -1230,51 +998,6 @@ struct OneLog {
     entries: Vec<OneLogEntry>,
     /// Whether a complete line of it is one this program does not read as an entry.
     holds_a_line_this_program_does_not_read: bool,
-}
-
-/// What:
-///  Every file below `directory`,
-///  in a stable order,
-///  or nothing when the directory is not there.
-/// Why:
-///  The logs and the records of an operation sit at a depth Git chose,
-///  and a worktree that never made one has no directory at all,
-///  which is no reason to refuse anything.
-///  Any other failure of the look may hide a log that names a commit,
-///  so it is the reason the removal stops rather than a name quietly passed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function filesBeneath(directory): string[]; // throws the reason a directory could not be read
-/// ```
-fn files_beneath(directory: &Path) -> std::io::Result<Vec<PathBuf>> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    let listing = match std::fs::read_dir(directory) {
-        Ok(listing) => listing,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(found),
-        // A path that is no directory holds no file, and is no reason to refuse.
-        Err(error) if error.kind() == std::io::ErrorKind::NotADirectory => return Ok(found),
-        Err(error) => return Err(error),
-    };
-    let mut entries: Vec<(OsString, PathBuf)> = Vec::new();
-    for listed in listing {
-        let entry: std::fs::DirEntry = listed?;
-        let path: PathBuf = entry.path();
-        entries.push((entry.file_name(), path));
-    }
-    // A stable order, so one record's sentence comes before another's however the directory is listed.
-    entries.sort();
-    for (_, path) in entries {
-        match std::fs::symlink_metadata(path.as_path()) {
-            Ok(metadata) if metadata.is_dir() => found.append(&mut files_beneath(path.as_path())?),
-            Ok(_) => found.push(path),
-            // A name that went between the listing and this look names no file, and any other failure may hide a log
-            // that names a commit.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(error) => return Err(error),
-        }
-    }
-    return Ok(found);
 }
 
 /// The controls of this question stay out of the release executable.
