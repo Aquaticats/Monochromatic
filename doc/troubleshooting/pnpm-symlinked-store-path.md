@@ -1020,8 +1020,11 @@ the fix has been measured on this machine and not yet on a GitHub runner.
 
 The `container` job of `.github/workflows/env-local-json.yml`,
 and its `env-local-json-container` job in `.github/workflows/push-checks.yml`,
-failed every run from 2026-11-07T12:08:53Z (run 42371181449) to 2026-12-06T17:00:17Z (run 47676427553).
-Both matrix cells failed the same way, after 25 to 31 seconds:
+failed from run 42371181449 (2026-11-07T12:08:53Z) to run 47676427553 (2026-12-06T17:00:17Z).
+GitHub no longer serves the logs of the workflow's earlier runs,
+so 42371181449 is the oldest failure that can be read,
+and every run read from it onwards carried the same error.
+Both matrix cells failed the same way, after 25 to 33 seconds:
 
 ```text
 [matrix] [container:ubuntu / root / node] [FAIL]
@@ -1039,22 +1042,25 @@ the store mount was added the next day and left this defect in place.
 
 The change that started it is `70af0c823b`
 (`chore(pnpm): use the global virtual store (virtualStoreType: global)`, 2026-11-02T23:45:09-05:00),
-which replaced the in-tree `node_modules/.pnpm` with links into the home store.
+which replaced the in-tree `node_modules/.pnpm` copies with links into the home store.
 Run 42371181449 is the first run of the workflow after that commit,
-and no run of it exists between the commit and that run,
-so the two are the first failure and its cause.
+and no run of the workflow exists between the commit and that run,
+so that commit is the earliest cause the readable record can carry.
+The runs before it answer HTTP 410, so "no failure before that run" is not something this record shows.
 
 ### Root cause
 
-pnpm writes every `node_modules` entry as a symbolic link whose target is relative to that entry's own directory
-(`pnpm/crates/fs/src/symlink_dir.rs`, `relative_target_for`, as read for the section above).
+pnpm writes a fresh install's `node_modules` entries as symbolic links whose target is relative to that entry's own
+directory (`pnpm/crates/fs/src/symlink_dir.rs`, `relative_target_for`, as read for the section above).
+The runner's checkout and this machine's main checkout both carry that shape;
+the worktree this run edited carries absolute targets instead, because a worktree add relinks them.
 From an entry under the home directory the target is therefore a run of `..` components that reaches the home
 directory, followed by `.local/share/pnpm/store/v11/links/...`.
 
 The number of `..` components is fixed when pnpm runs, from the depth of the entry on the host that installed.
 A container sees the same tree at another path:
-the matrix mounts the checkout at `/workspace`, four to six components shallower than
-`/home/runner/work/Monochromatic/Monochromatic`.
+the matrix mounts the checkout at `/workspace`, one component deep instead of the runner's five
+(`/home/runner/work/Monochromatic/Monochromatic`).
 The link still climbs as many components as the runner's depth asked for,
 so the climb runs past the container's root,
 the kernel keeps `/` for every remaining `..`,
@@ -1087,9 +1093,11 @@ Commit `ab79139c48` mounted the store read-only at the spelling `$HOME/.local/sh
 and `doc/handover/container-limits-everywhere.md` recorded the workload passing
 (`mise run //package/env-local-json/core:test:container`, 2026-11-09T01:32:39Z, both combinations).
 That pass was real and did not reach this defect:
-a linked worktree on this machine has its entries relinked to absolute targets,
-which resolve wherever the tree is mounted,
-while a fresh `pnpm install` writes relative ones.
+in that worktree each entry points at the store by absolute path
+(`readlink package/test-harness/core/node_modules/p-limit` printed `/home/user/.local/share/pnpm/store/v11/links/...`),
+so it resolves wherever the tree is mounted,
+whereas a fresh `pnpm install` writes a relative target,
+which the main checkout here and the runner's checkout both carry.
 The record's own wording carries the mistake:
 it says a checkout mounted at `/workspace` makes the links "climb past the filesystem root and land on
 `/home/user/.local/share/pnpm/store`".
@@ -1103,8 +1111,15 @@ below the container's root,
 at `STORE_DIRECTORY_BELOW_CONTAINER_ROOT`,
 which is `/` followed by the `storeDir` setting's home-relative spelling.
 Every container that takes the mount therefore resolves both shapes:
-a checkout mounted at its host depth through the same-path mount,
-and one mounted shallower through the below-root mount.
+a checkout mounted at its host path through the same-path mount,
+and one mounted at a single folder such as `/workspace` or `/work` through the below-root mount.
+The limit follows from the arithmetic:
+a link's climb is fixed when pnpm writes it,
+so a checkout mounted at some third depth resolves to neither spelling.
+Mounting `node_modules` at `/work/checkout` for instance lands the same entry on
+`/work/.local/share/pnpm/store`,
+and a mount deeper than the host path lands it under that deeper prefix.
+Neither shape is covered, and no container this repository starts mounts the checkout either way.
 
 The same rule governs the Playwright tasks in `mise.toml` and `package/test-harness/core/mise.toml`,
 which mount the checkout at `/work` and take the same arguments.
@@ -1130,5 +1145,7 @@ and `spells each host spelling the same on both sides, so a link that keeps the 
 
 No run of either workflow has been observed with this fix:
 the coordinating session dispatches nothing.
-A checkout mounted *deeper* than the host path is not covered by any cell today,
-and would need a mount at the path its own climb lands on.
+No container mounts the checkout at a third depth today.
+One that did would need a mount at the path its own climb lands on,
+which the helper cannot name because it is not told the container's mount point.
+`/work`, where the Playwright tasks mount the checkout, resolves through the same below-root mount as `/workspace`.

@@ -7,7 +7,10 @@
 
 import { readFileSync, } from 'node:fs';
 import { homedir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  join,
+  posix,
+} from 'node:path';
 
 import {
   describe,
@@ -122,6 +125,25 @@ await describe({
       fn: async () => {
         expect(STORE_DIRECTORY_BELOW_CONTAINER_ROOT,).not.toContain(HOME,);
         expect(STORE_DIRECTORY_BELOW_CONTAINER_ROOT,).not.toContain('home',);
+      },
+    },),
+    it({
+      name: 'is where the links a checkout of this depth carries resolve once the checkout sits at one folder',
+      fn: async () => {
+        /**
+         Links read out of this machine's main checkout, whose `pnpm install` wrote them relative: one entry at its root
+         and one in a package, each with the climb count pnpm wrote. `readlink` printed them as
+         `../../.local/share/pnpm/store/v11/links/...` and `../../../../../.local/...`.
+         */
+        const links = [
+          { folder: 'node_modules', target: '../../.local/share/pnpm/store', },
+          { folder: join('package', 'test-harness', 'core', 'node_modules',), target: '../../../../../.local/share/pnpm/store', },
+        ];
+        for (const link of links) {
+          expect(
+            posix.resolve('/', link.folder, link.target,),
+          ).toBe(STORE_DIRECTORY_BELOW_CONTAINER_ROOT,);
+        }
       },
     },),
   ],

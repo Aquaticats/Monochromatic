@@ -56,10 +56,12 @@ export const STORE_DIRECTORY_VARIABLE = 'PNPM_CONFIG_STORE_DIR';
 
  Every `node_modules` entry is a symbolic link whose target is relative to that entry's own directory: it climbs once
  per folder between the entry and the home directory, then names the store's path from the home directory
- ({@link STORE_DIRECTORY_FROM_HOME}). A container that mounts the checkout at a shallower path than the host has
- fewer folders to climb than the link counts, so the climb runs past the container's root, the kernel keeps the root,
- and the entry resolves to the remaining spelling under that root. The home directory's own name never appears: the
- climb consumes it, which is why this path is the same whatever the container's user is called.
+ ({@link STORE_DIRECTORY_FROM_HOME}). A container that mounts the checkout at a single folder such as `/workspace` or
+ `/work` has fewer folders to climb than the link counts, so the climb runs past the container's root, the kernel keeps
+ the root, and the entry resolves to the remaining spelling under that root. The home directory's own name never
+ appears: the climb consumes it, which is why this path is the same whatever the container's user is called. A mount
+ at some intermediate depth keeps the folders it has and resolves to neither this path nor the host spelling, so the
+ helper names only the two shapes the containers here use.
 
  Spelled with the POSIX rules because it is a path inside a Linux container, never a path of the host this module runs
  on.
@@ -140,12 +142,14 @@ export function pnpmStoreDirectory({
 /**
  The `podman run` options that put the shared store at every path this checkout's links can resolve to, read-only.
 
- pnpm writes each `node_modules` link as a path relative to the link's own directory, so the path a link resolves to
- depends on how deep the checkout is mounted. At the host path, or at any path at least as deep, the link lands on the
- store as the host spells it; a checkout mounted shallower, at `/workspace` or `/work`, makes the climb run past the
- container's root, and the link lands on {@link STORE_DIRECTORY_BELOW_CONTAINER_ROOT}. On a host whose home directory
- is reached through a symbolic link the store has a logical and a physical spelling, and a link may carry either
- (`doc/troubleshooting/pnpm-symlinked-store-path.md`), so every distinct spelling is mounted as well.
+ pnpm writes a fresh install's `node_modules` link as a path relative to the link's own directory, so the path it
+ resolves to depends on how deep the checkout is mounted. A checkout mounted at its host path sees the store as the host
+ spells it; one mounted at a single folder, `/workspace` or `/work`, makes the climb run past the container's root, and
+ the link lands on {@link STORE_DIRECTORY_BELOW_CONTAINER_ROOT}. A mount at a third depth resolves to neither, which no
+ container here does. On a host whose home directory is reached through a symbolic link the store has a logical and a
+ physical spelling, and a link may carry either (`doc/troubleshooting/pnpm-symlinked-store-path.md`), so every distinct
+ spelling is mounted as well. The below-root spelling is a path inside a Linux container, which is where the mounts are
+ used; no container run starts from a host that spells paths another way.
 
  @param home - current user's home directory; taken from the runtime unless a caller supplies one
 
