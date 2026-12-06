@@ -141,9 +141,11 @@ and with a bound of its own.
 Each run's whole output stayed in the round's own scratch folder,
 which expires a day after the round,
 so what this page rests on is the counts and lines quoted here.
-Two sets ran after the merge of `origin/main` at `1deecac7b7`,
-one before the page was committed and one after,
-and the later set is the one this page reports.
+Four sets ran after the mends,
+two after the merge of `1deecac7b7` and two after the merge of `c8bda7481e`,
+and each of them reproduced the same five counts.
+The figures below are the first of them,
+and the last one ran on a machine made for it after this page's last commit.
 
 The first set ran on the merged tree before this page.
 
@@ -177,8 +179,8 @@ PASS [   0.864s] (24/48) monochromatic-git-policy-cli::native_binary discard::a_
 - `native:rented:test` with the module path `source_guard` started 272 tests,
   and its summary line is `272 tests run: 272 passed, 12265 skipped`.
 
-The second set ran after the page's own commit,
-and it reproduced those five with the same counts.
+A later set ran after each page commit,
+and each reproduced those five with the same counts.
 and its `check` and `clippy` ended 0.
 
 ## Files this round touched, and why
