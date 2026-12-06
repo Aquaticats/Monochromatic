@@ -107,7 +107,7 @@ Its run before the change is `keep/control-before-the-change-2026-12-06T1353.txt
 and it failed by name at its first arm:
 
 ```text
-thread 'discard::a_forced_form_typed_below_the_top_judges_the_paths_outside_that_directory' panicked at src/native/binary/binary_discard_tests.rs:3903:5:
+thread 'discard::a_forced_form_typed_below_the_top_judges_the_paths_outside_that_directory' (28129) panicked at src/native/binary/binary_discard_tests.rs:3903:5:
 a checkout typed in sub ran over the edit behind skip-worktree at the top:
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1533 filtered out; finished in 1.26s
 ```
