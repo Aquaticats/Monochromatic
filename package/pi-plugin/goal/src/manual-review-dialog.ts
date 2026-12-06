@@ -159,7 +159,7 @@ async function promptManualGoalReview(
         },);
       };
       return {
-        render(width: number,) {
+        render(width: number,): string[] {
           /**
            Fixed dialog header and normalized model failures.
            */
@@ -219,10 +219,10 @@ async function promptManualGoalReview(
             ),
           ];
         },
-        invalidate() {
+        invalidate(): void {
           editor.invalidate();
         },
-        handleInput(data: string,) {
+        handleInput(data: string,): void {
           if (state.editingReason) {
             if (matchesKey(
               data,

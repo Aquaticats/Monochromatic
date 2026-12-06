@@ -52,29 +52,29 @@ export async function fakeExtensionToolContext(): Promise<ExtensionToolContext> 
     modelRegistry,
     model: undefined,
     scopedModels: [],
-    isIdle() {
+    isIdle(): boolean {
       return true;
     },
-    isProjectTrusted() {
+    isProjectTrusted(): boolean {
       return true;
     },
     signal: undefined,
-    abort() {
+    abort(): void {
       // Fixture stub: these tests drive no aborts.
     },
-    hasPendingMessages() {
+    hasPendingMessages(): boolean {
       return false;
     },
-    shutdown() {
+    shutdown(): void {
       // Fixture stub: these tests own no session.
     },
-    getContextUsage() {
+    getContextUsage(): ReturnType<ExtensionToolContext['getContextUsage']> {
       return undefined;
     },
-    compact() {
+    compact(): ReturnType<ExtensionToolContext['compact']> {
       // Fixture stub: these tests compact nothing.
     },
-    getSystemPrompt() {
+    getSystemPrompt(): string {
       return '';
     },
     tools: [],
@@ -100,72 +100,72 @@ export async function fakeExtensionToolContext(): Promise<ExtensionToolContext> 
  */
 function fakeUiContext(): ExtensionUIContext {
   return {
-    select() {
+    select(): ReturnType<ExtensionUIContext['select']> {
       return Promise.resolve(undefined,);
     },
-    confirm() {
+    confirm(): ReturnType<ExtensionUIContext['confirm']> {
       return Promise.resolve(false,);
     },
-    input() {
+    input(): ReturnType<ExtensionUIContext['input']> {
       return Promise.resolve(undefined,);
     },
-    notify() {
+    notify(): void {
       // Fixture stub: these tests observe no notifications.
     },
-    onTerminalInput() {
+    onTerminalInput(): ReturnType<ExtensionUIContext['onTerminalInput']> {
       return function unsubscribe(): void {
         // Fixture stub: no terminal input is ever delivered.
       };
     },
-    setStatus() {
+    setStatus(): void {
       // Fixture stub: no status line exists.
     },
-    setWorkingMessage() {
+    setWorkingMessage(): void {
       // Fixture stub: no working indicator exists.
     },
-    setWorkingVisible() {
+    setWorkingVisible(): void {
       // Fixture stub: no working indicator exists.
     },
-    setWorkingIndicator() {
+    setWorkingIndicator(): void {
       // Fixture stub: no working indicator exists.
     },
-    setHiddenThinkingLabel() {
+    setHiddenThinkingLabel(): void {
       // Fixture stub: no thinking label exists.
     },
-    setWidget() {
+    setWidget(): void {
       // Fixture stub: no widgets exist.
     },
-    setFooter() {
+    setFooter(): void {
       // Fixture stub: no footer exists.
     },
-    setHeader() {
+    setHeader(): void {
       // Fixture stub: no header exists.
     },
-    setTitle() {
+    setTitle(): void {
       // Fixture stub: no title exists.
     },
     custom(): Promise<never> {
       throw new Error('fake ExtensionToolContext cannot host overlays',);
     },
-    pasteToEditor() {
+    pasteToEditor(): void {
       // Fixture stub: no editor exists.
     },
-    setEditorText() {
+    setEditorText(): void {
       // Fixture stub: no editor exists.
     },
-    getEditorText() {
+    getEditorText(): string {
       return '';
     },
-    editor() {
+    editor(): ReturnType<ExtensionUIContext['editor']> {
       return Promise.resolve(undefined,);
     },
-    addAutocompleteProvider() {
+    addAutocompleteProvider(): void {
       // Fixture stub: no autocomplete exists.
     },
-    setEditorComponent() {
+    setEditorComponent(): void {
       // Fixture stub: no editor component exists.
     },
-    getEditorComponent() {
+    getEditorComponent(): ReturnType<ExtensionUIContext['getEditorComponent']> {
       return undefined;
     },
     /**
@@ -174,19 +174,19 @@ function fakeUiContext(): ExtensionUIContext {
     get theme(): never {
       throw new Error('fake ExtensionToolContext cannot render themes; extend the fixture if a test needs one',);
     },
-    getAllThemes() {
+    getAllThemes(): ReturnType<ExtensionUIContext['getAllThemes']> {
       return [];
     },
-    getTheme() {
+    getTheme(): ReturnType<ExtensionUIContext['getTheme']> {
       return undefined;
     },
-    setTheme() {
+    setTheme(): ReturnType<ExtensionUIContext['setTheme']> {
       return { success: true, };
     },
-    getToolsExpanded() {
+    getToolsExpanded(): boolean {
       return false;
     },
-    setToolsExpanded() {
+    setToolsExpanded(): void {
       // Fixture stub: no tool output state exists.
     },
   };
@@ -204,40 +204,40 @@ function fakeUiContext(): ExtensionUIContext {
  */
 function fakeSessionManager(): ExtensionToolContext['sessionManager'] {
   return {
-    getCwd() {
+    getCwd(): ReturnType<ExtensionToolContext['sessionManager']['getCwd']> {
       return '/tmp';
     },
-    getSessionDir() {
+    getSessionDir(): ReturnType<ExtensionToolContext['sessionManager']['getSessionDir']> {
       return '/tmp';
     },
-    getSessionId() {
+    getSessionId(): ReturnType<ExtensionToolContext['sessionManager']['getSessionId']> {
       return 'fake-session';
     },
-    getSessionFile() {
+    getSessionFile(): ReturnType<ExtensionToolContext['sessionManager']['getSessionFile']> {
       return undefined;
     },
-    getSessionName() {
+    getSessionName(): ReturnType<ExtensionToolContext['sessionManager']['getSessionName']> {
       return undefined;
     },
-    getLeafId() {
+    getLeafId(): ReturnType<ExtensionToolContext['sessionManager']['getLeafId']> {
       return null;
     },
-    getLeafEntry() {
+    getLeafEntry(): ReturnType<ExtensionToolContext['sessionManager']['getLeafEntry']> {
       return undefined;
     },
-    getEntry() {
+    getEntry(): ReturnType<ExtensionToolContext['sessionManager']['getEntry']> {
       return undefined;
     },
-    getLabel() {
+    getLabel(): ReturnType<ExtensionToolContext['sessionManager']['getLabel']> {
       return undefined;
     },
-    getBranch() {
+    getBranch(): ReturnType<ExtensionToolContext['sessionManager']['getBranch']> {
       return [];
     },
-    buildContextEntries() {
+    buildContextEntries(): ReturnType<ExtensionToolContext['sessionManager']['buildContextEntries']> {
       return [];
     },
-    buildSessionProjection() {
+    buildSessionProjection(): ReturnType<ExtensionToolContext['sessionManager']['buildSessionProjection']> {
       return {
         entries: [],
         messages: [],
@@ -245,13 +245,13 @@ function fakeSessionManager(): ExtensionToolContext['sessionManager'] {
         model: null,
       };
     },
-    getHeader() {
+    getHeader(): ReturnType<ExtensionToolContext['sessionManager']['getHeader']> {
       return null;
     },
-    getEntries() {
+    getEntries(): ReturnType<ExtensionToolContext['sessionManager']['getEntries']> {
       return [];
     },
-    getTree() {
+    getTree(): ReturnType<ExtensionToolContext['sessionManager']['getTree']> {
       return [];
     },
   };

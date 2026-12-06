@@ -340,13 +340,19 @@ export function verifyAdvisorHostEvidence({
     /**
      The ledger's own account of both requests, and the level each asked at.
      */
-    const requests = v.parse(
+    const requests: readonly Readonly<{
+      readonly recovery: string;
+      readonly reasoning?: string;
+    }>[] = v.parse(
       v.array(v.object({
         recovery: v.string(),
         reasoning: v.exactOptional(v.string(),),
       },),),
       operation.requests,
     );
+    /**
+     First request the ledger recorded, and the one that replaced it.
+     */
     const [empty, recovered,] = requests;
     assert.ok(
       (empty !== undefined) && (recovered !== undefined),
@@ -364,7 +370,10 @@ export function verifyAdvisorHostEvidence({
     // the ladder below `max` and the step below it.
     assert.deepEqual(
       requests.map(function levelOf(request): string { return request.reasoning ?? 'none'; },),
-      ['high', 'medium',],
+      [
+        'high',
+        'medium',
+      ],
     );
     /**
      Reasoning level the second dispatch reported, independent of the ledger.
