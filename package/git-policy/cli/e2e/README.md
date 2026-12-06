@@ -976,6 +976,61 @@ Two things a run should know:
   and nothing has measured that
   (`e2e/step-22-arms/host-shared-log.ts`).
 
+### The home a check gives the children it starts
+
+A check of this folder that starts a guest driver hands it a home of its own,
+where a local `mvm create` keeps its machines:
+`DATA_DIR` is `homedir()/.local/share/mvm` and `VMS_DIR` is its `vms` folder
+(`package/mvm/cli/src/config.ts`),
+`mvm create` makes a machine's folder and then the folder its share is mounted from
+(`package/mvm/cli/src/create.ts:170`, `mkdir(vmDir)`, and `:257`, `mkdir(sharedDir)`),
+and `mvm push` makes that share folder too (`file-transfer.ts`, `mkdir(sharedDir)`).
+A driver handed the account's home therefore makes the account's store,
+which is what issue 6716 records:
+six `stand-in-…` folders under `~/.local/share/mvm/vms`,
+each holding one empty `shared` folder.
+
+`bin/the-home-a-check-gives-its-children-for-tests.ts` is the one place that answers it.
+`theHomeACheckGivesItsChildren` makes a folder under this package's `target/check-homes/`,
+or adopts the folder a run names in `CHECK_HOME`,
+the variable the ZFS recipe's own checks read
+(`package/zfs/request-to-openzfs-kernel-device/e2e/fixture.the-home-a-check-writes-under.ts`),
+and `theEnvironmentItsChildrenAreGiven` answers the record a child is given:
+`HOME`, `TMPDIR`, `TMP`, the four `XDG_` folders and `XDG_RUNTIME_DIR` inside that folder,
+and no `DBUS_SESSION_BUS_ADDRESS`,
+because a fixture's own home and runtime folder do not keep a program off this machine's session bus.
+The folders are made there and the record is built from
+`bin/fixture-git-environment-for-tests.ts`, which stays the one place that answers what a fixture's child is given.
+
+The home travels as a value and never through a test's own environment:
+`doc/how-to-write-this-packages-code-and-tests.md` says a test changes neither the environment
+nor anything else process-wide,
+so a check builds the record and hands it to the child where that child is started.
+Every child a guest driver starts is given the same home the same way,
+in `bin/mvm-guest-step-command.ts` and `bin/mvm-guest-detached-script.ts`,
+so a driver a check starts hands its own `mvm` the check's home rather than the account's.
+A run that names no folder is a real run:
+a person's driver reads the account's own home,
+and its children are given the environment the driver was started with,
+which is what every driver gave them before this.
+
+The host's side of a guest's shared folder is computed from that home rather than from `homedir()`:
+`sharedFile` in `step-22-arms/host-shared-log.ts` takes it as a value,
+and the driver's own entry reads it once, through `theHomeAGuestDriverReadsTheShareUnder`,
+and hands it to the arms that read and remove a guest's log.
+
+`a-check-gives-its-children-a-home.unit.test.ts` holds it.
+It starts each driver the listing check starts,
+with a folder of its own named in `CHECK_HOME` and a home of the control's own to start it with,
+and it records what the recipe's `create` step was given and what that step made.
+Its third arm starts the same subject with no check home at all,
+and holds that the store appears under the home the driver was started with,
+so the reading the other arms make is one that can see a write.
+With the home taken out of one check the first two arms fail for every driver,
+naming the folder the write did not reach.
+
+This section is unapproved and non-final.
+
 ### What a round must do so that no machine is left behind
 
 An OVHcloud instance bills by the second until it is deleted,

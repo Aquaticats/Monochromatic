@@ -46,6 +46,7 @@ import {
 import { ensureTheGuestSharedFolder, } from './mvm-guest-shared-folder.ts';
 import { GuestDriverError, } from './mvm-guest-error.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
+import { environmentAGuestDriversChildIsGiven, } from './the-home-a-check-gives-its-children-for-tests.ts';
 import { runGateCommand, } from './native-gate-run.ts';
 import {
   readLog,
@@ -265,6 +266,11 @@ export async function lastLineFromTheGuest({
    */
   const backend = guestBackend();
   /**
+   What this driver gives the child it starts: the home a run named, or the word that leaves this process's own
+   environment standing.
+   */
+  const given = await environmentAGuestDriversChildIsGiven();
+  /**
    What the guest answered, which is the log's last line once the script has written one.
    */
   const answer = await runGateCommand({
@@ -279,6 +285,7 @@ export async function lastLineFromTheGuest({
       `${backend.guestSharedFolder}/${file}`,
     ],
     deadlineMilliseconds: HOST_COMMAND_TIMEOUT_MS,
+    ...((given.kind === 'this-run-named-a-home') ? { environment: given.variables, } : {}),
   },);
   return answer.stdout;
 }

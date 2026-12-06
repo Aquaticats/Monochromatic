@@ -18,6 +18,11 @@
   "Every caller that asks whether a machine is listed, and what it does with \"not listed\"") says so, and says the
   three drivers keep the defect.
 
+  Each driver is started with a home of this check's own, named in `CHECK_HOME` and answered by
+  `bin/the-home-a-check-gives-its-children-for-tests.ts` with the home, the four `XDG_` folders and the `TMPDIR` a
+  fixture's child is given, because a local `mvm create` keeps its machines under `homedir()` and a driver handed the
+  account's home makes the account's store (issue 6716, `AGENTS.md` rule `THR`).
+
   No guest, no machine and no provider is reached:
   `create` is the first step of each driver and it reaches only two commands,
   the backend's listing and, when that listing was read and names none, the recipe's own `create`.
@@ -43,6 +48,10 @@ import {
   type StandInAnswer,
   standInCalls,
 } from '../bin/stand-in-mvm-for-tests.ts';
+import {
+  theEnvironmentItsChildrenAreGiven,
+  theHomeACheckGivesItsChildren,
+} from '../bin/the-home-a-check-gives-its-children-for-tests.ts';
 import {
   type GuestDriver,
   THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS,
@@ -168,6 +177,15 @@ async function runCreate({
   await using standIn = await createMvmStandIn({ answers, },);
   await using scratch = await createGateScratchDirectory({ prefix: 'guest-driver-listing-', },);
   /**
+   The home this case's driver is given, which is its own rather than this process's: a local `mvm create` makes a
+   machine's folder and the folder its share is mounted from under the home it inherits, so a driver handed the account's
+   home makes the account's store (issue 6716, `AGENTS.md` rule `THR`).
+
+   The folder is named for the driver, because the three drivers' cases run beside each other and two of them must never
+   read one store.
+   */
+  const house = await theHomeACheckGivesItsChildren({ name: `guest-driver-listing-${driver.file}`, },);
+  /**
    The driver's own words: the step every one of the three names first, then the guest and the folder its logs go in.
    */
   const outcome = await runGateCommand({
@@ -181,7 +199,12 @@ async function runCreate({
       join(scratch.path, 'logs',),
     ],
     deadlineMilliseconds: ONE_CREATE_MILLISECONDS,
-    environment: standIn.environment as NodeJS.ProcessEnv,
+    // The home of the check's own first, then the stand-in's own words: the stand-in's `PATH` is what makes the child
+    // find it, and a record built from this process's environment would put the account's `PATH` in its place.
+    environment: {
+      ...theEnvironmentItsChildrenAreGiven({ folders: house, },),
+      ...standIn.environment,
+    } as NodeJS.ProcessEnv,
     workingDirectory: scratch.path,
   },);
   return {

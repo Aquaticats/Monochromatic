@@ -12,7 +12,7 @@
 
  @example
  ```ts
- await buildInGuest({ chosen });
+ await buildInGuest({ chosen, home: '/home/somebody' });
  ```
  */
 
@@ -45,17 +45,21 @@ const buildLog = 'guest-crate-build.log';
 
  @param chosen - the run's guest and log folder
 
+ @param home - the home the guest's machine store stands under, which the driver's own entry reads
+
  @throws Error naming the step that refused
 
  @example
  ```ts
- await buildInGuest({ chosen });
+ await buildInGuest({ chosen, home: '/home/somebody' });
  ```
  */
 export async function buildInGuest({
   chosen,
+  home,
 }: {
   readonly chosen: GuestFacts;
+  readonly home: string;
 },): Promise<void> {
   await pushWorktreeSnapshot({ chosen, },);
   /**
@@ -87,6 +91,7 @@ export async function buildInGuest({
   ].join('\n',);
   await detachedStep({
     chosen,
+    home,
     script,
     log: buildLog,
     timeoutMilliseconds: crateBuildTimeoutMilliseconds,
