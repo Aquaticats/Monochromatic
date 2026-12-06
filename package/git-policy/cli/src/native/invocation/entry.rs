@@ -119,7 +119,9 @@ use crate::rule_require_root::{
 /// What a test-only probe of the runtime asks for.
 use crate::runtime_probe;
 /// The environment variable that makes the executable run the runtime probe instead of a command.
-/// It lives here, in the program, because a test-only switch's variable name is the program's
+/// It lives here,
+/// in the program,
+/// because a test-only switch's variable name is the program's
 /// and no caller can name it for a library.
 pub const RUNTIME_PROBE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_PROBE";
 /// The variable that names the forbidden-strings rules list.
