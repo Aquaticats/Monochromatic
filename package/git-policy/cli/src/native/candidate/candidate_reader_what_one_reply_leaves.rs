@@ -17,12 +17,8 @@
 /// Import the start of the message for an object Git does not have,
 ///  which the commit path recognizes by that same start.
 use super::candidate_reader::OBJECT_MISSING_PREFIX;
-/// Import the reader value whose remembered blobs a reply fills,
-///  and the validated object name that reply answers.
-use super::candidate_reader::{
-    ObjectId,
-    ObjectReader,
-};
+/// Import the reader value whose remembered blobs a reply fills.
+use super::candidate_reader::ObjectReader;
 /// Import the reply shape a window and a single read both hand in,
 ///  and the object kinds a reply can name.
 use crate::candidate_batch::{
@@ -34,6 +30,9 @@ use crate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
+/// Import the validated object name that reply answers,
+///  from the file that defines it rather than from the reader's own import.
+use crate::candidate_object::ObjectId;
 /// What:
 ///  `Rc<T>` is a shared,
 ///  read-only handle to one heap value,
