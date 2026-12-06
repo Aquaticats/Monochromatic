@@ -833,6 +833,70 @@ one workflow with a quick job and heavy jobs,
 builds and tests chosen among the eleven fast-subset tasks,
 and other operating systems only where relevant.
 
+### The workflow
+
+`.github/workflows/push-checks.yml` is the one workflow every push check runs.
+It replaced the nine per-push workflows on 2026-12-06.
+Its steps are the programs beside this README.
+Status:
+unapproved and non-final,
+written by the round that wired it,
+no reviewer from another vendor has read it.
+
+- `quick`:
+  one checkout of `main`'s history alone,
+  a partial clone filtered to `blob:none` and then one `git fetch` of `main`,
+  then the plan (`ci-push-checks.ts`),
+  then the scan,
+  then the lint of the changed static files,
+  the four drift checks,
+  `catalog-specifiers` when the plan selects it,
+  and the container-limit ledger test,
+  which reads every tracked file.
+  Its checks never fail the job:
+  each step carries `continue-on-error`,
+  and each is followed by its own `record <id> <marker>` step,
+  guarded by `steps.<id>.outcome == 'success'`.
+  A heavy check the push did not need is recorded here too,
+  under `check-<id>-record == 'always'`,
+  so an unselected check never ages out of the window the plan reads.
+- every heavy job starts under an `if` that reads only `needs.quick.outputs.check-<id>-runs`
+  and `!cancelled()`,
+  so a red quick check never skips one.
+  `heavy-linux` runs the selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
+  as one loop,
+  which bills one minute where a matrix bills one per leg,
+  then the frozen-lockfile check,
+  then the three fuzz and conformance checks through `ci-push-checks-check-tasks.ts`.
+  The other jobs are `env-local-json-host`,
+  `env-local-json-container`,
+  and one per operating system the two host-evidence checks use.
+- `pkg-config`,
+  the Rust toolchain with `rust-src`,
+  and the Rust trust cache are installed in the heavy Linux job alone,
+  and the trust cache is saved only from `main`.
+- `status` needs every other job and runs with `if: always()`.
+  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`,
+  and gives the one status the commit gets.
+- the quick job takes no concurrency.
+  Each heavy job keeps one run and one waiting under `cancel-in-progress: false`,
+  and its group carries `github.event_name`,
+  so a scheduled or dispatched run takes a group a push never replaces.
+- every step is one command,
+  because a new workflow file gets the repository shell rules' default budget:
+  two code lines and no pipe,
+  chain,
+  substitution or separator.
+  `ci-push-checks-lint-changed.ts` holds the changed-file selection the replaced `advisory-core.yml` wrote in shell,
+  `ci-push-checks-drift-check.ts` holds the four drift checks and the sentence that repairs each,
+  and `forbidden-strings-cli-install.ts` holds the scanner's release download and provenance check.
+- `src/push-checks-workflow.unit.test.ts` pins the file:
+  the triggers,
+  the concurrency rule,
+  one record step per check guarded by that check's own outcome,
+  each heavy job's `if`,
+  and the status job's own inputs.
+
 ### What the step is given
 
 The step that runs the program sets these,
