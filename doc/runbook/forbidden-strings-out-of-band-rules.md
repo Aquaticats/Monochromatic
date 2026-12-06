@@ -63,12 +63,28 @@ Non-sensitive shared rules belong in the checked-in
 
 ## Refresh the CI secret (maintainer)
 
+Note 2026-12-06T09:20:00-05:00:
+the composition below moved into one tested Node program,
+`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+which the workflow runs as one step.
+It copies `forbidden-strings.append.txt` to the runner's temporary folder with
+mode `0600`,
+appends `FORBIDDEN_STRINGS_LIST` from its own environment
+(the program's environment, never a logged command line,
+which is what the `printenv` redirection achieved),
+and deletes the composed file once the scan has read it.
+Nothing else below changes:
+the secret is still the only copy of the sensitive rules in CI,
+its source is still the maintainer's local appendix,
+and it still never enters version control.
+
 Continuous integration has no local appendix on disk,
  so its sensitive equivalent is the `FORBIDDEN_STRINGS_LIST` repository secret.
 `.github/workflows/forbidden-strings.yml` composes the runtime rules file
  from `forbidden-strings.append.txt` plus that secret under `RUNNER_TEMP`,
- and reads the secret with `printenv` (never shell interpolation) so its
- bytes never reach a logged command line.
+ through the scan program the note above names,
+ which reads the secret from its own environment (never through shell
+ interpolation) so its bytes never reach a logged command line.
 
 The authoritative source for the secret is the maintainer's local appendix.
 Push it without displaying its contents:

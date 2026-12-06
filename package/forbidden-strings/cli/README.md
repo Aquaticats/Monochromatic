@@ -983,6 +983,32 @@ current tree instead.
  The same precedence applies locally and in CI:
 `--rules` > `FORBIDDEN_STRINGS_RULES` > `./forbidden-strings.local.txt`.
 
+Note 2026-12-06T09:20:00-05:00:
+the five steps that composed the deny-list,
+listed the changed entries,
+scanned them,
+wrote each link's stored target text and scanned each link and gitlink
+are one tested Node program now,
+[`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`](../../monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts).
+The workflow runs it as one step after the release download,
+with the runner's own Node and no dependency install,
+and the program deletes the composed deny-list once the scan has read it.
+Its behaviour and log lines are those of the steps it replaced;
+its cases are the ported ones of the former
+`package/forbidden-strings/cli/tests/ci_scan_scope.rs`,
+in `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`,
+and `mise run //package/monorepo-task/core-exec:test:ci-scan` builds this crate's
+release scanner and runs them.
+The step headings this section quoted before this note name the shell steps of
+their time;
+`doc/troubleshooting/forbidden-strings-scan-step-treats-tracked-folder-links-as-files.md`
+keeps them with a dated note saying where the code lives now.
+One limit arrives with the program:
+a changed path whose bytes are not valid UTF-8 cannot be passed to a program as
+an argument,
+so the scan refuses such a listing and says so instead of scanning a name that
+names no file.
+
 ## Walker behaviour
 
 - **`--all` semantics.**

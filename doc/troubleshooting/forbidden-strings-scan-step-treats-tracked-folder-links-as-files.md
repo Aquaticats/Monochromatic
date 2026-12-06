@@ -15,6 +15,37 @@ The last three sections list the commits,
 the checks,
 the measurements and what is open.
 
+Note 2026-12-06T09:20:00-05:00:
+the workflow's five scan steps are one tested Node program now,
+`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+run by one step of `.github/workflows/forbidden-strings.yml`
+(the owner's round six answer,
+"Port to Node (Recommended)",
+in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
+Everything this record says about what the steps inspect still holds:
+the same entries reach the scanner,
+a link's stored target text comes from the link's own blob,
+and the whole-tree arm still hands the index's links and gitlinks over.
+The step headings it quotes,
+"List changed files",
+"Scan changed files",
+"Write each link's stored target text to a file",
+"Scan each link's stored target text and each gitlink's name",
+the shell fragments beside them,
+and its line references into the workflow file
+describe those shell steps as they stood,
+because they are the evidence of this record's rounds;
+the code those sections describe lives in the program,
+and the program's cases are the ported ones of the former
+`package/forbidden-strings/cli/tests/ci_scan_scope.rs`,
+in `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`.
+Two behaviours are the program's own and have no shell precedent:
+it deletes the composed deny-list once the scan has read it,
+and it refuses a changed-entry listing holding a path whose bytes are not
+valid UTF-8,
+because a program argument cannot carry such a path and the scanner would
+otherwise read a name that names no file.
+
 ## Symptom
 
 The `forbidden-strings` workflow failed on every push to `main`

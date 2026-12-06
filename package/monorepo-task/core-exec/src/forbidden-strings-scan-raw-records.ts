@@ -35,6 +35,16 @@ const FIELD_SEPARATOR = ' ';
 const PAIRED_ENTRY_STATUS = 'A';
 
 /**
+ Reads a record listing's bytes as text, refusing bytes that are not UTF-8.
+
+ A repository path can hold any byte but NUL, and a path that is not valid UTF-8 cannot be handed to a program as an
+ argument: Node encodes its arguments from a JavaScript string, so such a path would reach the scanner with replacement
+ characters in it and be scanned under a name that names no file, which is a silent weakening of the gate. The shell steps
+ this program replaced passed the raw bytes through. Refusing says so instead.
+ */
+const RECORD_TEXT_DECODER = new TextDecoder('utf-8', { fatal: true, });
+
+/**
  One record of `git diff --raw --no-renames --diff-filter=ACMRT -z`: the mode each side of the change holds, the object
  each side names, the status letter, and the entry's path.
 
@@ -104,10 +114,17 @@ export type RawIndexRecord = {
  */
 export function separatorFields({ bytes, }: { readonly bytes: Buffer; },): readonly string[] {
   /**
-   The stream as text. The sections of a split are the fields: a separator at the end of the stream leaves one empty
-   section, which is the next call's business to drop.
+   The stream as text, or the refusal below when a path in it holds bytes no argument can carry.
    */
-  const text = bytes.toString('utf8',);
+  let text: string;
+  try {
+    text = RECORD_TEXT_DECODER.decode(bytes,);
+  }
+  catch (error) {
+    throw new Error(
+      `A Git record listing holds a path or object name whose bytes are not valid UTF-8 (${String(error,)}), and Node can pass a program only arguments it encodes from its own text, so such a path would reach the scanner as a different name. The shell steps this program replaced passed the raw bytes instead. Rename the entry to valid UTF-8, or scan the tree with the scanner binary directly, which reads the raw bytes.`,
+    );
+  }
   if (text === '')
     return [];
   /**
