@@ -108,10 +108,9 @@ and the thinking level a host reports before an extension sets one:
   (`policy.ts` says when a verification may state another value).
   `guardrail`,
   `neuralwatt`,
-  `qwen-token-plan-individual` and
-  `thinking-default` answered `'high'` on 2026-12-01 because their own fakes did,
-  and each now states the default with a sentence beside it saying what its
-  extension does with the level:
+  `qwen-token-plan-individual` and `thinking-default` answered `'high'` on 2026-12-01
+  because their own fakes did,
+  and each now states the default with a sentence beside it saying what its extension does with the level:
   none of the four reads it while it registers.
 - `unexpectedRegistrations` is what a verification does with a registration it did not expect:
   `refused` in fifteen of the sixteen verifications that call this runner,
@@ -176,8 +175,7 @@ The package's own tests cover every exported function,
 every member of the host,
 and the runner's refusals.
 
-Each opt-in surface has a case named for it in
-`src/fake-extension-host.unit.test.ts`,
+Each opt-in surface has a case named for it in `src/fake-extension-host.unit.test.ts`,
 so a surface removed from the host is a `FAIL` line naming its case:
 the injected `sendMessage` spy
 (`records a sent message, keeps its options and calls the sendMessage spy the caller passed`),
@@ -199,8 +197,7 @@ mise run //package/pi-shared/extension-verification:test:unit
 ## What a round that moves another plugin must know
 
 - The subject names the extension in the answer and in every failure,
-  and it also names the
-  throwaway folder.
+  and it also names the throwaway folder.
 - `expectedRegistrations` is compared without order,
   as every fake but `search-fetch` did,
   and as counts:

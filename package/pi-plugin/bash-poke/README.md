@@ -216,8 +216,7 @@ so build before testing.
 under a throwaway `HOME` it puts back,
 and compares what the factory registered with every registration this package's extension makes:
 `renderer:bash-poke`,
-`event:session_start` and
-`event:user_bash`.
+`event:session_start` and `event:user_bash`.
 A registration the list does not name,
 and a second handler on a listed event,
 fail it.
