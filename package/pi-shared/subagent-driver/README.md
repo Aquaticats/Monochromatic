@@ -3863,11 +3863,13 @@ through the package's own seam for running a program,
 so a stand-in program answers in a test,
 and it asks no provider anything by itself.
 It reads every remote ref of the checkout once,
-with `git for-each-ref --format=%(refname)%09%(symref) refs/remotes`,
+with `git for-each-ref --format=%(refname)%09%(symref)%09%(objectname) refs/remotes`,
 and then counts,
 for each machine the listing names,
 the refs and the files that hold its name as a whole word,
-in one `git grep --name-only --null --word-regexp --fixed-strings` call per machine over every ref.
+in one `git grep --name-only --null --word-regexp --fixed-strings` call per machine over every ref,
+each ref given to the grep as the object id that read answered for it,
+so a branch a merge deletes while the count runs still reads.
 
 ```text
 # a stand-in listing program naming two machines, and the real remote refs of a checkout
@@ -3949,7 +3951,13 @@ the other machines' lines still stand,
 because each of those rests on a read that answered,
 and the command exits nonzero so no reader takes the lines that answered for the whole count.
 Both mask every ref the program named,
-because a count's record holds no ref.
+and every object id the count passed,
+because a count's record holds no ref and no object id.
+
+A ref whose object the checkout no longer holds stops that machine's count as a gone ref did,
+and the other machines' lines stand:
+git answers `fatal: unable to parse object: <the object id>`,
+and the line carries that answer with the object id masked as `<a remote object>`.
 
 The command exits nonzero when a read failed,
 and `0` only when every count rests on a read that answered.

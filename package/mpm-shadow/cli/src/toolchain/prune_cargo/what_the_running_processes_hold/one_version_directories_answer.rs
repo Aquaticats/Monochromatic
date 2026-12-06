@@ -66,12 +66,15 @@ use std::path::{
 /// so a process's start turned into a wall-clock time is up to one second earlier than the moment it happened,
 /// and the version's own second has to begin after that whole second for the order to be certain.
 /// The figure is the resolution of one of the two records and not a tolerance this rule chose.
+/// The control that places a stand-in process certainly after a copy's birth waits twice this whole second,
+/// as `published_archive_tests.rs` states,
+/// and this file hands the figure out as well as using it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN = 1;
 /// ```
-const THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN: i64 = 1;
+pub(in crate::toolchain) const THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN: i64 = 1;
 
 /// What:
 /// What the one read of this account's processes found,
@@ -307,4 +310,35 @@ pub(in crate::toolchain) fn a_scan_a_control_named(
         the_boot_moment,
         the_birth_a_control_forced,
     };
+}
+
+/// What:
+/// The answer of a scan in which this account holds nothing a pass could keep
+/// and no process of it hides what it runs.
+/// Why:
+/// A case that drives a pass would otherwise judge it by whichever processes this account happens to be running,
+/// and one process that hides its record keeps every copy born in or after its own start.
+/// Naming this answer is what turns such a case's verdict on the case's own state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aScanThatHoldsNothing(): WhatTheRunningProcessesHold
+/// ```
+#[cfg(test)]
+pub(in crate::toolchain) fn a_scan_that_holds_nothing() -> WhatTheRunningProcessesHold {
+    // What: no path at all, so no copy is held by anything a process is using.
+    // Why: the first half of the rule then keeps nothing.
+    let paths_a_process_holds: Vec<PathBuf> = Vec::new();
+    // What: no start at all, so no copy is kept for want of a comparison.
+    // Why: the second half of the rule then keeps nothing either, and no birth is read for a copy.
+    let starts_of_the_processes_this_run_cannot_describe: Vec<Option<i64>> = Vec::new();
+    // What: `None` for the boot moment and `None` for the forced birth, so neither is read and no birth is forced.
+    // Why: with no start to compare, the boot moment decides nothing, and a case that judges a real copy must read
+    //  that copy's own birth if it ever asks about one.
+    return a_scan_a_control_named(
+        paths_a_process_holds,
+        starts_of_the_processes_this_run_cannot_describe,
+        None,
+        None,
+    );
 }
