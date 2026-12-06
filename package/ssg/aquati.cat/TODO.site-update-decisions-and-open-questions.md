@@ -983,6 +983,57 @@ Fastly or the server.
   and polkit refused the receiver's user the plain update and a non-build instance.
   The receiver unit and `polkit.service` could not start under rootless podman,
   so both ran by hand there.
+- The owner asked on 2026-12-06 to look into three more speed-ups,
+  each measured before any change:
+  - Sparse checkouts,
+    on the trial branch `ci/site-publish-sparse-partial-checkout-trial` as dry runs of `292f5cba9b`.
+    A tree-less clone (`filter: tree:0`) cut `version`'s checkout from 55 s to 4 s and 6 s,
+    and a depth-1 blob-less clone (`filter: blob:none`) with a sparse list cut `sweep`'s from 29 s to 2 s and 6 s;
+    run 47647984273 passed version,
+    build and sweep.
+    A blob-less clone of `build` made its `git lfs pull` take 287 s instead of about 1 s
+    (run 47647000450),
+    so `build` keeps its full checkout.
+    The sparse list that worked:
+    `.github`,
+    `patches`,
+    `package/pnpm-override`,
+    `package/async-time/core`,
+    `package/caught-value/core`,
+    `package/config/rolldown`,
+    `package/config/typescript`,
+    `package/const/core`,
+    `package/fs-path/core`,
+    `package/hyperscript/core`,
+    `package/i18n-compose/core`,
+    `package/logger/core`,
+    `package/numeric-format/core`,
+    `package/or-throw/core`,
+    `package/ownership-marker/foreign-borrowed`,
+    `package/ssg/aquati.cat`,
+    `package/test-harness/core`,
+    `package/test-harness/core-diagnostic`,
+    `package/test-harness/core-expect`,
+    `package/test-harness/core-sandbox`,
+    `package/monorepo-task/cli`,
+    `package/monorepo-task/core-exec`.
+    `patches` and `package/pnpm-override` were found by the install failing without them
+    (`ERR_PNPM_PATCH_NOT_FOUND`,
+    `ERR_PNPM_LOCAL_SUBDEP_NOT_ALLOWED`).
+  - Unchanged uploads,
+    from the manifests of four builds:
+    two publishes with no content change in between had all 237 files identical,
+    and the content change from 2026-12-04 to 2026-12-05 changed 134,
+    added 27 and removed 26,
+    so 161 of 237 files and 8.4 of 11.5 MB would still be uploaded.
+  - The sweep:
+    four passes of 114 pages (320 and 1280 px,
+    light and dark) of about 36 s each,
+    one after another in one browser session.
+    Locally at four CPUs (`CPUQuota=400%`) on build 111824,
+    one process took 147 s and 140 s,
+    four processes with one pass and one session each took 45 s and 50 s,
+    and every pass measured 114 of 114 pages.
 - Next:
   the owner runs the runbook section "The update that retries until the release lands";
   the owner retires the seed a week after the first publish (runbook step 20).
