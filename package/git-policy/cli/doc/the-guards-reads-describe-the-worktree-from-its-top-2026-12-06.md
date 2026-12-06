@@ -142,7 +142,9 @@ Each run's whole output stayed in the round's own scratch folder,
 which expires a day after the round,
 so what this page rests on is the counts and lines quoted here.
 Four sets ran after the mends,
-two after the merge of `1deecac7b7` and two after the merge of `c8bda7481e`,
+two after the merge of `1deecac7b7`,
+one after the merge of `c8bda7481e`,
+one after the merge of `aba077a693`,
 and each of them reproduced the same five counts.
 The figures below are the first of them,
 and the last one ran on a machine made for it after this page's last commit.
