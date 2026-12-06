@@ -327,6 +327,7 @@ pub fn publish(
 
 /// What:
 ///  Write `bytes` to a new file beside `target`,
+///  give it `times`,
 ///  rename it over `target`,
 ///  and flush nothing.
 /// Why:
@@ -357,9 +358,18 @@ pub fn publish(
 ///  and the replay lands the same commit and installs the same index
 ///  (`service_land_finish_replay_of_a_damaged_staging_index_tests.rs`).
 ///
+///  `times` is what keeps the written file as old as the stat data it holds:
+///  Git reads an entry whose modification time is not older than the index file's own as racily clean,
+///  and hashes the file rather than trusting the record
+///  (`is_racy_stat` in Git's `read-cache.c`).
+///  An index dated by its own write trusts a record a same-size rewrite inside one timestamp tick left equal,
+///  so a caller that carries records from another index hands that index's own times here,
+///  as the landing keeps the live index's times on the copy it installs
+///  (`keep_the_live_times` in `service_land_copy.rs`).
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await publishUnsynced(privateIndex, bytes, shared); // write beside the name, one rename, no fsync
+/// await publishUnsynced(privateIndex, bytes, shared, times); // write beside the name, set the times, one rename, no fsync
 /// ```
 ///
 /// # Errors
@@ -369,8 +379,9 @@ pub(crate) fn publish_unsynced(
     target: &Path,
     bytes: &[u8],
     shared: i32,
+    times: Option<(std::time::SystemTime, std::time::SystemTime)>,
 ) -> std::io::Result<()> {
-    return publish_with(&UNSYNCED, target, bytes, shared, None);
+    return publish_with(&UNSYNCED, target, bytes, shared, times);
 }
 
 /// Controls for the publication step stay out of the release executable.
