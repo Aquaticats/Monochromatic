@@ -201,7 +201,7 @@
     },
     "node": {
       "request": "node@latest",
-      "version": "26.13.1",
+      "version": "26.14.0",
       "route": "archive",
       "bins": [
         "node",
@@ -212,20 +212,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-arm64.tar.gz",
-          "sha256": "80a330b35415382878df18d41afbd106ea89bfb3be0087d6608e289a14c5cc7d"
+          "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-arm64.tar.gz",
+          "sha256": "206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7"
         },
         "linux-arm64-musl": {
-          "url": "https://unofficial-builds.nodejs.org/download/release/v26.13.1/node-v26.13.1-linux-arm64-musl.tar.gz",
-          "sha256": "42684e7f1830ef9eaadd040672cba41bbaff9549d834600699f92ee1ee5b1fb1"
+          "url": "https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-arm64-musl.tar.gz",
+          "sha256": "3102e33c2381663ffe9fca5627d3ded194e3bb7aaf28ca23426155491baa1d69"
         },
         "linux-x64": {
-          "url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.gz",
-          "sha256": "518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778"
+          "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz",
+          "sha256": "a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c"
         },
         "linux-x64-musl": {
-          "url": "https://unofficial-builds.nodejs.org/download/release/v26.13.1/node-v26.13.1-linux-x64-musl.tar.gz",
-          "sha256": "04bf9ed3e32ea139c9af52f6dd06879ff6f8880555a0aa1183ef2d156c0e02d3"
+          "url": "https://unofficial-builds.nodejs.org/download/release/v26.14.0/node-v26.14.0-linux-x64-musl.tar.gz",
+          "sha256": "fc9dc1fe503d016738415448e8514d163a2db632ba10a96185bfc618f401520c"
         }
       }
     },
@@ -492,10 +492,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-05",
+      "version": "nightly-2026-12-06",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-05",
+      "packageId": "nightly-2026-12-06",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -509,7 +509,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-05"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-06"
       },
       "options": {
         "rustComponents": [
@@ -1139,7 +1139,7 @@
     },
     "rumdl": {
       "request": "github:rvben/rumdl@latest",
-      "version": "0.3.10",
+      "version": "0.3.11",
       "route": "bin-sourced",
       "bins": [
         "rumdl"
@@ -1148,20 +1148,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.10/rumdl-v0.3.10-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "6a2024ebd2841034e311e6447196a1a669ba089f1949fd3ae444305edd4b66c7"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.11/rumdl-v0.3.11-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "a785d3541031cda8deda474c757ca04ae5d21ea1011a56379317adc4c7278811"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.10/rumdl-v0.3.10-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "94c1cd32b52a44a52346a21661bb869dd2386f226b37c50c4ec7f19dfe1d182c"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.11/rumdl-v0.3.11-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "a913ae97ed93c3e6a9423d2b97238230c5d13131ac7811e7c94d66ad0b33fdf1"
         },
         "linux-x64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.10/rumdl-v0.3.10-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "21d03418add1dee37337fab0efd956db6797454c28626978d104219b946616fd"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.11/rumdl-v0.3.11-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "5b384eb1de11941f7c4cf4fa2bb79596ecdb61e6d5cb52b1ff5efdb3efef346e"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.10/rumdl-v0.3.10-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "ecd0a42518ccf38943d5f80db6e866954b5bd64780d4651eda1a9c731ae6fdc8"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.3.11/rumdl-v0.3.11-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "a6964aad640961f979b13df9a48dff7466ad8ccb38e1838ad76e303564c71f97"
         }
       }
     },
@@ -1706,5 +1706,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:11a3097fa405a1e85aca00bde8ad79b921baaf4351626da7fb9face7e7638b72"
+  "digest": "sha256:7621901641325f23e1c4e516f82a6d82acfb68cb998ff4c2bfa14f81f76512ff"
 }
