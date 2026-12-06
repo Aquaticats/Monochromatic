@@ -141,7 +141,9 @@ the way to silence it is to fix the manifests it names.
 
 ## The name the started program shows
 
-The program this crate starts is started the way every shadow of this family starts one:
+A compiled program with no launcher record is started the way every shadow of this family starts one
+(a script is started by its own path,
+with no start folder and no link):
 through a symbolic link whose own name is the tool's name,
 in a folder made for that one start,
 pointing at the open descriptor of the file that was checked.
@@ -152,8 +154,11 @@ so the process is called `pnpm` there (`/proc/<pid>/comm`),
 and a process list shows its name;
 the link still opens the checked file,
 so the program that runs is the one that was checked.
-`argv[0]` is the name the caller used,
-so the program's own messages name it the way a person typed it (issue 6779).
+`argv[0]` is the tool's own name,
+`pnpm`,
+whatever path the caller typed,
+so the program's own messages name it as a person who typed `pnpm` sees it,
+and not by the path the lookup found (issue 6779).
 
 A machine that gives the start no folder this account may write in falls back to the descriptor path itself,
 which runs the same file and shows the descriptor's number as the name;
@@ -224,7 +229,7 @@ because the notice follows pnpm's text.
 - `2`:
   this shadow was started by a shadow,
   under its own name,
-  at the eighth start of a chain that keeps changing names,
+  at the eighth shadow start of one chain of starts,
   or by a release whose marker names no tool,
   so it stops before running anything.
   A candidate whose identity cannot be read is one way to reach it;
