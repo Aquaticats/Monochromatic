@@ -16,7 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  installProcessState,
+  PROCESS_STATE_HANDLINGS,
   UnexpectedRegistrationError,
   verifyBuiltExtension,
   type VerifyBuiltExtensionOptions,
@@ -428,36 +428,54 @@ await describe({
     },),
 
     it({
-      name: 'leaves HOME and the working folder in the throwaway folder when the plugin states so',
-      fn: async function leavesHomeChanged() {
+      name: 'leaves HOME and the working folder as it found them whatever state the plugin states',
+      fn: async function leavesProcessStateAsFound() {
         /**
-         `HOME` as this case found it, put back once the assertions ran.
+         `HOME` as this case found it, put back after every run.
          */
         const homeBefore = process.env.HOME;
         /**
-         Working folder as this case found it, put back once the assertions ran.
+         Working folder as this case found it, put back after every run.
          */
         const folderBefore = process.cwd();
-        /**
-         State the verification installed.
-         */
-        const state = await installProcessState({
-          prefix: 'pi-search-fetch-verify-',
-          processState: 'home-and-directory-left-changed',
-        },);
 
-        expect(process.env.HOME,).toBe(state.home,);
-        expect(process.cwd(),).toBe(state.home,);
+        for (const processState of PROCESS_STATE_HANDLINGS) {
+          try {
+            await verifyBuiltExtension({
+              ...ONE_TOOL_VERIFICATION,
+              processState,
+            },);
 
-        state[Symbol.dispose]();
-        process.chdir(folderBefore,);
-        if (homeBefore === undefined)
-          Reflect.deleteProperty(
-            process.env,
-            'HOME',
-          );
-        else
-          process.env.HOME = homeBefore;
+            /**
+             `HOME` and the working folder this run left behind.
+             */
+            const left = {
+              processState,
+              home: process.env.HOME ?? 'HOME was unset',
+              folder: process.cwd(),
+            };
+            // The state is part of the comparison, so a run that leaves the process
+            // changed fails naming the value it stated.
+            expect(left,).toEqual({
+              processState,
+              home: homeBefore ?? 'HOME was unset',
+              folder: folderBefore,
+            },);
+          }
+          finally {
+            // A failing run must leave this suite where it found it: a value that
+            // leaves the working folder in the throwaway folder would otherwise
+            // hand every later case a folder this one made.
+            process.chdir(folderBefore,);
+            if (homeBefore === undefined)
+              Reflect.deleteProperty(
+                process.env,
+                'HOME',
+              );
+            else
+              process.env.HOME = homeBefore;
+          }
+        }
       },
     },),
 
