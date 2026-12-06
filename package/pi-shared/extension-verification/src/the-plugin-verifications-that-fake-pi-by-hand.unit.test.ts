@@ -52,8 +52,10 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),
  `package/pi-plugin` holds one folder per plugin and `package/search-fetch`
  holds its plugin folder directly, so both shapes end in `src` and the file name.
  */
+/* oxlint-disable no-restricted-syntax/no-regex -- the check is a shape of one short path: anchored at both ends, `[^/]+` and two literals, no nested quantifier, and the input is a path this walk built. */
 const A_PLUGIN_VERIFICATION_PATH
   = /^(?:package\/pi-plugin\/[^/]+|package\/search-fetch\/pi-plugin)\/src\/mise\.verify-extension\.ts$/u;
+/* oxlint-enable no-restricted-syntax/no-regex */
 
 //endregion Where this test looks
 
@@ -175,7 +177,7 @@ await using fixture = await mkdtempDisposable(join(
   'plugin-verifications-that-fake-pi-by-hand-',
 ),);
 
-for (const [path, source,] of FIXTURE_FILES) {
+await Promise.all([...FIXTURE_FILES,].map(async function writesOne([path, source,],) {
   await mkdir(dirname(join(
     fixture.path,
     path,
@@ -184,7 +186,7 @@ for (const [path, source,] of FIXTURE_FILES) {
     fixture.path,
     path,
   ), source,);
-}
+},));
 
 //endregion The fixture tree
 

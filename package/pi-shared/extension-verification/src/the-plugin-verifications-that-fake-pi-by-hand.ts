@@ -103,8 +103,8 @@ export function fakingSignsInVerificationSource(
     readonly source: string;
   },
 ): readonly string[] {
-  return FAKE_SIGNS.filter(function holds(sourceText, sign,) {
-    return sourceText.includes(sign,);
+  return FAKE_SIGNS.filter(function holds(sign,) {
+    return source.includes(sign,);
   },);
 }
 
@@ -176,58 +176,64 @@ async function readingPluginVerificationFiles(
   },
 ): Promise<readonly PluginVerificationFile[]> {
   /**
-   Every verification file the two folders hold, as a path from the root.
+   Every path the two folders could hold a verification at.
    */
-  const paths: string[] = [];
-  for (const folder of FOLDERS_THAT_HOLD_PI_PLUGINS) {
+  const candidates = await Promise.all(FOLDERS_THAT_HOLD_PI_PLUGINS.map(async function pathsIn(folder,) {
     /**
      Entries of one folder, each a plugin folder or a file beside the plugins.
      */
-    const entries = await readdir(join(
-      root,
-      folder,
-    ), { withFileTypes: true, },);
-    for (const entry of entries) {
-      if (!entry.isDirectory())
-        continue;
-      paths.push(posix.join(
+    const entries = await readdir(
+      join(
+        root,
         folder,
-        entry.name,
-        'src',
-        VERIFICATION_FILE_NAME,
-      ),);
-    }
-  }
+      ),
+      { withFileTypes: true, },
+    );
+    return entries
+      .filter(function isAFolder(entry,) {
+        return entry.isDirectory();
+      },)
+      .map(function pathOf(entry,) {
+        return posix.join(
+          folder,
+          entry.name,
+          'src',
+          VERIFICATION_FILE_NAME,
+        );
+      },);
+  },));
 
   /**
-   The files that are there, read in the order the folders were walked.
+   Every path a verification could sit at, in the order the folders were walked.
    */
-  const files: PluginVerificationFile[] = [];
-  for (const path of paths) {
-    /**
-     Text of this candidate file.
-     */
-    let source: string;
-    try {
-      source = await readFile(
-        join(
-          root,
+  const everyCandidate = candidates.flat();
+  /**
+   Each candidate's text, in a list of one, or in no list when the file is not
+   there: absence is an empty answer here, never a missing value.
+   */
+  const readings = await Promise.all(everyCandidate.map(
+    async function readsOne(path,): Promise<readonly PluginVerificationFile[]> {
+      try {
+        return [{
           path,
-        ),
-        'utf8',
-      );
-    }
-    catch (error) {
-      if (!isMissingPath(error,))
-        throw error;
-      continue;
-    }
-    files.push({
-      path,
-      source,
-    },);
-  }
-  return files;
+          source: await readFile(
+            join(
+              root,
+              path,
+            ),
+            'utf8',
+          ),
+        },];
+      }
+      catch (error) {
+        if (!isMissingPath(error,))
+          throw error;
+        return [];
+      }
+    },
+  ),);
+
+  return readings.flat();
 }
 
 /**
@@ -342,7 +348,8 @@ export async function pluginVerificationsThatFakePiByHand(
       .map(function namesTheSign(sign,) {
         return `holds a hand-written fake (\`${sign}\`)`;
       },);
-    if (!VERIFICATIONS_THAT_FAKE_NOTHING.includes(file.path,) && !callsThisPackage(file.source,))
+    if ((!VERIFICATIONS_THAT_FAKE_NOTHING.includes(file.path,))
+      && (!callsThisPackage(file.source,)))
       reasons.push(`imports nothing from ${PACKAGE_EVERY_VERIFICATION_CALLS}`,);
     if (reasons.length === 0)
       continue;
