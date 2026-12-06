@@ -28,6 +28,20 @@ use crate::source_guard::{
 use crate::systemd_dbus_wire_format::*;
 use crate::test_support::remove;
 
+/// What:
+///  The target the two layout controls build a call against: a member of the user manager that this release
+///  asks for nowhere.
+/// Why:
+///  The layout of a call against the specification is the same for every member,
+///  and a target the client sends is held by the client's own member list;
+///  a control that reads bytes needs a name nothing else depends on, so this one is the control's own.
+const A_MEMBER_NOTHING_ASKS_FOR: Target<'static> = Target {
+    destination: MANAGER_NAME,
+    path: MANAGER_PATH,
+    interface: MANAGER_INTERFACE,
+    member: "ResetFailedUnit",
+};
+
 /// A directory whose path is short enough for a socket,
 /// in the agent scratch directory.
 fn short_directory(name: &str) -> std::path::PathBuf {
@@ -114,7 +128,7 @@ fn a_call_without_arguments_has_the_specified_layout() {
         ],
         &[],
     );
-    assert_eq!(encode_call(1, &RESET_FAILED_UNIT, &[]), wanted);
+    assert_eq!(encode_call(1, &A_MEMBER_NOTHING_ASKS_FOR, &[]), wanted);
     // The numbers worked out by hand from the specification: 34, 33, 43 and 24 bytes of fields at offsets 16, 56, 96 and 144.
     assert_eq!(wanted.len(), 168);
     assert_eq!(
@@ -128,7 +142,11 @@ fn a_call_without_arguments_has_the_specified_layout() {
 /// in the body.
 #[test]
 fn a_call_with_two_strings_carries_them_in_the_body() {
-    let message: Vec<u8> = encode_call(7, &START_UNIT, &["cli-git.socket", "replace"]);
+    let message: Vec<u8> = encode_call(
+        7,
+        &A_MEMBER_NOTHING_ASKS_FOR,
+        &["cli-git.socket", "replace"],
+    );
     let mut body: Vec<u8> = Vec::new();
     for text in ["cli-git.socket", "replace"] {
         while body.len() % 4 != 0 {
@@ -495,118 +513,6 @@ fn error_return(
     );
 }
 
-/// What:
-///  The body of a list of address pairs (`a(ss)`):
-/// the byte length of the entries,
-/// padding to the eight-byte boundary one pair starts on,
-/// then each pair as its two strings,
-/// each on a four-byte boundary.
-/// Why:
-///   A socket unit's `Listen` is one pair per address,
-/// and a control has to be able to hand the client a reply the manager could send.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// addressesBody(['/run/user/1000/x.sock']) // bytes of an a(ss) body
-/// ```
-fn addresses_body(addresses: &[&str]) -> Vec<u8> {
-    let mut entries: Vec<u8> = Vec::new();
-    for address in addresses {
-        while entries.len() % 8 != 0 {
-            entries.push(0);
-        }
-        for text in ["Stream", *address] {
-            while entries.len() % 4 != 0 {
-                entries.push(0);
-            }
-            entries.extend(u32::try_from(text.len()).expect("short").to_le_bytes());
-            entries.extend(text.as_bytes());
-            entries.push(0);
-        }
-    }
-    let mut body: Vec<u8> = Vec::new();
-    body.extend(u32::try_from(entries.len()).expect("short").to_le_bytes());
-    while body.len() % 8 != 0 {
-        body.push(0);
-    }
-    body.extend(entries);
-    return body;
-}
-
-/// A return whose body is one variant holding a list of address pairs.
-fn addresses_return(
-    serial: u32,
-    addresses: &[&str],
-) -> Vec<u8> {
-    let mut body: Vec<u8> = vec![5, b'a', b'(', b's', b's', b')', 0, 0];
-    body.extend(addresses_body(addresses));
-    return hand_message(
-        METHOD_RETURN,
-        serial + 10,
-        &[
-            serial_field(serial),
-            vec![FIELD_SIGNATURE, 1, b'g', 0, 1, b'v', 0],
-        ],
-        &body,
-    );
-}
-
-/// What:
-///  The addresses of a unit are read from its object,
-/// and a unit the manager does not hold has none.
-/// Why:
-///   The address the manager made is the one fact that says whether a client given another runtime directory can
-///  reach the service,
-/// so the reading of `Listen` is what the refusal rests on.
-#[test]
-fn the_addresses_of_a_unit_are_read_from_its_object_and_an_unloaded_unit_has_none() {
-    let root = short_directory("listen");
-    let socket = root.join("bus");
-    let listener = UnixListener::bind(&socket).expect("listen");
-    let (sender, receiver) = std::sync::mpsc::channel();
-    let script: Script = Script {
-        answers: vec![
-            vec![string_return(1, ":1.42")],
-            vec![path_return(
-                2,
-                "/org/freedesktop/systemd1/unit/cli_2dgit_40a_2esocket",
-            )],
-            vec![addresses_return(
-                3,
-                &["/run/user/1000/monochromatic-git-policy-cli/a.sock"],
-            )],
-            vec![error_return(4, NO_SUCH_UNIT, "not loaded")],
-        ],
-    };
-    serve_bus(listener, script, sender);
-    let mut bus: Bus = Bus::connect(socket.as_path(), Duration::from_secs(10)).expect("connected");
-    assert_eq!(
-        bus.listen_addresses("cli-git@a.socket"),
-        Ok(Some(vec![String::from(
-            "/run/user/1000/monochromatic-git-policy-cli/a.sock"
-        )]))
-    );
-    assert_eq!(
-        bus.listen_addresses("cli-git@b.socket"),
-        Ok(None),
-        "a unit the manager does not hold has no address"
-    );
-    let (_auth, calls) = receiver.recv().expect("seen");
-    // The property asked for is `Listen`, of the socket interface: the one property that says where a service answers.
-    let interface: &[u8] = b"org.freedesktop.systemd1.Socket";
-    let asked: bool = calls[2].windows(6).any(|window| {
-        return window == b"Listen";
-    });
-    let named: bool = calls[2].windows(interface.len()).any(|window| {
-        return window == interface;
-    });
-    assert!(
-        asked && named,
-        "the address question names the socket interface's Listen"
-    );
-    remove(root.as_path());
-}
-
 /// An object path and a variant holding a string are read as the first text of a reply;
 /// a variant holding another type,
 /// or
@@ -786,7 +692,7 @@ fn the_state_of_a_unit_is_read_from_its_object_and_an_unloaded_unit_has_none() {
         member: "Get",
     };
     // Layouts are zbus's own now; the members called, in order, are what the exchange must show.
-    let _unused = (&property, &GET_UNIT);
+    let _unused = &property;
     let members: Vec<bool> = [
         b"GetUnit".as_slice(),
         b"Get".as_slice(),
@@ -801,45 +707,6 @@ fn the_state_of_a_unit_is_read_from_its_object_and_an_unloaded_unit_has_none() {
     })
     .collect();
     assert_eq!(members, vec![true, true, true]);
-    remove(root.as_path());
-}
-
-/// A whole exchange:
-/// the identity is sent as the hexadecimal of the user number's digits,
-/// `Hello` comes first,
-/// a signal in
-///  between is skipped,
-/// and the calls that follow arrive intact and succeed.
-#[test]
-fn a_session_says_hello_then_forgets_a_failure_and_starts() {
-    let root = short_directory("exchange");
-    let socket = root.join("bus");
-    let listener = UnixListener::bind(&socket).expect("listen");
-    let (sender, receiver) = std::sync::mpsc::channel();
-    let script: Script = Script {
-        answers: vec![
-            vec![string_return(1, ":1.42"), name_acquired()],
-            vec![hand_message(METHOD_RETURN, 12, &[serial_field(2)], &[])],
-            vec![hand_message(METHOD_RETURN, 13, &[serial_field(3)], &[])],
-        ],
-    };
-    serve_bus(listener, script, sender);
-    let mut bus: Bus = Bus::connect(socket.as_path(), Duration::from_secs(10)).expect("connected");
-    bus.reset_failed("cli-git.service").expect("forgotten");
-    bus.start_unit("cli-git.socket").expect("started");
-    let (auth, calls) = receiver.recv().expect("seen");
-    // SAFETY: `geteuid` takes no arguments and cannot fail.
-    let user: u32 = unsafe { libc::geteuid() };
-    let digits: String = user
-        .to_string()
-        .bytes()
-        .map(|byte| {
-            return format!("{byte:02x}");
-        })
-        .collect();
-    assert_eq!(auth, format!("\0AUTH EXTERNAL {digits}\r\n"));
-    // The hand-written layout of each call belonged to the hand client; zbus writes its own (sender, flags, serial).
-    assert_eq!(calls.len(), 3);
     remove(root.as_path());
 }
 
@@ -885,7 +752,7 @@ fn a_call_is_bounded_by_the_time_it_was_given_and_a_timeout_is_told_apart() {
     serve_after_hello(listener, patience, None, Duration::from_secs(600));
     let mut bus: Bus = Bus::connect(socket.as_path(), patience).expect("connected");
     bus.within(wait);
-    assert_eq!(bus.start_unit("cli-git.socket"), Err(CallError::TimedOut));
+    assert_eq!(bus.stop_unit("cli-git.socket"), Err(CallError::TimedOut));
     remove(root.as_path());
 }
 
@@ -913,7 +780,7 @@ fn a_new_time_replaces_what_was_left_of_the_connections() {
     control.within(given);
     std::thread::sleep(spent);
     assert_eq!(
-        control.start_unit("cli-git.socket"),
+        control.stop_unit("cli-git.socket"),
         Err(CallError::TimedOut),
         "the connection's own time is spent"
     );
@@ -929,7 +796,7 @@ fn a_new_time_replaces_what_was_left_of_the_connections() {
     bus.within(given);
     std::thread::sleep(spent);
     bus.within(patience);
-    assert_eq!(bus.start_unit("cli-git.socket"), Ok(()));
+    assert_eq!(bus.stop_unit("cli-git.socket"), Ok(()));
     remove(root.as_path());
 }
 
@@ -966,7 +833,7 @@ fn an_error_reply_names_the_error() {
     );
     let mut bus: Bus = Bus::connect(socket.as_path(), Duration::from_secs(10)).expect("connected");
     assert_eq!(
-        bus.start_unit("x.socket"),
+        bus.stop_unit("x.socket"),
         Err(CallError::Manager {
             name: String::from("org.freedesktop.systemd1.NoSuchUnit"),
             text: String::from("not found")
@@ -1017,68 +884,6 @@ fn refusals_missing_sockets_and_silence_are_told_apart() {
     release.send(()).expect("the holder lets go");
     holder.join().expect("holder");
     remove(root.as_path());
-}
-
-/// Against the real user manager,
-/// once by hand:
-/// a uniquely named runtime-only socket unit is written,
-/// started with
-///  `StartUnit` with no reload (the manager finds a new file by itself;
-/// the socket appears),
-/// stopped with `StopUnit`,
-/// and its files removed.
-/// Run it with
-///  `--run-ignored only`;
-/// it touches the account's real service manager,
-/// so it is not part of the ordinary run.
-#[test]
-#[ignore = "touches the real user service manager; run by hand"]
-fn the_real_user_manager_loads_and_starts_a_runtime_only_probe_unit() {
-    let runtime =
-        std::path::PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").expect("a runtime directory"));
-    let bus_path = session_bus_path(
-        std::env::var("DBUS_SESSION_BUS_ADDRESS").ok().as_deref(),
-        Some(runtime.as_path()),
-    )
-    .expect("a session bus");
-    let name = format!("cli-git-probe-{}", std::process::id());
-    let units = runtime.join("systemd").join("user");
-    std::fs::create_dir_all(&units).expect("unit directory");
-    let socket_path = runtime.join(format!("{name}.sock"));
-    std::fs::write(
-        units.join(format!("{name}.socket")),
-        format!("[Socket]\nListenStream={}\n", socket_path.display()),
-    )
-    .expect("socket unit");
-    std::fs::write(
-        units.join(format!("{name}.service")),
-        "[Service]\nExecStart=/usr/bin/true\n",
-    )
-    .expect("service unit");
-    let stop = Target {
-        destination: MANAGER_NAME,
-        path: MANAGER_PATH,
-        interface: MANAGER_INTERFACE,
-        member: "StopUnit",
-    };
-    let outcome = (|| -> Result<(), CallError> {
-        let mut bus = Bus::connect(bus_path.as_path(), EXCHANGE_WAIT)?;
-        bus.start_unit(format!("{name}.socket").as_str())?;
-        // The reply to a start means the job is queued, so the socket may appear a moment later.
-        let began = Instant::now();
-        let mut listening = UnixStream::connect(&socket_path).is_ok();
-        while !listening && began.elapsed() < Duration::from_secs(60) {
-            std::thread::sleep(Duration::from_millis(50));
-            listening = UnixStream::connect(&socket_path).is_ok();
-        }
-        let stopped = bus.stop_unit(format!("{name}.socket").as_str());
-        let _unused_target = &stop;
-        assert!(listening, "the manager made the socket listen");
-        return stopped.map(drop);
-    })();
-    let _removed_socket = std::fs::remove_file(units.join(format!("{name}.socket")));
-    let _removed_service = std::fs::remove_file(units.join(format!("{name}.service")));
-    assert_eq!(outcome, Ok(()));
 }
 
 /// A stop that spares the units requiring the stopped one names the job mode that says so,
