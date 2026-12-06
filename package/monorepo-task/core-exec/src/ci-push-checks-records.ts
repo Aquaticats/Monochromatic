@@ -6,11 +6,17 @@
  status or a tag could forge a required check, and the watermark decision rejects both, so the two reads this module
  makes are the whole store.
 
+ The one thing the store asks the caller to change is the checkout's history: the oldest run it may read names how far
+ back the fetched history must reach, and `deepenHistoryTo` is called with that moment before any ancestry is asked.
+ A run whose head the fetched history cannot reach is counted and named in the line the run's log carries, never dropped
+ in silence.
+
  @module
  */
 
 import { SelectionError, } from './ci-push-checks-error.ts';
 import type {
+  Ancestry,
   ProgramRunner,
   PushCheck,
   RecordState,
@@ -83,6 +89,10 @@ type RunFields = {
    The commit the run was started for.
    */
   readonly head_sha?: unknown;
+  /**
+   The moment GitHub created the run, as the API spells a date and time.
+   */
+  readonly created_at?: unknown;
 };
 
 /**
@@ -109,6 +119,10 @@ export type WorkflowRun = {
    The commit the run was started for, which a record's coverage is anchored at.
    */
   readonly headSha: string;
+  /**
+   The moment GitHub created the run, which is how far back the checkout's history has to reach for this run's record.
+   */
+  readonly createdAt: Date;
 };
 
 /**
@@ -274,15 +288,19 @@ async function readApi({
 /**
  The runs one run-list answer holds, in the order the API returned them, which is newest first.
 
+ A run missing any of the three fields the store reads is left out, because a run this program cannot place in time is a
+ run it cannot deepen the checkout's history for: the checks then read what they would read with no record at all, which is
+ the coverage-safe answer.
+
  @param answer - the parsed answer of the run list
 
- @returns each run's identifier and head commit
+ @returns each run's identifier, head commit and creation moment
 
  @throws {@link SelectionError} when the answer holds no run list at all, which is not an empty list
 
  @example
  ```ts
- runsOf({ workflow_runs: [{ id: 1, head_sha: 'a'.repeat(40) }] });
+ runsOf({ workflow_runs: [{ id: 1, head_sha: 'a'.repeat(40), created_at: '2026-12-06T17:07:59Z' }] });
  ```
  */
 export function runsOf(answer: unknown,): readonly WorkflowRun[] {
@@ -315,12 +333,39 @@ export function runsOf(answer: unknown,): readonly WorkflowRun[] {
      */
     const headSha: unknown = fields.head_sha;
     if (((typeof id) !== 'number') || ((typeof headSha) !== 'string')) continue;
+    /**
+     The moment GitHub created the run, told apart from the text of a moment that cannot be read.
+     */
+    const createdAt = momentOfAnswer(fields.created_at,);
+    if (createdAt === undefined) continue;
     read.push({
       id,
       headSha,
+      createdAt,
     },);
   }
   return read;
+}
+
+/**
+ The moment one API answer spells, or nothing when it spells no moment this program can read.
+
+ @param answer - one field of an API answer, which the API writes as a date and time
+
+ @returns the moment it names, or `undefined` for a field that is not text or does not parse
+
+ @example
+ ```ts
+ momentOfAnswer('2026-12-06T17:07:59Z');
+ ```
+ */
+function momentOfAnswer(answer: unknown,): Date | undefined {
+  if ((typeof answer) !== 'string') return undefined;
+  /**
+   What the text parses to, which is a number of milliseconds or not a number at all.
+   */
+  const moment = Date.parse(answer,);
+  return Number.isNaN(moment,) ? undefined : new Date(moment,);
 }
 
 /**
@@ -505,7 +550,8 @@ export function recordsInJobsOf({
  Every check's record, read from the newest runs of the workflow on `main` that this head descends from.
 
  The read stops as soon as every check has a record. A run whose read fails is reported as unreadable for the checks it
- was still needed for, and the checks already found keep their record: a partial read is still evidence.
+ was still needed for, and the checks already found keep their record: a partial read is still evidence. A run whose head
+ the fetched history cannot reach is counted, and the line the run's log carries names how many there were and why.
 
  @param runner - the program every read goes through
 
@@ -519,13 +565,16 @@ export function recordsInJobsOf({
 
  @param checks - every check whose record the run list may hold
 
- @param isAncestorOf - answers whether a recorded commit descends into this head
+ @param ancestryOf - answers what a recorded commit is to this head
+
+ @param deepenHistoryTo - deepens the checkout's history to the moment it is given, and answers the line the run's log
+ carries for it
 
  @returns each check's state, with one line saying how much was read
 
  @example
  ```ts
- await readRecordsOf({ runner, repository, workflowFile, headCommit, ownRunId, checks, isAncestorOf });
+ await readRecordsOf({ runner, repository, workflowFile, headCommit, ownRunId, checks, ancestryOf, deepenHistoryTo });
  ```
  */
 export async function readRecordsOf({
@@ -535,7 +584,8 @@ export async function readRecordsOf({
   headCommit,
   ownRunId,
   checks,
-  isAncestorOf,
+  ancestryOf,
+  deepenHistoryTo,
   runsLimit = RUNS_READ_LIMIT,
   attempts = READ_ATTEMPTS,
 }: {
@@ -545,7 +595,8 @@ export async function readRecordsOf({
   readonly headCommit: string;
   readonly ownRunId: number;
   readonly checks: readonly PushCheck[];
-  readonly isAncestorOf: (commit: string,) => Promise<boolean>;
+  readonly ancestryOf: (commit: string,) => Promise<Ancestry>;
+  readonly deepenHistoryTo?: (moment: Date,) => Promise<string>;
   readonly runsLimit?: number;
   readonly attempts?: number;
 },): Promise<RecordTable> {
@@ -554,14 +605,18 @@ export async function readRecordsOf({
    */
   const stateOf = new Map<string, RecordState>();
   /**
-   What went wrong while reading, which is what the detail line says when a read failed.
+   What the reads and the deepening left, which is what the detail line says.
    */
   const note: {
     failure: string;
-    runsRead: number
+    runsRead: number;
+    missing: number;
+    deepening: string
   } = {
     failure: '',
     runsRead: 0,
+    missing: 0,
+    deepening: '',
   };
   /**
    The runs of this workflow on `main`, newest first, or nothing when the list itself could not be read.
@@ -573,16 +628,34 @@ export async function readRecordsOf({
     attempts,
     note,
   },);
+  /**
+   The runs this read may ask about, in the order the list gave them, newest first.
+   */
+  const mayRead = runs.slice(
+    0,
+    runsLimit,
+  );
+  /**
+   The oldest run this read may ask about, which is how far back the history has to reach.
+   */
+  const oldest = mayRead.at(-1,);
+  if ((deepenHistoryTo !== undefined) && (oldest !== undefined)) {
+    note.deepening = await deepenHistoryTo(oldest.createdAt,);
+  }
   /* oxlint-disable eslint/no-await-in-loop -- the runs are read newest first and the loop stops as soon as every check has a record, so reading several runs at once would spend API calls the ordering exists to avoid. */
   for (const run of runs) {
     if (stateOf.size === checks.length) break;
     if (note.runsRead >= runsLimit) break;
     if (run.id === ownRunId) continue;
     /**
-     Whether this run's head is a commit this head descends from, which is what makes its record count for this head.
+     What this run's head is to this head, which is what makes its record count for this head.
      */
-    const descends = (run.headSha === headCommit) || await isAncestorOf(run.headSha,);
-    if (!descends) continue;
+    const descent = (run.headSha === headCommit) ? 'ancestor' : await ancestryOf(run.headSha,);
+    if (descent === 'missing') {
+      note.missing += 1;
+      continue;
+    }
+    if (descent !== 'ancestor') continue;
     note.runsRead += 1;
     /**
      The checks this run's jobs hold a record for, or no check at all when its own read failed.
@@ -658,7 +731,9 @@ async function runsOfRunList({
   readonly attempts: number;
   readonly note: {
     failure: string;
-    runsRead: number
+    runsRead: number;
+    missing: number;
+    deepening: string
   };
 },): Promise<readonly WorkflowRun[]> {
   try {
@@ -723,7 +798,9 @@ async function recordsInRun({
   readonly attempts: number;
   readonly note: {
     failure: string;
-    runsRead: number
+    runsRead: number;
+    missing: number;
+    deepening: string
   };
 },): Promise<ReadonlySet<string>> {
   try {
@@ -779,7 +856,9 @@ function tableOf({
   readonly checks: readonly PushCheck[];
   readonly note: {
     failure: string;
-    runsRead: number
+    runsRead: number;
+    missing: number;
+    deepening: string
   };
 },): RecordTable {
   /**
@@ -817,7 +896,19 @@ function tableOf({
   },)
     .length;
   /**
-   The counts and, when a read failed, what it said.
+   What the deepening did, as its own clause, or nothing when this read compared no history at all.
+   */
+  const deepened = note.deepening === ''
+    ? ''
+    : `; ${note.deepening}`;
+  /**
+   The runs the fetched history could not reach, as its own clause, or nothing when it reached every one of them.
+   */
+  const skipped = note.missing === 0
+    ? ''
+    : `, ${String(note.missing,)} run(s) skipped: head not in the fetched history`;
+  /**
+   The counts, then what the history held, then the runs it could not reach, then what a read failed to look for.
    */
   const counts = `${String(note.runsRead,)} run(s) read, ${String(found,)} of ${String(checks.length,)} checks hold a record`;
   return {
@@ -837,9 +928,9 @@ function tableOf({
         state,
       ] as const;
     },),),
-    detail: unreadable > 0
-      ? `${counts}, ${String(unreadable,)} could not be looked for: ${note.failure}`
-      : counts,
+    detail: `${counts}${deepened}${skipped}${unreadable > 0
+      ? `, ${String(unreadable,)} could not be looked for: ${note.failure}`
+      : ''}`,
   };
 }
 

@@ -131,7 +131,14 @@ export {
   workflowFileOf,
 } from './ci-push-checks-run.ts';
 export {
+  ancestryOf,
+  deepenHistoryTo,
+  HISTORY_MARGIN_MILLISECONDS,
+  type HistoryDeepening,
+} from './ci-push-checks-history.ts';
+export {
   type Absence,
+  type Ancestry,
   type ChangedPaths,
   type CheckDecision,
   type CheckPlatform,

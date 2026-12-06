@@ -28,9 +28,13 @@ import {
   changedPathsOf,
   commitBefore,
   commitOf,
-  isAncestorOf,
   mergeBaseOf,
 } from './ci-push-checks-git.ts';
+import {
+  ancestryOf,
+  deepenHistoryTo,
+  type HistoryDeepening,
+} from './ci-push-checks-history.ts';
 import { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
 import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 import {
@@ -44,6 +48,7 @@ import {
 } from './ci-push-checks-records.ts';
 import {
   NOTHING_FOUND,
+  type Ancestry,
   type ChangedPaths,
   type ProgramRun,
   type ProgramRunner,
@@ -379,15 +384,32 @@ export function runsLimitOf(): number {
 //region The plan
 
 /**
- What a run that reads no records answers for every check.
+ What a run that reads no records answers for every check, after whatever it read the checkout's history for.
+
+ @param history - the line the deepening left, or an empty string when this run deepened nothing
+
+ @returns no record for any check, and one line saying so
+
+ @example
+ ```ts
+ recordsReadNowhere({ history: '' });
+ ```
  */
-const NOTHING: {
+function recordsReadNowhere({
+  history,
+}: {
+  readonly history: string;
+},): {
   readonly stateOf: ReadonlyMap<string, RecordState>;
   readonly detail: string
-} = {
-  stateOf: new Map<string, RecordState>(),
-  detail: 'this run reads no record',
-};
+} {
+  return {
+    stateOf: new Map<string, RecordState>(),
+    detail: history === ''
+      ? 'this run reads no record'
+      : `this run reads no record; ${history}`,
+  };
+}
 
 /**
  The record steps the workflow must spell, one line each, printed by `--print-record-steps`.
@@ -543,6 +565,26 @@ export async function decideRun({
   const head = held.value;
 
   /**
+   The moment the daily window starts at, which only the daily run reads its history for.
+   */
+  const dayMoment = new Date(momentOf()
+    .getTime()
+    - DAY_MILLISECONDS,);
+  /**
+   What the daily run's deepening left, which the run's log carries: the day it covers is the history it has to hold.
+   */
+  const dayHistory = kind === 'schedule'
+    ? (await deepenHistoryTo({
+      runner,
+      moment: dayMoment,
+    },)).detail
+    : '';
+  /**
+   What the deepening the store asks for left, which the store settles before it asks what any run's head is to this
+   head.
+   */
+  let deepening: HistoryDeepening | undefined;
+  /**
    What the record store answered for each check, when this run reads it at all.
    */
   const records = kind === 'push-main'
@@ -559,24 +601,24 @@ export async function decideRun({
         'GITHUB_RUN_ID',
       ],) || 0,),),
       checks: CHECK_CATALOGUE,
-      isAncestorOf: async function descends(candidate: string,): Promise<boolean> {
-        /**
-         The candidate as this checkout names it, or nothing when a shallow clone does not hold it.
-         */
-        const commit = await commitOf({
+      ancestryOf: async function descentOf(candidate: string,): Promise<Ancestry> {
+        return await ancestryOf({
           runner,
-          revision: candidate,
-        },);
-        if (!commit.present) return false;
-        return isAncestorOf({
-          runner,
-          candidate: commit.value,
           head,
+          candidate,
+          deepening,
         },);
+      },
+      deepenHistoryTo: async function deepen(moment: Date,): Promise<string> {
+        deepening = await deepenHistoryTo({
+          runner,
+          moment,
+        },);
+        return deepening.detail;
       },
       runsLimit: runsLimitOf(),
     },)
-    : NOTHING;
+    : recordsReadNowhere({ history: dayHistory, },);
   /**
    What one check's record is, which a run that reads no records answers as absent for every check.
 
@@ -595,15 +637,13 @@ export async function decideRun({
       ?? { kind: 'absent', };
   }
   /**
-   The commit the daily window starts at, which only the daily run reads.
+   The commit the daily window starts at, which only the daily run reads, out of the history its own deepening fetched.
    */
   const dayStart = kind === 'schedule'
     ? await commitBefore({
       runner,
       head,
-      moment: new Date(momentOf()
-        .getTime()
-        - DAY_MILLISECONDS,),
+      moment: dayMoment,
     },)
     : NOTHING_FOUND;
 

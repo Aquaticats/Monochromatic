@@ -39,6 +39,10 @@ import {
   runsAnswerOf,
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
+import type {
+  ProgramRequest,
+  ProgramRunner,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The program under test, the workflow it runs in, and the file a run appends to
 
@@ -80,6 +84,90 @@ const WORKFLOW_FILE = 'push-checks.yml';
 const ARM_TIMEOUT_MILLISECONDS = 120_000;
 
 //endregion The program under test, the workflow it runs in, and the file a run appends to
+
+//region A stand-in Git
+
+/**
+ One answer a stand-in Git gives: the status it ends with, and what it wrote on each stream.
+ */
+type ScriptedAnswer = {
+  /**
+   The status the command ends with.
+   */
+  readonly code: number;
+  /**
+   What the command writes to its standard output, or nothing when it writes none.
+   */
+  readonly stdout?: string;
+  /**
+   What the command writes to its standard error, or nothing when it writes none.
+   */
+  readonly stderr?: string;
+};
+
+/**
+ A stand-in `git` that answers each command from a script, in the order the commands arrive.
+
+ A stand-in and only a stand-in: it says nothing about Git's own behaviour. Every arm states the answers it wants, which is
+ how a case pins what the deepening and the ancestry read ask for without needing a repository.
+
+ @param answers - every answer scripted for each command's own word, in the order that command is asked
+
+ @param asked - the list every command is recorded in
+
+ @returns the runner a case hands the program under test
+
+ @example
+ ```ts
+ scriptedGit({ answers: { fetch: [{ code: 0 }] }, asked: [] });
+ ```
+ */
+function scriptedGit({
+  answers,
+  asked,
+}: {
+  readonly answers: Readonly<Record<string, readonly ScriptedAnswer[]>>;
+  readonly asked: ProgramRequest[];
+},): ProgramRunner {
+  /**
+   How many answers each command has already given, so a command asked twice can answer differently.
+   */
+  const given = new Map<string, number>();
+  return async function answer(request: ProgramRequest,) {
+    asked.push(request,);
+    /**
+     The command's own word, which is the key its answers are scripted under.
+     */
+    const command = request.args[0] ?? '';
+    /**
+     Every answer scripted for this command.
+     */
+    const scripted = answers[command] ?? [];
+    /**
+     How many answers this command has already given.
+     */
+    const at = given.get(command,) ?? 0;
+    given.set(command, at + 1,);
+    /**
+     The answer this call gets, which is the last one scripted once the script runs out.
+     */
+    const script = scripted[Math.min(at, scripted.length - 1,)];
+    if (script === undefined) {
+      return {
+        code: 2,
+        stdout: '',
+        stderr: `unscripted ${request.program} ${request.args.join(' ',)}`,
+      };
+    }
+    return {
+      code: script.code,
+      stdout: script.stdout ?? '',
+      stderr: script.stderr ?? '',
+    };
+  };
+}
+
+//endregion A stand-in Git
 
 //region The workflow's own fetch step
 
@@ -672,5 +760,299 @@ await describe({
     },),
 
     //endregion The daily run
+
+    //region What one written answer says the deepening asked Git
+
+    describe({
+      name: 'deepenHistoryTo',
+      children: [
+        it({
+          name: 'fetches the one ref the store reads, back to a day before the oldest run it is given',
+          fn: async () => {
+            /**
+             The deepening under test, from the built seam every case in this region reads.
+             */
+            const { deepenHistoryTo, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            /**
+             Every command the deepening ran.
+             */
+            const asked: ProgramRequest[] = [];
+            /**
+             What the deepening left.
+             */
+            const deepening = await deepenHistoryTo({
+              runner: scriptedGit({
+                asked,
+                answers: {
+                  'rev-parse': [{ code: 0, stdout: 'true\n', }, { code: 0, stdout: 'false\n', },],
+                  fetch: [{ code: 0, },],
+                },
+              },),
+              moment: new Date('2026-12-06T09:00:05Z',),
+            },);
+            expect(asked,).toStrictEqual([
+              {
+                program: 'git',
+                args: ['rev-parse', '--is-shallow-repository',],
+              },
+              {
+                program: 'git',
+                args: [
+                  'fetch',
+                  '--no-tags',
+                  '--prune',
+                  '--shallow-since=2026-12-05T09:00:05.000Z',
+                  'origin',
+                  '+refs/heads/main:refs/remotes/origin/main',
+                ],
+              },
+              {
+                program: 'git',
+                args: ['rev-parse', '--is-shallow-repository',],
+              },
+            ],);
+            expect(deepening,).toStrictEqual({
+              detail: 'the checkout was deepened to commits since 2026-12-05T09:00:05.000Z',
+              cut: new Date('2026-12-05T09:00:05.000Z',),
+              shallow: false,
+            },);
+          },
+        },),
+        it({
+          name: 'leaves a checkout that holds the whole history alone, and fetches nothing at all',
+          fn: async () => {
+            /**
+             The deepening under test.
+             */
+            const { deepenHistoryTo, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            /**
+             Every command the deepening ran.
+             */
+            const asked: ProgramRequest[] = [];
+            /**
+             What the deepening left.
+             */
+            const deepening = await deepenHistoryTo({
+              runner: scriptedGit({
+                asked,
+                answers: { 'rev-parse': [{ code: 0, stdout: 'false\n', },], },
+              },),
+              moment: new Date('2026-12-06T09:00:05Z',),
+            },);
+            expect(asked,).toStrictEqual([{
+              program: 'git',
+              args: ['rev-parse', '--is-shallow-repository',],
+            },],);
+            expect(deepening.detail,).toBe('the checkout holds the whole history',);
+            expect(deepening.shallow,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'names the cut it could not reach when Git refuses the fetch, and reads the depth it left behind',
+          fn: async () => {
+            /**
+             The deepening under test.
+             */
+            const { deepenHistoryTo, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            /**
+             Every command the deepening ran.
+             */
+            const asked: ProgramRequest[] = [];
+            /**
+             What the deepening left when the fetch was refused.
+             */
+            const deepening = await deepenHistoryTo({
+              runner: scriptedGit({
+                asked,
+                answers: {
+                  'rev-parse': [{ code: 0, stdout: 'true\n', },],
+                  fetch: [{ code: 128, stderr: 'fatal: could not read from remote repository\n', },],
+                },
+              },),
+              moment: new Date('2026-12-06T09:00:05Z',),
+            },);
+            expect(asked.length,).toBe(3,);
+            expect(deepening.detail,).toBe(
+              'the history could not be deepened to commits since 2026-12-05T09:00:05.000Z: '
+                + 'fatal: could not read from remote repository',
+            );
+            expect(deepening.shallow,).toBe(true,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'ancestryOf',
+      children: [
+        it({
+          name: 'answers this head itself as an ancestor without asking Git',
+          fn: async () => {
+            /**
+             The read under test.
+             */
+            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            /**
+             Every command the read ran.
+             */
+            const asked: ProgramRequest[] = [];
+            expect(await ancestryOf({
+              runner: scriptedGit({
+                asked,
+                answers: {},
+              },),
+              head: 'f'.repeat(40,),
+              candidate: 'f'.repeat(40,),
+              deepening: {
+                detail: '',
+                cut: new Date('2026-12-05T09:00:05.000Z',),
+                shallow: true,
+              },
+            },),).toBe('ancestor',);
+            expect(asked,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'answers a commit Git reaches from this head as an ancestor',
+          fn: async () => {
+            /**
+             The read under test.
+             */
+            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            expect(await ancestryOf({
+              runner: scriptedGit({
+                asked: [],
+                answers: { 'merge-base': [{ code: 0, },], },
+              },),
+              head: 'f'.repeat(40,),
+              candidate: 'a'.repeat(40,),
+              deepening: undefined,
+            },),).toBe('ancestor',);
+          },
+        },),
+        it({
+          name: 'answers a commit of a full checkout that this head does not descend from as elsewhere',
+          fn: async () => {
+            /**
+             The read under test.
+             */
+            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            /**
+             Every command the read ran.
+             */
+            const asked: ProgramRequest[] = [];
+            expect(await ancestryOf({
+              runner: scriptedGit({
+                asked,
+                answers: { 'merge-base': [{ code: 1, },], },
+              },),
+              head: 'f'.repeat(40,),
+              candidate: 'a'.repeat(40,),
+              deepening: {
+                detail: '',
+                cut: new Date('2026-12-05T09:00:05.000Z',),
+                shallow: false,
+              },
+            },),).toBe('elsewhere',);
+            expect(asked.length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'answers a commit older than the cut as missing, which a shallow checkout cannot reach',
+          fn: async () => {
+            /**
+             The read under test.
+             */
+            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            expect(await ancestryOf({
+              runner: scriptedGit({
+                asked: [],
+                answers: {
+                  'merge-base': [{ code: 1, },],
+                  log: [{ code: 0, stdout: '2026-10-01T00:00:00+00:00\n', },],
+                },
+              },),
+              head: 'f'.repeat(40,),
+              candidate: 'a'.repeat(40,),
+              deepening: {
+                detail: '',
+                cut: new Date('2026-12-05T09:00:05.000Z',),
+                shallow: true,
+              },
+            },),).toBe('missing',);
+          },
+        },),
+        it({
+          name: 'answers a commit newer than the cut as elsewhere, which the fetched history reaches',
+          fn: async () => {
+            /**
+             The read under test.
+             */
+            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            expect(await ancestryOf({
+              runner: scriptedGit({
+                asked: [],
+                answers: {
+                  'merge-base': [{ code: 1, },],
+                  log: [{ code: 0, stdout: '2026-12-06T09:00:00+00:00\n', },],
+                },
+              },),
+              head: 'f'.repeat(40,),
+              candidate: 'a'.repeat(40,),
+              deepening: {
+                detail: '',
+                cut: new Date('2026-12-05T09:00:05.000Z',),
+                shallow: true,
+              },
+            },),).toBe('elsewhere',);
+          },
+        },),
+        it({
+          name: 'answers a commit whose own date cannot be read as missing on a shallow checkout',
+          fn: async () => {
+            /**
+             The read under test.
+             */
+            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            expect(await ancestryOf({
+              runner: scriptedGit({
+                asked: [],
+                answers: {
+                  'merge-base': [{ code: 1, },],
+                  log: [{ code: 128, stderr: 'fatal: bad object\n', },],
+                },
+              },),
+              head: 'f'.repeat(40,),
+              candidate: 'a'.repeat(40,),
+              deepening: {
+                detail: '',
+                cut: new Date('2026-12-05T09:00:05.000Z',),
+                shallow: true,
+              },
+            },),).toBe('missing',);
+          },
+        },),
+        it({
+          name: 'answers a commit as elsewhere when the store read without deepening at all',
+          fn: async () => {
+            /**
+             The read under test.
+             */
+            const { ancestryOf, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            expect(await ancestryOf({
+              runner: scriptedGit({
+                asked: [],
+                answers: { 'merge-base': [{ code: 1, },], },
+              },),
+              head: 'f'.repeat(40,),
+              candidate: 'a'.repeat(40,),
+              deepening: undefined,
+            },),).toBe('elsewhere',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion What one written answer says the deepening asked Git
   ],
 },);

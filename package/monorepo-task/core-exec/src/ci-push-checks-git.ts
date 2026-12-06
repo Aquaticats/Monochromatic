@@ -230,6 +230,109 @@ export async function isAncestorOf({
 }
 
 /**
+ Whether the checkout's history is cut at a shallow boundary.
+
+ @param options - the runner
+
+ @returns whether Git holds less than the whole history
+
+ @throws {@link SelectionError} when the checkout's own depth cannot be read
+
+ @example
+ ```ts
+ await isShallowRepository({ runner });
+ ```
+ */
+/**
+ Whether the checkout's history is cut at a shallow boundary.
+
+ @param runner - the program every read goes through
+
+ @returns whether Git holds less than the whole history
+
+ @throws {@link SelectionError} when the checkout's own depth cannot be read
+
+ @example
+ ```ts
+ await isShallowRepository({ runner });
+ ```
+ */
+export async function isShallowRepository({
+  runner,
+}: {
+  readonly runner: ProgramRunner;
+},): Promise<boolean> {
+  /**
+   What Git answered about the checkout's own depth, which is `true` or `false` and nothing else.
+   */
+  const answer = await gitRead({
+    runner,
+    args: [
+      'rev-parse',
+      '--is-shallow-repository',
+    ],
+  },);
+  if (answer.code !== SUCCEEDED) {
+    throw new SelectionError(`whether this checkout is shallow could not be read: ${answer.stderr
+      .trim()}`,);
+  }
+  return answer.stdout.trim() === 'true';
+}
+
+/**
+ The moment Git wrote one commit.
+
+ @param options - the runner and the commit
+
+ @returns the commit's own committer date, or {@link NOTHING_FOUND} when this checkout cannot read the commit
+
+ @example
+ ```ts
+ await committedAtOf({ runner, commit: record });
+ ```
+ */
+/**
+ The moment Git wrote one commit.
+
+ @param runner - the program every read goes through
+
+ @param commit - the commit whose own date is read
+
+ @returns the commit's own committer date, or {@link NOTHING_FOUND} when this checkout cannot read the commit
+
+ @example
+ ```ts
+ await committedAtOf({ runner, commit: record });
+ ```
+ */
+export async function committedAtOf({
+  runner,
+  commit,
+}: {
+  readonly runner: ProgramRunner;
+  readonly commit: string;
+},): Promise<Absence<Date>> {
+  /**
+   What Git wrote for the commit's committer date, in the strict ISO 8601 form it is asked for.
+   */
+  const answer = await gitRead({
+    runner,
+    args: [
+      'log',
+      '-1',
+      '--format=%cI',
+      commit,
+    ],
+  },);
+  if (answer.code !== SUCCEEDED) return NOTHING_FOUND;
+  /**
+   The moment the answer names, or nothing when it names no moment this program can read.
+   */
+  const moment = Date.parse(answer.stdout.trim(),);
+  return Number.isNaN(moment,) ? NOTHING_FOUND : present(new Date(moment,),);
+}
+
+/**
  The commit two revisions last agreed on, which is where a cumulative comparison starts.
 
  @param options - the runner and the two revisions
