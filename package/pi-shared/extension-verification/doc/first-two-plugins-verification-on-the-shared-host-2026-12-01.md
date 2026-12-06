@@ -347,8 +347,10 @@ only shipped files this round changed are the two `mise.verify-extension.ts` fil
   `name-or-complete-provider-marker` for `guardrail` and `thinking-default`, and
   `name-or-string-form` for `search-fetch`. A plugin that keeps the whole registration reads
   `calls('registerProvider')`.
-  Moved on 2026-12-06: `recordsProviderAs` is gone, and the host records a provider object under
-  its own `id` for every caller. The values above name the fakes as they stood on 2026-12-01.
+  Moved on 2026-12-06:
+  `recordsProviderAs` is gone,
+  and the host records a provider object by the `id` it declares.
+  The values above name the fakes as they stood on 2026-12-01.
 - A plugin whose fake answered `getThinkingLevel()` with `'high'` states `thinkingLevel: 'high'`.
 - A plugin that reads a handler states its lookup at the call site: `exactly-one` for
   `agent-settled-notification`, `first` for `current-time-context`, `spawn`, `statusline` and

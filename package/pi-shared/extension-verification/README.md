@@ -139,8 +139,12 @@ mise run //package/pi-shared/extension-verification:test:unit
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   `search-fetch` states `'home-and-directory-left-changed'` and `guardrail` states
   `'home-restored'`.
-- A plugin registers a provider object, a name or neither, and the host records the object's own `id`,
-  the name itself, or `complete-provider`; no caller states a rendering.
+- A plugin registers a provider object,
+  a name or neither,
+  and the host records the object's own `id`,
+  the name itself,
+  or `complete-provider`;
+  no caller states a rendering.
 - A plugin that reads a handler states the lookup its own fake used at every call site,
   because the host keeps both answers.
 - A plugin that asserts something about a registered tool narrows `parameters` from its own guard:
@@ -161,8 +165,11 @@ with a row for each of the twelve verifications the earlier rounds moved:
 
 ## What is open
 
-- Three of the four defects issue 621 lists stay as each plugin's own answer, which is what `policy.ts` keeps.
-  The fourth, how a provider registration records, is one behaviour of the host.
+- Three of the four defects issue 621 lists stay as each plugin's own answer,
+  which is what `policy.ts` keeps.
+  The fourth,
+  how a provider registration records,
+  is one behaviour of the host.
 - Every plugin verification the check walks calls this package,
   and the check that holds that state refuses a hand-written fake:
   `pluginVerificationsThatFakePiByHand` walks every `mise.verify-extension.ts`
