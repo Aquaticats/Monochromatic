@@ -1,0 +1,557 @@
+# The reads of one wrapper start, split by the reader that makes them
+
+What this page holds:
+ the reads one `git` start makes in this checkout,
+ split by the reader whose call carries them,
+ in bytes,
+ in calls and in the time they waited;
+ the largest share,
+ and whether the wrapper's own process can shorten it;
+ the same split for many starts at once on a rented machine,
+ one of them the arm that skips the pass;
+ what each record of this host can and cannot split;
+ and each difference between the fixture and this checkout that could move a share.
+
+It sits beside the rule it measures,
+`wrapper_invocation::the_answer_takes_no_lock`
+and the pass it skips,
+and beside `package/git-policy/cli/doc/which-forwarded-commands-take-no-lock.md`,
+which holds which commands skip that pass and why.
+
+Unapproved and non-final:
+ the owner declares completion.
+
+It rests on:
+
+- issue 6923,
+  whose measurement of 2026-12-05 found the wrapper answering `git rev-parse HEAD` in 1,218.3 ms and
+  `git status --short` in 1,227.8 ms by median in this checkout,
+  against real Git's own 4.6 ms and 18.1 ms,
+  seven pairs of commands taken in turn at a load average of about 12;
+- `doc/handover/cli-git-rust-implementation.md`,
+  lines 4878 to 4901,
+  which split this account's reads at 2026-11-30T09:10 by program and left the wrapper's 656 MiB unsplit;
+- `doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
+  lines 749 to 770,
+  whose `strace -f -y -e trace=getdents64` of one start counted 5,093 directory reads of 604,712 bytes
+  and 2,814 opens;
+- `package/git-policy/cli/README.md`,
+  "Splitting a slow commit",
+  for the fields of the commit timing line this page compares against,
+  and "The commit service",
+  for the journal lines.
+
+## The pass, and where its lines stand
+
+`run_an_invocation` meets the locks of the working directory before the invocation is planned,
+for every answer that takes a lock
+(`package/git-policy/cli/src/native/invocation/entry.rs:997-998`).
+Nine read-only words,
+Git's own global queries and the namespace's help question skip it
+(`package/git-policy/cli/src/native/invocation/wrapper_invocation.rs`,
+`the_answer_takes_no_lock` at line 751,
+the nine words at line 699).
+
+The pass walks every Git directory of the worktree and its common directory to a depth of eight,
+skipping `objects` and `logs`,
+and stops after `MOST_ENTRIES` entries,
+8,192
+(`package/git-policy/cli/src/native/lock/abandoned_locks.rs`,
+`walked` at line 181,
+`MOST_DEPTH` at line 74,
+`MOST_ENTRIES` at line 78).
+Then one read of the record folder serves the whole pass
+(`abandoned_locks.rs:292`),
+and that read lists every name of `<common git dir>/cli-git-lock-holders`,
+sorts all of them,
+and opens at most `MOST_RECORDS` of them,
+512
+(`package/git-policy/cli/src/native/lock/lock_holder_record_reads.rs`,
+`every_holder` at line 109,
+`names.sort()` at line 121,
+`MOST_RECORDS` at line 54).
+
+In this checkout on 2026-12-06 the folder held 1,799,361 records at 10:57:46,
+counted by `ls -U /home/user/Monochromatic/.git/cli-git-lock-holders | wc --lines`
+(the brief's figure of 1,796,441 was counted at 10:38:11;
+the folder gains a record from every command of every session and gains about 800 every four minutes).
+The rest of the shape the fixture below reproduces,
+counted the same day:
+2,051 `rr-cache` entries,
+48 registered worktrees,
+31 reference files,
+214 entries at the top of `.git`,
+293,319 bytes of `.git/config`,
+and an index of 5,390,181 bytes.
+
+## How the split was measured, and what the instrument cannot see
+
+Each start ran under the trace this page's figures come from:
+
+```sh
+# the trace of one start, from this worktree
+strace --follow-forks -y -s 0 -tt -T -e trace=openat,getdents64,read,pread64,statx,execve -o trace.log git status --short
+```
+
+A helper read `/proc/<pid>/io` of every process of the start's tree every 5 ms.
+Each call is attributed to a reader by the path its descriptor names,
+and the start is cut at the `execve` of `/usr/bin/git`,
+which is where the wrapper replaces itself with real Git
+(`src/native/lock/lock_holder_records.rs`,
+the doc of `record_this_process` at line 300,
+says a forwarded command keeps the number and takes the lock).
+
+Three additions to the brief's trace set,
+each for a fact the set alone cannot give:
+
+- `-T`,
+  the time each call spent,
+  which is the time it waited;
+- `-tt`,
+  the time each call started,
+  which is how a stretch with no call in it is seen,
+  and the sort of the record names is such a stretch;
+- `execve`,
+  the one line that marks the wrapper's replacement by real Git.
+
+What the instrument cannot see,
+and therefore what this page does not claim:
+
+- **the bytes of a directory entry are in no `rchar`.**
+  Listed in one process on this checkout's record folder,
+  115,261,880 bytes of `getdents64` moved `rchar` by 103 bytes,
+  and the same listing of 104 bytes in `.git/info` moved it by the same 103.
+  So the `/proc/<pid>/io` sample of 2026-11-30 counts none of the wrapper's directory reads,
+  which is the share this page finds largest.
+- **a file mapped into memory is in no call and in no `rchar`.**
+  Real Git maps this worktree's index,
+  5,390,181 bytes,
+  so the rows for real Git below are what its calls carried and not what its mapping touched.
+- **one process's figures cannot be divided between the wrapper and real Git.**
+  The wrapper keeps its number across the replacement,
+  so only the traced calls,
+  cut at the `execve`,
+  can say which of the two made a read.
+- **the measuring process has a cost of its own.**
+  Its own `rchar` was 344,406 bytes to 363,197 bytes over a `--version` start
+  and 7,118,293 bytes to 7,132,962 bytes over a `status --short` start,
+  which is the reading of `/proc` itself and is in none of the figures below.
+- **`strace` makes a start slower.**
+  The wall times below are the untraced ones;
+  the traced starts' own spans carry the tracer's cost and are not quoted as the answer's cost.
+
+## One start in this checkout: the split
+
+Four starts,
+in turn,
+`git status --short` (whose answer takes a lock) and `git --version`,
+each twice.
+Both arms run the pass here,
+because the installed release is older than the commit that added the skip,
+which the section "The arm that skips the pass" says.
+
+The figures are the traced calls' own,
+in the order the trace printed them.
+Each row is one reader:
+the bytes its calls returned,
+the calls it made,
+and the time those calls spent inside the kernel.
+The four columns are the four starts.
+
+<!-- STEP3-TABLE -->
+
+The same figures as shares of each start's own bytes:
+
+<!-- STEP3-SHARES -->
+
+### The record folder's own listing
+
+The whole listing is one reader's:
+`every_holder` lists all 1,799,361 names,
+sorts them,
+opens 512.
+Its 3,522 calls carried 115,258,728 bytes in round 1 and 115,264,040 bytes in round 2,
+which is 93.42 percent of a lock-taking start's bytes and 99.36 percent of the `--version` start's.
+
+Two stretches of that share carry no call at all:
+
+- the sort,
+  between the folder's last `getdents64` and the first record's `openat`:
+  696.6 ms in round 1 and 685.1 ms in round 2 for the lock-taking arm,
+  721.8 ms and 673.1 ms for the other;
+- the reading of the 512 records,
+  which is 3,784 calls of 103,712 bytes and 25.6 to 28.6 ms of call time,
+  with a further silence of 187.5 to 224.9 ms inside it,
+  between two record reads,
+  which is this pool's page faults and not a syscall.
+
+The walk reads the folder too,
+and its share is one batch:
+one `getdents64` of 513 entries and 32,752 bytes,
+because its entry budget was spent before it reached the folder.
+The group's 3,519 `getdents64` calls are that one batch and `every_holder`'s 3,518,
+and the group's 115,258,728 bytes are 32,752 from the walk and 115,225,976 from `every_holder`.
+
+### The walk's folders
+
+Besides the record folder's single batch,
+the walk lists:
+
+- `.git/rr-cache`:
+  367,360 bytes in 6,154 calls,
+  51.9 and 64.4 ms;
+  it opens and lists each of the 2,051 entries of the cache,
+  which is 2,050 `openat`s and 4,104 `getdents64` calls for 367 kB;
+- `.git/worktrees`,
+  the 48 registered worktrees:
+  87,478 bytes in 1,019 calls,
+  8.0 and 8.9 ms;
+- `.git/monochromatic-git-policy-cli-worktree-copy`:
+  491,336 bytes in 60 calls,
+  1.7 and 2.0 ms;
+- this worktree's own Git directory:
+  992 bytes in 72 calls.
+
+### The rest of the wrapper's reading
+
+The lock-taking arm reads 6,043,822 bytes in the common Git directory before Git runs,
+in 17,192 calls,
+and the `--version` arm reads 66,120 bytes there.
+The difference is the repository resolution a forwarded command does and a query does not:
+`.git/config` read whole four times over (293,319 bytes each,
+in 127 calls of a doubling read),
+and the commit service's work records below `.git/monochromatic-git-policy-cli/work`,
+which the start reads whole one at a time
+(1,431 entries under `work/failed` alone).
+None of that is the lock pass,
+and it is 4.90 percent of the lock-taking start's bytes.
+
+### The loader, the release, and real Git
+
+The loader and the wrapper's own release carry 84,479 bytes in 120 calls,
+2.6 ms,
+which is 0.07 percent of the start.
+Real Git's own calls after the replacement carry 900,179 bytes in 262 calls
+(882,027 in the common Git directory,
+12,518 in the working tree,
+5,010 elsewhere,
+624 in this worktree's Git directory),
+which is 0.73 percent.
+Neither share can be shortened by a change to the wrapper's own process:
+the one is the dynamic loader reading a 32,999,440 byte release it must read,
+the other is real Git reading the repository it was asked about.
+
+### The whole start
+
+For the untraced arm,
+five rounds of each in turn:
+
+- `git status --short` in this worktree:
+  1,560.5 ms by median,
+  1,402.4 to 1,704.8;
+- `git --version` in this worktree:
+  1,427.7 ms by median,
+  1,355.7 to 1,653.5;
+- `git status --short` outside any repository,
+  which is the control:
+  8.6 ms by median,
+  7.9 to 13.1,
+  exit status 128.
+
+So 1,551.9 ms of the 1,560.5 ms answer is what this repository and the pass cost it,
+and the traced starts say where it went:
+793.7 to 848.1 ms inside the record folder's listing calls,
+696.6 to 685.1 ms in the sort with no call in it,
+25.6 to 28.6 ms in the record reads,
+62.1 to 77.9 ms in the walk's other folders,
+1.2 to 2.6 ms in the loader and the release,
+and 7.2 to 16.8 ms in real Git.
+
+## The largest share, and whether the wrapper's own process can shorten it
+
+The largest share,
+by every measure this page takes,
+is the record folder's whole listing:
+the listing,
+the sort and the opens are one function's,
+and the sort carries no call at all.
+
+- 115,258,728 bytes of a start's 123,375,504,
+  which is 93.42 percent of the bytes of a start whose answer takes a lock;
+- 3,522 of the start's 32,419 calls;
+- 793.7 ms of call time and 696.6 ms with no call in it in the first round,
+  and 848.1 ms and 685.1 ms in the second,
+  against the untraced arm's 1,560.5 ms median answer of the same round.
+  The traced start's own span carries the tracer's cost,
+  so those two stretches are compared to that median
+  and not added into it.
+
+The wrapper's own process can shorten it,
+and nothing else can:
+the listing,
+the sort and the opens are one function of the wrapper's own,
+`every_holder`,
+and none of the bytes comes from the loader,
+the release or real Git.
+The bound that stops at 512 records is `MOST_RECORDS`,
+and it bounds the opens and not the listing or the sort:
+the folder is listed whole and every name is sorted before the first 512 are opened.
+
+What this page does not decide is what a shorter shape should be.
+Three things a change would have to answer are on record and none is answered here:
+
+- whether a bound on the names read can be taken without a whole-folder listing,
+  which the sort's silence and the 115 MB both come from;
+- what the pass loses when it does not see every record,
+  which `package/git-policy/cli/doc/which-forwarded-commands-take-no-lock.md`,
+  "What the walk's bound does to the sweep",
+  states for `MOST_ENTRIES`;
+- whether the folder should hold this many records at all,
+  which is the sweep's question and not this round's.
+
+Three names belong to the round after this one.
+`MOST_ENTRIES`,
+`MOST_RECORDS` and `SUBCOMMANDS_THAT_TAKE_NO_LOCK` stand as they are.
+
+## The arm that skips the pass
+
+The brief takes `git --version` for the arm that skips the pass.
+On this host it does not skip it,
+because the installed wrapper is older than the commit that added the skip:
+
+- `git --version` in this worktree prints `monochromatic-git-policy-cli 0.6.1-alpha.61, shadowing git at /usr/bin/git`,
+  and the tag `monochromatic-git-policy-cli-v0.6.1-alpha.61` is commit `7ef41e4e31`,
+  2026-12-04T06:16:05Z;
+- `the_answer_takes_no_lock` came with `6d46d94f01`,
+  2026-12-05T01:55:34-05:00;
+- `git merge-base --is-ancestor 6d46d94f01` against that tag fails,
+  and the tag's `abandoned_locks.rs` still sweeps only `if searched.complete`.
+
+So both arms above run the pass,
+and the split above is what every command of every session on this host pays today.
+The skip is measured on a build of this branch,
+on a rented machine,
+in the next section.
+
+## Many starts at once, at a machine's processor count
+
+One rented `c3-16-flex` machine,
+eight processors,
+a build of this branch,
+and one fixture repository carrying this checkout's shape:
+1,800,000 records in the record folder,
+2,051 `rr-cache` entries,
+48 registered worktrees,
+14 references and one commit.
+Eight starts at once,
+four `git status --short` and four `git --version`,
+six rounds,
+with the arm that goes first alternating by round,
+and every start timed by a waiter thread of its own.
+
+The untraced wall times:
+
+- the four lock-taking starts:
+  3,744.5 to 3,944.6 ms,
+  in every round;
+- the four querying starts,
+  whose answers skip the pass:
+  6.3 to 11.4 ms;
+- the ratio of the two arms by round:
+  395,
+  430,
+  429,
+  445,
+  578 and 426 times,
+  so the range is 395 to 578 times.
+
+One start of each kind,
+traced among the eight:
+
+- the record folder,
+  listed:
+  115,725,920 bytes in 3,536 calls and 898.4 ms for the lock-taking start,
+  and 0 bytes in 0 calls for the querying one;
+- a record,
+  opened and read:
+  79,360 bytes in 3,586 calls and 44.9 ms,
+  and nothing for the querying one;
+- the walk's `.git/rr-cache`:
+  32,752 bytes in 2 calls;
+- the walk's this worktree's Git directory:
+  16,709 bytes in 414 calls and 7.8 ms;
+- the loader and the release:
+  13,833 bytes in 96 calls and 1.6 ms,
+  against 12,254 bytes in 61 calls and 1.5 ms for the querying one;
+- everything else the wrapper reads:
+  3,608 bytes in 101 calls;
+- real Git's own calls after the replacement:
+  4,529 bytes in 69 calls,
+  against 2,996 bytes in 4 calls for `--version`;
+- the whole start:
+  115,876,711 bytes in 7,806 calls and 955.6 ms of call time,
+  against 17,554 bytes in 115 calls and 2.8 ms.
+
+Two silences with no call in them:
+
+- 2,315.3 ms between the folder's last listing call and the first record's open,
+  which is the sort;
+- 197.3 ms between two record reads.
+
+The kernel's own `rchar` for the same lock-taking starts is 94,106 to 94,126 bytes,
+which is the directory-entry figure again:
+the traced start carried 115,876,711 bytes.
+
+The build is the development profile,
+which is unoptimized,
+and its sort is the one figure the profile moves:
+this host's release sorted a folder of the same count in 696.6 ms where the machine's development build took
+2,315.3 ms.
+The bytes,
+the calls and the calls' time are the same instrument's in both,
+and the ratio between the arms is the one this page reports.
+
+## The controls of one start
+
+Three readings hold this page's instrument.
+
+The positive control is the pair of arms `main` already holds in
+`package/git-policy/cli/src/native/binary/binary_a_start_that_takes_no_lock_reads_no_record_tests.rs`:
+`a_start_that_takes_a_lock_still_runs_the_pass` plants a lock a killed command left and reads that the pass meets it,
+and `a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry` reads that a start whose answer takes no
+lock lists no record folder and no rerere entry.
+Both ran against the built release of this branch on the rented machine and each passed,
+and the two traced starts of the section above are the same contrast as a reading:
+the record folder's group is 115,725,920 bytes for the start whose answer takes a lock and 0 bytes for the one that
+takes none.
+
+The movement control is one instrument over three counts of the record folder,
+the same `git status --short` through the installed release in a throwaway repository of the run's own:
+
+- 1,001 records:
+  128,352 bytes in 9 calls,
+  0.35 ms,
+  and 1.7 ms of sort with no call in it;
+- 100,000 records:
+  6,924,384 bytes in 216 calls,
+  32.16 ms,
+  and 10.2 ms of sort;
+- 1,800,185 records:
+  115,258,728 bytes in 3,522 calls,
+  793.7 ms,
+  and 696.6 ms of sort.
+
+The group rises with the count and falls with it in bytes,
+in calls,
+in the calls' time and in the sort's silence,
+and the record opens stay at 3,586 calls in both fixtures,
+which is `MOST_RECORDS` and not the folder.
+
+The spread control is the same reading twice on unchanged input:
+the folder's listing moved by 5,312 bytes between the two readings of round 1 and round 2 (0.005 percent of it),
+and its calls' time moved by 262.4 ms (684.5 ms against 946.9 ms).
+Those are the smallest differences this page calls differences,
+and every difference it reports is far beyond them.
+
+## What the records of this host can and cannot split
+
+- The commit timing line holds the landing's residual reads by name in `landing.reads`
+  and every sync it asked for in `landing.syncs`,
+  with `landing.readsMs` their sum
+  (`package/git-policy/cli/README.md`,
+  "Splitting a slow commit").
+  Its clock starts inside the commit command
+  (`package/git-policy/cli/src/native/commit/commit_command.rs:166`),
+  after the pass,
+  so no field of it holds the pass's own read.
+- The commit service's journal lines see each batch,
+  landing and push of the service,
+  and each names the repository it is about
+  (`README.md`,
+  "The commit service";
+  the `answered` line carries `request="<id>"`,
+  which joins the timing line's `requestId`).
+  They see no client's start:
+  the wrapper has answered before the service is reached.
+- The record folder's names say how many records stand and which process number each names,
+  without opening one:
+  a name is the process number and a digest of its identity
+  (`lock_holder_records.rs`,
+  `record_file_of_this_process` at line 290).
+  They say nothing about what any start read.
+- Each process's own `/proc/<pid>/io` sees every byte a `read` or `pread` carried,
+  which is the loader,
+  the config,
+  the records' contents and real Git's own reads,
+  and the 2026-11-30 sample is one such reading.
+  It sees no directory entry and no mapped file,
+  and it cannot divide one number between the wrapper and real Git.
+- The trace of 2026-11-29
+  (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md:758`)
+  saw the walk's directory reads by folder and the opens behind them,
+  for one start at a time:
+  5,093 reads of 604,712 bytes and 2,814 opens.
+  Its filter was `getdents64`,
+  so it saw none of the record reads' bytes and none of the time a call waited.
+  Today's same-shaped start makes 8,502 directory reads of 123,375,504 bytes and 4,663 opens,
+  and the growth is the folder's and the cache's:
+  604,712 bytes against 123,375,504 is the folder holding far fewer records then.
+- Issue 6923's measurement saw the answer's whole cost and its difference from real Git's.
+  It did not see which reader inside the answer makes it.
+
+## What the fixture and this checkout differ in
+
+- The machine's file system is its own btrfs and this checkout's is ZFS.
+  The count of names decides the listing,
+  so both make 3,522 or 3,536 `getdents64` calls for a folder of about 1.8 million records,
+  and the time inside those calls is not comparable:
+  this host answered 684.5 to 946.9 ms across four starts,
+  the machine 898.4 ms for one.
+- The fixture's records name another machine,
+  so the reader answers `unknown` for them and the sweep keeps them.
+  This checkout's records name this machine,
+  its boot and its pid namespace,
+  so a record of a finished command answers `gone` and the sweep may remove it.
+  The difference decides what a sweep removes,
+  which is in none of the figures,
+  and it changes one record read by one identity compare.
+- The fixture's records were written by a script with one identity text,
+  so they are all the same length.
+  This checkout's are the writer's own,
+  with a process number and a birth identity each.
+- The fixture's object store,
+  index,
+  references and worktrees are its own and small:
+  one commit,
+  14 references,
+  48 registrations and one tracked file of 9 bytes.
+  This checkout's index alone is 5,390,181 bytes and its references are 31 files.
+  The walk skips `objects` and `logs`,
+  so the object store is in neither split,
+  but real Git's own reads are much larger here,
+  and this checkout's index is mapped rather than read.
+- The fixture's `rr-cache` holds 2,051 entries as this checkout's does,
+  and each holds one file where Git keeps three.
+  That makes the cache's walk 32,752 bytes in 2 calls on the machine against 367,360 bytes in 6,154 calls here.
+- The machine's binary is the development profile and this checkout's is a release.
+  The listing's bytes and calls are the same in both,
+  and the sort's silence is not:
+  2,315.3 ms on the machine and 696.6 ms here for a folder of the same order of count.
+- The machine runs one round's work and this host runs sixty or more,
+  so this host's waits carry other sessions' load and the machine's do not.
+  The two arms' ratio is what this page compares across that difference,
+  and no absolute time is.
+
+## What this page does not settle
+
+- The record folder's count is this checkout's and it moves by the minute;
+  every figure here is the folder's count at the time the reading was taken,
+  named beside it.
+- No reading here says what a record of *this* machine's own writing costs to read against one of another machine's,
+  which the fixture's records are.
+- No reading here divides the walk's listing of the common Git directory from the wrapper's own reading of the
+  service's work records in the same directory;
+  the group's 6,043,822 bytes holds both,
+  and the paths that carry them are named above.
+- A change that shortens the pass is not measured here,
+  and this page states no target for one.
