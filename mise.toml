@@ -1063,7 +1063,8 @@ run = [{ tasks = ["watch:build", "watch:test"] }]
 # lint:oxlint, lint:types, lint:detekt, lint:clippy, lint:tofu. Step 2 runs only
 # the repo-wide linters that have NO per-package task: dprint,
 # monochromatic-lint for Rust, Markdown and MDX, and lint:skills for SKILL.md
-# frontmatter. lint:detekt is deliberately
+# frontmatter, beside lint:forced-removal-record-amendments for the two rules two forces changed of
+# the accepted forced-removal record. lint:detekt is deliberately
 # absent from step 2: every package carrying it also has a `lint` reached by
 # step 1, so listing it here too would invoke each package's lint:detekt twice.
 [tasks."lint"]
@@ -1071,7 +1072,7 @@ description = "Lint"
 shell = "node --input-type=module-typescript -e"
 run = [
   "{{vars.fanout_packages}}",
-  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills"] },
+  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills", "lint:forced-removal-record-amendments"] },
 ]
 [tasks."lint".env]
 OXLINT_THREADS = "1"
@@ -1236,6 +1237,162 @@ console.log(
 );
 if (problems.length > 0) process.exitCode = 1;
 {{vars.forwarded_arguments_marker}}
+'''
+
+# Holds the two rules of the accepted forced-removal authority record that two forces changed to the
+# owner's answer that changed each one and to the line of the release that shows what the build does.
+# Why a task and not a control of the crate: the record and this file sit at the checkout's root, and
+# the wrapper crate's tests only ever run against the snapshots of `bin/native-wrapper-snapshot.ts`
+# and `bin/native-rented-machine-worktree-snapshot.ts`, which carry no `doc/`, so a control there
+# would read a file no machine has. `mise run lint` runs this from a full checkout, where both sit.
+# A note this task refuses is mended by moving the note and this task's own table in one commit, and
+# never by editing the owner's words the record states: that is what the second direction holds.
+# `wordOf` drops the indentation, the `> ` and the `//!  ` a note, a quotation or a module doc wraps
+# its words in, because a sentence these files state is broken over lines and its breaks are no part
+# of it. Every quoted word is checked against the file and the lines it is cited from, so no round has
+# to remember a quotation checker of its own.
+[tasks."lint:forced-removal-record-amendments"]
+description = "Hold the forced-removal record's two amended rules to the owner's answers and the release lines that show them"
+shell = "node --input-type=module-typescript -e"
+run = '''
+import { readFileSync } from 'node:fs';
+
+const RECORD = 'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md';
+const ANSWERS = 'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md';
+const FORCED = 'package/git-policy/cli/src/native/worktree_clone_forced_removal/';
+
+const AMENDED = [
+  {
+    heading: '### How much a forced removal ends in another mount namespace',
+    rule: 'It never falls back to ending every task of the namespace.',
+    answers: [
+      {
+        lines: '1106-1107',
+        quoted:
+          "the processes of a locked mount namespace that is not the person's own service are ended, which frees the copy;",
+      },
+    ],
+    release: {
+      place: FORCED + 'holder_endings.rs:343-344',
+      file: FORCED + 'holder_endings.rs',
+      first: 343,
+      last: 344,
+      shows: 'ending: Ending::EndBlockersThenUnmount,',
+    },
+  },
+  {
+    heading: '### Which processes a forced removal never ends',
+    rule:
+      "a forced removal never ends the caller's session or any ancestor of the command up to the first process, and refuses, naming it, when one of them holds the clone; and it refuses `--force` outright when the command's parent is the service manager, telling the person to run the removal as a child of the process that wants it.",
+    answers: [
+      {
+        lines: '306-307',
+        quoted: 'Two force does everything. One force - you pick.',
+      },
+      {
+        lines: '329-332',
+        quoted:
+          "force also ends processes of your own session and the command's own ancestors when they hold the clone, and is accepted under the service manager. The command can then end the shell it runs in before it has finished, leaving a destruction plan for the next run.",
+      },
+    ],
+    release: {
+      place: FORCED + 'the_never_end_set.rs:14',
+      file: FORCED + 'the_never_end_set.rs',
+      first: 14,
+      last: 14,
+      shows: "The set is the requester's own unit and not the command's session or its ancestors:",
+    },
+  },
+];
+
+const problems = [];
+const contents = new Map();
+
+function textOf(file) {
+  if (!contents.has(file)) {
+    try {
+      contents.set(file, readFileSync(file, 'utf8'));
+    } catch (error) {
+      problems.push(`${file}: cannot be read, so nothing this task holds about it is checked (${error.message})`);
+      contents.set(file, '');
+    }
+  }
+  return contents.get(file);
+}
+
+function wordOf(text) {
+  const stripped = text
+    .split('\n')
+    .map((line) => line.replace(/^ {1,4}/u, '').replace(/^> ?/u, '').replace(/^\/\/! ?/u, ''));
+  return stripped.join(' ').split(/\s+/u).join(' ').trim();
+}
+
+function linesHold(file, lines, expected) {
+  const parts = lines.split('-').map((part) => Number(part));
+  const last = parts.length > 1 ? parts[1] : parts[0];
+  const held = textOf(file)
+    .split('\n')
+    .slice(parts[0] - 1, last)
+    .join('\n');
+  if (held.length === 0) return false;
+  return wordOf(held).includes(wordOf(expected));
+}
+
+function sectionOf(record, heading) {
+  const first = record.indexOf(heading);
+  if (first < 0) return undefined;
+  if (record.indexOf(heading, first + 1) >= 0) return undefined;
+  const after = record.slice(first + heading.length);
+  const next = after.search(/\n#{2,3} /u);
+  return next < 0 ? after : after.slice(0, next);
+}
+
+const record = textOf(RECORD);
+let found = 0;
+for (const amended of AMENDED) {
+  const section = sectionOf(record, amended.heading);
+  if (section === undefined) {
+    problems.push(`${RECORD}: no single section headed "${amended.heading}", so its rule and the note beside it cannot be found`);
+    continue;
+  }
+  const paragraphs = section
+    .split(/\n\r?\n/u)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0);
+  const wanted = wordOf(amended.rule);
+  const at = paragraphs.findIndex((paragraph) => wordOf(paragraph).includes(wanted));
+  if (at < 0) {
+    problems.push(`${RECORD}: section "${amended.heading}" no longer states its rule word for word, so this task cannot tell what a note beside it amends (expected: "${amended.rule}")`);
+    continue;
+  }
+  found += 1;
+  const note = wordOf(paragraphs.slice(at + 1).join('\n\n'));
+  for (const answer of amended.answers) {
+    const place = `${ANSWERS}:${answer.lines}`;
+    if (!note.includes(place)) {
+      problems.push(`${RECORD}: the note after the rule of section "${amended.heading}" names no ${place}, which is the owner's answer that changed it`);
+    }
+    if (!note.includes(wordOf(answer.quoted))) {
+      problems.push(`${RECORD}: the note after the rule of section "${amended.heading}" quotes none of the words of ${place}, which a reader needs verbatim ("${answer.quoted}")`);
+    }
+    if (!linesHold(ANSWERS, answer.lines, answer.quoted)) {
+      problems.push(`${place} no longer holds the words the note quotes ("${answer.quoted}"), so the note would misquote the owner`);
+    }
+  }
+  const release = amended.release;
+  if (!note.includes(release.place)) {
+    problems.push(`${RECORD}: the note after the rule of section "${amended.heading}" names no ${release.place}, which is the release line that shows what the build does`);
+  }
+  if (!linesHold(release.file, `${release.first}-${release.last}`, release.shows)) {
+    problems.push(`${release.place} no longer holds "${release.shows}", so the note beside the rule is a claim about a line the build does not write`);
+  }
+}
+
+for (const problem of problems) console.error(problem);
+console.log(
+  `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`,
+);
+if (problems.length > 0 || AMENDED.length === 0) process.exitCode = 1;
 '''
 
 [tasks."lint:detekt"]
