@@ -28,7 +28,10 @@ and none is a measurement unless the section names its source.
 
 This question comes from the read-only round of 2026-12-06 on the cost-dismissal hook,
 which found every bounded read the fix asked for on `main`
-(`35df1c135f`, `e3b3f06f85`, `a3607bba59`, `692360cf3c`),
+(`35df1c135f`,
+`e3b3f06f85`,
+`a3607bba59`,
+`692360cf3c`),
 and is quoted from its report as it wrote it.
 A gate read by Claude Sonnet is owed before it goes to the owner.
 
@@ -39,38 +42,30 @@ so may they be turned on again?
 ### Turn both on again (Recommended)
 
 How it works:
-the held round restores the manifest's three events and the entry from
-`06267488ab^`,
+the held round restores the manifest's three events and the entry from `06267488ab^`,
 calls `recordCostDismissals` from the Pi default export,
 rebuilds both,
 and measures the built files;
 the session then puts the three `cccd` entries back into the
 project's local settings and checks one live session's three events.
 What it changes for good:
-the hook records again at every tool call and turn end of every
-session,
+the hook records again at every tool call and turn end of every session,
 and the log grows again.
 What it gives up:
 each run still starts a node process at every tool call,
-measured at
-77.4 MiB of peak resident memory on a 300 MB planted log after the change where it was
-833.3 MiB before;
+measured at 77.4 MiB of peak resident memory on a 300 MB planted log after the change where it was 833.3 MiB before;
 Claude Code still neither waits for nor ends an asynchronous hook,
-and the
-watcher's ending of a stuck run is not merged yet;
+and the watcher's ending of a stuck run is not merged yet;
 and the growth rule of Q2 is unanswered,
-so
-one line keeps being appended per event.
+so one line keeps being appended per event.
 ### Turn both on after the growth rule is answered
 
 How it works:
 Q2 changes what a record is or bounds the file first,
-and the turn-on round then
-runs unchanged.
+and the turn-on round then runs unchanged.
 What it gives up:
 the detector records nothing meanwhile,
-and no dismissal of those days can be
-recovered afterwards.
+and no dismissal of those days can be recovered afterwards.
 ### Leave both off
 
 How it works:
@@ -78,8 +73,7 @@ nothing changes;
 the two bundles and their tests stand as merged.
 What it gives up:
 no dismissal is ever recorded,
-and the merged bound is never exercised by a
-live session.
+and the merged bound is never exercised by a live session.
 
 Ranking:
 turn on now > after the growth rule > leave off.
@@ -88,8 +82,7 @@ the growth answer changes what is written,
 not what a read costs,
 and both reads are measured,
 so the safety of the turn-on does not wait on it,
-while waiting only
-keeps the detector silent.
+while waiting only keeps the detector silent.
 After the growth rule over leaving off:
 leaving off ends the work the owner asked for in
 "For now turn off cost-dismissal entirely.
@@ -99,25 +92,24 @@ In the long term we'll fix it."
 
 This question comes from the read-only round of 2026-12-06 on the cost-dismissal hook,
 which found every bounded read the fix asked for on `main`
-(`35df1c135f`, `e3b3f06f85`, `a3607bba59`, `692360cf3c`),
+(`35df1c135f`,
+`e3b3f06f85`,
+`a3607bba59`,
+`692360cf3c`),
 and is quoted from its report as it wrote it.
 A gate read by Claude Sonnet is owed before it goes to the owner.
 
 One sentence:
 which of a line for every event,
 a line only for an event that carries a hit,
-or a
-size at which the file is trimmed should the log keep,
+or a size at which the file is trimmed should the log keep,
 and what is kept when it is trimmed?
 
 The numbers each option is argued with are the record's,
-from
-`package/claude-code-plugin/cost-dismissal/README.md`,
-"What one record costs" and
-"What a trim costs,
+from `package/claude-code-plugin/cost-dismissal/README.md`,
+"What one record costs" and "What a trim costs,
 and the choice that is open":
-the set-aside log holds 1,597,436 records in
-318,906,348 bytes,
+the set-aside log holds 1,597,436 records in 318,906,348 bytes,
 of which 1,592,019 records carry no hit and hold 99.53 percent of the bytes,
 while 5,417 records carry a hit in 1,485,513 bytes.
 
@@ -125,43 +117,33 @@ while 5,417 records carry a hit in 1,485,513 bytes.
 
 How it works:
 both writers return before the append when the record's hits are empty;
-the Pi
-writer already computes that list,
+the Pi writer already computes that list,
 and the Claude Code writer builds its record the same way,
-so
-the file then holds only hits and every line names at least one.
+so the file then holds only hits and every line names at least one.
 What it changes for good:
 the shape of the file and the meaning of a line.
 What it gives up:
 the count of events that carried no hit,
 which is the denominator of "what
 share of events carries one" and is what the README's own percentages are computed from;
-nothing
-reads a no-hit record past the last 512 today;
+nothing reads a no-hit record past the last 512 today;
 and no value needs choosing,
-which the owner's
-instruction of 2026-12-04 prefers.
+which the owner's instruction of 2026-12-04 prefers.
 ### Trim or rotate the file at a stated size
 
 How it works:
-the next append moves or truncates the file once it passes a size the session
-measures and writes beside the value;
+the next append moves or truncates the file once it passes a size the session measures and writes beside the value;
 both readers already read only the tail,
-so no key inside
-the window is lost.
+so no key inside the window is lost.
 What it gives up:
 every record older than the cut,
 the 5,417 hit records among them,
-so the three
-joinable views of an older hit go with it,
-and a hit recorded before the window is recorded a
-second time.
+so the three joinable views of an older hit go with it,
+and a hit recorded before the window is recorded a second time.
 The size rests on a growth rate,
 and the record says the rate was not measured;
-the
-two recorded ends of the set-aside log span 15.3627 days,
-about 20.76 million bytes a day by
-arithmetic on those two figures and not a measured rate.
+the two recorded ends of the set-aside log span 15.3627 days,
+about 20.76 million bytes a day by arithmetic on those two figures and not a measured rate.
 ### Keep a line for every event and bound nothing
 
 How it works:
@@ -169,16 +151,14 @@ nothing changes,
 and the reads are bounded now,
 so a large file costs no memory.
 What it gives up:
-the file grows with every event of every session and nothing ever removes a
-record,
+the file grows with every event of every session and nothing ever removes a record,
 and 99.53 percent of its bytes hold records nothing reads past the last 512.
 
 Ranking:
 hits only > trim at a size > bound nothing.
 Hits only over trim:
 it loses no hit at all and needs no value,
-where a trim destroys hits and
-needs a size measured from a rate nobody has measured.
+where a trim destroys hits and needs a size measured from a rate nobody has measured.
 Trim over bound nothing:
 bound nothing keeps 99.53 percent of the bytes for no reader,
 forever.
@@ -8361,8 +8341,8 @@ What it chose that its brief did not decide:
   a control that writes the format itself would pass while the command path read another,
   which is the defect.
 - The stop's reason carried in `said` (chosen),
-  in the reader's own shape `cause on \`field\`:
-  value`. Cost: the sentence reads "could not be written (not-canonical on `startedAt`:
+  in the reader's own shape `` cause on `field`: value ``.
+  Cost: the sentence reads "could not be written (not-canonical on `startedAt`:
   …)".
   Cost of the way not taken (a fourth field on the variant):
   every construction site carries a field most refusals have no value for.
