@@ -506,11 +506,13 @@ fn the_plan_a_state_names(an_earlier_runs_plan_stands: bool) -> &'static str {
 ///  The clause about what the removal had already changed,
 ///  for the one sentence that names the processes it ended itself.
 /// Why:
-///  The clause of a clone still at its slot says nothing was ended,
+///  Both clauses of the sentence about a clone still at its slot say nothing was ended,
 ///  which is true of a refusal made before any signal
 ///  and false of the sentence that prints the lines of the holders it ended above the clause.
 ///  So that sentence asks for the same state without the claim about endings,
 ///  and the sentence itself is what says which processes went.
+///  A removal that ended a holder and lost no lock stands in the first of those states,
+///  so both states lose the claim and not only the state force made.
 ///  A state whose clone never stands at its slot keeps the clause it had,
 ///  because no sentence after an ending reaches that state.
 ///
@@ -522,17 +524,24 @@ pub(crate) fn what_the_removal_has_changed_beside_the_endings(
     slot: &str,
     changed: WhatTheRemovalHasChanged,
 ) -> String {
-    let WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
-        an_earlier_runs_plan_stands,
-    } = changed
-    else {
-        return what_the_removal_has_changed(slot, changed);
+    return match changed {
+        WhatTheRemovalHasChanged::NothingYet => format!(
+            "Nothing was changed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and no destruction plan was written.",
+            slot = quoted(slot)
+        ),
+        WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands,
+        } => {
+            format!(
+                "Nothing was destroyed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
+                slot = quoted(slot),
+                plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
+            )
+        }
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => {
+            what_the_removal_has_changed(slot, changed)
+        }
     };
-    return format!(
-        "Nothing was destroyed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
-        slot = quoted(slot),
-        plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
-    );
 }
 
 /// What:
