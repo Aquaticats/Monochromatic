@@ -983,8 +983,12 @@ where a local `mvm create` keeps its machines:
 `DATA_DIR` is `homedir()/.local/share/mvm` and `VMS_DIR` is its `vms` folder
 (`package/mvm/cli/src/config.ts`),
 `mvm create` makes a machine's folder and then the folder its share is mounted from
-(`package/mvm/cli/src/create.ts:170`, `mkdir(vmDir)`, and `:257`, `mkdir(sharedDir)`),
-and `mvm push` makes that share folder too (`file-transfer.ts`, `mkdir(sharedDir)`).
+(`package/mvm/cli/src/create.ts:170`,
+`mkdir(vmDir)`,
+and `:257`,
+`mkdir(sharedDir)`),
+and `mvm push` makes that share folder too (`file-transfer.ts`,
+`mkdir(sharedDir)`).
 A driver handed the account's home therefore makes the account's store,
 which is what issue 6716 records:
 six `stand-in-…` folders under `~/.local/share/mvm/vms`,
@@ -996,11 +1000,15 @@ or adopts the folder a run names in `CHECK_HOME`,
 the variable the ZFS recipe's own checks read
 (`package/zfs/request-to-openzfs-kernel-device/e2e/fixture.the-home-a-check-writes-under.ts`),
 and `theEnvironmentItsChildrenAreGiven` answers the record a child is given:
-`HOME`, `TMPDIR`, `TMP`, the four `XDG_` folders and `XDG_RUNTIME_DIR` inside that folder,
+`HOME`,
+`TMPDIR`,
+`TMP`,
+the four `XDG_` folders and `XDG_RUNTIME_DIR` inside that folder,
 and no `DBUS_SESSION_BUS_ADDRESS`,
 because a fixture's own home and runtime folder do not keep a program off this machine's session bus.
-The folders are made there and the record is built from
-`bin/fixture-git-environment-for-tests.ts`, which stays the one place that answers what a fixture's child is given.
+The folders are made there,
+and the record itself is built by `bin/fixture-git-environment-for-tests.ts`,
+which stays the one place that answers what a fixture's child is given.
 
 The home travels as a value and never through a test's own environment:
 `doc/how-to-write-this-packages-code-and-tests.md` says a test changes neither the environment
@@ -1016,7 +1024,8 @@ which is what every driver gave them before this.
 
 The host's side of a guest's shared folder is computed from that home rather than from `homedir()`:
 `sharedFile` in `step-22-arms/host-shared-log.ts` takes it as a value,
-and the driver's own entry reads it once, through `theHomeAGuestDriverReadsTheShareUnder`,
+and the driver's own entry reads it once,
+through `theHomeAGuestDriverReadsTheShareUnder`,
 and hands it to the arms that read and remove a guest's log.
 
 `a-check-gives-its-children-a-home.unit.test.ts` holds it.
