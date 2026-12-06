@@ -764,6 +764,37 @@ none is approved by the owner yet.
   The first resume of the wiring round failed before it began,
   because the session's stored worktree had been removed;
   it was started fresh at 16:28Z with the earlier round's report as its first reading.
+- The three wiring defects of run 47671949236 are fixed on
+  `ci/push-checks-workflow-first-runs-on-github-are-made-green`
+  (commit `2b69f826cb`),
+  each pinned by a case shown red with its fix put back:
+  the scanner install carries `GH_TOKEN`,
+  which `gh attestation verify` reads,
+  and `continue-on-error`,
+  and every quick check step starts on the plan's own answer rather than on an earlier step's success,
+  so that install's failure fails the scan alone instead of skipping every check behind it;
+  the heavy loop publishes one `<check id>-outcome` answer per task,
+  which the job's `outputs:`,
+  the task's record step and the status program all read
+  (the block had published `steps.<id>.outcome` for ten step ids no step carried),
+  and the loop's `CHECKS_RUN` and the frozen-lockfile fetch's `SINCE` are expressions,
+  where as bare text the runner handed the loop its own source line and it selected no task;
+  the heavy job's toolchain carries `clippy`,
+  because the wrapper fuzz sidecar's type check is a Clippy run and the replaced `git-policy-cli-fuzz.yml` installed it.
+  The status program also reads the quick job's own conclusion,
+  which that run's failed quick job never reached it,
+  and the workflow shape test gained cases for the whole job's `outputs:` names and for every value that names a runner
+  value.
+  A new suite runs the loop program and the status program on one set of outputs.
+  The quick job's failure in that run skipped the checks after it,
+  and the heavy job's ten task records were skipped for the same reason they read as unreported:
+  both are the defects above.
+- Run 47671949236's `env-local-json-container` job failed on `Cannot find package 'p-limit'` inside the container's
+  `/workspace` mount,
+  and the newest run of the replaced `env-local-json.yml` (47671581686,
+  16:12Z) failed the same way in the same step;
+  it is a red of `main` that both workflows run, not a wiring defect,
+  and it stays open for its own round.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,

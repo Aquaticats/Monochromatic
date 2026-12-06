@@ -857,8 +857,17 @@ no reviewer from another vendor has read it.
   which reads every tracked file.
   Its checks never fail the job:
   each step carries `continue-on-error`,
-  and each is followed by its own `record <id> <marker>` step,
+  and each starts on the plan's own answer alone
+  (`!cancelled() && check-<id>-runs == 'true'`),
+  never on an earlier setup step's success,
+  so a setup step that fails fails only the checks that need it
+  instead of skipping every check behind it.
+  Each check is followed by its own `record <id> <marker>` step,
   guarded by `steps.<id>.outcome == 'success'`.
+  The scanner install is one check's own prerequisite:
+  it carries the token `gh attestation verify` reads
+  and `continue-on-error`,
+  so its failure reaches the scan and the last job names that one check red.
   A heavy check the push did not need is recorded here too,
   under `check-<id>-record == 'always'`,
   so an unselected check never ages out of the window the plan reads.
@@ -868,17 +877,25 @@ no reviewer from another vendor has read it.
   `heavy-linux` runs the selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
   as one loop,
   which bills one minute where a matrix bills one per leg,
-  then the frozen-lockfile check,
-  then the three fuzz and conformance checks through `ci-push-checks-check-tasks.ts`.
+  and the loop publishes one `<check id>-outcome` answer per task;
+  the job's `outputs:` block,
+  the task's own record step,
+  and the last job's comparison all read that one name.
+  Then the frozen-lockfile check
+  and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
   The other jobs are `env-local-json-host`,
   `env-local-json-container`,
   and one per operating system the two host-evidence checks use.
 - `pkg-config`,
-  the Rust toolchain with `rust-src`,
+  the Rust toolchain with `rust-src` and `clippy`
+  (the linter's semantic rule reads the standard library source,
+  and the wrapper fuzz sidecar's type check is a Clippy run),
   and the Rust trust cache are installed in the heavy Linux job alone,
   and the trust cache is saved only from `main`.
 - `status` needs every other job and runs with `if: always()`.
-  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`,
+  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
+  and with the quick job's own conclusion,
+  which is the one part of that job no check's outcome carries,
   and gives the one status the commit gets.
 - the quick job takes no concurrency.
   Each heavy job keeps one run and one waiting under `cancel-in-progress: false`,
@@ -896,8 +913,17 @@ no reviewer from another vendor has read it.
   the triggers,
   the concurrency rule,
   one record step per check guarded by that check's own outcome,
+  every quick check's own `if`,
+  the scanner install's token,
+  the toolchain's components,
+  that every `outputs:` entry reads a step the job declares,
+  that every value naming a runner value is an expression,
   each heavy job's `if`,
   and the status job's own inputs.
+- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
+  on one set of outputs,
+  resolving the job's `outputs:` block the way the runner does,
+  so a name one program writes and another reads is checked before a push.
 
 ### What the step is given
 
