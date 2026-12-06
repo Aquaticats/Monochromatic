@@ -381,7 +381,8 @@ Status words:
     Bounded by the harness.
 
 Built on this branch (2026-11-03):
-36. Writes to the caller's own standard error and standard output:
+36.
+Writes to the caller's own standard error and standard output:
     every diagnostic level,
     the command's own words,
     an error's text,
@@ -401,7 +402,8 @@ Built on this branch (2026-11-03):
     and the next line that gets through says the count.
     Built,
     and the survey with its evidence is in
-    "Writes to the caller's own streams, 2026-11-15T18:21:02-05:00".
+    "Writes to the caller's own streams,
+2026-11-15T18:21:02-05:00".
 
 entries 1 to 5,
 9,
@@ -2488,7 +2490,8 @@ the three backstops.
 ## Writes to the caller's own streams, 2026-11-15T18:21:02-05:00
 
 What this round answers:
-a wrapper process, or the commit service,
+a wrapper process,
+or the commit service,
 that is writing to a pipe its caller does not drain
 never holds up another command.
 
@@ -2541,59 +2544,84 @@ so the door is reached from everywhere a command can be.
     Held at the moment of the write:
     whatever the caller holds,
     and the callers that hold something are the ones this round reproduced:
-    the commit service's landing, which holds the marked `index.lock`
-    (`SERVICE_HOLD_CEILING`, 600 s, is what an `git add` of the same worktree then waits),
+    the commit service's landing,
+    which holds the marked `index.lock`
+    (`SERVICE_HOLD_CEILING`,
+    600 s,
+    is what an `git add` of the same worktree then waits),
     and the landing turn itself
-    (`ANSWER_CEILING`, 1,200 s, is what a commit queued behind it then waits).
+    (`ANSWER_CEILING`,
+    1,200 s,
+    is what a commit queued behind it then waits).
     The same door is reached under the push claim
-    (`push/bounded_push.rs:325`, `lock/push_lock_clearing.rs:68`, `lock/stopped_git_locks.rs:170`),
+    (`push/bounded_push.rs:325`,
+    `lock/push_lock_clearing.rs:68`,
+    `lock/stopped_git_locks.rs:170`),
     under a worktree's stage claim
     (`worktree/worktree_ladder_finish.rs`),
     and after a landing while its work is recorded
     (`landing/service_landed_aftermath.rs`).
     State:
-    built, by this round.
+    built,
+    by this round.
 2.  The command's own words before real Git runs,
     through `write_stream`
     (`invocation/entry_run_forwarded_actions.rs:283`,
     called 20 times in `invocation/`).
-    Held: nothing.
+    Held:
+    nothing.
     These are chosen before any work starts,
     and the process holds no lock of the repository at that point.
-    Waits: nothing else waits,
+    Waits:
+    nothing else waits,
     but the command itself cannot return,
     so its caller's next command waits for the command.
-    State: listed, unchanged.
+    State:
+    listed,
+    unchanged.
 3.  A panic's line (`invocation/panic_notice.rs:112`).
-    Held: nothing, because the command is over.
-    State: listed, unchanged.
+    Held:
+    nothing,
+    because the command is over.
+    State:
+    listed,
+    unchanged.
 4.  The final words of a command and an error's own text,
     through `write_stream` and `exit_report_written::*`
     (`invocation/exit_report_written.rs:39`).
-    Held: nothing that another command waits for,
+    Held:
+    nothing that another command waits for,
     because the process is ending and every claim is given back before the exit.
-    State: listed, unchanged.
+    State:
+    listed,
+    unchanged.
 5.  A child's forwarded bytes
     (`lock/index_writer_forward.rs:253` and `:261`,
     `push/push_stacking.rs:348`,
     `merge/merge_isolation.rs:130`,
     `pull/pull_isolation.rs:580`).
-    Held: nothing.
+    Held:
+    nothing.
     The child's own lock went with the child,
     and the service's hold that a forwarded `add` waits for is given back before its words are written.
-    State: listed, unchanged.
+    State:
+    listed,
+    unchanged.
 6.  The commit's own reports while a landing runs,
     written through `MeasuredStandardError`,
     which wraps `std::io::stderr()`
     (`foundation/time_spent_outside_the_phases.rs:170`),
     for example the open-operation line and the conflict-marker warning
     (`landing/service_commit_requests_and_landing_report.rs:194` and `:201`).
-    Held: the landing's index lock is given back before these run,
+    Held:
+    the landing's index lock is given back before these run,
     so nothing of the landing is held.
     But this stream is the process's shared handle,
     so a write that waited here would hold the process's one standard-error lock,
     and every later line of the same process would wait behind it.
-    State: open, under the question below.
+    State:
+    open,
+    under the question below.
 7.  The lines that already had a ceiling:
     `write_within(WARNING_WRITE_CEILING, StandardErrorDescriptor, ..)`
     at `landing/preparation_notice.rs:53`,
@@ -2604,15 +2632,25 @@ so the door is reached from everywhere a command can be.
     (`landing/service_commit_waiting_notices.rs:43`,
     `commit/commit_preparation.rs:257`,
     `worktree/add_standing_notice.rs:295`).
-    Held: a place in the blocking pool, or the commit step's own thread.
-    Waits: at most the ceiling, 250 ms, once per line or once per stream.
-    State: bounded before this round.
+    Held:
+    a place in the blocking pool,
+    or the commit step's own thread.
+    Waits:
+    at most the ceiling,
+    250 ms,
+    once per line or once per stream.
+    State:
+    bounded before this round.
 8.  The service's lines that the service manager's journal takes,
     through `service_timing::log` and `service_log_lines_off_the_calling_thread::hand`.
-    Held: nothing, because the caller hands the line over and goes on.
-    Waits: a line handed over when the queue is full is dropped and counted,
+    Held:
+    nothing,
+    because the caller hands the line over and goes on.
+    Waits:
+    a line handed over when the queue is full is dropped and counted,
     and the next line that gets through says how many went.
-    State: bounded before this round;
+    State:
+    bounded before this round;
     this round moved the last two hand-written lines of
     `landing/service_work_settling_with_words.rs` into it,
     which were `eprintln!` beside their own siblings' `service_log!`.
@@ -2623,11 +2661,14 @@ so the door is reached from everywhere a command can be.
     `invocation/entry_run_forwarded_actions.rs:68`,
     `worktree_copying/worktree_copy.rs:406`,
     `landing/service_commit_input_notes_and_embedded_commit.rs:136`.
-    Held: nothing that another command waits for.
+    Held:
+    nothing that another command waits for.
     The wrapper holds no lock of the repository while it writes a command's own output,
     and the service's standard output is its unit's,
     which nothing serializes on.
-    State: listed, unchanged.
+    State:
+    listed,
+    unchanged.
 
 ### What the two reproductions showed
 
@@ -2670,18 +2711,24 @@ the first figure of each arm is the commit and the second the command started be
     The service's own standard output log of those rounds holds no `answered` line at all,
     so the landing never finished the request it had already done the work for,
     and the lock it holds is what every later write command of that worktree waits for:
-    a `git add` waits `SERVICE_HOLD_CEILING`, 600 s, and then runs.
+    a `git add` waits `SERVICE_HOLD_CEILING`,
+    600 s,
+    and then runs.
     With the door of this round,
     the commit ended in 353 to 448 ms,
     the `git add` in 16 to 20 ms,
     and no lock was left.
 2.  The second arm:
     the same commit,
-    and a second `git commit`, with its own change, started beside it.
+    and a second `git commit`,
+    with its own change,
+    started beside it.
     With the door as it was,
     neither returned in any round,
     and the index lock was left as before.
-    A queued commit waits `ANSWER_CEILING`, 1,200 s, for the landing turn.
+    A queued commit waits `ANSWER_CEILING`,
+    1,200 s,
+    for the landing turn.
     With the door of this round,
     the first commit ended in 311 to 365 ms and the second in 52 to 59 ms.
 3.  The positive control:
@@ -2719,7 +2766,8 @@ What happens at the bound is said,
 and where a line can be lost is these two places and no other:
 
 - The queue is full (256 lines waiting).
-  The line is not taken, the count of dropped lines rises,
+  The line is not taken,
+  the count of dropped lines rises,
   and the next line that gets through writes,
   before itself,
   `monochromatic-git-policy-cli: diagnostic lines were dropped because the reader of standard error
@@ -2749,7 +2797,8 @@ as that branch does,
 and needs nothing else:
 with this door the saying cannot wait for the reader,
 so it may be said wherever the words are clearest,
-and a second thread, a second queue or a later place for the words buys nothing.
+and a second thread,
+a second queue or a later place for the words buys nothing.
 
 ### The guard
 
@@ -2761,13 +2810,16 @@ and that is what `source_guard::diagnostic_door` holds,
 in four checks:
 
 - `foundation/diagnostic_log.rs` writes no stream itself:
-  no `stderr(`, no `write_all(`,
+  no `stderr(`,
+  no `write_all(`,
   and it says every line through `diagnostic_lines_off_the_calling_thread::write`.
 - `foundation/diagnostic_lines_off_the_calling_thread.rs` names
   `StandardErrorDescriptor` and never takes the process's shared standard error.
-- No release file of the crate, as its own module tree classifies them,
+- No release file of the crate,
+  as its own module tree classifies them,
   says a line with `eprintln!(`.
-  A comment is not code, so the checks drop comment lines first.
+  A comment is not code,
+  so the checks drop comment lines first.
 - Three planted controls show each check failing:
   a door that writes `std::io::stderr().write_all`,
   a writer that takes the shared handle,
@@ -2796,7 +2848,8 @@ a bounded write that needs no thread.
 
 ### The cost
 
-Every figure is milliseconds, of one command,
+Every figure is milliseconds,
+of one command,
 with the binary from before the door and the one after it alternating in every round.
 The spread of one unchanged arm was measured first:
 `git status --short` with the before binary in both arms,
@@ -2817,12 +2870,15 @@ git worktree add, 12 diagnostics
 
 An ordinary read-only command and an ordinary commit say no diagnostic line,
 so the door is not reached at all,
-and the differences measured there, 0.2 ms and 2.0 ms,
-are inside the spread of one unchanged arm, 8.7 to 14.0 and 42.2 to 66.4.
+and the differences measured there,
+0.2 ms and 2.0 ms,
+are inside the spread of one unchanged arm,
+8.7 to 14.0 and 42.2 to 66.4.
 The one case that does reach the door twelve times,
 `git worktree add` with `MONOCHROMATIC_VERBOSE=true`,
 shows no difference either at this resolution:
-one hand-over per line, a queue lock and a wake,
+one hand-over per line,
+a queue lock and a wake,
 is below the millisecond this command is measured in.
 The end of a process pays nothing when it handed over no line:
 `write_what_waits` answers at once from a `OnceLock` that was never filled.

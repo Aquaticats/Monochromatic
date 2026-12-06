@@ -1,11 +1,13 @@
 # Music player on Android: a media Play key started nothing after the system killed the process (media3 1.11.1)
 
-The owner's Pixel 6 (Android 17, targetSdk 37) played a track,
+The owner's Pixel 6 (Android 17,
+targetSdk 37) played a track,
 was sent home,
 was paused with the media Play/Pause key,
 and then had its process killed as the system kills a background app.
 Android restarted the process at once with a new pid,
-and the restarted media session held nothing (`dumpsys media_session`: state `NONE`,
+and the restarted media session held nothing (`dumpsys media_session`:
+state `NONE`,
 no description).
 The media Play key 6 s later started nothing.
 
@@ -77,7 +79,8 @@ a `SimpleBasePlayer` whose playlist is a projection of the brain;
 it advertised the transport commands and the two read commands,
 and neither write command,
 so the resumption callback could never be reached.
-Advertising `COMMAND_SET_MEDIA_ITEM` (the single item, never the whole playlist)
+Advertising `COMMAND_SET_MEDIA_ITEM` (the single item,
+never the whole playlist)
 is what opens the path,
 and `SimpleBasePlayer` then needs `handleSetMediaItems` implemented or it throws
 `Missing implementation to handle COMMAND_SET_MEDIA_ITEM(S)`
@@ -99,12 +102,14 @@ so a key pressed while the app has no process has nowhere to go,
 while `canResumePlaybackOnStart()` reports false
 (`MediaSessionLegacyStub.java:832`).
 The receiver's own class doc states the requirement from the other side:
-"Apps that add this receiver to the manifest, must implement `MediaSession.Callback#onPlaybackResumption`"
+"Apps that add this receiver to the manifest,
+must implement `MediaSession.Callback#onPlaybackResumption`"
 (`MediaButtonReceiver.java:55`).
 
 ### The player must hold an item before the session reports anything
 
-After `onPlaybackResumption` answers, media3 sets those items on the player and then calls `play()`
+After `onPlaybackResumption` answers,
+media3 sets those items on the player and then calls `play()`
 (`MediaSessionImpl.java:1350` to `:1356`:
 `MediaUtils.setMediaItemsWithStartIndexAndPosition(playerWrapper, ...)` then
 `Util.handlePlayButtonAction(playerWrapper)`),
@@ -120,7 +125,8 @@ The platform's description comes from the player's current media item,
 so an empty playlist leaves it empty as well.
 
 `BrainPlayer` reports `STATE_IDLE` for an empty playlist on purpose
-(`BrainPlayer.getState`: `if (playlist.isEmpty()) Player.STATE_IDLE else Player.STATE_READY`),
+(`BrainPlayer.getState`:
+`if (playlist.isEmpty()) Player.STATE_IDLE else Player.STATE_READY`),
 and before this branch the timeline was built only from the library's queue.
 A Play key that arrives before any scan has delivered the library therefore resumed the track into the engine
 while the player media3 held stayed empty.
@@ -209,9 +215,11 @@ is in `doc/troubleshooting/adb-server-of-an-emulator-run-claims-the-owners-usb-p
 - The third condition's evidence was two device logs from the owner's runs;
   the run of 2026-12-03T08:53-05:00 is the one that confirmed the state now reads `PLAYING` with a title,
   and that a track plays again after it has reached its end.
-- The second repeat's audio: the engine rendered the frames (its playhead reached the track's length),
+- The second repeat's audio:
+  the engine rendered the frames (its playhead reached the track's length),
   and the operator heard nothing.
-  The app's log holds nothing about the phone's media volume, which no run recorded,
+  The app's log holds nothing about the phone's media volume,
+  which no run recorded,
   so this document does not claim a cause.
 - The foreground start of `PlaybackService` by the receiver on API 34 and later has to reach `startForeground`
   within the platform's window.

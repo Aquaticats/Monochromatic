@@ -684,7 +684,8 @@ Your answer:
 
 Each sync on this PC and the Mac runs bisync twice.
 The second pass existed to settle the time stamps an upload left behind
-(`doc/planning/garage-bisync-run-on-file-change.md`, round 8);
+(`doc/planning/garage-bisync-run-on-file-change.md`,
+round 8);
 since both passes compare size and checksum (round 9),
 an upload leaves nothing to settle,
 and the second pass finds no change after one.

@@ -286,7 +286,8 @@ and the state each one fails in before the change it judges:
 - `a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end`
   (`src/native/service/service_plans_of_a_gone_repository_tests.rs`)
   holds the cleanup's promise for a plan whose file cannot be read;
-  it passes here, because `load` keeps such a file since the change that
+  it passes here,
+  because `load` keeps such a file since the change that
   made an unreadable plan wait for the start that can read it.
 - `a_service_a_control_starts_is_never_handed_the_manager_of_its_parent`
   (`src/native/binary/binary_service_tests.rs`)
