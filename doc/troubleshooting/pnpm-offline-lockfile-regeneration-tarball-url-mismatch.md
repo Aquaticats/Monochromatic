@@ -219,11 +219,19 @@ replaced exactly three package entries in `pnpm-lock.yaml`:
 Three entries refused,
 three entries bumped,
 about nine hours apart.
-The daily update resolves its lock somewhere other than in a session's tree,
-so the versions it writes need not have been fetched on the machine that later verifies them,
+The dependency group runs the update in this checkout itself
+(`package/deps-update/cli/src/update.ts`,
+which the group calls as `mise run deps:update`),
+so the process that writes the lock is also the one that fills the mirror,
+and the namespace it fills is not the namespace the offline read reads;
+the section "Which namespace the night writes,
+and which the offline read uses" measures that,
+and it replaces this page's earlier reading that the update resolves its lock somewhere other than in a session's tree.
+A version the night wrote need not have been fetched into the two namespaces the offline read uses,
 and this machine's mirror is written only by a fetch of its own:
 a `304 Not Modified` revalidates a mirror by touching the file's time and rewrites nothing
 ([`renew_mirror_freshness`][renew]).
+Recorded 2026-12-06T12:37:32-05:00.
 
 The mirror files for the three packages carry times from that morning,
 10:49:43 for `valibot` and `@valibot/to-json-schema`,
@@ -323,6 +331,123 @@ The second rejected reading was that the mirror file was missing.
 That state produces a different error,
 `ERR_PNPM_META_FETCH_FAIL` wrapping `ERR_PNPM_NO_OFFLINE_META`,
 measured in "Verification".
+
+## Which namespace the night writes, and which the offline read uses
+
+Recorded 2026-12-06T12:37:32-05:00.
+Measured in a fixture of its own (its own `HOME`,
+`XDG_CACHE_HOME`,
+`XDG_RUNTIME_DIR` and store,
+pnpm `12.26.0` from the toolchain lock,
+every call through `mise exec --`),
+whose settings are this repository's (`trustPolicy: no-downgrade`,
+`minimumReleaseAge: 1440`,
+`minimumReleaseAgeIgnoreMissingTime: false`,
+`lockfileIncludeTarballUrl: true`) and whose three entries the daily update's own commands moved.
+The arms and their logs are the round's report;
+this section keeps the answer and the matrix.
+
+### What the night writes, and what the offline read reads
+
+- A resolution under `trustPolicy: no-downgrade` asks for the full packument and stores it filtered:
+  `full_metadata_policy` answers true for `TrustPolicy::NoDowngrade`
+  (`pnpm/crates/config/src/lib.rs:507-517`),
+  the resolver asks for the full document filtered (`pnpm/crates/cli/src/config_deps/network.rs:64-74`),
+  and `mirror_path_for` places it in `v12/metadata-full-filtered`
+  (`pnpm/crates/resolving-npm-resolver/src/fetch_full_metadata_cached.rs:377-384`;
+  the three names are `pnpm/crates/resolving-npm-resolver/src/mirror.rs:149-161`).
+- The offline read asks in two other shapes:
+  the tarball-URL binding reads the abbreviated document and the trust check reads the unfiltered full one,
+  both with `filter_metadata: false`
+  (`pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier/metadata_fetch.rs:405-428`),
+  which are `v12/metadata` and `v12/metadata-full`.
+- The verifier prefers the document the resolver already pulled in the same process
+  (`metadata_fetch.rs:179-188`),
+  so an entry that process has just resolved is answered from memory and no file is written into either namespace the
+  offline read uses.
+- Measured:
+  from a cold cache,
+  `pnpm update --recursive --no-save` alone wrote `v12/metadata-full-filtered` for all three
+  entries and created no file in the two other namespaces;
+  and the two installs the tail runs after it answered `Already up to date` at once and wrote no namespace at all.
+
+So a night that moves entries writes the filtered namespace and leaves both namespaces the offline read uses behind the
+lock it just wrote,
+which is the next night's incident for every merge owner.
+
+### The matrix the arms measured
+
+- `v12/metadata` carries the tarball-URL binding.
+  With a moved version missing from it and `v12/metadata-full` current,
+  the offline regeneration printed `ERR_PNPM_TARBALL_URL_MISMATCH` and
+  `could not be verified against the registry's published metadata` for the moved entries:
+  the incident's own diagnostic,
+  reproduced from the incident's own state.
+- `v12/metadata-full` carries the trust check.
+  With a moved version missing from it the same command printed `ERR_PNPM_TRUST_DOWNGRADE` and
+  `missing version object for version ...`;
+  with the file absent it printed `ERR_PNPM_META_FETCH_FAIL` wrapping
+  `ERR_PNPM_NO_OFFLINE_META` and named the `v12/metadata-full` path.
+- `v12/metadata-full-filtered` carries nothing the offline read reads:
+  with its files removed and the two other namespaces current,
+  the offline regeneration passed.
+- An online `pnpm install --lockfile-only` with no verdict for the lock content wrote both namespaces the offline read
+  uses,
+  and the offline form then passed;
+  the same command with a recorded verdict for that content took 14 ms and wrote nothing.
+
+### What the daily update now does about it
+
+The dependency group's own last step,
+hard like the tail before it,
+runs the repository's own lockfile command twice and lands the night only when the second passes:
+
+- `mise exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=<the plan's instant plus one second>`
+  writes both namespaces the offline read uses.
+  `optimisticRepeatInstall=false` takes it past the repeat-install shortcut,
+  which returns before the verifier runs
+  (`pnpm/crates/package-manager/src/install/run/fast_path.rs:62-100`);
+  the fixed reference time makes its verification a cache entry of its own,
+  since no record written before it holds one,
+  so the gate fetches instead of answering from a verdict the tail's two installs recorded
+  (`pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier.rs:438-497`).
+- `mise exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=<the plan's instant> --reporter=ndjson`
+  is the proof:
+  the command a merge owner runs in a tree whose lock is current and which has no `node_modules`.
+  Its instant is one second before the writer's,
+  because a record checked no later than the reader's answers for it and one checked later does not
+  (`past_check_time_is_not_later`,
+  `pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier/policy_snapshot.rs:140-171`),
+  so the writer's own record cannot answer for the proof.
+
+Measured on the incident's state,
+a moved version missing from `v12/metadata` with `v12/metadata-full` current and no verdict for the lock content:
+
+- the merge owner's command refused over 3 of 3 entries,
+  the three moved ones,
+  before the writer ran;
+- after the writer ran,
+  the proof printed `"status":"done","entries":3,"checked":3` and passed,
+  and the namespaces it read held all three moved versions;
+- in a fresh tree with no `node_modules` and no verdict,
+  the merge owner's own command then ran the gate over 3 of 3 entries and passed;
+- and the same command in that tree with the verdict present printed `"status":"cached"` and passed,
+  which is why the group's proof carries a reference time of its own instead of resting on one.
+
+Its cost and its limits:
+
+- the writer revalidates the registry's metadata for every locked entry once per night,
+  which this page measures at 10.1 s
+  for 959 entries,
+  so the group's tail now needs the registry reachable at that point,
+  and an outage there fails the tail
+  and lands nothing;
+- a night that writes the same lockfile content as a night already verified is answered by that night's verdict,
+  and the proof then passes without running the gate,
+  which is sound for unchanged content but is not evidence that the mirror is still in place;
+- the proof's verdict is trusted by a merge owner's later run,
+  so their regeneration answers from it,
+  which is the pass they want.
 
 ## Verification
 
@@ -581,6 +706,17 @@ and a later repeat in a warm one may not.
 - Trusting a single offline run as a control.
   A verdict keyed by lockfile content can answer for a tree that never verified,
   so a green on the second try says nothing about the first.
+- Reading the default reporter's footer as proof that the gate ran.
+  It prints `✓ Lockfile passes supply-chain policies` for a run that verified and for one a verdict answered
+  (`pnpm/crates/default-reporter/src/state/notices.rs:148-162` sends both to the same footer line,
+  and `state/checks.rs:217-221` prints it).
+  Only `--reporter=ndjson` says which,
+  in the `pnpm:lockfile-verification` event:
+  `"status":"cached"` with the record's `verifiedAt`,
+  or `"status":"done"` with `entries` and `checked`,
+  and the cache's   own short-circuit carries no count at all
+  (`pnpm/crates/reporter/src/lib.rs:484-500`).
+  Recorded 2026-12-06T12:37:32-05:00.
 
 ## Upstream filing decision
 
