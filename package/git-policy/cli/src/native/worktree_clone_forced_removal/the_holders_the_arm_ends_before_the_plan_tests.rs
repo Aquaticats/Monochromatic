@@ -5,8 +5,11 @@
 //!  the holder the command may not end refused by name with the line to run again,
 //!  a holder of the account's manager group refused,
 //!  a read the account could not make named and gone past,
-//!  and a removal that nothing holds,
-//!  which starts nothing.
+//!  a removal that nothing holds,
+//!  which starts nothing,
+//!  and the sentence of a holder the arm could not weigh,
+//!  read after two forces of the same command deleted a person's lock,
+//!  which says the state the removal is in and never that nothing was changed.
 //! Why:
 //!  Every control's process table is a fixture of its own,
 //!  because the arm reads the holders of the command's own namespace from one tree,
@@ -22,6 +25,9 @@
 //!  a child still standing after the arm returned,
 //!  running a `sleep` with both signals at their default dispositions,
 //!  is the observation that nothing was sent.
+//!  A sentence's state is the removal's own answer and not the control's:
+//!  the control hands the question the state the order hands it after a forbidden act,
+//!  and the words are the release's.
 //!  The statement that the arm started no child is read from this thread's own children,
 //!  which `/proc/self/task/<thread>/children` lists,
 //!  so a fork of this process would be seen and a child of another test's thread would not.
@@ -795,4 +801,87 @@ fn a_removal_whose_clone_is_mounted_nowhere_reads_no_process() {
         made.lines.is_empty(),
         "a removal that read nothing answers no line: {made:?}"
     );
+}
+
+/// What:
+///  The sentence of a holder the arm could not weigh,
+///  read after two forces of the same command deleted a person's lock,
+///  says the state the removal is in and never that nothing was changed.
+/// Why:
+///  The lock's answer stands before this position of the order,
+///  so `the_stop_naming_what_force_did` prints the line naming the lock above this sentence
+///  (`a_stops_first_act.rs`),
+///  and a clause that said nothing was changed would deny it in the same message
+///  (the second-pass read of `0.6.1-alpha.62`,
+///  its finding M1).
+///  The state is reached where the command's own walk cannot be read:
+///  the holder stands in the clone,
+///  and the record of the process that asked is not answered by the table this control states.
+#[test]
+fn a_holder_the_arm_could_not_weigh_after_a_persons_lock_went_does_not_say_nothing_was_changed() {
+    let owner: PathBuf = fixture("arm-before-the-plan-unweighed-after-a-lock");
+    let clone: PathBuf = owner.join("the-clone");
+    std::fs::create_dir_all(clone.as_path()).expect("the clone's own folder");
+    let mut holder: Child = a_holder_standing_in(clone.as_path());
+    let table: ATableOfTheControlsOwn = ATableOfTheControlsOwn::under(owner.as_path());
+    // What: this process's own folder alone, so the walk above it has no record to answer with.
+    // Why:  a command whose own ancestry the kernel will not answer weighs no holder and ends nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // table.aProcess(theRecordOf(process.pid));
+    // ```
+    table.a_process(&the_record_of(
+        i32::try_from(std::process::id()).expect("a number fits"),
+    ));
+    table.a_holder_whose_working_directory_is(&holder, clone.as_path());
+    let mounts: Vec<AHeldMount> = the_mounts_of(clone.as_path());
+    let line: TheCommandOwnLine = a_unit_the_line_names(Vec::new());
+    let namespaces: AStatedGroupLine = a_group_outside_the_set();
+    let nonce: RequestNonce = the_nonce();
+    let mut question: TheQuestionTheArmIsAsked<'_> =
+        table.a_question(&mounts, &line, &namespaces, &nonce);
+    // What: the state the removal is in after two forces deleted a person's lock and before this position refused.
+    // Why:  that lock is what the sentence must not deny, and the plan this removal never wrote is what it may say.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // question.changed = { kind: 'the-clone-stands-at-its-slot', anEarlierRunsPlanStands: false };
+    // ```
+    question.changed = WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+        an_earlier_runs_plan_stands: false,
+    };
+    let refusal: AHolderItCannotEnd =
+        the_endings_after_the_last_refusal(&question, &mut the_windows_wait)
+            .expect_err("a command whose own walk cannot be proved ends nothing");
+    assert!(
+        refusal
+            .said
+            .contains("no holder of this removal could be weighed"),
+        "the arm's own sentence for the weights it could not take: {}",
+        refusal.said
+    );
+    assert!(
+        !refusal.said.contains("Nothing was changed"),
+        "the sentence does not say nothing was changed while the person's lock is gone: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains(SLOT),
+        "the sentence names the slot the clone stands at: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("no destruction plan was written"),
+        "the sentence says no plan was written, which stands: {}",
+        refusal.said
+    );
+    assert!(
+        holder
+            .try_wait()
+            .expect("the holder's state reads")
+            .is_none(),
+        "the holder of a removal that weighed nothing was signalled nothing"
+    );
+    let _killed: std::io::Result<()> = holder.kill();
 }
