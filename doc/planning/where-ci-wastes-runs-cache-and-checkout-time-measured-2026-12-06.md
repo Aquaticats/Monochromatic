@@ -605,6 +605,18 @@ none is approved by the owner yet.
   `ci-push-checks-selection-and-per-check-records-program`
   and `ci-music-player-release-proof-runs-build-chosen-platforms`.
   The push workflow itself is wired once the scan program and the selection program have landed.
+- The selection program is on branch `ci/push-checks-selection-and-per-check-records-program`
+  as `package/monorepo-task/core-exec/src/ci-push-checks.ts` and its modules,
+  with three unit suites,
+  and its design,
+  record contract and semantics markers in that package's README;
+  the branch is unapproved and non-final and wires no workflow.
+  Its first finding for this plan:
+  a check's own step conclusion cannot be the record,
+  because `advisory-core.yml` run 47659907688 reports the failing `pnpr config drift` step as `success`
+  in the jobs API.
+  The store reads a separate `record <id> <marker>` step instead,
+  which the wiring round must give its own `if:` on the check's outcome.
 
 ## The gate read of the plan
 
