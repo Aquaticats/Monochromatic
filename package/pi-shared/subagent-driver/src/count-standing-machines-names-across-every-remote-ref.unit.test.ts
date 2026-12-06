@@ -346,6 +346,9 @@ async function writeProgram({
 
  @param folder - the case's own folder, where the repository is made
 
+ @param withRemoteRefs - whether its two refs under `refs/remotes` are written, which a checkout that was never fetched has none
+ of
+
  @returns the repository's folder
 
  @example
@@ -353,7 +356,13 @@ async function writeProgram({
  const checkout = await makeFixtureRepository({ folder: folder.path });
  ```
  */
-async function makeFixtureRepository({ folder, }: { readonly folder: string },): Promise<string> {
+async function makeFixtureRepository({
+  folder,
+  withRemoteRefs = true,
+}: {
+  readonly folder: string;
+  readonly withRemoteRefs?: boolean;
+},): Promise<string> {
   /**
    The repository's folder.
    */
@@ -434,14 +443,16 @@ async function makeFixtureRepository({ folder, }: { readonly folder: string },):
   },);
   // The two branches are the remote's, which is what the count reads: the repository is made without a remote, and its
   // remote-tracking refs are written straight.
-  await theOnlyAnswerOf({
-    folder: checkout,
-    words: ['update-ref', `refs/remotes/origin/${THE_BRANCH_HOLDING_THE_NAME}`, holding,],
-  },);
-  await theOnlyAnswerOf({
-    folder: checkout,
-    words: ['update-ref', `refs/remotes/origin/${THE_OTHER_BRANCH}`, nearer,],
-  },);
+  if (withRemoteRefs) {
+    await theOnlyAnswerOf({
+      folder: checkout,
+      words: ['update-ref', `refs/remotes/origin/${THE_BRANCH_HOLDING_THE_NAME}`, holding,],
+    },);
+    await theOnlyAnswerOf({
+      folder: checkout,
+      words: ['update-ref', `refs/remotes/origin/${THE_OTHER_BRANCH}`, nearer,],
+    },);
+  }
   return checkout;
 }
 
@@ -678,6 +689,148 @@ await describe({
         expect(ran.stdout,).toContain('REFS FAILED, NO COUNT',);
         expect(ran.stdout,).not.toContain('refs holding its name',);
         expect(ran.stdout,).not.toContain('remote refs read:');
+      },
+    },),
+    it({
+      name: 'counts no ref and no file when the name a listing names stands nowhere',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         The fixture repository, whose two branches hold no machine of this name.
+         */
+        const checkout = await makeFixtureRepository({ folder: folder.path, },);
+        /**
+         The listing program, whose one row names a machine of another round: a name this remote never saw.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: 'vv-another-round', },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${checkout}`,],
+          folder,
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('remote refs read: 2',);
+        expect(ran.stdout,).toContain('prefix vv: refs holding its name: 0 | files holding it: 0',);
+      },
+    },),
+    it({
+      name: 'stops with a line and counts nothing when the checkout\'s remote holds no ref',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         The fixture repository, taken as a checkout that was never fetched, so nothing stands under `refs/remotes`.
+         */
+        const checkout = await makeFixtureRepository({
+          folder: folder.path,
+          withRemoteRefs: false,
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${checkout}`,],
+          folder,
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('NO REMOTE REFS, NO COUNT',);
+        expect(ran.stdout,).toContain('holds no ref under refs/remotes',);
+        // A count of nothing over a remote nobody read is no count, so neither the ref line nor a machine's line stands.
+        expect(ran.stdout,).not.toContain('remote refs read:',);
+        expect(ran.stdout,).not.toContain('refs holding its name',);
+      },
+    },),
+    it({
+      name: 'stops one machine\'s count with a line naming its prefix when the grep answer is not the rows this count reads',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         A stand-in git, written here by hand: it answers one remote ref, and a grep whose row names no ref at all, which is no
+         answer a real git gives and one this count must refuse rather than read as a count.
+         */
+        await writeProgram({
+          folder: folder.bins,
+          name: 'git',
+          body: [
+            `if [ "$1" = "for-each-ref" ]; then ${PRINTF_ONE_LINE}'refs/remotes/origin/one'; exit 0; fi`,
+            String.raw`printf '%s\0' 'a row that names no ref'`,
+          ].join('\n',),
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${folder.path}`,],
+          folder,
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('COUNT FAILED, NO COUNT | prefix zz |');
+        expect(ran.stdout,).toContain('is not the ref:path rows this count reads',);
+        expect(ran.stdout,).not.toContain('refs holding its name',);
+      },
+    },),
+    it({
+      name: 'stops one machine\'s count with a line and masks every ref a failed grep named',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         The ref the stand-in git says the grep could not read, which no line may carry.
+         */
+        const aRef = 'refs/remotes/origin/one';
+        /**
+         A stand-in git, written here by hand: it answers one remote ref, and a grep that ends `2` with a line naming that ref, as
+         a read that could not open it would.
+         */
+        await writeProgram({
+          folder: folder.bins,
+          name: 'git',
+          body: [
+            `if [ "$1" = "for-each-ref" ]; then ${PRINTF_ONE_LINE}'${aRef}'; exit 0; fi`,
+            `${PRINTF_ONE_LINE}"fatal: bad object ${aRef}" >&2`,
+            'exit 2',
+          ].join('\n',),
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${folder.path}`,],
+          folder,
+        },);
+        expect(ran.status,).not.toBe(0,);
+        expect(ran.stdout,).toContain('COUNT FAILED, NO COUNT | prefix zz |');
+        expect(ran.stdout,).toContain('fatal: bad object <a remote ref>',);
+        expect(ran.stdout,).not.toContain(aRef,);
+        expect(ran.stdout,).not.toContain('refs holding its name',);
       },
     },),
   ],

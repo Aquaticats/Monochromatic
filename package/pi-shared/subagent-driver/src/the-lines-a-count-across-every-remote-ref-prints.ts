@@ -130,6 +130,25 @@ export function refsFailedLineOf({ complaint, }: { readonly complaint: string },
 }
 
 /**
+ Says a checkout whose remote holds no ref as the line that carries no count of any machine.
+
+ A remote ref that is not there is no remote, and a count of nothing over it would say that no branch holds a live machine's name,
+ which is a statement about a remote nobody read.
+
+ @param checkoutFolder - the checkout whose remote holds no ref, which the line names so a caller can fetch it
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = noRemoteRefsLineOf({ checkoutFolder: '/repo' });
+ ```
+ */
+export function noRemoteRefsLineOf({ checkoutFolder, }: { readonly checkoutFolder: string },): string {
+  return `NO REMOTE REFS, NO COUNT | ${maskedProjectIdentifier({ shown: checkoutFolder, },)} holds no ref under refs/remotes, so no branch could be counted: fetch the remote with plain git, then run this command again`;
+}
+
+/**
  Says one machine whose count could not be taken as the line that carries no number for it.
 
  Every other machine's line still stands, because each of those rests on a read that answered, and the command exits nonzero so no

@@ -3880,6 +3880,14 @@ a checkout's `refs/remotes/origin/HEAD` is one ref in git's own answer and no br
 and counting it too would count the same tree twice.
 A reader comparing two counts needs that number,
 because the remote grows and a count over more refs finds more places for a name.
+A checkout that holds no ref under `refs/remotes` is no place to count a name at all,
+and is said rather than counted:
+a `0` there would answer that no branch holds a live machine's name,
+from a checkout that was never fetched.
+
+```text
+NO REMOTE REFS, NO COUNT | <the checkout's folder> holds no ref under refs/remotes, so no branch could be counted: fetch the remote with plain git, then run this command again
+```
 
 Then one line per machine the listing names,
 carrying the two letters of its prefix,

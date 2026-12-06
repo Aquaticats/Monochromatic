@@ -37,6 +37,8 @@ import {
 import {
   machineCountFailedLineOf,
   machineCountLineOf,
+  maskedRefsIn,
+  noRemoteRefsLineOf,
   refsFailedLineOf,
   remoteRefsLineOf,
 } from './the-lines-a-count-across-every-remote-ref-prints.ts';
@@ -97,14 +99,14 @@ const READ_OPTIONS: readonly string[] = [
 const LISTING_TIMEOUT_MILLISECONDS = 300_000;
 
 /**
- How long one grep may take, in milliseconds.
+ How long one read of git may take, in milliseconds.
 
  One grep reads the tree of every remote ref, and on 2026-12-06 a grep over the 1,096 refs of this checkout's remote took seven
- minutes and twenty-one seconds in a scope of four processors
+ minutes and twenty-one seconds in a scope of four processors, while the read of those refs' names answered in well under a second
  (`doc/the-count-across-every-remote-ref-of-2026-12-06.md`). The bound ends a read that will not answer; it is not a budget, so it
  is set far above what the work costs and one slow host does not cut a count.
  */
-const GREP_TIMEOUT_MILLISECONDS = 3_600_000;
+const GIT_READ_TIMEOUT_MILLISECONDS = 3_600_000;
 
 //endregion Constants
 
@@ -169,14 +171,6 @@ async function countOfMachine({
   readonly machine: NamedMachine;
   readonly refs: readonly string[];
 },): Promise<MachineCount> {
-  // A checkout whose remote holds no ref is no place a name can stand, and `git grep` with no revision searches the working tree
-  // instead, which is no ref at all.
-  if (refs.length === 0) {
-    return {
-      refs: 0,
-      files: 0,
-    };
-  }
   /**
    What git answered when asked which files of every ref hold this name.
    */
@@ -194,7 +188,7 @@ async function countOfMachine({
       ...refs,
     ],
     folder: checkoutFolder,
-    timeoutMilliseconds: GREP_TIMEOUT_MILLISECONDS,
+    timeoutMilliseconds: GIT_READ_TIMEOUT_MILLISECONDS,
   },);
   // git answers a name that stands nowhere with a status of 1 and nothing printed, which is the count of a name no ref holds.
   if (grepped.status === 1) {
@@ -344,7 +338,7 @@ else {
       'refs/remotes',
     ],
     folder: checkoutFolder,
-    timeoutMilliseconds: GREP_TIMEOUT_MILLISECONDS,
+    timeoutMilliseconds: GIT_READ_TIMEOUT_MILLISECONDS,
   },);
 
   if (refs.status !== 0) {
@@ -362,40 +356,52 @@ else {
      */
     const refsRead = remote.names
       .length;
-    process.stdout
-      .write(`${remoteRefsLineOf({
-        refs: refsRead,
-        symbolic: remote.symbolic,
-      },)}\n`,);
-
-    // One machine after another, because git reads the tree of every ref for each name: asking for several names at once would read
-    // every tree once for all of them instead of once each, and a reader gets each machine's line as soon as it is read.
-    /* oxlint-disable eslint/no-await-in-loop -- see the reason above; doc/lint/sequential-awaits.md. */
-    for (const machine of machines) {
-      /**
-       What counting this machine's name ended with.
-       */
-      const counted = await countOfMachine({
-        checkoutFolder,
-        machine,
-        refs: remote.names,
-      },);
-      if ('problem' in counted) {
-        process.stdout
-          .write(`${machineCountFailedLineOf({
-            prefix: machine.prefix,
-            complaint: counted.problem,
-          },)}\n`,);
-        process.exitCode = 1;
-        continue;
-      }
+    // A checkout whose remote holds no ref is no place to count a name: a count over no ref is no count of a remote, and a `0`
+    // here would answer "no branch holds it" from a checkout that was never fetched.
+    if (refsRead === 0) {
       process.stdout
-        .write(`${machineCountLineOf({
-          prefix: machine.prefix,
-          refs: counted.refs,
-          files: counted.files,
-        },)}\n`,);
+        .write(`${noRemoteRefsLineOf({ checkoutFolder, },)}\n`,);
+      process.exitCode = 1;
     }
-    /* oxlint-enable eslint/no-await-in-loop */
+    else {
+      process.stdout
+        .write(`${remoteRefsLineOf({
+          refs: refsRead,
+          symbolic: remote.symbolic,
+        },)}\n`,);
+
+      // One machine after another, because git reads the tree of every ref for each name: asking for several names at once would
+      // read every tree once for all of them instead of once each, and a reader gets each machine's line as soon as it is read.
+      /* oxlint-disable eslint/no-await-in-loop -- see the reason above; doc/lint/sequential-awaits.md. */
+      for (const machine of machines) {
+        /**
+         What counting this machine's name ended with.
+         */
+        const counted = await countOfMachine({
+          checkoutFolder,
+          machine,
+          refs: remote.names,
+        },);
+        if ('problem' in counted) {
+          process.stdout
+            .write(`${machineCountFailedLineOf({
+              prefix: machine.prefix,
+              complaint: maskedRefsIn({
+                shown: counted.problem,
+                refs: remote.names,
+              },),
+            },)}\n`,);
+          process.exitCode = 1;
+          continue;
+        }
+        process.stdout
+          .write(`${machineCountLineOf({
+            prefix: machine.prefix,
+            refs: counted.refs,
+            files: counted.files,
+          },)}\n`,);
+      }
+      /* oxlint-enable eslint/no-await-in-loop */
+    }
   }
 }
