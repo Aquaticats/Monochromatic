@@ -49,7 +49,8 @@ The reading takes the first window of that order.
 The pass's sweep removes the records of gone holders in that window,
 and the next pass's listing therefore begins with the names that stood behind the removed ones.
 A folder of 1,756,015 records of finished commands loses one window per pass,
-which is 3,431 passes at this bound.
+which is 3,430 passes at this bound,
+since 3,430 windows of 512 entries cover 1,756,160.
 A folder a healthy repository holds is read whole in one pass,
 because such a folder holds a record per command and every pass sweeps what it lists.
 
@@ -208,7 +209,8 @@ What the folder still costs is the walk of the Git directory,
 which reads the record folder's entries up to its own bound (`MOST_ENTRIES` in `abandoned_locks.rs`).
 That reading is another round of this chain's subject:
 of the 60 listing calls this branch's pass made at 1,756,015 records,
-58 were the walk's and 2 were the reading's.
+2 were the reading's,
+and the rest were the walk's own listings of that folder and of the Git directories it visits.
 
 A third arm was taken and is kept for its own sake only.
 With the bound taken out of the reading's listing and out of its reading together,
