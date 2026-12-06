@@ -26,7 +26,8 @@
 //! ```
 
 /// What:
-/// `use std::fs;` imports the file-system module, whose `symlink_metadata` reads the record of the entry at a path itself,
+/// `use std::fs;` imports the file-system module,
+/// whose `symlink_metadata` reads the record of the entry at a path itself,
 /// where `metadata` reads the record of the file a link names.
 /// Why:
 /// A tag at a build directory's top may be a symbolic link,
@@ -145,7 +146,8 @@ pub const CACHE_DIRECTORY_TAG_FILE: &str = "CACHEDIR.TAG";
 /// not a guess.
 /// The specification,
 /// at version 0.6 of `https://bford.info/cachedir/`,
-/// requires that the tag "must be an ordinary file, not for example a symbolic link",
+/// requires that the tag be "an ordinary file",
+/// and not a symbolic link,
 /// and that "the first 43 octets of this file must consist of the following ASCII header string",
 /// and Cargo writes those bytes as the first line of the tag it makes in `exclude_from_backups`
 /// (`crates/cargo-util/src/paths.rs:781` at Cargo's commit `17f7fa48a1bc3040f13acd3dcc62f335db328c70`),
@@ -161,8 +163,9 @@ pub const CACHE_DIRECTORY_TAG_SIGNATURE: &str = "Signature: 8a477f597d28d172789f
 
 /// What:
 /// `fn holds_cargos_cache_directory_tag(tree: &Path) -> bool` says whether a directory of the base holds a regular file named
-/// `CACHEDIR.TAG`, and not a symbolic link of that name, that begins with the header the Cache Directory Tagging specification
-/// gives.
+/// `CACHEDIR.TAG`,
+/// and not a symbolic link of that name,
+/// that begins with the header the Cache Directory Tagging specification gives.
 /// Why:
 /// Cargo's own marker of a build directory is that file and that header,
 /// while the name alone is a convention any program's cache may use,

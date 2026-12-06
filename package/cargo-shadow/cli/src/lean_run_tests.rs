@@ -22,6 +22,15 @@ use std::{
 };
 
 use clap::ValueEnum;
+/// The times a link's own record is dated with,
+/// and the flag that keeps the call from following the link to the file it names.
+use rustix::fs::{
+    AtFlags,
+    CWD,
+    Timespec,
+    Timestamps,
+    utimensat,
+};
 
 use crate::cli::MechanismName;
 use crate::lean_build_trees::list_trees;
@@ -1352,6 +1361,60 @@ fn a_pass_over(base: &Path) -> MechanismReport {
 /// round rented.
 const CARGOS_CACHEDIR_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n# For information about cache directory tags see https://bford.info/cachedir/\n";
 
+/// What:
+/// `fn set_the_links_own_time(link: &Path, seconds: i64)` sets the access and modification time of a symbolic link itself,
+/// and leaves the record of the file it names as it was.
+/// Why:
+/// `set_time` opens the path,
+/// and an open follows a link,
+/// so a fixture whose age must be the link's own,
+/// such as a link the pass is asked to read a time from,
+/// is dated by this call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const setTheLinksOwnTime = (link: string, seconds: number): void => lutimesSync(link, seconds, seconds);
+/// ```
+fn set_the_links_own_time(
+    link: &Path,
+    seconds: i64,
+) {
+    // What: `Timespec` is a moment as whole seconds plus nanoseconds, and `moment` is the one moment both times of the entry are
+    // set to.
+    // Why: `utimensat` takes a moment per time it writes, and the nanosecond count must be under a second, so a whole second is
+    // stated rather than left out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moment = { sec: seconds, nsec: 0 };
+    // ```
+    let moment: Timespec = Timespec {
+        tv_sec: seconds,
+        tv_nsec: 0,
+    };
+    // What: `Timestamps` is the pair `utimensat` writes: the entry's last access and its last modification.
+    // Why: the pass reads modification times, and a pair keeps the access time from being left at now by a call that is about the
+    // other time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const times = { lastAccess: moment, lastModification: moment };
+    // ```
+    let times: Timestamps = Timestamps {
+        last_access: moment,
+        last_modification: moment,
+    };
+    // What: `utimensat(CWD, link, &times, AtFlags::SYMLINK_NOFOLLOW)` writes those two times on the entry that path names, where
+    // an open would have written the file the link names, and `.expect(..)` ends the test naming the call if the kernel refuses.
+    // Why: this is the one way a fixture dates a link itself, and no reader here may follow a link whose age is what it is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // utimensat(CWD, link, times, AtFlags.SYMLINK_NOFOLLOW);
+    // ```
+    utimensat(CWD, link, &times, AtFlags::SYMLINK_NOFOLLOW).expect("set the link's own time");
+}
+
 /// The state issue 6440's fifteenth row is about:
 /// a directory of a person's under a shard of the base,
 /// holding nothing Cargo writes and nothing of this tool's,
@@ -1590,12 +1653,16 @@ fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_direc
 /// The state the merge of `3a64bf384c` named and no recorded run has met:
 /// a directory of a person's under a shard of the base whose `CACHEDIR.TAG` is a symbolic link to a file that begins with the
 /// Cache Directory Tagging specification's header.
-/// The tag is read through `read_small_bytes`, which opens the path with the follow flag on
-/// (`open_regular(path, true)` at `src/lean_text.rs:193`, whose own doc says "a link at the path is followed" at `:177`,
-/// and whose `OFlags::NOFOLLOW` is added only when its caller asks, at `:216`),
+/// The tag is read through `read_small_bytes`,
+/// which opens the path with the follow flag on
+/// (`open_regular(path, true)` at `src/lean_text.rs:193`,
+/// whose own doc says "a link at the path is followed" at `:177`,
+/// and whose `OFlags::NOFOLLOW` is added only when its caller asks,
+/// at `:216`),
 /// so the bytes of the file the link names answered for a file the directory does not hold at that name.
-/// The specification requires the tag to be "an ordinary file, not for example a symbolic link",
-/// at version 0.6 of `https://bford.info/cachedir/`,
+/// At version 0.6 of `https://bford.info/cachedir/`,
+/// the specification requires the tag to be "an ordinary file",
+/// and not a symbolic link,
 /// and Cargo's own reader refuses one before it opens anything
 /// (`src/ops/cargo_clean.rs:162` to `:165` at Cargo's commit `17f7fa48a1bc3040f13acd3dcc62f335db328c70`).
 /// So a directory of a person's holding such a link was judged a build tree nothing identifies,
@@ -1605,8 +1672,10 @@ fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_direc
 /// which stays and is named as one the pass left alone,
 /// and one holding the very bytes Cargo writes in a regular file of that name,
 /// which is judged and goes as it did,
-/// so the question is about a link and not about the tag, its name or the header's bytes.
-/// The link's own record is dated thirty days back, because the age rule reads the times of the entries a folder holds:
+/// so the question is about a link and not about the tag,
+/// its name or the header's bytes.
+/// The link's own record is dated thirty days back,
+/// because the age rule reads the times of the entries a folder holds:
 /// a link left at now is a directory the pass keeps for its freshness whatever it holds,
 /// and the control would show nothing.
 #[test]

@@ -29,14 +29,6 @@ use rustix::fs::{
     mknodat,
 };
 
-/// The times an entry's own record is dated with, and the flags that keep the call from following a link to the file it names.
-use rustix::fs::{
-    AtFlags,
-    Timespec,
-    Timestamps,
-    utimensat,
-};
-
 /// The three times a fixture states for the files it writes.
 use crate::lean_identity::FileTimes;
 
@@ -216,52 +208,6 @@ pub fn set_time(
         UNIX_EPOCH + Duration::from_secs(u64::try_from(seconds).expect("positive time")),
     )
     .expect("set the time");
-}
-
-/// What:
-/// `pub fn set_the_links_own_time(link: &Path, seconds: i64)` sets the access and modification time of a symbolic link itself,
-/// and leaves the record of the file it names as it was.
-/// Why:
-/// `set_time` opens the path, and an open follows a link,
-/// so a fixture whose age must be the link's own, such as a link the pass is asked to read a time from, is dated by this call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const setTheLinksOwnTime = (link: string, seconds: number): void => lutimesSync(link, seconds, seconds);
-/// ```
-pub fn set_the_links_own_time(
-    link: &Path,
-    seconds: i64,
-) {
-    // What: `Timespec` is a moment as whole seconds plus nanoseconds, and `moment` is the one moment both times of the entry are
-    // set to.
-    // Why: `utimensat` takes a moment per time it writes, and the nanosecond count must be under a second, so a whole second is
-    // stated rather than left out.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const moment = { sec: seconds, nsec: 0 };
-    // ```
-    let moment: Timespec = Timespec {
-        tv_sec: seconds,
-        tv_nsec: 0,
-    };
-    // What: `Timestamps` is the pair `utimensat` writes, the entry's last access and its last modification.
-    // Why: the pass reads modification times, and a pair keeps the access time from being left at now by a call that is about the
-    // other time.
-    let times: Timestamps = Timestamps {
-        last_access: moment,
-        last_modification: moment,
-    };
-    // What: `utimensat(CWD, link, &times, AtFlags::SYMLINK_NOFOLLOW)` writes those two times on the entry that path names, where
-    // an open would have written the file the link names, and `.expect(..)` ends the test naming the call if the kernel refuses.
-    // Why: this is the one way a fixture dates a link itself, and no reader here may follow a link whose age is what it is about.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // utimensat(CWD, link, times, AtFlags.SYMLINK_NOFOLLOW);
-    // ```
-    utimensat(CWD, link, &times, AtFlags::SYMLINK_NOFOLLOW).expect("set the link's own time");
 }
 
 /// What:
