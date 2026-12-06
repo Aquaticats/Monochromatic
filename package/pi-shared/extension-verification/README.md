@@ -174,9 +174,11 @@ with a row for each of the twelve verifications the earlier rounds moved:
 - Three plugin folders declare no `verify:extension` task
   (`auto-mode`,
   `bash-poke` and `refresh-before-load`),
-  and two tasks run no file the check walks:
-  `openai-fast`'s runs `host.unit.test.ts` against Pi's real SDK,
-  and `cost-dismissal`'s names `src/mise.verify-extension.ts`,
-  a file that has never existed,
-  so that task cannot run until a verification is written there.
+  and one task runs no file the check walks:
+  `openai-fast`'s runs `host.unit.test.ts` against Pi's real SDK.
+  `cost-dismissal`'s named `src/mise.verify-extension.ts` from `094f868e2b`
+  (2026-10-29) until 2026-12-06,
+  a file no round had written,
+  so that task failed with `MODULE_NOT_FOUND` on every run;
+  its verification calls this package now and is walked like every other one.
 - A scripted `exec` is not offered, because no verification of 2026-12-01 needed one.

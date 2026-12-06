@@ -63,3 +63,20 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
   ]
 }
 ```
+
+## Validation
+
+Run package validation from the repository root:
+
+```sh
+mise run //package/pi-plugin/cost-dismissal:build
+mise run //package/pi-plugin/cost-dismissal:lint
+mise run //package/pi-plugin/cost-dismissal:test:unit
+mise run //package/pi-plugin/cost-dismissal:verify:extension
+```
+
+`verify:extension` loads the built file through
+`@monochromatic-dev/pi-shared-extension-verification`
+and states what it registers, which while the extension is off is nothing,
+beside the four events its `recordCostDismissals` export registers
+(`src/mise.verify-extension.ts`).
