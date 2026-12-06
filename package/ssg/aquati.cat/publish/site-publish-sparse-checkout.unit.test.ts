@@ -81,6 +81,20 @@ const SETUP_FOLDERS = [
 const WHOLE_CHECKOUT_JOB = 'build';
 
 /**
+ The job that checks out only what it reads (the owner, 2026-12-06: "Check out only what it reads (Recommended)").
+ */
+const NARROW_CHECKOUT_JOB = 'release';
+
+/**
+ The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action, and the task CLI folder that action puts on
+ `PATH`; cone mode keeps `toolchain.lock.json` with every file at the root.
+ */
+const NARROW_CHECKOUT_FOLDERS = [
+  '.github/actions/task-cli-setup',
+  'package/monorepo-task/cli',
+] as const;
+
+/**
  The partial-clone filter of every sparse job.
  */
 const BLOBLESS_FILTER = 'filter: blob:none';
@@ -373,7 +387,7 @@ await describe({
   name: 'the site-publish workflow\'s sparse checkouts',
   children: [
     it({
-      name: 'check out the site, its workspace dependencies and the setup folders in every job but build, which stays whole',
+      name: 'check out the site, its workspace dependencies and the setup folders in every job but build, which stays whole, and release, which takes only what it reads',
       fn: async () => {
         /**
          The workflow's lines.
@@ -405,7 +419,7 @@ await describe({
           }
           expect({ job: step.job, sparse: step.sparseFolders.toSorted(), },).toStrictEqual({
             job: step.job,
-            sparse: expected,
+            sparse: step.job === NARROW_CHECKOUT_JOB ? [...NARROW_CHECKOUT_FOLDERS,].toSorted() : expected,
           },);
           expect({ job: step.job, filter: step.withLines.includes(BLOBLESS_FILTER,), },)
             .toStrictEqual({ job: step.job, filter: true, },);

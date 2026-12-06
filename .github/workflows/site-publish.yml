@@ -12,8 +12,9 @@ name: site-publish
 # - No approval gates the publish since 2026-12-04, at the owner's request ("Can you make everything like this auto
 #   approve?"): the site-publish environment has no required reviewer. It stays on `release` alone, the origin's commit
 #   point, because it holds SITE_BUILDS_TOKEN, and it accepts runs from main only, so a workflow edited on another branch
-#   cannot reach that token. Nothing downstream of `release` can start until it finishes, so no other job needs an
-#   environment (design, "The workflow").
+#   cannot reach that token. Nothing downstream of `release` can start until it finishes (design, "The workflow"). Since
+#   2026-12-06 `fastly` names an environment of its own, site-publish-fastly, main only and with no reviewer, for the
+#   same reason: it holds FASTLY_API_TOKEN (the owner: "Move it (Recommended)").
 # - One job writes to a repository from a token stored in this one: `release`, through SITE_BUILDS_TOKEN, which carries
 #   write on Aquaticats/aquati.cat-builds and nothing else. Its own `contents: read` is deliberate: the release it creates
 #   belongs to another repository.
@@ -242,31 +243,12 @@ jobs:
         fetch-depth: 1
         persist-credentials: false
         filter: blob:none
-        # Only the folders this job reads (header, Checkouts); publish/site-publish-sparse-checkout.unit.test.ts keeps the list
-        # equal to the site's workspace dependencies and the setup folders.
+        # Only what this job reads (the owner, 2026-12-06: "Check out only what it reads (Recommended)"): the pinned Node
+        # setup action, the task CLI folder that action puts on PATH, and toolchain.lock.json, which cone mode keeps with
+        # every file at the root. publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
         sparse-checkout: |
-          .github
-          package/async-time/core
-          package/caught-value/core
-          package/config/rolldown
-          package/config/typescript
-          package/const/core
-          package/fs-path/core
-          package/hyperscript/core
-          package/i18n-compose/core
-          package/logger/core
+          .github/actions/task-cli-setup
           package/monorepo-task/cli
-          package/monorepo-task/core-exec
-          package/numeric-format/core
-          package/or-throw/core
-          package/ownership-marker/foreign-borrowed
-          package/pnpm-override
-          package/ssg/aquati.cat
-          package/test-harness/core
-          package/test-harness/core-diagnostic
-          package/test-harness/core-expect
-          package/test-harness/core-sandbox
-          patches
 
     - name: Set up the pinned Node
       uses: ./.github/actions/task-cli-setup
@@ -465,6 +447,11 @@ jobs:
     needs: [build, release]
     if: ${{ ! inputs.dry-run }}
     runs-on: ubuntu-latest
+    # Since 2026-12-06 FASTLY_API_TOKEN belongs to this environment, which accepts runs from main only and asks no
+    # approval (the owner: "Move it (Recommended)", after zizmor's secrets-outside-env warning that a repository secret is
+    # readable by a workflow run from any branch). Until the token is set there, GitHub falls back to the repository
+    # secret of the same name; HANDOVER.fastly-token-environment.md moves it and deletes the repository copy.
+    environment: site-publish-fastly
     permissions:
       contents: read
     env:

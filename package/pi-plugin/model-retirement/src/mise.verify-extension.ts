@@ -5,28 +5,42 @@
  handler, the wrapper path, or the configuration path fails here rather than in a live
  session.
 
+ The extension interface the built factory registers against is the shared fake host,
+ typed whole against the installed Pi, so a member Pi adds is a compile error in that
+ package instead of drift hidden behind a cast here. What only this package asserts, the
+ handler it registers and the catalog reads it drives, stays here and runs after the host
+ has recorded the registration.
+
  @module
  */
 
 import type {
-  ExtensionAPI,
   ProviderConfig,
   ProviderModelConfig,
+  SessionStartEvent,
 } from '@earendil-works/pi-coding-agent';
 import type {
   Api,
   Model,
   Provider,
 } from '@earendil-works/pi-ai';
+import {
+  verifyBuiltExtension,
+  type FakeExtensionHost,
+  type RecordedCall,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 //region Constants
 
 /**
- Built extension path pi consumes.
+ URL of the built file pi consumes, as this package's own build wrote it.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
 
 /**
  Provider the fixture catalog uses.
@@ -53,49 +67,28 @@ const IMAGE_MODEL_ID = 'flux';
  */
 const CLASSIFIER_MODEL_ID = 'judge';
 
+/**
+ Registrations the built extension must make, in the names a verification compares.
+
+ The factory registers its one `session_start` handler and nothing else; anything more
+ fails the verification, which is what this package's own fake refused before.
+ */
+const EXPECTED_REGISTRATIONS = ['event:session_start',] as const;
+
 //endregion Constants
 
 //region Types
 
 /**
- Built model-retirement extension module shape.
- */
-type ModelRetirementModule = {
-  /**
-   Pi extension factory.
-   */
-  readonly default: (pi: ExtensionAPI,) => Promise<void>;
-};
+ The session-start handler as this file calls it.
 
-/**
- Registration recorded by the fake host.
+ Pi types the handler against its own extension context; this file drives it with the
+ fixture registry it builds, which carries only the reads the retirement pass makes.
  */
-type RecordedRegistration = {
-  /**
-   Provider name for a configuration registration, absent for a wrapped provider.
-   */
-  readonly name?: string;
-  /**
-   Configuration for a configuration registration.
-   */
-  readonly config?: ProviderConfig;
-  /**
-   Wrapped provider for a native registration.
-   */
-  readonly wrapped?: Provider;
-};
-
-/**
- State the fake host accumulates.
- */
-type HarnessState = {
-  readonly events: string[];
-  readonly registrations: RecordedRegistration[];
-  handler?: (
-    payload: unknown,
-    ctx: unknown,
-  ) => Promise<void>;
-};
+type DrivenSessionStartHandler = (
+  event: SessionStartEvent,
+  context: unknown,
+) => Promise<void>;
 
 //endregion Types
 
@@ -217,11 +210,6 @@ function fixtureRefresh(): Promise<unknown> {
 }
 
 /**
- Build the composed provider the fixture registry returns.
-
- @returns provider object with a stream member the wrapper must preserve
- */
-/**
  Stand-in stream member the wrapper must preserve by reference.
 
  @returns marker string, never called by this verifier
@@ -268,10 +256,10 @@ function fixtureContext(
       getAll: fixtureChatModels,
       getModelsOfType: fixtureModelsOfType,
       refresh: fixtureRefresh,
-      getRegisteredProviderConfig: function getRegisteredProviderConfig() {
+      getRegisteredProviderConfig: function getRegisteredProviderConfig(): unknown {
         return config ? { api: 'openai-completions', } : undefined;
       },
-      getProvider: function getProvider() {
+      getProvider: function getProvider(): unknown {
         return composed ? fixtureComposedProvider() : undefined;
       },
     },
@@ -279,47 +267,79 @@ function fixtureContext(
   };
 }
 
+//endregion Fixtures
+
+//region Reading what the host recorded
+
 /**
- Build the fake host and its recorded state.
+ Detect an object whose members can be read by name.
 
- @param state - state the fake writes to
+ @param value - argument the extension passed
 
- @returns fake extension API implementing only what this extension touches
+ @returns whether the value is a record
+
+ @example
+ ```typescript
+ isRecord({ models: [] }); // true
+ ```
  */
-function fakeHost(state: HarnessState,): ExtensionAPI {
-  /**
-   Object implementing `on` and both `registerProvider` overloads.
-   */
-  const fake = {
-    on(
-      event: string,
-      handler: (
-        payload: unknown,
-        ctx: unknown,
-      ) => Promise<void>,
-    ): void {
-      state.events
-        .push(event,);
-      state.handler = handler;
-    },
-    registerProvider(
-      nameOrProvider: string | Provider,
-      config?: ProviderConfig,
-    ): void {
-      if ((typeof nameOrProvider) === 'string') {
-        state.registrations
-          .push({
-            name: nameOrProvider,
-            ...(config === undefined ? {} : { config, }),
-          },);
-        return;
-      }
-      state.registrations
-        .push({ wrapped: nameOrProvider, },);
-    },
-  };
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the verifier implements only the members the built extension touches
-  return fake as unknown as ExtensionAPI;
+function isRecord(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object') && (value !== null);
+}
+
+/**
+ Detect the provider object a wrapper registration carries.
+
+ Pi replaces a provider's native registration with the object an extension passes, so the
+ object stands in for every member the registry reads from it.
+
+ @param value - first argument the extension passed to `registerProvider`
+
+ @returns whether the value is a provider object this package registers
+
+ @example
+ ```typescript
+ isProvider(fixtureComposedProvider()); // true
+ ```
+ */
+function isProvider(value: unknown,): value is Provider {
+  if (!isRecord(value,))
+    return false;
+  return ((typeof value.id) === 'string')
+    && ((typeof value.getModels) === 'function')
+    && ((typeof value.stream) === 'function');
+}
+
+/**
+ Detect the configuration a named registration carries.
+
+ Pi merges a configuration over a provider's previous registration, and a configuration
+ this package registers always carries the model list it replaces.
+
+ @param value - second argument the extension passed to `registerProvider`
+
+ @returns whether the value is a provider configuration carrying models
+
+ @example
+ ```typescript
+ isProviderConfig({ models: [] }); // true
+ ```
+ */
+function isProviderConfig(value: unknown,): value is ForeignBorrowed<ProviderConfig> {
+  if (!isRecord(value,))
+    return false;
+  return Array.isArray(value.models,);
+}
+
+/**
+ Read one model's id.
+
+ @param model - model the registry reported
+
+ @returns model id
+ */
+function modelId(model: ForeignBorrowed<Model<Api>>,): string {
+  return model.id;
 }
 
 /**
@@ -337,146 +357,181 @@ function registeredIds(config: ForeignBorrowed<ProviderConfig>,): string[] {
   },);
 }
 
-//endregion Fixtures
+//endregion Reading what the host recorded
 
-//region Verification
-
-/**
- Test whether an imported module is this extension's built shape.
-
- @param mod - value the dynamic import returned
-
- @returns whether the module exports a default factory
- */
-function isModelRetirementModule(mod: unknown,): mod is ModelRetirementModule {
-  return ((typeof mod) === 'object') && (mod !== null)
-    && ((typeof (mod as { readonly default?: unknown; }).default) === 'function');
-}
+//region Driving the handler
 
 /**
- Run the built factory against one fake host and return its recorded state.
+ Drive the extension's `session_start` handler once and answer what it registered.
 
- @param mod - built extension module
+ The handler is read the way this package's own fake read the one it captured: it kept a
+ single handler for an event, and the check beside it refused a second registration.
+
+ @param host - the fake host the built extension registered against
 
  @param context - session-start context the handler receives
 
- @returns state the fake host recorded
+ @returns provider registrations this one session made
 
- @throws when the factory registers anything other than one session-start handler
+ @throws when the extension registered no `session_start` handler, or more than one
  */
-async function runFactory(
+async function driveSessionStart(
   {
-    mod,
+    host,
     context,
   }: {
-    readonly mod: ModelRetirementModule;
+    readonly host: FakeExtensionHost;
     readonly context: unknown;
   },
-): Promise<HarnessState> {
+): Promise<readonly RecordedCall[]> {
   /**
-   State the fake host records into.
+   Provider registrations the host already held, so only this session's are read back.
    */
-  const state: HarnessState = {
-    events: [],
-    registrations: [],
-  };
-  await mod.default(fakeHost(state,),);
-  if ((state.events
-    .length
-    !== 1) || (state.events[0] !== 'session_start'))
-    throw new Error(`built extension must register only session_start, saw ${state.events
-      .join(', ')}`,);
-  if (state.registrations
-    .length
-    > 0)
-    throw new Error('factory must not register providers before a session starts',);
-  if (state.handler === undefined)
-    throw new Error('built extension did not capture its session_start handler',);
-  await state.handler(
-    { type: 'session_start', },
+  const alreadyRegistered = host.calls('registerProvider',)
+    .length;
+  /**
+   The extension's session-start handler, as the shared host recorded it.
+   */
+  const sessionStart = host.handlerFor<DrivenSessionStartHandler>({
+    event: 'session_start',
+    lookup: 'exactly-one',
+  },);
+  await sessionStart(
+    {
+      type: 'session_start',
+      reason: 'startup',
+    },
     context,
   );
-  return state;
+  return host.calls('registerProvider',)
+    .slice(alreadyRegistered,);
 }
 
 /**
- Verify the built artifact end to end against a fake host.
+ Read the provider object a wrapper-path session registered.
 
- @returns verification result text
+ @param calls - provider registrations this one session made
 
- @throws when the artifact exports no factory, registers unexpected events, or filters a
- provider incorrectly through either mechanism
+ @returns the provider object the extension registered
 
- @example
- ```typescript
- console.log(await verifyBuiltExtension());
+ @throws when the session registered anything but one provider object
  */
-async function verifyBuiltExtension(): Promise<string> {
+function wrappedProviderOrThrow(calls: readonly RecordedCall[],): Provider {
+  if (calls.length
+    !== 1)
+    throw new Error(`wrapper path must register one provider, saw ${String(calls.length,)}`,);
   /**
-   Built extension module imported through package output.
+   The one provider registration this session made.
    */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isModelRetirementModule(mod,))
-    throw new Error('built model-retirement extension does not export a default factory',);
+  const [call,] = calls;
   /**
-   State after a session start where pi exposes only a composed provider.
+   Arguments the extension passed to `registerProvider`.
    */
-  const wrappedState = await runFactory({
-    mod,
+  const [
+    providerOrName,
+    config,
+  ] = nonNullishOrThrow(call,)
+    .arguments;
+  if (config !== undefined)
+    throw new Error('wrapper path registered a configuration instead of a provider object',);
+  if (!isProvider(providerOrName,))
+    throw new Error('wrapper path registered a configuration instead of a provider object',);
+  return providerOrName;
+}
+
+/**
+ Read the configuration a configuration-path session registered.
+
+ @param calls - provider registrations this one session made
+
+ @returns the provider configuration the extension registered
+
+ @throws when the session registered anything but one provider configuration
+ */
+function registeredConfigOrThrow(calls: readonly RecordedCall[],): ForeignBorrowed<ProviderConfig> {
+  if (calls.length
+    !== 1)
+    throw new Error(`configuration path must register one provider, saw ${String(calls.length,)}`,);
+  /**
+   The one provider registration this session made.
+   */
+  const [call,] = calls;
+  /**
+   Configuration the extension passed as the second argument, the first being the
+   provider name this file's assertions never read.
+   */
+  const [, config,] = nonNullishOrThrow(call,)
+    .arguments;
+  if (!isProviderConfig(config,))
+    throw new Error('configuration path registered a provider object instead of a configuration',);
+  return config;
+}
+
+/**
+ Drive the wrapper path where pi exposes only a composed provider, and assert what it kept.
+
+ @param host - the fake host the built extension registered against
+
+ @returns model ids the wrapped provider lists
+
+ @throws when the path registers anything but one provider object, still lists the retired
+ model, loses the kept one, or drops the original id and stream member
+ */
+async function wrappedPathIds(host: FakeExtensionHost,): Promise<readonly string[]> {
+  /**
+   Provider registrations the wrapper-path session made.
+   */
+  const calls = await driveSessionStart({
+    host,
     context: fixtureContext({
       composed: true,
       config: false,
     },),
   },);
-  if (wrappedState.registrations
-    .length
-    !== 1)
-    throw new Error(`wrapper path must register one provider, saw ${String(wrappedState.registrations
-      .length,)}`,);
   /**
-   Provider the wrapper path registered.
+   Provider object the wrapper path registered.
    */
-  const {wrapped} = nonNullishOrThrow(wrappedState.registrations[0],);
-  if (wrapped === undefined)
-    throw new Error('wrapper path registered a configuration instead of a provider object',);
+  const provider = wrappedProviderOrThrow(calls,);
   /**
    Ids the wrapped provider lists.
    */
-  const wrappedIds = wrapped.getModels()
-    .map(function toId(model: ForeignBorrowed<Model<Api>>,) {
-      return model.id;
-    },);
+  const wrappedIds = provider.getModels()
+    .map(modelId,);
   if (wrappedIds.includes(RETIRED_MODEL_ID,))
     throw new Error(`wrapped provider still lists retired ${RETIRED_MODEL_ID}`,);
   if (!wrappedIds.includes(KEPT_MODEL_ID,))
     throw new Error(`wrapped provider lost ${KEPT_MODEL_ID}`,);
-  if ((wrapped.id !== FIXTURE_PROVIDER) || ((typeof wrapped.stream) !== 'function'))
+  if ((provider.id !== FIXTURE_PROVIDER) || ((typeof provider.stream) !== 'function'))
     throw new Error('wrapped provider did not preserve the original id and stream member',);
+  return wrappedIds;
+}
+
+/**
+ Drive the configuration path where pi exposes an incumbent configuration, and assert what
+ it kept.
+
+ @param host - the fake host the built extension registered against
+
+ @returns model ids the registered configuration carries
+
+ @throws when the path registers anything but one configuration, carries no model, still
+ carries the retired model, or loses the kept, image, or classifier model
+ */
+async function configurationPathIds(host: FakeExtensionHost,): Promise<readonly string[]> {
   /**
-   State after a session start where pi exposes an incumbent configuration.
+   Provider registrations the configuration-path session made.
    */
-  const configState = await runFactory({
-    mod,
+  const calls = await driveSessionStart({
+    host,
     context: fixtureContext({
       composed: true,
       config: true,
     },),
   },);
-  if (configState.registrations
-    .length
-    !== 1)
-    throw new Error(`configuration path must register one provider, saw ${String(configState.registrations
-      .length,)}`,);
-  /**
-   Configuration the configuration path registered.
-   */
-  const {config} = nonNullishOrThrow(configState.registrations[0],);
-  if (config === undefined)
-    throw new Error('configuration path registered a provider object instead of a configuration',);
   /**
    Ids the configuration carries.
    */
-  const ids = registeredIds(config,);
+  const ids = registeredIds(registeredConfigOrThrow(calls,),);
   if (ids.length === 0)
     throw new Error('a registration must never carry an empty model list',);
   if (ids.includes(RETIRED_MODEL_ID,))
@@ -489,9 +544,64 @@ async function verifyBuiltExtension(): Promise<string> {
     if (!ids.includes(required,))
       throw new Error(`registration lost ${required}; image and classifier models must pass through`,);
   }
-  return `model-retirement extension verified: session_start only, wrapper path kept ${wrappedIds.join(', ')}, configuration path kept ${ids.join(', ')}`;
+  return ids;
 }
 
-console.log(await verifyBuiltExtension(),);
+//endregion Driving the handler
+
+//region Verification
+
+/**
+ Verify the built artifact end to end against the shared fake host.
+
+ @returns verification result text
+
+ @throws when the registration contract breaks or either registry path filters a provider
+ incorrectly
+
+ @example
+ ```typescript
+ console.log(await verifyExtension());
+ ```
+ */
+async function verifyExtension(): Promise<string> {
+  /**
+   What each registry path kept, filled by the further checks below and named in the
+   answer line.
+   */
+  const kept: string[] = [];
+  /**
+   What the verification proved about the registration contract.
+   */
+  const { message, } = await verifyBuiltExtension({
+    subject: 'model-retirement extension',
+    builtExtensionUrl: BUILT_EXTENSION_URL,
+    expectedRegistrations: EXPECTED_REGISTRATIONS,
+    // This package's own fake refused every event but `session_start` and every
+    // provider registration before a session started, so a registration it never
+    // listed fails here too.
+    unexpectedRegistrations: 'refused',
+    // The fake this file carried set no `HOME` and changed no working folder.
+    processState: 'unchanged',
+    host: {
+      // No assertion of this file reads the registration name a provider renders:
+      // the checks below read the arguments `host.calls('registerProvider')` kept.
+      recordsProviderAs: 'name-or-provider-id',
+      // The fake this file carried had no `getThinkingLevel` member, and this
+      // extension never reads one while it registers.
+      thinkingLevel: 'off',
+    },
+    afterRegistration: async function drivesTheRegistryCases({ host, },) {
+      kept.push(
+        `wrapper path kept ${(await wrappedPathIds(host,)).join(', ',)}`,
+        `configuration path kept ${(await configurationPathIds(host,)).join(', ',)}`,
+      );
+    },
+  },);
+
+  return `${message}; ${kept.join('; ',)}`;
+}
+
+console.log(await verifyExtension(),);
 
 //endregion Verification

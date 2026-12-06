@@ -44,7 +44,7 @@ import {
  @param record - what the record says the machine already held back
 
  @returns a problem text when a command failed, empty when every command succeeded, the family a hold put back, the
-   sentences the owner reads about a held tool, and the tools this step held
+   sentences the owner reads about what a command held, and the tools this step held
 
  @example
  ```ts
@@ -72,6 +72,10 @@ export async function runStep({
    Sentences the owner reads about a hold, which fail nothing.
    */
   const told: string[] = [];
+  /**
+   The family the step's commands held back and then went through with, in the order the commands met them.
+   */
+  const families: NonNullable<CommandRun['hold']>[] = [];
   // Commands of one step depend on each other, so they run one after another and the first failure stops the rest.
   for await (const run of oneAfterAnother({
     items: step.commands,
@@ -111,21 +115,34 @@ export async function runStep({
         },);
     },
   },)) {
+    // What a command tells that fails nothing is kept whatever the rest of the step does: a held family is news on the
+    // night a later command of the same step fails for another reason too.
+    if (run.told !== undefined)
+      told.push(...run.told,);
+    if (run.hold !== undefined)
+      families.push(run.hold,);
     if (run.problem !== '') {
+      /**
+       The family the step held back last, which the failing command does not take away.
+       */
+      const heldFamily = families.at(-1,);
       return {
         ...run,
-        told: [
-          ...told,
-          ...(run.told ?? []),
-        ],
+        ...(told.length === 0 ? {} : { told, }),
         ...(held.length === 0 ? {} : { held, }),
+        ...(heldFamily === undefined ? {} : { hold: heldFamily }),
       };
     }
   }
+  /**
+   The family the step's last holding command put back.
+   */
+  const heldFamily = families.at(-1,);
   return {
     problem: '',
     ...(told.length === 0 ? {} : { told, }),
     ...(held.length === 0 ? {} : { held, }),
+    ...(heldFamily === undefined ? {} : { hold: heldFamily }),
   };
 }
 
