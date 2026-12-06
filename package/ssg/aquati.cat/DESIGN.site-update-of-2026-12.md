@@ -2222,6 +2222,14 @@ eight runs at most;
 the owner installs it with `HANDOVER.origin-webhook-setup.md`,
 section "The update that retries until the release lands".
 
+Amended 2026-12-06T08:15:58-05:00,
+unapproved and non-final:
+the owner installed it on 2026-12-06.
+In publish run 47653454693 the `published` delivery answered `200` at 13:13:56Z
+and the origin served the new build about 31 s later;
+whether the retry ran more than once is read on the server,
+from `NRestarts` of that build's instance.
+
 1.  The release appears in the builds repository.
     This is the origin's only commit point,
     and what makes it one is that a draft is not what `releases/latest` names:

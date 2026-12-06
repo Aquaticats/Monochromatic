@@ -957,7 +957,9 @@ mod fault;
 mod fault_run;
 
 /// A stand-in for the user manager a fixture has none of,
-/// which starts again any service of the fixture that ends.
+/// which starts again any service of the fixture that ends,
+/// and a program that stands where that manager's own client would,
+/// so the start a command makes runs under a tracer.
 #[path = "binary_fault_run_a_stand_in_for_the_manager.rs"]
 mod fault_run_a_stand_in_for_the_manager;
 

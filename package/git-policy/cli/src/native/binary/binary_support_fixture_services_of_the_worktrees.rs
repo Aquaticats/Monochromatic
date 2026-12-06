@@ -61,8 +61,25 @@ pub fn start_fixture_service_in(runtime: PathBuf) -> FixtureService {
     return FixtureService {
         children: std::sync::Mutex::new(std::collections::HashMap::new()),
         log_copies: std::sync::Mutex::new(Vec::new()),
+        started_by_the_command: std::sync::Mutex::new(Vec::new()),
         runtime,
     };
+}
+
+/// What:
+///  The address the service of the worktree whose own Git directory is `key` listens at.
+/// Why:
+///  The fixture's stop names a worktree by the key it recorded that worktree under,
+///  and the address is the one the wrapper's own client computes from that key.
+fn address_of_a_worktree(
+    runtime: &Path,
+    key: &Path,
+) -> Bind {
+    let instance: String = git_policy_cli::service_instance::instance_of(key);
+    return git_policy_cli::service_address_of_a_worktree::socket_address_of(
+        runtime,
+        instance.as_str(),
+    );
 }
 
 impl FixtureService {
@@ -85,6 +102,9 @@ impl FixtureService {
     /// The address is the one `socket_address_of` gives this runtime directory,
     /// which is a socket file where a path fits one socket address and an abstract name where it does not,
     ///  and the service is given the one or the other on its command line.
+    ///  A worktree whose service the command starts itself (the launch says so) is recorded here and started by
+    ///  nothing,
+    ///  so an address a command's own service holds is still one this fixture's stop ends.
     pub fn serve(
         &self,
         fixture: &Fixture,
@@ -98,6 +118,18 @@ impl FixtureService {
         if children.contains_key(&key) {
             return;
         }
+        let launch: ServiceLaunch = fixture
+            .service_launch
+            .lock()
+            .expect("the service launch")
+            .clone();
+        // What: A worktree whose service the command starts itself is remembered here and started by nothing.
+        // Why:  A control arms its fault on the process that writes its commit, and for such a worktree that process
+        //       is the service the command starts; the stop below still ends whatever answers at that address.
+        if launch.the_command_starts_it {
+            self.remember_the_worktree_the_command_starts(key);
+            return;
+        }
         let instance: String = git_policy_cli::service_instance::instance_of(key.as_path());
         let address: Bind = git_policy_cli::service_address_of_a_worktree::socket_address_of(
             self.runtime.as_path(),
@@ -106,11 +138,6 @@ impl FixtureService {
         // A service ended a moment ago may still hold the socket; the new one would end with its address in use while the poll below
         //  connected to the old one and called the new one ready.
         wait_until_nothing_listens(&address);
-        let launch: ServiceLaunch = fixture
-            .service_launch
-            .lock()
-            .expect("the service launch")
-            .clone();
         // A helper that an older program started has the earlier command word in its unit file.
         let words: &[&str] = if launch.earlier_command_word {
             git_policy_cli::service_main::EARLIER_SERVICE_WORDS
@@ -266,18 +293,47 @@ impl FixtureService {
     ///  and would report the fixture's own service as still there after a minute.
     pub fn stop_all(&self) {
         let mut children = self.children.lock().expect("the fixture's services");
+        let mut keys: Vec<PathBuf> = Vec::new();
         for (key, child) in children.iter_mut() {
             kill_with_everything_it_started(child);
             // Reaping the child is not the service's end when a tracer is the child: the socket answers until the service is gone.
-            let instance: String = git_policy_cli::service_instance::instance_of(key.as_path());
-            end_what_answers(
-                &git_policy_cli::service_address_of_a_worktree::socket_address_of(
-                    self.runtime.as_path(),
-                    instance.as_str(),
-                ),
-            );
+            keys.push(key.clone());
+        }
+        // What: The worktrees whose service the command starts are this stop's too.
+        // Why:  A service the command started answers at the same kind of address, and the fixture recorded those
+        //       worktrees when it was told to leave their start to the command.
+        let mut started_by_the_command = self
+            .started_by_the_command
+            .lock()
+            .expect("the worktrees whose service the command starts");
+        keys.append(&mut started_by_the_command);
+        for key in &keys {
+            end_what_answers(&address_of_a_worktree(
+                self.runtime.as_path(),
+                key.as_path(),
+            ));
         }
         children.clear();
+    }
+
+    /// What:
+    ///  Records a worktree whose service the command starts itself,
+    ///  once,
+    ///  so the fixture's stop reaches whatever answers at that worktree's address.
+    /// Why:
+    ///  Every wrapped command asks for the runtime directory again,
+    ///  so the same worktree is offered many times.
+    fn remember_the_worktree_the_command_starts(
+        &self,
+        key: PathBuf,
+    ) {
+        let mut started = self
+            .started_by_the_command
+            .lock()
+            .expect("the worktrees whose service the command starts");
+        if !started.contains(&key) {
+            started.push(key);
+        }
     }
 
     /// What:
