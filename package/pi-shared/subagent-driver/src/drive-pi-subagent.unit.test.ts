@@ -81,7 +81,10 @@ import {
   WITHOUT_MASKING_SCENARIO,
 } from './stand-in-pi-masking-fixture.ts';
 import { MESSAGE_BEFORE_SETTLE, } from './stand-in-pi-prompt-plays-fixture.ts';
-import { PLANTED_PAUSE_SCENARIO, } from './stand-in-pi-work-plays-fixture.ts';
+import {
+  PLANTED_PAUSE_SCENARIO,
+  WORK_BEYOND_THE_RUN_MILLISECONDS,
+} from './stand-in-pi-work-plays-fixture.ts';
 import {
   REPORTED_PROCESS_ID,
 } from './stand-in-pi-scenario-plays-fixture.ts';
@@ -1136,9 +1139,14 @@ async function runDriver(
  `--wall-seconds` bounds Pi's start-up as well as the watch (`README.md`: "It bounds Pi's start-up, every answer the driver waits
  for, and the watch"), so a run that has to reach a state before its clock ends needs a clock longer than this host gives that
  state. How long it takes is whatever the suite's other files leave the machine to give, so the figure comes from a run of the
- same driver and stand-in, made moments before, that reaches the same feed line and ends of its own accord.
+ same driver and stand-in, made moments before, that reaches the same feed line.
 
- @param scenario - the scenario of that run, which reaches the line and then ends
+ A sizing run that leaves work running starts that work with the life the fixture ships for work that outlasts a run, and the run
+ is ended by the stop file as soon as the line is on its feed: the clock can then only be sized from a run that showed the line,
+ whatever this host gave the interval from the work's start to the driver's single ask, and no run waits out a clock it no longer
+ needs. Whatever the run left running is ended by the number the stand-in logged before this returns.
+
+ @param scenario - the scenario of that run, which reaches the line
 
  @param kind - the feed line the run under test has to reach before its clock ends
 
@@ -1153,7 +1161,29 @@ async function wallClockMillisecondsToReach({
   readonly scenario: string;
   readonly kind: string;
 },): Promise<{ readonly measuredMilliseconds: number; readonly clockMilliseconds: number }> {
-  const measured = await runDriver({ scenario, idleSeconds: 0, },);
+  const measured = await runDriver({
+    scenario,
+    idleSeconds: 0,
+    // The work this run leaves gets the life the fixture ships for work that outlasts a run, so the driver's single ask cannot arrive
+    // after that work ended: whatever a loaded host made of the turn, the line is written and the clock is sized from it.
+    environment: { STAND_IN_PI_WORK_MILLISECONDS: String(WORK_BEYOND_THE_RUN_MILLISECONDS,), },
+    whileRunning: async function endTheRunAtTheLine(running,) {
+      try {
+        await waitForFeed({ ...running, text: `"kind":"${kind}"`, },);
+      }
+      catch (error) {
+        // A run that ended before the line went is the answer the read below reports, with its reason and the feed's own line count;
+        // this wait only ends a run that is still up, and a wait that gave up while it was is a failure of its own.
+        if (!running.driverHasStopped()) {
+          throw error;
+        }
+        return;
+      }
+      // The work outlasts the run, so only the clock could end it, and the clock is the file's own `RUN_WALL_SECONDS`: the stop file
+      // ends it at once, so the sizing run costs the line's own moment and nothing more.
+      await writeFile(join(running.runFolder, STOP_FILE_NAME,), '',);
+    },
+  },);
   /**
    The feed's own record of that line.
    */
@@ -1167,6 +1197,8 @@ async function wallClockMillisecondsToReach({
       `the run that was to size a wall clock showed no ${kind}: it ended ${measured.summary.endReason} with ${String(measured.feed.length,)} lines on its feed`,
     );
   }
+  // The work the run left outlasts it, so the number the stand-in logged is ended here, and no `sleep` outlives the case.
+  await endTheWorkLeftRunning(measured.markers,);
   return {
     measuredMilliseconds: at,
     clockMilliseconds: at * (1 + WALL_CLOCK_ROOM_SHARE),
@@ -1576,7 +1608,9 @@ await describe({
           clockMilliseconds,
           measuredMilliseconds,
         } = await wallClockMillisecondsToReach({
-          scenario: 'leaves-work-running',
+          // The run that sizes the clock leaves work that outlasts it, so no host delay from that work's start to the driver's single
+          // ask can empty the process table before the ask, and the wait this run is about is the one the clock was sized from.
+          scenario: 'leaves-work-running-past-its-wall-clock',
           kind: 'waiting',
         },);
         const run = await runDriver({
