@@ -4798,7 +4798,7 @@ a host with no manager gave it the weaker arm,
 which sweeps nothing,
 and the assertion that the leftover was swept named the control failed,
 with its own message,
-`this host cannot give the control a route to a scope, so it proves nothing about the wiring`.
+`the run did not sweep the leftover before it asked for its own scope`.
 It carried no guard line of the other controls,
 so on such a host it was named failed rather than left out,
 and the control stands at `src/control_group_sweep_tests.rs:759`.
