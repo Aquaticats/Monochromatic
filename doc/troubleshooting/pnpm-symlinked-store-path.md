@@ -1024,6 +1024,16 @@ failed from run 42371181449 (2026-11-07T12:08:53Z) to run 47676427553 (2026-12-0
 GitHub no longer serves the logs of the workflow's earlier runs,
 so 42371181449 is the oldest failure that can be read,
 and every run read from it onwards carried the same error.
+Note 2026-12-06T15:32:00-05:00:
+`.github/workflows/env-local-json.yml` was deleted this day,
+when `.github/workflows/push-checks.yml` replaced it.
+Its `container` job is the `env-local-json-container` job of that workflow,
+whose tasks are the same two:
+`//package/env-local-json/core:build` and
+`//package/env-local-json/core:test:container`,
+under the same `CONTAINER_LIMIT_DISK_WEIGHT: 'off'`.
+The runs before 2026-12-06 are the deleted workflow's own.
+
 Both matrix cells failed the same way,
 after 25 to 33 seconds:
 

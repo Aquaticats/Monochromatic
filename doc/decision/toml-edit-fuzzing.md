@@ -418,6 +418,16 @@ The `fuzz` and `fuzz:coverage` tasks run as
 `//package/toml-edit/core.fuzz:fuzz`
 and `//package/toml-edit/core.fuzz:fuzz:coverage`;
 `toml-edit-fuzz.yml` type-checks and unit-tests the sidecar alongside the runtime package and calls the sidecar tasks.
+Amended 2026-12-06:
+`.github/workflows/toml-edit-fuzz.yml` was deleted that day.
+The same tasks run as the `toml-edit-fuzz` check of `.github/workflows/push-checks.yml`,
+in the same order and with the same budgets,
+through `package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts`;
+the check starts when the plan selects it,
+which is when anything under `package/toml-edit/core/`,
+`package/toml-edit/core.fuzz/` or `package/test-fixture/toml-edit/` changed,
+this document changed,
+or a shared input changed.
 Every property file and the conformance suite passed in bounded,
  smoke,
  and gate modes after the move.

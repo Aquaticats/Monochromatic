@@ -1119,6 +1119,39 @@ none is approved by the owner yet.
   where 12 to 60 tracked files name each of the nine,
   so a Pi round (`ci-the-nine-per-push-workflows-retire-on-todays-main-now-push-checks-passes`) started at 20:15Z to redo it on today's `main`
   and to keep any trigger or job `push-checks.yml` does not carry.
+- `be3c0a7270` retires the nine per-push workflows
+  (`advisory-core`,
+  `catalog-specifiers`,
+  `env-local-json`,
+  `forbidden-strings`,
+  `fs-id`,
+  `git-policy-cli-fuzz`,
+  `logger-fuzz`,
+  `readonly-semantic-bridge`,
+  `toml-edit-fuzz`),
+  redone on today's `main` by the Pi round `ci-the-nine-per-push-workflows-retire-on-todays-main-now-push-checks-passes`.
+  Each was read whole and every trigger and job is carried by `push-checks.yml`,
+  except `advisory-core`'s advisory-window `gate` job,
+  which the plan replaces with per-check selection and one running,
+  one waiting heavy job.
+  The round also made the plan apply the shared inputs the catalogue declared and no code used (red first),
+  so a change to a workflow,
+  an action,
+  a root configuration or `package/monorepo-task` selects every check;
+  put `fs-id`'s macOS job back on `macos-latest`,
+  the label the deleted workflow ran;
+  kept `.github/workflows/monochromatic-lint.config.jsonc`,
+  which the linter reads for every remaining workflow,
+  minus the four ratchet blocks of deleted files;
+  re-pointed every test and configuration that read a deleted file;
+  and added a dated note to each record that named one as live.
+  On the merged tree:
+  core-exec build,
+  `lint:types`,
+  17 push-checks suites (83 passing,
+  none failing),
+  `test:ci-scan` and the container-limit suites pass.
+  Not yet seen on GitHub at the time of this entry.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
@@ -1297,6 +1330,41 @@ none is approved by the owner yet.
   That fix belongs to the linter's own package,
   which this round's scope excludes;
   `package/ide/app` and `package/terminal/app` also skipped the rule for unprepared embedded artifacts.
+
+- 2026-12-06T20:45Z,
+  Pi round `ci-the-nine-per-push-workflows-retire-on-todays-main-now-push-checks-passes`
+  (unapproved and non-final):
+  the nine per-push workflows are deleted.
+  The hold this file recorded,
+  "the second commit,
+  `145d767a88`,
+  which deletes the nine old workflows,
+  waits until this workflow has passed on GitHub",
+  is met:
+  run 47696000495 (2026-12-06T20:10:54Z,
+  head `dd1814f99d`)
+  printed "planned 30 checks ... 30 of 30 checks hold a record"
+  and "Every planned check passed;
+  this commit's status is green."
+  Each of the nine was read whole on `main` at `9acd8e7afe` first,
+  and every trigger and job it ran is carried by
+  `.github/workflows/push-checks.yml`
+  except `advisory-core.yml`'s `gate` job,
+  the advisory window of 2 runs a minute,
+  4 an hour and 8 a day,
+  which the plan's per-check selection and the heavy job's one-running-one-waiting
+  group replace.
+  The round is `23344eba5e` and its records follow it;
+  the deleted files' last version is readable as
+  `git show 9acd8e7afe:.github/workflows/<file>`.
+  Two defects the deletion exposed were fixed with it:
+  `SHARED_INPUT_PATTERNS` was documented as the paths that select every check
+  and no code applied it,
+  and the catalogue named the deleted workflow files in the checks' `reads`.
+  The nine files' `paths:` lists are carried in
+  `ci-push-checks-workflow-paths.unit.test.ts`,
+  which pins path by path that each one still selects the check that replaced it,
+  and fails 8 cases with the `SHARED_INPUT_PATTERNS` line removed.
 
 ### The lint check's two exemptions built 2026-12-06T19:11Z
 

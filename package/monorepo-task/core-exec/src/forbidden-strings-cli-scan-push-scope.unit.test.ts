@@ -1,7 +1,8 @@
 /**
- Drives `.github/workflows/forbidden-strings.yml`'s scan program the way the workflow does, against disposable Git
+ Drives the scan program the way `.github/workflows/push-checks.yml` runs it, against disposable Git
  repositories, and pins every case the Rust suite `package/forbidden-strings/cli/tests/ci_scan_scope.rs` carried before
- the steps became this program.
+ the steps became this program. The step lived in `.github/workflows/forbidden-strings.yml` until 2026-12-06, when that
+ workflow was deleted and the one push-checks workflow took the step over.
 
  What a case reads:
 

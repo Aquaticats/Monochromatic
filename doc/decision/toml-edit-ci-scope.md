@@ -8,6 +8,22 @@ switch to node and fix it.”
 This decision applies to issue 308 and the toml-edit workflow,
 not a repository-wide workflow migration.
 
+## Amendment of 2026-12-06
+
+The four workflows this decision's scope step served were deleted on 2026-12-06,
+when `.github/workflows/push-checks.yml` replaced:
+`toml-edit-fuzz.yml`,
+`git-policy-cli-fuzz.yml`,
+`readonly-semantic-bridge.yml`,
+and the other per-push workflows.
+A `merge_group` trigger no longer needs a Scope step in this repository,
+because the one workflow's quick job decides what a push or a queue entry needs from its own plan
+(`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
+`package/toml-edit/core.fuzz/src/ci-scope.ts` stays as it stands,
+with its suite and its tasks,
+and nothing in `.github/workflows/` calls it today:
+the decision below still says where a scope decision belongs when one is needed again.
+
 ## Decision and rationale
 
 Replace inline Bash decision logic with the dependency-free Node command
