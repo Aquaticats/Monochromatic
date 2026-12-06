@@ -10,7 +10,7 @@ what was done about each finding is recorded by the rounds that mend them.
 Second pass (same vendor),
 not an independent review
 
-# Read of monochromatic-git-policy-cli 0.6.1-alpha.59: the removal of a ZFS clone worktree and what ends processes
+## Read of monochromatic-git-policy-cli 0.6.1-alpha.59: the removal of a ZFS clone worktree and what ends processes
 
 Unapproved and non-final.
 A reader of the coordinating session's own vendor;

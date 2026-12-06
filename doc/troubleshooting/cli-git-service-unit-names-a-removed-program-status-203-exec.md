@@ -167,3 +167,42 @@ so the failure stays loud and clear
 Nothing to file:
 the manager behaved as documented,
 and the defect was in this repository.
+
+## Seen again at 0.6.1-alpha.61 to .62, from the stable alias, and a retry that landed
+
+Recorded 2026-12-06T12:59:12-05:00 by a round of an agent session on this machine.
+
+The same `status=203/EXEC` came back on a newer release,
+from a different seam:
+
+- the worktree's unit names `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli-bin`,
+  a stable alias rather than a release's own path;
+- that alias still named the program of `.../cargo-monochromatic-git-policy-cli/0.6.1-alpha.61/...`,
+  whose directory the install of `0.6.1-alpha.62` removed,
+  while `current` moved to `.62` and the checkout's wrapper link moved to the installed launcher;
+- so the unit's text matched what the wrapper would write,
+  the comparison the later release makes had nothing to rewrite,
+  and the program it names could not be executed.
+
+Verbatim from `systemctl --user status` of that worktree's unit,
+with the journal path elided:
+
+```text
+     Active: failed (Result: start-limit-hit) since Sun 2026-12-06 12:57:46 EST; 34s ago
+   Duration: 15ms
+    Process: 102668 ExecStart=/run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal ... (code=exited, status=203/EXEC)
+```
+
+The first commit command answered that nothing had answered at that worktree's socket for ten seconds,
+that the request was never sent,
+and that nothing in the repository changed.
+The same command run once more,
+after the manager's burst limit,
+landed the commit `ecead18214`,
+made at 2026-12-06T12:58:34-05:00,
+while both units were still `failed` and the alias still pointed into the removed release,
+so the bullet "Running the commit again" above no longer holds at this release:
+a retry can land.
+Which route landed it was not read from the wrapper's source by the round that recorded this,
+and the stale alias was still there after the commit,
+so the next commit of that worktree may meet the same failed unit again.

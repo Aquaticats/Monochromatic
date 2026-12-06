@@ -61,7 +61,7 @@ fn the_two_codes_have_the_decided_names() {
         "content-unavailable"
     );
     assert_eq!(
-        engine_failure_code_name(EngineFailureCode::PolicyIncomplete),
+        engine_failure_code_name(EngineFailureCode::WhatMakesAPolicyCheckIncomplete),
         "policy-incomplete"
     );
 }
@@ -79,7 +79,7 @@ fn every_candidate_failure_has_its_code() {
     }
     assert_eq!(
         candidate_failure_code(CandidateFailure::StaleCandidate),
-        EngineFailureCode::PolicyIncomplete
+        EngineFailureCode::WhatMakesAPolicyCheckIncomplete
     );
 }
 
@@ -92,7 +92,7 @@ fn every_scanner_failure_is_policy_incomplete() {
     ] {
         assert_eq!(
             scanner_failure_code(failure),
-            EngineFailureCode::PolicyIncomplete,
+            EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             "{failure:?}"
         );
     }
@@ -114,7 +114,7 @@ fn scan_run_errors_carry_the_code_of_the_failure_they_wrap() {
         ScanRunError::Candidate(CandidateError::new(CandidateFailure::StaleCandidate, "x"));
     assert_eq!(
         scan_run_failure_code(&stale),
-        EngineFailureCode::PolicyIncomplete
+        EngineFailureCode::WhatMakesAPolicyCheckIncomplete
     );
     for failure in [
         ScannerFailure::RulesNotLoaded,
@@ -126,7 +126,7 @@ fn scan_run_errors_carry_the_code_of_the_failure_they_wrap() {
         });
         assert_eq!(
             scan_run_failure_code(&scanner),
-            EngineFailureCode::PolicyIncomplete,
+            EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             "{failure:?}"
         );
     }
@@ -148,10 +148,10 @@ fn only_findings_that_are_not_matches_carry_a_code() {
     assert_eq!(finding_failure_code(&name), None);
     assert_eq!(
         finding_failure_code(&ScanFinding::EngineError),
-        Some(EngineFailureCode::PolicyIncomplete)
+        Some(EngineFailureCode::WhatMakesAPolicyCheckIncomplete)
     );
     assert_eq!(
         finding_failure_code(&ScanFinding::PathnameLineBreak),
-        Some(EngineFailureCode::PolicyIncomplete)
+        Some(EngineFailureCode::WhatMakesAPolicyCheckIncomplete)
     );
 }

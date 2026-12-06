@@ -558,7 +558,7 @@ fn the_markdown_options_reach_the_post_commit_policy() {
             return matches!(
                 event,
                 PolicyEvent::EngineFailure {
-                    code: EngineFailureCode::PolicyIncomplete,
+                    code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                     trigger: Some(Trigger::PostCommit),
                     policy: Some(PolicyId::MarkdownAutofix),
                     ..

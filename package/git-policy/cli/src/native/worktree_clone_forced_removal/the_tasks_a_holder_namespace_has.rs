@@ -232,7 +232,8 @@ pub(crate) enum TaskHolds {
 ///  which its report names,
 ///  with the file and the kernel's answer.
 ///  The hold reads already tell the two apart (`TaskHolds::Gone` beside
-///  `TaskHolds::Unreadable`), and this is the same distinction for the two reads
+///  `TaskHolds::Unreadable`),
+///  and this is the same distinction for the two reads
 ///  that place a task.
 ///
 /// In TS you'd write (pseudocode):
@@ -279,7 +280,9 @@ pub(crate) trait AHolderNamespacesTasks {
     /// each as the folder `/proc` keeps that process under.
     /// Why a process and not a thread:
     ///  the kernel lists a namespace by its threads,
-    ///  and a signal, a working directory, a descriptor and a control group
+    ///  and a signal,
+    /// a working directory,
+    /// a descriptor and a control group
     ///  are all the process's own,
     ///  so one entry per process is what the act reads and ends.
     ///

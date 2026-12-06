@@ -26,7 +26,7 @@ pub const PROC_ROOT: &str = "/proc";
 /// one walk of every process's open descriptors (list each `/proc/<pid>/fd` and `stat` each link) over 1,000 processes
 /// and 54,500 descriptors took 313,
 /// 360 and 398 ms,
-/// and the commit service's scan carries the same bound for the same measurement (`SERVICE_SCAN_BUDGET`).
+/// and the commit service's scan carries the same bound for the same measurement (`HOLDER_SCAN_TIME_BUDGET`).
 /// A scan that reaches it returns what it found and says that it did not finish,
 /// which every caller reads as a table it may not act on:
 /// two seconds is the smallest whole number of seconds that is at least five times the longest walk.

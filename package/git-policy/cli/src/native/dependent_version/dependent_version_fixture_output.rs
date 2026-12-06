@@ -17,7 +17,7 @@
 /// The failure kinds the canonical failure classifies.
 use crate::dependent_version_content::{
     PlanError,
-    PolicyIncomplete,
+    WhatMakesAPolicyCheckIncomplete,
 };
 /// Canonical JSON writers shared with the fixture reader.
 use crate::dependent_version_fixture_json::{
@@ -43,22 +43,30 @@ use crate::dependent_version_release::unsupported_message;
 pub fn failed(error: &PlanError) -> String {
     let (class, detail): (&str, String) = match error {
         PlanError::ContentUnavailable(_) => ("unavailable", String::new()),
-        PlanError::PolicyIncomplete(PolicyIncomplete::NotUtf8 {
+        PlanError::WhatMakesAPolicyCheckIncomplete(WhatMakesAPolicyCheckIncomplete::NotUtf8 {
             ..
         }) => ("decode", String::new()),
-        PlanError::PolicyIncomplete(PolicyIncomplete::ManifestSyntax {
-            ..
-        }) => ("syntax", String::new()),
-        PlanError::PolicyIncomplete(PolicyIncomplete::ManifestShape {
-            problem,
-            ..
-        }) => ("shape", problem.clone()),
-        PlanError::PolicyIncomplete(PolicyIncomplete::DuplicateName {
-            ..
-        }) => ("graph", String::new()),
-        PlanError::PolicyIncomplete(PolicyIncomplete::PublishSetUnknown {
-            ..
-        }) => ("publish-set", String::new()),
+        PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::ManifestSyntax {
+                ..
+            },
+        ) => ("syntax", String::new()),
+        PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::ManifestShape {
+                problem,
+                ..
+            },
+        ) => ("shape", problem.clone()),
+        PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::DuplicateName {
+                ..
+            },
+        ) => ("graph", String::new()),
+        PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::PublishSetUnknown {
+                ..
+            },
+        ) => ("publish-set", String::new()),
     };
     return object(&[
         ("kind", quote("failed")),

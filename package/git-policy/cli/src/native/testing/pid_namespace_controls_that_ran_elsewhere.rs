@@ -124,14 +124,18 @@ pub(crate) const THE_COMMIT_CONTROL: &str = "service_commit::a_commit_from_a_pid
 ///  `THE_CONTROLS_IT_COVERS` lists the four names the suite container's statement covers,
 ///  and no fifth:
 ///  `&[&str]` is a borrowed slice of borrowed text,
-///  whose siblings a reader might expect are `Vec<&str>` (growable, heap-allocated) and `[&str; 4]` (an array whose
+///  whose siblings a reader might expect are `Vec<&str>` (growable,
+///  heap-allocated) and `[&str; 4]` (an array whose
 ///  length is part of its type).
 /// Why:
-///  A list of text is a slice in this crate, because an array's length is a second place that has to be edited when an
-///  entry is added, and a count nobody reads is the defect the crate's own guard refuses
+///  A list of text is a slice in this crate,
+///  because an array's length is a second place that has to be edited when an
+///  entry is added,
+///  and a count nobody reads is the defect the crate's own guard refuses
 ///  (`source_guard/lists_are_slices_tests.rs`,
 ///  `no_constant_list_of_text_carries_a_hand_counted_length`).
-///  The count that matters here is what the test below asserts and what the gate's step prints, never this line.
+///  The count that matters here is what the test below asserts and what the gate's step prints,
+///  never this line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,7 +165,8 @@ pub(crate) const THE_CONTROLS_IT_COVERS: &[&str] = &[
 /// Gotcha:
 ///  A name outside the four answers nothing rather than the place,
 ///  so a fifth control that asked is never acknowledged:
-///  it runs, and fails where its own mount is refused.
+///  it runs,
+///  and fails where its own mount is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,12 +224,15 @@ pub(crate) fn the_place_a_run_states(
 
 /// What:
 ///  Whether this run states that `control` ran elsewhere,
-///  and, when it does, one line on standard error naming the control and the place.
+///  and,
+///  when it does,
+///  one line on standard error naming the control and the place.
 /// Why:
 ///  A control whose mount is refused must not fail for a statement the project has taken,
 ///  and it must not pass in silence either:
 ///  the line is what a reader of the gate's own log sees instead of four red controls.
-///  A control outside the four is never acknowledged, so the statement cannot hide a fifth test.
+///  A control outside the four is never acknowledged,
+///  so the statement cannot hide a fifth test.
 ///  The line goes to standard error,
 ///  which `--success-output=final` brings into the log for a control that passed.
 ///

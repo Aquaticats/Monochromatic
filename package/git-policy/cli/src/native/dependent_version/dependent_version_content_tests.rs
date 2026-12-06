@@ -15,7 +15,7 @@
 use super::{
     ContentUnavailable,
     PlanError,
-    PolicyIncomplete,
+    WhatMakesAPolicyCheckIncomplete,
     display_path,
     plan_error_message,
 };
@@ -31,12 +31,12 @@ fn conversions_keep_the_cause() {
         PlanError::from(unavailable.clone()),
         PlanError::ContentUnavailable(unavailable)
     );
-    let incomplete: PolicyIncomplete = PolicyIncomplete::NotUtf8 {
+    let incomplete: WhatMakesAPolicyCheckIncomplete = WhatMakesAPolicyCheckIncomplete::NotUtf8 {
         path: b"a".to_vec(),
     };
     assert_eq!(
         PlanError::from(incomplete.clone()),
-        PlanError::PolicyIncomplete(incomplete)
+        PlanError::WhatMakesAPolicyCheckIncomplete(incomplete)
     );
 }
 
@@ -77,19 +77,19 @@ fn content_unavailable_messages_name_the_subject() {
 /// Every machinery failure names the file and what is wrong with it.
 #[test]
 fn policy_incomplete_messages_name_the_cause() {
-    let message = |incomplete: PolicyIncomplete| {
-        return plan_error_message(&PlanError::PolicyIncomplete(incomplete));
+    let message = |incomplete: WhatMakesAPolicyCheckIncomplete| {
+        return plan_error_message(&PlanError::WhatMakesAPolicyCheckIncomplete(incomplete));
     };
     let tail: &str = ". Correct the file and retry, or pass \
                       --no-enforce-mono/dependent-version-bump to skip this policy for one command.";
     assert_eq!(
-        message(PolicyIncomplete::NotUtf8 {
+        message(WhatMakesAPolicyCheckIncomplete::NotUtf8 {
             path: b"p/c.yaml".to_vec()
         }),
         format!("mono/dependent-version-bump could not finish: p/c.yaml is not valid UTF-8{tail}")
     );
     assert_eq!(
-        message(PolicyIncomplete::ManifestSyntax {
+        message(WhatMakesAPolicyCheckIncomplete::ManifestSyntax {
             path: b"p/a/package.json".to_vec(),
             detail: String::from("expected colon"),
         }),
@@ -98,7 +98,7 @@ fn policy_incomplete_messages_name_the_cause() {
         )
     );
     assert_eq!(
-        message(PolicyIncomplete::ManifestShape {
+        message(WhatMakesAPolicyCheckIncomplete::ManifestShape {
             path: b"p/a/package.json".to_vec(),
             problem: String::from("p/a/package.json has no string \"name\""),
         }),
@@ -107,7 +107,7 @@ fn policy_incomplete_messages_name_the_cause() {
         )
     );
     assert_eq!(
-        message(PolicyIncomplete::DuplicateName {
+        message(WhatMakesAPolicyCheckIncomplete::DuplicateName {
             name: String::from("@s/a"),
             first: b"package/m/a/package.json".to_vec(),
             second: b"package/n/a/package.json".to_vec(),

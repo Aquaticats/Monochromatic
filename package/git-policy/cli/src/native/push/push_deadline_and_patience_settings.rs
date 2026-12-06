@@ -31,6 +31,17 @@ const TAG: &str = "monochromatic-git-policy-cli";
 /// Environment variable that sets the push deadline in whole seconds.
 pub const PUSH_DEADLINE_VARIABLE: &str = "CLI_GIT_PUSH_DEADLINE_SECONDS";
 
+/// Environment variable that sets,
+/// in whole seconds,
+/// how often a waiting command repeats its notice.
+/// It lives here,
+/// in the program,
+/// because a waiting command's variable name is the program's
+/// and no caller can name it for a library
+/// (`push/wait_progress.rs`,
+/// `Cadence::from_environment`).
+pub const NOTICE_INTERVAL_VARIABLE: &str = "CLI_GIT_WAIT_NOTICE_SECONDS";
+
 /// How long a push with no connection to a remote open may go without any sign of work (the stall window) when the variable is
 ///  absent or unusable.
 /// Where no progress can be measured,

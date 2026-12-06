@@ -274,7 +274,7 @@ pub fn evaluate(
         }
         "readManifestDependencyFacts" => {
             match read_manifest_facts(string("path").as_bytes(), &string("text")) {
-                Err(error) => return failed(&PlanError::PolicyIncomplete(error)),
+                Err(error) => return failed(&PlanError::WhatMakesAPolicyCheckIncomplete(error)),
                 Ok(facts) => {
                     let names = |list: &[String]| {
                         return array(
@@ -310,7 +310,7 @@ pub fn evaluate(
                 Ok(replaced) => {
                     return object(&[("kind", quote("ok")), ("value", quote(&replaced))]);
                 }
-                Err(error) => return failed(&PlanError::PolicyIncomplete(error)),
+                Err(error) => return failed(&PlanError::WhatMakesAPolicyCheckIncomplete(error)),
             }
         }
         "importsPackage" => {

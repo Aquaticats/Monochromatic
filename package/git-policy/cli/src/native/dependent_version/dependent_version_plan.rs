@@ -33,9 +33,9 @@ use crate::dependent_version_bundled::bundled_development_edges;
 /// The content seam and its failures.
 use crate::dependent_version_content::{
     PlanError,
-    PolicyIncomplete,
     TrackedMode,
     TrackedPath,
+    WhatMakesAPolicyCheckIncomplete,
     WorkspaceContent,
 };
 /// The dependency walk and the bump plan.
@@ -167,8 +167,8 @@ fn publishable_names(
         }
     }
     let Some(config) = found else {
-        return Err(PlanError::PolicyIncomplete(
-            PolicyIncomplete::PublishSetUnknown {
+        return Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::PublishSetUnknown {
                 path: PNPR_CONFIG_PATH.to_vec(),
                 problem: String::from("it is not tracked in this repository"),
             },
@@ -178,8 +178,8 @@ fn publishable_names(
     let text: &str = strict_text(&config.path, &bytes)?;
     return match read_publishable_names(text) {
         Ok(names) => Ok(names),
-        Err(problem) => Err(PlanError::PolicyIncomplete(
-            PolicyIncomplete::PublishSetUnknown {
+        Err(problem) => Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::PublishSetUnknown {
                 path: PNPR_CONFIG_PATH.to_vec(),
                 problem,
             },
@@ -260,7 +260,7 @@ pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOu
     let publishable: Vec<String> = publishable_names(content, &tracked)?;
     // `if let Some(...)` returns the first duplicate as the failure.
     if let Some(duplicate) = duplicate_name(&states) {
-        return Err(PlanError::PolicyIncomplete(duplicate));
+        return Err(PlanError::WhatMakesAPolicyCheckIncomplete(duplicate));
     }
     let bundled: Vec<Vec<String>> = bundled_development_edges(content, &tracked, &states, &bumped)?;
     // `.zip` pairs each state with its bundled edges.

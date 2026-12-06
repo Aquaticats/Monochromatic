@@ -51,7 +51,8 @@
 //! so a `Bus` is usable across the waits of a
 //!  caller.
 //! The hand-written wire format (`systemd_dbus_wire_format.rs`) is read from outside this crate by the fuzz target,
-//! which the format's own file names, so it stays until step T13 removes it.
+//! which the format's own file names,
+//! so it stays until step T13 removes it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -83,10 +84,12 @@ use super::systemd_dbus_manager_calls_and_error_names::{
 };
 
 /// What:
-///  The socket-telling the tests of this bus read beside the path: whether one socket is the machine's
+///  The socket-telling the tests of this bus read beside the path:
+///  whether one socket is the machine's
 ///  system manager's.
 /// Why:
-///  A test build only, because no release caller of this module asks it:
+///  A test build only,
+///  because no release caller of this module asks it:
 ///  the stop of a unit asks the module that owns the answer directly.
 ///
 /// In TS you'd write (pseudocode):
@@ -110,7 +113,8 @@ use std::time::{
 };
 
 /// What:
-///  A connected bus: the connection has authenticated and said `Hello`,
+///  A connected bus:
+///  the connection has authenticated and said `Hello`,
 ///  and every call that follows shares what is left of its deadline.
 /// Why:
 ///  `zbus`'s connection builder performs the handshake and `Hello`,

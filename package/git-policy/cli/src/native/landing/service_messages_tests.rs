@@ -572,11 +572,12 @@ fn messages_quote_their_constants_and_facts() {
     for command in CHECK_COMMANDS {
         assert!(unsure.contains(command), "{unsure}");
     }
+    let no_manager: String = render(&ClientFailure::NoActivation(
+        Platform::LinuxWithoutUserServices,
+    ));
     assert!(
-        render(&ClientFailure::NoActivation(
-            Platform::LinuxWithoutUserServices
-        ))
-        .contains(LINGER_COMMAND)
+        no_manager.contains("a commit needs none") && !no_manager.contains(LINGER_COMMAND),
+        "a machine with no user manager is told a commit starts the service itself: {no_manager}"
     );
     let branch: String = render(&ClientFailure::BranchKeepsChanging {
         branch: String::from("topic"),
