@@ -37,6 +37,9 @@ Default enforcement exposed independent workload failures:
 - The existing KeePassXC 2.8.0 process repeatedly failed to read `/home/user/Plain/main.kdbx`,
   and
   its file picker later could not enter `/home/user/Plain` itself.
+- qBittorrent 5.3.1 stopped at every start from 2026-12-06T04:09:42-05:00 with
+  `An unrecoverable error occurred.` and `database is locked Unable to execute statement.`
+  It had also been unable to save `rss/feeds.json` at every start since 2026-11-26T01:41:33-05:00.
 
 These are separate AVCs and workloads.
 A successful parent unit,
@@ -453,6 +456,62 @@ policy-wrapper exec path already granted to Git.
 Helium's existing KeePassXC integration needed only
 its native-messaging JSON in `google-chrome/NativeMessagingHosts`.
 
+### qBittorrent's SQLite resume database and RSS feeds file
+
+qBittorrent 5.3.1 keeps its torrent list either as one `.fastresume` file per torrent in `BT_backup`
+(the default, `ResumeDataStorageType::Legacy` at `src/base/bittorrent/sessionimpl.cpp:631` of `release-5.3.1`)
+or in the SQLite database `~/.local/share/qBittorrent/torrents.db`.
+This host's settings chose SQLite at 2026-11-26T02:27:20-05:00
+(the `Options saved.` log line and the mtime of `qBittorrent.conf` in the hourly ZFS snapshots),
+and the choice first took effect at the restart of 2026-12-06T04:09:42-05:00.
+No snapshot before that restart holds a `torrents.db`.
+
+The stock `qbittorrent` profile grants its data folder `rwl` without `k`:
+
+```text
+# /etc/apparmor.d/qbittorrent from apparmor.d-git v0.4916.0.r38.g4c4fec7-1; upstream master reads the same
+owner @{user_share_dirs}/{,data/}qBittorrent/** rwl -> @{user_share_dirs}/{,data/}qBittorrent/**/#@{int},
+```
+
+Creating `torrents.db` needs only `w`,
+so the empty file appeared,
+and every `fcntl` lock on it then returned `EACCES`:
+481 `operation="file_lock"` denials with `requested_mask="k"` between 04:09:42 and 04:12:23,
+repeating with growing gaps for five seconds before qBittorrent logged its first error.
+SQLite's `sqliteErrorFromPosixError` maps `EACCES` to `SQLITE_BUSY` (`src/os_unix.c:1029-1038`),
+because NFS reports a held lock that way,
+so the message says `database is locked` where the kernel said permission denied.
+`DBResumeDataStorage::createDB` logs the failed switch to WAL as a warning
+and throws on the next statement (`src/base/bittorrent/dbresumedatastorage.cpp:424-439`),
+and `src/app/main.cpp:116` shows that as `An unrecoverable error occurred.`
+
+The failed start left `torrents.db` at 0 bytes.
+By reading,
+not by a run,
+that file would have broken the next start even with locks allowed:
+the constructor creates the schema only when the file is missing (`dbresumedatastorage.cpp:261-277`),
+an empty database lacks the `download_path` column and so reads as schema version 1,
+and `sessionimpl.cpp:1469-1482` imports `BT_backup` only when no database file existed.
+
+The configuration folder rule allows link targets only directly inside `qBittorrent/`:
+
+```text
+# /etc/apparmor.d/qbittorrent
+owner @{user_config_dirs}/qBittorrent/** rwlk -> @{user_config_dirs}/qBittorrent/#@{int},
+```
+
+Qt's atomic save of `rss/feeds.json` links a temporary `rss/#<number>` file to the final name.
+That link was denied (`operation="link"`, `info="target restricted"`),
+and qBittorrent logged `Couldn't save RSS session configuration` with `"Permission denied"`.
+
+The error dialog's sound also met denials:
+the PulseAudio runtime folder,
+`/etc/pulse/client.conf`,
+`/dev/shm/`,
+the canberra event-sound cache
+and the Ocean sound theme.
+They came only with the dialog and get no rule.
+
 ## Verification
 
 ### Versions and evidence scope
@@ -736,6 +795,40 @@ Outbound SSH remains governed by the stock outbound abstraction.
 This is
 needed for dynamic reverse-forward ports;
 granting only one historical port would be too narrow.
+
+### qBittorrent resume database and RSS feeds file
+
+```text
+# /etc/apparmor.d/local/qbittorrent
+owner @{user_share_dirs}/{,data/}qBittorrent/torrents.db{,-shm} k,
+owner @{user_config_dirs}/qBittorrent/** l -> @{user_config_dirs}/qBittorrent/**/#@{int},
+```
+
+`torrents.db-shm` has no measured denial:
+SQLite also locks it in WAL mode,
+and no run reached WAL mode before the rule.
+Each rule parsed with `apparmor_parser --skip-kernel-load --skip-cache`
+and loaded with `apparmor_parser --replace /etc/apparmor.d/qbittorrent`,
+the lock rule at 2026-12-06T04:19:13-05:00 and the link rule at 04:20:54.
+The empty `torrents.db` was removed before the next start.
+
+A desktop start through `kioclient exec` at 2026-12-06T04:19:30-05:00 ran as `qbittorrent (enforce)`
+and created `torrents.db` with its `-wal` and `-shm` files,
+`PRAGMA journal_mode` `wal`,
+`meta` version 10 and the `meta` and `torrents` tables.
+It logged no WAL warning and met no `file_lock` denial after the reload.
+A start with `QT_QPA_PLATFORM=offscreen` after the link rule wrote `rss/feeds.json` at 04:21:21,
+logged no RSS warning and met no qBittorrent denial after 04:20:54.
+Both test instances exited through qBittorrent's SIGTERM handler with `Saving resume data completed.`,
+and `PRAGMA integrity_check` then returned `ok`.
+
+Tradeoff:
+the lock grant names only the database and its shared-memory file,
+and the link grant reaches only temporary `#<number>` names inside qBittorrent's own configuration folder.
+Not exercised:
+a torrent saved into the SQLite store and loaded again after a restart,
+and an RSS feed with entries.
+No upstream `apparmor.d` report has been filed.
 
 ### Exact wrapper, native messaging, and small service boundaries
 
