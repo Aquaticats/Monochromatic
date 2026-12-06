@@ -155,4 +155,74 @@ measured next.
 
 ## Answers
 
-None yet.
+### Round one, answered 2026-12-06T11:05:57Z
+
+Through the question tool:
+
+- Which costs count:
+  "We have to prepare for a future where runner minutes aren't."
+  Read here as:
+  count runner minutes as if they were billed,
+  beside the four costs the question listed.
+- The advisory-core gate,
+  Scorecard's trigger,
+  and whether restructuring `cargo-publish.yml` is part of this work:
+  "Can't answer." to each.
+  Those questions asked about the inner settings of workflows agents built,
+  which the owner has no reason to know;
+  round two asks about outcomes instead,
+  and decides what the stated principle settles.
+
+### What billed minutes would cost
+
+GitHub's runner pricing page:
+"GitHub rounds the minutes and partial minutes each job uses up to the nearest whole minute"
+([Actions runner pricing](https://docs.github.com/en/enterprise-cloud@latest/billing/reference/actions-runner-pricing)).
+GitHub's billing page gives "$0.006 USD per minute" for a standard Linux runner as its guide
+([GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
+So a gate job that runs for 6 seconds bills a whole minute.
+
+Billed minutes a day over the 1.82 days measured,
+each run's wall time rounded up to a whole minute
+(a low estimate for runs with several jobs,
+and a high one for runs whose only job was skipped):
+
+- `forbidden-strings`: 210
+- `git-policy-cli-fuzz`: 166
+- `Scorecard supply-chain security`: 157
+- `catalog-specifiers`: 124
+- `advisory-core`: 122
+- `music-player-release`: 69 by wall time;
+  its jobs run in parallel on Linux, macOS and Windows,
+  so its billed minutes are higher and are being measured by job.
+
+### Adopted from the stated principle, with the owner's veto open
+
+- Scorecard runs on a daily schedule,
+  on `branch_protection_rule` and on `workflow_dispatch`;
+  the `push` trigger and the gate job go.
+  The workflow's own comments justify only the schedule and the branch protection trigger,
+  no record asks for a score fresher than a day,
+  and every push now bills at least one minute for the gate.
+- `catalog-specifiers` gains a path filter on what it reads:
+  every `package.json`, `pnpm-workspace.yaml`, `monochromatic-git-policy-cli.config.jsonc`,
+  `toolchain.lock.json`, its own workflow file and its negative control script.
+  7 of the 222 first-parent commits on `main` in the window touched any of them.
+  This is the CI provider decision's own rule,
+  "Path-filter every per-package workflow".
+- Restructuring `cargo-publish.yml` becomes a separate proposal after this work,
+  the narrower of the two readings.
+- The per-push checkouts fetch only what each check reads.
+  `actions/checkout` at the pinned v6.0.2 offers `filter` (a partial clone) and `sparse-checkout`
+  (its `action.yml` at `de0fac2e4500dabe0009e67214ff5f5447ce83dd`),
+  and its `fetch-depth: 0` is documented there as "all history for all branches and tags":
+  1419 refs today,
+  where `forbidden-strings` needs `main` alone.
+  Across 8 green runs each,
+  checkout took 28 to 32 s of 34 to 42 s jobs in `catalog-specifiers`
+  and 33 to 49 s of 46 to 63 s jobs in `forbidden-strings`.
+
+### Round two, asked 2026-12-06
+
+- How soon after a push the advisory checks must report, against what each schedule bills.
+- Whether to write a proposal for moving the largest files out of the tree.
