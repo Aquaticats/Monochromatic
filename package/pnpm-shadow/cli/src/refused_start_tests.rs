@@ -40,10 +40,11 @@ use std::path::{
 use crate::refused_start::describe_failed_start;
 /// Imports the line under test.
 use crate::refused_start::describe_refused_start;
-/// Imports the call that carries a refusal through an error, and the call that reads it back.
+/// Imports the call that carries a refusal through an error,
+/// and the call that reads it back.
 /// Why:
-/// Both start sites report a start that failed through one error, and these two calls are how the check's message
-/// stays apart from the system's answer.
+/// Both start sites report a start that failed through one error,
+/// and these two calls are how the check's message stays apart from the system's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +78,8 @@ use crate::test_scratch::scratch;
 /// what to do,
 /// and what the exit status means
 /// (`usize` is the unsigned integer wide enough to hold a count on this platform;
-/// the siblings `u32` and `u16` hold three too, and `usize` is what a list's length answers).
+/// the siblings `u32` and `u16` hold three too,
+/// and `usize` is what a list's length answers).
 /// Why:
 /// Every control in this file that reads a message reads those three parts,
 /// and a message with one of them missing is the defect issue 6755 names.
@@ -89,7 +91,8 @@ use crate::test_scratch::scratch;
 const THE_PARTS_OF_A_REFUSED_START: usize = 3;
 
 /// What:
-/// `fn parts_of(message: &str) -> Vec<String>` splits one message into its lines, in order.
+/// `fn parts_of(message: &str) -> Vec<String>` splits one message into its lines,
+/// in order.
 /// Why:
 /// The three parts are three lines,
 /// and a control reads each part by its position.
@@ -141,7 +144,8 @@ fn test_program() -> PathBuf {
 /// the search passes over a candidate that is or leads to a shadow,
 /// so only a swap between that search and the check reaches this arm,
 /// and a fixture cannot hold that instant open.
-/// The sentence is read from the function that builds it, on a refusal the check itself answered for the test program.
+/// The sentence is read from the function that builds it,
+/// on a refusal the check itself answered for the test program.
 #[test]
 fn a_refused_start_that_is_a_shadow_says_which_shadow_it_found() {
     let shadow: PathBuf = test_program();
@@ -243,15 +247,15 @@ fn a_refused_start_that_could_not_be_opened_keeps_the_systems_own_answer_and_its
     // expect(parts[2]).toContain('nothing of pnpm ran');
     // ```
     assert!(
-        parts
-            .get(1)
-            .is_some_and(|part| part.contains("the search found this path a moment ago")),
+        parts.get(1).is_some_and(|part| {
+            return part.contains("the search found this path a moment ago");
+        }),
         "the message does not say what to do about a program that went: {line}"
     );
     assert!(
-        parts
-            .get(2)
-            .is_some_and(|part| part.contains("nothing of pnpm ran")),
+        parts.get(2).is_some_and(|part| {
+            return part.contains("nothing of pnpm ran");
+        }),
         "the message does not say what its exit status means: {line}"
     );
 }

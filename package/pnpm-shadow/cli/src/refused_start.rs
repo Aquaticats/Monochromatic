@@ -88,8 +88,10 @@ use crate::shadow_identity::VetRefusal;
 
 /// What:
 /// `struct CauseAndRemedy` holds the two sentences every refusal is built from:
-/// the cause, which says what happened,
-/// and the remedy, which says what to do next.
+/// the cause,
+/// which says what happened,
+/// and the remedy,
+/// which says what to do next.
 /// Why:
 /// The arms of a refusal each answer those two questions,
 /// and one function below builds the three printed parts from them,
@@ -100,7 +102,8 @@ use crate::shadow_identity::VetRefusal;
 /// type CauseAndRemedy = { cause: string; remedy: string };
 /// ```
 struct CauseAndRemedy {
-    /// What happened, in the words of the system or of the check.
+    /// What happened,
+    /// in the words of the system or of the check.
     cause: String,
     /// What to do about it.
     remedy: String,
@@ -108,7 +111,9 @@ struct CauseAndRemedy {
 
 /// What:
 /// `fn the_words_of_a_program_that_is_gone(error: &Error) -> CauseAndRemedy` is the arm for a path nothing stands at
-/// any more: a program an install or an upgrade moved, or a folder on the way that is not there.
+/// any more:
+/// a program an install or an upgrade moved,
+/// or a folder on the way that is not there.
 /// Why:
 /// The search found the path a moment earlier,
 /// so the system's own answer is true and the repair is to run the command again or to put a program back.
@@ -724,14 +729,16 @@ struct AStartTheCheckRefused {
 /// What:
 /// `impl std::fmt::Display for AStartTheCheckRefused` writes the message the check's refusal already built.
 /// Why:
-/// The value travels inside an `Error`, which prints its payload when something prints the error itself.
+/// The value travels inside an `Error`,
+/// which prints its payload when something prints the error itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // `Error.message` is what `String(error)` answers.
 /// ```
 impl std::fmt::Display for AStartTheCheckRefused {
-    /// Writes the message as it is, because the parts and the path's text are already final.
+    /// Writes the message as it is,
+    /// because the parts and the path's text are already final.
     fn fmt(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,
@@ -761,8 +768,10 @@ impl std::error::Error for AStartTheCheckRefused {}
 /// (a program that is gone answers `NotFound`),
 /// and a shadow's refusal travels as its own type inside an error whose kind claims nothing.
 /// The kind chooses the first shape's arm (`describe_failed_start` reads `NotFound` as the answer whose cause it has to
-/// work out, issue 6753), and the type chooses the second shape's message (`the_checks_refusal`), so no arm is guessed
-/// from a text.
+/// work out,
+/// issue 6753),
+/// and the type chooses the second shape's message (`the_checks_refusal`),
+/// so no arm is guessed from a text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -783,12 +792,9 @@ pub fn into_error(
         // Why:      The caller has to print what to do about a shadow, which the sentence alone does not say.
         VetRefusal::LeadsToShadow {
             ..
-        } => Error::new(
-            ErrorKind::Other,
-            AStartTheCheckRefused {
-                message: describe_refused_start(program, &refusal),
-            },
-        ),
+        } => Error::other(AStartTheCheckRefused {
+            message: describe_refused_start(program, &refusal),
+        }),
     };
 }
 

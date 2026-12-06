@@ -1,6 +1,7 @@
 //! What:
 //! The world one control of a refused start stands in:
-//! its own `HOME`, `XDG_RUNTIME_DIR` and work folder,
+//! its own `HOME`,
+//! `XDG_RUNTIME_DIR` and work folder,
 //! the link named `pnpm` that starts the built shadow,
 //! and the builders for the programs a test puts on `PATH`.
 //! Why:

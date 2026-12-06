@@ -13,7 +13,8 @@
 //! so it holds the bytes a person reads and the status a caller gets,
 //! not a function that builds them.
 //! The states whose sentence no fixture can reach are held by unit tests beside the sentence
-//! (`src/refused_start_tests.rs`), each named as a stand-in for its state.
+//! (`src/refused_start_tests.rs`),
+//! each named as a stand-in for its state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -100,7 +101,8 @@ use std::process::Output;
 /// what to do,
 /// and what the exit status means
 /// (`usize` is the unsigned integer wide enough to hold a count on this platform;
-/// the siblings `u32` and `u16` would hold three too, and `usize` is what a list's length answers).
+/// the siblings `u32` and `u16` would hold three too,
+/// and `usize` is what a list's length answers).
 /// Why:
 /// A control that read only the first line would pass with the other two missing,
 /// which is the whole defect of issue 6755.
