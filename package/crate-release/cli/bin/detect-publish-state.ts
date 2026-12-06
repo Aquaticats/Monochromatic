@@ -13,8 +13,10 @@
  Run it from the repository root: a crate manifest is read at its repository-relative path below the working directory,
  and the registry is this package's `releasable-crates.json`.
  */
-import { appendFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import {
+  appendFile,
+  readFile,
+} from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import { caughtValueText } from '@monochromatic-dev/caught-value-core/ts';
@@ -39,11 +41,13 @@ import {
   type DetectionEffects,
   type DetectionInputs,
   detectPublishState,
-  describeCrateState,
   indexPathOf,
+} from '../src/detect-publish-state.ts';
+import {
+  describeCrateState,
   outputFileText,
   publishStateOutputs,
-} from '../src/detect-publish-state.ts';
+} from '../src/detect-publish-outputs.ts';
 import { CrateReleaseError } from '../src/error.ts';
 import {
   foundValue,
@@ -247,7 +251,8 @@ async function indexListsVersion({
             'vers',
           ) === version);
       }
-      catch {
+      catch (error) {
+        console.log(`the index answered a line this program cannot read, so it is not counted: ${caughtValueText(error)}`);
         return false;
       }
     });
@@ -260,14 +265,14 @@ async function indexListsVersion({
 
  @throws CrateReleaseError when the step was given no output file, because the decision would then reach no job
  */
-function writeOutputs(text: string): void {
+async function writeOutputs(text: string): Promise<void> {
   /**
    Path of the output file the workflow made for this step.
    */
   const path = environment(outputFileVariable);
   if (path === '')
     throw new CrateReleaseError(`No ${outputFileVariable} is set, so the detected state would reach no job; run this program as a workflow step.`);
-  appendFileSync(
+  await appendFile(
     resolve(
       root,
       path
@@ -286,13 +291,13 @@ function writeOutputs(text: string): void {
 
  @param reason - why no crate's state could be computed
  */
-function writeFailedDetection({
+async function writeFailedDetection({
   registry,
   reason,
 }: {
   readonly registry: CrateRegistry;
   readonly reason: string;
-}): void {
+}): Promise<void> {
   /**
    One state per crate, each publishing nothing.
    */
@@ -311,22 +316,18 @@ function writeFailedDetection({
     })),
     failedCrates: [...registry.keys()],
   };
-  writeOutputs(outputFileText(publishStateOutputs(detection)));
+  await writeOutputs(outputFileText(publishStateOutputs(detection)));
   console.error(`::error::${reason}`);
 }
 
 /**
- Run the detection for the event this step was started by.
+ Read the registry of releasable crates that sits in this package.
 
- @returns the exit status: zero when the outputs were written, the failure status when they could not be
+ @returns the registry, or the reason it could not be read
  */
-async function execute(): Promise<number> {
-  /**
-   The registry of releasable crates that sits in this package.
-   */
-  let registry: CrateRegistry;
+async function readRegistry(): Promise<Lookup<CrateRegistry>> {
   try {
-    registry = await loadCrateRegistry({
+    return foundValue(await loadCrateRegistry({
       packageDirectory: resolve(
         import.meta.dirname,
         '..',
@@ -337,11 +338,26 @@ async function execute(): Promise<number> {
           'utf8',
         );
       },
-    });
+    }));
   }
   catch (error) {
-    console.error(`::error::${registryFileName} could not be read, so no crate's state could be computed: ${caughtValueText(error)}`);
-    writeOutputs(outputFileText([
+    return missingValue(`${registryFileName} could not be read, so no crate's state could be computed: ${caughtValueText(error)}`);
+  }
+}
+
+/**
+ Run the detection for the event this step was started by.
+
+ @returns the exit status: zero when the outputs were written, the failure status when they could not be
+ */
+async function execute(): Promise<number> {
+  /**
+   The registry, or the reason it could not be read; without it no crate has a name to write an output for.
+   */
+  const registry = await readRegistry();
+  if (!registry.found) {
+    console.error(`::error::${registry.reason}`);
+    await writeOutputs(outputFileText([
       [
         detectionOutputFields.failed,
         'true',
@@ -370,13 +386,13 @@ async function execute(): Promise<number> {
     readManifestAtCommit,
     indexListsVersion,
   };
-  console.log(`detect: ${eventVariable}=${inputs.eventName} ${beforeShaVariable}=${inputs.beforeSha === '' ? '(none)' : inputs.beforeSha} ${inputCrateVariable}=${inputs.selectedCrate === '' ? '(none)' : inputs.selectedCrate} crates=${String(registry.size)}`);
+  console.log(`detect: ${eventVariable}=${inputs.eventName} ${beforeShaVariable}=${inputs.beforeSha === '' ? '(none)' : inputs.beforeSha} ${inputCrateVariable}=${inputs.selectedCrate === '' ? '(none)' : inputs.selectedCrate} crates=${String(registry.value.size)}`);
   try {
     /**
      What the detection decided for the whole registry.
      */
     const detection = await detectPublishState({
-      registry,
+      registry: registry.value,
       inputs,
       effects,
     });
@@ -388,7 +404,7 @@ async function execute(): Promise<number> {
       if (state.note !== undefined)
         console.log(`::notice::${state.note}`);
     }
-    writeOutputs(outputFileText(publishStateOutputs(detection)));
+    await writeOutputs(outputFileText(publishStateOutputs(detection)));
     if (detection.failedCrates.length > 0)
       console.error(`::error::${detectionFailedAnnotation} for ${detection.failedCrates.join(', ')}`);
     return 0;
@@ -396,8 +412,8 @@ async function execute(): Promise<number> {
   catch (error) {
     if (!(error instanceof CrateReleaseError))
       throw error;
-    writeFailedDetection({
-      registry,
+    await writeFailedDetection({
+      registry: registry.value,
       reason: error.message,
     });
     return 0;

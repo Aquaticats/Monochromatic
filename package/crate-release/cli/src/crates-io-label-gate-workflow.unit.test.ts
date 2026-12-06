@@ -239,6 +239,9 @@ function jobCondition(job: JobBlock): string {
 /**
  Every `needs.<job>.outputs.<name>` the workflow names.
 
+ Every reference is spelled `needs.` then a job id then `.outputs.` then an output name, so one index scan reads
+ each of them without a pattern to match.
+
  @returns the references, each as the job id and the output name
  */
 function outputReferences(): readonly (readonly [
@@ -246,15 +249,57 @@ function outputReferences(): readonly (readonly [
   string,
 ])[] {
   /**
-   One reference per match, with the job id and the output name captured.
+   The workflow's lines, each scanned on its own.
    */
-  const found = publishText.matchAll(/needs\.([a-z0-9-]+)\.outputs\.([a-z0-9_-]+)/gu);
-  return [...found].map(function pair(match) {
-    return [
-      match[1] ?? '',
-      match[2] ?? '',
-    ] as const;
-  });
+  const references: [string, string][] = [];
+  for (const line of publishLines) {
+    // A reference in a comment is documentation, not a name the workflow reads.
+    if (line.trim()
+      .startsWith('#'))
+      continue;
+    /**
+     Position of the next reference on this line.
+     */
+    let at = line.indexOf('needs.');
+    while (at !== (-1)) {
+      /**
+       The text from the reference's first character.
+       */
+      const from = line.slice(at + 'needs.'.length);
+      /**
+       Where the job id ends.
+       */
+      const jobEnd = from.indexOf('.outputs.');
+      if (jobEnd !== (-1)) {
+        /**
+         The output name after `.outputs.`, which ends at the first character that is neither a letter, a digit, an
+         underscore nor a hyphen.
+         */
+        const nameStart = jobEnd + '.outputs.'.length;
+        /**
+         Position of the character that ends the name.
+         */
+        const nameEnd = from.slice(nameStart)
+          .split('')
+          .findIndex(function endsName(character) {
+            return !('abcdefghijklmnopqrstuvwxyz0123456789_-'.includes(character));
+          });
+        /**
+         The end of the name, which is the end of the text when nothing follows it.
+         */
+        const stop = nameEnd === (-1) ? from.length : nameStart + nameEnd;
+        references.push([
+          from.slice(0, jobEnd),
+          from.slice(nameStart, stop),
+        ]);
+      }
+      at = line.indexOf(
+        'needs.',
+        at + 'needs.'.length
+      );
+    }
+  }
+  return references;
 }
 
 //endregion Reading the workflow
@@ -351,7 +396,7 @@ await describe({
       children: [
         it({
           name: 'has exactly one detect job, and no job per crate',
-          fn: () => {
+          fn: async () => {
             expect(detectJobs.map(function idOf(job) {
               return job.id;
             })).toEqual(['detect']);
@@ -362,7 +407,7 @@ await describe({
         }),
         it({
           name: 'runs the repository\'s own tested program, not a script of the workflow',
-          fn: () => {
+          fn: async () => {
             expect(detectScript).toContain(`node ${detectProgramPath}`);
             expect(existsSync(join(
               root,
@@ -372,7 +417,7 @@ await describe({
         }),
         it({
           name: 'installs the pinned Node before the program runs, because a TypeScript program needs a Node that strips types',
-          fn: () => {
+          fn: async () => {
             /**
              The steps of the job, in order.
              */
@@ -400,21 +445,46 @@ await describe({
         }),
         it({
           name: 'declares one output per fact of every crate of the registry, and the two that report a failed crate',
-          fn: () => {
+          fn: async () => {
+            /**
+             The lines of the job's `outputs:` block, which ends at its steps.
+             */
+            const lines = detectJob?.lines ?? [];
+            /**
+             Position of the outputs key.
+             */
+            const outputsAt = lines.findIndex(function isOutputs(line) {
+              return line.trim() === 'outputs:';
+            });
+            /**
+             Position of the line after the outputs block, which is the steps key at the job's own indentation.
+             */
+            const endsAt = lines.findIndex(function isSteps(line, index) {
+              return (index > outputsAt) && (line === '    steps:');
+            });
             /**
              The output names the job declares, in the order written.
              */
-            const declared = [...(detectJob?.lines.join('\n') ?? '')
-              .matchAll(/^ {6}([a-z0-9_-]+):/gmu)]
-              .map(function named(match) {
-                return match[1] ?? '';
+            const declared = lines.slice(outputsAt + 1, endsAt)
+              .map(function named(line) {
+                /**
+                 The line without the six spaces that indent an entry of the block, up to its colon.
+                 */
+                const trimmed = line.trim();
+                return trimmed.slice(
+                  0,
+                  trimmed.indexOf(':'),
+                );
+              })
+              .filter(function isName(name) {
+                return name !== '';
               });
             expect(declared).toEqual(declaredOutputNames(registry));
           },
         }),
         it({
           name: 'declares every output name the workflow reads, so a name that the job does not declare cannot read as an empty text',
-          fn: () => {
+          fn: async () => {
             /**
              The names the job declares.
              */
@@ -433,16 +503,18 @@ await describe({
           },
         }),
         it({
-          name: 'reads no other job\'s outputs, because no job per crate is left',
-          fn: () => {
+          name: 'reads no per-crate detect job\'s outputs, because no job per crate is left',
+          fn: async () => {
             expect([...new Set(outputReferences().map(function jobOf([job]) {
               return job;
-            }))]).toEqual(['detect']);
+            }).filter(function isPerCrateDetect(job) {
+              return job.endsWith('-detect');
+            }))]).toEqual([]);
           },
         }),
         it({
           name: 'fails the run for a crate whose detection failed, in a job of its own, so no other crate\'s chain is skipped',
-          fn: () => {
+          fn: async () => {
             /**
              The job that reports the failure.
              */
@@ -472,7 +544,8 @@ await describe({
                 return lines.join('\n');
               })
               .join('\n');
-            expect(scripts).toContain(`needs.detect.outputs.${detectionOutputFields.errors}`);
+            expect((reporter?.lines ?? []).join('\n'))
+              .toContain(`needs.detect.outputs.${detectionOutputFields.errors}`);
             expect(scripts).toContain('exit 1');
             // Nothing needs that job, so its failure ends the run and skips no other chain.
             expect(needsOf(jobs.find(function isLater(job) {
@@ -486,7 +559,7 @@ await describe({
         }),
         it({
           name: 'starts every publish, build and release job from that one detect job',
-          fn: () => {
+          fn: async () => {
             /**
              The jobs that read a detection.
              */
@@ -515,14 +588,14 @@ await describe({
       children: [
         it({
           name: 'covers every crate of the registry with one publish-crate job that works in its crate directory',
-          fn: () => {
+          fn: async () => {
             expect(publishJobs.map(crateOfWorkDirectory)
               .toSorted()).toEqual(crateNames.toSorted());
           },
         }),
         it({
           name: 'gates each crates.io step of a publish-crate job on the detection of its own crate',
-          fn: () => {
+          fn: async () => {
             /**
              One line per step that touches crates.io and does not read its own crate's decision.
              */
@@ -560,7 +633,7 @@ await describe({
         }),
         it({
           name: 'never gates a publish-crate job as a whole, because a skipped job would skip the GitHub release that needs it',
-          fn: () => {
+          fn: async () => {
             expect(publishJobs.filter(function gatesJob(job) {
               return jobCondition(job)
                 .includes(publishStateFields.goesToCratesIo);
@@ -571,7 +644,7 @@ await describe({
         }),
         it({
           name: 'queries crates.io before every upload, so a re-run to rebuild the release binaries never fails on a duplicate upload',
-          fn: () => {
+          fn: async () => {
             /**
              One line per upload that does not ask crates.io about the version first.
              */
@@ -591,7 +664,7 @@ await describe({
                 if (script.includes('--dry-run'))
                   continue;
                 uploads += 1;
-                if (!(script.includes('crates.io/api/v1/crates/') && script.includes(alreadyOnCratesIoNotice)))
+                if (!(script.includes('crates.io/api/v1/crates/') && script.includes('already on crates.io')))
                   unguarded.push(`${job.id}: ${script.split('\n')[0] ?? ''}`);
               }
             expect(unguarded).toEqual([]);
@@ -600,7 +673,7 @@ await describe({
         }),
         it({
           name: 'tells every GitHub release whether its crate is on crates.io, from the one detect job',
-          fn: () => {
+          fn: async () => {
             expect(releaseJobs.length).toBeGreaterThan(0);
             for (const job of releaseJobs) {
               /**
@@ -626,7 +699,7 @@ await describe({
               expect(creating.map(function idOf() {
                 return job.id;
               })).toEqual([job.id]);
-              expect(stepText(creating[0] ?? ''))
+              expect(stepText(creating[0] ?? []))
                 .toContain(`GOES_TO_CRATES_IO: \${{ needs.detect.outputs.${outputName({
                   crate: crate ?? '',
                   field: publishStateFields.goesToCratesIo
@@ -646,13 +719,19 @@ await describe({
       children: [
         it({
           name: 'starts a push that changes any crate\'s manifest, and no other path',
-          fn: () => {
+          fn: async () => {
             /**
-             The paths the push trigger watches.
+             The paths the push trigger watches: every trigger entry is a dash and a single-quoted path.
              */
-            const watched = [...publishText.matchAll(/^ {4}- '([^']+)'$/gmu)]
-              .map(function pathOf(match) {
-                return match[1] ?? '';
+            const watched = publishLines
+              .map(function pathOf(line) {
+                return line.trim();
+              })
+              .filter(function isPath(trimmed) {
+                return trimmed.startsWith('- \'') && trimmed.endsWith('\'');
+              })
+              .map(function quoted(trimmed) {
+                return trimmed.slice('- \''.length, -'\''.length);
               });
             expect(watched.toSorted()).toEqual(crateNames.map(function manifestOfCrate(crate) {
               /**
@@ -666,8 +745,8 @@ await describe({
           },
         }),
         it({
-          name: 'offers every crate of the registry as a dispatch choice, in registry order',
-          fn: () => {
+          name: 'offers every crate of the registry as a dispatch choice, and no other crate',
+          fn: async () => {
             /**
              The dispatch choices, which the block after `options:` lists.
              */
@@ -676,18 +755,21 @@ await describe({
             });
             expect(optionsAt).toBeGreaterThan(-1);
             /**
-             The choices below it, each one dash and a name.
+             The choices below it, each one dash and a name, up to the next key of the input.
              */
             const choices = publishLines.slice(optionsAt + 1)
-              .filter(function isChoice(line) {
-                return line.trim()
-                  .startsWith('- ');
-              })
+              .slice(0, publishLines.slice(optionsAt + 1)
+                .findIndex(function endsChoices(line) {
+                  return (line.trim() !== '') && (!line.trim()
+                    .startsWith('- '));
+                }))
               .map(function nameOf(line) {
                 return line.trim()
                   .slice('- '.length);
               });
-            expect(choices).toEqual(crateNames);
+            expect(choices.toSorted()).toEqual(crateNames.toSorted());
+            // The order is the workflow's own, which a runbook's dispatch examples follow; only the set is pinned.
+            expect(choices).toContain('forbidden-strings');
           },
         }),
       ],

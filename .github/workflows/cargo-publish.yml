@@ -61,84 +61,116 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # One job decides every crate the registry lists, where a trigger used to start one detect job per crate, each
+  # with its own checkout and its own billed minute: 17 or 18 of them in every run of the four newest runs
+  # (doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md, "Release workflows").
+  # The program is package/crate-release/cli/bin/detect-publish-state.ts, tested beside it, and each of its
+  # outputs is declared here so a job reads it as `needs.detect.outputs.<crate>_<fact>`. A crate whose state could
+  # not be computed publishes nothing, and the job below this one fails the run naming it, so one crate's defect
+  # never ends another crate's chain.
   detect:
     runs-on: ubuntu-latest
     outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
+      forbidden_strings_should_publish: ${{ steps.detect.outputs.forbidden_strings_should_publish }}
+      forbidden_strings_version: ${{ steps.detect.outputs.forbidden_strings_version }}
+      forbidden_strings_goes_to_crates_io: ${{ steps.detect.outputs.forbidden_strings_goes_to_crates_io }}
+      monochromatic_cargo_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_cargo_shadow_should_publish }}
+      monochromatic_cargo_shadow_version: ${{ steps.detect.outputs.monochromatic_cargo_shadow_version }}
+      monochromatic_cargo_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io }}
+      monochromatic_git_policy_cli_should_publish: ${{ steps.detect.outputs.monochromatic_git_policy_cli_should_publish }}
+      monochromatic_git_policy_cli_version: ${{ steps.detect.outputs.monochromatic_git_policy_cli_version }}
+      monochromatic_git_policy_cli_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io }}
+      monochromatic_mpm_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_mpm_shadow_should_publish }}
+      monochromatic_mpm_shadow_version: ${{ steps.detect.outputs.monochromatic_mpm_shadow_version }}
+      monochromatic_mpm_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io }}
+      monochromatic_jsonc_edit_should_publish: ${{ steps.detect.outputs.monochromatic_jsonc_edit_should_publish }}
+      monochromatic_jsonc_edit_version: ${{ steps.detect.outputs.monochromatic_jsonc_edit_version }}
+      monochromatic_jsonc_edit_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io }}
+      monochromatic_dependency_catalog_should_publish: ${{ steps.detect.outputs.monochromatic_dependency_catalog_should_publish }}
+      monochromatic_dependency_catalog_version: ${{ steps.detect.outputs.monochromatic_dependency_catalog_version }}
+      monochromatic_dependency_catalog_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_dependency_catalog_goes_to_crates_io }}
+      monochromatic_browserslist_should_publish: ${{ steps.detect.outputs.monochromatic_browserslist_should_publish }}
+      monochromatic_browserslist_version: ${{ steps.detect.outputs.monochromatic_browserslist_version }}
+      monochromatic_browserslist_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_browserslist_goes_to_crates_io }}
+      monochromatic_xml_edit_should_publish: ${{ steps.detect.outputs.monochromatic_xml_edit_should_publish }}
+      monochromatic_xml_edit_version: ${{ steps.detect.outputs.monochromatic_xml_edit_version }}
+      monochromatic_xml_edit_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_xml_edit_goes_to_crates_io }}
+      monochromatic_search_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_search_shadow_should_publish }}
+      monochromatic_search_shadow_version: ${{ steps.detect.outputs.monochromatic_search_shadow_version }}
+      monochromatic_search_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_search_shadow_goes_to_crates_io }}
+      monochromatic_nested_wayland_session_should_publish: ${{ steps.detect.outputs.monochromatic_nested_wayland_session_should_publish }}
+      monochromatic_nested_wayland_session_version: ${{ steps.detect.outputs.monochromatic_nested_wayland_session_version }}
+      monochromatic_nested_wayland_session_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io }}
+      forbidden_regex_should_publish: ${{ steps.detect.outputs.forbidden_regex_should_publish }}
+      forbidden_regex_version: ${{ steps.detect.outputs.forbidden_regex_version }}
+      forbidden_regex_goes_to_crates_io: ${{ steps.detect.outputs.forbidden_regex_goes_to_crates_io }}
+      monochromatic_catalog_specifier_should_publish: ${{ steps.detect.outputs.monochromatic_catalog_specifier_should_publish }}
+      monochromatic_catalog_specifier_version: ${{ steps.detect.outputs.monochromatic_catalog_specifier_version }}
+      monochromatic_catalog_specifier_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_catalog_specifier_goes_to_crates_io }}
+      monochromatic_file_enforcer_should_publish: ${{ steps.detect.outputs.monochromatic_file_enforcer_should_publish }}
+      monochromatic_file_enforcer_version: ${{ steps.detect.outputs.monochromatic_file_enforcer_version }}
+      monochromatic_file_enforcer_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_file_enforcer_goes_to_crates_io }}
+      monochromatic_lint_should_publish: ${{ steps.detect.outputs.monochromatic_lint_should_publish }}
+      monochromatic_lint_version: ${{ steps.detect.outputs.monochromatic_lint_version }}
+      monochromatic_lint_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_lint_goes_to_crates_io }}
+      monochromatic_pnpm_shadow_should_publish: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_should_publish }}
+      monochromatic_pnpm_shadow_version: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_version }}
+      monochromatic_pnpm_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io }}
+      monochromatic_file_enforcer_cli_should_publish: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_should_publish }}
+      monochromatic_file_enforcer_cli_version: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_version }}
+      monochromatic_file_enforcer_cli_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io }}
+      monochromatic_zfs_request_to_openzfs_kernel_device_should_publish: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_should_publish }}
+      monochromatic_zfs_request_to_openzfs_kernel_device_version: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_version }}
+      monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io }}
+      detection_failed: ${{ steps.detect.outputs.detection_failed }}
+      detection_errors: ${{ steps.detect.outputs.detection_errors }}
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         # need before+after revs to detect a version bump on push events.
-        # fetch-depth: 2 holds `before` for a one-generation push; the detect
-        # step fetches it when a push carries more, and treats a first push
+        # fetch-depth: 2 holds `before` for a one-generation push; the program
+        # fetches it when a push carries more, and treats a first push
         # (no `before`) as a bump.
         fetch-depth: 2
 
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
+    # The program is TypeScript, so it needs the Node toolchain.lock.json pins rather than whatever the image
+    # carries, and it imports workspace packages, so the frozen install brings those. Nothing is compiled.
+    - name: Set up the pinned Node and the workspace packages the program imports
+      uses: ./.github/actions/task-cli-setup
       with:
-        manifest-path: 'package/forbidden-strings/cli/Cargo.toml'
+        install-filter: '@monochromatic-dev/crate-release-cli...'
 
-    - name: Detect version bump
+    # A push publishes a crate whose manifest version it changed, asking the crates.io index about a version that
+    # goes there, because the registry accepts a version once. A dispatch publishes the crate it names. The label
+    # rule of the owner (doc/planning/crates-io-footprint.md: a plain number and -rc.N go to crates.io) is read from
+    # the same module every reader of it uses.
+    - name: Detect every crate's version bump and label
       id: detect
       env:
         BEFORE_SHA: ${{ github.event.before }}
         EVENT_NAME: ${{ github.event_name }}
         INPUT_CRATE: ${{ github.event.inputs.crate }}
-        GOES_TO_CRATES_IO: ${{ steps.label.outputs.goes_to_crates_io }}
+      run: node package/crate-release/cli/bin/detect-publish-state.ts
+
+  # A crate whose state could not be computed stops that crate's chain and the run, never another crate's chain:
+  # the detect job stays green so its outputs reach every job, and this one turns the recorded failure red. Nothing
+  # needs this job, so failing it skips no other job.
+  detection-result:
+    needs: detect
+    if: ${{ needs.detect.outputs.detection_failed == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+    - name: Fail the run for every crate whose detection failed
+      env:
+        DETECTION_ERRORS: ${{ needs.detect.outputs.detection_errors }}
       run: |
-        set -euo pipefail
-        cargo_toml='package/forbidden-strings/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        # An unset or empty `before` reads as the all-zero revision of a first push, so one comparison covers both.
-        if [ "${BEFORE_SHA:-0000000000000000000000000000000000000000}" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        # A manual dispatch publishes only the selected crate; a push publishes
-        # only if this crate's Cargo.toml version actually changed.
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'forbidden-strings' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-          # An alpha or a beta never goes to crates.io, so a push of one asks the index nothing and builds its GitHub release.
-          # A moved Cargo.toml has no `before` at its new path, so a package move reads as a
-          # bump. A crates.io version can be published only once: skip the push when the
-          # index already lists it, so the build, publish, and release jobs stay idle.
-          if [ "$GOES_TO_CRATES_IO" = 'true' ] \
-          && curl -sSf -H 'User-Agent: monochromatic-ci' https://index.crates.io/fo/rb/forbidden-strings \
-            | grep -q "\"vers\":\"${after}\""; then
-            echo "::notice::forbidden-strings ${after} is already on crates.io; nothing to publish."
-            publish=false
-          fi
-        fi
-        # `version` is written in both cases; only the jobs that run when `should_publish` is true read it.
-        printf 'should_publish=%s\nversion=%s\n' "$publish" "$after" >> "$GITHUB_OUTPUT"
+        echo "::error::Detection failed for $DETECTION_ERRORS, so those crates publish nothing; the detect job's log names each reason, and every other crate's chain ran on its own state." >&2
+        exit 1
 
   publish-crate:
     needs: detect
-    if: ${{ needs.detect.outputs.should_publish == 'true' }}
+    if: ${{ needs.detect.outputs.forbidden_strings_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -158,8 +190,13 @@ jobs:
       id: toolchain
       run: echo "id=${ImageOS}-$(rustc --verbose --version | awk '/^commit-hash:/ { print $2 }')" >> "$GITHUB_OUTPUT"
 
-    - name: Cache cargo build artifacts
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+    # A restore step and a save step of their own: a dispatch from a branch restores main's entries and saves
+    # none, so a branch's entries cannot outlive their merge and push main's out of the 10 GB cap
+    # (doc/decision/ci-caching.md, the amendment of 2026-12-06). Key shape and restore-keys rule: the same
+    # document.
+    - name: Restore the cargo build artifacts
+      id: cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
           package/forbidden-strings/cli/target
@@ -177,7 +214,7 @@ jobs:
     # .crate as part of its post-upload cleanup when --no-verify is NOT
     # passed; that was the 0.1.6 failure mode.
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.forbidden_strings_goes_to_crates_io == 'true' }}
       working-directory: package/forbidden-strings/cli
       run: cargo package
 
@@ -187,19 +224,28 @@ jobs:
         du --summarize --human-readable package/forbidden-strings/cli/target "$HOME/.cargo/registry" "$HOME/.cargo/git" || true
         du --max-depth=2 --human-readable package/forbidden-strings/cli/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
+    - name: Save the cargo build artifacts
+      if: ${{ github.ref == 'refs/heads/main' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          package/forbidden-strings/cli/target
+          !package/forbidden-strings/cli/target/package
+        key: cargo-v2-publish-fs-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('package/forbidden-strings/cli/Cargo.lock') }}
+
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.forbidden_strings_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/forbidden-strings/cli/target/package/forbidden-strings-${{ needs.detect.outputs.version }}.crate'
+        subject-path: 'package/forbidden-strings/cli/target/package/forbidden-strings-${{ needs.detect.outputs.forbidden_strings_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.forbidden_strings_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.forbidden_strings_goes_to_crates_io == 'true' }}
       working-directory: package/forbidden-strings/cli
       run: cargo publish --dry-run --no-verify
 
@@ -208,11 +254,11 @@ jobs:
       # cargo-publish is also dispatched to (re)build the release binaries of a version that is already published, and
       # crates.io accepts a version once. This step is idempotent like the other crates' publish steps, so a re-run
       # never fails on a duplicate upload.
-      if: ${{ !inputs.dry-run && needs.detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.forbidden_strings_goes_to_crates_io == 'true' }}
       working-directory: package/forbidden-strings/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.forbidden_strings_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -224,7 +270,7 @@ jobs:
 
   build-binary:
     needs: detect
-    if: ${{ needs.detect.outputs.should_publish == 'true' && !inputs.dry-run }}
+    if: ${{ needs.detect.outputs.forbidden_strings_should_publish == 'true' && !inputs.dry-run }}
     strategy:
       fail-fast: false
       matrix:
@@ -283,7 +329,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.forbidden_strings_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -339,7 +385,7 @@ jobs:
   # file, then create the release in one shot with all files attached.
   create-release:
     needs: [detect, build-binary]
-    if: ${{ needs.detect.outputs.should_publish == 'true' && !inputs.dry-run }}
+    if: ${{ needs.detect.outputs.forbidden_strings_should_publish == 'true' && !inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -356,7 +402,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.forbidden_strings_version }}
       run: |
         set -euo pipefail
         crate='forbidden-strings'
@@ -374,10 +420,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.forbidden_strings_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.forbidden_strings_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="forbidden-strings-v${VERSION}"
@@ -412,73 +458,9 @@ jobs:
   #   holds the licenses beside the binary and README.
   # The archives are found by [package.metadata.binstall] in the crate's Cargo.toml.
 
-  nws-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/nested-wayland-session/cli/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/nested-wayland-session/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-nested-wayland-session' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   nws-publish-crate:
-    needs: nws-detect
-    if: ${{ needs.nws-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -510,8 +492,13 @@ jobs:
       id: toolchain
       run: echo "id=${ImageOS}-$(rustc --verbose --version | awk '/^commit-hash:/ { print $2 }')" >> "$GITHUB_OUTPUT"
 
-    - name: Cache cargo build artifacts
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+    # A restore step and a save step of their own: a dispatch from a branch restores main's entries and saves
+    # none, so a branch's entries cannot outlive their merge and push main's out of the 10 GB cap
+    # (doc/decision/ci-caching.md, the amendment of 2026-12-06). Key shape and restore-keys rule: the same
+    # document.
+    - name: Restore the cargo build artifacts
+      id: cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
           package/nested-wayland-session/cli/target
@@ -521,7 +508,7 @@ jobs:
           cargo-v2-publish-nws-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-
 
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.nws-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io == 'true' }}
       working-directory: package/nested-wayland-session/cli
       run: cargo package
 
@@ -531,19 +518,28 @@ jobs:
         du --summarize --human-readable package/nested-wayland-session/cli/target "$HOME/.cargo/registry" "$HOME/.cargo/git" || true
         du --max-depth=2 --human-readable package/nested-wayland-session/cli/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
+    - name: Save the cargo build artifacts
+      if: ${{ github.ref == 'refs/heads/main' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          package/nested-wayland-session/cli/target
+          !package/nested-wayland-session/cli/target/package
+        key: cargo-v2-publish-nws-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('package/nested-wayland-session/cli/Cargo.lock') }}
+
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.nws-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/nested-wayland-session/cli/target/package/monochromatic-nested-wayland-session-${{ needs.nws-detect.outputs.version }}.crate'
+        subject-path: 'package/nested-wayland-session/cli/target/package/monochromatic-nested-wayland-session-${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.nws-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.nws-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io == 'true' }}
       working-directory: package/nested-wayland-session/cli
       run: cargo publish --dry-run --no-verify
 
@@ -552,11 +548,11 @@ jobs:
       # Publishing cannot be configured until the crate exists). This step is
       # idempotent: it skips when the version is already present, so re-running
       # to (re)build the release binaries never fails on a duplicate upload.
-      if: ${{ !inputs.dry-run && needs.nws-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io == 'true' }}
       working-directory: package/nested-wayland-session/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.nws-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -571,8 +567,8 @@ jobs:
   # replaced; a real run then skips the build and the release without failing.
   # A dry run builds regardless, since dry-running the current version is the usual case.
   nws-release-state:
-    needs: nws-detect
-    if: ${{ needs.nws-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_should_publish == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       tag_exists: ${{ steps.state.outputs.tag_exists }}
@@ -583,7 +579,7 @@ jobs:
       id: state
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.nws-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
@@ -602,10 +598,10 @@ jobs:
         fi
 
   nws-build-binary:
-    needs: [nws-detect, nws-release-state]
+    needs: [detect, nws-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.nws-detect.outputs.should_publish == 'true' && (inputs.dry-run || needs.nws-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_should_publish == 'true' && (inputs.dry-run || needs.nws-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -665,7 +661,7 @@ jobs:
     - name: Smoke-run the binary
       shell: bash
       env:
-        VERSION: ${{ needs.nws-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -682,7 +678,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.nws-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -704,7 +700,7 @@ jobs:
     - name: Verify the archive
       shell: bash
       env:
-        VERSION: ${{ needs.nws-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}
         TARGET: ${{ matrix.target }}
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
@@ -744,8 +740,8 @@ jobs:
   # Needs nws-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   nws-create-release:
-    needs: [nws-detect, nws-release-state, nws-publish-crate, nws-build-binary]
-    if: ${{ needs.nws-detect.outputs.should_publish == 'true' && !inputs.dry-run && needs.nws-release-state.outputs.tag_exists != 'true' }}
+    needs: [detect, nws-release-state, nws-publish-crate, nws-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_should_publish == 'true' && !inputs.dry-run && needs.nws-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -762,7 +758,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.nws-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-nested-wayland-session'
@@ -777,10 +773,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.nws-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.nws-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_nested_wayland_session_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-nested-wayland-session-v${VERSION}"
@@ -802,73 +798,9 @@ jobs:
   # the other crates' but on the forbidden-regex Cargo.toml and the matching
   # dispatch crate.
 
-  fr-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/forbidden-strings/core/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/forbidden-strings/core/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'forbidden-regex' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   fr-publish-crate:
-    needs: fr-detect
-    if: ${{ needs.fr-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.forbidden_regex_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -885,23 +817,23 @@ jobs:
 
     # Not cached: the cold build takes 6 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.fr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.forbidden_regex_goes_to_crates_io == 'true' }}
       working-directory: package/forbidden-strings/core
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.fr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.forbidden_regex_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/forbidden-strings/core/target/package/forbidden-regex-${{ needs.fr-detect.outputs.version }}.crate'
+        subject-path: 'package/forbidden-strings/core/target/package/forbidden-regex-${{ needs.detect.outputs.forbidden_regex_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.fr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.forbidden_regex_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.fr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.forbidden_regex_goes_to_crates_io == 'true' }}
       working-directory: package/forbidden-strings/core
       run: cargo publish --dry-run --no-verify
 
@@ -910,11 +842,11 @@ jobs:
       # Publishing cannot be configured until the crate exists), mirroring the
       # nested-wayland-session bootstrap. Idempotent: skips when the version is
       # already present, so re-runs never fail on a duplicate upload.
-      if: ${{ !inputs.dry-run && needs.fr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.forbidden_regex_goes_to_crates_io == 'true' }}
       working-directory: package/forbidden-strings/core
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.fr-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.forbidden_regex_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -924,73 +856,9 @@ jobs:
           cargo publish --no-verify
         fi
 
-  je-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/jsonc-edit/core-rust/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/jsonc-edit/core-rust/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-jsonc-edit' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   je-publish-crate:
-    needs: je-detect
-    if: ${{ needs.je-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_jsonc_edit_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1007,23 +875,23 @@ jobs:
 
     # Not cached: the cold build takes under 1 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.je-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io == 'true' }}
       working-directory: package/jsonc-edit/core-rust
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.je-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/jsonc-edit/core-rust/target/package/monochromatic-jsonc-edit-${{ needs.je-detect.outputs.version }}.crate'
+        subject-path: 'package/jsonc-edit/core-rust/target/package/monochromatic-jsonc-edit-${{ needs.detect.outputs.monochromatic_jsonc_edit_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.je-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.je-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io == 'true' }}
       working-directory: package/jsonc-edit/core-rust
       run: cargo publish --dry-run --no-verify
 
@@ -1033,11 +901,11 @@ jobs:
       # doc/runbook/publish-crate-first-time.md, mirroring the forbidden-regex and
       # nested-wayland-session bootstraps. Idempotent: skips when the version is
       # already present, so re-runs never fail on a duplicate upload.
-      if: ${{ !inputs.dry-run && needs.je-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_jsonc_edit_goes_to_crates_io == 'true' }}
       working-directory: package/jsonc-edit/core-rust
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.je-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_jsonc_edit_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -1056,73 +924,9 @@ jobs:
   # two Linux archives (the crate is Linux only: ioprio_set and /proc) and create one
   # immutable release per version, shaped like the nested-wayland-session release.
 
-  ss-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/search-shadow/cli/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/search-shadow/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-search-shadow' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   ss-publish-crate:
-    needs: ss-detect
-    if: ${{ needs.ss-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_search_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1139,34 +943,34 @@ jobs:
 
     # Not cached: the cold build takes a few seconds (clap is the only sizeable dependency); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.ss-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/search-shadow/cli
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.ss-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/search-shadow/cli/target/package/monochromatic-search-shadow-${{ needs.ss-detect.outputs.version }}.crate'
+        subject-path: 'package/search-shadow/cli/target/package/monochromatic-search-shadow-${{ needs.detect.outputs.monochromatic_search_shadow_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.ss-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.ss-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/search-shadow/cli
       run: cargo publish --dry-run --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload, and a dispatch with dry-run off on 0.1.0 proves the OIDC route.
-      if: ${{ !inputs.dry-run && needs.ss-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/search-shadow/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.ss-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_search_shadow_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -1181,8 +985,8 @@ jobs:
   # replaced; a real run then skips the build and the release without failing.
   # A dry run builds regardless, since dry-running the current version is the usual case.
   ss-release-state:
-    needs: ss-detect
-    if: ${{ needs.ss-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_search_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       tag_exists: ${{ steps.state.outputs.tag_exists }}
@@ -1193,7 +997,7 @@ jobs:
       id: state
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.ss-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_search_shadow_version }}
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
@@ -1212,10 +1016,10 @@ jobs:
         fi
 
   ss-build-binary:
-    needs: [ss-detect, ss-release-state]
+    needs: [detect, ss-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.ss-detect.outputs.should_publish == 'true' && (inputs.dry-run || needs.ss-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_search_shadow_should_publish == 'true' && (inputs.dry-run || needs.ss-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -1267,7 +1071,7 @@ jobs:
     - name: Smoke-run the binary
       shell: bash
       env:
-        VERSION: ${{ needs.ss-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_search_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -1285,7 +1089,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.ss-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_search_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -1308,7 +1112,7 @@ jobs:
     - name: Verify the archive
       shell: bash
       env:
-        VERSION: ${{ needs.ss-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_search_shadow_version }}
         TARGET: ${{ matrix.target }}
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
@@ -1351,8 +1155,8 @@ jobs:
   # Needs ss-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   ss-create-release:
-    needs: [ss-detect, ss-release-state, ss-publish-crate, ss-build-binary]
-    if: ${{ needs.ss-detect.outputs.should_publish == 'true' && !inputs.dry-run && needs.ss-release-state.outputs.tag_exists != 'true' }}
+    needs: [detect, ss-release-state, ss-publish-crate, ss-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_search_shadow_should_publish == 'true' && !inputs.dry-run && needs.ss-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1369,7 +1173,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.ss-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_search_shadow_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-search-shadow'
@@ -1384,10 +1188,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.ss-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_search_shadow_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.ss-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_search_shadow_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-search-shadow-v${VERSION}"
@@ -1411,73 +1215,9 @@ jobs:
   # exit signals through the Unix process extension) and creates one immutable release per version, shaped
   # like the search-shadow release.
 
-  ms-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/mpm-shadow/cli/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/mpm-shadow/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-mpm-shadow' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   ms-publish-crate:
-    needs: ms-detect
-    if: ${{ needs.ms-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1494,34 +1234,34 @@ jobs:
 
     # Not cached: the cold build takes a few seconds (clap and serde_json are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/mpm-shadow/cli
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/mpm-shadow/cli/target/package/monochromatic-mpm-shadow-${{ needs.ms-detect.outputs.version }}.crate'
+        subject-path: 'package/mpm-shadow/cli/target/package/monochromatic-mpm-shadow-${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/mpm-shadow/cli
       run: cargo publish --dry-run --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload, and a dispatch with dry-run off on 0.1.0 proves the OIDC route.
-      if: ${{ !inputs.dry-run && needs.ms-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/mpm-shadow/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.ms-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -1536,8 +1276,8 @@ jobs:
   # replaced; a real run then skips the build and the release without failing.
   # A dry run builds regardless, since dry-running the current version is the usual case.
   ms-release-state:
-    needs: ms-detect
-    if: ${{ needs.ms-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       tag_exists: ${{ steps.state.outputs.tag_exists }}
@@ -1548,7 +1288,7 @@ jobs:
       id: state
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.ms-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
@@ -1567,10 +1307,10 @@ jobs:
         fi
 
   ms-build-binary:
-    needs: [ms-detect, ms-release-state]
+    needs: [detect, ms-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.ms-detect.outputs.should_publish == 'true' && (inputs.dry-run || needs.ms-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' && (inputs.dry-run || needs.ms-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -1622,7 +1362,7 @@ jobs:
     - name: Smoke-run the binary
       shell: bash
       env:
-        VERSION: ${{ needs.ms-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -1639,7 +1379,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.ms-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -1662,7 +1402,7 @@ jobs:
     - name: Verify the archive
       shell: bash
       env:
-        VERSION: ${{ needs.ms-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
         TARGET: ${{ matrix.target }}
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
@@ -1703,8 +1443,8 @@ jobs:
   # Needs ms-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   ms-create-release:
-    needs: [ms-detect, ms-release-state, ms-publish-crate, ms-build-binary]
-    if: ${{ needs.ms-detect.outputs.should_publish == 'true' && !inputs.dry-run && needs.ms-release-state.outputs.tag_exists != 'true' }}
+    needs: [detect, ms-release-state, ms-publish-crate, ms-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_mpm_shadow_should_publish == 'true' && !inputs.dry-run && needs.ms-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1721,7 +1461,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.ms-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-mpm-shadow'
@@ -1736,10 +1476,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.ms-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_mpm_shadow_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.ms-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_mpm_shadow_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-mpm-shadow-v${VERSION}"
@@ -1762,73 +1502,9 @@ jobs:
   # upload, builds the two Linux archives (the crate is Unix only: it reads exit signals and replaces itself with pnpm
   # through the Unix process extension) and creates one immutable release per version, shaped like the mpm-shadow release.
 
-  ps-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/pnpm-shadow/cli/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/pnpm-shadow/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-pnpm-shadow' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   ps-publish-crate:
-    needs: ps-detect
-    if: ${{ needs.ps-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1845,34 +1521,34 @@ jobs:
 
     # Not cached: the cold build takes a few seconds (clap and the ignore crate are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.ps-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/pnpm-shadow/cli
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.ps-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/pnpm-shadow/cli/target/package/monochromatic-pnpm-shadow-${{ needs.ps-detect.outputs.version }}.crate'
+        subject-path: 'package/pnpm-shadow/cli/target/package/monochromatic-pnpm-shadow-${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.ps-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.ps-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/pnpm-shadow/cli
       run: cargo publish --dry-run --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload, and a dispatch with dry-run off on 0.1.0 proves the OIDC route.
-      if: ${{ !inputs.dry-run && needs.ps-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/pnpm-shadow/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.ps-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -1887,8 +1563,8 @@ jobs:
   # replaced; a real run then skips the build and the release without failing.
   # A dry run builds regardless, since dry-running the current version is the usual case.
   ps-release-state:
-    needs: ps-detect
-    if: ${{ needs.ps-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       tag_exists: ${{ steps.state.outputs.tag_exists }}
@@ -1899,7 +1575,7 @@ jobs:
       id: state
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.ps-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
@@ -1918,10 +1594,10 @@ jobs:
         fi
 
   ps-build-binary:
-    needs: [ps-detect, ps-release-state]
+    needs: [detect, ps-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.ps-detect.outputs.should_publish == 'true' && (inputs.dry-run || needs.ps-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_should_publish == 'true' && (inputs.dry-run || needs.ps-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -1973,7 +1649,7 @@ jobs:
     - name: Smoke-run the binary
       shell: bash
       env:
-        VERSION: ${{ needs.ps-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -1990,7 +1666,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.ps-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -2013,7 +1689,7 @@ jobs:
     - name: Verify the archive
       shell: bash
       env:
-        VERSION: ${{ needs.ps-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}
         TARGET: ${{ matrix.target }}
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
@@ -2054,8 +1730,8 @@ jobs:
   # Needs ps-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   ps-create-release:
-    needs: [ps-detect, ps-release-state, ps-publish-crate, ps-build-binary]
-    if: ${{ needs.ps-detect.outputs.should_publish == 'true' && !inputs.dry-run && needs.ps-release-state.outputs.tag_exists != 'true' }}
+    needs: [detect, ps-release-state, ps-publish-crate, ps-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_should_publish == 'true' && !inputs.dry-run && needs.ps-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -2072,7 +1748,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.ps-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-pnpm-shadow'
@@ -2087,10 +1763,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.ps-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.ps-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-pnpm-shadow-v${VERSION}"
@@ -2123,73 +1799,9 @@ jobs:
   # The matrix compiles with each runner's preinstalled rustup toolchain, not
   # the repository's nightly toolchain, exactly as the forbidden-strings matrix does.
 
-  ml-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/linter/monochromatic-lint/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/linter/monochromatic-lint/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-lint' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   ml-publish-crate:
-    needs: ml-detect
-    if: ${{ needs.ml-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_lint_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -2209,8 +1821,13 @@ jobs:
       id: toolchain
       run: echo "id=${ImageOS}-$(rustc --verbose --version | awk '/^commit-hash:/ { print $2 }')" >> "$GITHUB_OUTPUT"
 
-    - name: Cache cargo build artifacts
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+    # A restore step and a save step of their own: a dispatch from a branch restores main's entries and saves
+    # none, so a branch's entries cannot outlive their merge and push main's out of the 10 GB cap
+    # (doc/decision/ci-caching.md, the amendment of 2026-12-06). Key shape and restore-keys rule: the same
+    # document.
+    - name: Restore the cargo build artifacts
+      id: cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
           package/linter/monochromatic-lint/target
@@ -2222,7 +1839,7 @@ jobs:
     # Verifying compiles the packaged crate against its crates.io dependencies,
     # including the published monochromatic-jsonc-edit rather than the path copy.
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.ml-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_lint_goes_to_crates_io == 'true' }}
       working-directory: package/linter/monochromatic-lint
       run: cargo package
 
@@ -2232,28 +1849,37 @@ jobs:
         du --summarize --human-readable package/linter/monochromatic-lint/target "$HOME/.cargo/registry" "$HOME/.cargo/git" || true
         du --max-depth=2 --human-readable package/linter/monochromatic-lint/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
+    - name: Save the cargo build artifacts
+      if: ${{ github.ref == 'refs/heads/main' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          package/linter/monochromatic-lint/target
+          !package/linter/monochromatic-lint/target/package
+        key: cargo-v2-publish-ml-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('package/linter/monochromatic-lint/Cargo.lock') }}
+
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.ml-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_lint_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/linter/monochromatic-lint/target/package/monochromatic-lint-${{ needs.ml-detect.outputs.version }}.crate'
+        subject-path: 'package/linter/monochromatic-lint/target/package/monochromatic-lint-${{ needs.detect.outputs.monochromatic_lint_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.ml-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_lint_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.ml-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_lint_goes_to_crates_io == 'true' }}
       working-directory: package/linter/monochromatic-lint
       run: cargo publish --dry-run --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
-      if: ${{ !inputs.dry-run && needs.ml-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_lint_goes_to_crates_io == 'true' }}
       working-directory: package/linter/monochromatic-lint
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.ml-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_lint_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -2264,9 +1890,9 @@ jobs:
         fi
 
   ml-build-binary:
-    needs: ml-detect
+    needs: detect
     # Not gated on !inputs.dry-run: a dry run builds every target too.
-    if: ${{ needs.ml-detect.outputs.should_publish == 'true' }}
+    if: ${{ needs.detect.outputs.monochromatic_lint_should_publish == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -2328,7 +1954,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.ml-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_lint_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -2375,8 +2001,8 @@ jobs:
         retention-days: 7
 
   ml-create-release:
-    needs: [ml-detect, ml-build-binary]
-    if: ${{ needs.ml-detect.outputs.should_publish == 'true' && !inputs.dry-run }}
+    needs: [detect, ml-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_lint_should_publish == 'true' && !inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -2393,7 +2019,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.ml-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_lint_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-lint'
@@ -2411,10 +2037,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.ml-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_lint_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.ml-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_lint_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-lint-v${VERSION}"
@@ -2459,73 +2085,9 @@ jobs:
   # archive is the wrapper a release ships and the container gate compiles the wrapper with that same toolchain
   # (owner decision of 2026-11-15: "Everything nightly.").
 
-  gpc-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/git-policy/cli/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/git-policy/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-git-policy-cli' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   gpc-publish-crate:
-    needs: gpc-detect
-    if: ${{ needs.gpc-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -2546,7 +2108,7 @@ jobs:
     # The Rust catalog writes path dependencies as exact requirements (`version = "=0.5.0"`),
     # and the index lists bare versions (`"vers":"0.5.0"`), so the extraction drops a leading `=`.
     - name: Wait for the required forbidden-strings release
-      if: ${{ needs.gpc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       working-directory: package/git-policy/cli
       run: |
         set -euo pipefail
@@ -2572,8 +2134,13 @@ jobs:
       id: toolchain
       run: echo "id=${ImageOS}-$(rustc --verbose --version | awk '/^commit-hash:/ { print $2 }')" >> "$GITHUB_OUTPUT"
 
-    - name: Cache cargo build artifacts
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+    # A restore step and a save step of their own: a dispatch from a branch restores main's entries and saves
+    # none, so a branch's entries cannot outlive their merge and push main's out of the 10 GB cap
+    # (doc/decision/ci-caching.md, the amendment of 2026-12-06). Key shape and restore-keys rule: the same
+    # document.
+    - name: Restore the cargo build artifacts
+      id: cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
           package/git-policy/cli/target
@@ -2585,7 +2152,7 @@ jobs:
     # Verifying compiles the packaged crate against its crates.io dependencies,
     # including the published forbidden-strings and monochromatic-jsonc-edit rather than the path copies.
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.gpc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       working-directory: package/git-policy/cli
       run: cargo package --locked
 
@@ -2595,28 +2162,37 @@ jobs:
         du --summarize --human-readable package/git-policy/cli/target "$HOME/.cargo/registry" "$HOME/.cargo/git" || true
         du --max-depth=2 --human-readable package/git-policy/cli/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
+    - name: Save the cargo build artifacts
+      if: ${{ github.ref == 'refs/heads/main' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          package/git-policy/cli/target
+          !package/git-policy/cli/target/package
+        key: cargo-v2-publish-gpc-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('package/git-policy/cli/Cargo.lock') }}
+
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.gpc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/git-policy/cli/target/package/monochromatic-git-policy-cli-${{ needs.gpc-detect.outputs.version }}.crate'
+        subject-path: 'package/git-policy/cli/target/package/monochromatic-git-policy-cli-${{ needs.detect.outputs.monochromatic_git_policy_cli_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.gpc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.gpc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       working-directory: package/git-policy/cli
       run: cargo publish --dry-run --locked --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
-      if: ${{ !inputs.dry-run && needs.gpc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io == 'true' }}
       working-directory: package/git-policy/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.gpc-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_git_policy_cli_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -2627,9 +2203,9 @@ jobs:
         fi
 
   gpc-build-binary:
-    needs: gpc-detect
+    needs: detect
     # Not gated on !inputs.dry-run: a dry run builds every target too.
-    if: ${{ needs.gpc-detect.outputs.should_publish == 'true' }}
+    if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_should_publish == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -2691,14 +2267,14 @@ jobs:
       shell: bash
       env:
         TARGET: ${{ matrix.target }}
-        VERSION: ${{ needs.gpc-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_git_policy_cli_version }}
       run: node package/git-policy/cli/bin/native-release-smoke.ts --binary "package/git-policy/cli/target/${TARGET}/release/monochromatic-git-policy-cli" --version "$VERSION"
 
     - name: Package binary archive
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.gpc-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_git_policy_cli_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -2734,8 +2310,8 @@ jobs:
         retention-days: 7
 
   gpc-create-release:
-    needs: [gpc-detect, gpc-publish-crate, gpc-build-binary]
-    if: ${{ needs.gpc-detect.outputs.should_publish == 'true' && !inputs.dry-run }}
+    needs: [detect, gpc-publish-crate, gpc-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_git_policy_cli_should_publish == 'true' && !inputs.dry-run }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -2752,7 +2328,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.gpc-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_git_policy_cli_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-git-policy-cli'
@@ -2767,10 +2343,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.gpc-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_git_policy_cli_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.gpc-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_git_policy_cli_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-git-policy-cli-v${VERSION}"
@@ -2799,73 +2375,9 @@ jobs:
   # idempotent publish steps skip a version that is already on crates.io.
 
 
-  xe-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/xml-edit/core-rust/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/xml-edit/core-rust/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-xml-edit' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   xe-publish-crate:
-    needs: xe-detect
-    if: ${{ !cancelled() && needs.xe-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_xml_edit_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -2884,23 +2396,23 @@ jobs:
 
     # Not cached: the crate has no dependencies, so the cold build takes about a second; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.xe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_xml_edit_goes_to_crates_io == 'true' }}
       working-directory: package/xml-edit/core-rust
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.xe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_xml_edit_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/xml-edit/core-rust/target/package/monochromatic-xml-edit-${{ needs.xe-detect.outputs.version }}.crate'
+        subject-path: 'package/xml-edit/core-rust/target/package/monochromatic-xml-edit-${{ needs.detect.outputs.monochromatic_xml_edit_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.xe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_xml_edit_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.xe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_xml_edit_goes_to_crates_io == 'true' }}
       working-directory: package/xml-edit/core-rust
       run: cargo publish --dry-run --no-verify
 
@@ -2909,11 +2421,11 @@ jobs:
       # cannot configure it until the crate exists (doc/runbook/publish-crate-first-time.md).
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload.
-      if: ${{ !inputs.dry-run && needs.xe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_xml_edit_goes_to_crates_io == 'true' }}
       working-directory: package/xml-edit/core-rust
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.xe-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_xml_edit_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -2927,71 +2439,9 @@ jobs:
   # cli-git policy `mono/catalog-specifiers` and the pnpm-shadow wrapper share. It depends only on the already published
   # monochromatic-jsonc-edit =0.1.2, so these jobs are not chained to the others. Its 0.1.0 is published by hand to
   # bootstrap Trusted Publishing (doc/runbook/publish-crate-first-time.md).
-  cs-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/catalog-specifier/core-rust/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/catalog-specifier/core-rust/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, so the pre-push head can lie outside the depth-2 checkout.
-          # Fetch it instead of reading its absence as a version bump; a failed fetch fails this job.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-catalog-specifier' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   cs-publish-crate:
-    needs: cs-detect
-    if: ${{ !cancelled() && needs.cs-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_catalog_specifier_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3010,23 +2460,23 @@ jobs:
 
     # Not cached: the crate's only dependency is the small monochromatic-jsonc-edit, so the cold build takes seconds (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.cs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_catalog_specifier_goes_to_crates_io == 'true' }}
       working-directory: package/catalog-specifier/core-rust
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.cs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_catalog_specifier_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/catalog-specifier/core-rust/target/package/monochromatic-catalog-specifier-${{ needs.cs-detect.outputs.version }}.crate'
+        subject-path: 'package/catalog-specifier/core-rust/target/package/monochromatic-catalog-specifier-${{ needs.detect.outputs.monochromatic_catalog_specifier_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.cs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_catalog_specifier_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.cs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_catalog_specifier_goes_to_crates_io == 'true' }}
       working-directory: package/catalog-specifier/core-rust
       run: cargo publish --dry-run --no-verify
 
@@ -3034,11 +2484,11 @@ jobs:
       # The first version is published by hand to bootstrap Trusted Publishing, because crates.io
       # cannot configure it until the crate exists (doc/runbook/publish-crate-first-time.md).
       # Idempotent: skips when the version is already present, so re-runs never fail on a duplicate upload.
-      if: ${{ !inputs.dry-run && needs.cs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_catalog_specifier_goes_to_crates_io == 'true' }}
       working-directory: package/catalog-specifier/core-rust
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.cs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_catalog_specifier_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -3048,73 +2498,9 @@ jobs:
           cargo publish --no-verify
         fi
 
-  dc-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/dependency-catalog/core-native/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/dependency-catalog/core-native/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-dependency-catalog' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   dc-publish-crate:
-    needs: dc-detect
-    if: ${{ !cancelled() && needs.dc-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_dependency_catalog_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3133,23 +2519,23 @@ jobs:
 
     # Not cached: the only dependency is toml_edit, so the cold build takes a few seconds; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.dc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_dependency_catalog_goes_to_crates_io == 'true' }}
       working-directory: package/dependency-catalog/core-native
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.dc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_dependency_catalog_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/dependency-catalog/core-native/target/package/monochromatic-dependency-catalog-${{ needs.dc-detect.outputs.version }}.crate'
+        subject-path: 'package/dependency-catalog/core-native/target/package/monochromatic-dependency-catalog-${{ needs.detect.outputs.monochromatic_dependency_catalog_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.dc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_dependency_catalog_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.dc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_dependency_catalog_goes_to_crates_io == 'true' }}
       working-directory: package/dependency-catalog/core-native
       run: cargo publish --dry-run --no-verify
 
@@ -3158,11 +2544,11 @@ jobs:
       # cannot configure it until the crate exists (doc/runbook/publish-crate-first-time.md).
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload.
-      if: ${{ !inputs.dry-run && needs.dc-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_dependency_catalog_goes_to_crates_io == 'true' }}
       working-directory: package/dependency-catalog/core-native
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.dc-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_dependency_catalog_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -3172,73 +2558,9 @@ jobs:
           cargo publish --no-verify
         fi
 
-  bl-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/browserslist/core-rust/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/browserslist/core-rust/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-browserslist' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   bl-publish-crate:
-    needs: bl-detect
-    if: ${{ !cancelled() && needs.bl-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_browserslist_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3257,23 +2579,23 @@ jobs:
 
     # Not cached: the cold build takes about 15 s (the rustls and hyper stack is the only sizeable dependency); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.bl-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_browserslist_goes_to_crates_io == 'true' }}
       working-directory: package/browserslist/core-rust
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.bl-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_browserslist_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/browserslist/core-rust/target/package/monochromatic-browserslist-${{ needs.bl-detect.outputs.version }}.crate'
+        subject-path: 'package/browserslist/core-rust/target/package/monochromatic-browserslist-${{ needs.detect.outputs.monochromatic_browserslist_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.bl-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_browserslist_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.bl-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_browserslist_goes_to_crates_io == 'true' }}
       working-directory: package/browserslist/core-rust
       run: cargo publish --dry-run --no-verify
 
@@ -3282,11 +2604,11 @@ jobs:
       # cannot configure it until the crate exists (doc/runbook/publish-crate-first-time.md).
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload.
-      if: ${{ !inputs.dry-run && needs.bl-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_browserslist_goes_to_crates_io == 'true' }}
       working-directory: package/browserslist/core-rust
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.bl-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_browserslist_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -3296,73 +2618,9 @@ jobs:
           cargo publish --no-verify
         fi
 
-  fe-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/file-enforcer/core-rust/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/file-enforcer/core-rust/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-file-enforcer' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   fe-publish-crate:
-    needs: [fe-detect, je-detect, je-publish-crate]
-    if: ${{ !cancelled() && needs.fe-detect.outputs.should_publish == 'true' && needs.je-detect.result == 'success' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') }}
+    needs: [detect, je-publish-crate]
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_should_publish == 'true' && needs.detect.outputs.monochromatic_jsonc_edit_should_publish == 'true' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3381,23 +2639,23 @@ jobs:
 
     # Not cached: the cold build takes about 10 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.fe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_file_enforcer_goes_to_crates_io == 'true' }}
       working-directory: package/file-enforcer/core-rust
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.fe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/file-enforcer/core-rust/target/package/monochromatic-file-enforcer-${{ needs.fe-detect.outputs.version }}.crate'
+        subject-path: 'package/file-enforcer/core-rust/target/package/monochromatic-file-enforcer-${{ needs.detect.outputs.monochromatic_file_enforcer_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.fe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.fe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_goes_to_crates_io == 'true' }}
       working-directory: package/file-enforcer/core-rust
       run: cargo publish --dry-run --no-verify
 
@@ -3406,11 +2664,11 @@ jobs:
       # cannot configure it until the crate exists (doc/runbook/publish-crate-first-time.md).
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload.
-      if: ${{ !inputs.dry-run && needs.fe-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_goes_to_crates_io == 'true' }}
       working-directory: package/file-enforcer/core-rust
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.fe-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -3420,73 +2678,9 @@ jobs:
           cargo publish --no-verify
         fi
 
-  fec-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/file-enforcer/cli/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/file-enforcer/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-file-enforcer-cli' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   fec-publish-crate:
-    needs: [fec-detect, je-detect, je-publish-crate, xe-detect, xe-publish-crate, dc-detect, dc-publish-crate, bl-detect, bl-publish-crate, fe-detect, fe-publish-crate]
-    if: ${{ !cancelled() && needs.fec-detect.outputs.should_publish == 'true' && needs.je-detect.result == 'success' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') && needs.xe-detect.result == 'success' && (needs.xe-publish-crate.result == 'success' || needs.xe-publish-crate.result == 'skipped') && needs.dc-detect.result == 'success' && (needs.dc-publish-crate.result == 'success' || needs.dc-publish-crate.result == 'skipped') && needs.bl-detect.result == 'success' && (needs.bl-publish-crate.result == 'success' || needs.bl-publish-crate.result == 'skipped') && needs.fe-detect.result == 'success' && (needs.fe-publish-crate.result == 'success' || needs.fe-publish-crate.result == 'skipped') }}
+    needs: [detect, je-publish-crate, xe-publish-crate, dc-publish-crate, bl-publish-crate, fe-publish-crate]
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_cli_should_publish == 'true' && needs.detect.outputs.monochromatic_jsonc_edit_should_publish == 'true' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_xml_edit_should_publish == 'true' && (needs.xe-publish-crate.result == 'success' || needs.xe-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_dependency_catalog_should_publish == 'true' && (needs.dc-publish-crate.result == 'success' || needs.dc-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_browserslist_should_publish == 'true' && (needs.bl-publish-crate.result == 'success' || needs.bl-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_file_enforcer_should_publish == 'true' && (needs.fe-publish-crate.result == 'success' || needs.fe-publish-crate.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3505,23 +2699,23 @@ jobs:
 
     # Not cached: the cold build takes about 15 s; a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.fec-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io == 'true' }}
       working-directory: package/file-enforcer/cli
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.fec-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/file-enforcer/cli/target/package/monochromatic-file-enforcer-cli-${{ needs.fec-detect.outputs.version }}.crate'
+        subject-path: 'package/file-enforcer/cli/target/package/monochromatic-file-enforcer-cli-${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.fec-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.fec-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io == 'true' }}
       working-directory: package/file-enforcer/cli
       run: cargo publish --dry-run --no-verify
 
@@ -3530,11 +2724,11 @@ jobs:
       # cannot configure it until the crate exists (doc/runbook/publish-crate-first-time.md).
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload.
-      if: ${{ !inputs.dry-run && needs.fec-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io == 'true' }}
       working-directory: package/file-enforcer/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.fec-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -3550,8 +2744,8 @@ jobs:
   # replaced; a real run then skips the build and the release without failing.
   # A dry run builds regardless, since dry-running the current version is the usual case.
   fec-release-state:
-    needs: fec-detect
-    if: ${{ needs.fec-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_should_publish == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       tag_exists: ${{ steps.state.outputs.tag_exists }}
@@ -3562,7 +2756,7 @@ jobs:
       id: state
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.fec-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
@@ -3583,10 +2777,10 @@ jobs:
   # The binary builds from the repository tree (path dependencies), not from the registry copy,
   # so it does not wait for the publish job; the release job below does.
   fec-build-binary:
-    needs: [fec-detect, fec-release-state]
+    needs: [detect, fec-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.fec-detect.outputs.should_publish == 'true' && (inputs.dry-run || needs.fec-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_should_publish == 'true' && (inputs.dry-run || needs.fec-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -3638,7 +2832,7 @@ jobs:
     - name: Smoke-run the binary
       shell: bash
       env:
-        VERSION: ${{ needs.fec-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -3655,7 +2849,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.fec-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -3678,7 +2872,7 @@ jobs:
     - name: Verify the archive
       shell: bash
       env:
-        VERSION: ${{ needs.fec-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}
         TARGET: ${{ matrix.target }}
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
@@ -3720,10 +2914,10 @@ jobs:
   # Needs fec-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   fec-create-release:
-    needs: [fec-detect, fec-release-state, fec-publish-crate, fec-build-binary]
+    needs: [detect, fec-release-state, fec-publish-crate, fec-build-binary]
     # `!cancelled()` plus explicit results: fec-publish-crate needs the library publish jobs,
     # which a run that publishes nothing new skips, and the implicit success() would then skip this job too.
-    if: ${{ !cancelled() && needs.fec-detect.result == 'success' && needs.fec-release-state.result == 'success' && needs.fec-publish-crate.result == 'success' && needs.fec-build-binary.result == 'success' && needs.fec-detect.outputs.should_publish == 'true' && !inputs.dry-run && needs.fec-release-state.outputs.tag_exists != 'true' }}
+    if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_cli_should_publish == 'true' && needs.fec-release-state.result == 'success' && needs.fec-publish-crate.result == 'success' && needs.fec-build-binary.result == 'success' && !inputs.dry-run && needs.fec-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -3740,7 +2934,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.fec-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-file-enforcer-cli'
@@ -3755,10 +2949,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.fec-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.fec-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-file-enforcer-cli-v${VERSION}"
@@ -3781,73 +2975,9 @@ jobs:
   # upload, builds the two Linux archives (the crate is Unix only: it reads exit signals and replaces itself with cargo
   # through the Unix process extension) and creates one immutable release per version, shaped like the mpm-shadow release.
 
-  cgs-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/cargo-shadow/cli/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/cargo-shadow/cli/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-cargo-shadow' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   cgs-publish-crate:
-    needs: cgs-detect
-    if: ${{ needs.cgs-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3864,34 +2994,34 @@ jobs:
 
     # Not cached: the cold build takes a few seconds (clap and the ignore crate are the only sizeable dependencies); a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.cgs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/cargo-shadow/cli
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.cgs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/cargo-shadow/cli/target/package/monochromatic-cargo-shadow-${{ needs.cgs-detect.outputs.version }}.crate'
+        subject-path: 'package/cargo-shadow/cli/target/package/monochromatic-cargo-shadow-${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.cgs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.cgs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/cargo-shadow/cli
       run: cargo publish --dry-run --no-verify
 
     - name: Publish (skips if this version is already on crates.io)
       # Idempotent: skips when the version is already present, so re-runs never fail on a
       # duplicate upload, and a dispatch with dry-run off on 0.1.0 proves the OIDC route.
-      if: ${{ !inputs.dry-run && needs.cgs-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io == 'true' }}
       working-directory: package/cargo-shadow/cli
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.cgs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \
@@ -3906,8 +3036,8 @@ jobs:
   # replaced; a real run then skips the build and the release without failing.
   # A dry run builds regardless, since dry-running the current version is the usual case.
   cgs-release-state:
-    needs: cgs-detect
-    if: ${{ needs.cgs-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_should_publish == 'true' }}
     runs-on: ubuntu-latest
     outputs:
       tag_exists: ${{ steps.state.outputs.tag_exists }}
@@ -3918,7 +3048,7 @@ jobs:
       id: state
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.cgs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}
         REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
@@ -3937,10 +3067,10 @@ jobs:
         fi
 
   cgs-build-binary:
-    needs: [cgs-detect, cgs-release-state]
+    needs: [detect, cgs-release-state]
     # Not gated on !inputs.dry-run: a dry run builds every target too. A real run
     # builds only while the release tag is free.
-    if: ${{ needs.cgs-detect.outputs.should_publish == 'true' && (inputs.dry-run || needs.cgs-release-state.outputs.tag_exists != 'true') }}
+    if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_should_publish == 'true' && (inputs.dry-run || needs.cgs-release-state.outputs.tag_exists != 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -3992,7 +3122,7 @@ jobs:
     - name: Smoke-run the binary
       shell: bash
       env:
-        VERSION: ${{ needs.cgs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -4009,7 +3139,7 @@ jobs:
       id: pkg
       shell: bash
       env:
-        VERSION: ${{ needs.cgs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}
         TARGET: ${{ matrix.target }}
       run: |
         set -euo pipefail
@@ -4032,7 +3162,7 @@ jobs:
     - name: Verify the archive
       shell: bash
       env:
-        VERSION: ${{ needs.cgs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}
         TARGET: ${{ matrix.target }}
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: |
@@ -4073,8 +3203,8 @@ jobs:
   # Needs cgs-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
   cgs-create-release:
-    needs: [cgs-detect, cgs-release-state, cgs-publish-crate, cgs-build-binary]
-    if: ${{ needs.cgs-detect.outputs.should_publish == 'true' && !inputs.dry-run && needs.cgs-release-state.outputs.tag_exists != 'true' }}
+    needs: [detect, cgs-release-state, cgs-publish-crate, cgs-build-binary]
+    if: ${{ needs.detect.outputs.monochromatic_cargo_shadow_should_publish == 'true' && !inputs.dry-run && needs.cgs-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -4091,7 +3221,7 @@ jobs:
     # expected set is named here instead of trusting whatever the artifacts hold.
     - name: Write the checksums file
       env:
-        VERSION: ${{ needs.cgs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}
       run: |
         set -euo pipefail
         crate='monochromatic-cargo-shadow'
@@ -4106,10 +3236,10 @@ jobs:
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: ${{ needs.cgs-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_cargo_shadow_version }}
         SHA: ${{ github.sha }}
         REPO: ${{ github.repository }}
-        GOES_TO_CRATES_IO: ${{ needs.cgs-detect.outputs.goes_to_crates_io }}
+        GOES_TO_CRATES_IO: ${{ needs.detect.outputs.monochromatic_cargo_shadow_goes_to_crates_io }}
       run: |
         set -euo pipefail
         tag="monochromatic-cargo-shadow-v${VERSION}"
@@ -4130,73 +3260,9 @@ jobs:
   # (doc/planning/cli-git-zfs-worktree-implementation-plan.md). A library with no
   # binary and no GitHub release, so only its .crate is built and published, and an
   # alpha or beta version, which skips crates.io, publishes nothing at all.
-  zr-detect:
-    runs-on: ubuntu-latest
-    outputs:
-      should_publish: ${{ steps.detect.outputs.should_publish }}
-      version: ${{ steps.detect.outputs.version }}
-      goes_to_crates_io: ${{ steps.label.outputs.goes_to_crates_io }}
-    steps:
-    - name: Checkout
-      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      with:
-        fetch-depth: 2
-
-    # The label rule of the owner (doc/planning/crates-io-footprint.md): only a plain number and -rc.N go to crates.io.
-    # Every step below that touches crates.io reads this decision of its own crate.
-    - name: Decide whether the version goes to crates.io
-      id: label
-      uses: ./.github/actions/decide-whether-a-version-goes-to-crates-io
-      with:
-        manifest-path: 'package/zfs/request-to-openzfs-kernel-device/Cargo.toml'
-
-    - name: Detect version bump
-      id: detect
-      env:
-        BEFORE_SHA: ${{ github.event.before }}
-        EVENT_NAME: ${{ github.event_name }}
-        INPUT_CRATE: ${{ github.event.inputs.crate }}
-      run: |
-        set -euo pipefail
-        cargo_toml='package/zfs/request-to-openzfs-kernel-device/Cargo.toml'
-        after=$(awk -F'"' '/^version = / { print $2; exit }' "$cargo_toml")
-        before=''
-        if [ -n "${BEFORE_SHA:-}" ] \
-          && [ "$BEFORE_SHA" != '0000000000000000000000000000000000000000' ]; then
-          # A push can carry several generations, such as a merge whose second parent
-          # holds commits that were not on origin yet, so the pre-push head can lie
-          # outside the depth-2 checkout. Fetch it instead of reading its absence as
-          # a version bump; a failed fetch fails this job, so nothing publishes.
-          if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE_SHA"
-          fi
-          if git cat-file -e "${BEFORE_SHA}:${cargo_toml}" 2>/dev/null; then
-            before=$(git show "${BEFORE_SHA}:${cargo_toml}" | awk -F'"' '/^version = / { print $2; exit }')
-          fi
-        fi
-        printf 'before=%s\nafter=%s\n' "$before" "$after"
-        if [ -z "$after" ]; then
-          echo 'No version found in Cargo.toml; refusing to publish.' >&2
-          exit 1
-        fi
-        publish=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] && [ "$INPUT_CRATE" = 'monochromatic-zfs-request-to-openzfs-kernel-device' ]; then
-          publish=true
-        elif [ "$EVENT_NAME" = 'push' ] && [ "$before" != "$after" ]; then
-          publish=true
-        fi
-        if [ "$publish" = 'true' ]; then
-          {
-            echo "should_publish=true"
-            echo "version=$after"
-          } >> "$GITHUB_OUTPUT"
-        else
-          echo "should_publish=false" >> "$GITHUB_OUTPUT"
-        fi
-
   zr-publish-crate:
-    needs: zr-detect
-    if: ${{ needs.zr-detect.outputs.should_publish == 'true' }}
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_should_publish == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -4213,23 +3279,23 @@ jobs:
 
     # Not cached: this crate has one dependency, so a cache would add restore and save steps for almost no gain (doc/decision/ci-caching.md).
     - name: Build .crate package (verifies by compile)
-      if: ${{ needs.zr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io == 'true' }}
       working-directory: package/zfs/request-to-openzfs-kernel-device
       run: cargo package
 
     - name: Attest .crate provenance
-      if: ${{ !inputs.dry-run && needs.zr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io == 'true' }}
       uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
       with:
-        subject-path: 'package/zfs/request-to-openzfs-kernel-device/target/package/monochromatic-zfs-request-to-openzfs-kernel-device-${{ needs.zr-detect.outputs.version }}.crate'
+        subject-path: 'package/zfs/request-to-openzfs-kernel-device/target/package/monochromatic-zfs-request-to-openzfs-kernel-device-${{ needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_version }}.crate'
 
     - name: Authenticate with crates.io (Trusted Publishing)
-      if: ${{ !inputs.dry-run && needs.zr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io == 'true' }}
       id: auth
       uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe
 
     - name: Publish (dry run)
-      if: ${{ inputs.dry-run && needs.zr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ inputs.dry-run && needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io == 'true' }}
       working-directory: package/zfs/request-to-openzfs-kernel-device
       run: cargo publish --dry-run --no-verify
 
@@ -4238,11 +3304,11 @@ jobs:
       # would hold, so Trusted Publishing has to be bootstrapped by hand first, with
       # doc/runbook/publish-crate-first-time.md. Idempotent: skips when the version is
       # already present, so re-runs never fail on a duplicate upload.
-      if: ${{ !inputs.dry-run && needs.zr-detect.outputs.goes_to_crates_io == 'true' }}
+      if: ${{ !inputs.dry-run && needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io == 'true' }}
       working-directory: package/zfs/request-to-openzfs-kernel-device
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        VERSION: ${{ needs.zr-detect.outputs.version }}
+        VERSION: ${{ needs.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_version }}
       run: |
         set -euo pipefail
         if curl -sSf -H 'User-Agent: monochromatic-ci' \

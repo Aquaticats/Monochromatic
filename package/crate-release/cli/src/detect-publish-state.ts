@@ -18,7 +18,11 @@ import {
 } from './constants.ts';
 import { goesToCratesIo } from './crates-io-version-label.ts';
 import { CrateReleaseError } from './error.ts';
-import type { Lookup } from './lookup.ts';
+import {
+  foundValue,
+  type Lookup,
+  missingValue,
+} from './lookup.ts';
 import { readPackageVersion } from './package-version.ts';
 
 /**
@@ -359,8 +363,9 @@ export async function detectPublishState({
   }
   return {
     crates,
-    failedCrates: [...crates].flatMap(function failedOnly([crate, state]) {
-      return state.error === undefined ? [] : [crate];
+    failedCrates: [...crates.keys()].filter(function failed(crate) {
+      return crates.get(crate)
+        ?.error !== undefined;
     }),
   };
 }
@@ -397,73 +402,184 @@ export async function detectCrateState({
   /**
    The manifest as this run holds it, which is the tree its chain would publish.
    */
-  let workingManifest: string;
-  try {
-    workingManifest = await effects.readWorkingManifest({ manifest });
-  }
-  catch (error) {
-    return failedState(`${manifest} could not be read: ${caughtValueText(error)}`);
-  }
+  const workingManifest = await readWorkingManifest({
+    manifest,
+    effects,
+  });
+  if (!workingManifest.found)
+    return failedState(workingManifest.reason);
   /**
    The version the working tree holds, or the reason it holds none.
    */
   const after = crateVersion({
     manifest,
-    text: workingManifest,
+    text: workingManifest.value,
   });
   if (!after.found)
     return failedState(after.reason);
   /**
-   The version the push started from, which stays empty when this event is no push, when the push had no pre-push head,
-   or when the crate had no manifest at that commit.
+   The version the push started from, which is empty for a dispatch, for a first push, and for a crate the pre-push
+   head did not hold.
    */
-  let beforeVersion = '';
-  if ((inputs.eventName === pushEventName) && hasPrePushHead(inputs.beforeSha)) {
-    /**
-     The manifest as the pre-push head held it, or a miss when that commit holds no such file.
-     */
-    const beforeManifest = await effects.readManifestAtCommit({
-      commit: inputs.beforeSha,
-      manifest,
-    });
-    if (beforeManifest.found) {
-      /**
-       The version that manifest held, which is empty when it held none.
-       */
-      const before = crateVersion({
-        manifest,
-        text: beforeManifest.value,
-      });
-      beforeVersion = before.found ? before.value : '';
-    }
-  }
+  const beforeVersion = await versionBeforePush({
+    manifest,
+    inputs,
+    effects,
+  });
   /**
-   Whether this run publishes the crate.
+   What this run should do about the crate, which the index can already have settled.
    */
-  let shouldPublish = false;
-  let note: string | undefined;
-  if ((inputs.eventName === dispatchEventName) && (inputs.selectedCrate === crate)) {
-    shouldPublish = true;
-  }
-  else if ((inputs.eventName === pushEventName) && (beforeVersion !== after.value)) {
-    /**
-     What the push decides about this version, which the index can already hold.
-     */
-    const decided = await publishesOnPush({
-      crate,
-      after: after.value,
-      effects,
-    });
-    shouldPublish = decided.publish;
-    note = decided.note;
-  }
+  const decision = await decidePublish({
+    crate,
+    beforeVersion,
+    after: after.value,
+    inputs,
+    effects,
+  });
   return {
-    shouldPublish,
+    shouldPublish: decision.publish,
     version: after.value,
     goesToCratesIo: goesToCratesIo(after.value),
     beforeVersion,
-    ...(note === undefined ? {} : { note }),
+    ...(decision.note === undefined ? {} : { note: decision.note }),
   };
+}
+
+/**
+ Read a crate manifest of the working tree, explaining a file that cannot be read.
+
+ @param manifest - repository-relative path of the manifest
+
+ @param effects - the readers
+
+ @returns the manifest text, or the reason it could not be read
+
+ @example
+ ```ts
+ await readWorkingManifest({ manifest: 'package/a/Cargo.toml', effects });
+ ```
+ */
+async function readWorkingManifest({
+  manifest,
+  effects,
+}: {
+  readonly manifest: string;
+  readonly effects: DetectionEffects;
+}): Promise<Lookup<string>> {
+  try {
+    return foundValue(await effects.readWorkingManifest({ manifest }));
+  }
+  catch (error) {
+    return missingValue(`${manifest} could not be read: ${caughtValueText(error)}`);
+  }
+}
+
+/**
+ Read the version a push started from out of the manifest the pre-push head held.
+
+ @param manifest - repository-relative path of the manifest
+
+ @param inputs - the event and its pre-push head
+
+ @param effects - the readers
+
+ @returns the version, empty for a dispatch, for a first push, and for a crate the pre-push head did not hold
+
+ @example
+ ```ts
+ await versionBeforePush({ manifest, inputs, effects });
+ ```
+ */
+async function versionBeforePush({
+  manifest,
+  inputs,
+  effects,
+}: {
+  readonly manifest: string;
+  readonly inputs: DetectionInputs;
+  readonly effects: DetectionEffects;
+}): Promise<string> {
+  if ((inputs.eventName !== pushEventName) || (!hasPrePushHead(inputs.beforeSha)))
+    return '';
+  /**
+   The manifest as the pre-push head held it, or a miss when that commit holds no such file.
+   */
+  const beforeManifest = await effects.readManifestAtCommit({
+    commit: inputs.beforeSha,
+    manifest,
+  });
+  if (!beforeManifest.found)
+    return '';
+  /**
+   The version that manifest held, which is empty when it held none.
+   */
+  const before = crateVersion({
+    manifest,
+    text: beforeManifest.value,
+  });
+  return before.found ? before.value : '';
+}
+
+/**
+ What this run should do about one crate.
+ */
+type PublishDecision = {
+  /**
+   `true` when the crate's publish, build and release jobs run.
+   */
+  readonly publish: boolean;
+  /**
+   A notice to log, absent unless the decision has a reason a reader would otherwise have to reconstruct.
+   */
+  readonly note?: string;
+};
+
+/**
+ Decide whether this run publishes a crate.
+
+ A manual dispatch publishes the crate it names, whatever version its manifest holds. A push publishes a crate whose
+ manifest version it changed, and asks the crates.io index first when the version goes there, because crates.io
+ accepts a version once.
+
+ @param crate - crate name, which is also its name on crates.io
+
+ @param beforeVersion - version the push started from, empty when there was none
+
+ @param after - version the working tree holds
+
+ @param inputs - the event and the crate a dispatch names
+
+ @param effects - the index query
+
+ @returns whether to publish, with the notice to log
+
+ @example
+ ```ts
+ await decidePublish({ crate, beforeVersion: '', after: '0.2.7', inputs, effects });
+ ```
+ */
+async function decidePublish({
+  crate,
+  beforeVersion,
+  after,
+  inputs,
+  effects,
+}: {
+  readonly crate: string;
+  readonly beforeVersion: string;
+  readonly after: string;
+  readonly inputs: DetectionInputs;
+  readonly effects: DetectionEffects;
+}): Promise<PublishDecision> {
+  if ((inputs.eventName === dispatchEventName) && (inputs.selectedCrate === crate))
+    return { publish: true };
+  if ((inputs.eventName !== pushEventName) || (beforeVersion === after))
+    return { publish: false };
+  return await publishesOnPush({
+    crate,
+    after,
+    effects,
+  });
 }
 
 /**
@@ -605,120 +721,3 @@ function refuseSharedOutputNames(registry: CrateRegistry): void {
 }
 
 //endregion The decision
-
-//region What the job writes and logs
-
-/**
- Everything the detect job appends to its output file, one entry per declared output.
-
- @param detection - what the detection decided
-
- @returns the output name and value pairs, in the order the outputs are declared
-
- @example
- ```ts
- publishStateOutputs(detection);
- ```
- */
-export function publishStateOutputs(detection: PublishStateDetection): readonly (readonly [
-  string,
-  string,
-])[] {
-  /**
-   One pair per fact of every crate, then the two that report a failed crate.
-   */
-  const pairs: [string, string][] = [];
-  for (const [crate, state] of detection.crates) {
-    pairs.push(
-      [
-        outputName({
-          crate,
-          field: publishStateFields.shouldPublish,
-        }),
-        String(state.shouldPublish),
-      ],
-      [
-        outputName({
-          crate,
-          field: publishStateFields.version,
-        }),
-        state.version,
-      ],
-      [
-        outputName({
-          crate,
-          field: publishStateFields.goesToCratesIo,
-        }),
-        String(state.goesToCratesIo),
-      ],
-    );
-  }
-  pairs.push(
-    [
-      detectionOutputFields.failed,
-      String(detection.failedCrates.length > 0),
-    ],
-    [
-      detectionOutputFields.errors,
-      detection.failedCrates.join(detectionErrorSeparator),
-    ],
-  );
-  return pairs;
-}
-
-/**
- The text the detect job appends to its output file.
-
- @param pairs - the output names and values
-
- @returns one `name=value` line per output
-
- @throws CrateReleaseError when a name or a value holds a line break or an equals sign where it would split the line,
- because the step would then write an output the workflow cannot read
-
- @example
- ```ts
- outputFileText(publishStateOutputs(detection));
- ```
- */
-export function outputFileText(pairs: readonly (readonly [
-  string,
-  string,
-])[]): string {
-  return pairs.map(function line([name, value]) {
-    if ((name === '') || name.includes('=') || name.includes('\n'))
-      throw new CrateReleaseError(`The output name ${JSON.stringify(name)} cannot be written to an output file.`);
-    if (value.includes('\n'))
-      throw new CrateReleaseError(`The output ${name} holds a line break in its value, which an output file cannot carry.`);
-    return `${name}=${value}\n`;
-  })
-    .join('');
-}
-
-/**
- One logged line that says what the detection decided for a crate, naming every fact the outputs carry.
-
- @param crate - crate name
-
- @param state - what the detection decided
-
- @returns the line, for the job's log, naming every fact the outputs carry
-
- @example
- ```ts
- describeCrateState({ crate: 'forbidden-strings', state });
- ```
- */
-export function describeCrateState({
-  crate,
-  state,
-}: {
-  readonly crate: string;
-  readonly state: CratePublishState;
-}): string {
-  if (state.error !== undefined)
-    return `${crate}: FAILED: ${state.error}`;
-  return `${crate}: before=${state.beforeVersion} after=${state.version} ${publishStateFields.goesToCratesIo}=${String(state.goesToCratesIo)} ${publishStateFields.shouldPublish}=${String(state.shouldPublish)}${state.note === undefined ? '' : ` (${state.note})`}`;
-}
-
-//endregion What the job writes and logs

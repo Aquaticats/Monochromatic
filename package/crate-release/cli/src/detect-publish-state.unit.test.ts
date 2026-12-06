@@ -33,7 +33,6 @@ import {
 import {
   type CratePublishState,
   declaredOutputNames,
-  describeCrateState,
   type DetectionEffects,
   type DetectionInputs,
   detectCrateState,
@@ -41,11 +40,14 @@ import {
   hasPrePushHead,
   indexPathOf,
   manifestOf,
-  outputFileText,
   outputName,
   type PublishStateDetection,
-  publishStateOutputs,
 } from './detect-publish-state.ts';
+import {
+  describeCrateState,
+  outputFileText,
+  publishStateOutputs,
+} from './detect-publish-outputs.ts';
 import { CrateReleaseError } from './error.ts';
 import {
   foundValue,
@@ -130,7 +132,7 @@ function manifestOfCrate(name: string): string {
   /**
    The crate's registry entry.
    */
-  const entry: CrateEntry | undefined = registry.get(name);
+  const entry = registry.get(name);
   if (entry === undefined)
     throw new Error(`the registry lists no crate ${name}`);
   return manifestOf(entry);
@@ -246,7 +248,7 @@ await describe({
       children: [
         it({
           name: 'writes a crate\'s hyphens as underscores, because an expression reads a hyphen as a subtraction',
-          fn: () => {
+          fn: async () => {
             expect(outputName({
               crate: 'forbidden-strings',
               field: publishStateFields.version
@@ -255,7 +257,7 @@ await describe({
         }),
         it({
           name: 'declares three outputs per crate of the registry and the two that report a failure, in registry order',
-          fn: () => {
+          fn: async () => {
             /**
              The declared names.
              */
@@ -318,30 +320,46 @@ await describe({
     }),
     describe({
       name: 'the crates.io index path of a crate',
-      children: [
-        ...([
-          ['a', '1/a'],
-          ['ab', '2/ab'],
-          ['abc', '3/a/abc'],
-          ['abcd', 'ab/cd/abcd'],
-          ['forbidden-strings', 'fo/rb/forbidden-strings'],
-          ['Monochromatic-Lint', 'mo/no/monochromatic-lint'],
-        ] as const).map(function indexPathCase([name, expected]) {
-          return it({
-            name: `files ${JSON.stringify(name)} at ${expected}`,
-            fn: () => {
-              expect(indexPathOf(name)).toBe(expected);
-            },
-          });
-        }),
-      ],
+      children: ([
+        [
+          'a',
+          '1/a',
+        ],
+        [
+          'ab',
+          '2/ab',
+        ],
+        [
+          'abc',
+          '3/a/abc',
+        ],
+        [
+          'abcd',
+          'ab/cd/abcd',
+        ],
+        [
+          'forbidden-strings',
+          'fo/rb/forbidden-strings',
+        ],
+        [
+          'Monochromatic-Lint',
+          'mo/no/monochromatic-lint',
+        ],
+      ] as const).map(function indexPathCase([name, expected]) {
+        return it({
+          name: `files ${JSON.stringify(name)} at ${expected}`,
+          fn: async () => {
+            expect(indexPathOf(name)).toBe(expected);
+          },
+        });
+      }),
     }),
     describe({
       name: 'the pre-push head',
       children: [
         it({
           name: 'reads an empty revision and the all-zero revision as no pre-push head, so a first push publishes',
-          fn: () => {
+          fn: async () => {
             expect(hasPrePushHead('')).toBe(false);
             expect(hasPrePushHead('0'.repeat(40))).toBe(false);
             expect(hasPrePushHead(beforeSha)).toBe(true);
@@ -973,7 +991,7 @@ await describe({
     }),
     it({
       name: 'writes the failure and nothing else when an output value would carry a line break',
-      fn: () => {
+      fn: async () => {
         /**
          The state whose version text a manifest could hold.
          */
@@ -1215,7 +1233,7 @@ async function runDetectProgram({
   // one crate at a time, so each answer is the whole commit's view written as this fixture knows it.
   await fixture.script({
     key: 'git.show',
-    stdout: [...atCommitVersions].map(function manifestOfCommit([name, version]) {
+    stdout: [...atCommitVersions.values()].map(function manifestOfCommit(version) {
       return manifestText(version);
     })
       .join(''),
