@@ -1332,8 +1332,12 @@ Open:
 - No run of `push-checks.yml` has exercised the step on GitHub.
 - The `quick` job's toolchain step is the other round's work.
   Until it lands,
-  a `.rs` range passes through the first family,
-  and a runner that has no `cargo-dylint` at all fails with status 3.
+  a `.rs` range passes through the first family.
+  (Corrected 2026-12-06T19:28Z:
+  this entry said a runner with no `cargo-dylint` fails with status 3.
+  A run with `cargo-dylint` absent skipped the closure rule with a warning and ended with status 0;
+  status 3 is the linter's driver-gap status,
+  for a machine that has `cargo-dylint` and no driver.)
 
 ## The gate read of the plan
 
