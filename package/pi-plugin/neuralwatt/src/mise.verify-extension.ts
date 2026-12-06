@@ -26,8 +26,6 @@
  @module
  */
 
-import { setTimeout as delay, } from 'node:timers/promises';
-
 import {
   NEURALWATT_ROUTE,
 } from '@monochromatic-dev/agent-harness-shared-neuralwatt-listing/ts';
@@ -70,34 +68,15 @@ const FACTORY_BOUND_MS = 15_000;
 //region The bound the factory runs under
 
 /**
- Waits out {@link FACTORY_BOUND_MS} and ends the verification, unref'd so the wait
- never holds the process open on its own.
-
- Declared as an async function rather than a `then` on the delay, so it reads as
- the one thing it does: throw when the runner is still waiting.
-
- @throws when the bound has passed with the runner still unsettled
-
- @example
- ```typescript
- await Promise.race([running, expireWhenTheFactoryOutlivesTheBound()]);
- ```
- */
-async function expireWhenTheFactoryOutlivesTheBound(): Promise<never> {
-  await delay(
-    FACTORY_BOUND_MS,
-    undefined,
-    { ref: false, },
-  );
-  throw new Error(`the extension factory did not settle within ${String(FACTORY_BOUND_MS,)} ms: it awaits the live listing read before it registers the provider, which is what the owner's answer of 2026-11-30 accepted for a start with no network`,);
-}
-
-/**
  Awaits the shared runner under this file's bound.
 
  The runner calls the extension's factory itself, so the bound races the runner's
- promise against the same expiry this file built when it drove the factory
- against its own fake.
+ promise against the same `FACTORY_BOUND_MS` expiry this file built when it drove
+ the factory. The wait is a timer that holds this process open until it is
+ cleared, and it is cleared when the race settles either way: an unref'd wait of
+ 2026-12-06 was measured not to fire at all when nothing else kept the loop alive,
+ and the task then ended on Node's unsettled top-level await with no line naming
+ the bound.
 
  @param verification - the runner's promise for this extension
 
@@ -113,9 +92,35 @@ async function expireWhenTheFactoryOutlivesTheBound(): Promise<never> {
 async function boundedVerification(
   verification: Promise<VerifiedExtension>,
 ): Promise<VerifiedExtension> {
+  /**
+   The expiry's promise and its rejection, so the timer ends the race without a
+   promise chain.
+   */
+  const {
+    promise: expiry,
+    reject: expire,
+  } = Promise.withResolvers<never>();
+  /**
+   The wait that ends the verification, held so the disposer can clear it.
+   */
+  const timer = setTimeout(
+    function expireTheVerification(): void {
+      expire(new Error(`the extension factory did not settle within ${String(FACTORY_BOUND_MS,)} ms: it awaits the live listing read before it registers the provider, which is what the owner's answer of 2026-11-30 accepted for a start with no network`,),);
+    },
+    FACTORY_BOUND_MS,
+  );
+  /**
+   Clears the wait whether the race was won or lost, so a passing run exits as
+   soon as it has printed.
+   */
+  using _expiry = {
+    [Symbol.dispose](): void {
+      clearTimeout(timer,);
+    },
+  };
   return await Promise.race([
     verification,
-    expireWhenTheFactoryOutlivesTheBound(),
+    expiry,
   ],);
 }
 
