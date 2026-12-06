@@ -465,12 +465,10 @@ fn a_record_folder_that_was_taken_away_is_made_again_and_one_that_cannot_be_made
     // Why:  the other half of the mend: a folder the service cannot make has to be told, beside its own path and the
     //       answer the system gave, and never dropped.
     let blocked: Arc<LandingBoard> = board_stuck_after(AT_ONCE);
-    std::fs::remove_dir_all(blocked.directory.as_path()).expect("take the second record's folder away");
-    std::fs::write(
-        blocked.directory.as_path(),
-        b"a file where the folder was",
-    )
-    .expect("a file at the folder's name");
+    std::fs::remove_dir_all(blocked.directory.as_path())
+        .expect("take the second record's folder away");
+    std::fs::write(blocked.directory.as_path(), b"a file where the folder was")
+        .expect("a file at the folder's name");
     // What: the answer the operating system gives a write in this place, taken from the system and never typed.
     // Why:  the sentence the client reads must be this answer, so a place that did not refuse the write fails here
     //       before the sentence is read.
@@ -497,10 +495,7 @@ fn a_record_folder_that_was_taken_away_is_made_again_and_one_that_cannot_be_made
         .expect("the client is told the cause of its refusal");
     assert_eq!(
         cause,
-        &the_record_that_could_not_be_written(
-            blocked.directory.as_path(),
-            &refused,
-        ),
+        &the_record_that_could_not_be_written(blocked.directory.as_path(), &refused,),
         "the sentence is the folder and the answer the write met"
     );
     assert!(

@@ -268,20 +268,56 @@ pub(crate) fn the_answer_in_plain_words(met: &std::io::Error) -> String {
 }
 
 impl LandingBoard {
+    /// What:
+    ///  The folder this board owns, made if it is not there.
+    /// Why:
+    ///  Every file in it is this board's own, so a folder that has gone is a state this board can mend rather than a
+    ///  reason to refuse a commit: the folder is made for the write that needs it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// mkdirSync(board.directory, { recursive: true });
+    /// ```
+    fn make_the_directory(&self) -> std::io::Result<()> {
+        return std::fs::create_dir_all(self.directory.as_path());
+    }
+
     /// A board for the service whose journal is `journal`,
     /// where a write counts as stuck after `slow_after`.
     /// Whatever an earlier
-    ///  service left in the record's directory is removed:
-    /// none of it describes a running thread,
+    ///  service left in the record's directory is removed,
+    /// and the directory is made;
+    /// none of what it held describes a running thread,
     /// and a normal withdrawal's memory
     ///  does not outlive the service either.
+    /// Both answers are read,
+    /// so a folder this service could not clear or make says so when it starts
+    /// instead of making every request of this service answer unavailable with nothing said.
     pub fn new(
         journal: PathBuf,
         slow_after: Duration,
     ) -> Arc<Self> {
         let directory: PathBuf = journal.join(DIRECTORY);
-        let _removed = std::fs::remove_dir_all(directory.as_path());
-        let _made = std::fs::create_dir_all(directory.as_path());
+        // What: what an earlier service left is removed, and the answer is read rather than dropped.
+        // Why:  `NotFound` is the ordinary first start; any other answer is a folder this service was told to clear and
+        //       could not, and a person repairing the state folder needs that line (`AGENTS.md` rule LG2).
+        match std::fs::remove_dir_all(directory.as_path()) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => crate::service_warn!(
+                "what an earlier service left in {} could not be removed: {error}; the folder is made again for each request that needs it",
+                directory.display()
+            ),
+        }
+        // What: the folder is made, and the answer is read rather than dropped.
+        // Why:  a make that fails here is tried again by the first request that needs the folder (`decide`), so this line
+        //       says which answer this service's own start met and no request answers unavailable with nothing said.
+        if let Err(error) = std::fs::create_dir_all(directory.as_path()) {
+            crate::service_warn!(
+                "the record folder {} could not be made at this service's start: {error}; the first request that needs it makes it again",
+                directory.display()
+            );
+        }
         return Arc::new(Self {
             slow_after,
             journal,
@@ -326,6 +362,9 @@ impl LandingBoard {
     /// 2026-11-07).
     /// Any other failure is an error:
     /// nothing was decided.
+    /// A record folder that is not there is made again for this one write,
+    /// because no decision any request makes removes it,
+    /// and a commit whose folder can be made is a commit that lands.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -337,12 +376,40 @@ impl LandingBoard {
         outcome: &str,
     ) -> std::io::Result<Decision> {
         let decision: PathBuf = self.decision_path(id);
-        // Written whole beside its name and published without replacing (`private_storage`: the exclusive publish of the `tempfile`
-        //  crate, the checked rename where the filesystem has neither that nor hard links), removed whichever way it ends.
-        return match write_private_file_unsynced(decision.as_path(), outcome.as_bytes()) {
+        return match self.publish_the_decision(decision.as_path(), outcome) {
+            // What: the folder this board owns was not there when the decision was written.
+            // Why:  no decision of any request removes that folder, so its absence is never something this request
+            //       decided: the folder is made again and the one write follows it. A folder that cannot be made is
+            //       answered with its own error, which `begin_group` carries to the person.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                self.make_the_directory()?;
+                self.publish_the_decision(decision.as_path(), outcome)
+            }
+            answered => answered,
+        };
+    }
+
+    /// What:
+    ///  Write `outcome` as the decision at `decision` without replacing anything there,
+    ///  and read what the name holds when another writer took it.
+    /// Why:
+    ///   `decide` makes the same publish twice, once as it is and once after the folder was made again,
+    ///  and both must refuse a name another thread took rather than overwrite a decision.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// try { publishWithoutReplacing(decision, outcome); return 'won'; }
+    /// catch (error) { if (error.kind !== 'AlreadyExists') throw error; return { lost: read(decision) }; }
+    /// ```
+    fn publish_the_decision(
+        &self,
+        decision: &std::path::Path,
+        outcome: &str,
+    ) -> std::io::Result<Decision> {
+        return match write_private_file_unsynced(decision, outcome.as_bytes()) {
             Ok(()) => Ok(Decision::Won),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(Decision::Lost(
-                record_text(decision.as_path()).ok_or_else(decision_read_failure)?,
+                record_text(decision).ok_or_else(decision_read_failure)?,
             )),
             Err(error) => Err(error),
         };
