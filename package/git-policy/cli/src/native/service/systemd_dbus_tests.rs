@@ -348,7 +348,7 @@ fn serve_bus(
 }
 
 /// The line a connection opens with on the bus:
-/// `AUTH EXTERNAL` and this account's user id written in hexadecimal,
+/// a NUL byte, `AUTH EXTERNAL`, and this account's user id,
 /// which is the one thing on that line a peer can hold the client to.
 fn the_identity_line_of_this_account() -> String {
     // What: `MetadataExt::uid` is the owner of a file, and the owner of this process's own folder in `/proc` is the
@@ -358,12 +358,21 @@ fn the_identity_line_of_this_account() -> String {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const uid = stat('/proc/self').uid; return `AUTH EXTERNAL ${uid.toString(16)}\r\n`;
+    // const uid = stat('/proc/self').uid;
+    // // the id is the decimal number as text, and each byte of that text is written in hexadecimal
+    // const id = [...String(uid)].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+    // return `\0AUTH EXTERNAL ${id}\r\n`;
     // ```
     let uid: u32 = std::os::unix::fs::MetadataExt::uid(
         &std::fs::metadata("/proc/self").expect("this process"),
     );
-    return format!("AUTH EXTERNAL {uid:x}\r\n");
+    let digits: String = uid.to_string();
+    let id: String = digits
+        .as_bytes()
+        .iter()
+        .map(|byte| return format!("{byte:02x}"))
+        .collect();
+    return format!("\0AUTH EXTERNAL {id}\r\n");
 }
 
 /// Accepts a client and takes it through the line-based authentication;
