@@ -97,7 +97,7 @@ fn the_holder_of_this_process(
     // ```ts
     // const deadline = Date.now() + 2_000;
     // ```
-    let deadline: Instant = Instant::now() + crate::index_lock_holders::SERVICE_SCAN_BUDGET;
+    let deadline: Instant = Instant::now() + crate::index_lock_holders::HOLDER_SCAN_TIME_BUDGET;
     // What: how the walk is told which process to leave out, which is none here.
     // Why:  the holder this control proves is this very process, so a walk that skipped it would name nobody holding the copy.
     //

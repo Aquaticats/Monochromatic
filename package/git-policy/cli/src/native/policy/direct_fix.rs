@@ -436,7 +436,7 @@ fn with_notices(
     let mut events: Vec<PolicyEvent> = pass.events;
     for notice in notices {
         events.push(PolicyEvent::EngineFailure {
-            code: EngineFailureCode::PolicyIncomplete,
+            code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             hint: crate::policy_events::EngineFailureHint::OfCode,
             message: notice,
             trigger: Some(Trigger::DirectFix),

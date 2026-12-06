@@ -33,7 +33,11 @@ use super::layout::{
     tool_downloads_dir,
 };
 use super::lock::Lock;
-use super::prune_cargo::prune_toolchain;
+use super::prune_cargo::{
+    a_scan_that_holds_nothing,
+    prune_toolchain,
+    read_the_table_as,
+};
 use super::published_archive::{
     is_finished,
     newest_installed_archive,
@@ -196,6 +200,16 @@ fn a_release_without_its_program_is_refused_and_so_is_one_whose_program_cannot_r
 
 #[test]
 fn a_directory_with_an_executable_of_the_right_name_but_no_marker_is_never_finished() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = rig_with_working_older_release();
     let root = rig.scope.toolchain_root.clone();
     // What `tar` left of an 8 MB program cut off at 3 MB: mode 755, the right name, the wrong bytes.
@@ -580,6 +594,16 @@ fn lock_naming_first_bin(
 
 #[test]
 fn a_symlinked_or_hidden_directory_is_never_a_version() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = rig_with_working_older_release();
     let root = rig.scope.toolchain_root.clone();
     let tool_dir = tool_directory(&root, ID).expect("a plain name");
@@ -649,6 +673,16 @@ fn installing_leaves_an_unfinished_newer_directory_alone_and_replaces_the_older_
 
 #[test]
 fn the_last_lock_read_decides_which_program_shows_an_install_finished() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_archive(&root, "0.2.0");
@@ -725,6 +759,16 @@ fn a_dead_installer() -> Owner {
 
 #[test]
 fn prune_removes_hidden_installs_a_dead_installer_left_and_keeps_the_ones_it_cannot_judge() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let tool_dir: PathBuf = tool_directory(&root, ID).expect("a plain name");

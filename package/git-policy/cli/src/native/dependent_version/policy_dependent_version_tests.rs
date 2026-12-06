@@ -483,7 +483,7 @@ fn failures_follow_their_cause() {
     else {
         panic!("expected a failure, got {broken:?}");
     };
-    assert_eq!(code, EngineFailureCode::PolicyIncomplete);
+    assert_eq!(code, EngineFailureCode::WhatMakesAPolicyCheckIncomplete);
     assert!(
         message.contains("package/module/b/package.json is not JSON"),
         "{message}"
@@ -609,7 +609,11 @@ fn a_missing_or_empty_publish_set_is_not_clean() {
         else {
             panic!("expected a failure for {name}, got {outcome:?}");
         };
-        assert_eq!(code, EngineFailureCode::PolicyIncomplete, "{name}");
+        assert_eq!(
+            code,
+            EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
+            "{name}"
+        );
         assert_eq!(path, None, "{name}");
         assert!(message.contains(cause), "{name}: {message}");
         assert!(

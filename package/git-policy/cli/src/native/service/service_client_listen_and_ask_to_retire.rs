@@ -6,7 +6,7 @@
 //! writing a request within a bound,
 //! and asking an older service to retire.
 //! Why:
-//!  The client (`service_client.rs`) and the provisioning of the service units (`service_provision.rs`) both need them;
+//!  The client (`service_client.rs`) and the start of the service (`service_server_start_by_the_wrapper.rs`) both need them;
 //! a file
 //!  that uses neither lets each use it without using the other in a circle.
 //!  Every one of these steps waits in the kernel for a program that may have stopped,

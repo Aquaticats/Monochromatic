@@ -33,9 +33,9 @@
 /// ```
 use crate::dependent_version_content::{
     PlanError,
-    PolicyIncomplete,
     TrackedMode,
     TrackedPath,
+    WhatMakesAPolicyCheckIncomplete,
     WorkspaceContent,
 };
 /// Strict decoding and fact extraction of one manifest.
@@ -155,7 +155,7 @@ pub fn read_manifest_states(
 /// ```ts
 /// function readManifestState(file: WorkspaceManifestFile): ManifestState;
 /// ```
-fn manifest_state(manifest: RawManifest) -> Result<ManifestState, PolicyIncomplete> {
+fn manifest_state(manifest: RawManifest) -> Result<ManifestState, WhatMakesAPolicyCheckIncomplete> {
     let path: &[u8] = &manifest.tracked.path;
     let mut base_version: Option<Vec<u16>> = None;
     if let Some(base) = &manifest.base {
@@ -210,15 +210,15 @@ pub fn bumped_names(states: &[ManifestState]) -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function duplicateName(states: ManifestState[]): PolicyIncomplete | undefined;
+/// function duplicateName(states: ManifestState[]): WhatMakesAPolicyCheckIncomplete | undefined;
 /// ```
-pub fn duplicate_name(states: &[ManifestState]) -> Option<PolicyIncomplete> {
+pub fn duplicate_name(states: &[ManifestState]) -> Option<WhatMakesAPolicyCheckIncomplete> {
     // `HashMap` remembers the first state that declared each name, so one manifest costs one lookup.
     let mut first_owner: HashMap<&str, &ManifestState> = HashMap::with_capacity(states.len());
     for later in states {
         // A name already in the table was declared by an earlier state; the entry is never replaced.
         if let Some(earlier) = first_owner.get(later.facts.name.as_str()) {
-            return Some(PolicyIncomplete::DuplicateName {
+            return Some(WhatMakesAPolicyCheckIncomplete::DuplicateName {
                 name: later.facts.name.clone(),
                 first: earlier.path.clone(),
                 second: later.path.clone(),

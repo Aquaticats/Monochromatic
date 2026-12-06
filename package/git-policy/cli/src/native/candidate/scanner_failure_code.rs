@@ -73,7 +73,7 @@ pub fn candidate_failure_code(failure: CandidateFailure) -> EngineFailureCode {
         }
         // An object a check did not read whole is a check that did not run, not a missing input.
         CandidateFailure::StaleCandidate | CandidateFailure::ObjectTooLarge => {
-            return EngineFailureCode::PolicyIncomplete;
+            return EngineFailureCode::WhatMakesAPolicyCheckIncomplete;
         }
     }
 }
@@ -96,7 +96,7 @@ pub fn candidate_failure_code(failure: CandidateFailure) -> EngineFailureCode {
 pub fn scanner_failure_code(failure: ScannerFailure) -> EngineFailureCode {
     match failure {
         ScannerFailure::RulesNotLoaded | ScannerFailure::PathnameUnrepresentable => {
-            return EngineFailureCode::PolicyIncomplete;
+            return EngineFailureCode::WhatMakesAPolicyCheckIncomplete;
         }
     }
 }
@@ -154,7 +154,7 @@ pub fn finding_failure_code(finding: &ScanFinding) -> Option<EngineFailureCode> 
         } => return None,
         // `Some(...)` is the "present" variant.
         ScanFinding::EngineError | ScanFinding::PathnameLineBreak => {
-            return Some(EngineFailureCode::PolicyIncomplete);
+            return Some(EngineFailureCode::WhatMakesAPolicyCheckIncomplete);
         }
     }
 }

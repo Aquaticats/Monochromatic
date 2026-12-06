@@ -25,10 +25,10 @@ use crate::lazy_runtime::{
 };
 use std::ffi::OsString;
 
-/// The environment variable that makes the executable run this probe instead of a command.
-pub const RUNTIME_PROBE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_PROBE";
-
 /// Whether `environment` asks for the probe.
+/// The variable's own name is the program's, so the caller passes it in
+/// (`invocation/entry.rs`, `RUNTIME_PROBE_VARIABLE`),
+/// and this file names no switch.
 /// Why:
 ///  The variable is read from the environment the command was started with,
 ///  which a release build never reads,
@@ -36,17 +36,20 @@ pub const RUNTIME_PROBE_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_PROBE";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const probe = switchValueIn(environment, 'CLI_GIT_TEST_ONLY_RUNTIME_PROBE') !== undefined
+/// const probe = switchValueIn(environment, variable) !== undefined
 /// ```
-pub fn is_requested(environment: &[(OsString, OsString)]) -> bool {
+pub fn is_requested(
+    environment: &[(OsString, OsString)],
+    variable: &str,
+) -> bool {
     // What:     `.is_some()` answers whether the `Option` holds a value at all, dropping the value itself.
     // Why:      The probe is asked for by the variable being present, whatever it says.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return switchValueIn(environment, 'CLI_GIT_TEST_ONLY_RUNTIME_PROBE') !== undefined;
+    // return switchValueIn(environment, variable) !== undefined;
     // ```
-    return crate::test_only_switches::value_in(environment, RUNTIME_PROBE_VARIABLE).is_some();
+    return crate::test_only_switches::value_in(environment, variable).is_some();
 }
 
 /// The text of a flavor,

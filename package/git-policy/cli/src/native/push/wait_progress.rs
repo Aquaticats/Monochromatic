@@ -31,11 +31,6 @@ use std::time::{
     Instant,
 };
 
-/// Environment variable that sets,
-/// in whole seconds,
-/// how often a waiting command repeats its notice.
-pub const NOTICE_INTERVAL_VARIABLE: &str = "CLI_GIT_WAIT_NOTICE_SECONDS";
-
 /// How often a waiting command repeats its notice when the variable is absent or unusable.
 ///  Exempt from a citation under `LQM` (class:
 /// notice pacing):
@@ -111,16 +106,22 @@ impl Cadence {
     /// The cadence for a value of the variable;
     ///  a missing,
     /// zero or malformed value falls back to the standard one.
+    ///  The variable's own name is the program's, so the caller passes it in
+    /// (`push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE`),
+    /// and this file names no variable of the program.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// Cadence.fromInterval(positiveSeconds(value) ?? DEFAULT_INTERVAL)
     /// ```
-    pub fn from_value(value: Option<&OsStr>) -> Self {
+    pub fn from_value(
+        value: Option<&OsStr>,
+        variable: &str,
+    ) -> Self {
         let Some(text) = value else {
             return Self::standard();
         };
-        return match positive_seconds(NOTICE_INTERVAL_VARIABLE, text) {
+        return match positive_seconds(variable, text) {
             Some(interval) => Self::from_interval(interval),
             None => Self::standard(),
         };
@@ -129,8 +130,8 @@ impl Cadence {
     /// The cadence this process runs under:
     ///  the variable in its environment,
     /// or the standard one.
-    pub fn from_environment() -> Self {
-        return Self::from_value(std::env::var_os(NOTICE_INTERVAL_VARIABLE).as_deref());
+    pub fn from_environment(variable: &str) -> Self {
+        return Self::from_value(std::env::var_os(variable).as_deref(), variable);
     }
 }
 

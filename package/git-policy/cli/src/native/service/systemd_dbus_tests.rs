@@ -29,12 +29,14 @@ use crate::systemd_dbus_wire_format::*;
 use crate::test_support::remove;
 
 /// What:
-///  The target the two layout controls build a call against: a member of the user manager that this release
+///  The target the two layout controls build a call against:
+///  a member of the user manager that this release
 ///  asks for nowhere.
 /// Why:
 ///  The layout of a call against the specification is the same for every member,
 ///  and a target the client sends is held by the client's own member list;
-///  a control that reads bytes needs a name nothing else depends on, so this one is the control's own.
+///  a control that reads bytes needs a name nothing else depends on,
+///  so this one is the control's own.
 const A_MEMBER_NOTHING_ASKS_FOR: Target<'static> = Target {
     destination: MANAGER_NAME,
     path: MANAGER_PATH,
@@ -343,6 +345,36 @@ fn serve_bus(
         }
         let _sent = seen.send((first, calls));
     });
+}
+
+/// The line a connection opens with on the bus:
+/// a NUL byte,
+/// `AUTH EXTERNAL`,
+/// and this account's user id,
+/// which is the one thing on that line a peer can hold the client to.
+fn the_identity_line_of_this_account() -> String {
+    // What: `MetadataExt::uid` is the owner of a file, and the owner of this process's own folder in `/proc` is the
+    //       account the process runs as. Its sibling read is the group, which says nothing about identity here.
+    // Why:  The number must be this account's, read from the kernel, rather than one typed into the control.
+    // Gotcha: a container may map the number, so the answer is uids as this process sees them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const uid = stat('/proc/self').uid;
+    // // the id is the decimal number as text, and each byte of that text is written in hexadecimal
+    // const id = [...String(uid)].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+    // return `\0AUTH EXTERNAL ${id}\r\n`;
+    // ```
+    let uid: u32 = std::os::unix::fs::MetadataExt::uid(
+        &std::fs::metadata("/proc/self").expect("this process"),
+    );
+    let digits: String = uid.to_string();
+    let id: String = digits
+        .as_bytes()
+        .iter()
+        .map(|byte| return format!("{byte:02x}"))
+        .collect();
+    return format!("\0AUTH EXTERNAL {id}\r\n");
 }
 
 /// Accepts a client and takes it through the line-based authentication;
@@ -905,7 +937,12 @@ fn a_stop_that_spares_the_dependent_units_names_the_mode_that_ignores_dependenci
     let mut bus: Bus = Bus::connect(socket.as_path(), Duration::from_secs(10)).expect("connected");
     bus.stop_unit("a.socket").expect("stopped");
     bus.stop_unit_alone("b.socket").expect("stopped alone");
-    let (_auth, calls) = receiver.recv().expect("seen");
+    let (auth, calls) = receiver.recv().expect("seen");
+    assert_eq!(
+        auth,
+        the_identity_line_of_this_account(),
+        "a connection tells the bus who it is: `AUTH EXTERNAL` and this account's user id in hexadecimal"
+    );
     // The layout of each call is zbus's own now; what the exchange must show is the member, the unit and the job mode of each call.
     let shows = |call: &[u8], words: [&str; 3]| -> bool {
         return words.iter().all(|word| {

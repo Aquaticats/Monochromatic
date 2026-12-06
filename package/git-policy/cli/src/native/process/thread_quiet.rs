@@ -333,7 +333,7 @@ impl QuietMeasurement {
         };
         let finished: Arc<AtomicBool> = Arc::clone(&done);
         let sampler: Option<std::thread::JoinHandle<Duration>> = std::thread::Builder::new()
-            .name(String::from("cli-git-quiet-measure"))
+            .name(String::from("quiet-measure"))
             .spawn(move || {
                 let mut clock: ThreadClock = ThreadClock::start(tid, Duration::MAX, true);
                 while !finished.load(Ordering::Acquire) {
