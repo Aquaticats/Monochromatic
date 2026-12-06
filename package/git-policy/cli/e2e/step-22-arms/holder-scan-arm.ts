@@ -7,7 +7,7 @@
 
  @example
  ```ts
- const pulled = await measureTheHolderScan({ chosen });
+ const pulled = await measureTheHolderScan({ chosen, home: '/home/somebody' });
  ```
  */
 
@@ -49,19 +49,23 @@ const scanPoolVariable = 'CLI_GIT_ZFS_SCAN_POOL';
 
  @param chosen - the run's guest and log folder
 
+ @param home - the home the guest's machine store stands under, which the driver's own entry reads
+
  @returns the arm's log, as the guest wrote it
 
  @throws Error naming the marker the pulled log lacks
 
  @example
  ```ts
- const pulled = await measureTheHolderScan({ chosen });
+ const pulled = await measureTheHolderScan({ chosen, home: '/home/somebody' });
  ```
  */
 export async function measureTheHolderScan({
   chosen,
+  home,
 }: {
   readonly chosen: GuestFacts;
+  readonly home: string;
 },): Promise<string> {
   /**
    The arm: the built test target's holder-scan measurements, run against a
@@ -85,6 +89,7 @@ export async function measureTheHolderScan({
   ].join('\n',);
   await detachedStep({
     chosen,
+    home,
     script,
     log: holderScanStepLog,
     timeoutMilliseconds: armTimeoutMilliseconds,
@@ -95,6 +100,7 @@ export async function measureTheHolderScan({
    which this driver reads from the host side, keeping it as the run's evidence.
    */
   const pulled = await pullSharedLog({
+    home,
     name: chosen.name,
     file: holderScanLog,
     logDir: chosen.logDir,

@@ -18,6 +18,11 @@
   "Every caller that asks whether a machine is listed, and what it does with \"not listed\"") says so, and says the
   three drivers keep the defect.
 
+  Each driver is started with a home of this check's own, named in `CHECK_HOME` and answered by
+  `bin/the-home-a-check-gives-its-children-for-tests.ts` with the home, the four `XDG_` folders and the `TMPDIR` a
+  fixture's child is given, because a local `mvm create` keeps its machines under `homedir()` and a driver handed the
+  account's home makes the account's store (issue 6716, `AGENTS.md` rule `THR`).
+
   No guest, no machine and no provider is reached:
   `create` is the first step of each driver and it reaches only two commands,
   the backend's listing and, when that listing was read and names none, the recipe's own `create`.
@@ -43,6 +48,14 @@ import {
   type StandInAnswer,
   standInCalls,
 } from '../bin/stand-in-mvm-for-tests.ts';
+import {
+  theEnvironmentItsChildrenAreGiven,
+  theHomeACheckGivesItsChildren,
+} from '../bin/the-home-a-check-gives-its-children-for-tests.ts';
+import {
+  type GuestDriver,
+  THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS,
+} from './the-guest-drivers-a-host-side-check-starts-fixture.ts';
 
 //region The fixtures of one answer
 
@@ -106,42 +119,6 @@ const LISTING_COMMAND = 'mvm --backend ovh list';
 
 //region The drivers a case drives
 
-/**
- One end-to-end guest driver this file holds, and the class of error it throws for a listing it cannot use.
- */
-type GuestDriver = {
-  /**
-   The driver's file, inside this file's own folder.
-   */
-  readonly file: string;
-  /**
-   The name of the class the driver throws, which is part of what it prints and what this round keeps.
-   */
-  readonly errorName: string;
-};
-
-/**
- The three drivers this round mends, with the error class each already throws.
-
- The doctor driver throws a plain `Error` and the other two throw the guest drivers' own `GuestDriverError`;
- these cases hold each class rather than tidying the three into one, because a caller of a driver may have told them
- apart.
- */
-const GUEST_DRIVERS: readonly GuestDriver[] = [
-  {
-    file: 'doctor-zfs-route-guest.ts',
-    errorName: 'Error',
-  },
-  {
-    file: 'shutdown-unmount-guest.ts',
-    errorName: 'GuestDriverError',
-  },
-  {
-    file: 'sanoid-coverage-guest.ts',
-    errorName: 'GuestDriverError',
-  },
-];
-
 //endregion The drivers a case drives
 
 //region Starting one driver's `create`
@@ -187,7 +164,7 @@ type DriverRun = {
 
  @example
  ```ts
- const run = await runCreate({ driver: GUEST_DRIVERS[0], answers: { list: [UNREADABLE_LISTING] } });
+ const run = await runCreate({ driver: THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS[0], answers: { list: [UNREADABLE_LISTING] } });
  ```
  */
 async function runCreate({
@@ -199,6 +176,15 @@ async function runCreate({
 },): Promise<{ readonly run: DriverRun; readonly recipeCalls: readonly string[]; }> {
   await using standIn = await createMvmStandIn({ answers, },);
   await using scratch = await createGateScratchDirectory({ prefix: 'guest-driver-listing-', },);
+  /**
+   The home this case's driver is given, which is its own rather than this process's: a local `mvm create` makes a
+   machine's folder and the folder its share is mounted from under the home it inherits, so a driver handed the account's
+   home makes the account's store (issue 6716, `AGENTS.md` rule `THR`).
+
+   The folder is named for the driver, because the three drivers' cases run beside each other and two of them must never
+   read one store.
+   */
+  const house = await theHomeACheckGivesItsChildren({ name: `guest-driver-listing-${driver.file}`, },);
   /**
    The driver's own words: the step every one of the three names first, then the guest and the folder its logs go in.
    */
@@ -213,7 +199,12 @@ async function runCreate({
       join(scratch.path, 'logs',),
     ],
     deadlineMilliseconds: ONE_CREATE_MILLISECONDS,
-    environment: standIn.environment as NodeJS.ProcessEnv,
+    // The home of the check's own first, then the stand-in's own words: the stand-in's `PATH` is what makes the child
+    // find it, and a record built from this process's environment would put the account's `PATH` in its place.
+    environment: {
+      ...theEnvironmentItsChildrenAreGiven({ folders: house, },),
+      ...standIn.environment,
+    } as NodeJS.ProcessEnv,
     workingDirectory: scratch.path,
   },);
   return {
@@ -232,7 +223,7 @@ async function runCreate({
 
 await describe({
   name: '',
-  children: GUEST_DRIVERS.map(function casesOfOneDriver(driver: GuestDriver,) {
+  children: THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS.map(function casesOfOneDriver(driver: GuestDriver,) {
     return describe({
       name: driver.file,
       children: [

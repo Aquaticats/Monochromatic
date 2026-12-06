@@ -11,7 +11,7 @@
 
  @example
  ```ts
- const pulled = await measureStep22({ chosen });
+ const pulled = await measureStep22({ chosen, home: '/home/somebody' });
  ```
  */
 
@@ -65,17 +65,21 @@ const armStepLog = 'guest-arm.log';
 
  @param chosen - the run's guest and log folder
 
+ @param home - the home the guest's machine store stands under, which the driver's own entry reads
+
  @throws Error naming the status the script ended with
 
  @example
  ```ts
- await layThePools({ chosen });
+ await layThePools({ chosen, home: '/home/somebody' });
  ```
  */
 export async function layThePools({
   chosen,
+  home,
 }: {
   readonly chosen: GuestFacts;
+  readonly home: string;
 },): Promise<void> {
   /**
    The two pools, each created only when the guest does not already hold it, so
@@ -95,6 +99,7 @@ export async function layThePools({
   ].join('\n',);
   await detachedStep({
     chosen,
+    home,
     script,
     log: poolLog,
     timeoutMilliseconds: poolTimeoutMilliseconds,
@@ -108,19 +113,23 @@ export async function layThePools({
 
  @param chosen - the run's guest and log folder
 
+ @param home - the home the guest's machine store stands under, which the driver's own entry reads
+
  @returns the arm's log, as the guest wrote it
 
  @throws Error naming the marker the pulled log lacks, or the log that skipped
 
  @example
  ```ts
- const pulled = await measureStep22({ chosen });
+ const pulled = await measureStep22({ chosen, home: '/home/somebody' });
  ```
  */
 export async function measureStep22({
   chosen,
+  home,
 }: {
   readonly chosen: GuestFacts;
+  readonly home: string;
 },): Promise<string> {
   /**
    The arm itself: the built test target's step 22 measurements, run where the
@@ -143,6 +152,7 @@ export async function measureStep22({
   ].join('\n',);
   await detachedStep({
     chosen,
+    home,
     script,
     log: armStepLog,
     timeoutMilliseconds: armTimeoutMilliseconds,
@@ -153,6 +163,7 @@ export async function measureStep22({
    which this driver reads from the host side, keeping it as the run's evidence.
    */
   const pulled = await pullSharedLog({
+    home,
     name: chosen.name,
     file: armLog,
     logDir: chosen.logDir,
