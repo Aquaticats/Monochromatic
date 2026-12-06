@@ -71,6 +71,9 @@ pub(super) enum TreeReading {
 ///  `Result<A, B>` is "either success `A` or failure `B`".
 /// Why:
 ///   `-r` reads the whole tree and `-z` keeps every path's bytes exactly as they are;
+///  `--full-tree` names every path from the top of the worktree,
+///  whatever directory the command runs in,
+///  because each name is then asked anchored at that top;
 ///  a Git that cannot start or answer at all is a failure,
 ///  and a Git that answered with no tree says so in its own words.
 ///
@@ -89,7 +92,9 @@ pub(super) fn tree_paths(
         None => revision.to_os_string(),
     };
     let mut arguments: Vec<OsString> = facts.global_prefix.clone();
-    for token in ["ls-tree", "-r", "-z", "--name-only"] {
+    // Without `--full-tree` Git lists the caller's subtree alone, named relative to it, and every name is then asked
+    //  anchored at the top, where it names no path the tree holds.
+    for token in ["ls-tree", "-r", "-z", "--name-only", "--full-tree"] {
         arguments.push(OsString::from(token));
     }
     arguments.push(named);
