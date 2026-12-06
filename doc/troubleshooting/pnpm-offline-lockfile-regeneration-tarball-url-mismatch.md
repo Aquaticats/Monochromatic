@@ -35,7 +35,8 @@ The surface pattern is `install` with `--lockfile-only` together with `--offline
 in a tree whose lockfile is complete and whose manifests the lock already satisfies.
 Nothing needs resolving there,
 so the install goes straight to the lockfile-verification gate and fails inside it.
-The same command without `--offline` exits 0 and writes no byte of the lock,
+As that session reported it,
+the same command without `--offline` exits 0 and writes no byte of the lock,
 and `install --frozen-lockfile` exits 0 as well.
 
 What makes the refusal hard to place is that the same offline command passed on the same machine,
@@ -516,10 +517,9 @@ so a proxy or registry outage blocks the merge;
 it writes fresh listings into the shared mirror,
 which is the cure and also a side effect other sessions inherit;
 and it spends one revalidation per package whose locked version the cache lacks.
-It does not change the lock when the lock is already current:
-measured here,
-a second run left `pnpm-lock.yaml` byte-identical,
-and `install --frozen-lockfile` then exited 0.
+The merge owner's report has it that a second run wrote no byte of the lock,
+and that `install --frozen-lockfile` then exited 0;
+this round's online run left `pnpm-lock.yaml` unchanged in one pass.
 
 ### Fetch only what is missing with `--prefer-offline`
 
