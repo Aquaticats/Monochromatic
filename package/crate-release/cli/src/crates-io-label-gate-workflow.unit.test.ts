@@ -205,21 +205,41 @@ function crateOfWorkDirectory(job: JobBlock): string {
  */
 function needsOf(job: JobBlock): readonly string[] {
   /**
-   The declaration, which is either one job or a list of them.
+   Position of the needs declaration, which is one line of the job.
    */
-  const written = (job.lines.find(function isNeeds(line) {
+  const at = job.lines.findIndex(function isNeeds(line) {
     return line.startsWith('    needs:');
-  }) ?? '').slice('    needs:'.length)
+  });
+  if (at === (-1))
+    return [];
+  /**
+   The declaration without its key, on its own line.
+   */
+  const first = (job.lines[at] ?? '').slice('    needs:'.length)
     .trim();
-  if (written.startsWith('['))
-    return written.slice(
-      1,
-      -1
-    ).split(',')
-      .map(function trimmed(entry) {
-        return entry.trim();
-      });
-  return written === '' ? [] : [written];
+  if (!first.startsWith('['))
+    return first === '' ? [] : [first];
+  /**
+   The list as written, which the formatter may wrap over several lines, joined back into one.
+   */
+  const written = job.lines.slice(at)
+    .join(' ')
+    .slice('    needs:'.length)
+    .trim();
+  /**
+   Where the list ends.
+   */
+  const end = written.indexOf(']');
+  return written.slice(
+    1,
+    end === (-1) ? written.length : end
+  ).split(',')
+    .map(function trimmed(entry) {
+      return entry.trim();
+    })
+    .filter(function named(entry) {
+      return entry !== '';
+    });
 }
 
 /**

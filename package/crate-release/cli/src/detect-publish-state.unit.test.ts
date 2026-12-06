@@ -1201,29 +1201,21 @@ function allCrateManifestsExcept({
 }
 
 /**
- Run the real detect program over a fixture of crate manifests.
+ Write the crate manifests, the pre-push commit and the index answer a fixture's stubs report.
+
+ @param fixture - the fixture whose stubs answer
 
  @param options - the event, the versions the fixture holds, and the index answer
-
- @returns what the program printed and what it wrote to its output file
  */
-async function runDetectProgram({
-  eventName,
-  versions,
-  atCommitVersions = new Map<string, string>(),
-  listed = false,
-  beforePushSha = '',
-  selectedCrate = '',
-}: {
+async function prepareFixture(fixture: Awaited<ReturnType<typeof createStubFixture>>, options: {
   readonly eventName: string;
   readonly versions: ReadonlyMap<string, string>;
   readonly atCommitVersions?: ReadonlyMap<string, string>;
   readonly listed?: boolean;
   readonly beforePushSha?: string;
   readonly selectedCrate?: string;
-}): Promise<Finished & { readonly outputs: Readonly<Record<string, string>>; readonly programs: readonly string[] }> {
-  await using fixture = await createStubFixture();
-  for (const [name, version] of versions) {
+}): Promise<void> {
+  for (const [name, version] of options.versions) {
     await fixture.write({
       path: manifestOfCrate(name),
       text: manifestText(version),
@@ -1233,24 +1225,50 @@ async function runDetectProgram({
   // one crate at a time, so each answer is the whole commit's view written as this fixture knows it.
   await fixture.script({
     key: 'git.show',
-    stdout: [...atCommitVersions.values()].map(function manifestOfCommit(version) {
+    stdout: [...(options.atCommitVersions ?? new Map<string, string>()).values()].map(function manifestOfCommit(version) {
       return manifestText(version);
     })
       .join(''),
     status: 0,
   });
-  if (beforePushSha !== '') {
+  if ((options.beforePushSha ?? '') !== '') {
     await fixture.script({
       key: 'git.cat-file',
       stdout: '',
       status: 0,
     });
   }
+  /**
+   The first version any crate of the fixture holds, which the index answer names.
+   */
+  const [firstVersion] = options.versions.values();
   await fixture.script({
     key: 'curl',
-    stdout: listed ? `${JSON.stringify({ vers: [...versions.values()][0] })}\n` : '',
-    status: listed ? 0 : 22,
+    stdout: (options.listed === true) && (firstVersion !== undefined) ? `${JSON.stringify({ vers: firstVersion })}\n` : '',
+    status: (options.listed === true) ? 0 : 22,
   });
+}
+
+/**
+ Run the real detect program over a fixture whose manifests and stubs are already written.
+
+ @param fixture - the fixture the program runs in
+
+ @param options - the event the step reports
+
+ @returns what the program printed, what it wrote and every stub call it made
+ */
+async function runProgramIn(fixture: Awaited<ReturnType<typeof createStubFixture>>, options: {
+  readonly eventName: string;
+  readonly beforePushSha?: string;
+  readonly selectedCrate?: string;
+}): Promise<Finished & {
+  readonly outputs: Readonly<Record<string, string>>;
+  readonly calls: readonly {
+    readonly program: string;
+    readonly args: readonly string[];
+  }[];
+}> {
   /**
    The file the program appends its outputs to.
    */
@@ -1260,7 +1278,7 @@ async function runDetectProgram({
   );
   await writeFile(
     outputPath,
-    '',
+    ''
   );
   /**
    What the program printed and exited with.
@@ -1274,9 +1292,9 @@ async function runDetectProgram({
     cwd: fixture.directory,
     env: {
       ...fixture.environment(),
-      EVENT_NAME: eventName,
-      BEFORE_SHA: beforePushSha,
-      INPUT_CRATE: selectedCrate,
+      EVENT_NAME: options.eventName,
+      BEFORE_SHA: options.beforePushSha ?? '',
+      INPUT_CRATE: options.selectedCrate ?? '',
       GITHUB_OUTPUT: outputPath,
     },
   });
@@ -1286,7 +1304,37 @@ async function runDetectProgram({
       outputPath,
       'utf8'
     )),
-    programs: (await fixture.calls()).map(function programOf(call) {
+    calls: await fixture.calls(),
+  };
+}
+
+/**
+ Run the real detect program over a fresh fixture of crate manifests.
+
+ @param options - the event, the versions the fixture holds, and the index answer
+
+ @returns what the program printed, what it wrote and the programs it started
+ */
+async function runDetectProgram(options: {
+  readonly eventName: string;
+  readonly versions: ReadonlyMap<string, string>;
+  readonly atCommitVersions?: ReadonlyMap<string, string>;
+  readonly listed?: boolean;
+  readonly beforePushSha?: string;
+  readonly selectedCrate?: string;
+}): Promise<Finished & { readonly outputs: Readonly<Record<string, string>>; readonly programs: readonly string[] }> {
+  await using fixture = await createStubFixture();
+  await prepareFixture(fixture, options);
+  /**
+   What the program printed, wrote and started.
+   */
+  const run = await runProgramIn(fixture, options);
+  return {
+    status: run.status,
+    stdout: run.stdout,
+    stderr: run.stderr,
+    outputs: run.outputs,
+    programs: run.calls.map(function programOf(call) {
       return call.program;
     }),
   };
@@ -1423,6 +1471,75 @@ await describe({
         });
         expect(run.status).not.toBe(0);
         expect(run.stderr).toContain('GITHUB_OUTPUT');
+      },
+    }),
+    it({
+      name: 'fetches the commit a push started from when the checkout lacks it, then decides every crate against it',
+      fn: async () => {
+        await using fixture = await createStubFixture();
+        /**
+         The scenario the fixture answers for, less the commit: a push whose pre-push head the checkout must fetch.
+         */
+        const scenario = {
+          eventName: pushEventName,
+          versions: allCratesAt(plainVersion),
+          atCommitVersions: allCratesAt(beforeVersion),
+          beforePushSha: beforeSha,
+        };
+        await prepareFixture(fixture, scenario);
+        await fixture.script({
+          key: 'git.cat-file',
+          stdout: '',
+          status: 1,
+        });
+        /**
+         What the program did, with no commit in the checkout to read.
+         */
+        const run = await runProgramIn(fixture, scenario);
+        expect(run.status).toBe(0);
+        expect(run.outputs[detectionOutputFields.failed]).toBe('false');
+        expect(run.calls.some(function fetched(call) {
+          return (call.program === 'git') && (call.args[0] === 'fetch') && call.args.includes(beforeSha);
+        })).toBe(true);
+      },
+    }),
+    it({
+      name: 'writes every crate as failed, and exits zero, when the commit a push started from cannot be fetched',
+      fn: async () => {
+        await using fixture = await createStubFixture();
+        /**
+         The scenario the fixture answers for, less the commit: a push whose pre-push head cannot be read or fetched.
+         */
+        const scenario = {
+          eventName: pushEventName,
+          versions: allCratesAt(plainVersion),
+          atCommitVersions: allCratesAt(beforeVersion),
+          beforePushSha: beforeSha,
+        };
+        await prepareFixture(fixture, scenario);
+        await fixture.script({
+          key: 'git.cat-file',
+          stdout: '',
+          status: 1,
+        });
+        await fixture.script({
+          key: 'git.fetch',
+          stdout: '',
+          status: 128,
+        });
+        /**
+         What the program did when the fetch failed.
+         */
+        const run = await runProgramIn(fixture, scenario);
+        expect(run.status).toBe(0);
+        expect(run.outputs[detectionOutputFields.failed]).toBe('true');
+        expect(run.outputs[detectionOutputFields.errors])
+          .toBe(registryCrateNames(registry).join(detectionErrorSeparator));
+        expect(run.stderr).toContain(beforeSha);
+        expect(run.outputs[outputName({
+          crate,
+          field: publishStateFields.shouldPublish
+        })]).toBe('false');
       },
     }),
     it({

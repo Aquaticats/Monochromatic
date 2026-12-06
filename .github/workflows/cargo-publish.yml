@@ -225,7 +225,7 @@ jobs:
         du --max-depth=2 --human-readable package/forbidden-strings/cli/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
     - name: Save the cargo build artifacts
-      if: ${{ github.ref == 'refs/heads/main' }}
+      if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -519,7 +519,7 @@ jobs:
         du --max-depth=2 --human-readable package/nested-wayland-session/cli/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
     - name: Save the cargo build artifacts
-      if: ${{ github.ref == 'refs/heads/main' }}
+      if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -1850,7 +1850,7 @@ jobs:
         du --max-depth=2 --human-readable package/linter/monochromatic-lint/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
     - name: Save the cargo build artifacts
-      if: ${{ github.ref == 'refs/heads/main' }}
+      if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -2163,7 +2163,7 @@ jobs:
         du --max-depth=2 --human-readable package/git-policy/cli/target | sort --human-numeric-sort --reverse | head --lines=15 || true
 
     - name: Save the cargo build artifacts
-      if: ${{ github.ref == 'refs/heads/main' }}
+      if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -2373,7 +2373,6 @@ jobs:
   # because its own version did not change, but never when one failed. 0.1.0 of each crate is published by
   # hand to bootstrap Trusted Publishing (doc/runbook/publish-crate-first-time.md); from then on the
   # idempotent publish steps skip a version that is already on crates.io.
-
 
   xe-publish-crate:
     needs: detect
@@ -2679,7 +2678,14 @@ jobs:
         fi
 
   fec-publish-crate:
-    needs: [detect, je-publish-crate, xe-publish-crate, dc-publish-crate, bl-publish-crate, fe-publish-crate]
+    needs: [
+      detect,
+      je-publish-crate,
+      xe-publish-crate,
+      dc-publish-crate,
+      bl-publish-crate,
+      fe-publish-crate,
+    ]
     if: ${{ !cancelled() && needs.detect.outputs.monochromatic_file_enforcer_cli_should_publish == 'true' && needs.detect.outputs.monochromatic_jsonc_edit_should_publish == 'true' && (needs.je-publish-crate.result == 'success' || needs.je-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_xml_edit_should_publish == 'true' && (needs.xe-publish-crate.result == 'success' || needs.xe-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_dependency_catalog_should_publish == 'true' && (needs.dc-publish-crate.result == 'success' || needs.dc-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_browserslist_should_publish == 'true' && (needs.bl-publish-crate.result == 'success' || needs.bl-publish-crate.result == 'skipped') && needs.detect.outputs.monochromatic_file_enforcer_should_publish == 'true' && (needs.fe-publish-crate.result == 'success' || needs.fe-publish-crate.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
@@ -2737,7 +2743,6 @@ jobs:
         else
           cargo publish --no-verify
         fi
-
 
   # Answers one question for the jobs below: does this version's release tag exist
   # already? Releases are immutable here, so an existing tag cannot be refilled or
