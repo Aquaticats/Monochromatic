@@ -560,11 +560,23 @@ and the section below says what it answered.
 
 No process and no `systemd-run` unit of this round is left,
 and the round started no container and no guest.
-The check ran at 2026-12-06T08:35:06-05:00.
-`ps --no-headers -eo pid,args` piped to `grep -F 'pi-mpm-shadow-cli-a-refusals'`
-named only this run's own driver service and its `node` process,
-and `systemctl --user --no-ask-password list-units 'run-*' --all` named no unit of the round.
-The `run-*` entries that listing prints are mounts of the account's own.
+The last check ran at 2026-12-06T08:47:20-05:00.
+
+- The units a scope would leave.
+  `systemctl --user --no-ask-password list-units 'run-*' --all` named no unit of this round,
+  and counting the lines of its output that name this worktree printed `0`.
+- A walk over every process's working folder,
+  which reads `/proc/<pid>/cwd` and learns a folder and no more,
+  named three processes whose folder is this worktree.
+  Two of them are the run's own driver service and the `node` process that drives it,
+  which is the unit this report is written from.
+  The third is one `ssh` to `m1` those two had started,
+  which this round neither started nor touched.
+  No `cargo` and no `nextest` and no `rustc` and no `mise` of this round stands,
+  and neither does any `monochromatic-lint`.
+
+`git status --short` printed nothing,
+so the worktree holds no uncommitted change of this round.
 
 ## The commit that closes the issue
 
