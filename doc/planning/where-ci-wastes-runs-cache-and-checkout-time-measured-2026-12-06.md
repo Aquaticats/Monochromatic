@@ -473,7 +473,19 @@ Amended 2026-12-06T13:11Z by the second gate read under "The second gate read".
 - A last job that needs every other job and runs whatever they concluded
   compares the planned jobs with their results and gives one status per commit
   (the `alls-green` shape).
-- The daily scheduled run starts the full `catalog-specifiers` check and the whole Linux advisory profile.
+- The daily scheduled run starts the full `catalog-specifiers` check and the whole Linux advisory profile,
+  and each macOS or Windows job whose package,
+  dependencies or shared inputs changed during the day
+  (owner,
+  round six,
+  "Include other OSes only where relevant.",
+  as read under "Round six,
+  answered").
+- The four `forbidden-strings` scan steps become a tested Node program,
+  with every case of `package/forbidden-strings/cli/tests/ci_scan_scope.rs` ported to its tests
+  (owner,
+  round six,
+  "Port to Node (Recommended)").
 - The quick job takes no concurrency limit.
   Push runs' heavy jobs keep one running and one waiting,
   and a replaced one loses nothing because the next run covers its range;
@@ -803,6 +815,27 @@ not an independent review.
 - Whether the daily run also starts the jobs on other operating systems.
 - Whether the push workflow builds and tests every package a push touches,
   beyond the fast subsets.
+
+### Round six, answered 2026-12-06T13:15:22Z
+
+- The scan's shell steps:
+  "Port to Node (Recommended)":
+  the four scan steps become a tested Node program,
+  the cases of `package/forbidden-strings/cli/tests/ci_scan_scope.rs` are ported to test it,
+  and the Rust suite is deleted once every case is shown to live in the new tests.
+- The daily run and the jobs on other operating systems:
+  "Include other OSes only where relevant."
+  Read here,
+  for the owner's confirmation,
+  as:
+  the daily run starts a macOS or Windows job when anything it depends on changed during the day
+  (its package,
+  the packages it depends on,
+  or a shared input),
+  and skips it on a day when nothing of that changed.
+- Builds and tests of every touched package:
+  "Later proposal (Recommended)":
+  this work selects among the 11 tasks the fast subsets run today.
 
 ### Not in this work
 
