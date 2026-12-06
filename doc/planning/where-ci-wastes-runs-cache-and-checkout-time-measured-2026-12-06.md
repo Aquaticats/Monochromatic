@@ -1119,6 +1119,39 @@ none is approved by the owner yet.
   where 12 to 60 tracked files name each of the nine,
   so a Pi round (`ci-the-nine-per-push-workflows-retire-on-todays-main-now-push-checks-passes`) started at 20:15Z to redo it on today's `main`
   and to keep any trigger or job `push-checks.yml` does not carry.
+- `be3c0a7270` retires the nine per-push workflows
+  (`advisory-core`,
+  `catalog-specifiers`,
+  `env-local-json`,
+  `forbidden-strings`,
+  `fs-id`,
+  `git-policy-cli-fuzz`,
+  `logger-fuzz`,
+  `readonly-semantic-bridge`,
+  `toml-edit-fuzz`),
+  redone on today's `main` by the Pi round `ci-the-nine-per-push-workflows-retire-on-todays-main-now-push-checks-passes`.
+  Each was read whole and every trigger and job is carried by `push-checks.yml`,
+  except `advisory-core`'s advisory-window `gate` job,
+  which the plan replaces with per-check selection and one running,
+  one waiting heavy job.
+  The round also made the plan apply the shared inputs the catalogue declared and no code used (red first),
+  so a change to a workflow,
+  an action,
+  a root configuration or `package/monorepo-task` selects every check;
+  put `fs-id`'s macOS job back on `macos-latest`,
+  the label the deleted workflow ran;
+  kept `.github/workflows/monochromatic-lint.config.jsonc`,
+  which the linter reads for every remaining workflow,
+  minus the four ratchet blocks of deleted files;
+  re-pointed every test and configuration that read a deleted file;
+  and added a dated note to each record that named one as live.
+  On the merged tree:
+  core-exec build,
+  `lint:types`,
+  17 push-checks suites (83 passing,
+  none failing),
+  `test:ci-scan` and the container-limit suites pass.
+  Not yet seen on GitHub at the time of this entry.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
