@@ -27,7 +27,11 @@ use super::lock::{
 };
 use super::model::Request;
 use super::plan::parse_plan;
-use super::prune_cargo::prune_toolchain;
+use super::prune_cargo::{
+    a_scan_that_holds_nothing,
+    prune_toolchain,
+    read_the_table_as,
+};
 use super::published_archive::named_archives;
 use super::scope::ScopeKind;
 use super::segment::{
@@ -288,6 +292,16 @@ fn the_cleanup_refuses_a_lock_that_names_a_release_archive_under_a_crafted_name(
 
 #[test]
 fn a_crafted_lock_cannot_make_the_cleanup_delete_the_toolchain_root() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let precious = root.join("precious").join("file");

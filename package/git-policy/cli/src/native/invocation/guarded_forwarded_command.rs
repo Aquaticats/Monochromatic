@@ -99,7 +99,8 @@ pub struct GuardedForwarded {
     /// What:
     ///  The tokens after the subcommand word the decision was made about.
     /// Why:
-    ///   A question about the form's own grammar reads these, and `arguments` names them
+    ///   A question about the form's own grammar reads these,
+    ///  and `arguments` names them
     ///  only when the word on the command line is the word Git runs:
     ///  behind a `!` alias the caller's own words stand after the alias name,
     ///  so a table read of them sees global options the form has no row for.

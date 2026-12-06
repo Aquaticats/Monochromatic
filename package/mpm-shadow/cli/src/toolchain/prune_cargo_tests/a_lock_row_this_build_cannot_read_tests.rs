@@ -81,7 +81,11 @@ use super::super::fakes::Rig;
 /// ```ts
 /// import { pruneToolchain } from '../prune-cargo.ts';
 /// ```
-use super::super::prune_cargo::prune_toolchain;
+use super::super::prune_cargo::{
+    a_scan_that_holds_nothing,
+    prune_toolchain,
+    read_the_table_as,
+};
 
 /// What:
 /// The tool both controls keep two finished copies of,
@@ -291,6 +295,16 @@ fn write_the_lock(
 /// ```
 #[test]
 fn a_lock_row_this_build_cannot_read_keeps_every_version_and_names_the_file_and_the_row() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // What: the fixture folder of this control, holding the toolchain root and the lock this run reads.
     // Why: no control of a deletion may stand at this workstation's real tool folders.
     //
@@ -379,6 +393,16 @@ fn a_lock_row_this_build_cannot_read_keeps_every_version_and_names_the_file_and_
 /// ```
 #[test]
 fn a_lock_whose_rows_are_whole_lets_the_pass_remove_a_copy_no_lock_names() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // What: the fixture folder of this control, of its own, so the two controls share no copy.
     // Why: one control's deletion must not be readable as the other's decision.
     //

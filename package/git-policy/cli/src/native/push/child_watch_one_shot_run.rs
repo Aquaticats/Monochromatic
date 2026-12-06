@@ -307,7 +307,7 @@ pub fn output_watched_within_for_a_stop(
                     Err(refusal)
                 }
                 None => std::thread::Builder::new()
-                    .name(String::from("cli-git-left-running-step"))
+                    .name(String::from("left-running-step"))
                     .spawn(move || {
                         // A refused start drops this receiver with the closure, and the child is handed back to the caller below.
                         let Ok(mut leaving) = taken.recv() else {

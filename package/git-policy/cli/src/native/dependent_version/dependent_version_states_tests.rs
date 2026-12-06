@@ -21,9 +21,9 @@ use super::{
 };
 use crate::dependent_version_content::{
     PlanError,
-    PolicyIncomplete,
     TrackedMode,
     TrackedPath,
+    WhatMakesAPolicyCheckIncomplete,
     WorkspaceContent,
 };
 use crate::dependent_version_manifest::shape;
@@ -83,9 +83,11 @@ fn decodes_every_manifest_before_parsing_any() {
     memory.files[1].base = Some(b"\xff".to_vec());
     assert_eq!(
         states(&mut memory),
-        Err(PlanError::PolicyIncomplete(PolicyIncomplete::NotUtf8 {
-            path: b"package/m/b/package.json".to_vec()
-        }))
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::NotUtf8 {
+                path: b"package/m/b/package.json".to_vec()
+            }
+        ))
     );
     let mut current: MemoryWorkspace = workspace(vec![
         unchanged("package/m/a/package.json", "{"),
@@ -94,9 +96,11 @@ fn decodes_every_manifest_before_parsing_any() {
     current.files[1].current = b"\xff".to_vec();
     assert_eq!(
         states(&mut current),
-        Err(PlanError::PolicyIncomplete(PolicyIncomplete::NotUtf8 {
-            path: b"package/m/b/package.json".to_vec()
-        }))
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(
+            WhatMakesAPolicyCheckIncomplete::NotUtf8 {
+                path: b"package/m/b/package.json".to_vec()
+            }
+        ))
     );
 }
 
@@ -111,7 +115,7 @@ fn parses_the_base_before_the_current_text() {
     )]);
     assert_eq!(
         states(&mut memory),
-        Err(PlanError::PolicyIncomplete(shape(
+        Err(PlanError::WhatMakesAPolicyCheckIncomplete(shape(
             b"package/m/a/package.json",
             "has no string \"name\""
         )))
@@ -201,7 +205,7 @@ fn finds_the_first_duplicate_name() {
     ]);
     assert_eq!(
         duplicate_name(&read_ok(&mut memory)),
-        Some(PolicyIncomplete::DuplicateName {
+        Some(WhatMakesAPolicyCheckIncomplete::DuplicateName {
             name: String::from("x"),
             first: b"package/m/a/package.json".to_vec(),
             second: b"package/m/c/package.json".to_vec(),

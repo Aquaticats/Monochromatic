@@ -69,7 +69,8 @@ impl Drop for Held {
 }
 
 /// What:
-///  Reaps a service this control has just ended, within this file's own patience.
+///  Reaps a service this control has just ended,
+///  within this file's own patience.
 /// Why:
 ///  A control may not wait for a child without a bound
 ///  (`source_guard/every_test_wait_is_bounded_tests.rs`),
@@ -94,7 +95,8 @@ enum Stated {
     Taken,
     /// The support gives it this value.
     Given(String),
-    /// The support says nothing of it, so the child inherits whatever the run has.
+    /// The support says nothing of it,
+    /// so the child inherits whatever the run has.
     Inherited,
 }
 
@@ -123,7 +125,8 @@ fn stated(
 
 /// What:
 ///  The identity `$JOURNAL_STREAM` carries for the file at `path`:
-///  its device and inode, as `systemd.exec(5)` words it.
+///  its device and inode,
+///  as `systemd.exec(5)` words it.
 fn identity_of(path: &Path) -> String {
     use std::os::unix::fs::MetadataExt;
     let metadata = std::fs::metadata(path).expect("the file a service writes to");
@@ -148,7 +151,8 @@ struct StandIn {
 }
 
 impl StandIn {
-    /// Binds a socket on a name built from `label`, which this process's number keeps its own.
+    /// Binds a socket on a name built from `label`,
+    /// which this process's number keeps its own.
     fn bound(label: &str) -> Self {
         use std::os::linux::net::SocketAddrExt;
         let name: String = format!("cli-git-test-journal-{}-{label}", std::process::id());
@@ -215,7 +219,8 @@ impl Drop for StandIn {
 /// Why:
 ///  A service says its `started` line before it listens,
 ///  so a control that reads the log without waiting reads it too early.
-/// The wait is bounded, so a service that never said it fails here instead of holding the run.
+/// The wait is bounded,
+///  so a service that never said it fails here instead of holding the run.
 fn until_the_log_says(
     log: &Path,
     words: &str,
@@ -242,10 +247,12 @@ fn until_the_log_says(
 }
 
 /// What:
-///  The name a service of this control listens at, on an abstract socket of its own.
+///  The name a service of this control listens at,
+///  on an abstract socket of its own.
 /// Why:
 ///   A socket path must fit one socket address and a fixture root is deep
-///  (`path must be shorter than SUN_LEN`, measured on a rented machine),
+///  (`path must be shorter than SUN_LEN`,
+///  measured on a rented machine),
 ///  so the address is an abstract name built from this process's number and the arm it serves.
 fn listening_name(label: &str) -> String {
     return format!(
@@ -305,12 +312,14 @@ fn the_fixture_service_support_takes_both_roads_to_the_machines_journal_away() {
 ///  own stream,
 ///  and one handed the listening socket alone carries them there and writes its own line beside them.
 /// Why:
-///   The control above reads what the support states, and a reader has to know that answer is about something:
+///   The control above reads what the support states,
+///  and a reader has to know that answer is about something:
 ///  this one opens the road on purpose and reads the service's words arriving,
 ///  so the empty answer of the support's own case is a refusal and not a service that said nothing.
 ///  The trigger is put back by the control itself,
 ///  which is what a run of the suite under a unit inherits without any line of a control.
-///  What it proves: with `$JOURNAL_STREAM` naming the stream the service writes to,
+///  What it proves:
+///  with `$JOURNAL_STREAM` naming the stream the service writes to,
 ///  the service's start is one datagram at that socket and no line on its stream;
 ///  with the socket listening and no trigger,
 ///  the same start is a datagram at that socket and a line on the stream the control gave it,
@@ -411,7 +420,8 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
 }
 
 /// What:
-///  A fixture's service still says what it did, where a control reads it.
+///  A fixture's service still says what it did,
+///  where a control reads it.
 /// Why:
 ///   The control above moves where a service's entries may go,
 ///  and a change that made the service fail to start,
@@ -423,7 +433,8 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
 ///  The file is a stream of the control's own,
 ///  which is what the crate's guide gives a control that reads what its service said
 ///  (`doc/how-to-write-this-packages-code-and-tests.md`,
-///  "Own every child, end it on every path").
+///  "Own every child,
+///  end it on every path").
 #[test]
 fn a_fixture_service_still_says_its_release_where_a_control_reads_it() {
     let root: Fixture = fixture("service-journal-still-speaks");

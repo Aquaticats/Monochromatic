@@ -228,7 +228,7 @@ fn repair(
         environment: &scene.environment,
     };
     let mut sink: SharedSink = SharedSink::default();
-    let findings: Vec<Finding> = repair_worktree(&request, &mut sink);
+    let findings: Vec<Finding> = repair_copied_folder(&request, &mut sink);
     return (findings, sink.text());
 }
 

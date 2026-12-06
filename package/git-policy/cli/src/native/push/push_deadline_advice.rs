@@ -4,15 +4,17 @@
 //! Why:
 //!  A push in a terminal reads `CLI_GIT_PUSH_DEADLINE_SECONDS` from that terminal's environment,
 //! but the resident commit
-//!  service pushes after the commit command returned and reads it from the environment the user manager gave the service
-//!  when it started,
-//! so advice to set the variable is not something a person can act on there.
+//!  service pushes after the commit command returned and reads it from the environment of the command that started it
+//!  (`child_environment.rs`),
+//! so a variable set in another terminal never reaches it.
 //! In the service the advice
-//!  names the user manager's own command and the restart that makes the service read the new value.
+//!  names the variable for the command that starts the service,
+//!  and the wrapper's own `service stop` first,
+//!  so the next command starts a service that reads the new value.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const advice = inService ? 'run `systemctl --user set-environment ...` and then `systemctl --user restart ...`' : 'set VARIABLE';
+//! const advice = inService ? 'end the service with `git monochromatic-git-policy-cli service stop`, set VARIABLE for the command that starts it, and the next commit starts a service with it' : 'set VARIABLE';
 //! ```
 
 use crate::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
@@ -41,11 +43,6 @@ fn runs_in_service() -> bool {
     return IN_SERVICE.load(Ordering::SeqCst);
 }
 
-/// The user manager's command that gives the service the variable at its next start.
-fn set_command() -> String {
-    return format!("systemctl --user set-environment {PUSH_DEADLINE_VARIABLE}={EXAMPLE_SECONDS}");
-}
-
 /// What:
 ///  The clause that says how to allow a push more time,
 /// for the given program.
@@ -59,8 +56,7 @@ fn set_command() -> String {
 pub fn extend_clause_for(service: bool) -> String {
     if service {
         return format!(
-            "run `{}` and then `{STOP_THE_SERVICE_COMMAND}` so the next command starts a service with it (a variable set in a terminal never reaches the commit service)",
-            set_command()
+            "run `{STOP_THE_SERVICE_COMMAND}` and then set `{PUSH_DEADLINE_VARIABLE}={EXAMPLE_SECONDS}` for the command that starts the service, so the next command starts a service with it (a variable set in a terminal never reaches the commit service)",
         );
     }
     return format!("set {PUSH_DEADLINE_VARIABLE} to allow longer");

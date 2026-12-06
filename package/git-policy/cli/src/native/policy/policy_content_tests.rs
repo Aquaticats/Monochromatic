@@ -70,7 +70,7 @@ fn whole_worktree() -> LifecycleContent {
 /// The policy-incomplete outcome of a read made before preparation.
 fn not_prepared() -> PolicyOutcome {
     return PolicyOutcome::Failed {
-        code: EngineFailureCode::PolicyIncomplete,
+        code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
         message: String::from(
             "monochromatic-git-policy-cli read candidate content before the candidates were prepared; this is a defect in monochromatic-git-policy-cli.",
         ),
@@ -300,7 +300,7 @@ fn candidate_failures_carry_the_code_of_their_cause() {
             "stale"
         )),
         PolicyOutcome::Failed {
-            code: EngineFailureCode::PolicyIncomplete,
+            code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
             message: String::from("stale"),
             path: None,
         }
