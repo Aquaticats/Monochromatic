@@ -56,9 +56,9 @@ use std::os::unix::fs::{
 };
 
 /// What:
-/// `use std::path::{Path, PathBuf};` imports the borrowed path type
-/// (its sibling `&str` is text that cannot carry a path's bytes)
-/// and the owned one (sibling: `String`).
+/// `use std::path::{Path, PathBuf};` imports the borrowed path type and the owned one:
+/// the borrowed one's sibling `&str` is text that cannot carry a path's bytes,
+/// and the owned one's sibling is `String`.
 /// Why:
 /// The builders lend a folder and answer a path the tests keep.
 ///
@@ -222,7 +222,9 @@ struct World {
 
 /// What:
 /// `fn make_world() -> World` makes the scratch folder,
-/// its `home`, `run`, `work` and `shadow` folders,
+/// its `home`,
+/// `run`,
+/// `work` and `shadow` folders,
 /// and the link named `pnpm` to the built shadow.
 /// Why:
 /// Every test starts from this arrangement,
@@ -318,7 +320,8 @@ fn link_the_shadow(folder: &Path) -> PathBuf {
 /// and answers its path.
 /// Why:
 /// This is the fixture of issue 6753:
-/// a file that exists and is executable, and a start that answers `ENOENT` anyway.
+/// a file that exists and is executable,
+/// and a start that answers `ENOENT` anyway.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -449,7 +452,8 @@ fn a_program_whose_loader_is_missing(folder: &Path) -> PathBuf {
 /// `fn a_stand_in_for_the_real_tool(folder: &Path) -> PathBuf` writes a shell script named `pnpm` in `folder`
 /// that prints [`STAND_IN_MARKER`] with the arguments it was given and exits with [`STAND_IN_EXIT_CODE`].
 /// Why:
-/// This is a stand-in written here, not a capture of any pnpm:
+/// This is a stand-in written here,
+/// not a capture of any pnpm:
 /// it exists to show that a `PATH` holding no broken program still starts the tool and prints nothing of this line.
 ///
 /// In TS you'd write (pseudocode):
@@ -475,7 +479,8 @@ fn a_stand_in_for_the_real_tool(folder: &Path) -> PathBuf {
 
 /// What:
 /// `fn run(world: &World, entries: &[PathBuf], arguments: &[&str]) -> Output` starts the shadow through the world's
-/// link with a `PATH` of `entries`, the world's `HOME` and `XDG_RUNTIME_DIR`,
+/// link with a `PATH` of `entries`,
+/// the world's `HOME` and `XDG_RUNTIME_DIR`,
 /// and captures the three answers.
 /// Why:
 /// The environment is emptied because a variable this test process inherited could steer the shadow,
@@ -516,7 +521,8 @@ fn run(
 /// What:
 /// `fn stderr_of(output: &Output) -> String` answers the standard error of one run as text.
 /// Why:
-/// Every control below reads the line a person reads, and that line is on standard error.
+/// Every control below reads the line a person reads,
+/// and that line is on standard error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

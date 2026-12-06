@@ -96,10 +96,11 @@ pub fn describe_refused_start(
 /// What:
 /// `const FIRST_LINE_BYTES: usize = 512;` is how many bytes of a program are read to find its first line
 /// (`usize` is the unsigned integer wide enough to address memory on this platform;
-/// the siblings `u32` and `u16` would hold this count too, and `usize` is what a read length takes).
+/// the siblings `u32` and `u16` would hold this count too,
+/// and `usize` is what a read length takes).
 /// Why:
-/// A first line is a line of a script, and a bound keeps a program of any size from being read whole
-/// at the moment a person is waiting for a message.
+/// A first line is a line of a script.
+/// The bound keeps a program of any size from being read whole while a person waits for a message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,8 +109,11 @@ pub fn describe_refused_start(
 const FIRST_LINE_BYTES: usize = 512;
 
 /// What:
-/// `const EXECUTE_BITS: u32 = 0o111;` is the run of a file's mode that says a user, a group or anybody may run it
-/// (`u32` is the mode's own width; the siblings `u16` and `usize` would hold the value, and `mode()` answers `u32`).
+/// `const EXECUTE_BITS: u32 = 0o111;` is the run of a file's mode that says a user,
+/// a group or anybody may run it
+/// (`u32` is the mode's own width;
+/// the siblings `u16` and `usize` would hold the value,
+/// and `mode()` answers `u32`).
 /// Why:
 /// The sentence of issue 6753 says the file is executable,
 /// and the mode is where that is true or not.
@@ -302,7 +306,8 @@ fn script_interpreter_line(program: &Path) -> std::io::Result<Option<String>> {
 /// The kernel answers `ENOENT` both for a file that is not there and for a file whose interpreter or loader is not there,
 /// so the sentence the system gives cannot be printed as it is:
 /// the line has to say which of the two it found and what repairs it.
-/// The kind is the check's own answer, kept whole by `into_error`,
+/// The kind is the check's own answer,
+/// kept whole by `into_error`,
 /// and it is read here.
 ///
 /// In TS you'd write (pseudocode):
