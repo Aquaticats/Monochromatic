@@ -47,11 +47,15 @@ import {
  */
 export type CommandRun = {
   /**
-   The problem the owner reads, empty when the command succeeded and nothing was held.
+   The problem the owner reads, empty when the command succeeded and nothing failed.
    */
   readonly problem: string;
   /**
-   The family this command held back, when it held one.
+   Sentences the owner reads about a family this command held, which fail nothing.
+   */
+  readonly told?: readonly string[];
+  /**
+   The family this command held back, when a conflict named one it could put back and the command then went through.
    */
   readonly hold?: {
     /**
@@ -240,7 +244,8 @@ async function liftHold({
 
  @param record - what the machine held back on earlier nights
 
- @returns the problem to report and the family held back, if any
+ @returns the problem to report, empty when the command went through, the sentence about the family it held back, which
+   fails nothing, and that family
 
  @example
  ```ts
@@ -410,8 +415,11 @@ export async function runWithHold({
     ...(recordedFirstHeldAt === NO_FIRST_HELD_AT ? {} : { firstHeldAt: recordedFirstHeldAt, }),
   },);
   effects.log(sentence,);
+  // The retry went through, so this command failed nothing: the family's sentence is news the owner reads, and a step
+  // that failed nothing has no file put back for it.
   return {
-    problem: sentence,
+    problem: '',
+    told: [sentence,],
     hold: {
       held: plan.held,
       sentence,
