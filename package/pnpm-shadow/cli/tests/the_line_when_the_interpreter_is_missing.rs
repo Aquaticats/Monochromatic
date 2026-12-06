@@ -368,36 +368,61 @@ fn a_program_whose_loader_is_missing(folder: &Path) -> PathBuf {
     // ```
     let mut bytes: Vec<u8> =
         fs::read("/bin/true").expect("read a compiled program of this machine");
-    // What:     `bytes.windows(LOADER_PATH.len()).any(...)` walks every window of the loader path's length and asks
-    //           whether one of them is the loader path itself; it is the check that the patch below can land.
+    // What:     `let mut found_at: Option<usize> = None` starts the answer as the absent case of `Option`, which is
+    //           "the loader path stands nowhere in these bytes"; `mut` says the loop below may replace it.
     // Why:      A machine whose `/bin/true` is static, or is built for another loader path, has no such bytes, and a
     //           patched copy of it would then answer something other than `ENOENT`. The test says so instead of
     //           passing for the wrong reason.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert(bytes.includes(LOADER_PATH), '/bin/true names another loader path on this machine');
+    // let foundAt: number | undefined = undefined;
     // ```
-    let names_the_loader_path: bool = bytes
-        .windows(LOADER_PATH.len())
-        .any(|window: &[u8]| window == LOADER_PATH);
-    assert!(
-        names_the_loader_path,
-        "/bin/true is built for another loader path on this machine, so this control cannot reach its case"
-    );
-    // What:     `bytes.iter().position(...)` finds where the loader path starts, so the patch below can copy the
-    //           replacement over exactly those bytes.
-    // Why:      Overwriting at the offset keeps the binary's layout, while a replacement of another length would move
-    //           every byte after it.
+    let mut found_at: Option<usize> = None;
+    // What:     `let mut offset: usize = 0;` is where the search stands in the bytes, from the first one on.
+    // Why:      The loader path may start anywhere in the program, so every place is tried in turn.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const start = bytes.indexOf(LOADER_PATH);
+    // let offset = 0;
     // ```
-    let start: usize = bytes
-        .windows(LOADER_PATH.len())
-        .position(|window: &[u8]| window == LOADER_PATH)
-        .expect("the loader path's offset");
+    let mut offset: usize = 0;
+    // What:     The condition keeps the window inside the bytes: `offset + LOADER_PATH.len()` is the place just after
+    //           the bytes a window at `offset` would read, and it may reach the end but not pass it.
+    // Why:      A window that ran past the end would not be a comparison of the same length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (offset + LOADER_PATH.length <= bytes.length) {
+    // ```
+    while offset + LOADER_PATH.len() <= bytes.len() {
+        // What:     `&bytes[offset..window_end]` lends that window of bytes, and the comparison asks whether it is the
+        //           loader path itself; `*LOADER_PATH` is the array behind the constant, which the comparison reads.
+        // Why:      This is the search itself: the first window equal to the loader path is where the patch lands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (bytes.subarray(offset, offset + LOADER_PATH.length).equals(LOADER_PATH)) { foundAt = offset; break; }
+        // ```
+        let window_end: usize = offset + LOADER_PATH.len();
+        if bytes[offset..window_end] == *LOADER_PATH {
+            found_at = Some(offset);
+            break;
+        }
+        offset += 1;
+    }
+    // What:     `.expect(...)` takes the offset out of the present case of `Option`, and fails the test with that text
+    //           in the absent case.
+    // Why:      Every line below rests on the program holding the loader path, so a machine that differs has to say
+    //           so rather than let the control pass for the wrong reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start: number = expectFound(foundAt, '/bin/true is built for another loader path on this machine');
+    // ```
+    let start: usize = found_at.expect(
+        "/bin/true is built for another loader path on this machine, so this control cannot reach its case",
+    );
     let end: usize = start + LOADER_PATH_THAT_IS_NOT_THERE.len();
     // What:     `bytes[start..end].copy_from_slice(...)` overwrites that run of bytes in place with the path nothing
     //           answers on, and `.len()` being equal from the two constants is what makes the ranges line up.
@@ -561,7 +586,11 @@ fn a_script_whose_interpreter_is_missing_is_named_as_a_file_that_exists() {
         // ```ts
         // expect(output.status).toBe(EXEC_FAILED_EXIT_CODE);
         // ```
-        assert_eq!(output.status.code(), Some(EXEC_FAILED_EXIT_CODE), "{stderr}");
+        assert_eq!(
+            output.status.code(),
+            Some(EXEC_FAILED_EXIT_CODE),
+            "{stderr}"
+        );
         // What:     `starts_with` reads the one shape every refused start has: the program's name after `could not
         //           start`.
         // Why:      A person reading any refused start has to meet the same beginning, whatever the cause.
@@ -571,7 +600,10 @@ fn a_script_whose_interpreter_is_missing_is_named_as_a_file_that_exists() {
         // expect(stderr.startsWith(`pnpm-shadow: could not start ${script}: `)).toBe(true);
         // ```
         assert!(
-            stderr.starts_with(&format!("pnpm-shadow: could not start {}: ", script.display())),
+            stderr.starts_with(&format!(
+                "pnpm-shadow: could not start {}: ",
+                script.display()
+            )),
             "the line lost its shape: {stderr}"
         );
         // What:     `contains("exists and is executable")` is the claim that the file is there, which is what the
@@ -625,9 +657,16 @@ fn a_program_whose_loader_is_missing_is_named_as_a_file_that_exists() {
     let output: Output = run(&world, &path, PASS_THROUGH_ARGUMENTS);
     let stderr: String = stderr_of(&output);
 
-    assert_eq!(output.status.code(), Some(EXEC_FAILED_EXIT_CODE), "{stderr}");
+    assert_eq!(
+        output.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
     assert!(
-        stderr.starts_with(&format!("pnpm-shadow: could not start {}: ", program.display())),
+        stderr.starts_with(&format!(
+            "pnpm-shadow: could not start {}: ",
+            program.display()
+        )),
         "the line lost its shape: {stderr}"
     );
     assert!(
