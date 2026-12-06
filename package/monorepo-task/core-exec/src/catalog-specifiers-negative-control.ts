@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
 /**
- The negative-control step of `.github/workflows/catalog-specifiers.yml`: a check that cannot fail proves nothing, so this
+ The negative-control step of the `catalog-specifiers` check, which `.github/workflows/catalog-specifiers.yml` held until
+ 2026-12-06 and `.github/workflows/push-checks.yml` holds now: a check that cannot fail proves nothing, so this
  stages one literal dependency in a throwaway repository and requires the policy check to exit 1 with the
  `disallowed-specifier` finding, so that an exit 2 configuration failure cannot pass here.
 
- Reads `RUNNER_TEMP`, and `CLI_PROGRAM`, `CLI_WORD` and `CLI_SETTINGS` as the workflow's job `env` sets them.
+ Reads `RUNNER_TEMP`, and `CLI_PROGRAM`, `CLI_WORD` and `CLI_SETTINGS` as the run step's `env` sets them.
  Imports only `node:` modules and sibling files that do, because the workflow runs it before any dependency is installed.
 
  @example

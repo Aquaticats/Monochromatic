@@ -15,6 +15,20 @@ The last three sections list the commits,
 the checks,
 the measurements and what is open.
 
+Note 2026-12-06T15:30:00-05:00:
+`.github/workflows/forbidden-strings.yml` was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
+The scan program named below is the same file and runs as the one step
+`forbidden-strings` of that workflow's quick job,
+with the same environment:
+the secret,
+the read-only permissions and the `validated-tree-watermark-v1` marker moved
+with it.
+Every line number this record cites in the deleted file names the step of its
+time and points nowhere now;
+the program's own suites are where those cases live
+(`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`).
+
 Note 2026-12-06T09:20:00-05:00:
 the workflow's five scan steps are one tested Node program now,
 `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
