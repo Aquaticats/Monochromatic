@@ -139,8 +139,24 @@ and every one of them printed the control's own name with its status.
   with the staged-take control `PASS [   0.406s] ( 1/18)`
   and the add-record control `PASS [   0.609s] (13/18)`.
 - The whole executable target after the mend,
-  the crate's check,
-  its clippy and the whole `source_guard` module are recorded in the sections below.
+  with `main` merged twice since and on the commit that carries this page:
+  `Summary [ 326.262s] 1537 tests run: 1537 passed (5 slow), 4 skipped`,
+  this control `PASS [   0.590s] ( 851/1537)`
+  and the staged-take control `PASS [   0.451s] ( 838/1537)`,
+  with no `FAIL` line in the whole log.
+
+## The crate's other checks on that commit
+
+- `native:rented:check` ended with exit 0,
+  and its last cargo line reads ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 6.57s``.
+- `native:rented:clippy` ended with exit 0,
+  its last cargo line has the same shape with `28.20s` for the number,
+  and no line of its log begins with `warning` or `error`.
+- The whole `source_guard` module ended with exit 0,
+  read by its module path:
+  `Summary [  21.209s] 272 tests run: 272 passed, 12273 skipped`.
+- The package's `format:rust` task with `-- --check` ended with exit 0,
+  and it printed no file it would rewrite.
 
 ## What this page rests on
 
