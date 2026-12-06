@@ -191,7 +191,8 @@ fn a_program_that_is_gone_before_its_start_keeps_the_systems_kind_and_gets_the_m
         retry,
         depth: 0,
         lookup: &lookup,
-    });
+    })
+    .join("\n");
     assert!(text.contains("is not there"), "{text}");
     assert!(text.contains("install it again"), "{text}");
     assert!(

@@ -3846,6 +3846,9 @@ importers:
       '@monochromatic-dev/pi-plugin-rate-limit-fallback':
         specifier: workspace:*
         version: link:../rate-limit-fallback
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
       type-fest:
         specifier: 'catalog:'
         version: 6.0.3
@@ -3895,6 +3898,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
@@ -3923,6 +3929,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
       '@monochromatic-dev/terminal-exec-cli':
         specifier: workspace:*
         version: link:../../terminal-exec/cli
@@ -4056,6 +4065,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
@@ -4087,6 +4099,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
       '@monochromatic-dev/pi-shared-model-review':
         specifier: workspace:*
         version: link:../../pi-shared/model-review
@@ -4130,6 +4145,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
       ignore:
         specifier: 'catalog:'
         version: 7.0.17
@@ -4173,6 +4191,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -4210,6 +4231,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -4275,6 +4299,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
@@ -4390,6 +4417,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
@@ -4415,6 +4445,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
@@ -4440,6 +4473,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'

@@ -33,7 +33,8 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// The line that introduces the `mpm` commands a lookup read,
 /// and one line per candidate under it,
-/// each with the reason the lookup took it or passed it over.
+/// each with the reason the lookup took it or passed it over,
+/// as a list of lines rather than as one text.
 /// `path_variable_was_read` says whether there was a list to read,
 /// and it is the only thing that changes when there was not.
 /// Why:
@@ -42,27 +43,43 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// and neither can be guessed from "no real `mpm` found".
 /// A `PATH` that is not set holds neither files nor directories, so the list says that instead of "none"
 /// (issue 6803).
+/// The lines come back as a list because the message they belong to is read as separate lines,
+/// and a path inside one of them keeps its own line break escaped (issue 6882).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function commandsOnPath(lookup: Lookup, pathVariableWasRead: boolean): string
+/// function commandsOnPath(lookup: Lookup, pathVariableWasRead: boolean): string[]
 /// ```
 pub(super) fn commands_on_path(
     lookup: &Lookup,
     path_variable_was_read: bool,
-) -> String {
+) -> Vec<String> {
     let mut lines: Vec<String> = vec![format!(
         "  the `{SHADOWED_NAME}` commands this run found on PATH, in the order the lookup read them:"
     )];
     if !path_variable_was_read {
         lines.push("    none: PATH is not set, so no directory was read".to_string());
-        return lines.join("\n");
+        // What: the list so far, which is the answer with no `PATH` to read.
+        // Why: the caller reads one part per line, so the list itself is the answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return lines;
+        // ```
+        return lines;
     }
     if lookup.candidates.is_empty() {
         lines.push(format!(
             "    none: no directory on PATH holds a file named `{SHADOWED_NAME}`"
         ));
-        return lines.join("\n");
+        // What: the list so far, which is the answer with no candidate anywhere on `PATH`.
+        // Why: the caller reads one part per line, so the list itself is the answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return lines;
+        // ```
+        return lines;
     }
     for candidate in &lookup.candidates {
         lines.push(format!(
@@ -71,7 +88,14 @@ pub(super) fn commands_on_path(
             candidate_note(candidate)
         ));
     }
-    return lines.join("\n");
+    // What: one line for the introducing sentence and one for each `mpm` the lookup read.
+    // Why: the message that carries them reads one part per line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return lines;
+    // ```
+    return lines;
 }
 
 /// What:
@@ -129,7 +153,8 @@ fn skipped_note(reason: &SkipReason) -> String {
 /// What:
 /// The message for a lookup that found no real `mpm` at all:
 /// every candidate it saw with the reason it was passed over,
-/// and the remedy that fits what was found.
+/// and the remedy that fits what was found,
+/// as one part per line.
 /// `path_variable_was_read` says whether there was a `PATH` to look on at all,
 /// so the opening sentence never names directories a run could not read.
 /// Why:
@@ -141,15 +166,17 @@ fn skipped_note(reason: &SkipReason) -> String {
 /// naming the file and its mode is the only sentence that leads to `chmod`.
 /// A `PATH` that is not set is a fourth state:
 /// the list the sentence would talk about was never there (issue 6803).
+/// Each part is a line of its own because a person reads them apart,
+/// and a path inside one of them keeps its own line break escaped (issue 6882).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function describeMissingRealMpm(lookup: Lookup, pathVariableWasRead: boolean): string
+/// export function describeMissingRealMpm(lookup: Lookup, pathVariableWasRead: boolean): string[]
 /// ```
 pub fn describe_missing_real_mpm(
     lookup: &Lookup,
     path_variable_was_read: bool,
-) -> String {
+) -> Vec<String> {
     let opening: String = if !path_variable_was_read {
         format!(
             "mpm-shadow: no real {SHADOWED_NAME} was looked for: PATH is not set, so there is no list of directories to look on, and this shadow keeps no default path of its own"
@@ -163,11 +190,33 @@ pub fn describe_missing_real_mpm(
             "mpm-shadow: no real {SHADOWED_NAME} found on PATH: every `{SHADOWED_NAME}` the lookup saw was skipped, and the reason stands beside each"
         )
     };
-    return format!(
-        "{opening}\n{commands}\nmpm-shadow: what to do: {remedy}",
-        commands = commands_on_path(lookup, path_variable_was_read),
-        remedy = missing_remedy(lookup, path_variable_was_read),
-    );
+    // What:     The whole message: the opening sentence, the commands the lookup read, and the remedy.
+    // Why:      Each is a part of its own, in the order a person answers them: what happened, what was found, and
+    //           what to do about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [opening, ...commandsOnPath(lookup, pathVariableWasRead), `mpm-shadow: what to do: ${remedy}`];
+    // ```
+    let mut parts: Vec<String> = vec![opening];
+    parts.extend(commands_on_path(lookup, path_variable_was_read));
+    // What:     The remedy, which is the last part and the one a person acts on.
+    // Why:      It is built from what the candidates are, so it is asked for here rather than passed in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // parts.push(`mpm-shadow: what to do: ${missingRemedy(lookup, pathVariableWasRead)}`);
+    // ```
+    let remedy: String = missing_remedy(lookup, path_variable_was_read);
+    parts.push(format!("mpm-shadow: what to do: {remedy}"));
+    // What:     The parts as one line each.
+    // Why:      A part is what a person is meant to read as a unit, and a path inside one keeps its own break escaped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return parts;
+    // ```
+    return parts;
 }
 
 /// What:

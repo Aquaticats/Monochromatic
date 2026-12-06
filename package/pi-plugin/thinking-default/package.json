@@ -29,7 +29,8 @@
   },
   "dependencies": {
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
-    "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*"
+    "@monochromatic-dev/agent-harness-shared-model-selection": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",

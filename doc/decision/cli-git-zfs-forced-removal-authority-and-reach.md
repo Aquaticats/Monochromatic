@@ -74,6 +74,19 @@ and when the namespace cannot be entered or the unmount is refused,
 the forced removal refuses and names the holder.
 It never falls back to ending every task of the namespace.
 
+  Note added 2026-12-06T08:08:15-05:00:
+  two forces changed this sentence,
+  by the owner's answer of 2026-11-28,
+  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1106-1107`,
+  which records the processes of such a namespace as ended:
+  "the processes of a locked mount namespace that is not the person's own service are ended,
+  which frees the copy;".
+  The build does that,
+  in `package/git-policy/cli/src/native/worktree_clone_forced_removal/holder_endings.rs:343-344`,
+  where a locked holder's ending is `Ending::EndBlockersThenUnmount`,
+  and in `the_units_tasks_ended_where_the_stop_did_not.rs` beside it,
+  which ends a locked unit's tasks where its own stop did not.
+
 The recommended option was the same unmount with that fallback;
 the project did not take the fallback.
 A forced removal can therefore still refuse.
@@ -101,6 +114,26 @@ naming it,
 when one of them holds the clone;
 and it refuses `--force` outright when the command's parent is the service manager,
 telling the person to run the removal as a child of the process that wants it.
+
+  Note added 2026-12-06T08:08:15-05:00:
+  two forces changed this,
+  by the owner's answer of 2026-11-28,
+  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:306-307`,
+  the answer's section on how far force reaches,
+  which says:
+  "Two force does everything.
+  One force - you pick."
+  The text of the option that answer was offered says what two forces do,
+  at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:329-332`:
+  "force also ends processes of your own session and the command's own ancestors when they hold the clone,
+  and is accepted under the service manager.
+  The command can then end the shell it runs in before it has finished,
+  leaving a destruction plan for the next run."
+  The build's set is the requester's own unit rather than this sentence's session and ancestors,
+  in `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_never_end_set.rs:14`:
+  "The set is the requester's own unit and not the command's session or its ancestors:",
+  and the act that ends them is handed to the child of `the_childs_act.rs` beside it,
+  which leaves the session of the command that asked.
 
 The cost the question stated with this option:
 a forced removal launched as a service unit is refused.
