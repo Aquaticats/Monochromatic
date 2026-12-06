@@ -536,7 +536,8 @@ fn the_dry_run_sees_the_exclusion_the_status_cannot() {
 /// Why:
 ///   A failed dry run of any other region is a reading that answered nothing,
 ///  and the guard must not read it as Git's own refusal of the clean
-///  (measured with Git 2.56.1: `git clean -n -f -f -d -x -X` prints
+///  (measured with Git 2.56.1:
+///  `git clean -n -f -f -d -x -X` prints
 ///  `fatal: options '-x' and '-X' cannot be used together` and exits 128,
 ///  while `git clean -n -f -f -d -X` exits 0).
 #[test]

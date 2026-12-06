@@ -30,7 +30,8 @@ use crate::worktree_clone_slot_state::slot_state_classification::ProofStoppedBy;
 ///  The refusal names no command of this release that settles such a record,
 ///  so a copy is the only way past it,
 ///  and a control reads this text here rather than typing the words a second
-///  time, which is how the control and the sentence cannot drift apart
+///  time,
+///  which is how the control and the sentence cannot drift apart
 ///  (issue 6904).
 ///
 /// In TS you'd write (pseudocode):

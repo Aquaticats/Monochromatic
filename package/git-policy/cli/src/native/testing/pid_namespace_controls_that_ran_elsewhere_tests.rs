@@ -19,7 +19,8 @@
 //! ```
 
 /// What:
-///  The four names and the statement's own decision, which these controls read and prove.
+///  The four names and the statement's own decision,
+///  which these controls read and prove.
 /// Why:
 ///  A control of a rule reads the same names the rule reads,
 ///  so a name that moves makes this file fail rather than leaving a copy behind.
@@ -41,8 +42,10 @@ use super::pid_namespace_controls_that_ran_elsewhere::{
 ///  The name of this file's own control of the decision,
 ///  which is a name outside the four the statement covers.
 /// Why:
-///  The control of "a fifth name is not acknowledged" needs a name that is not one of the four and is a real test, so it
-///  names itself rather than a made-up word: a name that belongs to no control would prove nothing about a control.
+///  The control of "a fifth name is not acknowledged" needs a name that is not one of the four and is a real test,
+///  so it
+///  names itself rather than a made-up word:
+///  a name that belongs to no control would prove nothing about a control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,7 +55,8 @@ const THIS_CONTROL: &str =
     "testing::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged";
 
 /// What:
-///  The value a gate's suite container sets, which is any non-empty text.
+///  The value a gate's suite container sets,
+///  which is any non-empty text.
 /// Why:
 ///  The statement is a presence and not a word,
 ///  and `1` is what the image's own `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` writes beside it.
@@ -95,7 +99,9 @@ fn the_four_controls_by_name() -> &'static [&'static str] {
 ///  each acknowledged at the place the four ran,
 ///  and no other name.
 /// Why:
-///  The count is the claim: a fifth name in the array would appear here as a fifth case, and a control that was silently
+///  The count is the claim:
+///  a fifth name in the array would appear here as a fifth case,
+///  and a control that was silently
 ///  let pass would appear as a case that answered something other than nothing.
 ///
 /// In TS you'd write (pseudocode):

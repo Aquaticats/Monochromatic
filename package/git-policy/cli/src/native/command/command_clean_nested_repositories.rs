@@ -50,7 +50,9 @@ use std::path::{
 };
 
 /// How many bytes of a repository's `HEAD` this reads:
-/// a ref line, or one object name, and nothing else.
+/// a ref line,
+/// or one object name,
+/// and nothing else.
 /// Why:
 ///   The file is read to decide whether a directory is a bare repository,
 ///  and a bound keeps a `HEAD` that grew past anything Git writes from being read whole
@@ -278,7 +280,8 @@ pub(crate) fn repositories_beneath(
 ///  a `HEAD` that names a ref or an object,
 ///  and `objects` and `refs` directories beside it.
 /// Why:
-///  A bare repository has no `.git` entry of its own, so the one shape the walk knew found none,
+///  A bare repository has no `.git` entry of its own,
+///  so the one shape the walk knew found none,
 ///  and `git clean -ffdX` deletes every object and ref it holds.
 ///  These are the three entries `is_git_directory` asks about (`setup.c`),
 ///  and `HEAD` is read as a file whose first bytes are `ref: ` or a hexadecimal object name,

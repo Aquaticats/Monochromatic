@@ -174,7 +174,8 @@ pub(super) fn the_stop_that_could_not_be_followed(slot: &str) -> String {
 ///  The stop names the unit from that line,
 ///  so a line this account cannot read stops the removal before it stops
 ///  anything,
-///  and the sentence names the file, the answer and the state it leaves.
+///  and the sentence names the file,
+///  the answer and the state it leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

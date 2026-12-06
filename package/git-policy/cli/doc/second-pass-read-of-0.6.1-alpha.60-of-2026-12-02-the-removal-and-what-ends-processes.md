@@ -19,7 +19,7 @@ FINDINGS:
 2 Medium,
 7 Low
 
-# Read of monochromatic-git-policy-cli 0.6.1-alpha.60: the removal of a ZFS clone worktree and what ends processes
+## Read of monochromatic-git-policy-cli 0.6.1-alpha.60: the removal of a ZFS clone worktree and what ends processes
 
 Read on 2026-12-02 (plain `date`:
 09:39 EST).
@@ -280,11 +280,11 @@ The false or unfaithful ones are findings H1,
 M1,
 M2 and L2 to L4 and L6.
 
-# Findings
+## Findings
 
-## High
+### High
 
-### H1. A parent that gives up on a slow child releases the claim over the child's own record, and tells the person nothing was ended
+#### H1. A parent that gives up on a slow child releases the claim over the child's own record, and tells the person nothing was ended
 
 - Where (read).
   Round B6 bounds the parent's wait (`forced/the_detached_child.rs:769-792`,
@@ -365,7 +365,7 @@ M2 and L2 to L4 and L6.
   the stall after the rename (claim file still names the child after the command returns),
   and the sentence.
 
-### H2. The locked-namespace test reads a process the scan kept as evidence and never checks it is still in the holder's namespace
+#### H2. The locked-namespace test reads a process the scan kept as evidence and never checks it is still in the holder's namespace
 
 - Where (read):
   `forced/the_tasks_the_act_weighs.rs:345` `let locked: bool = namespaces.is_locked(holder.task.as_path());` and `forced/the_live_process_table.rs:is_locked` (:185-192):
@@ -412,9 +412,9 @@ M2 and L2 to L4 and L6.
   or compare the evidence process's current link with `holder.namespace` and answer "not locked" on a mismatch.
   One control with a stand-in table whose evidence task names another namespace.
 
-## Medium
+### Medium
 
-### M1. A two-force removal deletes a person's lock, and the new refusal before the unmount then says nothing was changed
+#### M1. A two-force removal deletes a person's lock, and the new refusal before the unmount then says nothing was changed
 
 - Where (read):
   the order is `order/removal_entry.rs:enter_the_removal_over` (:336-389).
@@ -466,7 +466,7 @@ M2 and L2 to L4 and L6.
   lock plus a refusing holder,
   assert the sentence names the deleted lock.
 
-### M2. At the resumed entry the refusal before the unmount says no plan was written while a plan stands
+#### M2. At the resumed entry the refusal before the unmount says no plan was written while a plan stands
 
 - Where (read):
   `order/removal_resume.rs:adopt_the_removal` (:285-384) takes `standing` (a plan an earlier run left,
@@ -510,9 +510,9 @@ M2 and L2 to L4 and L6.
   or pass the entry's own state (`standing.is_some()`) into the read so it says which clause.
   One control per entry.
 
-## Low
+### Low
 
-### L1. The release's own subject names three things the code does not do
+#### L1. The release's own subject names three things the code does not do
 
 - `git log` subject of the release commit:
   "Two forces read the holders in the command's own namespace before the first unmount,
@@ -548,7 +548,7 @@ M2 and L2 to L4 and L6.
   `mod.rs` says "built,
   called by no command yet".
 
-### L2. The new holder sentences print the cancel command with the slot unquoted, and one clause prints it without the end-of-options mark
+#### L2. The new holder sentences print the cancel command with the slot unquoted, and one clause prints it without the end-of-options mark
 
 - `order/removal_stop_sentences_for_the_holders.rs:68` and `:100` print `cancel-worktree-removal {slot}` with `slot` taken raw (`order/removal_completion_holder_scan.rs:87, 93`,
   `String::from(input.entry.slot)`).
@@ -578,7 +578,7 @@ M2 and L2 to L4 and L6.
   `cancel-worktree-removal -- {quoted}` in all three,
   and add the three sentences to the guard that holds the four.
 
-### L3. The hand-over line calls a file a folder and does not name the file that holds the report
+#### L3. The hand-over line calls a file a folder and does not name the file that holds the report
 
 - `forced/the_childs_act.rs:275`:
   "files its own answer in the receipts folder at {receipt}" where `{receipt}` is `request.trace.receipt`,
@@ -598,7 +598,7 @@ M2 and L2 to L4 and L6.
 - Smallest mend:
   "files its answer at {receipt} and the lines of what it ended and destroyed at {lines}".
 
-### L4. The sentence for a folder no record names offers `rm --recursive` on weaker words than the README and SPEC promise
+#### L4. The sentence for a folder no record names offers `rm --recursive` on weaker words than the README and SPEC promise
 
 - Code (`worktree/worktree_remove_reports.rs:a_folder_that_came_back_report`,
   the last `format!`):
@@ -620,7 +620,7 @@ M2 and L2 to L4 and L6.
 - Smallest mend:
   put the docs' words in the sentence for the kept-because-no-record case.
 
-### L5. Two module docs still say the act writes no journal
+#### L5. Two module docs still say the act writes no journal
 
 - `forced/the_acts_journal_lines.rs:18` "This build's act runs in the wrapper's own process and writes no journal",
   `forced/forced_receipt.rs:18` "and no journal is written".
@@ -634,7 +634,7 @@ M2 and L2 to L4 and L6.
   Lost:
   nothing.
 
-### L6. The refusal reason for the unit half still says its tasks are never ended
+#### L6. The refusal reason for the unit half still says its tasks are never ended
 
 - `forced/the_refusal_sentences.rs:139-142`:
   for `SparedBy::Caller | SparedBy::RequesterUnit` the reason is "that process is a task of the unit {},
@@ -651,7 +651,7 @@ M2 and L2 to L4 and L6.
   Lost:
   nothing.
 
-### L7. The never-end set's refusals are made after the unmount and the plan, for a reason that is not true
+#### L7. The never-end set's refusals are made after the unmount and the plan, for a reason that is not true
 
 - `forced/the_weighing_the_act_makes.rs:6-8, 13-22` says the set "is read from the command's own unit and its recorded caller,
   and the command's own record exists only after the plan wrote the request,
@@ -679,7 +679,7 @@ M2 and L2 to L4 and L6.
 - Smallest mend:
   build the set from the pre-unmount read and make the same refusals there.
 
-## Half-built: each merged round against the code, and what a state meant for a later round does
+### Half-built: each merged round against the code, and what a state meant for a later round does
 
 - A1:
   record only (not opened beyond the plan's account).

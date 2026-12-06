@@ -337,8 +337,9 @@ fn the_paths_the_descriptors_name(task: &Path) -> Result<Vec<PathBuf>, (PathBuf,
 ///  A file of the clone mapped into a process holds the clone's data,
 ///  and the kernel prints the path as the last field of a mapping's line,
 ///  so one field per line is the whole read.
-///  A line whose last field is no path (`[heap]`, `[stack]`, `[vdso]`) names
-///  no file and is skipped.
+///  A line whose last field is no path (`[heap]`,
+///  `[stack]`,
+///  `[vdso]`) names no file and is skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
