@@ -892,6 +892,17 @@ none is approved by the owner yet.
   (Pi round `fix-env-local-json-container-matrix-cannot-find-p-limit-in-the-workspace-mount`;
   first failing readable run 42371181449,
   after `70af0c823b`).
+- `env-local-json.yml` run 47679473669 passed at `81cac9779e` (2026-12-06T17:30:06Z),
+  its first green since at least 2026-11-07.
+- Three Pi rounds started at 17:31Z to 17:33Z,
+  each in its own worktree:
+  `ci-push-checks-record-reader-deepens-history-to-the-oldest-run-it-may-read` (records read through a history deepened to the oldest run the reader may read),
+  `ci-push-checks-status-keeps-a-replaced-heavy-run-green` (the owner's "Not red" decision),
+  and `ci-push-checks-lint-step-lints-a-whole-tree-without-overflowing-one-argument`
+  (the root `lint:monochromatic-lint` task forwards its arguments by pasting them into one `node -e` argument,
+  and the whole tracked static list is 11,914 paths,
+  814,151 bytes,
+  past the kernel's limit for one argument).
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
