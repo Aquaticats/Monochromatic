@@ -1,7 +1,7 @@
 //! What:
 //!  The control for the words of a start the service manager did not finish:
-//!  every clause a person can read there is free of the implementation words
-//!  a message may never carry.
+//!  each clause a person can read there avoids the implementation words:
+//!  the ones a message may never carry.
 //! Why:
 //!  `did_not_start` and `work_not_handed_over` print inside the message of a failure,
 //!  whose words `service_messages::DENYLIST` guards,

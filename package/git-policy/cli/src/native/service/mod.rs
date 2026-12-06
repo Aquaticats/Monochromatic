@@ -3,14 +3,10 @@
 //!  protocol,
 //!  server,
 //!  client,
-//!  journal,
-//!  provisioning and logging.
+//!  journal and logging.
 //! Why:
 //!  The service is a mode of the one executable with a life of its own:
 //! the operating system starts it on demand.
-//!
-//! Files in this folder,
-//! each using only files listed before it:
 //!
 //! The folder holds no layer that writes a unit file or asks a manager to start the commit service:
 //! a command starts the service itself (`service_server_start_by_the_wrapper.rs`),
@@ -22,6 +18,9 @@
 //! What asks a manager at all is a stop of a unit that exists:
 //! the two sockets a service stops,
 //! over `systemd_dbus_the_calls_a_stop_asks.rs`.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
 //!
 //! - `earlier_unix_sockets_that_listen.rs`:
 //!   whether a socket of an earlier release's unit listens,
@@ -190,7 +189,10 @@
 //!   where the session bus of this user listens.
 //! - `systemd_dbus.rs`:
 //!   a minimal D-Bus client for the user session bus,
-//!   for the provisioning's two calls.
+//!   for the calls a stop of a unit makes.
+//! - `systemd_dbus_the_calls_a_stop_asks.rs`:
+//!   the two calls a stop of a unit asks the session bus for,
+//!   and the manager that answers them.
 //! - `service_instance.rs`:
 //!   which commit service instance belongs to a worktree:
 //!   its name,
@@ -228,6 +230,12 @@
 //!   what a stopped instance's journal comes to:
 //!   the records of the batches that landed,
 //!   and the work a person may still want in it.
+//! - `the_earlier_releases_unit_files_and_their_markers.rs`:
+//!   the unit files an earlier release left on a machine:
+//!   the folder they stand in,
+//!   the names the single service was called by,
+//!   the words that mark a file as this wrapper's own,
+//!   and the two steps a sweep needs to stop or remove one.
 //! - `service_review.rs`:
 //!   the service's handler for a review work item,
 //!   bounded by a call deadline and a total budget.

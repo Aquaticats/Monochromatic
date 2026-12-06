@@ -72,9 +72,9 @@
 //! 2026-11-07,
 //! "Stop the old socket"),
 //! so that nothing
-//!  starts the earlier helper by a connection
-//! (`service_server_earlier_release_units.rs`,
-//! `retire_the_earlier_release`, which every start of this release's service runs).
+//!  starts the earlier helper by a connection (`service_server_earlier_release_units.rs`,
+//! `retire_the_earlier_release`,
+//! which every start of this release's service runs).
 //! A helper of the earlier
 //!  release that is still running is left as it is,
 //! with its socket:

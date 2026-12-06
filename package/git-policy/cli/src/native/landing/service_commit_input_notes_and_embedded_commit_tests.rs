@@ -22,8 +22,7 @@ use std::ffi::OsString;
 
 /// The command's own words start after the subcommand,
 /// whatever stands before it,
-/// and a command line that ends at the
-/// subcommand,
+/// and a command line that ends at the subcommand,
 /// or at which the subcommand is not,
 /// has none.
 #[test]
@@ -60,8 +59,7 @@ fn the_words_of_the_command_start_after_the_subcommand() {
 
 /// A branch that switched under a commit is named as the person knows it:
 /// a detached head by those words,
-/// a branch without the
-/// `refs/heads/` of its reference,
+/// a branch without the `refs/heads/` of its reference,
 /// and any other reference as it is.
 #[test]
 fn a_switched_branch_is_named_as_the_person_knows_it() {

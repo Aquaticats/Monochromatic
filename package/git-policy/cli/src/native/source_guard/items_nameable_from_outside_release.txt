@@ -7212,7 +7212,6 @@ service::service_files_of_a_stopped_instance_note_beside_socket const NOTE_ENDIN
 service::service_files_of_a_stopped_instance_note_beside_socket fn note_path
 service::service_files_of_a_stopped_instance_note_beside_socket fn note_worktree
 service::service_files_of_a_stopped_instance_note_beside_socket fn record_worktree
-service::service_instance const EARLIER_RELEASES_PROGRAM_POINTER
 service::service_instance const INSTANCE_LENGTH
 service::service_instance const LEGACY_SOCKET_RELATIVE
 service::service_instance const LONGEST_SOCKET_PATH
@@ -7222,7 +7221,6 @@ service::service_instance const SOCKET_DIRECTORY
 service::service_instance field GitDirUnreachable::path
 service::service_instance field GitDirUnreachable::reason
 service::service_instance fn digest_of_bytes
-service::service_instance fn earlier_releases_program_pointer
 service::service_instance fn earlier_service_unit_instance
 service::service_instance fn earlier_socket_path
 service::service_instance fn earlier_socket_unit_instance

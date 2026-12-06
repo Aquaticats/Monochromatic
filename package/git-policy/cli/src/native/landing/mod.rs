@@ -30,17 +30,16 @@
 //!   what the wait tells the clients,
 //!   why a wait gave up,
 //!   and the code a storage error stands for.
-//! The words of a start the service manager did not finish,
-//!   and of a work that was not handed over,
-//! live in one file now (`service_messages_of_a_start_the_manager_did_not_finish.rs`):
-//! the two files that held them named a manager the commit service no longer depends on,
-//! and the sentences stayed because a start the wrapper asks a manager for still has to name what happened.
-//!
 //! - `service_messages_the_failures_a_person_can_meet.rs`:
 //!   every failure the client can meet,
 //!   and the facts its text names.
 //! - `service_messages_what_a_failure_gives_a_person.rs`:
 //!   the commands and words a failure hands a person to act on.
+//! - `service_messages_of_a_start_the_manager_did_not_finish.rs`:
+//!   the words of a start the service manager did not finish,
+//!   and of a work that was not handed over,
+//!   which two files held until this release merged them
+//!   because a start the wrapper asks a manager for still has to name what happened.
 //! - `conclusion_state_copy.rs`:
 //!   the copy the service keeps of the conclusion state a landed commit removes.
 //! - `earlier_service_look_paths.rs`:
