@@ -224,6 +224,29 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
   or the file changed).
 - `WATCHER-STOPPED` or a systemd stop line:
   nothing is watching until the unit restarts.
+- `HOOK-RUN-WOULD-END session <pid> run <pid> (<program>) made no progress for 2 intervals of 2000 ms; would send SIGTERM to <n> process(es): ...`:
+  the watcher is in the `report` mode and names a run it would end,
+  because nothing of the run or of its descendants moved across two of the watcher's own intervals;
+  the line names the session,
+  the process and why,
+  and every member the signal would go to,
+  and nothing is signalled.
+- `HOOK-RUN-WOULD-KILL` in the same shape,
+  still at `info`:
+  the pass after the end signal names the signal that cannot be refused
+  and the members that were still the same process,
+  and signals nothing.
+- `HOOK-RUN-ENDED` in that shape,
+  at `warn` instead of `info`:
+  the pass that judged the run ended it with the end signal,
+  and a signal the kernel refused is named in the same line as refused with the kernel's own reason.
+- `HOOK-RUN-KILLED` in the same shape,
+  at `warn`:
+  the pass after the end signal sent the signal that cannot be refused to each member that was still the same process,
+  so a program the hook started and left behind is killed after the run's own process has gone.
+- `HOOK-RUN-CANNOT-TELL session <pid> run <pid> (<program>): <reason>; its progress cannot be told, so it is not ended`:
+  a run one of whose processes could not be read is never judged and never ended,
+  and the line names the file that refused.
 
 ### Telling the owner on the desktop
 
@@ -372,12 +395,26 @@ it only records what the machine does under real work (user decision,
   once nothing of it moved across two of the watcher's own intervals;
   which word the unit starts the watcher with decides whether it ends,
   `Environment=CPU_WATCH_HOOK_RUN_MODE` in `systemd/claude-cpu-watch.service`,
-  and the unit in the repository says `report`,
+  and the unit in the repository says `end`,
+  which the owner switched on at 2026-12-06T07:48:51-05:00 once the day of report lines was read:
+  a bounded read of the unit's journal from its start,
+  2026-12-04 16:34:31 EST,
+  taken at 2026-12-06T07:53-05:00,
+  held 79 lines and one hook run that made no progress,
+  at 2026-12-05T04:42:15.640Z,
+  which the watcher named and left alone.
+  A watcher started with no word still starts in `report`,
   which writes the line it would write and signals nothing.
   The package README,
   "A hook run that makes no progress",
   gives the test,
-  the two signals and what the test gives up.
+  the two signals and what the test gives up,
+  and `package/claude-cpu-cap/daemon/doc/hooks-that-wait-by-design-2026-12-04.md` lists the two hooks this can cut,
+  each with the file and line of its wait:
+  `ccssh`,
+  whose notice is dropped when a read stands still for 4 seconds instead of waiting its 40,
+  and `ccsr`,
+  whose check is dropped at 4 seconds of its 5.
 - A session whose process name (`comm`) is not `claude` is not seen by the session watch.
   Every session on this host is `claude` (measured 2026-12-02T23:44:57-05:00).
 - The session watch counts a process that a tool command started through `systemd-run --scope` as outside the
