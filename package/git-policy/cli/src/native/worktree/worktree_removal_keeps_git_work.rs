@@ -52,22 +52,19 @@
 // import { detachedHead } from './worktree_removal_detached_head';
 // ```
 use crate::worktree_removal_detached_head::detached_head;
-// What:     `use crate::worktree_removal_what_a_record_holds::{NAME_RECORD_LIMIT, SHA1_DIGITS, SHA256_DIGITS,
-//           as_git_prints_an_object_name, push_object_names, read_a_record_or_nothing, refusal_words};` imports the bound
-//           one record is read under, the two lengths an object name has, the case Git prints one in, the read of one
-//           record that may not be there, the object names one record's text holds, and the words a refused read is said
-//           in.
+// What:     `use crate::worktree_removal_what_a_record_holds::{NAME_RECORD_LIMIT, as_git_prints_an_object_name,
+//           push_object_names, read_a_record_or_nothing, refusal_words};` imports the bound one record is read under, the
+//           case Git prints one in, the object names one record's text holds, the read of one record that may not be
+//           there, and the words a refused read is said in.
 // Why:      The readings of a record are files of this folder, and these questions are the same in each, so they stand in
 //           one file rather than in every reader.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { NAME_RECORD_LIMIT, SHA1_DIGITS, SHA256_DIGITS, asGitPrintsAnObjectName, pushObjectNames, readARecordOrNothing, refusalWords } from './worktree_removal_what_a_record_holds';
+// import { NAME_RECORD_LIMIT, asGitPrintsAnObjectName, pushObjectNames, readARecordOrNothing, refusalWords } from './worktree_removal_what_a_record_holds';
 // ```
 use crate::worktree_removal_what_a_record_holds::{
     NAME_RECORD_LIMIT,
-    SHA1_DIGITS,
-    SHA256_DIGITS,
     as_git_prints_an_object_name,
     push_object_names,
     read_a_record_or_nothing,
@@ -119,6 +116,24 @@ use crate::transaction_git::{
 // import { checkoutEnvironment } from './worktree_ladder_target';
 // ```
 use crate::worktree_ladder_target::checkout_environment;
+// What:     `use crate::worktree_removal_the_lines_of_a_reflog::{complete_lines, is_a_reflog_file_name,
+//           reflog_line_names, the_message_of_a_reflog_line, the_same_object_name};` imports the lines of a text Git
+//           reads, whether a file name is one Git reads as a reflog, the two object names one line holds, the message
+//           beside them, and the comparison of two object names.
+// Why:      The reading of a reflog line moved to a file of its own, because a worktree's own logs and the repository's
+//           logs are read the same way, and this module reads both, so it keeps naming the reading it already used.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export { completeLines, isAReflogFileName, reflogLineNames, theMessageOfAReflogLine, theSameObjectName } from './worktree_removal_the_lines_of_a_reflog';
+// ```
+use crate::worktree_removal_the_lines_of_a_reflog::{
+    complete_lines,
+    is_a_reflog_file_name,
+    reflog_line_names,
+    the_message_of_a_reflog_line,
+    the_same_object_name,
+};
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.
 //
@@ -1324,166 +1339,6 @@ struct OneLog {
     entries: Vec<OneLogEntry>,
     /// Whether a complete line of it is one this program does not read as an entry.
     holds_a_line_this_program_does_not_read: bool,
-}
-
-/// What:
-///  The message Git reads in a reflog line:
-///  every byte after its first tab,
-///  without the line's newline.
-/// Why:
-///  Git prints the message of the entry it judged beside its answer,
-///  so the message is what proves which entry an answer belongs to;
-///  a line of the older shape holds no tab and so no message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// theMessageOfAReflogLine('aaa bbb Fixture <f@e> 1 +0000\tcommit: c1\n') // 'commit: c1'
-/// ```
-fn the_message_of_a_reflog_line(line: &[u8]) -> String {
-    let body: &[u8] = line.strip_suffix(b"\n").unwrap_or(line);
-    let Some(tab) = body.iter().position(|byte| return *byte == b'\t') else {
-        return String::new();
-    };
-    return String::from_utf8_lossy(&body[tab + 1..]).into_owned();
-}
-
-/// What:
-///  Whether Git reads a file of this name as a reflog.
-/// Why:
-///  Git's reflog iterator walks the files below `logs` and skips every one whose name is not a ref name
-///  (`files_reflog_iterator_advance` in Git's `refs/files-backend.c` asks `check_refname_format(basename,
-///  REFNAME_ALLOW_ONELEVEL)`),
-///  so a lock file a killed Git left behind names nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// isAReflogFileName('HEAD') // true; isAReflogFileName('HEAD.lock') // false
-/// ```
-fn is_a_reflog_file_name(name: &[u8]) -> bool {
-    if name.is_empty()
-        || name[0] == b'.'
-        || name.ends_with(b".")
-        || name.ends_with(b".lock")
-        || name == b"@"
-    {
-        return false;
-    }
-    let mut previous: u8 = 0;
-    for byte in name {
-        if byte.is_ascii_control() || *byte == b' ' || b"~^:?*[\\".contains(byte) {
-            return false;
-        }
-        if (previous == b'.' && *byte == b'.') || (previous == b'@' && *byte == b'{') {
-            return false;
-        }
-        previous = *byte;
-    }
-    return true;
-}
-
-/// What:
-///  The lines of a text that end in a newline,
-///  which are the ones Git reads.
-/// Why:
-///  Git's reflog reader skips a last line that has no newline
-///  (`show_one_reflog_ent` in Git's `refs/files-backend.c`),
-///  so a file writing its last line names nothing yet.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// completeLines('a\nb') // ['a\n']
-/// ```
-fn complete_lines(text: &[u8]) -> Vec<&[u8]> {
-    let mut lines: Vec<&[u8]> = Vec::new();
-    let mut rest: &[u8] = text;
-    while let Some(end) = rest.iter().position(|byte| return *byte == b'\n') {
-        lines.push(&rest[..=end]);
-        rest = &rest[end + 1..];
-    }
-    return lines;
-}
-
-/// What:
-///  The two object names of one reflog line,
-///  when Git reads that line as a reflog entry.
-/// Why:
-///  Git writes `old new name <email> time zone<TAB>message` and reads only a line of that shape,
-///  so a line of any other shape names nothing and is skipped rather than refused:
-///  a torn last line is what a log of a busy worktree ends with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// reflogLineNames('aaa... bbb... Fixture <f@e> 1700000000 +0000\tx\n') // [old, new]
-/// ```
-fn reflog_line_names(line: &[u8]) -> Option<(String, String)> {
-    let body: &[u8] = line.strip_suffix(b"\n")?;
-    let (old, after_old) = take_a_reflog_name(body)?;
-    let (new, rest) = take_a_reflog_name(after_old)?;
-    // The ident ends at its first `>`, which the space before the time follows.
-    let at: usize = rest.iter().position(|byte| return *byte == b'>')?;
-    let after_ident: &[u8] = rest.get(at + 1..)?.strip_prefix(b" ")?;
-    // The time is a decimal number, and the zone a sign and four digits.
-    let digits: usize = after_ident
-        .iter()
-        .position(|byte| return !byte.is_ascii_digit())?;
-    if digits == 0 {
-        return None;
-    }
-    let after_time: &[u8] = after_ident.get(digits..)?.strip_prefix(b" ")?;
-    let sign: &[u8] = after_time.get(..1)?;
-    if sign != b"+" && sign != b"-" {
-        return None;
-    }
-    let zone: &[u8] = after_time.get(1..4 + 1)?;
-    if !zone.iter().all(|byte| return byte.is_ascii_digit()) {
-        return None;
-    }
-    return Some((old, new));
-}
-
-/// What:
-///  One object name at the start of these bytes and the space after it,
-///  or nothing.
-/// Why:
-///  A reflog line begins with two object names of the repository's kind,
-///  each followed by one space,
-///  and the longer kind is tried first so a name of the shorter kind is never read as one of the longer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// takeAReflogName(`${'a'.repeat(40)} rest`) // ['aaa...', ' rest']
-/// ```
-fn take_a_reflog_name(bytes: &[u8]) -> Option<(String, &[u8])> {
-    for digits in [SHA256_DIGITS, SHA1_DIGITS] {
-        if bytes.len() <= digits || bytes[digits] != b' ' {
-            continue;
-        }
-        let name: &[u8] = &bytes[..digits];
-        if !name.iter().all(|byte| return byte.is_ascii_hexdigit()) {
-            continue;
-        }
-        let text: &str = std::str::from_utf8(name).ok()?;
-        return Some((as_git_prints_an_object_name(text), &bytes[digits + 1..]));
-    }
-    return None;
-}
-
-/// What:
-///  Whether two object names are the same object,
-///  whatever case each was written in.
-/// Why:
-///  This is the comparison Git makes of two names,
-///  and it is used wherever a name read from a file meets a name Git printed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// theSameObjectName(one, other) // one.toLowerCase() === other.toLowerCase()
-/// ```
-fn the_same_object_name(
-    one: &str,
-    other: &str,
-) -> bool {
-    return one.eq_ignore_ascii_case(other);
 }
 
 /// What:

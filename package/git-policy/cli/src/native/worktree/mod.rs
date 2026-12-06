@@ -519,6 +519,11 @@
 //! - `worktree_removal_the_sentence_a_person_reads.rs`:
 //!   one object the worktree's own state names,
 //!   and the sentence a person reads about it.
+//! - `worktree_removal_the_lines_of_a_reflog.rs`:
+//!   the lines of a reflog as Git reads them:
+//!   the two object names one line holds,
+//!   the message beside them,
+//!   and whether a file below `logs` is a reflog at all.
 //! - `worktree_removal_keeps_git_work.rs`:
 //!   the Git work a removal would leave named by nothing:
 //!   an object only the worktree's own state names,
@@ -862,6 +867,12 @@ pub mod worktree_removal_held_commits;
 /// an object only the worktree's own state names,
 /// and the worktrees whose state that removal takes with the one it names.
 pub mod worktree_removal_keeps_git_work;
+
+/// The lines of a reflog as Git reads them:
+/// the two object names one line holds,
+/// the message beside them,
+/// and whether a file below `logs` is a reflog at all.
+pub mod worktree_removal_the_lines_of_a_reflog;
 
 /// The pieces every reading of a worktree's own records stands on:
 /// the bound one record is read under,
