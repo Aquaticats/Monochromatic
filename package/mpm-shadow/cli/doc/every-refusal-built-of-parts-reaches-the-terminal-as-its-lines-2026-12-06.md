@@ -248,7 +248,10 @@ Every figure is therefore written here beside the log's name.
   Its log is `the-whole-suite-after-the-third-merge.log`.
   The printed names of every run include the four controls of `toolchain::error::tests`.
   They also include the three program controls above.
-  The only commits after the fourth run change this record's prose.
+  A fourth merge of `main` followed that run and changed no file of this crate.
+  The check and clippy and the format check ran again on its tree and exited 0,
+  and the controls ran by name and passed 23 of 23.
+  The commits after those runs change this record's prose alone.
 - The format check was `mise run //package/mpm-shadow/cli:format:rust -- --check`.
   It exited 0.
   Its log is `format-check-after-the-mend.log`.
@@ -347,4 +350,7 @@ The round started no container and no guest.
 - `5426e0adf7`:
   the third merge of `origin/main`,
   which brought another round's sweep of abandoned start folders into the crate.
+- `f1eb622547`:
+  the fourth merge of `origin/main`,
+  which changed no file of this crate.
 - The last commit of this round carries this record's final numbers.
