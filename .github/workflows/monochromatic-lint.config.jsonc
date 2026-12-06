@@ -25,16 +25,6 @@
     },
   },
   {
-    "name": "shell-ratchet-advisory-core-yml",
-    "files": ["advisory-core.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 37 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 6 },
-      "shell/no-or-chain": { "severity": "error", "max": 3 },
-      "shell/no-semicolon": { "severity": "error", "max": 4 },
-    },
-  },
-  {
     "name": "shell-ratchet-cargo-publish-yml",
     "files": ["cargo-publish.yml/*"],
     "rules": {
@@ -44,25 +34,6 @@
       "shell/no-or-chain": { "severity": "error", "max": 2 },
       "shell/no-pipe": { "severity": "error", "max": 2 },
       "shell/no-semicolon": { "severity": "error", "max": 8 },
-    },
-  },
-  {
-    "name": "shell-ratchet-env-local-json-yml",
-    "files": ["env-local-json.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 6 },
-    },
-  },
-  {
-    // Re-measured 2026-12-06, after the five scan steps became
-    // package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts: what is left of this file's shell is the
-    // release download, and its numbers are that step's own.
-    "name": "shell-ratchet-forbidden-strings-yml",
-    "files": ["forbidden-strings.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 40 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 3 },
-      "shell/no-semicolon": { "severity": "error", "max": 4 },
     },
   },
   {
@@ -85,17 +56,6 @@
       "shell/no-dollar-paren": { "severity": "error", "max": 3 },
       "shell/no-pipe": { "severity": "error", "max": 2 },
       "shell/no-semicolon": { "severity": "error", "max": 6 },
-    },
-  },
-  {
-    "name": "shell-ratchet-logger-fuzz-yml",
-    "files": ["logger-fuzz.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 10 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 1 },
-      "shell/no-or-chain": { "severity": "error", "max": 1 },
-      "shell/no-pipe": { "severity": "error", "max": 1 },
-      "shell/no-semicolon": { "severity": "error", "max": 2 },
     },
   },
   {

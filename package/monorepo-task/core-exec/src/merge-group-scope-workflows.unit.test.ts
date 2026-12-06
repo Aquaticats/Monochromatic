@@ -10,6 +10,11 @@
  Workflows that list no paths on `pull_request` are exempt: their merge-queue run costs what their pull-request run
  costs. The files are read as text, because a workflow is checked exactly as the runner reads it, and the check names
  the file and the missing step rather than a parsed structure.
+
+ Since 2026-12-06 no workflow of this repository lists paths on `pull_request`: the one push-checks workflow decides what a
+ push or a queue entry needs from its own plan, so a path filter has nothing left to select and the Scope steps went with
+ their workflows. The control below therefore checks the rule's other half too, that the selection is empty for a reason:
+ a workflow that starts listing paths again is a workflow this check covers, and its queue run must gate itself.
  */
 
 import {
@@ -162,11 +167,21 @@ await describe({
   name: 'merge-queue workflows',
   children: [
     it({
-      name: 'are found in this repository, so an empty selection cannot pass the check below',
+      name: 'are found in this repository, and the path-filtered selection is empty because the one push-checks workflow selects from its plan',
       fn: async function hasWorkflows() {
         expect(mergeGroupWorkflows.length,).toBeGreaterThan(0,);
-        expect(pathFilteredMergeGroupWorkflows.length,).toBeGreaterThan(0,);
         expect(mergeGroupWorkflows.length,).toBeGreaterThanOrEqual(pathFilteredMergeGroupWorkflows.length,);
+        /**
+         Every workflow that lists paths on `pull_request`, which is what the check below gates.
+         */
+        const pathFiltered = workflows.filter(function listsRequestPaths(workflow,) {
+          return listsPaths(triggerBlock({ section: onSection(workflow.lines,), event: 'pull_request', },),);
+        },)
+          .map(function pathOf(workflow,) {
+            return workflow.path;
+          },);
+        expect(pathFiltered,).toEqual([],);
+        expect(pathFilteredMergeGroupWorkflows,).toEqual([],);
       },
     },),
     it({

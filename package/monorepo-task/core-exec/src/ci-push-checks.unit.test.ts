@@ -1183,6 +1183,42 @@ await describe({
           },
         },),
         it({
+          name: 'selects every check on a change to a shared input, which is the plan\'s own rule and not a pattern a check repeats',
+          fn: async () => {
+            /**
+             One path each shared input stands for: a folder pattern by a file inside it, and a file pattern by itself.
+             */
+            const probes = SHARED_INPUT_PATTERNS.map(function probeOf(pattern: string,): string {
+              return pattern.endsWith('/',) ? `${pattern}probe.ts` : pattern;
+            },);
+            expect(probes.length,).toBeGreaterThan(3,);
+            /**
+             The checks a change to a shared input does not select, which must be nothing at all.
+             */
+            const missed: string[] = [];
+            for (const check of CHECK_CATALOGUE) {
+              for (const path of probes) {
+                /**
+                 What the check reads out of a range holding that one path.
+                 */
+                const coverage = coverageOf({
+                  check,
+                  changed: {
+                    start: 'a'.repeat(40,),
+                    paths: new Set([path,],),
+                  },
+                  graph: {
+                    declares: new Map(),
+                    folderOfName: new Map(),
+                  },
+                },);
+                if (coverage.changeCount === 0) missed.push(`${check.id} on ${path}`,);
+              }
+            }
+            expect(missed,).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'names the eleven tasks of the fast subsets, and the shared inputs that select every check',
           fn: async () => {
             /**

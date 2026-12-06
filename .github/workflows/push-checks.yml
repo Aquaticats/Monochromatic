@@ -312,7 +312,7 @@ jobs:
           CLI_SETTINGS: monochromatic-git-policy-cli.config.jsonc
         run: |
           "$CLI_PROGRAM" "$CLI_WORD" check --all --policy mono/catalog-specifiers
-          node package/monorepo-task/core-exec/src/../../../monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts
+          node package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts
       - name: record catalog-specifiers ci-push-checks-manifests-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-record == 'on-success' && steps.catalog-specifiers.outcome == 'success' }}
         run: echo Every tracked manifest passed the catalog policy at this commit

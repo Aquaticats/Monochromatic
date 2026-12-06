@@ -1,14 +1,15 @@
 /**
- Checks that the changed-file selection of `.github/workflows/advisory-core.yml` picks a workflow file.
+ Checks that the changed-file selection of the push-checks lint check picks a workflow file.
 
  That workflow's `Static changed paths` step lints the files a pull request changed with `monochromatic-lint`, and it named
  only `*.md`, `*.mdx` and `*.rs`. So a workflow file that changes is never linted where changes are checked, and a step of
  one that breaks a `shell/` rule is reported only on `main`, after the merge: issue 6706's `Smoke-run the binaries` step
  held three pipes against the file's ratchet for three days that way.
 
- The step's own pathspec words are read from the workflow and then used against a real Git repository of the fixture's
- own, so what is checked is the selection the step makes and not a copy of it. A file kind the step does not name is
- asserted too: a selection that linted everything on every pull request would cost every pull request the whole tree.
+ The words now live in `ci-push-checks-lint-files.ts`, which the lint step of the one push-checks workflow runs. This
+ control takes them from the built artifact and uses them against a real Git repository of the fixture's own, so what is
+ checked is the selection the program makes and not a copy of it. A file kind the selection does not name is asserted
+ too: a selection that linted everything on every pull request would cost every pull request the whole tree.
 
  One file of each linted kind is committed, then changed, and the diff between the two commits is read through the step's
  own words. The fixture's `git` is the standing one: this machine's `git` on `PATH` is the wrapper, which hands a commit to
@@ -38,144 +39,16 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { STATIC_PATHSPECS, } from '../dist/final/node/ci-push-checks-testing.mjs';
+
 //region Reading the step's selection
-
-/**
- The workflow whose changed-file selection this checks.
- */
-const workflowPath = '.github/workflows/advisory-core.yml';
-
-/**
- The command the step selects its files with, whose words after `--` are the selection.
- */
-const diffCommand = 'git diff --name-only';
 
 /**
  The repository root, which a test file does not run from: a test file runs from its package folder.
  */
 const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
-/**
- The workflow's lines with every backslash continuation joined into the one command it spells.
-
- A command the step writes over three lines is one command to the shell, and the words this control reads are the words
- that command names, so the join happens before anything is searched for.
-
- @param text - the workflow's text
-
- @returns one entry per command, with a continued command on the line where it starts
-
- @example
- ```ts
- joinedContinuations('git diff -- \\n  -- \'*.md\'');
- ```
- */
-export function joinedContinuations(text: string,): readonly string[] {
-  /**
-   Every command of the text, as one line each.
-   */
-  const commands: string[] = [];
-  for (const physical of text.split('\n',)) {
-    /**
-     The line before this one, when that line said the command goes on.
-     */
-    const previous = commands.at(-1,);
-    if ((previous !== undefined) && previous.endsWith('\\',)) {
-      commands[commands.length - 1] = `${previous.slice(0, -1,)} ${physical.trim()}`;
-      continue;
-    }
-    commands.push(physical.trim(),);
-  }
-  return commands;
-}
-
-/**
- The single-quoted words of one text, in the order it holds them.
-
- @param text - the text to read
-
- @returns the words between pairs of single quotes, and nothing for a quote that is never closed
-
- @example
- ```ts
- singleQuotedWords({ text: "git diff -- '*.md' '.github/workflows/*.yml'" });
- ```
- */
-export function singleQuotedWords({ text, }: { readonly text: string; },): readonly string[] {
-  /**
-   The words read so far.
-   */
-  const words: string[] = [];
-  /**
-   Where the reading is: the index of the next character to look at, which only moves forward.
-   */
-  let at = 0;
-  while (at < text.length) {
-    /**
-     Where the next quoted word opens.
-     */
-    const open = text.indexOf(
-      "'",
-      at,
-    );
-    if (open === (-1)) break;
-    /**
-     Where that word closes.
-     */
-    const close = text.indexOf(
-      "'",
-      open + 1,
-    );
-    if (close === (-1)) break;
-    words.push(text.slice(
-      open + 1,
-      close,
-    ),);
-    at = close + 1;
-  }
-  return words;
-}
-
-/**
- The pathspec words of the workflow's changed-file step.
-
- @param workflow - the workflow's text
-
- @returns the words after the `--` of the selection command, each written as the step writes it
-
- @throws Error when the workflow holds no selection command or that command names no pathspec, because a control that
- read nothing would pass every tree
-
- @example
- ```ts
- selectionWordsOf('mapfile -t files < <(git diff --name-only "$base" "$sha" -- \'*.md\')');
- ```
- */
-export function selectionWordsOf(workflow: string,): readonly string[] {
-  /**
-   The `run:` command of the changed-file step, which is the one command of the workflow holding the selection.
-   */
-  const command = joinedContinuations(workflow,)
-    .find(function selectsFiles(candidate,) {
-      return candidate.includes(diffCommand,);
-    },);
-  if (command === undefined)
-    throw new Error(`${workflowPath} holds no \`${diffCommand}\` command, so nothing selects a changed file`);
-  /**
-   The command's words after the `--` that ends its revisions.
-   */
-  const afterSeparator = command.slice(command.indexOf(' -- ',) + ' -- '.length,);
-  /**
-   Every pathspec the command names, in the order it names them: each is the text between one pair of single quotes,
-   read left to right so the reading is one linear pass with no pattern to match.
-   */
-  const words = singleQuotedWords({ text: afterSeparator, },);
-  if (words.length === 0)
-    throw new Error(`${workflowPath}'s \`${diffCommand}\` names no pathspec, so nothing is linted`);
-  return words;
-}
-
-//endregion
+//endregion Reading a workflow's words
 
 //region A repository of one file per kind
 
@@ -511,68 +384,26 @@ async function selectedFiles({
 
 //endregion
 
+
 await describe({
   name: '',
   children: [
     describe({
-      name: selectionWordsOf.name,
-      children: [
-        it({
-          name: 'reads the words the workflow\'s changed-file step selects with, and refuses a workflow that names none',
-          fn: async () => {
-            /**
-             The workflow this control is about, read as text because a workflow is checked as the runner reads it.
-             */
-            const workflow = await readFile(
-              join(
-                repositoryRoot,
-                workflowPath,
-              ),
-              'utf8',
-            );
-            expect(selectionWordsOf(workflow,).length,).toBeGreaterThan(0,);
-            /**
-             What a workflow whose step names no pathspec answers, which is a refusal rather than an empty selection.
-             */
-            let caught: unknown;
-            try {
-              selectionWordsOf('      run: git diff --name-only "$base" "$sha" --\n',);
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect((caught as Error).message,).toContain('names no pathspec',);
-          },
-        },),
-      ],
-    },),
-
-    describe({
-      name: 'the changed-file selection of advisory-core',
+      name: 'the changed-file selection of the lint check',
       children: [
         it({
           name: 'picks a changed workflow file, and every other kind of file the linter reads',
           fn: async () => {
-            /**
-             The words the workflow itself selects with.
-             */
-            const words = selectionWordsOf(await readFile(
-              join(
-                repositoryRoot,
-                workflowPath,
-              ),
-              'utf8',
-            ),);
             await using fixture = await createFixture();
             /**
-             What those words selected between the fixture's two commits.
+             What the program's own pathspec words selected between the fixture's two commits.
              */
             const selected = await selectedFiles({
               fixture,
-              words,
+              words: STATIC_PATHSPECS,
             },);
             /**
-             Every kind the workflow's own words must pick: the file paths of this fixture whose extension the
+             Every kind the selection must pick: the file paths of this fixture whose extension the
              `monochromatic-lint` run lints.
              */
             const mustBeSelected = fixtureFiles
@@ -583,7 +414,18 @@ await describe({
               .map(function pathOf(file,) {
                 return file.path;
               },);
+            expect(mustBeSelected.length,).toBeGreaterThan(1,);
             expect(selected.toSorted(),).toStrictEqual(mustBeSelected.toSorted(),);
+          },
+        },),
+        it({
+          name: 'names no TypeScript source, so a push that touches one does not lint the whole tree',
+          fn: async () => {
+            await using fixture = await createFixture();
+            expect(await selectedFiles({
+              fixture,
+              words: STATIC_PATHSPECS,
+            },),).not.toContain('src/fixture.ts',);
           },
         },),
       ],
