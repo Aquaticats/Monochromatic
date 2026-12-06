@@ -152,3 +152,10 @@ decide a fuzz-time budget per target,
 (do not piggyback onto `.github/workflows/forbidden-strings.yml`,
  which
 runs on every push and would balloon the per-push cost).
+Note 2026-12-06T15:34:00-05:00:
+that file was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
+The cost argument stands and applies to that workflow's `forbidden-strings`
+check,
+which the plan selects on every push and runs in its quick job;
+a campaign still belongs in a workflow or task of its own.

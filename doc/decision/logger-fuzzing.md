@@ -285,7 +285,26 @@ runs at all.
 
 ## Landed: CI workflow
 
-`.github/workflows/logger-fuzz.yml` mirrors `toml-edit-fuzz.yml`:
+Amended 2026-12-06:
+the workflow named in this section,
+`.github/workflows/logger-fuzz.yml`,
+was deleted that day.
+Its steps live on as one check of `.github/workflows/push-checks.yml`,
+`logger-fuzz`,
+which runs the same tasks in the order below through
+`package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts`,
+and starts when the plan selects it:
+when anything under `package/logger/core/` or `package/logger/core.fuzz/` changed,
+this document changed,
+or a shared input changed.
+The path filter and the merge-queue scope step went with the workflow:
+the one workflow decides what a push or a queue entry needs from its own plan
+(`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
+
+What the deleted file did,
+as it stood:
+
+`.github/workflows/logger-fuzz.yml` mirrored `toml-edit-fuzz.yml`:
 path-filtered to `package/logger/core/**`,
  `package/logger/core.fuzz/**`,
  this document,

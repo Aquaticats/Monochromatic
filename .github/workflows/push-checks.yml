@@ -330,7 +330,7 @@ jobs:
           CLI_SETTINGS: monochromatic-git-policy-cli.config.jsonc
         run: |
           "$CLI_PROGRAM" "$CLI_WORD" check --all --policy mono/catalog-specifiers
-          node package/monorepo-task/core-exec/src/../../../monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts
+          node package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts
       - name: record catalog-specifiers ci-push-checks-manifests-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-record == 'on-success' && steps.catalog-specifiers.outcome == 'success' }}
         run: echo Every tracked manifest passed the catalog policy at this commit
@@ -699,7 +699,10 @@ jobs:
     name: filesystem identity host evidence (macos)
     needs: quick
     if: ${{ !cancelled() && (needs.quick.outputs.check-fs-id-macos-runs == 'true') }}
-    runs-on: macos-15
+# The label the replaced fs-id.yml ran this evidence on, kept as it stood: `-latest` is the newest stable macOS GitHub
+# offers (macOS 26 Arm64 today, actions/runner-images README), where the semantic-bridge job pins macos-15 because
+# readonly-semantic-bridge.yml did. A pin here would quietly drop the newest macOS from the evidence.
+    runs-on: macos-latest
     timeout-minutes: 30
     concurrency:
       group: ${{ github.workflow }}-fs-id-macos-${{ github.event_name }}-${{ github.ref }}
@@ -801,8 +804,9 @@ jobs:
       env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
     env:
       # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
-      # there (run 42447009237 of music-player-release.yml, 2026-11-08); this tells package/container-limit/core to leave
-      # it out.
+      # there (run 42447009237 of music-player-release.yml, 2026-11-08, whose log reads
+      # `crun: opening file 'io.weight' for writing: No such file or directory`); this tells package/container-limit/core
+      # to leave it out.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out this commit
