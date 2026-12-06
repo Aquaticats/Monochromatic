@@ -325,8 +325,8 @@ measured in "Verification".
   before this page was written.
 - The repository under test is this one at `49f4640aa5` (2026-12-06T11:07:44-05:00),
   in a throwaway clone of this worktree,
-  never in the main checkout,
-  and every arm was run again after merging `origin/main` at `3e4c7ea8cf`,
+  never in the main checkout.
+  The green arm and the three-entry red arm were run again after merging `origin/main` at `3e4c7ea8cf`,
   with the same results.
 
 ### The harness
