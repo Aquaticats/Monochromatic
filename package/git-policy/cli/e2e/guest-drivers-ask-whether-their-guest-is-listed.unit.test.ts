@@ -43,6 +43,10 @@ import {
   type StandInAnswer,
   standInCalls,
 } from '../bin/stand-in-mvm-for-tests.ts';
+import {
+  type GuestDriver,
+  THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS,
+} from './the-guest-drivers-a-host-side-check-starts-fixture.ts';
 
 //region The fixtures of one answer
 
@@ -106,42 +110,6 @@ const LISTING_COMMAND = 'mvm --backend ovh list';
 
 //region The drivers a case drives
 
-/**
- One end-to-end guest driver this file holds, and the class of error it throws for a listing it cannot use.
- */
-type GuestDriver = {
-  /**
-   The driver's file, inside this file's own folder.
-   */
-  readonly file: string;
-  /**
-   The name of the class the driver throws, which is part of what it prints and what this round keeps.
-   */
-  readonly errorName: string;
-};
-
-/**
- The three drivers this round mends, with the error class each already throws.
-
- The doctor driver throws a plain `Error` and the other two throw the guest drivers' own `GuestDriverError`;
- these cases hold each class rather than tidying the three into one, because a caller of a driver may have told them
- apart.
- */
-const GUEST_DRIVERS: readonly GuestDriver[] = [
-  {
-    file: 'doctor-zfs-route-guest.ts',
-    errorName: 'Error',
-  },
-  {
-    file: 'shutdown-unmount-guest.ts',
-    errorName: 'GuestDriverError',
-  },
-  {
-    file: 'sanoid-coverage-guest.ts',
-    errorName: 'GuestDriverError',
-  },
-];
-
 //endregion The drivers a case drives
 
 //region Starting one driver's `create`
@@ -187,7 +155,7 @@ type DriverRun = {
 
  @example
  ```ts
- const run = await runCreate({ driver: GUEST_DRIVERS[0], answers: { list: [UNREADABLE_LISTING] } });
+ const run = await runCreate({ driver: THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS[0], answers: { list: [UNREADABLE_LISTING] } });
  ```
  */
 async function runCreate({
@@ -232,7 +200,7 @@ async function runCreate({
 
 await describe({
   name: '',
-  children: GUEST_DRIVERS.map(function casesOfOneDriver(driver: GuestDriver,) {
+  children: THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS.map(function casesOfOneDriver(driver: GuestDriver,) {
     return describe({
       name: driver.file,
       children: [
