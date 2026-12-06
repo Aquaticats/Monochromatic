@@ -23,7 +23,7 @@ its content type and its cache class.
 
 - `--build` is the one string the release,
   the manifest and every check carry.
-  The workflow's `version` job stamps it,
+  The stamp step of the workflow's `build` job writes it,
   and nothing here derives a version from a second clock.
 - `--commit` overrides the commit recorded;
   the default is `git rev-parse HEAD` in this package.

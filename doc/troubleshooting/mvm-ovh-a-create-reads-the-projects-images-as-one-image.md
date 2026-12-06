@@ -47,6 +47,11 @@ right after `waitUntilRunning`
 (corrected 2026-12-05T01:25:01-05:00:
 this line first said line 304 asks `instanceImageUser` itself),
 to learn which account an SSH client logs in as.
+(corrected 2026-12-06T08:22:41-05:00:
+the pointers to `instances.ts` and `provisioning.ts` name the code before `766286ade7`:
+`instances.ts:491` and `instances.ts:525` now fall in the documentation of `instanceImageUser`,
+the `instance.image ?? await getImage(...)` expression is gone,
+and `provisioning.ts:304` asks no `instanceLoginUser`.)
 
 **What is not proven here:**
 the round could read no instance body,
@@ -73,10 +78,9 @@ still holds.
 - Nothing bills while this stands:
   each failed create deletes its instance,
   and `mvm --backend ovh list --prefix <the round's prefix>` shows no machine of that round.
-- The mend belongs in `package/mvm/cli`:
-  `getImage` should refuse an empty identifier with a sentence that names the instance whose body carried none,
-  and `instanceImageUser` should not ask for an image at all when the instance named no identifier.
-  A control beside `instances.unit.test.ts` would hold it.
+- The mend landed:
+  see "The state is met" below,
+  which names the commit and what it changed.
 
 ## The state is met
 
@@ -134,3 +138,26 @@ The controls prove what this backend does with such an answer,
 never that the provider gives one.
 What a person can still check in one call is the body of `GET /v1/cloud/project/<project>/instance`
 for a machine the account holds.
+
+A create that meets the state now records it.
+The wait a create and a clone both take says one `info` line on the running answer it hands back,
+and `info` is what the create's own standard output carries,
+so the line lands in the `mvm-create.log` the ZFS guest recipe keeps:
+
+```text
+[info] [2026-12-06T13:17:00.708Z] [mvm] [waitUntilRunning] the instance answer carries no image and an imageId that is the empty string, in region bhs5
+```
+
+That line is a capture of the built wait,
+handed the default logger,
+over a stand-in answer and never a real one,
+so its region is the stand-in's.
+Its words are `package/mvm/cli/src/backend/ovh/instances.ts:777-781`.
+It names the region and which of the two fields the answer lacked,
+and nothing else of the answer,
+because the machine stands while the wait runs.
+The line is not the answer:
+a person who finds one in a create's log has the shape and the region of a meeting,
+and the body itself still has to be kept by a read of the provider's API
+for a machine the account holds,
+which is what settles the first line of issue 6889.

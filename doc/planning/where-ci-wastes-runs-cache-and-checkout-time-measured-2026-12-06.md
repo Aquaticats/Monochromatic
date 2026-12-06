@@ -628,6 +628,25 @@ none is approved by the owner yet.
   `config.yaml` regenerated with `mise run //package/config/pnpr:generate:config`;
   the diff is those two packages and the count.
   Run 47661484887 checks the whole profile again.
+- Run 47661484887 of `advisory-core.yml` passed:
+  the whole advisory profile green on GitHub for the first time on record,
+  after the three reds above were fixed.
+- Merge of `ci/forbidden-strings-scan-steps-become-a-tested-node-program`:
+  the five scan steps are one Node program,
+  `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+  its baseline lookup behind `BaselineCandidateSource`;
+  the 34 cases of the deleted Rust suite live in six TypeScript suites,
+  with eight new cases.
+  Its first completed run on GitHub,
+  run 47662864852 on `b8454d8507`,
+  passed in a 61 s job.
+  `e77fd98b75` points the watermark decision at the new suites.
+  The round reported two red cases in `//package/monorepo-task/core-exec:test:unit` that no file of it touches:
+  the Playwright image version against `pnpm-lock.yaml` (`1.65.0` against `1.65.2`),
+  and `playwright.Dockerfile` restating Bun `1.4.4` where `toolchain.lock.json` pins `1.4.5`.
+  Fixing the Dockerfile starts `playwright-image.yml`,
+  which publishes an image,
+  so it is left open here.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
