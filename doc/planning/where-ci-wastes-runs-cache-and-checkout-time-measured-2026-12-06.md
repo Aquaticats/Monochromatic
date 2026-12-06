@@ -290,3 +290,89 @@ and a high one for runs whose only job was skipped):
   each running only what changed.
 - Whether to rent a machine for the per-push jobs now,
   or only make moving them a one-setting change.
+
+### Round three, answered 2026-12-06T11:27:39Z
+
+- Where the advisory checks run:
+  "We're focusing on CI this session."
+  So the Git wrapper is not changed,
+  and of the options that stay in CI the one ranked first is taken with the owner's veto open:
+  one job per push that runs only what the push changed.
+- A rented machine for the per-push jobs:
+  "We're focusing on gh actions with gh only this session."
+  So every job stays on GitHub's hosted runners,
+  and no runner setting is added for a later move.
+
+## The plan, as it stands for the owner's confirmation
+
+Ordered by the costs the owner counts:
+results that never arrive,
+then the cache,
+then the wait on a push,
+then file upkeep,
+with every runner minute counted as if billed.
+Each item names where it was decided.
+
+### Results that never arrive
+
+- `advisory-core.yml`:
+  the gate job goes.
+  One job per push to `main`,
+  one running and one waiting per ref,
+  checks the whole range since the last head it checked,
+  so a push whose run was replaced is still covered by the next.
+  It chooses its checks from the paths that range changed,
+  through the tested scope program `package/toml-edit/core.fuzz/src/ci-scope.ts`,
+  and runs everything when it cannot tell.
+  The lint of changed files runs on every push;
+  the drift checks when a file-enforcer output or source changed
+  (the managed set read from `file-enforcer.config.jsonc`);
+  the toolchain lock check when the plan or lock changed;
+  the pnpr config check when its sources changed;
+  the Rust frozen-lockfile check when a Cargo file changed;
+  and each build or unit task of the fast subsets only when its package changed.
+  Decided:
+  round three, "We're focusing on CI this session.", with the first-ranked CI option taken.
+- `scorecard.yml`:
+  a daily schedule, `branch_protection_rule` and `workflow_dispatch`;
+  the push trigger and the rate-limit job go.
+  Decided:
+  adopted from the owner's first answer, veto open, with the CodeQL precedent.
+
+### The cache
+
+- The 11 entries of the merged music player branch are deleted.
+- `cache-prune.yml` gains a pass that deletes the entries of any branch GitHub no longer has.
+  Decided:
+  the caching policy's own rule, "Delete the entries a feature branch wrote once the branch has merged or been dropped."
+
+### The wait on a push
+
+- `forbidden-strings.yml` fetches `main`'s history alone instead of all 1419 refs,
+  and the per-push checkouts take a partial clone where their steps allow it.
+  Each change is timed against an unchanged control run in the same round before it is kept.
+- `catalog-specifiers.yml` runs only when a file it reads changes (the list in "Adopted from the stated principle").
+- `git-policy-cli-fuzz.yml` spends 165 s compiling with no cache;
+  a target cache saved from `main` alone is measured against the caching policy's rules,
+  and kept with an edit to that policy only if it pays for its restore and its share of the cap.
+  Decided:
+  adopted from the owner's first answer, veto open.
+
+### File upkeep
+
+- `music-player-release.yml`:
+  a branch proof run takes the platforms to build,
+  and the release from `main` still builds every one.
+  Decided:
+  round two, "Touched only (Recommended)".
+- `cargo-publish.yml`:
+  a separate proposal after this work.
+  Decided:
+  adopted, veto open, the narrower reading.
+
+### Not in this work
+
+- Checks inside the commit through the Git wrapper (round three).
+- A rented or self-hosted runner, and a setting to move to one (round three).
+- Moving the largest files out of the tree (round two, "Not now").
+- A new `AGENTS.md` rule on asking the owner (round two, "Don't").
