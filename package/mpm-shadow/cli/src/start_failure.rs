@@ -286,9 +286,7 @@ pub fn describe_start_failure(failure: &StartFailure) -> Vec<String> {
             shown_in_a_sentence(failure.program),
             program_note(failure.refusal)
         ),
-        format!(
-            "  stage: starting the real `mpm` to run that command"
-        ),
+        format!("  stage: starting the real `mpm` to run that command"),
         format!("  cause: {cause}"),
     ];
     // What:     The nesting sentence, which is a line of its own when shadows sit above this one.
