@@ -13,8 +13,7 @@
 //!  "Commits should never fail").
 //! Each control runs the built wrapper through `git` on a fixture PATH,
 //!  with a service the fixture starts in a runtime directory the control chose,
-//!  or, where the control's subject is the start a command makes itself,
-//!  with no service of the fixture's at all,
+//!  or with no service of the fixture's at all where the control's subject is the start a command makes itself,
 //!  so what is checked is the program a person runs and the address it really reaches.
 
 use super::commit::{
@@ -285,9 +284,8 @@ fn a_commit_with_a_short_runtime_directory_is_made_as_it_is_today() {
 ///  the commit lands,
 ///  and the service answers at the name the folded place makes.
 /// The manager stand-in and its bus are gone with the layer that provisioned a service through a manager:
-///  the wait they kept had no end, because no command connects to a bus its start no longer asks.
-/// That measurement is in
-/// `doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound.md`.
+///  the wait they kept had no end and no command connects to a bus its start no longer asks.
+/// That measurement is in `doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound.md`.
 #[test]
 #[cfg(target_os = "linux")]
 fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet()
