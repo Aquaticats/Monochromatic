@@ -90,6 +90,28 @@ pub(crate) const FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
 pub(crate) const KEEP_FIXTURES_VARIABLE: &str = "CLI_GIT_KEEP_FIXTURES";
 
 /// What:
+///  Whether this run asked for every fixture to be kept after its test ends.
+/// Why:
+///  The name of the variable that asks for it belongs to the program's own test support,
+///  and the Git-free helpers name no program variable,
+///  so they ask this one question instead of reading that name themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepingTheFixtures(): boolean; // env.CLI_GIT_KEEP_FIXTURES !== undefined
+/// ```
+pub(crate) fn keeping_the_fixtures() -> bool {
+    // What: `var_os` reads one environment variable as an operating-system string, and `is_some` answers whether it is set.
+    // Why: the variable's presence alone asks for the fixtures to be kept; its value means nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return env.CLI_GIT_KEEP_FIXTURES !== undefined;
+    // ```
+    return std::env::var_os(KEEP_FIXTURES_VARIABLE).is_some();
+}
+
+/// What:
 ///  Forbid core dumps for this test process and everything it starts,
 ///  once.
 /// Why:

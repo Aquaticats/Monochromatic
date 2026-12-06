@@ -22,6 +22,64 @@ pub(crate) mod smart_http_support;
 #[cfg(test)]
 pub(crate) mod run_progress;
 
+/// What:
+///  The fixture lifecycle both test targets run on:
+///  the run's fixture root,
+///  the one folder of a call,
+///  and its patient removal.
+/// Why:
+///  The two targets each kept a copy of these helpers and the copies drifted apart,
+///  so one file holds them and each target includes it by `#[path]`;
+///  this index declares it because the Git-free half reaches it too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shared/fixture-support.ts
+/// ```
+#[cfg(test)]
+#[path = "fixture_support_shared_by_both_test_targets.rs"]
+pub(crate) mod fixture_support_shared_by_both_test_targets;
+
+/// What:
+///  The shell condition that holds while the test that started a fixture script is still there,
+///  and the ending of every process that works inside one fixture's folder.
+/// Why:
+///  A fixture that a process still works in cannot be removed,
+///  and the binary controls include the same file by `#[path]`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-alive.ts: whileTestLives(root); endProcessesWorkingIn(root);
+/// ```
+#[cfg(test)]
+#[cfg(unix)]
+#[path = "test_alive.rs"]
+pub(crate) mod test_alive;
+
+/// What:
+///  The Git-free half of the test fixtures:
+///  the watchdog,
+///  the folders one test thread makes,
+///  ages and removes,
+///  the helper process that starts quietly,
+///  and the stand-in process table three controls write.
+/// Why:
+///  These helpers name no program and no program variable,
+///  so they stand apart from the half that starts a program or writes its words,
+///  and a library's own tests can reach them while the library stands on its own
+///  (the source layout plan's section "The test helpers split").
+///  The rest of that half already stands in a file of its own beside this one,
+///  and the module's top doc names each of those files.
+///  `test_support.rs` names every helper of this module,
+///  so each `crate::test_support::name` path a control writes stays the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './disposable_test_folders';
+/// ```
+#[cfg(test)]
+pub(crate) mod disposable_test_folders;
+
 /// Disposable fixtures shared by unit tests;
 ///  never part of the release executable.
 #[cfg(test)]
