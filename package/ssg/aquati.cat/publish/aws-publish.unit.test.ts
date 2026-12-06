@@ -17,6 +17,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 
 import {
   describe,
@@ -71,6 +72,18 @@ const SERVED_FILES = [
   [`styles.${FINGERPRINT}.css`, 'body{color:#111}\n',],
   ['404.html', '<p>nothing here</p>\n',],
 ] as const;
+
+/**
+ Fewer commands at once than the fixture serves files, so a publish has to run
+ uploads side by side and also hold one back until a running one ends.
+ */
+const COMMANDS_AT_ONCE = SERVED_FILES.length - 1;
+
+/**
+ How long each command of the timed fake takes: long enough that every command a
+ publish starts together is still running when it asks for the next one.
+ */
+const COMMAND_MILLISECONDS = 5;
 
 /**
  Keys the bucket holds before the publish: three the new build keeps, one it does
@@ -215,6 +228,183 @@ function fakeAws({ answers, }: { readonly answers: ReadonlyMap<string, string>; 
   };
 }
 
+/**
+ Reports whether an argument vector uploads one served file: an `s3 cp` whose
+ target is neither under the rollback prefix nor the manifest.
+
+ @param argv - argument vector the publish sent
+
+ @returns whether it is one of the served files' uploads
+ */
+function isServedUpload(argv: readonly string[],): boolean {
+  if ((argv[1] !== 's3') || (argv[2] !== 'cp'))
+    return false;
+  /**
+   Where the command writes to.
+   */
+  const target = argv[4] ?? '';
+  if (target.includes('/builds/',))
+    return false;
+  return !target.endsWith(`/${SITE_BUILD_MANIFEST_FILE}`,);
+}
+
+/**
+ One command's start as the timed fake saw it.
+ */
+type TimedStart = {
+  /**
+   Argument vector of the command.
+   */
+  readonly argv: readonly string[];
+  /**
+   Served-file uploads already running when it started.
+   */
+  readonly uploadsRunning: number;
+  /**
+   Whether an earlier upload had already failed when it started.
+   */
+  readonly afterFailure: boolean;
+};
+
+/**
+ What the timed fake counts while a publish runs.
+ */
+type TimedCounts = {
+  /**
+   Commands running now.
+   */
+  commandsRunning: number;
+  /**
+   Served-file uploads running now.
+   */
+  uploadsRunning: number;
+  /**
+   Most served-file uploads that ran at one time.
+   */
+  mostUploadsAtOnce: number;
+  /**
+   Whether an upload has failed.
+   */
+  failed: boolean;
+};
+
+/**
+ A fake `aws` whose every command takes a moment, recording what ran beside what.
+
+ It answers the listing with {@link EXISTING_KEYS}, so the publish has a prune to
+ run, and fails the upload of `failingKey` when one is named.
+
+ @param failingKey - served file whose upload fails, or an empty string for none
+
+ @returns the runner, every start it saw, and its counts
+ */
+function timedFakeAws({ failingKey, }: { readonly failingKey: string; },): {
+  readonly starts: TimedStart[];
+  readonly counts: TimedCounts;
+  readonly run: (argv: readonly string[]) => Promise<string>;
+} {
+  /**
+   Every start, in order.
+   */
+  const starts: TimedStart[] = [];
+  /**
+   The counts, changed as commands start and end.
+   */
+  const counts: TimedCounts = {
+    commandsRunning: 0,
+    uploadsRunning: 0,
+    mostUploadsAtOnce: 0,
+    failed: false,
+  };
+  return {
+    starts,
+    counts,
+    async run(argv: readonly string[],): Promise<string> {
+      /**
+       Whether this command uploads a served file.
+       */
+      const upload = isServedUpload(argv,);
+      starts.push({
+        argv: [...argv,],
+        uploadsRunning: counts.uploadsRunning,
+        afterFailure: counts.failed,
+      },);
+      counts.commandsRunning += 1;
+      if (upload) {
+        counts.uploadsRunning += 1;
+        counts.mostUploadsAtOnce = Math.max(
+          counts.mostUploadsAtOnce,
+          counts.uploadsRunning,
+        );
+      }
+      await wait(COMMAND_MILLISECONDS,);
+      counts.commandsRunning -= 1;
+      if (upload)
+        counts.uploadsRunning -= 1;
+      if ((argv[1] === 's3api') && (argv[2] === 'list-objects-v2'))
+        return JSON.stringify(EXISTING_KEYS,);
+      if (upload && (failingKey !== '') && (argv[4] ?? '').endsWith(`/${failingKey}`,)) {
+        counts.failed = true;
+        throw new Error(`the fake refused the upload of ${failingKey}`,);
+      }
+      return '';
+    },
+  };
+}
+
+/**
+ Publish the fixture tree through the timed fake, keeping what the publish threw.
+
+ @param root - directory to write the fixture into
+
+ @param failingKey - served file whose upload fails, or an empty string for none
+
+ @returns the fake and the failure, which is undefined when the publish succeeded
+ */
+async function publishThroughTimedFake(
+  {
+    root,
+    failingKey,
+  }: {
+    readonly root: string;
+    readonly failingKey: string;
+  },
+): Promise<{
+  readonly fake: ReturnType<typeof timedFakeAws>;
+  readonly thrown: unknown;
+}> {
+  /**
+   The fixture tree and its release assets.
+   */
+  const paths = await writeFixture({ root, },);
+  /**
+   The fake CLI.
+   */
+  const fake = timedFakeAws({ failingKey, },);
+  try {
+    await runAwsPublish({
+      options: {
+        build: BUILD_ID,
+        bucket: BUCKET,
+        releaseAssets: paths.releaseAssets,
+      },
+      distDir: paths.distDir,
+      commandsAtOnce: COMMANDS_AT_ONCE,
+      run: fake.run,
+    },);
+  }
+  catch (error) {
+    return {
+      fake,
+      thrown: error,
+    };
+  }
+  return {
+    fake,
+    thrown: undefined,
+  };
+}
+
 //endregion Fixtures
 
 await describe({
@@ -349,6 +539,7 @@ await describe({
                 releaseAssets: paths.releaseAssets,
               },
               distDir: paths.distDir,
+              commandsAtOnce: COMMANDS_AT_ONCE,
               run: aws.run,
             },);
             /**
@@ -405,6 +596,7 @@ await describe({
                 releaseAssets: paths.releaseAssets,
               },
               distDir: paths.distDir,
+              commandsAtOnce: COMMANDS_AT_ONCE,
               run: fakeAws({ answers: new Map([['s3api list-objects-v2', 'null',],]), },).run,
             },);
             /**
@@ -446,6 +638,7 @@ await describe({
                 releaseAssets: paths.releaseAssets,
               },
               distDir: paths.distDir,
+              commandsAtOnce: COMMANDS_AT_ONCE,
               run: fakeAws({
                 answers: new Map([['s3api list-objects-v2', JSON.stringify(EXISTING_KEYS,),],]),
               },).run,
@@ -498,6 +691,7 @@ await describe({
                 releaseAssets: paths.releaseAssets,
               },
               distDir: paths.distDir,
+              commandsAtOnce: COMMANDS_AT_ONCE,
               run: fakeAws({ answers: new Map([['s3api list-objects-v2', 'null',],]), },).run,
             },);
             /**
@@ -541,6 +735,7 @@ await describe({
                   releaseAssets: paths.releaseAssets,
                 },
                 distDir: paths.distDir,
+                commandsAtOnce: COMMANDS_AT_ONCE,
                 run: fakeAws({ answers: new Map(), },).run,
               },);
             }
@@ -581,6 +776,7 @@ await describe({
                   ),
                 },
                 distDir: paths.distDir,
+                commandsAtOnce: COMMANDS_AT_ONCE,
                 run: fakeAws({ answers: new Map([['s3api list-objects-v2', 'null',],]), },).run,
               },);
             }
@@ -617,6 +813,7 @@ await describe({
                   releaseAssets: paths.releaseAssets,
                 },
                 distDir: paths.distDir,
+                commandsAtOnce: COMMANDS_AT_ONCE,
                 run: async function refuse() {
                   throw new Error('An error occurred (AccessDenied) when calling the ListObjectsV2 operation',);
                 },
@@ -628,6 +825,96 @@ await describe({
             expect(thrown,).toBeInstanceOf(AwsPublishError,);
             expect((thrown as Error).message,).toContain('list-objects-v2',);
             expect((thrown as Error).message,).toContain('AccessDenied',);
+          },
+        },),
+        it({
+          name: 'runs as many served-file uploads at once as it is given, and no more',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The fake and what the publish threw.
+             */
+            const published = await publishThroughTimedFake({
+              root: scratch.path,
+              failingKey: '',
+            },);
+            expect(published.thrown,).toBeUndefined();
+            expect(published.fake.counts.mostUploadsAtOnce,).toBe(COMMANDS_AT_ONCE,);
+          },
+        },),
+        it({
+          name: 'starts no rollback copy, prune, manifest write or read-back while a served-file upload runs',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The fake and what the publish threw.
+             */
+            const published = await publishThroughTimedFake({
+              root: scratch.path,
+              failingKey: '',
+            },);
+            expect(published.thrown,).toBeUndefined();
+            /**
+             Position of the first served-file upload among the starts.
+             */
+            const firstUpload = published.fake.starts.findIndex(function isUploadStart(start,) {
+              return isServedUpload(start.argv,);
+            },);
+            /**
+             Commands after the first upload that are not uploads themselves.
+             */
+            const laterSteps = published.fake.starts
+              .slice(firstUpload,)
+              .filter(function isNotUpload(start,) {
+                return !isServedUpload(start.argv,);
+              },);
+            expect(laterSteps.some(function isDelete(start,) {
+              return start.argv[2] === 'rm';
+            },),).toBe(true,);
+            expect(laterSteps.filter(function beganBesideAnUpload(start,) {
+              return start.uploadsRunning !== 0;
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'starts no upload after one fails, waits for those running, and names the failed key',
+          fn: async () => {
+            /**
+             This test's own throwaway tree.
+             */
+            await using scratch = await mkdtempDisposable(join(
+              scratchRoot(),
+              'aws-publish-',
+            ),);
+            /**
+             The served file whose upload the fake refuses.
+             */
+            const failingKey = SERVED_FILES[1][0];
+            /**
+             The fake and what the publish threw.
+             */
+            const published = await publishThroughTimedFake({
+              root: scratch.path,
+              failingKey,
+            },);
+            expect(published.thrown,).toBeInstanceOf(AwsPublishError,);
+            expect((published.thrown as Error).message,).toContain(failingKey,);
+            expect(published.fake.counts.commandsRunning,).toBe(0,);
+            expect(published.fake.starts.filter(function startedAfterTheFailure(start,) {
+              return start.afterFailure;
+            },),).toStrictEqual([],);
           },
         },),
       ],
