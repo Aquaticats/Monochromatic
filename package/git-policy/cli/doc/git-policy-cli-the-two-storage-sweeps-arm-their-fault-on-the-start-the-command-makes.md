@@ -13,7 +13,8 @@ The subject:
 armed their injected fault on a service the fixture started in front of the commit,
 while the process that writes a commit is the service the commit starts itself.
 Both controls now arm their fault there,
-and each case asserts that it did.
+and each case checks the arrangement it needs,
+with the limit that check has.
 
 Everything below rests on real invocations on one rented machine of prefix `dc-`,
 whose logs are the round's kept files.
@@ -107,8 +108,9 @@ What the 46 cases showed:
   the fixture's own log held no answer,
   the service the commit started did,
   and each commit landed (`exit=Some(0)`).
-  Those three cases armed the fault on a process the commit does not write through,
-  and the commit they claim to test landed through an untraced service.
+  Those three cases armed the fault on a process the commit does not write through:
+  their commits landed through a service the injection never touched,
+  while the trace's injection fell on the fixture's own service.
 - **18 cases**:
   the probe's read named neither service,
   and 5 of those commit landed.
@@ -116,10 +118,11 @@ What the 46 cases showed:
   so nothing there settles which service answered,
   and this page claims nothing about them.
 - Every case's fault took effect in the trace (`injected=true` in all 46),
-  which is why the sweep's own `found.reached` assertion was satisfied while three cases tested nothing.
+  which is why the sweep's own `found.reached` assertion was satisfied while three cases' commits came
+  from a process the fault never reached.
 
-One case's three lines,
-quoted whole:
+Three cases' lines,
+one for each:
 
 ```text
 PROBE io-error-write-4 exit=Some(0) injected=true trace-pids=["47071", "47095", "47101", "47107", "47099", "47097", "47103"] fixture-started=[47062] answered-by-the-fixture=false command-logs=1 answered-by-the-command=true
@@ -152,7 +155,7 @@ a command asks it for the service's start
   the probe the wrapper asks first names `/bin/true` and nothing else,
   and exits 0,
   and the start the wrapper asks for runs the tracer's own words in front of the service,
-  so the service the commit starts is the traced one.
+  so the service the manager is asked for is the traced one.
   The same file gives the command a bus address inside the fixture's runtime directory,
   which is the one fact that makes that stand-in this session's manager.
 - `binary_fault_trace_tests.rs` gives `sweep_service` the arrangement
@@ -183,10 +186,27 @@ The seventy seconds each control spends is the sweep's own work and was not shor
 
 ## The checks, each with its exit status
 
-All on the rented machine,
-at the tip `f5595c93e0`
-(a merge of `main`'s `7d814cab96` into the mend's commit `98b2780ba6`),
-unless a line says otherwise.
+The `check`,
+the `clippy` and the two test targets ran on the rented machine of prefix `dc-`,
+and each log says which tip it was taken at.
+The format check,
+the repository linter and the render ran on this workstation,
+because none of them builds the crate.
+The mend's own tip is `98b2780ba6`,
+merged with `main`'s `7d814cab96` as `f5595c93e0`,
+and the last commit is `e1c3ea8bc5`,
+a second merge of `main` as `159f8526df` and one doc-comment line break.
+`main` moved 13 files between the two merges,
+none of them under `package/git-policy/cli/`,
+so the runs before the second merge read the same crate files as the runs after it.
+
+Every status below is the log's own:
+the rented driver prints `ERROR task failed` and the task's end when an action fails,
+and a green action ends with its `cargo` line's `Finished` and,
+for a test action,
+nextest's `Summary` line.
+No status here is a shell pipeline's `$?`,
+which reports the last program of the pipe and not the task.
 
 - `check`,
   exit 0,
@@ -224,11 +244,43 @@ unless a line says otherwise.
 - the whole `source_guard` module,
   `Summary [  27.100s] 271 tests run: 271 passed, 12361 skipped`,
   `14-rented-whole-source-guard-module-on-the-tip-f5595c93e0.log`;
-- the package's format check at the tip,
+- the whole `source_guard` module after the second merge,
+  `Summary [  26.956s] 271 tests run: 271 passed, 12361 skipped`,
+  `19-rented-whole-source-guard-module-on-the-merged-tip-159f8526df.log`;
+- the `fault_trace` module after that merge,
+  `Summary [  87.435s] 60 tests run: 60 passed (1 slow), 1489 skipped`,
+  `20-rented-fault-trace-module-on-the-merged-tip-159f8526df.log`;
+- `check` after that merge,
+  exit 0,
+  `21-rented-check-on-the-merged-tip-159f8526df.log`;
+- `clippy` after that merge,
+  exit 0,
+  no warning and no error line,
+  `22-rented-clippy-on-the-merged-tip-159f8526df.log`;
+- the format check after that merge,
+  exit 0,
+  no file to rewrite,
+  `23-format-check-on-the-merged-tip-159f8526df.log`;
+- the `fault_trace` module at the last commit,
+  `Summary [  87.161s] 60 tests run: 60 passed, 1489 skipped`,
+  whose sources-changed line names `binary_fault_trace_tests.rs`,
+  `24-rented-fault-trace-module-on-the-final-tip-e1c3ea8bc5.log`,
+  with `PASS [  58.168s] (58/60)` for the full-disk control,
+  and `PASS [  51.849s] (60/60)` for the io-error one;
+- the whole `source_guard` module at the last commit,
+  `Summary [  27.716s] 271 tests run: 271 passed, 12361 skipped`,
+  `25-rented-whole-source-guard-module-on-the-final-tip-e1c3ea8bc5.log`;
+- `check` at the last commit,
+  exit 0,
+  `26-rented-check-on-the-final-tip-e1c3ea8bc5.log`;
+- `clippy` at the last commit,
+  exit 0,
+  `27-rented-clippy-on-the-final-tip-e1c3ea8bc5.log`;
+- the package's format check at the last commit,
   `cargo fmt --check`,
   exit 0,
   which printed no file to rewrite,
-  `18-format-check-on-the-tip-f5595c93e0.log`.
+  `28-format-check-on-the-final-tip-e1c3ea8bc5.log`.
 
 One run of this round matched no test and is kept for that reason:
 `11-rented-fixture-module-on-the-tip-f5595c93e0.log` says
@@ -279,11 +331,24 @@ and `git diff` against `f5595c93e0` was empty afterwards.
 
 Not done:
 - no whole run of the executable's target and no whole run of the library;
-  the modules named above are what ran;
-- no review by another vendor read this page or the diff;
+  the modules named above are what ran,
+  and the two green control logs alone were taken at `f5595c93e0`.
+  The last commit's `fault_trace` module run is where they are green together;
+- no review by another vendor read this page or the diff.
+  A review by another model read the change through this round's advisor tool,
+  and its findings are folded into this page.
+  That is a second pass and not an independent review;
 - the `fault_limits` module's one failure is left as `main` has it;
 - nobody builds the tree this page's commit makes;
-- the trees behind the two green control logs were the tip before the page's commit.
+- the repository's linter was run by path on every changed file at the merged tip.
+  The page has no finding.
+  Each of the six Rust files holds the crate's folder rule,
+  whose 38 findings sit on `use` lines `main` holds,
+  and the dylint rule that cannot compile here.
+  No finding of either sits on a line this round added
+  (`lint-at-the-merged-tip/` in the round's kept files);
+- the page renders with `pandoc --from=gfm --to=html --wrap=none`
+  and holds no backtick outside its code and pre elements.
 
 Chosen,
 where the brief did not decide:
@@ -300,15 +365,34 @@ where the brief did not decide:
   `fault_run_guard` and `service` modules were run because the fixture's stop,
   the fixture's service and the wrapper's start are what the changed test support stands on.
 
-Lines added and removed outside test files
-(`binary_fault_trace_tests.rs` and `binary_tests.rs` are test files by their names):
+Lines added and removed,
+counted by `git diff --numstat` on the mend's commit `98b2780ba6`,
+in two totals because the package's budget exempts test files only.
+Outside test files,
+in the four test-support files:
 `+188 -17`,
 of which `binary_fault_run_a_stand_in_for_the_manager.rs` `+102 -5`,
 `binary_support_fixture_services_of_the_worktrees.rs` `+68 -12`,
-`binary_support_resource_limits.rs` `+10`,
-`binary_support_fixture_service.rs` `+8`,
-`binary_tests.rs` `+3 -1` and the control's own file `+151 -34`
-(a count by `git diff --numstat` on the mend's commit).
+`binary_support_resource_limits.rs` `+10`
+and `binary_support_fixture_service.rs` `+8`.
+In test files:
+`+154 -35`,
+of which the controls' own `binary_fault_trace_tests.rs` `+151 -34`
+and `binary_tests.rs` `+3 -1`.
+
+## The rented machine
+
+One machine of prefix `dc-` was made,
+prepared and used for every call above.
+`mise run //package/git-policy/cli:native:rented:destroy -- dc-r1` reported it destroyed,
+and nothing of it left
+(`29-rented-destroy-of-dc-r1.log`),
+and the listing of that prefix afterwards reads no machine of it
+(`30-listing-of-machines-of-the-rounds-prefix-after-the-destroy.txt`).
+No label of it,
+no address and no identifier of it is in any file this round committed;
+the branch scan reads `666 added lines, 1 new file name, 54 commit message lines` and
+`nothing of a refusing class` (`31-branch-scan-at-the-final-tip-e1c3ea8bc5.log`).
 
 ## Issue 6386's state
 
@@ -319,6 +403,6 @@ and the promise that rebuild makes is that a full or a failing disk leaves a rec
 while no manager is needed.
 This round advances the state in which that promise is measured:
 the two controls that hold it now arm their fault on the service the command starts,
-and each case says so,
+and each case checks that the fixture did not start one and that the tracer ran,
 where before three of forty-six cases measured a process the commit did not use.
 No closing line is written for any issue.
