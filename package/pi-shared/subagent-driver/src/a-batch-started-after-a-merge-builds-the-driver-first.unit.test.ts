@@ -436,21 +436,37 @@ async function onePass({ fixture, lines, }: {
 }
 
 /**
- The command of the pass that was a build, which is the one whose words name the bundler's configuration.
+ The position of the command of the pass that was a build, which is the one whose words name the bundler's configuration.
 
  @param commands - every command of the pass, in the order it ran them
 
- @returns the build's command, or nothing when the pass built nothing
+ @returns the position of the build's command, or the position a search that found none answers with
 
  @example
  ```ts
- const build = buildCommandIn({ commands: fixture.commands, });
+ const build = buildIndexIn({ commands: fixture.commands, });
  ```
  */
-function buildCommandIn({ commands, }: { readonly commands: readonly string[] },): string | undefined {
-  return commands.find(function isABuild(command: string,): boolean {
+function buildIndexIn({ commands, }: { readonly commands: readonly string[] },): number {
+  return commands.findIndex(function isABuild(command: string,): boolean {
     return command.includes(BUNDLER_WORD,);
   },);
+}
+
+/**
+ The position of the launcher's start among the pass's commands.
+
+ @param commands - every command of the pass, in the order it ran them
+
+ @returns the position of the launcher's start
+
+ @example
+ ```ts
+ const launcher = launcherIndexIn({ commands: fixture.commands, });
+ ```
+ */
+function launcherIndexIn({ commands, }: { readonly commands: readonly string[] },): number {
+  return commands.indexOf(LAUNCHER_START,);
 }
 
 //endregion The fixture
@@ -471,14 +487,18 @@ await describe({
           lines,
         },);
         /**
-         The command of the pass that was a build.
+         The position of the build among the pass's commands.
          */
-        const build = buildCommandIn({ commands: fixture.commands, },);
+        const build = buildIndexIn({ commands: fixture.commands, },);
+        /**
+         The position of the launcher's start among them.
+         */
+        const launcher = launcherIndexIn({ commands: fixture.commands, },);
         // A merged change is invisible to every batch after it until something rebuilds these files, which is what a person did by
         // hand on 2026-12-06. So the pass builds them itself, and does so before the launcher of the batch that needs them starts.
-        expect(build,).toBeDefined();
-        expect(fixture.commands.indexOf(LAUNCHER_START,),).toBeGreaterThan(-1,);
-        expect(fixture.commands.indexOf(build ?? '',),).toBeLessThan(fixture.commands.indexOf(LAUNCHER_START,),);
+        expect(launcher,).toBeGreaterThan(-1,);
+        expect(build,).toBeGreaterThan(-1,);
+        expect(build,).toBeLessThan(launcher,);
       },
     },),
     it({
