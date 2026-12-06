@@ -811,6 +811,19 @@ none is approved by the owner yet.
   it is a red of `main` that both workflows run,
   not a wiring defect,
   and it stays open for its own round.
+- `997d5c2ff6` merges the four wiring fixes;
+  on the merged tree the core-exec build,
+  the six push-checks suites (49 passing cases) and `lint:types` pass.
+  `push-checks.yml` is enabled again at 17:07Z,
+  so the next push runs it.
+- `env-local-json.yml` failed every one of its last 40 runs
+  (newest 47676427553,
+  2026-12-06T17:00Z),
+  and push-checks run 47671949236's container job failed the same way,
+  on "Cannot find package 'p-limit'" inside the container's `/workspace` mount.
+  A Pi round,
+  `fix-env-local-json-container-matrix-cannot-find-p-limit-in-the-workspace-mount`,
+  started at 17:07Z to find the first failing run and the cause and to fix it.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
