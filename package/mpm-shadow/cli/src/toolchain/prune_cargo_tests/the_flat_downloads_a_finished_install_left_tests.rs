@@ -95,7 +95,7 @@ use std::process::{
 /// ```ts
 /// import { Rig } from '../fakes.ts';
 /// ```
-use super::super::an_unreadable_process_of_the_account::{
+use super::super::an_unreadable_process_of_the_account_tests::{
     AStandInThatHidesItsRecord,
     the_program_is_refused,
 };

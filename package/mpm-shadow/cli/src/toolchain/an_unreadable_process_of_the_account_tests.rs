@@ -9,14 +9,15 @@
 //! and `execve` puts the flag back,
 //! so the stand-in is this test binary running one case of its own rather than a second program.
 //! A case of any file under `toolchain` starts one here,
-//! which is why this module sits beside the crate's other test doubles,
+//! which is why the file is a test sidecar of the whole module rather than of one test file,
+//! named as every file of this crate that holds a `#[test]` is named,
 //! and a shipped build holds none of it.
 //! Each case that starts one ends it on every path out of its body,
 //! so no stand-in outlives the case beside the next one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // an-unreadable-process-of-the-account.ts
+//! // an-unreadable-process-of-the-account-tests.ts
 //! export class AStandInThatHidesItsRecord {
 //!   static startedAfter(copy: string): AStandInThatHidesItsRecord;
 //!   get pid(): number;
@@ -154,9 +155,9 @@ const A_STAND_IN_THAT_HIDES_ITS_RECORD: &str = "MPM_SHADOW_TEST_STAND_IN_THAT_HI
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_STAND_INS_OWN_CASE = 'toolchain::an_unreadable_process_of_the_account::a_stand_in_that_hides_its_record_waits_to_be_ended';
+/// const THE_STAND_INS_OWN_CASE = 'toolchain::an_unreadable_process_of_the_account_tests::a_stand_in_that_hides_its_record_waits_to_be_ended';
 /// ```
-const THE_STAND_INS_OWN_CASE: &str = "toolchain::an_unreadable_process_of_the_account::a_stand_in_that_hides_its_record_waits_to_be_ended";
+const THE_STAND_INS_OWN_CASE: &str = "toolchain::an_unreadable_process_of_the_account_tests::a_stand_in_that_hides_its_record_waits_to_be_ended";
 
 /// The wait between two reads of the clock or of the stand-in's own record.
 /// Why:

@@ -14,7 +14,7 @@ use std::path::{
     PathBuf,
 };
 
-use super::an_unreadable_process_of_the_account::{
+use super::an_unreadable_process_of_the_account_tests::{
     AStandInThatHidesItsRecord,
     the_program_is_refused,
 };
