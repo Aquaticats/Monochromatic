@@ -85,30 +85,33 @@ use crate::transaction_git::GitContext;
 // ```
 use crate::worktree_removal_the_lines_of_a_reflog::the_same_object_name;
 // What:     `is_a_reflog_file_name`, `reflog_line_names` and `the_message_of_a_reflog_line`, which the controls of this
-//           module read through it.
+//           module name and no release code calls.
 // Why:      A control states which file names Git reads as a reflog, which lines it reads as an entry and what message
 //           one line carries, and those readings moved to a file of their own, so each control keeps naming it here.
+//           The import is the test build's alone, because a release build calls none of them, and it stays private
+//           because a re-export may not reach further than the item it names.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export { isAReflogFileName, reflogLineNames, theMessageOfAReflogLine } from './worktree_removal_the_lines_of_a_reflog';
+// import { isAReflogFileName, reflogLineNames, theMessageOfAReflogLine } from './worktree_removal_the_lines_of_a_reflog';
 // ```
 #[cfg(test)]
-pub(crate) use crate::worktree_removal_the_lines_of_a_reflog::{
+use crate::worktree_removal_the_lines_of_a_reflog::{
     is_a_reflog_file_name,
     reflog_line_names,
     the_message_of_a_reflog_line,
 };
-// What:     `the_answers_git_gave`, which the controls of this module read through it.
+// What:     `the_answers_git_gave`, which the controls of this module name and no release code calls.
 // Why:      A control hands the reading of a dry run's answer an answer of its own, and that reading moved to a file of
-//           its own, so the control keeps naming it by this module.
+//           its own, so the control keeps naming it by this module. The import is the test build's alone and stays
+//           private, because a re-export may not reach further than the item it names.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export { theAnswersGitGave } from './worktree_removal_the_entries_gits_own_expiry_keeps';
+// import { theAnswersGitGave } from './worktree_removal_the_entries_gits_own_expiry_keeps';
 // ```
 #[cfg(test)]
-pub(crate) use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_gave;
+use crate::worktree_removal_the_entries_gits_own_expiry_keeps::the_answers_git_gave;
 // What:     `use crate::worktree_removal_the_names_that_die_with_the_worktree::{names_that_die_with_the_worktree,
 //           per_worktree_references};` imports every object a worktree's own Git directory names in a log or a record,
 //           and the references Git keeps for that one worktree.
