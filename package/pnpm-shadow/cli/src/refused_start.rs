@@ -111,8 +111,7 @@ pub fn describe_refused_start(
 /// Measured 2026-12-06:
 /// the same script answered `ENOENT` with first lines of 51,
 /// 512,
-/// 560 and 600 bytes
-/// naming an interpreter nothing answers on,
+/// 560 and 600 bytes naming an interpreter nothing answers on,
 /// a 610-byte first line naming `/bin/sh` started,
 /// and a 615-byte one answered `ENOEXEC`.
 ///
