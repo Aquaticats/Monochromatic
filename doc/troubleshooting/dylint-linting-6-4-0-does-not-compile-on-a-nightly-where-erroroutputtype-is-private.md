@@ -243,6 +243,27 @@ The newest release is still 6.4.0 of 2026-11-10 on crates.io and on the reposito
 and the repository's default branch is 54 commits past `v6.4.0` at 2026-11-29T21:00:31-05:00,
 so no release holds the fix on the day this was written.
 
+Re-read 2026-12-06T20:10Z (dated note;
+the paragraph above is the 2026-11-29 reading):
+the newest release is still 6.4.0 on crates.io and on the release page,
+`master` stands 62 commits past `v6.4.0` at `e028f6a` (2026-12-05T16:59:16Z),
+and no issue on `trailofbits/dylint` asks for a release
+(searched:
+titles holding "release",
+every open issue,
+and "release ErrorOutputType").
+`toolchain.lock.json` now names `nightly-2026-12-06` (`rustc 1.102.0-nightly (522d96a57 2026-12-05)`),
+and the same harness built both on it:
+`dylint_linting` from `master` at `e028f6a` in `utils/linting`
+ended `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 8.42s`, exit 0,
+and the registry's 6.4.0 control ended `error[E0603]:
+enum \`ErrorOutputType\` is private`, exit 101.
+So the break is still only the release's:
+a release cut from `master` today would build on the lock's nightly.
+Among `master`'s commits since the tag are two more moves of rustc internals the source follows
+("Move rustc attribute APIs to rustc_attr_ir" and "Move lint declaration macros to rustc_lint"),
+so a nightly past the next release can break it again in the same way.
+
 ## Verification
 
 ### Versions under test
