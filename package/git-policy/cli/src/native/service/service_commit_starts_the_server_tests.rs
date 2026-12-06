@@ -70,12 +70,19 @@ fn a_service_already_made_is_not_made_again() {
 }
 
 /// What:
-///  A start that sends no greeting fails the commit with words that name the file the service's output went to.
+///  A start that sends no greeting fails the commit with words that name the program the start ran,
+///  the limit on open files this command holds,
+///  and the file the service's output went to.
 /// Why:
 ///  The one failure left on the commit path is a service the wrapper started that never came up;
-///  the message is what sends a person to the only record of why.
+///  the message is what sends a person to the only record of why,
+///  and a program that cannot open the files it needs to load is refused before it writes anything of its own,
+///  so the person is told the program and the number they would have to raise.
+///  The host's program here is `/bin/true`,
+///  which runs and exits without binding: this control is about what the words say,
+///  and not about a program of this build that cannot load.
 #[test]
-fn a_start_that_sends_no_greeting_names_its_log() {
+fn a_start_that_sends_no_greeting_names_its_program_its_limit_and_its_log() {
     let root: PathBuf = folder("no-greeting");
     let host: ServiceHost = a_host(root.as_path());
     let log: PathBuf = host.server().log();
@@ -92,6 +99,30 @@ fn a_start_that_sends_no_greeting_names_its_log() {
         }
     };
     assert!(said.contains("this commit was not made"), "{said}");
+    // What: the program the start ran, which the person can run themselves; `server()` builds the same start this test's host
+    //       hands the commit, so the path asserted here is the one the start really ran.
+    // Why:  a message that names no program leaves them with a log file they cannot act on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain(host.server().program)
+    // ```
+    assert!(
+        said.contains(host.server().program.display().to_string().as_str()),
+        "the message names the program the start ran: {said}"
+    );
+    // What: `ulimit -n` is the shell's own command for the limit on open files, and a program that cannot load at that
+    //       limit never reaches its first line.
+    // Why:  the person is owed the command that prints and raises the number rather than a cause they cannot check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain('ulimit -n')
+    // ```
+    assert!(
+        said.contains("ulimit -n"),
+        "the message names the limit on open files this command holds: {said}"
+    );
     assert!(
         said.contains(log.display().to_string().as_str()),
         "the message names the log: {said}"
