@@ -615,18 +615,18 @@ defaults rather than settled decisions.
     Without this,
     a misordered install would re-register a provider from an empty read
     and delete its models.
-4.  The unit suite asserts this package's claims about its own rule over whatever
-    catalog pi has installed,
+4.  The unit suite asserts the claims this package makes about its own rule,
+    over whatever catalog pi has installed,
     instead of pinning a copy of that catalog:
     a retirement's keeper orders strictly newer,
     neither side of a retirement carries an empty version vector,
     and both sides are one family of one provider,
     one API and one name shape.
     The retired default 4 pinned the full table in a committed fixture,
-    which made a catalog pi legitimately shipped fail five assertions until the fixture
-    was regenerated,
-    so this round replaced it: the diff that fixture forced was a diff of another owner's
-    data,
+    which made a catalog pi legitimately shipped fail five assertions,
+    until the fixture was regenerated,
+    so this round replaced it:
+    the diff that fixture forced was a diff of another owner's data,
     and the same state waits for the next catalog.
     What carries the review signal now is the invariant,
     not the copy:
@@ -750,8 +750,7 @@ defaults rather than settled decisions.
     accepted by decision 4.
     Mitigations are abstention,
     per-retirement logging,
-    and the
-    unit suite's invariant assertions over the installed catalog.
+    and the unit suite's invariant assertions over the installed catalog.
     None of them restores a model mid-session.
 
 ## Package shape
@@ -934,10 +933,10 @@ on 2026-12-06 it read the catalog stamped `2026-12-03T12:16:54.054Z`,
 with abstentions of 14 keeper ambiguities,
 16 unordered pairs and 6 versionless protected ids.
 `read:installed-catalog` prints that reading for any later catalog.
-The unit suite asserts the rule's invariants over the installed catalog rather than
-pinning a copy of it,
-and each claim was shown red by planting a fault in the rule and in the wrapper before
-restoring it.
+The unit suite asserts the rule's invariants over the installed catalog,
+rather than pinning a copy of it,
+and each claim was shown red by planting a fault in the rule and in the wrapper,
+before restoring it.
 
 ### Two defects the real host caught
 
@@ -1068,5 +1067,5 @@ and the legacy `openai-codex` login was removed.
     so the catalog it checked is the one the run saw,
     and `read:installed-catalog` prints that catalog's own stamp,
     which names the upgrade more exactly than a package version does.
-    The question stays listed rather than deleted so a reader who remembers it finds the
-    answer where it was asked.
+    The question stays listed rather than deleted,
+    so a reader who remembers it finds the answer where it was asked.

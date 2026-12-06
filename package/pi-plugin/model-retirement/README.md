@@ -156,8 +156,7 @@ costs a single row in the picker.
 
 Every count below is a reading of one catalog,
 and a catalog bump moves it.
-`mise run //package/pi-plugin/model-retirement:read:installed-catalog` prints today's
-reading:
+`mise run //package/pi-plugin/model-retirement:read:installed-catalog` prints today's reading:
 the catalog's stamp,
 its chat model and retirement counts,
 the providers those retirements sit in,
@@ -172,8 +171,8 @@ That reading counts chat models only,
 which is what the pass decides over;
 the counts this README first stated counted every documented model,
 image and classifier included,
-against earlier catalogs: 1712 entries and 585 retirements in the catalog of
-`2026-11-02T10:43:28.346Z`,
+against earlier catalogs:
+1712 entries and 585 retirements in the catalog of `2026-11-02T10:43:28.346Z`,
 and 1604 entries and 551 retirements before that.
 
 ## How each provider is filtered
@@ -344,8 +343,8 @@ it is how a reader finds the figures the checks ran against.
 `models.json` carrying one context-window override,
 with no credentials and no other
 extension loaded.
-A probe extension loads before the built one and reports the
-registry at `session_start`,
+A probe extension loads before the built one,
+and reports the registry at `session_start`,
 before filtering,
 and at `resources_discover`,
 after it:
@@ -398,8 +397,7 @@ a red run means the catalog moved in a way the rule no longer keeps its promise 
 - Pi's extension API carries no stability guarantee,
   and its changelog records 59
   breaking changes.
-  The unit suite's invariant assertions and both verification tasks exist to
-  catch that early.
+  The unit suite's invariant assertions and both verification tasks exist to catch that early.
 - The wrapper path filters live,
   so a catalog refresh mid-session is filtered on the next
   read.
