@@ -921,7 +921,10 @@ no reviewer from another vendor has read it.
   that every `outputs:` entry reads a step the job declares,
   that every value naming a runner value is an expression,
   each heavy job's `if`,
-  and the status job's own inputs.
+  the status job's own inputs,
+  the job names the annotation read matches a cancelled job by,
+  and each job's concurrency group,
+  word for word as the status program composes it.
 - `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program and the comparison program
   on one set of outputs,
   resolving the job's `outputs:` block the way the runner does,
@@ -1084,6 +1087,79 @@ The two ways to close it:
 give the `quick` job that setup step,
 which the plan's "setup only where heavy jobs need it" line then has to be amended for,
 or run this check where the toolchain already is.
+
+### A replaced waiting job
+
+Status:
+unapproved and non-final,
+written by the round that built it on 2026-12-06,
+no review by another vendor has read it.
+
+The owner's decision of 2026-12-06T17:28Z,
+"Not red (Recommended)":
+a commit whose heavy job GitHub replaced while it waited reads green,
+because the next run of the same workflow covers that job's range,
+and the checks of the replaced job say they moved there.
+It gives up a green commit whose heavy checks never ran at exactly that commit;
+a failure shows on the later run.
+
+Two things end a job `cancelled`:
+a higher-priority waiting request taking it off the queue,
+and a timeout or a person ending it.
+The result alone can never tell them apart,
+and a replaced job ran no step,
+so it publishes no `outputs` at all.
+So the last job reads the annotation GitHub wrote on each cancelled job's check run,
+and calls a job replaced only when one of those messages is exactly
+
+```text
+Canceling since a higher priority waiting request for <the job's own concurrency group> exists
+```
+
+where the group is `GITHUB_WORKFLOW-<job>-GITHUB_EVENT_NAME-GITHUB_REF`,
+the expression the workflow's own `concurrency.group` holds.
+A job whose annotation says anything else,
+a job with no annotation,
+and a job whose annotation read failed all stay red,
+and the line that job gets prints the reason.
+
+The decision covers every job of the workflow that carries a concurrency group:
+the heavy Linux job,
+the two `env-local-json` jobs,
+the three semantic bridge host-evidence jobs
+and the three filesystem identity ones.
+The quick job takes no group,
+so no waiting request can replace it and a cancelled quick job stays red.
+
+A replaced job's planned checks print as `moved`,
+with the job and the reason,
+and the summary line counts them:
+`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`.
+They are still counted as planned,
+because the plan did say the run had to prove them.
+The line says "a later run" and not a commit:
+an annotation names no run,
+so naming the run that covers the range would be a guess.
+
+The reads go through `ci-push-checks-status-annotations.ts` in this package:
+this run's own jobs once,
+which gives each job its check run id matched by the `name:` that `ci-push-checks-job-names.ts` holds,
+and one check run's annotations per cancelled job.
+A read that fails is retried before it is refused,
+and a read that is still refused leaves its job `unread`,
+which keeps the run red.
+A run with nothing cancelled asks GitHub nothing.
+
+What was measured for it,
+run 47677572586 (2026-12-06T17:11Z):
+its heavy Linux job was replaced while it waited,
+its check run 146172162060 answers exactly the message above,
+and the status program of that day named all 14 heavy checks failed.
+With this decision the same plan and the same job results answer
+`14 check(s) planned, 16 not needed at this commit, 14 moved to a later run`
+and exit 0 against the real API.
+The same annotation read under a ref that makes a different group exits 1,
+and so does a run id the API refuses.
 
 ### What the step is given
 

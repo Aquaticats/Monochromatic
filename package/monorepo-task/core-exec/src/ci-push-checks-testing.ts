@@ -104,18 +104,32 @@ export {
   type DriftCommand,
 } from './ci-push-checks-drift-check-logic.ts';
 export {
+  CANCELLED_JOB_RESULT,
+  cancelledJobsOf,
+  concurrencyGroupOf,
+  QUICK_JOB,
+  replacementMessageOf,
+  replacementOf,
+  reportOf,
+  verdictOf,
+  type AnnotationRead,
+  type CheckReport,
+  type CheckVerdict,
+  type JobAnswer,
+  type JobReplacement,
+  type RunIdentity,
+  type RunReport,
+  type StatusInput,
+} from './ci-push-checks-status-logic.ts';
+export { withAnnotations, } from './ci-push-checks-status-annotations.ts';
+export {
   allJobs,
   inputOf,
   jobVariableOf,
   recordOf,
-  reportOf,
-  verdictOf,
-  type CheckReport,
-  type CheckVerdict,
-  type JobAnswer,
-  type RunReport,
-  type StatusInput,
-} from './ci-push-checks-status-logic.ts';
+  runOf,
+} from './ci-push-checks-status-input.ts';
+export { JOB_NAMES, } from './ci-push-checks-job-names.ts';
 export {
   archiveOf,
   archiveUrlOf,
