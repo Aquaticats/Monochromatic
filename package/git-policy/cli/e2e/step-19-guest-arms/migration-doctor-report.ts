@@ -74,19 +74,24 @@ const theSectionsFirstWords: string = 'doctor: zfs route: the checks below were 
 const theRefusalsWords: string = 'no check could be answered';
 
 /**
- The four things the boot setup's pass names: the provider the gate wants itself after, its start bound, its stop bound,
- and the files plan step 19 installs unchanged (`SPEC.md`, lines 1026 to 1032; `boot_setup_checks.rs`, `pass_detail`).
+ The five things the boot setup's pass names: the provider the gate wants itself after, its start bound, its stop bound, the
+ other files plan step 19 installs, standing unchanged, and the datasets under the checkout (`SPEC.md`, lines 1026 to 1032;
+ `boot_setup_checks.rs`, `pass_detail`).
+
+ The pass names the gate's own path first and then the four other files the plan writes, so the gate plus the count of
+ other files is the five the plan installs.
  */
 const theBootSetupPassWords: readonly string[] = [
   'Wants=',
   'TimeoutStartSec=',
   'TimeoutStopSec=',
   'stand unchanged',
+  'dataset(s) under the checkout',
 ];
 
 /**
- The shell pattern a pass of the boot setup's check matches, built from the four words above so one `case` arm says
- whether the line names all four in their own order.
+ The shell pattern a pass of the boot setup's check matches, built from the five words above so one `case` arm says
+ whether the line names all five in their own order.
  */
 const theBootSetupPassPattern: string = `*'${theBootSetupPassWords.join("'*'")}'*`;
 
@@ -159,7 +164,7 @@ const theCheckNamesInOrder: string = theChecksTheMigratedCheckoutAnswers.join(' 
 const theReadingMarkers: readonly string[] = [
   `${readingMarker} section=stands-under-the-marker`,
   `${readingMarker} one-line-per-check=${theCheckLineCount}`,
-  `${readingMarker} boot-setup-line=`,
+  `${readingMarker} boot-setup-line=names-provider-bounds-files-and-datasets`,
   `${readingMarker} checkout-dataset=${migrationCheckoutDataset}`,
   `${readingMarker} exit-status=0`,
 ];
@@ -378,11 +383,13 @@ function theCheckLineClaims(): readonly string[] {
 
 /**
  What:
-  The assertion the boot setup's line answers: it names the provider, the two bounds and the installed files, or it is a
-  finding or an unknown the reading reports in the line's own words.
+  The assertion the boot setup's line answers: a pass naming the provider, the two bounds, the files the plan installs and
+  the datasets under the checkout.
  Why:
-  the owner's V7 answer asks for the whole boot setup, and a check that could not read its proof is the route's answer
-  rather than a failure of this arm.
+  the owner's V7 answer asks for the whole boot setup, the page's own "Write the units" step wrote it on this checkout
+  before this reading runs, and the line now reads the plan and the machine (`machine_route_facts/the_boot_setup_read.rs`).
+  A finding or an unknown here is therefore the machine disagreeing with the plan it was written from, which is a failure
+  of this arm rather than the route's answer, so both are red.
 
  @returns the commands, one guest command each
 
@@ -398,11 +405,11 @@ function theBootSetupClaims(): readonly string[] {
     'case "$boot_state" in',
     '  pass)',
     '    case "$boot_line" in',
-    `      ${theBootSetupPassPattern}) echo '${readingMarker} boot-setup-line=names-provider-bounds-and-installed-files' ;;`,
-    `      *) red '${readingMarker} boot-setup-line=RED-its-pass-names-no-provider-bounds-or-installed-file' ;;`,
+    `      ${theBootSetupPassPattern}) echo '${readingMarker} boot-setup-line=names-provider-bounds-files-and-datasets' ;;`,
+    `      *) red '${readingMarker} boot-setup-line=RED-its-pass-names-no-provider-bounds-file-or-dataset' ;;`,
     '    esac ;;',
-    `  finding) echo '${readingMarker} boot-setup-line=finding-with-its-own-words' ;;`,
-    `  unknown) echo '${readingMarker} boot-setup-line=unknown-with-its-own-words' ;;`,
+    `  finding) red "${readingMarker} boot-setup-line=RED-a-finding-where-the-plan-stands words=$boot_line" ;;`,
+    `  unknown) red "${readingMarker} boot-setup-line=RED-an-unknown-where-the-plan-stands words=$boot_line" ;;`,
     `  *) red '${readingMarker} boot-setup-line=RED-the-check-printed-no-line' ;;`,
     'esac',
   ];

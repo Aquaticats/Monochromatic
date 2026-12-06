@@ -33,6 +33,9 @@
 //! const fixture = TheRoutePlaces.under(fixtureRoot);
 //! ```
 
+/// The folder systemd reads this route's own units and drop-ins from,
+/// which is where the boot setup's plan writes them.
+use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 /// Where the kernel lists the mounts of this process's mount namespace,
 /// which is the table the route's mount parser reads.
 use crate::subvolume::fs_mount_options::MOUNTINFO_PATH;
@@ -71,7 +74,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheRoutePlaces = { configuration; store; home; readiness; results; executable; zedlet; zedletsFolder; zedUnits; zedEnablements; device; mountTable; bootIdentity };
+/// type TheRoutePlaces = { configuration; store; home; readiness; results; executable; zedlet; zedletsFolder; zedUnits; zedEnablements; systemUnitDirectory; device; mountTable; bootIdentity };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TheRoutePlaces {
@@ -100,6 +103,9 @@ pub(crate) struct TheRoutePlaces {
     /// The places a link enabling ZED's unit may stand,
     /// in the order the release looks.
     pub zed_enablements: Vec<PathBuf>,
+    /// The folder the boot and shutdown units are installed in,
+    /// which the boot setup's check reads each planned file under.
+    pub system_unit_directory: PathBuf,
     /// The ZFS device the pool is read through.
     pub device: PathBuf,
     /// The kernel's table of the caller's own mounts.
@@ -141,6 +147,7 @@ impl TheRoutePlaces {
                 .iter()
                 .map(|place| return PathBuf::from(place))
                 .collect(),
+            system_unit_directory: PathBuf::from(SYSTEM_UNIT_DIRECTORY),
             device: PathBuf::from(DEVICE_PATH),
             mount_table: PathBuf::from(MOUNTINFO_PATH),
             boot_identity: PathBuf::from(BOOT_ID_PATH),
@@ -185,6 +192,7 @@ impl TheRoutePlaces {
                 .iter()
                 .map(|place| return below(root, Path::new(place)))
                 .collect(),
+            system_unit_directory: below(root, Path::new(SYSTEM_UNIT_DIRECTORY)),
             device: below(root, Path::new(DEVICE_PATH)),
             mount_table: below(root, Path::new(MOUNTINFO_PATH)),
             boot_identity: below(root, Path::new(BOOT_ID_PATH)),

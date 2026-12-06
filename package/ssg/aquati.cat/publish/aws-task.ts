@@ -16,6 +16,7 @@
 `mise run //package/ssg/aquati.cat:publish:aws -- --build <id> --bucket <bucket> --release-assets <dir>`.
  */
 
+import { availableParallelism, } from 'node:os';
 import { resolve, } from 'node:path';
 
 import spawn from 'nano-spawn';
@@ -89,6 +90,13 @@ const sent = await runAwsPublish({
     PACKAGE_ROOT,
     DEFAULT_DIST_DIR,
   ),
+  // Each command is one aws CLI process whose own start is most of its time: run
+  // 47640041787 sent 245 commands one at a time in 201 s. So as many run at once as
+  // this runner has processors. S3 sets no lower limit at that width: it "supports
+  // at least 3,500 PUT/COPY/POST/DELETE ... requests per second per partitioned
+  // prefix"
+  // (https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html#:~:text=3%2C500%20PUT%2FCOPY%2FPOST%2FDELETE).
+  commandsAtOnce: availableParallelism(),
   run: awsRunner,
 },);
 

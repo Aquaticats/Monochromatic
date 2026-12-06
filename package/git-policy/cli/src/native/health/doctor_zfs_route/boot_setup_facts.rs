@@ -100,10 +100,10 @@ pub enum FileAtInstallPath {
 ///  One dataset inside the checkout beside the `canmount` value a read of it
 ///  answered.
 /// Why:
-///  the plan writes one mount unit per such dataset,
-///  and the owner's V4 sets `canmount=noauto` so `zfs mount -a` cannot mount
-///  it before the gate proved the checkout,
-///  so the value and the unit are judged together.
+///  the owner's V4 sets `canmount=noauto` so `zfs mount -a` cannot mount such
+///  a dataset before the gate proved the checkout,
+///  and `write-boot-units` writes no unit for one,
+///  so this value is what the check judges and the plan reads nothing of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

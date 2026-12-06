@@ -49,7 +49,9 @@
 //!   the release's own and a control's fixture.
 //! - `the_machines_pool_answers.rs`:
 //!   the five questions the kernel and the pool answer,
-//!   behind the one seam a control scripts.
+//!   behind the one seam a control scripts,
+//!   and the two readings a boot setup's facts take of those replies:
+//!   the key-loading unit and every dataset under the checkout.
 //! - `the_unknown_a_failed_read_answers.rs`:
 //!   the report line one failed read answers.
 //! - `one_look_at_a_path.rs`:
@@ -63,6 +65,10 @@
 //! - `the_datasets_read.rs`:
 //!   the checkout,
 //!   the container and every clone below it.
+//! - `the_boot_setup_read.rs`:
+//!   the boot setup's plan read at each install path,
+//!   the key-loading unit the checkout's encryption root names,
+//!   and every dataset under the checkout with its `canmount` value.
 //! - `the_mount_table_read.rs`:
 //!   the caller's own mount table.
 //! - `the_boot_identity_read.rs`:
@@ -105,6 +111,10 @@
 mod one_look_at_a_path;
 /// This boot's identifier.
 mod the_boot_identity_read;
+/// The plan's files,
+/// the key unit,
+/// and the datasets under the checkout.
+mod the_boot_setup_read;
 /// Each clone's request and the receipt that answers it.
 mod the_clone_requests_read;
 /// The datasets the checks judge.
