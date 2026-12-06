@@ -1087,6 +1087,87 @@ The two ways to close it:
 give the `quick` job that setup step,
 which the plan's "setup only where heavy jobs need it" line then has to be amended for,
 or run this check where the toolchain already is.
+The first of those two families is exempted below.
+What the paragraph above measured holds on a machine that has `cargo-dylint`,
+such as the workstation it was measured on.
+A runner has none,
+because no job installs it,
+and there the linter skips the rule with a warning,
+"rust/avoidable-closure skipped … because cargo-dylint is not installed",
+and ends with status 0 when nothing else is wrong
+(measured 2026-12-06 on `package/mpm-shadow/cli/src/toolchain/error.rs` with `cargo-dylint` absent:
+`EXIT=0`).
+Status 3 is the linter's `DRIVER_GAP_STATUS`,
+a rule left out because its Dylint driver is missing where `cargo-dylint` exists
+(`package/linter/monochromatic-lint/src/run_output.rs`),
+and the step treats it as a run it cannot judge.
+
+### The two families this check stops counting
+
+Status:
+unapproved and non-final,
+written by the round that built it on 2026-12-06,
+no review by another vendor has read it.
+
+The owner's decision of 2026-12-06T18:54Z,
+"Exempt the two (Recommended)",
+after the lint round measured that the check cannot pass as it stands:
+the step stops counting exactly two families of findings,
+each with the record that decides it and the event that removes it,
+and every error finding outside them must be zero.
+`ci-push-checks-lint-exemptions.ts` holds the two as data,
+one record each,
+and `ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status that judgement
+decides.
+The linter's own status no longer decides the step.
+
+- `core/processing-failure` whose message starts `rust/avoidable-closure could not check this package:`,
+  while `dylint_linting` 6.4.0 does not compile on the nightly `toolchain.lock.json` pins.
+  Record:
+  `package/linter/monochromatic-lint-closure/README.md`
+  and `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`.
+  Removed when an upstream `cargo-dylint` release compiles on that nightly.
+  A processing failure that names any other rule is never exempted,
+  and neither is the linter's status 3,
+  which means the rule never ran.
+- `rust/folder-uses-links` and `rust/max-lines` findings whose file is under `package/git-policy/cli/`,
+  until the crate split.
+  Record:
+  `package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`,
+  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+  the owner's "Merge red,
+  untangle later" of 2026-11-28,
+  and `doc/planning/cli-git-source-layout-target-tree.md`.
+  Removed when the crate split lands.
+  The same two rules in any other package are never exempted.
+
+A run whose findings the step cannot read fails with its reason:
+a line that is not JSON,
+a line without a finding's `code`,
+a `severity` the linter never prints,
+a `filename` or a `message`,
+a linter that ended in any way that is no completed lint,
+a run that ended with status 1 and printed no finding,
+and a run that reported a processing failure without printing one.
+So a crash is never read as a pass with nothing to report,
+and neither is a refused start.
+
+Every run prints each family's absorbed count,
+the condition it matches,
+its records and what removes it,
+and a family that absorbed no finding says that it may be due for removal,
+which is not a failure:
+a small range need only carry neither family.
+Measured 2026-12-06 on this checkout,
+whole tree,
+in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`
+under its own heading:
+the linter printed 946 error findings and 134,433 warnings,
+the two families absorbed 80 of those errors
+(28 processing failures from the closure rule,
+38 `rust/folder-uses-links`,
+14 `rust/max-lines`),
+and 866 error findings are outside them and fail the check.
 
 ### A replaced waiting job
 
@@ -1339,6 +1420,14 @@ and the id in the step's name is what tells their records apart:
   or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
   `v2` is the bump that route and that whole-tree coverage took:
   a `v1` record was written by a step that handed a task runner the paths.
+  The two exempted families below change what a pass means,
+  so the marker that records that pass is due a bump to `v3`;
+  it is not bumped here,
+  because the workflow's own record step names `v2` in its `name:`
+  and this round may not edit the workflow file.
+  Nothing depends on the old marker today:
+  the check has never passed,
+  so no `v2` record exists.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:
