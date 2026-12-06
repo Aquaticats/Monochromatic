@@ -319,6 +319,12 @@ and issue 6882 records that no test and no document says the refusal is one line
 
 ## What was run, and what each run printed
 
+The logs named below are of the round's own scratch folder,
+which is deleted a day after its last change.
+So no figure in this report rests on one of them:
+each count and each summary line and each byte count is written here beside the log's name,
+and the name is there for a reader who wants to see the whole of it while it exists.
+
 Every command below ran in its own `systemd-run --user --scope`,
 with `--slice=agent-work.slice`,
 `MemoryMax`,
@@ -578,19 +584,27 @@ The last check ran at 2026-12-06T08:47:20-05:00.
 `git status --short` printed nothing,
 so the worktree holds no uncommitted change of this round.
 
-## The commit that closes the issue
+## The commits that close the issue
 
-Three commits of this round carry `Closes #6882` in their message:
-`9369da0364`,
-the commit that names the third and fourth merges,
-and the round's last one,
-which holds this line.
-Three rather than one because `main` moved four times while the round worked,
-and each merge that followed a commit naming a merge needed a record beside it.
+These commits carry `Closes #6882` in their message:
+
+- `9369da0364`,
+  the README's rule and the linter's two mends;
+- `44e9573870`,
+  the third merge of `origin/main` and its runs;
+- `b076873696`,
+  the fourth merge of `origin/main` and its runs;
+- `0200899572`,
+  the record of what the round left running;
+- and the round's last commit,
+  which holds this line.
+
 The reason a closing line belongs there is in this report:
 the refusal's parts stand on separate lines from the built program,
 at exit status 126,
 which Step 5 quotes from the capture.
+The line is repeated because each of those commits was the last one when it was written,
+and a merge of `main` that followed one of them needed a record beside it.
 No commit of this round names any other issue.
 
 ## The commits
