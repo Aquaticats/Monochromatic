@@ -109,6 +109,47 @@ What a person reads, at exit status 126, on the tree before the mend:
 So the four parts the message is built from stand on one line,
 and the terminal shows the two characters `\` and `n` where the parts were meant to break.
 
+## Step 3: the control, red before the mend
+
+The two controls are in `package/mpm-shadow/cli/src/notices_tests.rs`,
+beside the writer's other controls,
+and they read what a person reads:
+
+- `a_notice_of_several_lines_reaches_the_stream_as_several_lines`
+  hands the writer three parts and asserts the bytes it wrote are three lines.
+- `a_line_break_inside_one_line_of_a_notice_is_still_shown`
+  hands it two parts of which the first holds a path's line break and a terminal escape,
+  and asserts that break is still shown and only the end between the parts ends a line.
+
+They go through the writer rather than around it,
+which is the point:
+this crate's controls asserted on the text before the writer saw it
+(`assert!(text.contains(..))`),
+so no control could tell one line holding the two characters `\` and `n`
+from a notice of several lines,
+and issue 6882 records that.
+Both controls call `say_lines_on`,
+the writer every notice of several lines leaves by,
+with a stream of its own.
+
+What a person reads on the tree before the mend,
+in the failure text of the kept log
+`keep/logs/red-before-the-mend-of-the-two-writer-controls.log`:
+
+- the first control reads
+  `"mpm-shadow: a first line, which opens the refusal\\n  cause: a second line, which is the cause\\n  what to do: a third line, which is the remedy\n"`
+  where it wanted the same three parts with a line end between them;
+- the second reads the same shape for its own two parts.
+
+That log ends `Summary [   0.006s] 2 tests run: 0 passed, 2 failed, 1503 skipped`.
+
+What the commit that carries them changes besides the two controls:
+the writer gains `say_lines` and `say_lines_on`,
+which the three notices of `src/shim.rs` now go through,
+and whose body joins its lines and shows the joined text,
+which is exactly what the writer did before,
+so that commit changes no byte a person reads and its red is a red of the shape under test.
+
 ## What was not verified, and why
 
 - Nothing yet.

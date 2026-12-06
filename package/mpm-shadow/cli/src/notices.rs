@@ -418,6 +418,35 @@ impl TheReportReachedTheStream {
 }
 
 /// What:
+/// `fn the_line_and_its_end(line: &str) -> String` returns one line of this program's own words
+/// with the sentence rule applied to the whole of it,
+/// and one line end after it.
+/// Why:
+/// A line and its line end go out in one write,
+/// which is what keeps a stream from taking the line and refusing its end
+/// (`a_notice_line_is_never_written_without_its_line_end` holds it),
+/// and the sentence rule is what keeps a character inside the line which a reader cannot see,
+/// whether a path's or the operating system's own words,
+/// from ending it or repainting the terminal.
+/// All three writers below are this one text,
+/// so the rule is one expression rather than three that could drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theLineAndItsEnd = (line: string): string => `${shownInASentence(line)}\n`;
+/// ```
+fn the_line_and_its_end(line: &str) -> String {
+    // What: the line shown by the sentence rule, which takes a path, and a line end after it.
+    // Why: the writer adds the end to the line in this one text, so a stream cannot take one without the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${shownInASentence(line)}\n`;
+    // ```
+    return format!("{}\n", shown_in_a_sentence(Path::new(line)));
+}
+
+/// What:
 /// `pub fn say(line: &str)` writes `line` and one newline to standard error
 /// and drops whatever that write answered.
 /// Why:
@@ -480,9 +509,9 @@ pub(crate) fn say_on(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const words = `${line}\n`;
+    // const words = theLineAndItsEnd(line);
     // ```
-    let words: String = format!("{}\n", shown_in_a_sentence(Path::new(line)));
+    let words: String = the_line_and_its_end(line);
     // What: hands both to the one writer, which drops a refusal; the notice path ignores what the write
     //  answers, because there is nowhere left to say it.
     // Why: the wait for a non-blocking stream and the handling of every error kind live in that one place.
@@ -492,6 +521,81 @@ pub(crate) fn say_on(
     // writeTheWords(stream, words, ranOut);
     // ```
     write_the_words(stream, words.as_bytes(), ran_out);
+}
+
+/// What:
+/// `pub fn say_lines(lines: &[String])` writes each of `lines` to standard error,
+/// each as a line of its own,
+/// and drops whatever those writes answered.
+/// Why:
+/// Several of this program's refusals are built as parts that are meant to be read apart:
+/// the cause,
+/// the `mpm` commands the lookup read,
+/// the ways past a count,
+/// and the exit status.
+/// A notice is handed over as one text per line rather than as one text with line breaks in it,
+/// because only the caller knows which line ends are the notice's own:
+/// a line break inside one line is a character of a path or of the operating system's words,
+/// and the sentence rule shows that one instead of ending a line with it (issue 6882).
+/// The answer is dropped for the reason `say` drops it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function sayLines(lines: string[]): void
+/// ```
+pub fn say_lines(lines: &[String]) {
+    // What: the process's standard error stream, borrowed for the call below.
+    // Why: a notice belongs on standard error, and a control hands that function a stream of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standardError = process.stderr;
+    // ```
+    let mut standard_error = std::io::stderr();
+    // What: the writer below, which builds the text of every line and drops a refusal.
+    // Why: the wait for a non-blocking stream and the handling of every error kind live in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sayLinesOn(standardError, lines, standardErrorRanOut);
+    // ```
+    say_lines_on(&mut standard_error, lines, &STANDARD_ERROR_RAN_OUT);
+}
+
+/// What:
+/// `pub(crate) fn say_lines_on(stream: &mut dyn Write, lines: &[String], ran_out: &TheBoundAStreamRanOut)`
+/// writes each of `lines` into `stream` as a line of its own
+/// and drops whatever that write answered.
+/// Why:
+/// This is where a notice of several lines becomes bytes,
+/// so a control can hand it a stream of its own and read what a person would.
+/// What it does today,
+/// and what the mend below changes:
+/// it joins the lines into one text and shows that text by the sentence rule as a whole,
+/// which is the shape a refusal arrived in as one paragraph (issue 6882),
+/// and the control `a_notice_of_several_lines_reaches_the_stream_as_several_lines` fails on it.
+/// What a notice of several lines has to do instead:
+/// show each line by the sentence rule on its own,
+/// so the ends between lines stay line ends while a line break inside a line is still shown as `\` and `n`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayLinesOn(stream: { write(b: Uint8Array): number }, lines: string[], ranOut: TheBoundAStreamRanOut): void
+/// ```
+pub(crate) fn say_lines_on(
+    stream: &mut dyn Write,
+    lines: &[String],
+    ran_out: &TheBoundAStreamRanOut,
+) {
+    // What: every line of the notice joined into one text, which the sentence rule then shows as a whole.
+    // Why: this is the shape the writer had before the mend,
+    //  kept for one commit so the control above can show what a person reads without it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sayOn(stream, lines.join('\n'), ranOut);
+    // ```
+    say_on(stream, &lines.join("\n"), ran_out);
 }
 
 /// What:
@@ -603,9 +707,9 @@ pub(crate) fn report_line_on(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const words = `${line}\n`;
+    // const words = theLineAndItsEnd(line);
     // ```
-    let words: String = format!("{}\n", shown_in_a_sentence(Path::new(line)));
+    let words: String = the_line_and_its_end(line);
     // What: the one writer, with the same reporting rule.
     // Why: the stream cannot change what the command did, and the one line about the loss is what a
     //  caller reads instead of the report.
