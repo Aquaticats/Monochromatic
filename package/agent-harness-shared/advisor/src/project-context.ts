@@ -97,15 +97,15 @@ export function createAdvisorProjectContextState(): AdvisorProjectContextState {
    */
   const projectContext = { value: '', };
   return {
-    get: function get() {
+    get: function get(): string {
       return projectContext.value;
     },
     replace: function replace(
       contextFiles: readonly AdvisorProjectContextFile[],
-    ) {
+    ): void {
       projectContext.value = serializeAdvisorProjectContext(contextFiles,);
     },
-    clear: function clear() {
+    clear: function clear(): void {
       projectContext.value = '';
     },
   };
