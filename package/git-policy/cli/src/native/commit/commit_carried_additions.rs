@@ -13,10 +13,25 @@
 //!  The write is the commit's own scratch index,
 //!  so it is published whole and flushed by nobody:
 //!  `publish_unsynced` in `index_reset_publish.rs` is that publication.
+//!  A record can equal the file it names while the file holds other bytes:
+//!  a file staged,
+//!  its index written,
+//!  and the file rewritten to the same size inside one timestamp tick:
+//!  every stat field Git compares then equals the record,
+//!  and Git's own answer to that is the racy rule,
+//!  which reads an entry whose modification time is not older than the index file's own as one to hash
+//!  (`is_racy_stat` in Git's `read-cache.c`).
+//!  So the private index is written with the times of the index those records came from,
+//!  as the landing keeps the live index's times on the copy it installs
+//!  (`index_reset_worktree_stat_carried.rs`,
+//!  `keep_the_live_times` in `service_land_copy.rs`),
+//!  and the `git add` that follows hashes exactly the files native Git hashes.
+//!  A private index dated by its own write is newer than every carried record,
+//!  so the staging trusts a rewrite inside the tick and the commit lands the bytes the person replaced.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const entries = readIndex(commitIndex); entries.push(...carried); publishUnsynced(writeIndex(entries));
+//! const entries = readIndex(commitIndex); entries.push(...carried); publishUnsynced(writeIndex(entries), realIndexTimes);
 //! ```
 
 /// The whole file of an index,
@@ -129,20 +144,24 @@ pub(crate) struct CarriedAdditions {
 ///  one read and one hash a file it no longer pays,
 ///  and a file whose bytes moved after it was staged still differs by its size or its times,
 ///  so the staging hashes it and the commit takes the worktree's bytes as native Git does.
+///  A file whose bytes moved to the same size inside the tick its record was taken in differs in no field Git compares,
+///  and then the racy rule is what hashes it,
+///  which the times below are what make Git apply.
 ///  A private index this process cannot read or write in the same shape declines,
 ///  and the caller then carries the entries with Git's own `update-index`,
 ///  which records no stat data and hashes them again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const written = writeCarriedAdditions(commitIndex, additions); // false: leave it to git update-index
+/// const written = writeCarriedAdditions(commitIndex, additions, realIndexTimes); // false: leave it to git update-index
 /// ```
 pub(crate) fn write_carried_additions(
     private_index: &Path,
     additions: &CarriedAdditions,
+    times: (std::time::SystemTime, std::time::SystemTime),
 ) -> bool {
     let began: std::time::Instant = std::time::Instant::now();
-    let written: bool = write_additions(private_index, additions);
+    let written: bool = write_additions(private_index, additions, times);
     note_span(INDEX_CARRIED_WRITE, began.elapsed());
     return written;
 }
@@ -154,11 +173,12 @@ pub(crate) fn write_carried_additions(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeAdditions(commitIndex, additions)
+/// writeAdditions(commitIndex, additions, realIndexTimes)
 /// ```
 fn write_additions(
     private_index: &Path,
     additions: &CarriedAdditions,
+    times: (std::time::SystemTime, std::time::SystemTime),
 ) -> bool {
     // A private index that cannot be read is one Git answers for, and the carry then takes its own start.
     let Ok(bytes) = read_regular_file(private_index, INDEX_LIMIT_BYTES) else {
@@ -196,7 +216,10 @@ fn write_additions(
     // commit's scratch file, and Git's ordinary index mode is the one it takes. The publication flushes nothing: the
     // landing flushes the index it installs when `core.fsync` names the index, and native Git's commit flushes none
     // (`index_reset_publish.rs`, `publish_unsynced`).
-    return publish_unsynced(private_index, written.as_slice(), 0).is_ok();
+    // What: the times of the index these records were read from, which the written file takes as its own.
+    // Why:  Git hashes an entry whose record is not older than the index file's date, so a file dated by its own
+    //  write would be newer than every record and Git would trust one that a same-size rewrite left equal.
+    return publish_unsynced(private_index, written.as_slice(), 0, Some(times)).is_ok();
 }
 
 /// What:

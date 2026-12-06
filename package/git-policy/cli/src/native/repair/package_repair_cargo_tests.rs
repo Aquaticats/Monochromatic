@@ -9,7 +9,6 @@ use crate::package_repair_cargo_one_workspace::repair_workspace_awaiting;
 use crate::package_repair_cargo_workspaces::{
     MANIFEST,
     distinct_workspaces,
-    manifest_directories_awaiting,
     parse_metadata,
     read_workspace,
 };
@@ -21,7 +20,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
 use std::path::{
     Path,
     PathBuf,
@@ -646,25 +645,8 @@ fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes(
         std::ffi::OsString::from("GIT_NOGLOB_PATHSPECS"),
         std::ffi::OsString::from("1"),
     ));
-    let environment: crate::package_repair_request::RepairEnvironment =
-        crate::package_repair_request::RepairEnvironment {
-            search_path: None,
-            quiet_window: std::time::Duration::from_secs(60),
-            ceiling: std::time::Duration::from_secs(600),
-            workers: 1,
-            start_directory: crate::start_directory::StartDirectory::at(root.as_path()),
-        };
-    let request: crate::package_repair_request::RepairRequest<'_> =
-        crate::package_repair_request::RepairRequest {
-            git: &context,
-            source: root.as_path(),
-            destination: destination.as_path(),
-            switch: crate::package_repair_request::RepairSwitch::default(),
-            environment: &environment,
-        };
-    let _ = &request;
     let directories: Vec<PathBuf> = crate::lazy_runtime::run_on_runtime(
-        crate::package_repair_cargo_workspaces::manifest_directories_awaiting(
+        crate::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting(
             &context,
             destination.as_path(),
         ),
@@ -717,7 +699,7 @@ fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
                 &["add", "--", MANIFEST, "member/Cargo.toml"],
             );
             let (_given_back, finished) = crate::parallel_test_support::hold_the_only_place();
-            let git: GitContext = git_context();
+            let git = git_context();
             let destination: PathBuf = worktree.clone();
             let reading = crate::lazy_runtime::spawn_on_runtime(async move {
                 return manifest_directories_awaiting(&git, destination.as_path()).await;
