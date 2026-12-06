@@ -96,6 +96,14 @@ pub struct FixtureService {
     /// so a read of the log can wait for the copy instead of the clock.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
     pub(super) log_copies: std::sync::Mutex<Vec<std::sync::mpsc::Receiver<()>>>,
+    /// What:
+    ///  The worktrees whose service the command starts itself,
+    ///  so the fixture's stop retires whatever answers at their addresses.
+    /// Why:
+    ///  A service a command started answers under this fixture's runtime directory as well,
+    ///  and a stop that left it listening would keep the worktree served by a service the fixture did not start.
+    ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
+    pub(super) started_by_the_command: std::sync::Mutex<Vec<PathBuf>>,
     /// The runtime directory the wrapper finds the services' sockets in.
     pub runtime: PathBuf,
 }
