@@ -17,7 +17,9 @@
 //!  which keep the lines of the tasks they could not weigh beside the sentence that says where they stopped:
 //!  a holder that outlasted the kill,
 //!  a holder a half of the never-end set spares,
-//!  and a request the signal stage refuses whole.
+//!  and a request the signal stage refuses whole,
+//!  and two of those sentences read after two forces of the same command deleted a person's lock,
+//!  which say the state the removal is in and never that nothing was changed or that nothing was ended.
 //! Why:
 //!  Every holder here is a child this control started,
 //!  ended by the thread's own fixtures however the control ends,
@@ -703,6 +705,39 @@ fn a_holder_whose_ask_the_kernel_refused_is_reported_beside_the_endings_it_made(
     assert!(
         refusal.said.contains("result=exited-after-the-ask"),
         "the ending it made is named: {}",
+        refusal.said
+    );
+    // What: the sentence names the process it ended, which is what the stop says it did.
+    // Why:  a person reading the stop has to know which process went, because no later command restores one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain(`process ${ended.pid} (`);
+    // ```
+    assert!(
+        refusal
+            .said
+            .contains(format!("process {} (", ended.pid).as_str()),
+        "the sentence names the process it ended: {}",
+        refusal.said
+    );
+    // What: the same message never denies the change it made.
+    // Why:  the clause under the ending lines said nothing was changed, which is false of this stop,
+    //       and the state the request carries here is the one before any act of force, because no lock was deleted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).not.toContain('Nothing was changed');
+    // expect(said).toContain('Nothing was destroyed');
+    // ```
+    assert!(
+        !refusal.said.contains("Nothing was changed"),
+        "the stop does not say nothing was changed after it ended a process: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("Nothing was destroyed"),
+        "the stop says what it did not do, which is destroy a clone: {}",
         refusal.said
     );
     assert!(
@@ -1431,4 +1466,179 @@ fn every_kind_of_holder_the_command_may_not_end_is_refused_by_name_with_the_line
         );
         let _killed: std::io::Result<()> = child.kill();
     }
+}
+
+/// What:
+///  The sentence of a request the signal stage refuses whole,
+///  read after two forces of the same command deleted a person's lock,
+///  says the state the removal is in and never that nothing was changed.
+/// Why:
+///  The lock's answer stands before this position of the order,
+///  so the line naming the lock is printed above this sentence by `the_stop_naming_what_force_did`
+///  (`a_stops_first_act.rs`),
+///  and a sentence that said nothing was changed would tell the person the opposite of what the same command did
+///  (the second-pass read of `0.6.1-alpha.62`,
+///  its finding M1).
+///  The reach is the state merge C5 named and no control took:
+///  a holder whose kind the stage's table does not end by ending its blockers refuses the request whole,
+///  before any signal,
+///  and a lock two forces delete stands behind it.
+#[test]
+fn a_stage_that_refuses_the_request_after_a_persons_lock_went_does_not_say_nothing_was_changed() {
+    let (named, mut named_child) = start_child("exec sleep 30");
+    // What: the row of a holder whose kind the stage's own table does not end by ending its blockers.
+    // Why:  the table gives that kind `enter-and-take-the-copy-out`, so a request naming it is refused whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const row = aRowOfAChildThat(named, 'mapping'); row.proved.kind = 'taskless-namespace';
+    // ```
+    let mut a_kind_no_request_ends: APathHolderTheCommandsNamespaceHas =
+        a_row_of_a_child_that(&named, AReadThatShowsAPathHolder::Mapping);
+    a_kind_no_request_ends.proved.kind = HolderKind::TasklessNamespace;
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![a_kind_no_request_ends];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    // What: the state the removal is in after two forces deleted a person's lock and before this position refused.
+    // Why:  that lock is what the sentence must not deny, and the plan it never wrote is what it may still say.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // request.changed = { kind: 'the-clone-stands-at-its-slot', anEarlierRunsPlanStands: false };
+    // ```
+    let mut request: TheHoldersTheCommandEndsBeforeThePlan<'_> = a_request(
+        holders.as_slice(),
+        &requester,
+        &chain,
+        &set,
+        &namespaces,
+        &the_kernels_records,
+    );
+    request.changed = WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+        an_earlier_runs_plan_stands: false,
+    };
+    let refusal = the_path_holders_the_command_ends(&request, &mut the_windows_wait)
+        .expect_err("a request the stage refuses whole stops the act");
+    assert!(
+        refusal.said.contains("which is not the blockers' end"),
+        "the stage's own sentence is filed: {}",
+        refusal.said
+    );
+    assert!(
+        !refusal.said.contains("Nothing was changed"),
+        "the sentence does not say nothing was changed while the person's lock is gone: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains(SLOT),
+        "the sentence names the slot the clone stands at: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("no destruction plan was written"),
+        "the sentence says no plan was written, which stands: {}",
+        refusal.said
+    );
+    assert!(
+        named_child
+            .try_wait()
+            .expect("the child's state reads")
+            .is_none(),
+        "the stage sent nothing to the holder of the kind it refuses"
+    );
+    let _killed: std::io::Result<()> = named_child.kill();
+}
+
+/// What:
+///  The sentence of an ending the act could not finish,
+///  read after two forces of the same command deleted a person's lock and ended a holder,
+///  says the state the removal is in,
+///  never says nothing was changed,
+///  and never says nothing was ended while it names the process it ended.
+/// Why:
+///  Two causes meet here,
+///  and both are the person's:
+///  the lock's answer stands before this position,
+///  and the lines of what the act already ended are the part no later command restores.
+///  A clause that said nothing was changed would deny the first,
+///  and one that said nothing was ended would deny the second in the same breath as the "It ended:"
+///  lines above it
+///  (the second-pass read of `0.6.1-alpha.62`,
+///  its finding M1).
+#[test]
+fn an_ending_that_did_not_finish_after_a_persons_lock_went_does_not_say_nothing_was_changed() {
+    let (refused, mut refused_child) = start_child("exec sleep 30");
+    let (ended, ended_child) = start_child("exec sleep 30");
+    let holders: Vec<APathHolderTheCommandsNamespaceHas> = vec![
+        a_row_of_a_child_that(&refused, AReadThatShowsAPathHolder::RunningProgram),
+        a_row_of_a_child_that(&ended, AReadThatShowsAPathHolder::OpenFile),
+    ];
+    let requester: CallerIdentity = the_one_that_asks();
+    let chain: CallerChain = a_chain_that_spares_no_child(&requester);
+    let set: TheNeverEndSet = a_set_that_spares_no_child(&requester);
+    let namespaces: AStatedControlGroup = AStatedControlGroup {
+        answer: Ok(String::from(A_GROUP_OUTSIDE_THE_SET)),
+    };
+    // What: the single signal this run lets through, refused by the kernel so the act cannot make that ending.
+    // Why:  the act then stops at a holder it could not end while the other holder's ending is already made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // refuseTheNextSignalWith(EPERM);
+    // ```
+    refuse_the_next_signal_with(libc::EPERM);
+    let mut request: TheHoldersTheCommandEndsBeforeThePlan<'_> = a_request(
+        holders.as_slice(),
+        &requester,
+        &chain,
+        &set,
+        &namespaces,
+        &the_kernels_records,
+    );
+    request.changed = WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+        an_earlier_runs_plan_stands: false,
+    };
+    let refusal = the_path_holders_the_command_ends(&request, &mut the_windows_wait)
+        .expect_err("a holder the act could not signal stops the act");
+    assert!(
+        refusal.said.contains("It ended:"),
+        "the lines of the holder it ended are kept: {}",
+        refusal.said
+    );
+    assert!(
+        refusal
+            .said
+            .contains(format!("process {} (", ended.pid).as_str()),
+        "the sentence names the process it ended: {}",
+        refusal.said
+    );
+    assert!(
+        !refusal.said.contains("Nothing was changed"),
+        "the sentence does not say nothing was changed while the person's lock is gone: {}",
+        refusal.said
+    );
+    assert!(
+        !refusal.said.contains("nothing was ended"),
+        "the sentence does not say nothing was ended beside the ending it names: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains(SLOT),
+        "the sentence names the slot the clone stands at: {}",
+        refusal.said
+    );
+    assert!(
+        refusal.said.contains("no destruction plan was written"),
+        "the sentence says no plan was written, which stands: {}",
+        refusal.said
+    );
+    assert!(
+        wait_within(ended_child, TWO_SECONDS).is_ok(),
+        "the other holder ended, which is the ending the sentence names"
+    );
+    let _killed: std::io::Result<()> = refused_child.kill();
 }

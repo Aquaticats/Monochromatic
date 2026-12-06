@@ -9,12 +9,24 @@
 //!  The decisions here are the ones a guard needs before Git runs,
 //!  and this file holds them beside `command_discard.rs` so that file stays within its line bound
 //!  (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
+//!  A word either form names is read from the worktree's top in the sibling that holds that reading:
+//!  `command_discard_written_paths_from_the_top.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // checkoutIndexWrittenPaths(['--prefix=out/', '--all'], ['a.txt']) === ['out/a.txt']
 //! ```
 
+/// The word reading from the worktree's top and the name a destination directory keeps.
+use crate::command_discard_written_paths_from_the_top::{
+    last_component,
+    word_below_the_top,
+};
+/// The two sentences this file answers with when it has no paths to give.
+use crate::command_discard_written_paths_refusals::{
+    option_words_unreadable,
+    stdin_paths_unreadable,
+};
 /// The parse switches and the row builder this file's table is data for.
 use crate::command_options::parse_options;
 /// The final-state and position questions over a tokenized region.
@@ -105,11 +117,15 @@ pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
 /// What:
 ///  Every path a forced `git checkout-index` region writes,
 ///  each under the `--prefix` it carries,
-///  or nothing when its paths come from its standard input.
+///  or the sentence saying why this reading has no answer:
+///  a word that names no path below the worktree's top,
+///  or a `--stdin` region whose paths the guard never reads.
 ///  `index_paths` borrows the paths the index holds,
 ///  which `--all` writes,
-///  and `caller_prefix` borrows the directory the command runs in,
-///  from the top of the worktree and with a trailing `/`.
+///  `caller_prefix` borrows the directory the command runs in,
+///  from the top of the worktree and with a trailing `/`,
+///  and `worktree_top` borrows that top itself,
+///  which an absolute word is judged against.
 /// Why:
 ///   A prefix makes the command write beside the checkout
 ///  (`--prefix=out/ --all` writes `out/a.txt`),
@@ -118,28 +134,42 @@ pub(crate) const CHECKOUT_INDEX_TABLE: &[OptionSpec] = &[
 ///  Git joins `--prefix` to the top of the worktree,
 ///  and reads a positional path from the caller's directory,
 ///  so a positional name is resolved there first and the prefix is applied to that answer:
-///  `--prefix=out/ -- ../a.txt` typed in `sub/` writes `out/a.txt`.
+///  `--prefix=out/ -- ../a.txt` typed in `sub/` writes `out/a.txt`,
+///  and `--prefix=out/ -- <the absolute path of a.txt>` writes `out/a.txt` too.
 ///  The index's own paths are already read from the top (`--full-name`),
 ///  and `--all` writes the entries below the caller's directory,
 ///  so they are written as they came.
 ///  `--stdin` names its paths on the standard input,
 ///  which the guard never reads,
-///  so the answer says nothing rather than guessing.
+///  so that region is a failure and never "nothing is in the way".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkoutIndexWrittenPaths(region: string[], indexPaths: Buffer[], callerPrefix: Buffer): Buffer[] | undefined;
+/// function checkoutIndexWrittenPaths(region: string[], indexPaths: Buffer[], callerPrefix: Buffer, worktreeTop: Buffer): Buffer[];
+/// // throws when an absolute word names no path below worktreeTop, or when the region is --stdin
 /// ```
 pub(crate) fn checkout_index_written_paths(
     region: &[OsString],
     index_paths: &[Vec<u8>],
     caller_prefix: &[u8],
-) -> Option<Vec<Vec<u8>>> {
-    let parsed: ParsedOptions =
-        parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[]).ok()?;
+    worktree_top: &[u8],
+) -> Result<Vec<Vec<u8>>, String> {
+    // What: `match` reads the two cases of the parser's answer, and `Ok(parsed)` binds the parsed options.
+    // Why:  a region Git refuses is a reading that says nothing, and that must not read as clean.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = parseOptions(region, CHECKOUT_INDEX_TABLE) ?? cannotReadTheOptionWords();
+    // ```
+    let parsed: ParsedOptions = match parse_options(region, CHECKOUT_INDEX_TABLE, DEFAULT_MODE, &[])
+    {
+        Ok(parsed) => parsed,
+        Err(_) => return Err(option_words_unreadable()),
+    };
     if is_enabled(&parsed, STDIN) {
-        // `--stdin` reads its paths from the standard input, so nothing here knows them.
-        return None;
+        // `--stdin` reads its paths from the standard input, so nothing here knows them, and a reading that
+        //  says nothing must not read as "nothing is in the way".
+        return Err(stdin_paths_unreadable());
     }
     let mut prefix: Vec<u8> = Vec::<u8>::new();
     for occurrence in &parsed.occurrences {
@@ -154,10 +184,14 @@ pub(crate) fn checkout_index_written_paths(
         names.extend(index_paths.iter().cloned());
     }
     for index in positional_tokens(&parsed, region.len()) {
-        names.push(resolved_below(
+        // What: `word_below_the_top(..)?` asks the sibling reading for this word's path, and a trailing `?`
+        //       returns its refusal to our caller instead of pushing anything.
+        // Why:  an absolute word outside the worktree is refused before any question reaches the index.
+        names.push(word_below_the_top(
+            worktree_top,
             caller_prefix,
             region[index].as_encoded_bytes(),
-        ));
+        )?);
     }
     let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(names.len());
     for name in names {
@@ -165,16 +199,26 @@ pub(crate) fn checkout_index_written_paths(
         path.extend_from_slice(name.as_slice());
         written.push(path);
     }
-    return Some(written);
+    // What: `Ok(written)` is the success variant of `Result`, holding the paths this region writes.
+    // Why:  the caller asks Git about these paths, and a refusal never reaches this line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return written;
+    // ```
+    return Ok(written);
 }
 
 /// What:
 ///  Every path a forced `git mv` region writes,
 ///  which is its destination for one source,
-///  and the destination joined with each source's own name for several.
+///  and the destination joined with each source's own name for several,
+///  or the sentence refusing a destination that names no path below the worktree's top.
 ///  `region` borrows the tokens after `mv`,
-///  and `caller_prefix` borrows the directory the command runs in,
-///  from the top of the worktree and with a trailing `/`.
+///  `caller_prefix` borrows the directory the command runs in,
+///  from the top of the worktree and with a trailing `/`,
+///  and `worktree_top` borrows that top itself,
+///  which an absolute word is judged against.
 /// Why:
 ///   `git mv a b` writes `b`,
 ///  and `git mv a c dir` writes `dir/a` and `dir/c`;
@@ -182,18 +226,21 @@ pub(crate) fn checkout_index_written_paths(
 ///  and no copy of it exists anywhere.
 ///  Git reads a path word from the directory the command runs in,
 ///  and every question this guard asks is anchored at the top of the worktree,
-///  so `../outside.txt` typed in `sub/` is `outside.txt` there.
+///  so `../outside.txt` typed in `sub/` is `outside.txt` there,
+///  and an absolute destination is the path it names below that top.
 ///  `mv` has no option that takes a separate value,
 ///  so a token after `--` is a path and the last path is the destination.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function moveWrittenPaths(region: string[], callerPrefix: Buffer): Buffer[];
+/// function moveWrittenPaths(region: string[], callerPrefix: Buffer, worktreeTop: Buffer): Buffer[];
+/// // throws when the destination names no path below worktreeTop
 /// ```
 pub(crate) fn move_written_paths(
     region: &[OsString],
     caller_prefix: &[u8],
-) -> Vec<Vec<u8>> {
+    worktree_top: &[u8],
+) -> Result<Vec<Vec<u8>>, String> {
     let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     let mut positional: bool = false;
     for token in region {
@@ -210,11 +257,27 @@ pub(crate) fn move_written_paths(
         paths.push(bytes.to_vec());
     }
     let Some((destination, sources)) = paths.split_last() else {
-        return Vec::<Vec<u8>>::new();
+        // What: `Ok(Vec::<Vec<u8>>::new())` is "no failure, and no path": `Ok` is the success variant and
+        //       `Vec::new()` an empty owned list.
+        // Why:  a region with no path writes nothing, which is not a refusal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [];
+        // ```
+        return Ok(Vec::<Vec<u8>>::new());
     };
-    let resolved: Vec<u8> = resolved_below(caller_prefix, destination.as_slice());
+    let resolved: Vec<u8> =
+        word_below_the_top(worktree_top, caller_prefix, destination.as_slice())?;
     if sources.len() <= 1 {
-        return vec![resolved];
+        // What: `vec![resolved]` is one owned list holding the destination's path.
+        // Why:  one source writes the destination itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [resolved];
+        // ```
+        return Ok(vec![resolved]);
     }
     let mut written: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(sources.len());
     for source in sources {
@@ -225,75 +288,12 @@ pub(crate) fn move_written_paths(
         path.extend_from_slice(last_component(source));
         written.push(path);
     }
-    return written;
-}
-
-/// What:
-///  One path word the command names,
-///  read from the top of the worktree:
-///  the directory the command runs in followed by the word,
-///  with every `.` dropped and every `..` taken back.
-/// Why:
-///   Git reads a path word from the directory the command runs in,
-///  and every question this guard asks is anchored at the top of the worktree
-///  (`:(top,literal)`,
-///  `rule_worktree_dirty.rs`),
-///  so `../outside.txt` typed in `sub/` must be asked as `outside.txt`.
-///  An absolute word names a place outside the worktree,
-///  which no top-anchored question reaches,
-///  and a word that leaves the worktree is Git's own refusal,
-///  so both are kept as they are.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resolvedBelow(prefix: Buffer, word: Buffer): Buffer;
-/// ```
-fn resolved_below(
-    prefix: &[u8],
-    word: &[u8],
-) -> Vec<u8> {
-    if word.first() == Some(&b'/') {
-        return word.to_vec();
-    }
-    let mut joined: Vec<u8> = Vec::<u8>::with_capacity(prefix.len() + word.len());
-    joined.extend_from_slice(prefix);
-    joined.extend_from_slice(word);
-    let mut parts: Vec<&[u8]> = Vec::<&[u8]>::new();
-    for part in joined.split(|byte| return *byte == b'/') {
-        if part.is_empty() || part == b"." {
-            continue;
-        }
-        if part == b".." {
-            // `parts.last()` is the component this one takes back, and a `..` before it is none to take back.
-            let takes_back: bool = matches!(parts.last(), Some(name) if *name != b"..");
-            if takes_back {
-                parts.pop();
-                continue;
-            }
-        }
-        parts.push(part);
-    }
-    return parts.join(&b'/');
-}
-
-/// What:
-///  The last `/`-separated component of a path,
-///  which is the name a directory destination keeps.
-/// Why:
-///   `git mv a/b dir` writes `dir/b`,
-///  and a source written with a trailing slash names the same component.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lastComponent(path: Buffer): Buffer;
-/// ```
-fn last_component(path: &[u8]) -> &[u8] {
-    let trimmed: &[u8] = match path.last() {
-        Some(b'/') => &path[..path.len() - 1],
-        _ => path,
-    };
-    return match trimmed.iter().rposition(|byte| return *byte == b'/') {
-        Some(slash) => &trimmed[slash + 1..],
-        None => trimmed,
-    };
+    // What: `Ok(written)` is the success variant holding one path per source.
+    // Why:  several sources write each one's own name below the destination directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return written;
+    // ```
+    return Ok(written);
 }

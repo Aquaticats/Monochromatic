@@ -283,7 +283,10 @@ pub(super) fn the_holders_this_command_may_end(
 ///  stops the removal with the sentence that says what it ended before it stopped.
 ///
 /// # Throws The sentence for an ending that did not finish,
-///  and the sentence for a request the stage refuses whole.
+///  and the sentence for a request the stage refuses whole,
+///  each over the state the request was asked in,
+///  which is the removal's own answer and never this file's:
+///  a lock the same command deleted stands named above them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -344,7 +347,7 @@ pub(super) fn the_endings_of_the_weighed_holders(
     .map_err(|refusal| {
         return the_stop(
             unweighed.as_slice(),
-            the_sentence_before_the_plan(request.slot, refusal.said),
+            the_sentence_before_the_plan(request.slot, refusal.said, request.changed),
         );
     })?;
     let mut made: Vec<String> = Vec::new();
@@ -403,6 +406,7 @@ pub(super) fn the_endings_of_the_weighed_holders(
                 left.as_slice(),
                 made.as_slice(),
                 stage.caller_gone,
+                request.changed,
             ),
         ));
     }

@@ -4,7 +4,9 @@
 //!  the `unmount` intent and the request that carries it,
 //!  the verified answer,
 //!  the registration proved again,
-//!  and the plan this run writes and publishes.
+//!  the plan this run writes and publishes,
+//!  and the same steps over a plan an earlier run left,
+//!  which a resumed removal rewrites under its own nonce.
 //! Why:
 //!  Every step here changes something outside this process,
 //!  and every step `removal_entry.rs` keeps decides without writing,
@@ -18,15 +20,23 @@
 //!  and the plan is the last thing this half writes.
 //! Gotcha:
 //!  A refusal here has already unmounted the clone or already made the staging folder,
-//!  so a caller that reports one says what was changed and not only what stopped.
+//!  so a caller that reports one says what was changed and not only what stopped;
+//!  both entries wrap theirs with the acts of force they already made,
+//!  and that wrapping stands here rather than at either caller
+//!  so a step's stop names a person's deleted lock and the processes the act ended
+//!  (the alpha.62 read's L1).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const [plan, planPath] = unmountAndWriteThePlan({ commonDir, slot, staging, unmount, clock, prepared });
+//! const [keptPlan, keptPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, keptPlan);
 //! ```
 
 /// Import the identity of the clone the handler is asked to take down.
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+/// Import the stop that names what force did before it,
+/// so no step here drops a person's lock or an ending.
+use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 /// Import the folder a plan is published in.
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 /// Import the plan's own fields and the plan a first write makes.
@@ -43,6 +53,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::PreparedR
 /// Import the registration check this half makes a second time,
 /// after the unmount.
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::prove_the_adds_registration;
+/// Import the write that settles the names a kept plan records against what the pool answers now.
+use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::settle_the_recorded_names;
 /// Import the folder the unmount handler binds,
 /// which the wrapper makes before it asks.
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
@@ -134,6 +146,37 @@ pub(super) struct TheUnmountAndThePlan<'a> {
 pub(super) fn unmount_and_write_the_plan(
     request: &TheUnmountAndThePlan<'_>
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
+    // What: the steps themselves, so one place names what force did before any of them stopped.
+    // Why:  every step here stands after the endings of a two-force removal,
+    //  so a stop must carry the line of a person's lock this command deleted and the lines of the processes it ended,
+    //  which no later command restores (the alpha.62 read's L1).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [plan, planPath] = theStepsOfTheUnmount(request).catch((stop) => theStopNamingWhatForceDid(stop, request.prepared.forced));
+    // ```
+    return the_steps_of_the_unmount(request)
+        .map_err(|stop| return the_stop_naming_what_force_did(stop, &request.prepared.forced));
+}
+
+/// What:
+///  The steps of one fresh entry's unmount and plan,
+///  which stop before anything is written.
+/// Why:
+///  The wrapping above is the one place that says what force did,
+///  so no step here builds that sentence and a control reads one wording.
+///
+/// # Throws
+/// The check that refused,
+/// with the object it named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [plan, planPath] = theStepsOfTheUnmount(request);   // throws RemovalStop
+/// ```
+fn the_steps_of_the_unmount(
+    request: &TheUnmountAndThePlan<'_>
+) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     let prepared: &PreparedRemoval = request.prepared;
     // What: the clone the handler will name, which the pool answered for the name the add's record holds.
     // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
@@ -187,6 +230,101 @@ pub(super) fn unmount_and_write_the_plan(
             path: folder.path().join(clone_guid.file_name()),
             refusal,
             what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
+        };
+    })?;
+    return Ok((plan, plan_path));
+}
+
+/// What:
+///  The plan a resumed removal rewrites and the file it publishes it at:
+///  the plan's folder,
+///  the staging folder,
+///  the second unmount request,
+///  its verified answer,
+///  the registration proved again,
+///  the plan's fields under this run's nonce,
+///  the names it records settled against the pool's own answer,
+///  and the plan's write.
+/// Why:
+///  A retry after a cancel presents the plan an earlier run left and rewrites it under its own nonce,
+///  and every step of that rewrite stands after the endings the resumed entry made,
+///  so a stop at any of them carries the line of a person's lock this command deleted and the lines of the
+///  processes it ended (the alpha.62 read's L1).
+///  The plan comes in and goes out by value,
+///  so a run that stopped before the write leaves no half-written plan for a later run to read.
+///
+/// # Throws
+/// A check that refused,
+/// with the object it named and the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [plan, planPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, plan);
+/// ```
+pub(super) fn the_plan_a_resumed_removal_writes(
+    request: &TheUnmountAndThePlan<'_>,
+    plan: DestructionPlan,
+) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
+    return the_steps_of_a_resumed_plan(request, plan)
+        .map_err(|stop| return the_stop_naming_what_force_did(stop, &request.prepared.forced));
+}
+
+/// What:
+///  The steps of one resumed entry's second unmount and rewrite,
+///  which stop before the plan is published.
+/// Why:
+///  The wrapping above is the one place that says what force did,
+///  so no step here builds that sentence and one wording serves both entries.
+///
+/// # Throws
+/// The check that refused,
+/// with the object it named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [plan, planPath] = theStepsOfAResumedPlan(request, plan);   // throws RemovalStop
+/// ```
+fn the_steps_of_a_resumed_plan(
+    request: &TheUnmountAndThePlan<'_>,
+    mut plan: DestructionPlan,
+) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
+    let prepared: &PreparedRemoval = request.prepared;
+    let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
+    request.staging.make_the_folder(clone_guid)?;
+    let intent: RemovalIntent = RemovalIntent::fresh()?;
+    let answer = request
+        .unmount
+        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+    let proof: UnmountProof = verify_the_answer(
+        &answer,
+        &ExpectedUnmount {
+            clone_guid,
+            nonce: intent.nonce.clone(),
+        },
+    )?;
+    prove_the_adds_registration(request.common_dir, &prepared.recorded)?;
+    plan.facts = facts_of(
+        &prepared.recorded,
+        &prepared.proven,
+        &proof,
+        prepared.registration,
+        request.clock,
+    )?;
+    settle_the_recorded_names(&mut plan, prepared.proven.inventory.objects.as_slice())?;
+    let folder: PlanFolder = PlanFolder::open_or_create(request.common_dir).map_err(|refusal| {
+        return RemovalStop::PlanUnreadable {
+            slot: String::from(request.slot),
+            path: crate::worktree_clone_binding_record::registration_home::plans_folder(
+                request.common_dir,
+            ),
+            refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+        };
+    })?;
+    let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
+        return RemovalStop::ThePlanCouldNotHoldTheAnswer {
+            path: folder.path().join(prepared.recorded.clone_guid.file_name()),
+            said: refusal.message(folder.path()),
         };
     })?;
     return Ok((plan, plan_path));

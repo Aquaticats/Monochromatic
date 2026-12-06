@@ -1395,6 +1395,66 @@ none is approved by the owner yet.
   which pins path by path that each one still selects the check that replaced it,
   and fails 8 cases with the `SHARED_INPUT_PATTERNS` line removed.
 
+### The wrapper fuzz sidecar's target cache built 2026-12-06T21:55Z
+
+Status:
+unapproved and non-final.
+A Pi round built it on 2026-12-06 in its own worktree,
+and no review by another vendor has read it.
+
+"The cache" above keeps a target cache for the wrapper's fuzz compile only if it pays.
+It pays,
+so it is built:
+
+- Two rented OVHcloud `b3-16-flex` machines,
+the size closest to a GitHub `ubuntu-latest` runner,
+ran the two cargo lines of `//package/git-policy/cli.fuzz:lint:types` on `git archive` of `99f6f62f55`.
+Cold,
+  `cargo check` took 126 s and 142 s plus 1 s of Clippy;
+from the entry restored over an empty build folder,
+with a tree unpacked at the run's own moment as a checkout gives it,
+it took 44 s and 51 s plus 1 s of Clippy.
+- The folder is 747,810,816 and 748,027,904 bytes (713 MiB) in 3,569 files,
+and its entry is 265,416,704 bytes (253 MiB)
+compressed with `actions/cache`'s own words,
+  `zstd -T0 --long=30`.
+- The restore costs 2 to 15 s,
+from this repository's own restore steps
+(172 MiB in 2 s,
+  530 MiB in 10 s,
+  931 MiB in 16 s,
+  129 MiB in 7 s,
+runs 47687441094,
+  47451018990 and 47446746918).
+So a run that hits saves 83 to 92 s of 127 to 143 s on that machine,
+and about 135 to 145 s of the runner's 230 s step once the measured warm-to-cold ratio is applied.
+- Of the 947 first-parent commits of the last 14 days that select the check,
+848 would restore the exact entry,
+38 the newest entry of the same toolchain,
+and 61 no entry of their toolchain.
+- The entry is under the 650 MB one-entry limit,
+and the family keeps one entry per ref in `cache-prune.yml`.
+The measurements and the key are in
+[the caching policy](../decision/ci-caching.md),
+"Amended on 2026-12-06:
+  the wrapper fuzz sidecar's build folder is cached".
+- `1954aa2797` amends the policy first,
+  `0191e9d8b3` adds the restore and save steps
+to `.github/workflows/push-checks.yml` and the family to `cache-prune.yml`,
+and the shape test's two cases failed before the steps existed
+(`expected -1 to be at least +0` and `expected -1 to be above 25`) and pass after them.
+On the merged tree the core-exec build,
+  `lint:types` and the 14 push-checks suites pass,
+and the linter reports no error finding on the changed files.
+
+Open:
+- No run of `.github/workflows/push-checks.yml` has restored or saved the entry yet,
+so its restore and save on a runner are still estimates from the steps named above,
+and the saving on a runner is an inference from the rented machine.
+- The 230 s step is the number this plan recorded;
+the plan's own 165 s figure was older.
+- Nothing here is approved or final.
+
 ### The lint check's two exemptions built 2026-12-06T19:11Z
 
 Status:

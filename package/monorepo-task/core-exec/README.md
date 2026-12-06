@@ -894,6 +894,13 @@ no reviewer from another vendor has read it.
   and the wrapper fuzz sidecar's type check is a Clippy run),
   and the Rust trust cache are installed in the heavy Linux job alone,
   and the trust cache is saved only from `main`.
+- the wrapper fuzz sidecar's build folder is restored before its compile and saved after it,
+  from `main` alone and only when the restored entry was no exact hit.
+  The entry is 253 MiB compressed and the restore saves about 135 to 145 s of a step that runs 230 s uncached;
+  [the caching policy](../../../doc/decision/ci-caching.md),
+  "Amended on 2026-12-06:
+  the wrapper fuzz sidecar's build folder is cached",
+  holds the measurements and the key.
 - `status` needs every other job and runs with `if: always()`.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
   and with the quick job's own conclusion,

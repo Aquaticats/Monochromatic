@@ -229,6 +229,10 @@ where no question anchored at the top can reach,
 and the guard leaves such a word as Git typed it.
 No run has met it,
 and the mended `resolved_below` states the limit beside itself.
+Mended on 2026-12-06 by `cdbebbb544`,
+which replaced `resolved_below` with `normalized_below` and `word_below_the_top`
+in `command_discard_written_paths_from_the_top.rs`:
+see `doc/the-word-of-a-forced-form-is-read-from-the-worktree-s-top-2026-12-06.md`.
 
 `SPEC.md` still prints the tree read as `git ls-tree -r -z --name-only <revision>`,
 without `--full-tree`.

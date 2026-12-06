@@ -5,7 +5,11 @@
 //!  the sentence about a request the signal stage refused whole,
 //!  the sentence that names the holder the command may not end and the line to run again,
 //!  the kind of holder that sentence names,
-//!  and the one value that puts the lines of the tasks it could not weigh before any of them.
+//!  and the one value that puts the lines of the tasks it could not weigh before any of them,
+//!  each of them carrying the state the removal is in,
+//!  which the caller hands in,
+//!  so none tells a person that nothing was changed while the same command deleted a lock,
+//!  and the one that names the processes the act ended claims no ending of its own.
 //! Why:
 //!  A refused act answers one sentence where an act that goes on answers its lines,
 //!  and a task the act could not weigh is no part of that refusal:
@@ -35,6 +39,7 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
 };
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::process_session_record::ProcessRecord;
+use crate::worktree_clone_forced_removal::the_acts_journal_lines::quoted;
 use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_points;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::APathHolderTheCommandsNamespaceHas;
@@ -42,6 +47,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     a_holder_that_would_not_end,
     the_line_to_run_again,
+    the_plan_a_state_names,
     what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
@@ -127,18 +133,22 @@ pub(super) fn the_task_the_act_could_not_weigh(
 ///  and a requester that went mid-act are three causes a person meets with two different next acts,
 ///  and the lines of what the act already ended are the part no later command restores.
 ///  The reason line is the removal's own sentence for an ending it could not finish,
-///  and the state is the pre-plan one:
-///  the clone is still mounted at its slot and no plan was written.
+///  and the state is the one the removal is in,
+///  which the caller states:
+///  the clone still stands at its slot and the plan is the one that state names,
+///  and this sentence names the processes the act ended where the state has force behind it,
+///  so its clause claims no ending of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `${aHolderThatWouldNotEnd(slot, reason, whatWasLeft)}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
+/// `${aHolderThatWouldNotEnd(slot, reason, whatWasLeft)}\n${whatTheRemovalHasChangedBesideTheEndings(slot, changed)}`
 /// ```
 pub(super) fn the_sentence_of_an_ending_that_did_not_finish(
     slot: &str,
     left: &[String],
     made: &[String],
     the_requester_went: bool,
+    changed: WhatTheRemovalHasChanged,
 ) -> String {
     // What: why no further signal was sent, in this act's own cause.
     // Why:  a requester that went and a holder that would not end send a person to two different next acts.
@@ -173,31 +183,32 @@ pub(super) fn the_sentence_of_an_ending_that_did_not_finish(
     return format!(
         "{}\n{}",
         a_holder_that_would_not_end(slot, reason.as_str(), it_ended.as_str()),
-        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+        what_the_removal_has_changed_beside_the_endings(slot, changed)
     );
 }
 
 /// What:
 ///  The sentence about one refusal the signal stage made,
-///  with the state the removal is still in.
+///  with the state the removal is in,
+///  which the caller states.
 /// Why:
 ///  The stage refuses a request whole,
 ///  so nothing was sent and the sentence says why,
-///  and a person's next act depends on the clone still standing at its slot with no plan written.
+///  and a person's next act depends on what stands:
+///  a lock the same command deleted is named above this sentence,
+///  so the clause must not deny it,
+///  and a plan an earlier run left is what this removal did not write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `${said}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
+/// `${said}\n${whatTheRemovalHasChanged(slot, changed)}`
 /// ```
 pub(super) fn the_sentence_before_the_plan(
     slot: &str,
     said: String,
+    changed: WhatTheRemovalHasChanged,
 ) -> String {
-    return format!(
-        "{}\n{}",
-        said,
-        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
-    );
+    return format!("{}\n{}", said, what_the_removal_has_changed(slot, changed));
 }
 
 /// What:
@@ -384,18 +395,82 @@ pub(super) fn the_refusal_of_a_holder_the_command_may_not_end_by_name(
 ///  from one it may,
 ///  so a removal whose own record or parent the kernel will not answer weighs nothing and ends nothing.
 ///  The sentence names the cause in the read's own words,
-///  and the state says the worktree still stands at its slot with no plan written.
+///  and the state is the one the caller states:
+///  the worktree stands at its slot,
+///  the plan is either the one this removal did not write or one an earlier run left,
+///  and a lock the same command deleted is named above it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `${aHolderCouldNotBeWeighed(slot, why)}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
+/// `${aHolderCouldNotBeWeighed(slot, why)}\n${whatTheRemovalHasChanged(slot, changed)}`
 /// ```
 pub(super) fn a_holder_could_not_be_weighed(
     slot: &str,
     why: &str,
+    changed: WhatTheRemovalHasChanged,
 ) -> String {
     return format!(
         "two forces were given, and no holder of this removal could be weighed, because {why}, so nothing was ended.\n{}",
-        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+        what_the_removal_has_changed(slot, changed)
     );
 }
+
+/// What:
+///  The clause about what the removal had already changed,
+///  for the one sentence that names the processes it ended itself.
+/// Why:
+///  The clause of a clone still at its slot says nothing was changed and nothing was ended,
+///  which is true of a refusal made before any signal
+///  and false of the sentence that prints the lines of the holders it ended above the clause.
+///  So that sentence asks for a claim it can check:
+///  nothing was destroyed,
+///  and the sentence itself is what says which processes went.
+///  Both states of a clone still at its slot answer that one claim,
+///  because a two-force removal that lost no lock stands in the state before any act of force
+///  and makes its endings after that state was read:
+///  the state and the endings are one message,
+///  so the state's own "nothing was changed" would deny them.
+///  The two disagree on one fact only,
+///  the destruction plan an earlier run may have left,
+///  and the clause names it.
+///  A state whose clone never stands at its slot keeps the clause it had,
+///  because no sentence after an ending reaches that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const clause = whatTheRemovalHasChangedBesideTheEndings(slot, changed);
+/// ```
+pub(crate) fn what_the_removal_has_changed_beside_the_endings(
+    slot: &str,
+    changed: WhatTheRemovalHasChanged,
+) -> String {
+    // What: whether a destruction plan an earlier run left stands, which is the one fact the two states of a clone
+    //       still at its slot disagree on here.
+    // Why:  an ended process is a change no later command restores, so this clause claims only what it checked,
+    //  nothing destroyed; a state whose clone has left its slot keeps the clause it had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const earlierPlanStands = changed.kind === 'the-clone-stands-at-its-slot' && changed.anEarlierRunsPlanStands;
+    // if (changed.kind === 'the-clone-left-its-slot-and-a-plan-stands') return whatTheRemovalHasChanged(slot, changed);
+    // ```
+    let an_earlier_runs_plan_stands: bool = match changed {
+        WhatTheRemovalHasChanged::NothingYet => false,
+        WhatTheRemovalHasChanged::TheCloneStandsAtItsSlot {
+            an_earlier_runs_plan_stands,
+        } => an_earlier_runs_plan_stands,
+        WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands => {
+            return what_the_removal_has_changed(slot, changed);
+        }
+    };
+    return format!(
+        "Nothing was destroyed: the clone, its snapshots and the Git registration are as they were, the worktree stands mounted at {slot}, and {plan}.",
+        slot = quoted(slot),
+        plan = the_plan_a_state_names(an_earlier_runs_plan_stands)
+    );
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_sentences_of_a_stop_before_the_plan_tests.rs"]
+mod tests;
