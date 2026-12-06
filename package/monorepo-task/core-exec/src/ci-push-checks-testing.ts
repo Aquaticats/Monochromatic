@@ -58,11 +58,11 @@ export {
   stepsOf,
   type RecordTable,
 } from './ci-push-checks-records.ts';
+export { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
 export {
   changedPathsReader,
   decideRun,
   eventOf,
-  manifestsOf,
   momentOf,
   recordStepLines,
   runProgram,

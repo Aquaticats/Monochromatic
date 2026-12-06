@@ -40,6 +40,14 @@ const COMMIT_PATH_SEPARATOR = ':';
  The exit status that means the read succeeded.
  */
 const SUCCEEDED = 0;
+/**
+ Which word of a `git cat-file --batch` header holds the object's size, after its object name and type.
+ */
+const HEADER_SIZE_WORD = 2;
+/**
+ How many words a header holds at its shortest: the object, its type and its size.
+ */
+const HEADER_WORDS = 3;
 
 //endregion The statuses Git answers with
 
@@ -455,7 +463,11 @@ export async function fileTextOf({
  disk instead of one `git show` per file. A checkout that differs, or that stands at another commit, answers yes and the
  commit's own trees are read instead.
 
- @param options - the runner, the commit under test and the folder to ask about
+ @param runner - the program every read goes through
+
+ @param commit - the commit under test
+
+ @param folder - the folder to ask about
 
  @returns whether any tracked file under that folder differs from the commit
 
@@ -480,7 +492,7 @@ export async function checkoutDiffersUnder({
     runner,
     revision: 'HEAD',
   },);
-  if (!standing.present || standing.value !== commit) return true;
+  if ((!standing.present) || (standing.value !== commit)) return true;
   /**
    What Git answered about the tracked files under that folder, which is one line per file that differs.
    */
@@ -495,13 +507,17 @@ export async function checkoutDiffersUnder({
     ],
   },);
   if (answer.code !== SUCCEEDED) return true;
-  return answer.stdout.trim() !== '';
+  return answer.stdout
+    .trim()
+    !== '';
 }
 
 /**
  The git path of one file in one commit, which `git cat-file --batch` reads.
 
- @param options - the commit and the file's repository-relative path
+ @param commit - the commit the file is read from
+
+ @param path - the file's repository-relative path
 
  @returns the path text the batch reads
 
@@ -526,7 +542,11 @@ function commitPathOf({
  `--batch` answers each name with a header line, `<object> <type> <size>`, and then exactly that many bytes of the
  object's own content, so the reads are cut at the sizes the header states rather than at newlines a file may hold.
 
- @param options - the runner, the commit and the files to read
+ @param runner - the program every read goes through
+
+ @param commit - the commit the files are read from
+
+ @param paths - every file's repository-relative path
 
  @returns each file's text by its repository-relative path, and no entry for a file this commit does not hold
 
@@ -565,10 +585,12 @@ export async function fileTextsOf({
         commit,
         path,
       },);
-    },).join('\n',)}\n`,
+    },)
+      .join('\n',)}\n`,
   },);
   if (answer.code !== SUCCEEDED) {
-    throw new SelectionError(`the files of ${commit} could not be read: ${answer.stderr.trim()}`,);
+    throw new SelectionError(`the files of ${commit} could not be read: ${answer.stderr
+      .trim()}`,);
   }
   /**
    How far into the answer the reader has got.
@@ -578,21 +600,36 @@ export async function fileTextsOf({
     /**
      Where the header line of this name ends.
      */
-    const headerEnd = answer.stdout.indexOf('\n', walk.at,);
-    if (headerEnd < 0) break;
+    const headerEnd = answer.stdout
+      .indexOf(
+      '\n',
+      walk.at,
+      );
+    if (headerEnd === (-1)) break;
     /**
      The header's own words, which are the object, its type and its size.
      */
-    const header = answer.stdout.slice(walk.at, headerEnd,)
+    const header = answer.stdout
+      .slice(
+      walk.at,
+      headerEnd,
+      )
       .split(' ',);
     walk.at = headerEnd + 1;
-    if (header.length < 3) continue;
+    if (header.length < HEADER_WORDS) continue;
     /**
      How many bytes of content follow the header, which a missing object reports as its own word.
      */
-    const size = Math.trunc(Number(header[2],),);
+    const size = Math.trunc(Number(header[HEADER_SIZE_WORD],),);
     if (!Number.isSafeInteger(size,)) continue;
-    texts.set(path, answer.stdout.slice(walk.at, walk.at + size,),);
+    texts.set(
+      path,
+      answer.stdout
+        .slice(
+        walk.at,
+        walk.at + size,
+        ),
+    );
     walk.at += size + 1;
   }
   return texts;

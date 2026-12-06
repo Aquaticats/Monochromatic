@@ -8,11 +8,16 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
+import {
+  spawn,
+  type ChildProcessWithoutNullStreams,
+} from 'node:child_process';
 import { once, } from 'node:events';
-import { appendFile, readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
-import { text, } from 'node:stream/consumers';
+import {
+  appendFile,
+  readFile,
+} from 'node:fs/promises';
+import { text as readText, } from 'node:stream/consumers';
 
 import {
   CHECK_CATALOGUE,
@@ -21,19 +26,13 @@ import {
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   changedPathsOf,
-  checkoutDiffersUnder,
   commitBefore,
   commitOf,
-  fileTextOf,
-  fileTextsOf,
   isAncestorOf,
   mergeBaseOf,
-  treePathsOf,
 } from './ci-push-checks-git.ts';
-import {
-  type ManifestFile,
-  manifestGraphOf,
-} from './ci-push-checks-manifests.ts';
+import { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
+import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 import {
   outputLinesOf,
   planOf,
@@ -44,10 +43,8 @@ import {
   RUNS_READ_LIMIT,
 } from './ci-push-checks-records.ts';
 import {
-  type Absence,
-  type ChangedPaths,
   NOTHING_FOUND,
-  present,
+  type ChangedPaths,
   type ProgramRun,
   type ProgramRunner,
   type PushCheck,
@@ -79,19 +76,6 @@ const WORKFLOW_FILE_LEAD = '.github/workflows/';
  The byte that separates a workflow file's name from the ref `GITHUB_WORKFLOW_REF` names.
  */
 const REF_SEPARATOR = '@';
-
-/**
- The folder every tracked manifest sits under, which the graph is read from and nowhere else.
- */
-const MANIFEST_FOLDER = 'package/';
-/**
- The file name that makes a manifest a workspace package's.
- */
-const PACKAGE_MANIFEST_NAME = 'package.json';
-/**
- The file name that makes a manifest a crate's.
- */
-const CARGO_MANIFEST_NAME = 'Cargo.toml';
 
 /**
  The window the daily run counts back over: one day.
@@ -156,34 +140,57 @@ export async function runProgram({
   /**
    The child, whose deadline ends a read that never returns.
    */
-  const child = spawn(program, [...args,], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-    timeout: PROGRAM_DEADLINE_MILLISECONDS,
-    windowsHide: true,
-  },);
-  child.stdin.end(input, 'utf8',);
-  /**
-   Everything the child wrote, and its own ending, collected together.
-   */
-  const [stdout, stderr, closed] = await Promise.all([
-    text(child.stdout,),
-    text(child.stderr,),
-    once(child, 'close',),
-  ],).catch(function refused(error: unknown,) {
-    throw new SelectionError(`${program} could not be started: ${String(error,)}`,);
-  },);
-  /**
-   The status the child ended with, which is the second word of the close event.
-   */
-  const code = closed[0] ?? UNREADABLE_STATUS;
-  if (stdout.length > MAX_OUTPUT_BYTES || stderr.length > MAX_OUTPUT_BYTES) {
-    throw new SelectionError(`${program} answered more than ${String(MAX_OUTPUT_BYTES,)} bytes`,);
+  const child = spawn(
+    program,
+    [...args,],
+    {
+      stdio: [
+        'pipe',
+        'pipe',
+        'pipe',
+      ],
+      timeout: PROGRAM_DEADLINE_MILLISECONDS,
+      windowsHide: true,
+    },
+  );
+  child.stdin
+    .end(
+    input,
+    'utf8',
+    );
+  try {
+    /**
+     Both of the child's streams, collected as they arrive.
+     */
+    const [stdout, stderr, closed] = await Promise.all([
+      readText(child.stdout,),
+      readText(child.stderr,),
+      once(
+        child,
+        'close',
+      ),
+    ],);
+    /**
+     The close event's own arguments, which no reader of them narrows for us.
+     */
+    const outcome: readonly unknown[] = closed;
+    /**
+     The status the child ended with, which a deadline replaces with no status at all.
+     */
+    const code = (typeof outcome[0]) === 'number' ? outcome[0] : UNREADABLE_STATUS;
+    if ((stdout.length > MAX_OUTPUT_BYTES) || (stderr.length > MAX_OUTPUT_BYTES)) {
+      throw new SelectionError(`${program} answered more than ${String(MAX_OUTPUT_BYTES,)} bytes`,);
+    }
+    return {
+      code,
+      stdout,
+      stderr,
+    };
   }
-  return {
-    code,
-    stdout,
-    stderr,
-  };
+  catch (error) {
+    if (error instanceof SelectionError) throw error;
+    throw new SelectionError(`${program} could not be started: ${String(error,)}`,);
+  }
 }
 
 //endregion Running the two programs the plan reads through
@@ -353,124 +360,6 @@ export function runsLimitOf(): number {
 }
 
 //endregion Reading what the runner says
-
-//region Reading the manifests the graph is built from
-
-/**
- Every manifest the tree of one commit holds, with its text, read in parallel.
-
- The paths come from the commit's own tree rather than from a folder walk, so a generated file that no commit tracked can
- never add an edge to the graph.
-
- @param options - the commit whose tree is read, and the runner every read goes through
-
- @returns each workspace and crate manifest, with its text
-
- @example
- ```ts
- await manifestsOf({ commit: head, runner });
- ```
- */
-/**
- Every manifest the tree of one commit holds, with its text, read in parallel.
-
- The paths come from the commit's own tree rather than from a folder walk, so a generated file that no commit tracked can
- never add an edge to the graph.
-
- @param commit - the commit whose own tree is read
-
- @param runner - the program every read goes through
-
- @returns each workspace and crate manifest, with its text
-
- @example
- ```ts
- await manifestsOf({ commit: head, runner });
- ```
- */
-export async function manifestsOf({
-  commit,
-  runner,
-}: {
-  readonly commit: string;
-  readonly runner: ProgramRunner;
-},): Promise<readonly ManifestFile[]> {
-  /**
-   Every path the commit's tree holds under `package/` that is a manifest.
-   */
-  const paths = (await treePathsOf({
-    runner,
-    commit,
-  },)).filter(function isManifest(path: string,): boolean {
-    if (!path.startsWith(MANIFEST_FOLDER,)) return false;
-    return path.endsWith(`/${PACKAGE_MANIFEST_NAME}`,) || path.endsWith(`/${CARGO_MANIFEST_NAME}`,);
-  },);
-  /**
-   Whether the checkout's own folders differ from this commit, which decides where a manifest's text is read from.
-   */
-  const fromTheCommit = await checkoutDiffersUnder({
-    runner,
-    commit,
-    folder: MANIFEST_FOLDER,
-  },);
-  /**
-   Each manifest's text: one batch read of the commit's own blobs, or one disk read per file when the disk holds the
-   commit.
-   */
-  const texts = fromTheCommit
-    ? await fileTextsOf({
-      runner,
-      commit,
-      paths,
-    },)
-    : await textsFromCheckout(paths,);
-  /**
-   The manifests, paired with the paths the tree listed.
-   */
-  const manifests: ManifestFile[] = [];
-  for (const path of paths) {
-    /**
-     The text of this manifest, when the commit still holds it.
-     */
-    const text = texts.get(path,);
-    if (text === undefined) continue;
-    manifests.push({
-      path,
-      text,
-    },);
-  }
-  return manifests;
-}
-
-/**
- Each manifest's text, read from the checkout's own disk, which holds the commit when the working tree is clean there.
-
- @param paths - every manifest path the commit's tree lists
-
- @returns each file's text by its path, and no entry for a file the disk no longer holds
-
- @example
- ```ts
- await textsFromCheckout(['package/logger/core/package.json']);
- ```
- */
-async function textsFromCheckout(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
-  /**
-   Each file's text, by the path it was read from.
-   */
-  const texts = new Map<string, string>();
-  for (const path of paths) {
-    try {
-      texts.set(path, await readFile(join(process.cwd(), path,), 'utf8',),);
-    }
-    catch {
-      continue;
-    }
-  }
-  return texts;
-}
-
-//endregion Reading the manifests the graph is built from
 
 //region The plan
 
