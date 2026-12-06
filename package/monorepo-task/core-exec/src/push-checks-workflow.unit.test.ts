@@ -1257,6 +1257,107 @@ await describe({
             expect(save?.fields.get('if',) ?? '',).toContain('github.ref == \'refs/heads/main\'',);
           },
         },),
+        it({
+          name: 'restores the wrapper fuzz sidecar\'s target folder before the step that compiles it, under a key the prune keeps',
+          fn: async () => {
+            /**
+             The job's steps, in the order it declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             Where the step that compiles the sidecar stands.
+             */
+            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
+            },);
+            expect(compileAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             Where the step that restores the sidecar's build folder stands.
+             */
+            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Restore the wrapper fuzz sidecar\'s build folder';
+            },);
+            expect(restoreAt,).toBeGreaterThanOrEqual(0,);
+            expect(restoreAt,).toBeLessThan(compileAt,);
+            /**
+             The restore step itself.
+             */
+            const restore = steps[restoreAt];
+            /**
+             The step's lines without their indentation: its `with:` block's keys stand one depth below the ones
+             `fields` holds.
+             */
+            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            // The cache that pays for itself is the sidecar's own build folder, measured at 253 MiB compressed
+            // (doc/decision/ci-caching.md, the amendment of 2026-12-06). The key holds the toolchain the compile ran
+            // with as the hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts and
+            // the workflow shell rules allow no step that reads the compiler's own version.
+            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(restoreLines,).toContain('path: package/git-policy/cli.fuzz/target',);
+            expect(restoreLines,)
+              .toContain(
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              );
+            // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
+            // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
+            // `restore-keys:` block of this repository writes it.
+            expect(restoreLines,)
+              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-',);
+            expect(restore?.fields.get('if',) ?? '',)
+              .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
+            // The save step reads the hit from this id, so the restore step's own entry must carry it.
+            expect(restore?.fields.get('id',),).toBe('fuzz-cache',);
+          },
+        },),
+        it({
+          name: 'saves the wrapper fuzz sidecar\'s target folder only from main, after the compile passed and only when the entry was no exact hit',
+          fn: async () => {
+            /**
+             The job's steps, in the order it declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             Where the step that compiles the sidecar stands.
+             */
+            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
+            },);
+            expect(compileAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             Where the save step stands.
+             */
+            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Save the wrapper fuzz sidecar\'s build folder';
+            },);
+            expect(saveAt,).toBeGreaterThan(compileAt,);
+            /**
+             The save step itself.
+             */
+            const save = steps[saveAt];
+            /**
+             The condition it runs under.
+             */
+            const condition = save?.fields.get('if',) ?? '';
+            expect(condition,).toContain('github.ref == \'refs/heads/main\'',);
+            expect(condition,).toContain('steps.git-policy-cli-fuzz.outcome == \'success\'',);
+            // An exact hit has nothing to add, and a prefix hit's folder the run changed is what the next run wants.
+            expect(condition,).toContain('steps.fuzz-cache.outputs.cache-hit != \'true\'',);
+            /**
+             The save step's lines without their indentation, which hold the path and the key under `with:`.
+             */
+            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(saveLines,).toContain('path: package/git-policy/cli.fuzz/target',);
+            expect(saveLines,)
+              .toContain(
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'toolchain.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              );
+          },
+        },),
       ],
     },),
     //endregion The setup only the heavy jobs need

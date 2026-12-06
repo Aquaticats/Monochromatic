@@ -3984,6 +3984,166 @@ fn a_forced_form_typed_below_the_top_judges_the_paths_outside_that_directory() {
 }
 
 /// What:
+///  A repository whose `main` tracks `a.txt` and `b.txt`,
+///  and one linked worktree of it on a branch of its own.
+/// Why:
+///   Every forced form is refused in the main worktree whatever it would write,
+///  so a control about the entries a form would write over needs a linked worktree.
+///  These two files are the words an absolute path can name from outside a command's directory:
+///  `a.txt` is the word a `--prefix` is applied to,
+///  and `b.txt` is the word with nothing in the way,
+///  where `destination.txt` is left untracked for the forced `mv`.
+fn repository_with_the_files_an_absolute_word_names(
+    fixture: &Fixture,
+    name: &OsStr,
+) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository(fixture, name);
+    std::fs::write(repo.join("a.txt"), b"the index holds this\n").expect("tracked file");
+    std::fs::write(repo.join("b.txt"), b"the index holds this too\n").expect("tracked file");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt", "b.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=files"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    return (repo, linked);
+}
+
+/// What:
+///  A forced `checkout-index` and a forced `mv` given an absolute path inside the worktree are judged by the path
+///  they write,
+///  as a word spelled from the top is,
+///  and an absolute path outside the worktree is refused by a sentence naming its word.
+/// Why:
+///  A word beginning with `/` was kept exactly as Git typed it,
+///  so no question anchored at the worktree's top ever asked about the path Git writes:
+///  `checkout-index --force --prefix=out/ -- <the absolute path of a.txt>` wrote `out/a.txt`,
+///  where the person's untracked file stood,
+///  and a forced `mv` into an absolute destination replaced the untracked file standing there.
+///  Measured with Git 2.56.1 in a throwaway repository on 2026-12-06
+///  (the commands and their answers are in
+///  `doc/the-word-of-a-forced-form-is-read-from-the-worktree-s-top-2026-12-06.md`):
+///  the absolute word wrote the index's bytes over the file at that path at exit 0,
+///  the same word with `--prefix=out/` wrote `out/<the path from the top>`,
+///  a forced `mv` into an absolute destination wrote it at exit 0,
+///  and a word outside the worktree wrote nothing and ended with Git's own message:
+///  `fatal: '<word>' is outside repository at '<top>'`.
+#[test]
+fn a_forced_form_given_an_absolute_path_judges_the_path_it_writes() {
+    let fixture: Fixture = fixture("discard-absolute-words");
+    let (_repo, linked): (PathBuf, PathBuf) =
+        repository_with_the_files_an_absolute_word_names(&fixture, OsStr::new("repo"));
+    let person: &[u8] = b"the person wrote this\n";
+    let named: String = linked.join("a.txt").display().to_string();
+    // `checkout-index` applies its prefix to the path the word names from the top, so it writes `out/a.txt`.
+    std::fs::create_dir_all(linked.join("out")).expect("the prefix folder");
+    std::fs::write(linked.join("out/a.txt"), person).expect("the person's file");
+    let checked: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &[
+            "checkout-index",
+            "--force",
+            "--prefix=out/",
+            "--",
+            named.as_str(),
+        ],
+    );
+    // The bytes come first: without the guard this is the loss the control exists to show.
+    assert_eq!(
+        std::fs::read(linked.join("out/a.txt")).expect("the person's file"),
+        person,
+        "the forced checkout-index wrote over the untracked file at the path its word names"
+    );
+    assert!(
+        rejected_by_policy(&checked),
+        "a checkout-index given an absolute path was not judged by the path it writes: {}",
+        stderr_of(&checked)
+    );
+    assert!(
+        stderr_of(&checked).contains("out/a.txt"),
+        "the refusal names the path Git would write: {}",
+        stderr_of(&checked)
+    );
+    // A forced `mv` names its destination as a path from the top, so an absolute destination at the top lands there.
+    std::fs::write(linked.join("destination.txt"), person).expect("the person's file");
+    let destination: String = linked.join("destination.txt").display().to_string();
+    let moved: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["mv", "--force", "--", "b.txt", destination.as_str()],
+    );
+    assert_eq!(
+        std::fs::read(linked.join("destination.txt")).expect("the person's file"),
+        person,
+        "the forced mv wrote over the untracked file at the destination its word names"
+    );
+    assert!(
+        rejected_by_policy(&moved),
+        "a forced mv given an absolute destination was not judged by the path it writes: {}",
+        stderr_of(&moved)
+    );
+    assert!(
+        linked.join("b.txt").is_file(),
+        "the refused mv moved the tracked file"
+    );
+    // A word outside the worktree writes nothing in Git's own reading either, and the refusal names that word.
+    let outside: PathBuf = fixture.root.join("outside.txt");
+    std::fs::write(outside.as_path(), person).expect("the person's file");
+    let outside_word: String = outside.display().to_string();
+    let refused: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout-index", "--force", "--", outside_word.as_str()],
+    );
+    assert_eq!(
+        std::fs::read(outside.as_path()).expect("the person's file"),
+        person,
+        "the refused checkout-index wrote outside the worktree"
+    );
+    assert_eq!(
+        refused.code,
+        Some(ENGINE_FAILURE_EXIT_CODE),
+        "{}",
+        stderr_of(&refused)
+    );
+    let said: String = stderr_of(&refused);
+    assert!(
+        said.contains(outside_word.as_str()),
+        "the refusal names the word it read: {said}"
+    );
+    assert!(
+        said.contains("names no path below the worktree"),
+        "the refusal says what the word named instead: {said}"
+    );
+    // A word below the top with nothing in the way runs, so the guard is not refusing every absolute path.
+    let nothing_in_the_way: String = linked.join("b.txt").display().to_string();
+    let ran: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &[
+            "checkout-index",
+            "--force",
+            "--",
+            nothing_in_the_way.as_str(),
+        ],
+    );
+    assert!(
+        !rejected_by_policy(&ran),
+        "an absolute word below the top with nothing in the way was refused: {}",
+        stderr_of(&ran)
+    );
+    assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
+    remove(&fixture);
+}
+
+/// What:
 ///  A repository whose branch `topic` changes `f.txt`,
 ///  and a linked worktree of it on a branch of its own,
 ///  where `f.txt` holds a same-length edit whose modification time was put back behind an index mark.

@@ -59,6 +59,11 @@
 //!   facts about the arguments after `git commit`.
 //! - `command_config.rs`:
 //!   the form and file scope of a `git config` region.
+//! - `command_discard_written_paths_refusals.rs`:
+//!   the sentences those readings answer with when they have no paths to give.
+//! - `command_discard_written_paths_from_the_top.rs`:
+//!   the words a forced `git checkout-index` and a forced `git mv` name,
+//!   read from the worktree's top.
 //! - `command_discard_written_paths.rs`:
 //!   the paths a forced `git checkout-index` and a forced `git mv` write.
 //! - `command_discard.rs`:
@@ -240,6 +245,13 @@ pub mod command_reset;
 
 /// `git stash` subcommand dispatch and wrapper-flag positions.
 pub mod command_stash;
+
+/// The sentences those readings answer with when they have no paths to give.
+pub mod command_discard_written_paths_refusals;
+
+/// The words a forced `git checkout-index` and a forced `git mv` name,
+/// read from the worktree's top.
+pub mod command_discard_written_paths_from_the_top;
 
 /// The paths a forced `git checkout-index` and a forced `git mv` write.
 pub mod command_discard_written_paths;
