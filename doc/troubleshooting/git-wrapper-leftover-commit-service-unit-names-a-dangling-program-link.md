@@ -108,6 +108,8 @@ in the order the journal holds it:
 The link is not rewritten by anything on `main`,
 and the unit file is not rewritten either,
 which is why the state survives the update.
+What the wrapper does about this state is recorded in
+`package/git-policy/cli/doc/the-units-program-link-is-pointed-at-the-running-release-2026-12-06.md`.
 
 Not read:
 what path landed the next commits.
