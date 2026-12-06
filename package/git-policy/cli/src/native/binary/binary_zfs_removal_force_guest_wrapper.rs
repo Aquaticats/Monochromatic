@@ -33,8 +33,8 @@ impl Arm {
     /// Why:
     ///  The arm's subject is the command a person meets,
     ///  and a person types `git`:
-    ///  the link is what makes the built wrapper that word rather than a path
-    ///  no shell resolves.
+    ///  the link is what makes the built wrapper that word,
+    ///  rather than a path no shell resolves.
     ///  Its home and its runtime directory are the arm's own,
     ///  so no command of the arm reads or writes this account's.
     ///
@@ -58,10 +58,10 @@ impl Arm {
     /// What:
     ///  Every word of the environment a person's shell gives the wrapper.
     /// Why:
-    ///  One arm starts the wrapper itself and another hands the same words to
-    ///  a shell that starts it,
-    ///  and the two have to be the same environment or the second arm would
-    ///  measure a program no person runs.
+    ///  One arm starts the wrapper itself,
+    ///  and another hands the same words to a shell that starts it,
+    ///  and the two have to be the same environment,
+    ///  or the second arm would measure a program no person runs.
     ///  `PATH` names the arm's own `bin` folder first,
     ///  so the wrapper's own calls to `git` reach the link as a person's do.
     ///  No session bus and no runtime directory of this account's is named,
@@ -102,15 +102,16 @@ impl Arm {
 
     /// What:
     ///  One command of a person's,
-    ///  in one folder of the arm's choosing, with that environment and no other.
+    ///  in one folder of the arm's choosing,
+    ///  with that environment and no other.
     /// Why:
     ///  The folder is what an arm's scene is made of:
     ///  a command whose working directory is outside the clone and one whose
     ///  working directory is the clone are two different scenes,
     ///  and a shell standing in the clone has to start the wrapper from the
     ///  clone for the removal to meet it as its own session leader.
-    ///  `env_clear` is what keeps this account's session bus and runtime
-    ///  directory out of the command.
+    ///  `env_clear` is what keeps this account's session bus out of the command,
+    ///  and its runtime directory with it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -134,8 +135,8 @@ impl Arm {
     ///  the way a person's shell starts it.
     /// Why:
     ///  The arm's subject is the command a person meets,
-    ///  so the words are the person's and the wrapper is the program the driver
-    ///  built.
+    ///  so the words are the person's,
+    ///  and the wrapper is the program the driver built.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

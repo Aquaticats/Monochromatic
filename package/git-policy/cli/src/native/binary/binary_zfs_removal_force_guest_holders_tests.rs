@@ -246,8 +246,8 @@ const THE_SHELLS_WAY_OUT: &str = "this command cannot end the shell it was start
 /// What:
 ///  The clause a refusal made before the plan prints what it left alone.
 /// Why:
-///  A person's next act depends on the clone still standing at its slot with no
-///  plan written,
+///  A person's next act depends on the clone standing at its slot,
+///  with no plan written,
 ///  and the sentence says so:
 ///  the arm reads that clause rather than trusting the status alone
 ///  (`src/native/worktree_clone_forced_removal/the_refusal_sentences.rs`,
@@ -276,11 +276,12 @@ const THE_NOTHING_WAS_CHANGED: &str = "Nothing was changed and nothing was ended
 const THE_WAYS_FORWARD: &str = "Ways forward: ";
 
 /// What:
-///  The words of the person's command, which the refusal prints as the line to run again.
+///  The words of the person's command,
+///  which the refusal prints as the line to run again.
 /// Why:
 ///  The arm types these words,
-///  so the line the sentence names is the line it typed and not a second spelling
-///  of it.
+///  so the line the sentence names is the line it typed,
+///  and not a second spelling of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,25 +290,28 @@ const THE_WAYS_FORWARD: &str = "Ways forward: ";
 const THE_COMMANDS_LINE: &str = "git worktree remove --force --force";
 
 /// What:
-///  The report's own clause for a dataset two forces destroyed.
+///  The report's own clause for the clone two forces destroyed.
 /// Why:
-///  A finished removal's report is what says the read was paid and the destroy
-///  ran,
+///  A finished removal's report says the read was paid,
+///  and that the destroy ran,
 ///  and the arm reads the report's sentence rather than its own summary of it.
+///  The words are `TheRemovalDone::lines`' own first line
+///  (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs:168`),
+///  and the arm reads them with the pool's own dataset name after them,
+///  so a report about another clone could not pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_DESTROYED_CLAUSE = 'two forces were given, so this removal destroyed the dataset';
+/// const THE_DESTROYED_CLAUSE = 'is destroyed, with';
 /// ```
-const THE_DESTROYED_CLAUSE: &str = "two forces were given, so this removal destroyed the dataset";
+const THE_DESTROYED_CLAUSE: &str = "is destroyed, with";
 
 /// What:
 ///  The file a shell standing in the clone keeps the command's whole words in,
 ///  under the arm's own folder and outside the clone it holds.
 /// Why:
 ///  A clone that holds a file of itself is held through a second handle,
-///  and this arm's subject is a shell that holds it through its working directory
-///  alone,
+///  and this arm's subject is a shell whose only handle is its working directory,
 ///  so the words and the status land beside the pool's image and not in the slot.
 ///
 /// In TS you'd write (pseudocode):
@@ -319,8 +323,8 @@ const THE_COMMANDS_WORDS_FILE: &str = "the-commands-words";
 /// What:
 ///  The file a shell standing in the clone keeps the command's exit status in.
 /// Why:
-///  A shell that stayed alive after the command to hold the clone cannot hand its
-///  own status back to the arm,
+///  A shell that stayed alive after the command cannot hand its own status back,
+///  and it holds the clone instead,
 ///  so the status is the one file the shell writes after the command ends.
 ///
 /// In TS you'd write (pseudocode):
@@ -332,10 +336,10 @@ const THE_COMMANDS_STATUS_FILE: &str = "the-commands-status";
 /// What:
 ///  How long an arm waits for the shell it started to finish the command.
 /// Why:
-///  A removal that reached a real pool and a real unmount request takes tens of
-///  seconds in this guest,
-///  and the wait is a stop for a shell that never finished the line rather than
-///  a deadline the guest is expected to meet.
+///  A removal that reached a real pool and a real unmount request takes tens of seconds,
+///  as this guest measured,
+///  and the wait is a stop for a shell that never finished the line,
+///  and not a deadline the guest is expected to meet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -667,10 +671,10 @@ fn the_acts_own_line(said: &str) -> String {
 ///  one word each,
 ///  so the two ways an arm can start the command print the line one way.
 /// Why:
-///  The driver greps this line out of the log and the record quotes it
-///  unchanged,
-///  and an arm whose command a shell started needs the same fields as one whose
-///  command the test process started,
+///  The driver greps this line out of the log,
+///  and the record quotes it unchanged,
+///  and an arm whose command a shell started needs the same fields,
+///  as one whose command the test process started,
 ///  so the line is built once.
 ///
 /// In TS you'd write (pseudocode):
@@ -882,15 +886,15 @@ fn the_session_of(pid: u32) -> Option<u32> {
 /// Why:
 ///  The shell is the arm's subject and its whole fixture at once,
 ///  so the words it types and the two files it writes are one value:
-///  a scene built from parts would let an arm hand one arm's file to another's
-///  shell.
+///  a scene built from parts would let an arm hand one arm's file to a shell,
+///  and the two would disagree about what the arm measured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type TheSceneOfAShell = { arm: Arm; words: Path; status: Path };
 /// ```
 struct TheSceneOfAShell<'a> {
-    /// The arm whose pool, checkout and slot the shell works in.
+    /// The arm whose pool and slot the shell works in.
     arm: &'a Arm,
     /// The file the shell keeps the command's whole words in,
     /// outside the clone it holds.
@@ -901,7 +905,7 @@ struct TheSceneOfAShell<'a> {
 
 /// What:
 ///  What a shell answered an arm with:
-///  the shell itself, still holding the clone,
+///  the shell itself that stays alive and holds the clone,
 ///  the status the command ended in,
 ///  and the command's whole words.
 /// Why:
@@ -914,7 +918,8 @@ struct TheSceneOfAShell<'a> {
 /// type TheCommandsAnswer = { shell: Child; exit?: number; said: string };
 /// ```
 struct TheCommandsAnswer {
-    /// The shell this arm started, alive and holding the clone.
+    /// The shell this arm started,
+    /// alive and holding the clone.
     shell: Child,
     /// The status the command ended in,
     /// which a signal leaves nothing for.
@@ -936,8 +941,8 @@ struct TheCommandsAnswer {
 ///  `setsid` gives the shell a session of its own,
 ///  its working directory is the clone,
 ///  and its pause is a shell builtin reading a pipe this arm keeps open,
-///  so the shell holds no file of the clone and leaves no child behind when it
-///  is ended.
+///  so the shell holds no file of the clone,
+///  and it leaves no child behind when the arm ends it.
 ///  The command's words and status go to files outside the clone,
 ///  because a shell that held a file of the clone would hold it through a second
 ///  handle and the arm could not say which holder the removal met.
@@ -1011,8 +1016,8 @@ fn wait_for_the_status(status: &Path) -> bool {
 ///  and read what the command answered.
 /// Why:
 ///  The command must be started by the shell and not by the test process,
-///  so the handler's sweep runs beside the shell and the shell's own files carry
-///  the words and the status back.
+///  so the handler's sweep runs beside the shell,
+///  and the shell's own files carry the words and the status back.
 ///  The shell is left alive and holding,
 ///  because the arm reads the holder's state after the command and ends it itself.
 ///
@@ -1325,12 +1330,11 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
 ///  so the removal stops before it touches the clone,
 ///  names the holder and the line to run again,
 ///  and exits 1,
-///  and the person who closes that shell and runs the same line finishes the
-///  removal.
+///  and the person who closes that shell and runs the same line finishes it.
 ///  No arm of this driver typed that scene before:
 ///  the three above start a child of the test process,
-///  which is neither the command's session leader nor a task of the unit that
-///  asked.
+///  which is neither the command's session leader,
+///  nor a task of the unit that asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1526,8 +1530,8 @@ fn zfs_removal_force_guest_a_shell_standing_in_the_clones_arm() {
 ///  so a read that refused every removal would fail here rather than pass there,
 ///  and a probe that could not show the difference would prove nothing
 ///  (`AGENTS.md` rule `QPC`).
-///  The report's own clause for the dataset it destroyed is what says the read
-///  was passed and the destroy ran.
+///  The report's own clause for the dataset it destroyed says the read was paid,
+///  and that the destroy ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1608,8 +1612,10 @@ fn zfs_removal_force_guest_a_slot_nothing_holds_arm() {
         reading.line
     );
     assert!(
-        reading.said.contains(THE_DESTROYED_CLAUSE),
-        "the report names the dataset two forces destroyed: {}",
+        reading.said.contains(THE_DESTROYED_CLAUSE)
+            && reading.said.contains(arm.clone.as_str()),
+        "the report names the dataset two forces destroyed ({}): {}",
+        arm.clone,
         reading.line
     );
     assert!(
@@ -1637,11 +1643,11 @@ fn zfs_removal_force_guest_a_slot_nothing_holds_arm() {
 
 /// What:
 ///  The unit the arm about a holder the command may end starts,
-///  named for the arm's own pool so a leftover of one arm is no other arm's
-///  holder.
+///  named for the arm's own pool,
+///  so a leftover of one arm is no other arm's holder.
 /// Why:
-///  The state this arm needs is a task of this account outside the command's
-///  unit and outside its control group,
+///  The state this arm needs is a task of this account in its own control group,
+///  outside the command's unit and outside its control group,
 ///  which is the half of the never-end set a removal may end,
 ///  and the guest's manager is what gives a task a unit of its own.
 ///
@@ -1681,8 +1687,8 @@ const THE_UNITS_OWN_DEADLINE: Duration = Duration::from_secs(60);
 /// What:
 ///  The folder the guest's own manager files one service unit's control group in.
 /// Why:
-///  The manager's own file is how an arm names the process it asked for without
-///  starting a second program to ask,
+///  The manager's own file is how an arm names the process it asked for,
+///  without starting a second program to ask,
 ///  and the file's rows are the unit's tasks rather than a number a report guessed.
 ///
 /// In TS you'd write (pseudocode):
@@ -1700,10 +1706,9 @@ fn the_units_control_group(unit: &str) -> PathBuf {
 ///  in the order its own file gives them,
 ///  and nothing when the unit is gone.
 /// Why:
-///  An arm that read its holder's ending from this file reads the manager's own
-///  answer,
-///  so a unit that ended and a process the removal ended are told apart from a read
-///  the arm did not make itself.
+///  An arm that read its holder's ending from this file reads the manager's own answer,
+///  so a unit that ended and a process the removal ended are told apart,
+///  from a read the arm did not make itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1731,8 +1736,8 @@ fn the_units_processes(unit: &str) -> Vec<u32> {
 ///  holding the clone through its working directory,
 ///  and answer the process number the guest's manager gave it.
 /// Why:
-///  The holder has to stand outside the command's unit and outside its control
-///  group,
+///  The holder has to stand outside the command's unit,
+///  and outside its control group,
 ///  which is what makes it a holder the removal may end,
 ///  and it has to hold the clone through a path so the removal's read finds it.
 ///  The manager's command ends by itself once the unit runs,
@@ -1793,8 +1798,8 @@ fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
 ///  the owner's answer of 2026-11-30 puts the endings in place before the plan,
 ///  for every holder the removal may end (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 ///  "The order of a two-force removal (issue 6793)").
-///  A task in a unit of its own is no task of the unit that asked and no ancestor
-///  of the command,
+///  A task in a unit of its own is no task of the unit that asked,
+///  and no ancestor of the command,
 ///  so it is the half the removal ends rather than refuses,
 ///  and only a run says whether the unmount it frees then lets the removal finish.
 ///
