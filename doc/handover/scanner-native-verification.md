@@ -2638,3 +2638,9 @@ Preparation facts for the resumed run:
 - `tests/ci_scan_scope.rs` is `#![cfg(unix)]`;
   `tests/rules_list.rs` and `tests/self_match_positional.rs` have never run on Windows,
   so the guest baseline may fail on them first.
+  Note 2026-12-06T09:20:00-05:00:
+  `tests/ci_scan_scope.rs` is deleted.
+  The workflow's scan steps are one Node program now,
+  and its cases run under Node.
+  The Windows guest baseline therefore meets `rules_list.rs` alone,
+  with `self_match_positional.rs`.

@@ -200,7 +200,8 @@ At the next publish:
   `aquati-cat-sysupdate hook triggered successfully`,
   and `journalctl --unit aquati.cat-sysupdate.service --since -15min` shows the update starting in the same minute.
 - In the publish run,
-  the `wait-origin` job's step **Wait for the origin to answer the new build** ends in about the download's time,
+  the `verify` job's step **Wait for the origin to answer the new build**
+  (the `wait-origin` job's step until 2026-12-06) ends in about the download's time,
   not up to five minutes after the release.
 
 ## The update that retries until the release lands
@@ -284,7 +285,8 @@ besides the What to check section:
 - `systemctl list-units --all --no-legend 'aquati.cat-sysupdate-release@*'` lists the new build's instance,
   and `systemctl show --property=Result,NRestarts "aquati.cat-sysupdate-release@<build>.service"` shows `Result=success`;
   `NRestarts` counts the runs that came before the release reached `releases/latest`.
-- `wait-origin` in the publish run ends within about the time those runs took.
+- The origin wait of the publish run's `verify` job
+  (the `wait-origin` job until 2026-12-06) ends within about the time those runs took.
 
 To undo this update alone,
 fetch the previous hooks file and polkit rule and remove the new unit:
