@@ -114,6 +114,15 @@ moving to Developer is a user action.
 
 - Workflow:
   `.github/workflows/advisory-core.yml`.
+  Note 2026-12-06T15:38:00-05:00:
+  that workflow was deleted this day,
+   when `.github/workflows/push-checks.yml` replaced the nine per-push workflows,
+   and the profile it ran is that workflow's quick and heavy Linux jobs.
+   The gate below went with it:
+   the plan selects each check by what it reads,
+   the heavy job keeps one run going and one waiting,
+   and a replaced run's checks move to the next run instead of being skipped.
+   Read the rest of this section as the state it recorded.
 - Push gate:
   2 per rolling minute,
   4 per hour,

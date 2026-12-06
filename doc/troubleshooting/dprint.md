@@ -719,6 +719,14 @@ nothing under `.github/` invokes `dprint` (`rg -n "dprint" .github/ --glob '!*.j
 and the only lint job that runs,
 `lint:monochromatic-lint` over changed files in `.github/workflows/advisory-core.yml`,
 sets `continue-on-error: true`.
+Note 2026-12-06T15:30:00-05:00:
+that workflow was deleted when `.github/workflows/push-checks.yml` replaced it,
+and the lint job is the `lint` check of that workflow's quick job,
+`package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts` over the
+static files of its range.
+It still sets `continue-on-error: true` and the run's status comes from a
+separate last job,
+so the conclusion below stands.
 A file written without `dprint fmt` and never touched again therefore stays unformatted until an agent happens to run the gate.
 
 Under that gap the 377 split into two content groups,

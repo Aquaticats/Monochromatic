@@ -906,7 +906,7 @@ await describe({
         for (const workflow of [
           '.github/workflows/ide-release.yml',
           '.github/workflows/music-player-release.yml',
-          '.github/workflows/env-local-json.yml',
+          '.github/workflows/push-checks.yml',
         ]) {
           /**
            Text of the workflow.

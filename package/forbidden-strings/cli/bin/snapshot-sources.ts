@@ -86,11 +86,14 @@ const fuzzPackage: SourcePackage = {
 
 /**
  Repository files the CI scan-scope tests read from the repository root, so the snapshot carries them.
+
+ The third entry was `.github/workflows/forbidden-strings.yml` until 2026-12-06, when that file was deleted and
+ `.github/workflows/push-checks.yml` took over the scan step it held; a snapshot copies the workflow that exists.
  */
 const repositoryFiles: readonly string[] = [
   'forbidden-strings.append.txt',
   'clippy.toml',
-  '.github/workflows/forbidden-strings.yml',
+  '.github/workflows/push-checks.yml',
 ];
 
 /**
