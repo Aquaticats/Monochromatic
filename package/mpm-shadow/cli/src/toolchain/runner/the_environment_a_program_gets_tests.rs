@@ -103,7 +103,8 @@ fn the_environment_answers_path_as_operating_system_text() {
 }
 
 /// A `PATH` entry whose bytes are not text keeps its place in the list the program gets,
-/// written as its nearest text, and every entry after it stands as it was.
+/// written as its nearest text,
+/// and every entry after it stands as it was.
 /// Why:
 /// The program's environment is a map of text,
 /// so the one entry it cannot hold must not take the rest of the list with it (issue 6803).

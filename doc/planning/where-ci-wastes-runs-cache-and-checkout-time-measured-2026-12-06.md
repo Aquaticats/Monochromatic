@@ -1196,6 +1196,46 @@ none is approved by the owner yet.
     and the coordinating session is the one that enables it and reads that run.
     Nothing here is approved or final.
 
+- 2026-12-06T18:57:30Z,
+  Pi round `lint-debt-rust-errors-in-small-crates-are-fixed`
+  (unapproved and non-final),
+  one of the four rounds the owner's "Clear the debt (Recommended)" started at 18:28Z:
+  the Rust files outside `package/git-policy` and `package/linter`.
+  Measured with `monochromatic-lint` over the 2,867 such files,
+  before:
+  402 error findings,
+  351 of them `markdown/semantic-line-breaks` in the doc comments of 83 files,
+  25 `core/processing-failure`,
+  22 `rust/require-rustdoc`,
+  2 `rust/max-lines`,
+  1 `rust/tests-in-sidecars`
+  and 1 `markdown/fenced-code-language`;
+  after:
+  25 error findings,
+  every one of them `core/processing-failure`.
+  The whitespace `--fix` ran first,
+  over the 83 files' doc comments alone,
+  and pandoc renders each of those files' comment text to the same HTML before and after
+  once whitespace is collapsed,
+  with three controls shown to move the comparison.
+  The round's own commits sit on branch `refactor/lint-debt-rust-errors-in-small-crates-are-fixed`.
+  Open,
+  and the reason the 25 remain:
+  the closure rule's Dylint library still cannot be built on the toolchain the lock names.
+  `dylint_linting` 6.4.0 fails on `nightly-2026-12-06` with `error[E0603]`,
+  `enum ErrorOutputType is private`,
+  the same failure the 2026-11-29 record measured on `nightly-2026-11-29`.
+  So every one of the 25 Rust packages reports one `core/processing-failure` error
+  and no closure finding,
+  and the four packages holding the rule at error severity
+  (`ide/app`,
+  `terminal/app`,
+  `music-player/desktop-app` and the linter)
+  were not checked at all.
+  That fix belongs to the linter's own package,
+  which this round's scope excludes;
+  `package/ide/app` and `package/terminal/app` also skipped the rule for unprepared embedded artifacts.
+
 ## The gate read of the plan
 
 A Claude Sonnet subagent read the plan and every file it rests on on 2026-12-06,

@@ -151,7 +151,8 @@ pub(crate) const THE_MARKERS_PROGRAM: &str = "/bin/sh";
 /// Why:
 /// A shell names a redirection's descriptor with one digit,
 /// so the mark's number has to sit between 3 and 9:
-/// 0, 1 and 2 are the three streams every process holds,
+/// 0,
+/// 1 and 2 are the three streams every process holds,
 /// dash,
 /// which is `/bin/sh` on Debian and Ubuntu,
 /// refuses `1>&200` with `Syntax error: Bad fd number` and exits 2 before the byte is written,
@@ -361,17 +362,20 @@ impl ScopeStartMark {
 /// The write end is handed to the launcher and must reach the marker program,
 /// and the marker names its number in the line it runs,
 /// so the descriptor is answered at the lowest number from `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER` to
-/// `THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER` that this process does not hold, or the start gets no mark at all.
+/// `THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER` that this process does not hold,
+/// or the start gets no mark at all.
 /// That range is the one a shell's redirection may name,
 /// and a descriptor that lands above it would make the line dash refuses
 /// (issue 6849);
-/// a number of it that the caller already holds is the state issue 6879 names, so the number is taken from the free ones instead of
+/// a number of it that the caller already holds is the state issue 6879 names,
+/// so the number is taken from the free ones instead of
 /// being 9 alone.
 /// A pipe or a descriptor that cannot be made in that range costs this start its mark,
 /// not its command where the host takes the scope's deadline:
 /// that command runs and a question about it stays open,
 /// which is the safe direction (`StartVerdict::Unknown`).
-/// Where the manager refuses the deadline instead, the command runs no time,
+/// Where the manager refuses the deadline instead,
+/// the command runs no time,
 /// which is the one state `THE_MARKERS_LOWEST_DESCRIPTOR_NUMBER`'s block above states in words a control backs.
 ///
 /// In TS you'd write (pseudocode):

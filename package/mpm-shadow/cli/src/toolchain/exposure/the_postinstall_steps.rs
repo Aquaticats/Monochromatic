@@ -231,8 +231,10 @@ pub(crate) fn postinstall_path(
 }
 
 /// One joined `PATH` list as text.
-/// The list's bytes are written as their nearest text, because the command's environment is text:
-/// a directory name that is not text is one the command finds nothing in, and every other entry stands as it was.
+/// The list's bytes are written as their nearest text,
+/// because the command's environment is text:
+/// a directory name that is not text is one the command finds nothing in,
+/// and every other entry stands as it was.
 /// A named function and not a closure:
 /// nothing is captured,
 /// and a reader sees where the text comes from.

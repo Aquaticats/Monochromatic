@@ -82,12 +82,17 @@ pub fn toolchain_path_env(
 
 /// What:
 /// `fn program_path(scope: &Scope, env: &EnvMap, leading: &[PathBuf]) -> String` builds the `PATH` a program this
-/// tool starts reads: the `leading` directories, then the scope's manager `bin` directories, then every entry the
+/// tool starts reads:
+/// the `leading` directories,
+/// then the scope's manager `bin` directories,
+/// then every entry the
 /// environment's own `PATH` holds.
 /// Why:
-/// Both the toolchain environment and pnpm's lead `PATH`, and they differ only in what stands first,
+/// Both the toolchain environment and pnpm's lead `PATH`,
+/// and they differ only in what stands first,
 /// so the list is read in one place.
-/// The inherited list is read as operating-system text, so an entry whose bytes are not valid UTF-8 is an entry like
+/// The inherited list is read as operating-system text,
+/// so an entry whose bytes are not valid UTF-8 is an entry like
 /// any other and never costs the rest of the list (issue 6803);
 /// the result is text because the program's whole environment is text,
 /// and a directory name that is not text is written as its nearest text there,

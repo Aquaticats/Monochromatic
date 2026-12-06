@@ -5,7 +5,8 @@
 //! The plan's text is spliced at the byte offsets the parser recorded,
 //! and a span paired with the wrong value would write the new request into the middle of another entry.
 //! So the tree and the positions are walked together,
-//! one key span and one value span per member, in the order the parser reported them,
+//! one key span and one value span per member,
+//! in the order the parser reported them,
 //! and a list that does not line up with the tree is refused rather than misread.
 //! Only `plan_request_rewrite` reads this module,
 //! which is why every name here is `pub(super)`.

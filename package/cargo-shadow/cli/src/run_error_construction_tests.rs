@@ -36,7 +36,8 @@ use std::fs;
 /// `PathBuf` is an owned file-system path.
 /// Its sibling `Path` is the borrowed form a walk of a folder takes.
 /// Why:
-/// The walk answers owned paths, and each is joined onto the crate's folder.
+/// The walk answers owned paths,
+/// and each is joined onto the crate's folder.
 use std::path::PathBuf;
 
 /// What:
@@ -186,7 +187,8 @@ fn the_variants_of_the_run_error() -> Vec<String> {
 /// A comment and a string literal can spell a constructor without making one,
 /// and a guard that counted either would certify a variant nothing ever builds.
 /// The walk keeps three states:
-/// whether it is inside a block comment (Rust's block comments nest, so they are counted),
+/// whether it is inside a block comment (Rust's block comments nest,
+/// so they are counted),
 /// whether it is inside a string literal or a character literal,
 /// and whether the rest of the line after a `//` is prose.
 ///
@@ -343,7 +345,8 @@ fn lines_that_construct(
 /// `fn a_pattern_stands_before(line: &str, at: usize) -> bool` says whether the mention that starts at that byte of a line's
 /// code stands where a pattern stands rather than where a value does.
 /// Why:
-/// A pattern spells a variant exactly as a constructor does, so a guard that counted the spelling would certify a variant no
+/// A pattern spells a variant exactly as a constructor does,
+/// so a guard that counted the spelling would certify a variant no
 /// run reaches (L-4 of the second-pass read of `0.1.5-alpha.31`).
 /// Five shapes are read here:
 /// a mention before the line's first `=>` is the arm's pattern;
@@ -435,7 +438,8 @@ fn a_pattern_stands_before(
 /// `fn a_constructor_stands_in(line: &str, written: &str) -> bool` says whether this line's code writes `written` where a value
 /// stands.
 /// Why:
-/// A line can hold two mentions of one variant, a pattern and a value,
+/// A line can hold two mentions of one variant,
+/// a pattern and a value,
 /// so each is judged on its own and one value on the line is enough.
 ///
 /// In TS you'd write (pseudocode):
@@ -530,7 +534,9 @@ fn places_that_construct_in(
     return found;
 }
 
-/// A variant that is only matched, and one that is only built in a test file, are both refused:
+/// A variant that is only matched,
+/// and one that is only built in a test file,
+/// are both refused:
 /// the guard counts a construction in shipped code and nothing else.
 ///
 /// The two states are planted here rather than made in the crate's own source,
@@ -652,11 +658,13 @@ fn a_variant_that_is_only_matched_or_only_built_in_a_test_is_not_constructed() {
 }
 
 /// What:
-/// `fn the_crates_sources() -> Vec<(String, String)>` is every regular file below the crate's `src/`, sorted, never through
-/// a link,
+/// `fn the_crates_sources() -> Vec<(String, String)>` is every regular file below the crate's `src/`,
+/// sorted,
+/// never through a link,
 /// named the way the crate's docs name it and read whole.
 /// Why:
-/// The walk reads a folder rather than a list, so a file a later split adds is judged without the guard changing,
+/// The walk reads a folder rather than a list,
+/// so a file a later split adds is judged without the guard changing,
 /// and a control plants its own list here instead of a file on the disk.
 ///
 /// In TS you'd write (pseudocode):
@@ -713,9 +721,12 @@ fn the_crates_sources() -> Vec<(String, String)> {
 
 /// What:
 /// `fn variants_with_no_constructor(variants: &[String], sources: &[(String, String)]) -> Vec<String>` is the guard's own
-/// judgement: the name of every variant of these that no shipped line of these sources builds.
+/// judgement:
+/// the name of every variant of these that no shipped line of these sources builds.
 /// Why:
-/// The guard fails on a name in this answer, and a control asserts this answer for a planted variant, so the failure the
+/// The guard fails on a name in this answer,
+/// and a control asserts this answer for a planted variant,
+/// so the failure the
 /// guard would report is the thing under test rather than a second copy of its condition
 /// (L-4 of the second-pass read of `0.1.5-alpha.31`).
 ///
@@ -788,7 +799,8 @@ fn every_variant_of_the_runs_error_is_constructed_by_the_crates_own_code() {
 /// A comment and a string literal can spell a constructor without making one,
 /// and a guard that counted either would certify a variant no run can build.
 /// The walk keeps the three states that tell them apart:
-/// a block comment, which nests,
+/// a block comment,
+/// which nests,
 /// a string or character literal,
 /// and the prose after a `//`.
 #[test]
