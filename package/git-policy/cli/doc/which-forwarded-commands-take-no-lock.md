@@ -174,24 +174,32 @@ and once it passes 8,192 every
 remaining folder is opened,
 read for one entry and left,
 and the walk reports itself incomplete.
-That matters beyond the cost:
 
-- `clear_abandoned_locks` sweeps the records only `if searched.complete`.
-  In this repository's
-  main checkout the record folder alone holds more names than the bound,
-  so the walk is never
-  complete there,
-  the sweep never runs,
-  and the records are never removed:
-  the folder makes the
-  walk incomplete,
-  and the incomplete walk keeps the folder.
-  That is why the folder the issue
-  measured had grown to 1,756,015 records and never shrank.
-- A walk that stopped at its depth or entry bound also cannot say which records are litter,
-  because a lock below the bound may still need one.
-  The bound therefore buys a start's cost at
-  the price of the cleanup in exactly the repositories that need the cleanup most.
+Until 2026-12-06 that answer decided the sweep,
+and the record folder of this checkout therefore never shrank:
+the folder held more names than the bound,
+the walk was never complete there,
+`clear_abandoned_locks` swept the records only `if searched.complete`,
+and the incomplete walk kept the folder that made it incomplete.
+That is how the folder the issue measured grew to 1,756,015 records.
+The sweep asks the records and the locks that still stand now,
+on every pass,
+whatever the walk saw (`abandoned_locks.rs`,
+`clear_abandoned_locks`).
+
+What the removed condition bought was one state:
+a lock the pass never saw,
+whose PID file names a dead number,
+may lose the record that could explain it.
+The pass does not see a lock where the walk stopped at its depth or entry bound,
+where it could not read a folder,
+and where one entry's own type could not be read,
+and the sweep cannot tell such a lock from litter.
+Such a lock keeps the bounded wait and the report it always had,
+which is what `SPEC.md` says happens for a lock no record explains
+(the section of `SPEC.md` that holds what cannot be proven).
+The bound therefore still buys a start's cost,
+and it no longer buys the cleanup's absence in exactly the repositories that need the cleanup most.
 
 This page does not change that bound.
 It records what the bound does,
