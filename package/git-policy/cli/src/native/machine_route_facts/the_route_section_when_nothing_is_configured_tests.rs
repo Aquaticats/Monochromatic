@@ -29,8 +29,10 @@ use super::super::a_scripted_pool_for_each_control::AScriptedPool;
 /// One fixture of the places and readers a control gathers over,
 /// and the table a control removes the layout from.
 use super::super::one_fixtures_places_and_readers::{
+    AStatedEntry,
     TheFixturesReaders,
     a_table_naming_no_checkout_dataset,
+    the_underlays_own,
 };
 /// The value the whole gather answers,
 /// the refusal it answers instead,
@@ -67,6 +69,9 @@ use crate::doctor_zfs_route::zfs_checks_reading::Reading;
 /// A mount table whose text a control writes,
 /// which is the reader the layout takes in place of this machine's own.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
+/// The account this process runs as,
+/// which the fixture's folders belong to.
+use crate::worktree_clone_add_route::add_grants::this_account;
 /// The store folder a control opened,
 /// and the refusal of one that could not be.
 use crate::worktree_clone_mount::{
@@ -143,7 +148,7 @@ const THE_SECTION: &str = concat!(
     "zfs: staging-folder: pass: no staging folder stands under <the fixture>/home/.cache\n",
     "zfs: staging-bind-propagation: pass: no staging bind is live\n",
     "zfs: cancel-command: pass: the cancel command is built: `usage: git monochromatic-git-policy-cli cancel-worktree-removal <slot>`. `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` proves the slot, the clone and the removal's records under the clone's removal claim, settles what the removal's destruction plan already destroyed, and asks the handler for one `mount` request that puts the clone back at its slot; it destroys nothing, forces no unmount, ends no holder, and refuses where the clone's head is gone or a destroy outcome is unknown\n",
-    "zfs: boot-protection: unknown: the checkout's covered entry was not read, so whether its underlay is protected is unproved: the entry of `/etc/systemd/system/reconcile-git-worktree-clone-mounts.service` could not be read (this gather reads the machine's own route facts, and the checkout's covered entry is plan step 19's to read), so whether the checkout's underlay is protected is unknown. Nothing was attached, mounted or changed. Ways forward: read the path by hand as root with `stat --format='%d %i %u %a %A'` and confirm it exists and is reachable; a path that is gone needs the migration or a restore before it is served.\n",
+    "zfs: boot-protection: finding: immutable: the checkout's covered entry does not carry the immutable attribute, so the account can rename or remove the path while it is unmounted. Nothing was attached or changed. Ways forward: re-run the setup's protection step (`chattr +i <checkout path>` as root on the home dataset) and verify again; a rollback to a snapshot taken before the flag loses it, which is why the check runs after every reimport and rollback.. The reading was: device 2049 inode 42 owner 1000 mode 040755 immutable false attributes-reported true same-device-as-parent true.\n",
     "zfs: service-unit: finding: installed-file: /etc/systemd/system/reconcile-git-worktree-clone-mounts.service is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/reconcile-git-worktree-clone-mounts.service.d/zz-checkout-stop-failure-mode.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/zfs-mount.service.d/reconcile-git-worktree-clone-mounts-after-checkout.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/checkout-propagation.service is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing; /etc/systemd/system/<the fixture>-checkout.mount.d/10-upholds-propagation.conf is not installed, so nothing runs there at boot; the correction is the file this build's plan writes there, which a setup run installs from the same plan, and this check writes nothing\n",
     "zfs: backup-coverage: unknown: step 19's backup coverage arm is not built, so which paths the configured backup job can see, whether it crosses the ZFS boundary at the checkout, and whether the checkout and its configuration restore with origins still pinned are all unread, and no value this build holds answers them\n",
     "zfs: sanoid: unknown: this gather reads the machine's own route facts, and Sanoid's coverage is plan step 20's to compare\n",
@@ -225,10 +230,21 @@ fn the_gather_of_a_machine_nothing_configures(fixture: &TheFixturesReaders) -> M
     // const mounts = fixture.theTableItWrote();
     // ```
     let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
+    // What:     the entry at the fixture's checkout path, stated as the underlay's own, which the boot protection's
+    //           line reads.
+    // Why:      This control pins the whole section's words, so the entry answers from facts a control states rather
+    //           than from this machine's path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
+    // ```
+    let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool: &pool,
         mounts: &mounts,
+        entry: &entry,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,
@@ -321,10 +337,20 @@ fn a_layout_the_gather_cannot_name_is_one_line_naming_the_file_and_the_cause() {
     // const mounts = aTableNamingNoCheckoutDataset();
     // ```
     let mounts: ScriptedMountTable = a_table_naming_no_checkout_dataset();
+    // What:     the entry at the fixture's checkout path, stated as the underlay's own.
+    // Why:      The gather reads the entry before it answers the refusal, and a stated entry keeps this control off
+    //           this machine's path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = AStatedEntry.stating(theUnderlaysOwn(thisAccount()));
+    // ```
+    let entry: AStatedEntry = AStatedEntry::stating(the_underlays_own(this_account()));
     let reads: TheMachinesReads<'_> = TheMachinesReads {
         places: &fixture.places,
         pool: &pool,
         mounts: &mounts,
+        entry: &entry,
         store: store.as_ref(),
         readiness: &fixture.readiness,
         receipts: &fixture.receipts,

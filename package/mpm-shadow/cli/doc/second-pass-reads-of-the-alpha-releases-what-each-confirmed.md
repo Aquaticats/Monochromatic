@@ -5148,3 +5148,64 @@ in the exit of `list` and in the three installs that stand afterwards.
   so an absent machine-wide lock inside the tool's own config area is a lock this run could not read there,
   which is the direction that keeps,
   and the record's line and the empty folder's line are the ways out.
+
+## The rounds `0.2.7-alpha.37` carries: a refusal's own line breaks, a relative launch record, and two splits (written 2026-12-06T10:16:15-05:00)
+
+First shipped:
+`0.2.7-alpha.37`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.36` is the release before it,
+whose release commit is `a9243d65c9`,
+read in `doc/second-pass-read-of-0.2.7-alpha.36-of-2026-12-06.md`
+(no High,
+no Medium,
+five Low).
+
+Status:
+**unapproved and non-final**.
+Each round below was read by a merge owner of the coordinating session,
+one Claude Sonnet reader each,
+the same vendor as the session,
+so no review here is independent.
+
+### A refusal's own line breaks reach the terminal (issue 6882)
+
+Merged as `b10ed11606` at 2026-12-06T09:28:23-05:00,
+and issue 6882 closed on the push.
+A refusal of several lines now prints as several lines:
+the built program printed the nesting refusal as one line before the change and seven after,
+and the missing-real-`mpm` refusal as four.
+A printed path keeps the escape of its own line break.
+Two new controls were red by name first and green after,
+in a suite of 1499 with six skipped.
+The crate's format check was red at the round's tip,
+because the round ran no formatter,
+and `7a27c6b5e7` is the formatter's own layout of the three files,
+after which the check reads clean.
+
+### A launch record whose `real` field is relative is read in its own folder (issue 6768)
+
+Merged as `8335bf54fd` at 2026-12-06T09:45:53-05:00,
+in the four shadow crates at once,
+and issue 6768 closed on the push.
+`record_target` hands an absolute `real` on as written
+and joins a relative one to the folder the record lies in.
+The control was red by name first in each crate,
+and `mpm-shadow`'s suite after it passed 1498 of 1498.
+`mpm-shadow`'s own walk of a launcher chain,
+in `src/toolchain/launcher_chain.rs`,
+still resolves a record's `real` against the process's folder;
+the toolchain writes every record with an absolute path,
+nobody has met a relative one there,
+and nothing is lost when one is met,
+so it is this sentence and no round.
+
+### The leftovers of a killed install, and the plan of a retirement, each come under the line limit
+
+Merged as `2d862482e0` at 2026-12-06T10:06:53-05:00
+and `0159c34528` at 2026-12-06T10:14:37-05:00.
+Both move code into a private sibling and change nothing it does:
+the merge owner read each diff as a move,
+the suite held the same 1497 names before and after each,
+and the line-limit finding on each file is gone.

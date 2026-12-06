@@ -2831,7 +2831,8 @@ and the project's rule for its name is the one every brief carries
 > each passing a scan whose listing of live machines was empty at that moment.
 
 The sentence above is copied from that file,
-where it stands in the rule that a branch which rented a machine is scanned before every push.
+where it stands in the rule about a branch that rented a machine being scanned,
+and about the order a machine's label is written in.
 The session handed its prefixes out from a function of its own scratch folder until this command,
 and on 2026-12-02 it gave a round `xb`,
 which `main` printed as its own example label,
