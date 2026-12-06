@@ -47,6 +47,23 @@ function pageIn(lang: Locale,): string {
 }
 
 /**
+ Writes text the way the page's markup escapes it, so a line with an apostrophe
+ matches its rendered form.
+
+ @param text - text as the site list holds it
+
+ @returns the same text with the characters markup escapes replaced
+ */
+function escapedText(text: string,): string {
+  return text
+    .replaceAll('&', '&amp;',)
+    .replaceAll('<', '&lt;',)
+    .replaceAll('>', '&gt;',)
+    .replaceAll('"', '&quot;',)
+    .replaceAll("'", '&#39;',);
+}
+
+/**
  Runs a call that is expected to refuse and returns what it threw.
 
  @param call - call expected to throw
@@ -92,7 +109,7 @@ await describe({
     },),
     ...locales.map(function sitesCase(lang,) {
       return it({
-        name: `links every site by its own name, in its own language, over its host, in ${lang}`,
+        name: `links every site by its own name, in its own language, with its line in ${lang} and its host`,
         fn: async function linksEverySite(): Promise<void> {
           /**
            Rendered page HTML.
@@ -101,6 +118,7 @@ await describe({
 
           for (const site of INTERESTING_SITES) {
             expect(html,).toContain(`<a href="${site.url}" lang="${site.nameLang}">${site.name}</a>`,);
+            expect(html,).toContain(`<p class="description">${escapedText(site.descriptions[lang],)}</p>`,);
             expect(html,).toContain(`<p class="host">${new URL(site.url,).host}</p>`,);
           }
         },

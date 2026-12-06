@@ -435,3 +435,8 @@ pub(crate) fn managed_client_config(address: Bind) -> ClientConfig {
         waiting_notice_after: crate::wait_ceilings::waiting_notice_after(),
     };
 }
+
+/// Controls for the small steps and the embedded commit stay out of the release executable.
+#[cfg(test)]
+#[path = "service_commit_input_notes_and_embedded_commit_tests.rs"]
+mod tests;

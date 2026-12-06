@@ -60,12 +60,14 @@ use tokio::sync::{
 /// so this bound is that wait,
 /// the grace of the kill that follows it,
 /// and the unwinding.
-/// The unit sets its own stop timeout,
-/// written from these bounds (`STOP_TIMEOUT_SECONDS` in `service_provision_host_and_manager.rs`),
-/// so the shutdown ends before the manager would kill the unit.
+/// A stop of this service is its own end and not a unit's:
+/// the process ends itself inside this bound and `LAST_RESORT`,
+/// and no file of this release carries a stop timeout for a manager to read
+/// (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+/// `:134` to `:143`).
 /// The host's default (15 s on this host,
-/// `DefaultTimeoutStopSec=` in `/etc/systemd/user.conf.d/timeout.conf`) is shorter than these bounds:
-/// the first version of this step assumed ninety seconds and the unit set none.
+/// `DefaultTimeoutStopSec=` in `/etc/systemd/user.conf.d/timeout.conf`) is shorter than these bounds,
+/// which is why the process must end itself rather than be waited for.
 pub const SETTLE_CEILING: Duration =
     crate::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
         .saturating_add(crate::child_watch_clock_marks_and_stopping::STOP_GRACE)
