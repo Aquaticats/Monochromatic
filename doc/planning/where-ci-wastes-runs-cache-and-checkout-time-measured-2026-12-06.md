@@ -919,6 +919,73 @@ none is approved by the owner yet.
   The store reads a separate `record <id> <marker>` step instead,
   which the wiring round must give its own `if:` on the check's outcome.
 
+- 2026-12-06T17:55Z,
+  Pi round `ci-push-checks-record-reader-deepens-history-to-the-oldest-run-it-may-read`
+  (unapproved and non-final):
+  the plan reads its own records,
+  by giving the quick job's one-commit history the run it has to reach.
+  - `19cad13928` moves the stand-in `gh`,
+    the two reduced API answers,
+    one Git command in a fixture repository and the
+    reader of a run's output into
+    `package/monorepo-task/core-exec/src/ci-push-checks-plan-fixture.ts`,
+    so the entry suite and the new history suite run one fixture instead of two copies of it.
+  - `05cd358608` adds `src/ci-push-checks-history.unit.test.ts`,
+    and it was red before the fix:
+    a source repository with dated commits,
+    `git clone --depth=1 --filter=blob:none` over `file://` with `uploadpack.allowFilter` on the source,
+    the workflow's own fetch step read out of `.github/workflows/push-checks.yml` and run as written,
+    then the plan run as the workflow runs it.
+    Red,
+    it measured the defect itself:
+    the clone stayed one commit deep,
+    the older run's record was not found,
+    the line said "0 run(s) read" with nothing about the run behind the boundary,
+    and the daily run found no commit to start its day at.
+  - `34f459ba1a` adds `src/ci-push-checks-history.ts` and makes the store use it.
+    After the run list is read and before any ancestry is asked,
+    one `git fetch --no-tags --prune --shallow-since=<the oldest run it may read less a day> origin +refs/heads/main:refs/remotes/origin/main`
+    runs,
+    and only when `git rev-parse --is-shallow-repository` says the checkout holds less than the whole history.
+    A recorded commit is then `ancestor`,
+    `elsewhere`,
+    or `missing`;
+    a missing run is counted and named as
+    "k run(s) skipped:
+    head not in the fetched history",
+    and the checks read what they would read with no record at all.
+    The margin is a day because,
+    over the twenty newest push-checks runs on 2026-12-06,
+    each head commit was 4 to 8 seconds older than the run that pushed it.
+  - The `pull_request` and `merge_group` paths are unchanged:
+    they read no record and compare against the base the workflow names,
+    so they deepen nothing.
+    The daily run is better than it was:
+    it deepens to its own day before looking for the commit the day starts at,
+    which a depth-one clone answered nothing for,
+    so the daily run used to read every macOS and Windows check whole and now starts one only where something it reads
+    changed.
+  - Cost,
+    measured at 2026-12-06T17:52Z against GitHub's copy of `main`,
+    each arm on its own depth-one,
+    blobless,
+    no-checkout clone,
+    two rounds interleaved
+    (the runs the cut comes from are the twenty newest of `push-checks.yml`,
+    oldest created 2026-12-06T15:43:42Z,
+    so the cut is 2026-12-05T15:43:42Z):
+    the step's own fetch 204 ms and 209 ms for one commit and 1,323,580 bytes of `.git`;
+    the deepening 738 ms and 745 ms for 618 commits and 2,539,265 bytes;
+    a two-day margin 1,020 ms for 1,574 commits and 4,137,806 bytes;
+    `--shallow-since='3 days ago'` 1,157 ms and 1,243 ms for 2,283 commits and 5,189,721 bytes;
+    `--unshallow` 12,514 ms and 17,693 ms for 61,884 commits and 79,254,695 bytes.
+  - Open:
+    no run of `push-checks.yml` has exercised any of this on GitHub yet
+    (the workflow is `disabled_manually`),
+    so "1 run(s) read" on a real run is unobserved,
+    and the coordinating session is the one that enables it and reads that run.
+    Nothing here is approved or final.
+
 ## The gate read of the plan
 
 A Claude Sonnet subagent read the plan and every file it rests on on 2026-12-06,
