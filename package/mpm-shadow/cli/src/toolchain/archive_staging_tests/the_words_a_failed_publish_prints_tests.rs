@@ -401,7 +401,7 @@ fn a_failed_claim_says_what_a_later_install_does_with_the_finished_copy_it_named
     assert!(
         failed
             .error
-            .message
+            .text()
             .contains("cannot claim the finished install at"),
         "the failure names the claim: {failed:?}"
     );
@@ -464,7 +464,7 @@ fn a_failed_put_back_of_the_copy_that_was_there_claims_nothing_about_a_finished_
     .expect_err("the put-back's rename was refused");
     drop(read_only);
     assert!(
-        failed.error.message.contains("cannot put back the copy at"),
+        failed.error.text().contains("cannot put back the copy at"),
         "the failure names the put-back: {failed:?}"
     );
     assert_eq!(

@@ -96,7 +96,7 @@ pub(super) fn the_parts_step(
         Ok(()) => report.unchanged.push(tool.declaration.id.clone()),
         Err(error) => report
             .failed
-            .push((tool.declaration.id.clone(), error.message)),
+            .push((tool.declaration.id.clone(), error.text())),
     }
 }
 
@@ -136,7 +136,7 @@ pub(super) fn the_components_rows_step(
         Err(error) => {
             report
                 .failed
-                .push((tool.declaration.id.clone(), error.message));
+                .push((tool.declaration.id.clone(), error.text()));
             return;
         }
     };

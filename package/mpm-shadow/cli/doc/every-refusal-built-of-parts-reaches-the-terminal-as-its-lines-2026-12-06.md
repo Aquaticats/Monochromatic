@@ -110,8 +110,29 @@ and a throwaway `HOME`, from a fixture folder.
   so a line break inside a path is still shown as `\n` and never ends a line.
 - `src/start_failure.rs`: the nesting note is pushed before the cause,
   so it stands beside the stage it describes (L2).
-- `README.md`: the sentences that described the nesting refusal as one line say what the program prints (L4).
+- `README.md`: the sentences that described the nesting refusal as one line say what the program prints (L4),
+  and the bullet on a notice of several lines names the toolchain refusal and `say_the_refusal`.
 - Controls at the built program hold the lines, red before the mend and green after.
+
+## The shape the type carries
+
+`ToolchainError` holds `lines: Vec<String>`.
+`config`, `drift` and `failure` still take one text and make a refusal of one part,
+which is what every call site but the four builders keeps;
+the new `config_lines`, `drift_lines` and `failure_lines` take the parts.
+`text()` joins them, and that is what `Display` prints,
+so a refusal a caller must hold inside one sentence of its own still reads as one text.
+
+Two builders restate a refusal: `adding_the_copy_this_build_cannot_publish` in
+`src/toolchain/install_archive/a_failed_download_names_the_copy_it_cannot_publish.rs`
+and `after_removing` in `src/toolchain/prune_cargo/what_a_failed_run_says_it_removed.rs`.
+Both join their clause to the refusal's last part,
+where the text form would have put it,
+and keep every part before it,
+so a restated refusal is still its parts.
+The sites that read a refusal into a longer sentence of their own call `text()`,
+and no site builds the struct literally,
+so the parts are the only thing the type holds.
 
 ## The controls
 

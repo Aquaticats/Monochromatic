@@ -189,7 +189,10 @@ fn a_shadow_nested_to_the_limit_refuses_to_start_another_program() {
     let program: std::path::PathBuf = root.path().join("real").join("mpm");
     let expected: Vec<String> = vec![
         // The opening names the program it would have started and the count it stopped at.
-        format!("mpm-shadow: refusing to start {} for `mpm installed`", program.display()),
+        format!(
+            "mpm-shadow: refusing to start {} for `mpm installed`",
+            program.display()
+        ),
         String::from("  cause: "),
         String::from(
             "  the `mpm` commands this run found on PATH, in the order the lookup read them:",
@@ -236,11 +239,8 @@ fn a_start_failure_at_nesting_depth_one_puts_the_nesting_note_beside_the_stage()
     let root = fixture_root();
     write_fake_mpm(&root.path().join("real"), "#!/nonexistent/interpreter\n");
 
-    let output: Output = start_shadow_with(
-        root.path(),
-        &["installed"],
-        &[("MPM_SHADOW_NESTING", "1")],
-    );
+    let output: Output =
+        start_shadow_with(root.path(), &["installed"], &[("MPM_SHADOW_NESTING", "1")]);
 
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert_eq!(

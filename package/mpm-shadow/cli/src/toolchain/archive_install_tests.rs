@@ -375,7 +375,7 @@ fn a_single_binary_that_fails_to_decompress_leaves_no_directory() {
         },
     )];
     let error = super::install::install_tool(&rig.context(), &tool).expect_err("not gzip data");
-    assert!(error.message.contains("cannot decompress"), "{error}");
+    assert!(error.text().contains("cannot decompress"), "{error}");
     let tool_dir = tool_directory(&rig.scope.toolchain_root, "node").expect("a plain name");
     let left: Vec<String> = fs::read_dir(&tool_dir)
         .map(|entries| {

@@ -116,7 +116,9 @@ fn a_finished_copy_this_build_cannot_publish(
 /// function addingTheCopyThisBuildCannotPublish(error: ToolchainError, tool: LockedTool, versionDir: string): ToolchainError {
 ///   const copy = aFinishedCopyThisBuildCannotPublish(versionDir, requiredProgram(tool) ?? '');
 ///   if (copy === undefined) return error;
-///   return { kind: error.kind, message: `${error.message}; a finished copy of ${tool.id} ${tool.version} sits under the hidden name ${copy}, whose installer this build cannot judge, so no install of this build publishes it; the version comes back from a download that matches this lock's SHA-256 and that the install can keep, or by copying that copy's contents into ${versionDir} by hand (\`cp --archive ${copy}/. ${versionDir}\`), which checks none of its bytes against the lock` };
+///   const parts = [...error.lines];
+///   parts[parts.length - 1] = `${parts[parts.length - 1]}; a finished copy of ${tool.id} ${tool.version} sits under the hidden name ${copy}, whose installer this build cannot judge, so no install of this build publishes it; the version comes back from a download that matches this lock's SHA-256 and that the install can keep, or by copying that copy's contents into ${versionDir} by hand (\`cp --archive ${copy}/. ${versionDir}\`), which checks none of its bytes against the lock`;
+///   return { kind: error.kind, lines: parts, text: parts.join('\n') };
 /// }
 /// ```
 pub(super) fn adding_the_copy_this_build_cannot_publish(
@@ -140,15 +142,44 @@ pub(super) fn adding_the_copy_this_build_cannot_publish(
     // ```
     let quoted_copy: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(&copy);
     let quoted_version: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(version_dir);
+    // What:     the inner refusal's own parts, which the sentence about the copy is added to.
+    // Why:      the sentence belongs where the text form would have put it, at the end of the refusal's last part,
+    //           and the parts before it stay parts of their own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = [...error.lines];
+    // ```
+    let mut parts: Vec<String> = error.lines;
+    // What:     the refusal's last part, which gains the sentence about the copy this build cannot publish.
+    // Why:      a part is what a person reads as a unit, so the added sentence joins one rather than breaking it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const last = parts[parts.length - 1]; if (last === undefined) return { kind: error.kind, lines: parts };
+    // ```
+    let Some(last) = parts.last_mut() else {
+        return ToolchainError {
+            kind: error.kind,
+            lines: parts,
+        };
+    };
+    // What:     the last part with the sentence after it.
+    // Why:      the sentence names the copy, the two ways the version comes back, and that no byte of it is checked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // *last = `${*last}; a finished copy of ... which checks none of its bytes against the lock`;
+    // ```
+    *last = format!(
+        "{last}; a finished copy of {} {} sits under the hidden name {}, whose installer this build cannot judge, so no install of this build publishes it; the version comes back from a download that matches this lock's SHA-256 and that the install can keep, or by copying that copy's contents into {} by hand (`cp --archive {quoted_copy}/. {quoted_version}`), which checks none of its bytes against the lock",
+        tool.declaration.id,
+        tool.version,
+        shown_in_a_sentence(&copy),
+        shown_in_a_sentence(version_dir)
+    );
     return ToolchainError {
         kind: error.kind,
-        message: format!(
-            "{}; a finished copy of {} {} sits under the hidden name {}, whose installer this build cannot judge, so no install of this build publishes it; the version comes back from a download that matches this lock's SHA-256 and that the install can keep, or by copying that copy's contents into {} by hand (`cp --archive {quoted_copy}/. {quoted_version}`), which checks none of its bytes against the lock",
-            error.message,
-            tool.declaration.id,
-            tool.version,
-            shown_in_a_sentence(&copy),
-            shown_in_a_sentence(version_dir)
-        ),
+        lines: parts,
     };
 }

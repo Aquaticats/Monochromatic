@@ -275,9 +275,7 @@ pub fn retire_with(
             Err(error) => {
                 // The manager refused, or its own listing still names the install afterwards: the record keeps
                 // the entry, so the next run asks the same question again.
-                outcome
-                    .failed
-                    .push((one.entry.id.clone(), error.message.clone()));
+                outcome.failed.push((one.entry.id.clone(), error.text()));
                 put_it_back(&mut after, &held, one);
             }
         }
@@ -285,7 +283,7 @@ pub fn retire_with(
     if !dry_run && let Err(error) = write_the_changed_records(&held, &after) {
         outcome
             .failed
-            .push(("manager installs record".to_string(), error.message));
+            .push(("manager installs record".to_string(), error.text()));
     }
     return Ok(outcome);
 }

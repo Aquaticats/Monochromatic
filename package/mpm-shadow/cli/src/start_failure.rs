@@ -287,10 +287,11 @@ pub fn describe_start_failure(failure: &StartFailure) -> Vec<String> {
             program_note(failure.refusal)
         ),
         format!("  stage: starting the real `mpm` to run that command"),
-        format!("  cause: {cause}"),
     ];
-    // What:     The nesting sentence, which is a line of its own when shadows sit above this one.
-    // Why:      It belongs beside the stage it describes, and it ends a line of its own.
+    // What:     The nesting sentence, which is a line of its own when shadows sit above this one, and which is
+    //           pushed first so that it stands beside the stage it describes.
+    // Why:      A reader meets the stage and then the note about the chain that stage sits in; only after both does
+    //           the cause of the failure follow, because the cause is about the program and not about the chain.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -300,6 +301,14 @@ pub fn describe_start_failure(failure: &StartFailure) -> Vec<String> {
     if let Some(nesting_part) = nesting {
         lines.push(nesting_part);
     }
+    // What:     The cause of the failure, as the part after the stage and the note about the chain.
+    // Why:      The note describes the stage, so the cause of the failed start comes after both of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lines.push(`  cause: ${cause}`);
+    // ```
+    lines.push(format!("  cause: {cause}"));
     // What:     A refusal of a shadow is the one arm whose remedy names the `mpm` commands the lookup read.
     // Why:      The list is printed here, so no sentence has to send the reader to a command a shell may reject.
     if matches!(failure.refusal, StartRefusal::Shadow { .. }) {

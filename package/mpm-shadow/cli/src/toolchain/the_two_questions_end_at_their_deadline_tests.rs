@@ -208,9 +208,9 @@ fn a_which_question_ended_at_its_deadline_is_not_an_absent_toolchain() {
         Err(error) => error,
     };
     assert!(
-        says_the_parts_could_not_be_read(&error.message, THE_WHICH_QUESTION),
+        says_the_parts_could_not_be_read(&error.text(), THE_WHICH_QUESTION),
         "{}",
-        error.message
+        error.text()
     );
     assert_eq!(
         rig.runner.lines(),
@@ -242,9 +242,9 @@ fn a_program_lookup_on_a_rustup_row_reports_the_ended_question() {
         Err(error) => error,
     };
     assert!(
-        says_the_parts_could_not_be_read(&error.message, THE_WHICH_QUESTION),
+        says_the_parts_could_not_be_read(&error.text(), THE_WHICH_QUESTION),
         "{}",
-        error.message
+        error.text()
     );
 }
 
@@ -264,9 +264,9 @@ fn list_fails_instead_of_reporting_a_toolchain_nobody_could_read() {
         Err(error) => error,
     };
     assert!(
-        says_the_parts_could_not_be_read(&error.message, THE_WHICH_QUESTION),
+        says_the_parts_could_not_be_read(&error.text(), THE_WHICH_QUESTION),
         "{}",
-        error.message
+        error.text()
     );
     assert_eq!(
         rig.runner.lines(),
@@ -343,9 +343,9 @@ fn the_farm_links_nothing_for_a_toolchain_whose_parts_could_not_be_read() {
         None => panic!("the pass ended: {:?}", outcome.report),
     };
     assert!(
-        says_the_parts_could_not_be_read(&error.message, THE_WHICH_QUESTION),
+        says_the_parts_could_not_be_read(&error.text(), THE_WHICH_QUESTION),
         "{}",
-        error.message
+        error.text()
     );
     assert!(
         outcome.report.linked.is_empty(),
@@ -398,9 +398,9 @@ fn install_adds_nothing_when_the_parts_question_ended() {
         Err(error) => error,
     };
     assert!(
-        says_the_parts_could_not_be_read(&error.message, THE_PARTS_QUESTION),
+        says_the_parts_could_not_be_read(&error.text(), THE_PARTS_QUESTION),
         "{}",
-        error.message
+        error.text()
     );
     assert!(added.is_empty(), "{added:?}");
     assert_eq!(
