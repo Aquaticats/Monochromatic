@@ -14,7 +14,7 @@ What the project takes from it is recorded in the decision record of 2026-11-29
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`),
 under the heading that begins "Four Low findings of the forced removal".
 
-# Gate read of five findings that would change what the forced removal refuses, ends or destroys
+## Gate read of five findings that would change what the forced removal refuses, ends or destroys
 
 Status:
 **unapproved and non-final**.
