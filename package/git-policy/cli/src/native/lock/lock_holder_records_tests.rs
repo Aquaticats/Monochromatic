@@ -114,7 +114,7 @@ fn records_in(folder: &Path) -> usize {
     // A subfolder is no record, so an entry whose own file type cannot be read is not counted either.
     return entries
         .flatten()
-        .filter(|entry| matches!(entry.file_type(), Ok(kind) if kind.is_file()))
+        .filter(|entry| return matches!(entry.file_type(), Ok(kind) if kind.is_file()))
         .count();
 }
 
@@ -363,7 +363,7 @@ fn a_folder_one_reading_cannot_empty_shrinks_with_each_pass_and_keeps_the_live_h
         counts.push(records_in(folder.as_path()));
     }
     assert!(
-        counts.iter().any(|count| *count < before),
+        counts.iter().any(|count| return *count < before),
         "a series of passes must leave fewer records than the folder began with, and the counts were {counts:?}"
     );
     assert!(
@@ -404,16 +404,16 @@ fn a_folder_one_reading_cannot_empty_shrinks_with_each_pass_and_keeps_the_live_h
 #[test]
 fn a_folder_of_gone_holders_records_is_made_when_the_run_names_one() {
     // The two facts a run states to ask for the folder, and nothing at all in an ordinary run.
-    let Ok(folder) = std::env::var("CLI_GIT_RECORD_FOLDER_TO_FILL") else {
+    let Ok(named_folder) = std::env::var("CLI_GIT_RECORD_FOLDER_TO_FILL") else {
         return;
     };
-    let Ok(count) = std::env::var("CLI_GIT_RECORDS_TO_FILL") else {
+    let Ok(named_count) = std::env::var("CLI_GIT_RECORDS_TO_FILL") else {
         return;
     };
     // The count the run asked for, and how many records are there already, so a run repeated over one folder adds only
     //  what it asked for past what stands.
-    let wanted: usize = count.parse().expect("a count of records");
-    let folder: PathBuf = PathBuf::from(folder);
+    let wanted: usize = named_count.parse().expect("a count of records");
+    let folder: PathBuf = PathBuf::from(named_folder);
     std::fs::create_dir_all(folder.as_path()).expect("the folder of records");
     let standing: usize = records_in(folder.as_path());
     let missing: usize = wanted.saturating_sub(standing);
@@ -430,8 +430,10 @@ fn a_folder_of_gone_holders_records_is_made_when_the_run_names_one() {
     )
     .expect("the helper is collected once it ended");
     for number in standing..standing + missing {
+        // The process number the record is named after, which is no process of this table.
+        let pid: i64 = 900_000 + i64::try_from(number).expect("a count this small fits");
         // The name the writer gives a record: the number it names and a digest, which no two of these share.
-        let name: String = format!("{}.{:032x}", 900_000_i64 + number as i64, number + 1);
+        let name: String = format!("{pid}.{:032x}", number + 1);
         std::fs::write(
             folder.join(name.as_str()),
             record_text(&[(SELF_KIND, gone, dead.clone())]).as_bytes(),

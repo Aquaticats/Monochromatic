@@ -793,8 +793,10 @@ fn one_lock_taking_starts_cost_at_two_record_folder_sizes_measured() {
     let mut large_times: Vec<Duration> = Vec::new();
     // The number of the pair, which names the file each start stages so both arms stage a change.
     for pair in 0..PAIRS {
-        small_times.push((timed_add(&small_fixture, small_repo.as_path(), pair)).0);
-        large_times.push((timed_add(&large_fixture, large_repo.as_path(), pair)).0);
+        // The small folder's start of this pair, which is one `git add` of a changed file.
+        small_times.push(timed_add(&small_fixture, small_repo.as_path(), pair));
+        // The large folder's start of the same pair, taken after it so both meet the same host load.
+        large_times.push(timed_add(&large_fixture, large_repo.as_path(), pair));
     }
     // The small folder's median and the range it moved in.
     let (small_median, small_low, small_high) = median_and_range(small_times.as_slice());
@@ -834,7 +836,7 @@ fn timed_add(
     fixture: &Fixture,
     repo: &Path,
     pair: usize,
-) -> (Duration, Observed) {
+) -> Duration {
     // The file this pair stages, written with the pair's own number so the index changes.
     let name: String = format!("a{pair}.txt");
     std::fs::write(
@@ -856,7 +858,7 @@ fn timed_add(
         "the add must go on: {}",
         stderr_of(&observed)
     );
-    return (elapsed, observed);
+    return elapsed;
 }
 
 /// What:
