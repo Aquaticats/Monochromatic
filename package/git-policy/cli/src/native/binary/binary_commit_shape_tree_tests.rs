@@ -99,6 +99,25 @@ const NAMES_AS_THE_CONTROL_SPELLS_THEM: &[&str] = &["z/z.txt", "a/x.txt", "a-b"]
 /// ```
 const NAMES_IN_GITS_ORDER: &[&str] = &["a-b", "a/x.txt", "base.txt", "z/z.txt"];
 
+/// The one new path the doubled-path control stages and names twice.
+///  Its name sorts after `base.txt` and before `z/z.txt`,
+/// so a tree that holds it once is one whose whole order the control can compare.
+const TWICE_NAMED: &str = "twice.txt";
+
+/// What:
+///  The paths the doubled-path control's tree must hold,
+///  each once,
+///  in Git's own order.
+/// Why:
+///  A commit naming one path twice must land the same tree a commit naming it once lands,
+///  and a tree holding it twice is one `git fsck` reports as `duplicateEntries`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAMES_OF_THE_DOUBLED_PATH_TREE = [BASE_NAME, TWICE_NAMED];
+/// ```
+const NAMES_OF_THE_DOUBLED_PATH_TREE: &[&str] = &[BASE_NAME, TWICE_NAMED];
+
 /// The repository-relative path of file `number` of a fixture.
 fn shaped_file(number: usize) -> String {
     return format!("d{:02}/f{:03}.txt", number % DIRECTORIES, number);
@@ -573,6 +592,43 @@ fn a_repository_staging_new_paths_out_of_byte_order(fixture: &Fixture) -> PathBu
     return repo;
 }
 
+/// What:
+///  The paths the commit `repo`'s `HEAD` landed,
+///  in Git's own order,
+///  once `git fsck --strict` has accepted the tree.
+/// Why:
+///  A tree Git reports on is one GitHub refuses on push,
+///  so one read answers both questions the control asks,
+///  and a failure that is about the order shows the whole tree beside Git's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePathsOfTheAcceptedTree(fixture, repo): string[] {
+///   const fsck = nativeGit(fixture, repo, ['fsck', '--strict', '--no-dangling']);
+///   const listing = gitText(fixture, repo, ['ls-tree', '-r', '--name-only', 'HEAD']);
+///   assert(fsck.status === 0 && fsck.stdout === '' && fsck.stderr === '', `${fsck.stderr}${listing}`);
+///   return listing.trim().split('\n');
+/// }
+/// ```
+fn the_paths_of_the_accepted_tree(
+    fixture: &Fixture,
+    repo: &Path,
+) -> Vec<String> {
+    let fsck = native_git(fixture, repo, &["fsck", "--strict", "--no-dangling"]);
+    let listing: String = git_text(fixture, repo, &["ls-tree", "-r", "--name-only", "HEAD"]);
+    // What: the tree the commit landed, as one line, so a failure that is about the order shows it.
+    // Why:  `fsck`'s own line names the tree object and nothing of the entries that stand wrongly in it.
+    let held: String = listing.trim().replace('\n', " ");
+    assert!(
+        fsck.status.success() && fsck.stdout.is_empty() && fsck.stderr.is_empty(),
+        "git fsck --strict accepts the tree the commit landed: status {:?}, stdout {}, stderr {}, tree {held}",
+        fsck.status.code(),
+        String::from_utf8_lossy(&fsck.stdout),
+        String::from_utf8_lossy(&fsck.stderr)
+    );
+    return listing.lines().map(str::to_string).collect();
+}
+
 /// A named-path commit of staged additions spelled out of Git's order lands a tree Git accepts and lists:
 /// `git fsck --strict` reports nothing,
 /// and every path stands in the tree once,
@@ -604,30 +660,53 @@ fn a_named_path_commit_of_staged_additions_out_of_byte_order_lands_a_sorted_tree
         "the wrapper committed the paths its command line named: {}",
         stderr_of(&landed)
     );
-    let fsck = native_git(
-        &fixture,
-        repo.as_path(),
-        &["fsck", "--strict", "--no-dangling"],
-    );
-    let listing: String = git_text(
-        &fixture,
-        repo.as_path(),
-        &["ls-tree", "-r", "--name-only", "HEAD"],
-    );
-    // What: the tree the commit landed, as one line, so a failure that is about the order shows it.
-    // Why:  `fsck`'s own line names the tree object and nothing of the entries that stand wrongly in it.
-    let held: String = listing.trim().replace('\n', " ");
-    assert!(
-        fsck.status.success() && fsck.stdout.is_empty() && fsck.stderr.is_empty(),
-        "git fsck --strict accepts the tree the commit landed: status {:?}, stdout {}, stderr {}, tree {held}",
-        fsck.status.code(),
-        String::from_utf8_lossy(&fsck.stdout),
-        String::from_utf8_lossy(&fsck.stderr)
-    );
     assert_eq!(
-        listing.lines().collect::<Vec<&str>>(),
+        the_paths_of_the_accepted_tree(&fixture, repo.as_path()),
         NAMES_IN_GITS_ORDER,
         "the tree holds every named path once, in Git's own order"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// A named-path commit that spells one path twice lands a tree Git accepts,
+/// holding that path once.
+#[test]
+fn a_named_path_commit_naming_one_path_twice_lands_that_path_once() {
+    let fixture: Fixture = fixture("shape-doubled-path");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(BASE_NAME), "base\n").expect("base file");
+    git(&fixture, repo.as_path(), &["add", "--", BASE_NAME]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join(TWICE_NAMED), "twice\n").expect("twice file");
+    git(&fixture, repo.as_path(), &["add", "--", TWICE_NAMED]);
+    keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+    let landed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=names-one-path-twice",
+            "--",
+            TWICE_NAMED,
+            TWICE_NAMED,
+        ],
+    );
+    assert_eq!(
+        landed.code,
+        Some(0),
+        "the wrapper committed the path its command line named twice: {}",
+        stderr_of(&landed)
+    );
+    assert_eq!(
+        the_paths_of_the_accepted_tree(&fixture, repo.as_path()),
+        NAMES_OF_THE_DOUBLED_PATH_TREE,
+        "the tree holds the path the command line named twice, once"
     );
     assert_nothing_left(&fixture, repo.as_path());
     remove_settled(&fixture);
