@@ -575,7 +575,12 @@ six rounds,
 with the arm that goes first alternating by round,
 and every start timed by a waiter thread of its own.
 
-Every figure of this section is read out of `keep/step4-retake-figures.md`,
+An earlier run of this measurement,
+on 2026-12-06 before 11:38:22,
+was cleared with its logs before they were kept,
+so none of its figures stands;
+every figure of this section is the retake's.
+Each figure of this section is read out of `keep/step4-retake-figures.md`,
 which names its own sources:
 `keep/step4-retake/figures.json` for the rounds and the starts,
 `keep/step4-retake/traces/trace-status.log` and `trace-version.log` for the two traced starts,
@@ -664,7 +669,8 @@ The positive control is the pair of arms `main` already holds in
 and `a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry` reads that a start whose answer takes no
 lock lists no record folder and no rerere entry.
 Both ran against the built release of this branch on the rented machine and each passed;
-their own log is `keep/rented/binary-controls.log`,
+their own logs are `keep/rented/binary_controls.log`,
+`binary_controls-merged-tip.log` and `binary_controls-final.log`,
 whose `Summary` line and the three test names are quoted in the round's report.
 The two traced starts of the section above are the same contrast as a reading:
 the record folder's group is 115,725,920 bytes for the start whose answer takes a lock and 0 bytes for the one that
