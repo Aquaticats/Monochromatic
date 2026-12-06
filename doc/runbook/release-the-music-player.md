@@ -191,7 +191,9 @@ Its `platforms` input names the platforms to build,
 its default is `all`,
 and a dispatch from a branch builds only what it names
 unless the branch changed something every platform's build reads
-(a lock file,
+(`pnpm-lock.yaml`,
+`pnpm-workspace.yaml`,
+the root `package.json`,
 `toolchain.lock.json`,
 `rust-catalog.toml`,
 a `.cargo` setting,
