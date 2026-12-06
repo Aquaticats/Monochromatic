@@ -19,8 +19,8 @@
 //!  makes an allocation fail,
 //! which ends a Rust program with an abort.
 //! The limit is set on one side at a time,
-//! because the
-//!  wrapper and the service are separate programs with separate limits in production.
+//! because the fixture's service and the wrapper are separate programs,
+//! and a service a command starts itself inherits the command's own limits.
 //! The pressure ends when a person
 //!  closes something else,
 //! so each control ends it (a service restarted by the manager,
@@ -1845,17 +1845,18 @@ fn smallest_descriptor_limit_the_service_program_loads_under(high: u64) -> Optio
 
 /// What:
 ///  A commit whose service program cannot load under the descriptor limit the sweep found
-///  is answered with that program and the limit that can keep it from loading,
+///  is answered with that program and with `ulimit -n`,
 ///  and never with an account that has no user service manager.
 /// Why:
 ///   The program fails before its first line,
-///  so nothing binds the address this command looks for,
-///  and no manager answers a session that has none to ask:
-///  the person read "This account has no user service manager" (measured 2026-11-14 and again here),
-///  which sends them after a manager they have instead of at the limit that refused the program.
-///  The sentence names the program,
-///  both limits and every way forward,
-///  because the command cannot tell a manager that was never there from one whose program could not load.
+///  so nothing binds the address the command's own start looks for,
+///  and the program that start runs is the command's own executable.
+///  The person is owed that program,
+///  which they can run themselves,
+///  and the command that reads the limit on open files a program can be refused by,
+///  because a message that named only the log sent them looking for a service that never existed.
+///  The old platform sentence ("This account has no user service manager") is no fact this command established,
+///  and it must not stand where a limit kept the program from loading.
 ///  The repository recovers afterwards,
 ///  as every control of this family requires.
 ///
@@ -1863,7 +1864,7 @@ fn smallest_descriptor_limit_the_service_program_loads_under(high: u64) -> Optio
 /// ```ts
 /// const cannotLoadAt = smallestServiceProgramLoadLimit(1024) - 1;
 /// const { stderr } = await runCase({ serviceLimits: [{ nofile: cannotLoadAt }] });
-/// expect(stderr).toContain(program); expect(stderr).toContain(DEFAULT_OPEN_FILES_COMMAND); expect(stderr).not.toContain('This account has no user service manager');
+/// expect(stderr).toContain(program); expect(stderr).toContain('ulimit -n'); expect(stderr).not.toContain('This account has no user service manager');
 /// ```
 #[test]
 fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() {
@@ -1919,22 +1920,13 @@ fn a_service_program_that_cannot_load_is_named_with_the_program_and_the_limit() 
     );
     assert!(
         case.stderr.contains(case.program.as_str()),
-        "the program a manager would start is named as this build names it ({}): {}",
+        "the program this command starts is named as this build names it ({}): {}",
         case.program,
         case.stderr
     );
     assert!(
-        case.stderr.contains("ulimit -n")
-            && case
-                .stderr
-                .contains(git_policy_cli::service_messages::DEFAULT_OPEN_FILES_COMMAND),
-        "the limit on open files is named for both the account and the service: {}",
-        case.stderr
-    );
-    assert!(
-        case.stderr
-            .contains(git_policy_cli::service_messages::LINGER_COMMAND),
-        "the account's own way to a manager is still offered: {}",
+        case.stderr.contains("ulimit -n"),
+        "the command that reads this account's limit on open files is named: {}",
         case.stderr
     );
     assert!(
