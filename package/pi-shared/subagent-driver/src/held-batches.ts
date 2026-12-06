@@ -13,6 +13,7 @@
  */
 
 import {
+  mkdir,
   readdir,
   readFile,
   rename,
@@ -170,7 +171,7 @@ export function heldBatchesOf({
 }
 
 /**
- Reads the queue a waiting folder holds now.
+ Reads the queue a waiting folder holds now, and makes the folder first when the scratch cleaner removed it.
 
  @param folder - the waiting folder
 
@@ -192,6 +193,10 @@ export async function heldBatchesIn({
   readonly folder: string;
   readonly nowMilliseconds: number;
 },): Promise<readonly HeldBatch[]> {
+  // The day-old cleaner of `~/temp` removes an empty folder whole, because it ages a directory by its access and
+  //  modification times only (`man 5 tmpfiles.d`, the age-by default `abcmABM`), and a pass that met no queue file
+  //  for a day leaves its folder empty: making it again here keeps that from ending the pass.
+  await mkdir(folder, { recursive: true, },);
   /**
    The folder's entries.
    */
