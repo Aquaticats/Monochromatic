@@ -1236,6 +1236,105 @@ none is approved by the owner yet.
   which this round's scope excludes;
   `package/ide/app` and `package/terminal/app` also skipped the rule for unprepared embedded artifacts.
 
+### The lint check's two exemptions built 2026-12-06T19:11Z
+
+Status:
+unapproved and non-final.
+A Pi round built it on 2026-12-06 in its own worktree,
+and no review by another vendor has read it.
+
+The owner's answers of 2026-12-06T18:54Z are built here:
+"Exempt the two (Recommended)" and "Keep building (Recommended)".
+`package/monorepo-task/core-exec/src/ci-push-checks-lint-exemptions.ts` holds exactly two families as data,
+each with the condition that matches it,
+the records that decide it and what removes it,
+and the lint step prints every finding the linter wrote and then decides its own status from them.
+
+- `core/processing-failure` whose message starts `rust/avoidable-closure could not check this package:`,
+  while `dylint_linting` 6.4.0 does not compile on the nightly `toolchain.lock.json` pins
+  (`package/linter/monochromatic-lint-closure/README.md`,
+  `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`);
+  removed when an upstream `cargo-dylint` release compiles on that nightly.
+- `rust/folder-uses-links` and `rust/max-lines` findings under `package/git-policy/cli/`,
+  until the crate split
+  (`package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`,
+  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+  `doc/planning/cli-git-source-layout-target-tree.md`).
+
+The step fails when an error finding outside the two is left,
+and passes otherwise.
+Five things still fail it with their reason:
+output it cannot read as findings,
+a linter that ended in any way that is no completed lint,
+the linter's status 3,
+which means `rust/avoidable-closure` never ran for want of its Dylint driver,
+a status 2 with no processing-failure finding printed,
+and a status 1 that printed no finding.
+Every run prints each family's count,
+the condition it matches,
+its records and what removes it,
+and says when a family absorbed nothing,
+which is no failure.
+The check's marker is due a bump to `ci-push-checks-static-changed-v3`,
+because a pass now means no error finding outside the two families,
+where a `v2` pass meant the linter itself ended 0.
+This round did not bump it:
+the workflow's own record step names `v2` in its `name:`,
+the plan refuses a workflow whose record steps disagree with the catalogue,
+and the brief keeps the workflow file out of this round.
+The coordinating session bumps both together,
+or lets it ride,
+which costs nothing today:
+no `v2` record can exist,
+because the check has never passed.
+
+Measured 2026-12-06 on this checkout,
+whole tree.
+The linter printed 135,379 findings and ended with status 2:
+946 error findings and 134,433 warnings.
+The two families absorbed 80 of those errors:
+28 processing failures from the closure rule,
+38 `rust/folder-uses-links` and 14 `rust/max-lines`.
+The other 5 `rust/max-lines` findings sit in `package/linter/monochromatic-lint` (3)
+and `package/music-player/truepeak-core` (2),
+which the exemption leaves alone.
+866 error findings are outside the two families,
+so the step is red on a whole-tree range until the debt rounds land,
+which the plan already expects.
+The step's own program,
+run as the workflow runs it with `SINCE=whole-tree`,
+printed the linter's 135,380 findings,
+absorbed 28 and then 52 in the two families,
+counted the 866 outside them in its failure line and named the first five,
+and ended with status 1.
+Run three times on this checkout,
+as the code changed and again at the branch's tip,
+it took 29 s,
+75 s and 57 s,
+while other rounds were building,
+so the time is what this machine gave and not a claim about the step's cost.
+The counted numbers were the same in all three,
+and so was its status.
+
+Red first:
+before the wiring,
+`ci-push-checks-lint-files.unit.test.ts` failed three of its four new cases,
+`expected 2 to equal +0` at the exempted-only range and at the exempted-only whole tree,
+and `expected undefined to be an instance of Error` where the step now refuses output it cannot read.
+The fourth already answered 1 before the change,
+because any linter red was a step red,
+and it stays as the guard that one error finding outside the families still fails.
+With them,
+`ci-push-checks-lint-exemptions.unit.test.ts` holds 13 cases over the reader,
+the two families and the judgement.
+
+Open:
+- No run of `push-checks.yml` has exercised the step on GitHub.
+- The `quick` job's toolchain step is the other round's work.
+  Until it lands,
+  a `.rs` range passes through the first family,
+  and a runner that has no `cargo-dylint` at all fails with status 3.
+
 ## The gate read of the plan
 
 A Claude Sonnet subagent read the plan and every file it rests on on 2026-12-06,
