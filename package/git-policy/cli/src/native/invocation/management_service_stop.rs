@@ -304,6 +304,27 @@ fn ended_words(
 }
 
 /// What:
+///  Why nothing was sent to the process a note names.
+/// Why:
+///  A person acts on which of the three states they are in:
+///  a note whose process has ended (nothing to do),
+///  a note this release cannot prove (look at the note),
+///  and a note of another boot (a reboot left it).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhyNothingWasSent = 'no-living-process' | 'note-unproven' | 'another-boot';
+/// ```
+enum WhyNothingWasSent {
+    /// The note names a process that is not there any more.
+    NoLivingProcess,
+    /// The note is not one this release could prove.
+    NoteUnproven,
+    /// The note names a boot this machine is not in.
+    AnotherBoot,
+}
+
+/// What:
 ///  The failure for a state this command could not end:
 ///  the note names no process that is still running,
 ///  or nothing could be proven about the process it names.
@@ -318,13 +339,13 @@ fn ended_words(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nothingWasSent = (instance, address, note, proven) => ({ code: 1, ..., stderr: `${COMMAND}: ... ${proven ? 'names no process that is still running' : 'could not be proven'} ...` });
+/// const nothingWasSent = (instance, address, note, why) => ({ code: 1, ..., stderr: `${COMMAND}: ... ${why} ...` });
 /// ```
 fn nothing_was_sent(
     address: &Bind,
     note: &Path,
     instance: &str,
-    proven: bool,
+    why: WhyNothingWasSent,
 ) -> Action {
     // What: `address_text` names the address as a person can act on: a path, or the name an abstract socket has.
     // Why:  An abstract socket has no file to look at, so a sentence that gave only a missing path would name nothing.
@@ -334,21 +355,22 @@ fn nothing_was_sent(
     // const where = addressText(address);
     // ```
     let where_at: String = address_text(address);
-    // What: `note.display()` shows the path as text a person can copy, and `proven` picks the sentence's cause.
-    // Why:  The cause is what tells "a killed service left this note" from "a sandbox refused the kernel's handle".
+    // What: `note.display()` shows the path as text a person can copy, and `why` picks the sentence's cause.
+    // Why:  The cause is what tells "a killed service left this note" from "a sandbox refused the kernel's handle"
+    //       from "a reboot left this note".
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const why = proven ? 'names no process that is still running' : 'is a note this command could not prove';
+    // const cause = why === 'no-living-process' ? 'names no process that is still running' : why === 'note-unproven' ? 'is a note this command could not prove' : 'names another boot';
     // ```
-    let cause: &str = if proven {
-        "names no process that is still running"
-    } else {
-        "is a note this command could not prove"
+    let cause: &str = match why {
+        WhyNothingWasSent::NoLivingProcess => "names no process that is still running",
+        WhyNothingWasSent::NoteUnproven => "is a note this command could not prove",
+        WhyNothingWasSent::AnotherBoot => "names another boot",
     };
     return refused(
         format!(
-            "the commit service of this worktree (instance {instance}) is there at {where_at} and does not answer, and the note beside its address ({note}), {cause}, so nothing was sent and nothing else was changed. Look at what holds that address and end that process yourself, or remove the address and the note once nothing is left.",
+            "the commit service of this worktree (instance {instance}) is there at {where_at} and does not answer, and the note beside its address ({note}) {cause}, so nothing was sent and nothing else was changed. Look at what holds that address and end that process yourself, or remove the address and the note once nothing is left.",
             note = note.display()
         )
         .as_str(),
@@ -485,25 +507,46 @@ fn end_it(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'gone': return asked === 'did-not-leave' ? itLeftByItself(address, directory, instance) : nothingWasSent(address, note, instance, true);
+        // case 'gone': return asked === 'did-not-leave' ? itLeftByItself(address, directory, instance) : nothingWasSent(address, note, instance, 'no-living-process');
         // ```
         Ended::Gone => {
             if asked == Asked::DidNotLeave {
                 return it_left_by_itself(address, directory, instance);
             }
-            nothing_was_sent(address, note.as_path(), instance, true)
+            nothing_was_sent(
+                address,
+                note.as_path(),
+                instance,
+                WhyNothingWasSent::NoLivingProcess,
+            )
         }
+        // What: `Ended::AnotherBoot` is a note a boot that has ended wrote, naming no process of this boot.
+        // Why:  Nothing may be signalled for it, and the person is told which boot the note names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'another-boot': return nothingWasSent(address, note, instance, 'another-boot');
+        // ```
+        Ended::AnotherBoot => nothing_was_sent(
+            address,
+            note.as_path(),
+            instance,
+            WhyNothingWasSent::AnotherBoot,
+        ),
         // What: `Ended::Unproven` is nothing known about the service: the note's identity named no member, or the
         //      kernel refused a handle.
         // Why:  Nothing may be read as an end, so the person is told nothing was sent and what to look at.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // default: return nothingWasSent(address, note, instance, false);
+        // default: return nothingWasSent(address, note, instance, 'note-unproven');
         // ```
-        Ended::Unproven | Ended::NotOurs => {
-            nothing_was_sent(address, note.as_path(), instance, false)
-        }
+        Ended::Unproven | Ended::NotOurs => nothing_was_sent(
+            address,
+            note.as_path(),
+            instance,
+            WhyNothingWasSent::NoteUnproven,
+        ),
     };
 }
 

@@ -192,14 +192,14 @@ fn code_of(action: &Action) -> i32 {
 /// What:
 ///  The note the service writes for `pid`,
 ///  beside `directory`,
-///  as the process's own two facts.
+///  as that process's own identity and the boot it was read in.
 /// Why:
 ///   The control writes the note the service would write,
 ///  so the door is asked exactly what a command finds beside a service's address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const noteFor = (directory, instance, pid) => writeFileSync(pidNote(directory, instance), `${pid} ${processBirthIdentity(pid)}\n`);
+/// const noteFor = (directory, instance, pid) => writeFileSync(pidNote(directory, instance), `${pid} ${identityOfBirth(birthOf(pid))}\n`);
 /// ```
 fn note_for(
     directory: &Path,
@@ -218,8 +218,17 @@ fn note_for(
     let identity: String = crate::process_identity::process_birth_identity(i64::from(pid))
         .expect("a readable process record")
         .expect("the process this control started is alive");
+    // What: `identity_of_birth` spells that birth the way a lock's record and the note both spell it:
+    //       the birth, then this boot, the PID namespace and the machine.
+    // Why:  the note's reader proves that boot before any signal, so a note of the birth alone would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = identityOfBirth(identity); // `linux:8423337#<boot>#<scope>#<machine>`
+    // ```
+    let written: String = crate::lock_holder_records::identity_of_birth(identity.as_str());
     // `expect` ends the control when the note cannot be written, and `format!` builds the text the service writes.
-    std::fs::write(note.as_path(), format!("{pid} {identity}\n"))
+    std::fs::write(note.as_path(), format!("{pid} {written}\n"))
         .expect("the note the service would write");
     return note;
 }
@@ -782,7 +791,7 @@ fn a_service_that_greets_and_does_not_leave_is_ended_by_the_note_that_names_it()
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const text of [`${live} linux:000000\n`, '0 linux:000001\n', '-1 linux:000001\n', 'no-number linux:000001\n']) {
+/// for (const text of [`${live} ${identityOfBirth('linux:000000')}\n`, `0 ${identityOfBirth('linux:000001')}\n`, `-1 ${identityOfBirth('linux:000001')}\n`, 'no-number linux:000001\n']) {
 ///   writeFileSync(note, text);
 ///   expect(['gone', 'unproven']).toContain(endTheService(root, '3f9a', undefined));
 ///   expect(stillRunningAfter(bystander, WINDOW)).toBe(true);
@@ -807,15 +816,26 @@ fn a_note_that_names_no_process_reaches_no_signal() {
     // What: four spellings of a note that names no process, the first holding the bystander's own live number.
     // Why:  `linux:000000` is a birth no living process has (the kernel's start ticks count from boot, and zero is no
     //      tick), which is the state a killed service leaves behind, and the other three name no process at all.
+    //      `identity_of_birth` writes this boot, the PID namespace and the machine after each birth, so the boot is
+    //      proved and the birth is the fact that refuses each note.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const notes = [`${live} linux:000000\n`, '0 linux:000001\n', '-1 linux:000001\n', 'no-number linux:000001\n'];
+    // const notes = [`${live} ${identityOfBirth('linux:000000')}\n`, `0 ${identityOfBirth('linux:000001')}\n`, `-1 ${identityOfBirth('linux:000001')}\n`, 'no-number linux:000001\n'];
     // ```
     let notes: [String; 4] = [
-        format!("{live} linux:000000\n"),
-        String::from("0 linux:000001\n"),
-        String::from("-1 linux:000001\n"),
+        format!(
+            "{live} {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000000")
+        ),
+        format!(
+            "0 {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000001")
+        ),
+        format!(
+            "-1 {}\n",
+            crate::lock_holder_records::identity_of_birth("linux:000001")
+        ),
         String::from("no-number linux:000001\n"),
     ];
     for text in notes {

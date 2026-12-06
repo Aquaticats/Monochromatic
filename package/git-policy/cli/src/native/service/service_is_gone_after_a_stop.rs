@@ -45,6 +45,10 @@
 //! serviceIsGone(runtimeDir, instance) // true only when nothing of the instance is there
 //! ```
 
+use crate::holder_identity_parts_and_the_readers_own_facts::{
+    HolderParts,
+    split_identity,
+};
 use crate::service_address_of_a_worktree::socket_address_of;
 use crate::service_instance::SOCKET_DIRECTORY;
 use crate::service_server::Bind;
@@ -156,14 +160,17 @@ pub(crate) fn a_service_is_there(
 ///  Whether the note beside an instance's address still names the process it named when it was written.
 /// Why:
 ///  A process number alone is reused by the kernel,
-///  and the birth identity in the note is what says the number still names that process;
+///  and the birth identity at the front of the note's identity is what says the number still names that process;
 ///  the note is removed only as the service's own run ends (`TheNoteOfThisRun`,
 ///  in `service_server_pid_note_of_an_instance.rs`),
 ///  so a note that names no living process is a service that ended or was killed.
+///  The identity goes on with the boot it was written in, the PID namespace and the machine,
+///  which the ending proves before any signal (`service_ended_through_a_pinned_handle.rs`),
+///  and this question is about the birth alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const note = readNote(pidNote(dir, instance)); note !== undefined && birthIdentity(note.pid) === note.identity
+/// const note = readNote(pidNote(dir, instance)); note !== undefined && birthIdentity(note.pid) === splitIdentity(note.identity).birth
 /// ```
 fn a_note_names_a_living_process(
     socket_directory: &Path,
@@ -185,7 +192,16 @@ fn a_note_names_a_living_process(
         crate::process_identity::process_birth_identity(i64::from(service.pid))
             .ok()
             .flatten();
-    return born.as_deref() == Some(service.identity.as_str());
+    // What: the first part of the note's identity, which is the birth the kernel records for a process.
+    // Why:  the identity goes on with the boot, the PID namespace and the machine,
+    //       so a comparison of the whole text with a birth would never agree and every service would read as gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const birthOfTheNote = splitIdentity(service.identity).birth;
+    // ```
+    let named: HolderParts<'_> = split_identity(service.identity.as_str());
+    return born.as_deref() == Some(named.birth);
 }
 
 /// What:

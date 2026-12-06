@@ -237,7 +237,10 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
         Some(birth),
         "the process the note names is still the one the note named"
     );
-    assert!(note.exists(), "the note of another boot is left where it is");
+    assert!(
+        note.exists(),
+        "the note of another boot is left where it is"
+    );
     // `kill` and `wait_within` end the child this control started, and the removal takes its folder.
     let _killed = service.kill();
     let _waited = crate::process::child_waited_for_within_a_ceiling::wait_within(
