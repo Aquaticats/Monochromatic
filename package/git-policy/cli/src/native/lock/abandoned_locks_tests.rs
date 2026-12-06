@@ -23,6 +23,7 @@ use super::{
     Outcome,
     Walked,
     clear_abandoned_locks,
+    stands_in_the_way,
     walked,
 };
 use crate::lock_holder_records::{
