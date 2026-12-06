@@ -305,6 +305,20 @@ superseded entries leave only through the 7-day idle rule or through cap evictio
 which can pick a music player entry
 instead.
 
+Amended 2026-12-06:
+the Rust trust cache of `.github/workflows/push-checks.yml`
+(key `rust-catalog-trust-` and the hash of every package's `Cargo.lock`,
+saved only from `main` and restored by the heavy Linux job)
+is a family of its own,
+`rust-catalog-trust`,
+in the `FAMILIES` list,
+so the prune keeps its newest entry and deletes the superseded ones.
+Its entries are small:
+seven entries on `main` of 3,744 to 18,069 bytes,
+read 2026-12-06T21:06Z,
+when the pattern was tested against the live key list
+and matched those seven and no other key.
+
 ## Rules for the music player workflows
 
 These apply to `music-player-release.yml`,
