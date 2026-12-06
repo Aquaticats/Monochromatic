@@ -289,6 +289,23 @@ and the same command took 0.7 s and printed no entry count when a verdict for th
 A merge owner whose tree carries the same merged lockfile as an earlier tree therefore sees a pass,
 and one whose tree carries a new lock content sees the gate run.
 
+### Which of the four holds the defect, and what this repository should change
+
+None of the four does.
+The lock records what the registry publishes;
+no registry republished anything,
+since the URLs and integrities match to the byte;
+pnpm's offline branch and its fail-closed gate behave as their source and documentation say they do;
+and the cache is merely older than the lock,
+which is a state the consumer refreshes by fetching once.
+So no lock entry and no setting of this repository is wrong,
+and the rule this repository writes for regenerating a lock already asks for the online command,
+`mise exec -- pnpm install --lockfile-only`
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
+What was missing was a record of this state and of the error it raises,
+which is this page,
+and one line in the older offline record that now points here.
+
 ### An earlier reading this record rejects
 
 The first reading of the incident was that the lockfile and the metadata held different tarball URLs
