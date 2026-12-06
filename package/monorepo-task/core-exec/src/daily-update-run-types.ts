@@ -72,7 +72,8 @@ export type CommandRun = {
    */
   readonly problem: string;
   /**
-   The family this command held back, when a peer conflict had it put one back.
+   The family this command held back, when a peer conflict had it put one back and the command then went through; a
+   retry that is refused too is a failure and leaves this absent.
    */
   readonly hold?: {
     /**
@@ -89,7 +90,7 @@ export type CommandRun = {
     readonly conflict: PeerConflict;
   };
   /**
-   Sentences the owner reads about a tool this command held, which fail nothing.
+   Sentences the owner reads about a tool or a family this command held, which fail nothing.
    */
   readonly told?: readonly string[];
   /**
