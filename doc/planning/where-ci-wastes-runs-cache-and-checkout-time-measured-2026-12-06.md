@@ -32,11 +32,16 @@ and the time a person waits on a push.
 
 ## Defects found
 
-### The advisory-core gate admits almost nothing, and what it admits it admits by failing
+### The advisory-core gate admits nothing
 
-The `core` job of `advisory-core.yml` ran in 2 of 1000 runs:
-2026-12-04T01:20:26Z (218 s, `success`) and 2026-12-04T01:21:13Z (191 s, `success`).
-Every other run was the gate job alone.
+The `core` job of `advisory-core.yml` ran in none of the 1000 runs.
+Corrected 2026-12-06T11:23Z:
+an earlier revision of this file said it ran in two,
+2026-12-04T01:20:26Z and 2026-12-04T01:21:13Z,
+because those runs lasted 218 s and 191 s;
+their job lists (`gh run view --json jobs`) show `advisory core` skipped in both,
+and the time was the gate job waiting in its own concurrency group
+(214 s against a 3 s counting step in run 47242616744).
 The cause was already measured and written in
 [the hosted runners proposal](github-hosted-runners-for-package-checks-and-a-guest.md),
 "What a push does today, measured":
@@ -46,14 +51,9 @@ against a window of 8 a day,
 so the window never empties while pushes arrive.
 That proposal puts the fix to the owner as its question 1a.
 
-New in this reading:
-the run list holds 219 and 220 runs in the 24 hours before those two admissions,
-so a count that read the list would have refused both.
 The gate reads the list with `gh run list ... 2>/dev/null || echo '[]'`,
-so a failed read counts as an empty history and admits.
-That the read failed is inferred from the counts;
-the run logs hold the script's source and not its summary,
-so it was not seen.
+so a failed read would count as an empty history and admit;
+no run in this window shows that path taken.
 
 ### About 7.5 GB of the cache can never be restored
 
@@ -168,10 +168,10 @@ Through the question tool:
   Scorecard's trigger,
   and whether restructuring `cargo-publish.yml` is part of this work:
   "Can't answer." to each.
-  Those questions asked about the inner settings of workflows agents built,
-  which the owner has no reason to know;
-  round two asks about outcomes instead,
-  and decides what the stated principle settles.
+  The owner gave no reason.
+  Every ranking in those three questions assumed free minutes,
+  which the first answer withdrew,
+  so round two re-derives them.
 
 ### What billed minutes would cost
 
@@ -202,11 +202,18 @@ and a high one for runs whose only job was skipped):
   on `branch_protection_rule` and on `workflow_dispatch`;
   the `push` trigger and the gate job go.
   The workflow's own comments justify only the schedule and the branch protection trigger,
-  no record asks for a score fresher than a day,
   and every push now bills at least one minute for the gate.
+  The repository already made the same move for CodeQL:
+  "The advanced workflow batches direct-main coverage daily, ... and has no `push` trigger"
+  ([the CodeQL run amplification record](../troubleshooting/github-codeql-protected-branch-run-amplification.md),
+  "Resolution status").
 - `catalog-specifiers` gains a path filter on what it reads:
-  every `package.json`, `pnpm-workspace.yaml`, `monochromatic-git-policy-cli.config.jsonc`,
-  `toolchain.lock.json`, its own workflow file and its negative control script.
+  every `package.json`, `package.json5`, `package.yaml` and `package.yml` (the last three are what it refuses by name),
+  `pnpm-workspace.yaml`, `monochromatic-git-policy-cli.config.jsonc`, `toolchain.lock.json`,
+  `.github/actions/repo-tools-setup`, its own workflow file and its negative control script.
+  The Git wrapper already runs the same check inside every commit it makes
+  (`"mono/catalog-specifiers": "error"` in `monochromatic-git-policy-cli.config.jsonc`),
+  so this workflow is the backstop for commits made without it.
   7 of the 222 first-parent commits on `main` in the window touched any of them.
   This is the CI provider decision's own rule,
   "Path-filter every per-package workflow".
