@@ -10,7 +10,7 @@ import {
   createExtensionContext,
   fakePiApi,
   getAfterProviderResponseHandler,
-} from './pi-test-harness.ts';
+} from './test-fixtures.ts';
 
 //region Constants
 
@@ -153,8 +153,7 @@ async function verifyBuiltExtension(): Promise<string> {
   /**
    Date.now restore handle scoped to this verification run.
    */
-  using frozenDateNow = freezeDateNow(NOW_MS,);
-  void frozenDateNow;
+  using _frozenDateNow = freezeDateNow(NOW_MS,);
 
   /**
    Built extension module imported through package output.
