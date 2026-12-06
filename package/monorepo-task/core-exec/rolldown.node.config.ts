@@ -6,13 +6,15 @@ import {
 /**
  Node-side rolldown build for `dev-script-task-util`.
  
- Thirteen entries: two internal testing seams plus one per declared `bin`
+ Fourteen entries: three internal testing seams plus one per declared `bin`
  (task-command, task-append, task-depends, task-oxlint, task-pnpm,
  task-tsc, task-playwright-image, task-mpm-shadow, task-daily-update,
  task-daily-update-status, task-daily-update-timer-install). The second seam
  carries the build that runs before a package's check, because the first is at
- the file's line limit. The testing seams and eleven command-line entries land under
- `dist/final/node/` as `.mjs`; command-line shebangs remain preserved.
+ the file's line limit, and the third carries the music-player release programs'
+ platform table and selection rule for the same reason. The testing seams and
+ eleven command-line entries land under `dist/final/node/` as `.mjs`;
+ command-line shebangs remain preserved.
  node-only (node:fs/node:path, shells out to oxlint/tsc/pnpm).
  `package.json#bin` still resolves to the command-line files for normal
  shell use. Bootstrap-critical
@@ -35,6 +37,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/daily-update-timer-install.ts',
     './src/testing.ts',
     './src/testing-build.ts',
+    './src/testing-music-player-release.ts',
   ],
 },);
 
