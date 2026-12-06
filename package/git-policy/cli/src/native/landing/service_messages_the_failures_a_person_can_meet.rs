@@ -10,7 +10,7 @@
 //!  so a test renders every member of it,
 //!  and each sentence a failure prints is built from these facts alone.
 //!  The two facts about a start are declared here rather than beside the words that read them
-//!  (`service_messages_of_a_start_that_was_asked_and_did_not_come.rs`),
+//!  (`service_messages_of_a_start_the_manager_did_not_finish.rs`),
 //!  because a failure's own record holds them,
 //!  and that record and those words would otherwise use each other.
 //!

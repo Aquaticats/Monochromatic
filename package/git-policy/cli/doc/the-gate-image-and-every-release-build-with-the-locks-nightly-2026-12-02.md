@@ -68,6 +68,11 @@ rustc 1.100.1 (20ddd0171 2026-11-25) (Arch Linux rust 1:1.100.1-1)
   with four checks in `rust-toolchain-setup.unit.test.ts`:
   they run it through a stand-in `rustup`,
   and they install nothing.
+  (Amended 2026-12-06:
+  the action gained a `components` input for the names a job reads,
+  added with `rustup component add` and checked against `.tools.rust.options.rustComponents`,
+  and its test file grew the checks that add them and refuse an undeclared name;
+  `doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md`.)
 - The 18 typed install steps become one `uses:` line each.
   The wrapper's release archive and the npm release job gain the step,
   because both compile the crate a release ships.

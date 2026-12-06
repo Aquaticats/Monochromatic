@@ -108,7 +108,7 @@ pub fn render(failure: &ClientFailure) -> String {
         } => format!(
             "The commit service did not start, so this commit was not made: {}. Its log shows why: `{LOG_COMMAND}`. \
              Run the commit again after fixing that. {NOTHING_CHANGED}",
-            crate::service_messages_of_a_start_that_was_asked_and_did_not_come::did_not_start(
+            crate::service_messages_of_a_start_the_manager_did_not_finish::did_not_start(
                 unit.as_deref(),
                 answer,
                 *asked
@@ -127,7 +127,7 @@ pub fn render(failure: &ClientFailure) -> String {
         ),
         ClientFailure::ManagerDidNotAnswer {
             waited,
-        } => crate::service_messages_of_a_manager_that_did_not_answer::did_not_answer(*waited),
+        } => crate::service_messages_of_a_start_the_manager_did_not_finish::did_not_answer(*waited),
         ClientFailure::OtherAccount => format!(
             "Another account runs the commit service here, so this commit was not made. Use your own account, or ask \
              the other account to stop its service, then run the commit again. {NOTHING_CHANGED}"

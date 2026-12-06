@@ -75,7 +75,6 @@ fn only_the_wrapper(root: &Path) -> ResolutionInputs {
         // ```ts
         // serviceUnit: undefined
         // ```
-        service_unit: None,
         record_folder: Some(root.join(crate::service_instance::SOCKET_DIRECTORY)),
     };
 }
@@ -250,35 +249,6 @@ fn a_real_git_on_path_wins_and_gives_no_notice() {
     remove(root.as_path());
 }
 
-/// No unit file named by the inputs,
-///  and a unit file that is not there,
-///  and a unit that names no Git,
-///  each leave the stop with nothing recorded.
-#[test]
-fn no_record_keeps_the_stop_and_names_no_record() {
-    let root: PathBuf = fixture("fallback-no-record");
-    let mut resolution: ResolutionInputs = only_the_wrapper(root.as_path());
-    resolution.service_unit = None;
-    let without_unit: RealGitNotFound = resolve_real_git(&resolution).expect_err("no unit named");
-    assert_eq!(without_unit.recorded, None);
-    resolution.service_unit = Some(root.join("unit"));
-    let missing_file: RealGitNotFound = resolve_real_git(&resolution).expect_err("no unit file");
-    assert_eq!(missing_file.recorded, None);
-    std::fs::write(
-        root.join("unit"),
-        b"[Service]\nExecStart=/bin/service --instance x\n",
-    )
-    .expect("unit without Git");
-    let names_nothing: RealGitNotFound =
-        resolve_real_git(&resolution).expect_err("no Git in the unit");
-    assert_eq!(names_nothing.recorded, None);
-    assert!(
-        !names_nothing.to_string().contains("recorded in"),
-        "{names_nothing}"
-    );
-    remove(root.as_path());
-}
-
 /// A record that names this wrapper,
 ///  a link to it,
 ///  or a launcher with a launch record beside it is refused as a `PATH` candidate is,
@@ -378,33 +348,6 @@ fn a_record_naming_a_missing_or_non_executable_file_is_refused_and_a_relative_on
         None
     );
     remove(root.as_path());
-}
-
-/// The inputs of a process look for the unit below an absolute runtime directory only.
-#[test]
-fn process_inputs_name_the_unit_below_an_absolute_runtime_directory_only() {
-    let named = |value: Option<&str>| -> Option<PathBuf> {
-        let mut environment: Vec<(OsString, OsString)> = Vec::<(OsString, OsString)>::new();
-        if let Some(text) = value {
-            environment.push((OsString::from("XDG_RUNTIME_DIR"), OsString::from(text)));
-        }
-        // The unit is read from the environment alone, so any directory this command was started in answers the same.
-        return process_resolution_inputs(
-            environment.as_slice(),
-            &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
-        )
-        .expect("process inputs")
-        .service_unit;
-    };
-    assert_eq!(
-        named(Some("/run/user/7")),
-        Some(PathBuf::from(
-            "/run/user/7/systemd/user/monochromatic-git-policy-cli@.service"
-        ))
-    );
-    assert_eq!(named(None), None);
-    assert_eq!(named(Some("")), None);
-    assert_eq!(named(Some("run/user/7")), None);
 }
 
 /// What:

@@ -34,7 +34,6 @@ fn inputs(root: &Path) -> ResolutionInputs {
         current_directory: root.to_path_buf(),
         common_paths: Vec::<PathBuf>::new(),
         own_executable: own,
-        service_unit: None,
         record_folder: None,
         // A command typed at a terminal; these controls stop before an overlay is planned, so the answer only has to be stated.
     };
