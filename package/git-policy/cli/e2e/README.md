@@ -1109,7 +1109,7 @@ The control runs with the unit tests,
 because the package's `test:unit` task runs every `*.unit.test.ts` file of the package
 and no task was added for it.
 Each of the six checks is started once,
-one after another,
+all six beside each other (the control starts them together),
 and each took 0.4 s to 2.5 s on 2026-12-06,
 so that task now starts those six files twice in one run:
 once itself,
