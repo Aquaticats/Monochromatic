@@ -201,14 +201,12 @@ async function assertsTheCompletionTitle(
    */
   const startHandler = host.handlerFor<HandlerFn>({
     event: TOOL_START_EVENT,
-    lookup: 'first',
   },);
   /**
    Built end handler, read the way this file's fake read it.
    */
   const endHandler = host.handlerFor<HandlerFn>({
     event: TOOL_END_EVENT,
-    lookup: 'first',
   },);
 
   await startHandler(
