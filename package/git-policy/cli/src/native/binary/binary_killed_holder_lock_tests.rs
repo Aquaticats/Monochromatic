@@ -913,7 +913,8 @@ fn a_forwarded_commands_own_record_is_swept_so_the_folder_does_not_grow() {
 ///  and the record of a holder that still runs would be gone:
 ///  that holder's own lock could then never be cleared by a later pass,
 ///  and the proof of it waits for a person.
-///  So the reading leaves a record that names nobody alone, and the sweep never meets it.
+///  So the reading leaves a record that names nobody alone,
+///  and the sweep never meets it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
