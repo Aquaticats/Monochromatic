@@ -924,6 +924,41 @@ no reviewer from another vendor has read it.
   resolving the job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
 
+### How the lint step reaches the linter
+
+`ci-push-checks-lint-changed.ts` starts `monochromatic-lint` by name,
+as the drift checks start `file-enforcer`,
+and never through `task-run`.
+A task runner joins the paths it is given into one string before the child starts,
+and the kernel refuses one argument longer than its own limit:
+with no record the plan hands this check the whole tree,
+which on 2026-12-06 was 11,914 paths and 814,151 bytes,
+and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
+(`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
+So the step has three arms, and the log says which one ran:
+
+- `whole-tree` passes the linter **no path at all**,
+  so it walks the checkout and applies its own configuration's ignore sources.
+  Two lines say what that covers:
+  the number of tracked files the check's pathspecs name,
+  and how many of them an ignore source matches,
+  or how many static files are untracked and not ignored,
+  which a walk reads and a pathspec list does not.
+  Measured 2026-12-06 on this checkout:
+  the pathspecs name 11,914 tracked static files,
+  the linter's walk selects 11,847 of them,
+  and the 67 it leaves out are all in trees the repository's own linter configuration ignores
+  (`package-paused/`, `package-deprecated/`, `.out-of-scope/` and the fuzz seed folder),
+  which is what `mise run lint` skips too.
+  Every `.github` workflow and composite action is selected, which the walk answered itself.
+- a commit range passes each changed file as an argument of its own.
+- a range whose whole argument list the kernel refuses (`E2BIG`) lints the whole tree instead,
+  which covers every file the range names,
+  and the log says the kernel refused the list and how long it was.
+  The limit is never written down in the program:
+  the refusal is the owner's own answer,
+  so a runner with other limits needs no change here.
+
 ### What the step is given
 
 The step that runs the program sets these,
@@ -1085,10 +1120,13 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v1`:
+- `ci-push-checks-static-changed-v2`:
   `lint`,
   the changed Markdown,
-  Rust and workflow files.
+  Rust and workflow files,
+  or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
+  `v2` is the bump that route and that whole-tree coverage took:
+  a `v1` record was written by a step that handed a task runner the paths.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:

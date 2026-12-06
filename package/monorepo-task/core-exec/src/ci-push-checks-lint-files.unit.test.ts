@@ -16,11 +16,15 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ARGUMENT_LIST_REFUSED,
   lintChangedFiles,
   listedPathsOf,
   LintSelectionError,
+  refusedArgumentListLineOf,
   STATIC_PATHSPECS,
   staticFilesOf,
+  WHOLE_TREE_LINE,
+  wholeTreeLinesOf,
   type GitAnswer,
   type GitRunner,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
@@ -46,6 +50,11 @@ const FAILED_STATUS = 128;
  The status a linter ends with when it finds something.
  */
 const LINT_FAILURE_STATUS = 2;
+
+/**
+ The status a program the shell cannot find ends with.
+ */
+const COMMAND_NOT_FOUND_STATUS = 127;
 
 //endregion The words the fixtures use
 
@@ -95,6 +104,47 @@ function recordingGit({
       return {
         status,
         stdout: status === OK_STATUS ? listing : '',
+      };
+    },
+  };
+}
+
+/**
+ A stand-in Git that answers one listing per request, in the order it is asked.
+
+ The whole-tree arm asks Git three questions, so a fixture with one answer cannot say what it asked.
+
+ @param listings - the NUL-terminated listings, one per request, the last one repeated
+
+ @returns the runner and the requests it recorded
+
+ @example
+ ```ts
+ const { run } = sequenceGit({ listings: ['a.md\0', '', ''] });
+ ```
+ */
+function sequenceGit({ listings, }: { readonly listings: readonly string[]; },): {
+  readonly run: GitRunner;
+  readonly requests: RecordedRequest[]
+} {
+  /**
+   What the selection asked for, in the order it asked.
+   */
+  const requests: RecordedRequest[] = [];
+  return {
+    requests,
+    run: async function answer(request: RecordedRequest,): Promise<GitAnswer> {
+      requests.push(request,);
+      /**
+       The listing for this request, or the last one once the answers run out.
+       */
+      const listing = listings[Math.min(
+        requests.length - 1,
+        listings.length - 1,
+      )] ?? '';
+      return {
+        status: OK_STATUS,
+        stdout: listing,
       };
     },
   };
@@ -226,7 +276,7 @@ await describe({
       name: 'lintChangedFiles',
       children: [
         it({
-          name: 'lints the selected files through the root task, and reports a clean range without starting the linter',
+          name: 'lints the selected files of a short range and reports a clean range without starting the linter',
           fn: async () => {
             /**
              What the linter stand-in was asked, or nothing when it was never started.
@@ -248,10 +298,8 @@ await describe({
               },
             },);
             expect(found,).toBe(LINT_FAILURE_STATUS,);
-            expect(linted[0]?.file,).toBe('task-run',);
+            expect(linted[0]?.file,).toBe('monochromatic-lint',);
             expect(linted[0]?.args,).toStrictEqual([
-              'lint:monochromatic-lint',
-              '--',
               'a.md',
               'b.rs',
             ],);
@@ -274,8 +322,161 @@ await describe({
             expect(linted.length,).toBe(1,);
           },
         },),
+        it({
+          name: 'lints the whole tree with no path argument when the plan\'s range is the whole tree',
+          fn: async () => {
+            /**
+             What the linter stand-in was asked.
+             */
+            const linted: RecordedRequest[] = [];
+            /**
+             The stand-in Git, which answers the tracked list and then the two coverage questions.
+             */
+            const { run, requests } = sequenceGit({ listings: ['doc/a.md\0src/b.rs\0', '', '',], },);
+            /**
+             The status the lint answered.
+             */
+            const status = await lintChangedFiles({
+              since: 'whole-tree',
+              cwd: '/checkout',
+              runGit: run,
+              runLinter: async function lint(request,) {
+                linted.push(request,);
+                return {
+                  status: OK_STATUS,
+                  stdout: '',
+                };
+              },
+            },);
+            expect(status,).toBe(OK_STATUS,);
+            expect(requests.length,).toBe(3,);
+            expect(linted.length,).toBe(1,);
+            expect(linted[0]?.file,).toBe('monochromatic-lint',);
+            expect(linted[0]?.args,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'lints the whole tree when the kernel refuses the changed files\' argument list, so every file it names is still linted',
+          fn: async () => {
+            /**
+             What the linter stand-in was asked.
+             */
+            const linted: RecordedRequest[] = [];
+            /**
+             The stand-in Git, which answers the diff and then the whole-tree arm's own questions.
+             */
+            const { run } = sequenceGit({ listings: ['a.md\0b.rs\0', '', '',], },);
+            /**
+             The status the lint answered.
+             */
+            const status = await lintChangedFiles({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit: run,
+              runLinter: async function lint(request,) {
+                linted.push(request,);
+                if (linted.length === 1)
+                  return {
+                    status: COMMAND_NOT_FOUND_STATUS,
+                    stdout: '',
+                    startErrorCode: ARGUMENT_LIST_REFUSED,
+                  };
+                return {
+                  status: LINT_FAILURE_STATUS,
+                  stdout: 'A finding',
+                };
+              },
+            },);
+            expect(status,).toBe(LINT_FAILURE_STATUS,);
+            expect(linted.length,).toBe(2,);
+            expect(linted[0]?.args,).toStrictEqual([
+              'a.md',
+              'b.rs',
+            ],);
+            expect(linted[1]?.args,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'ends with the program\'s own status when the linter cannot be started for another reason',
+          fn: async () => {
+            /**
+             What the linter stand-in was asked.
+             */
+            const linted: RecordedRequest[] = [];
+            /**
+             The status the lint answered.
+             */
+            const status = await lintChangedFiles({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit: recordingGit({ listing: 'a.md\0', },).run,
+              runLinter: async function lint(request,) {
+                linted.push(request,);
+                return {
+                  status: COMMAND_NOT_FOUND_STATUS,
+                  stdout: '',
+                  startErrorCode: 'ENOENT',
+                };
+              },
+            },);
+            expect(status,).toBe(COMMAND_NOT_FOUND_STATUS,);
+            expect(linted.length,).toBe(1,);
+          },
+        },),
       ],
     },),
     //endregion The linter call
+    //region The lines the step says
+    describe({
+      name: wholeTreeLinesOf.name,
+      children: [
+        it({
+          name: 'says a whole-tree lint hands the linter no path, and names what the pathspecs cover',
+          fn: async () => {
+            expect(wholeTreeLinesOf({
+              coverage: {
+                tracked: 11_914,
+                ignoredTracked: 0,
+                untracked: 0,
+              },
+            },),).toStrictEqual([
+              WHOLE_TREE_LINE,
+              "The check's pathspecs name 11914 tracked static file(s)",
+            ],);
+          },
+        },),
+        it({
+          name: 'names the tracked files an ignore source hides and the untracked files the walk reads too',
+          fn: async () => {
+            expect(wholeTreeLinesOf({
+              coverage: {
+                tracked: 11_914,
+                ignoredTracked: 67,
+                untracked: 3,
+              },
+            },),).toStrictEqual([
+              WHOLE_TREE_LINE,
+              "The check's pathspecs name 11914 tracked static file(s)",
+              "67 of them match an ignore source, so the linter's walk skips them",
+              "3 static file(s) are untracked and not ignored, so the linter's walk reads them too",
+            ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: refusedArgumentListLineOf.name,
+      children: [
+        it({
+          name: 'names the kernel\'s refusal, the count it refused, and the whole tree that covers it',
+          fn: async () => {
+            expect(refusedArgumentListLineOf({ count: 11_914, },),).toContain('11914',);
+            expect(refusedArgumentListLineOf({ count: 11_914, },),).toContain(ARGUMENT_LIST_REFUSED,);
+            expect(refusedArgumentListLineOf({ count: 11_914, },),).toContain('lints the whole tree',);
+          },
+        },),
+      ],
+    },),
+    //endregion The lines the step says
   ],
 },);

@@ -7,7 +7,20 @@
  budget is two code lines and no shell construct.
 
  The range comes from the plan, which gives it as a commit or as `whole-tree`: a commit diffs from itself to the head, and
- `whole-tree` reads every tracked static file, which is what a manual dispatch and the daily run ask for.
+ `whole-tree` lints the whole checkout, which is what a manual dispatch and the daily run ask for.
+
+ Two things keep a long range from ending the step, and both come before the linter's own findings:
+
+ - The whole tree is linted with no path argument, so the linter walks the checkout and applies its own configuration's
+   ignore sources, and no list of paths is built at all.
+ - The linter is started by name, as the drift checks start `file-enforcer`, never through a task runner. A task runner
+   joins the paths it is given into one string before the child starts: mise appends them past the end of the task's
+   inline script, and this repository's task CLI hands them in one `usage_args` variable. The kernel refuses one argument
+   longer than its own limit, and a whole-tree range of this checkout on 2026-12-06 was 11,914 paths and 814,151 bytes,
+   which ended run 47677572586 on `Error: spawn E2BIG`
+   (`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`). Started directly, each path is an
+   argument of its own, so a range is refused only when the whole list outgrows one call, and that refusal is answered by
+   linting the whole tree, which covers every file the range names.
 
  The entry beside this module, `ci-push-checks-lint-changed.ts`, reads the plan's `SINCE` value and turns the selection's
  status into the step's. Nothing here reads the environment, so a case drives the selection and the linter call itself.
@@ -15,7 +28,12 @@
  @module
  */
 
-import { runProgram, say } from './github-actions-step-support.ts';
+import {
+  COMMAND_NOT_FOUND_STATUS,
+  runProgram,
+  say,
+  sayOnStandardError,
+} from './github-actions-step-support.ts';
 import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
 
 //region The files the linter reads as static text
@@ -95,23 +113,15 @@ export async function staticFilesOf({
   readonly cwd: string;
   readonly run: GitRunner;
 },): Promise<readonly string[]> {
-  /**
-   The comparison each arm asks Git for: a diff from the range's start, or every tracked file.
-   */
-  const request = since === WHOLE_TREE_START
-    ? {
-      file: 'git',
-      args: [
+  return await listedFilesOf({
+    args: since === WHOLE_TREE_START
+      ? [
         'ls-files',
         '-z',
         '--',
         ...STATIC_PATHSPECS,
-      ],
-      cwd,
-    }
-    : {
-      file: 'git',
-      args: [
+      ]
+      : [
         'diff',
         '--name-only',
         '--no-renames',
@@ -122,15 +132,144 @@ export async function staticFilesOf({
         '--',
         ...STATIC_PATHSPECS,
       ],
-      cwd,
-    };
+    cwd,
+    run,
+  },);
+}
+
+/**
+ What the check's pathspecs name, and the two ways the linter's own walk over the checkout differs from that list.
+
+ The walk reads what Git does not track, and skips what an ignore source matches, so the step says both counts instead of
+ claiming the two selections are the same.
+ */
+export type StaticCoverage = {
+  /**
+   How many tracked files the pathspecs name.
+   */
+  readonly tracked: number;
+  /**
+   How many of those Git reports as matching an ignore source, which the linter's walk skips.
+   */
+  readonly ignoredTracked: number;
+  /**
+   How many files the pathspecs name that are untracked and not ignored, which the linter's walk reads too.
+   */
+  readonly untracked: number;
+};
+
+/**
+ Measures what the whole-tree lint covers beside what the check's pathspecs name.
+
+ @param cwd - the checkout
+
+ @param run - what runs the `git` the measurement reads
+
+ @returns the pathspecs' own count and the two differences from a whole-checkout walk
+
+ @throws {@link LintSelectionError} When Git cannot answer, because a coverage line that read nothing would claim one
+
+ @example
+ ```ts
+ const coverage = await staticCoverageOf({ cwd, run });
+ ```
+ */
+export async function staticCoverageOf({
+  cwd,
+  run,
+}: {
+  readonly cwd: string;
+  readonly run: GitRunner;
+},): Promise<StaticCoverage> {
+  /**
+   The tracked static files the pathspecs name.
+   */
+  const tracked = await listedFilesOf({
+    args: [
+      'ls-files',
+      '-z',
+      '--',
+      ...STATIC_PATHSPECS,
+    ],
+    cwd,
+    run,
+  },);
+  /**
+   The tracked static files an ignore source matches, which a whole-checkout walk leaves out.
+   */
+  const ignoredTracked = await listedFilesOf({
+    args: [
+      'ls-files',
+      '-z',
+      '-i',
+      '-c',
+      '--exclude-standard',
+      '--',
+      ...STATIC_PATHSPECS,
+    ],
+    cwd,
+    run,
+  },);
+  /**
+   The static files that are untracked and not ignored, which a whole-checkout walk reads and the pathspecs do not name.
+   */
+  const untracked = await listedFilesOf({
+    args: [
+      'ls-files',
+      '-z',
+      '--others',
+      '--exclude-standard',
+      '--',
+      ...STATIC_PATHSPECS,
+    ],
+    cwd,
+    run,
+  },);
+  return {
+    tracked: tracked.length,
+    ignoredTracked: ignoredTracked.length,
+    untracked: untracked.length,
+  };
+}
+
+/**
+ The paths one Git listing answers.
+
+ @param args - the query, whose first word names the Git verb the failure line reports
+
+ @param cwd - the checkout
+
+ @param run - what runs the `git` the selection reads
+
+ @returns each repository-relative path, in the order Git listed them, without repeats
+
+ @throws {@link LintSelectionError} When Git cannot list the files, because a lint that read nothing is not a lint
+
+ @example
+ ```ts
+ await listedFilesOf({ args: ['ls-files', '-z'], cwd, run });
+ ```
+ */
+async function listedFilesOf({
+  args,
+  cwd,
+  run,
+}: {
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly run: GitRunner;
+},): Promise<readonly string[]> {
   /**
    What Git answered.
    */
-  const answer = await run(request,);
+  const answer = await run({
+    file: 'git',
+    args,
+    cwd,
+  },);
   if (answer.status !== 0) {
     throw new LintSelectionError(
-      `git ${request.args[0] ?? ''} ended with status ${String(answer.status,)}, so the lint would have read no file`,
+      `git ${args[0] ?? ''} ended with status ${String(answer.status,)}, so the lint would have read no file`,
     );
   }
   return listedPathsOf({ text: answer.stdout, },);
@@ -181,18 +320,155 @@ export class LintSelectionError extends Error {
 //region The step
 
 /**
- Runs one program whose standard output this check reads.
+ The linter, found on `PATH`: the quick job installs it with the repository tools before this step runs.
+ */
+const LINTER_PROGRAM = 'monochromatic-lint';
 
- Injection is how the tests reach the linter call without a task runner: a stand-in answers instead of `task-run`.
+/**
+ The kernel's own name for refusing to start a program whose argument list does not fit one call.
+
+ The check learns this refusal from the failed start instead of holding an argument limit of its own, because that limit
+ belongs to the kernel and to the runner the step happens to run on.
+ */
+export const ARGUMENT_LIST_REFUSED = 'E2BIG';
+
+/**
+ What one program this check starts answered, with the error code of a start that never happened.
+ */
+export type LintAnswer = GitAnswer & {
+  /**
+   The error code of the error that kept the program from starting at all, such as {@link ARGUMENT_LIST_REFUSED}, or
+   nothing when it started.
+   */
+  readonly startErrorCode?: string;
+};
+
+/**
+ What runs the linter for this check.
+
+ Injection is how the tests reach the linter call without a checkout: a stand-in answers instead of the linter.
  */
 export type LintRunner = (request: {
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
-}) => Promise<GitAnswer>;
+}) => Promise<LintAnswer>;
 
 /**
- Runs the linter over the files of this check's range.
+ The line the whole-tree arm says first, which names the one thing its reader must know: no path list is involved.
+ */
+export const WHOLE_TREE_LINE
+  = 'Linting the whole tree: no path argument is passed, so the linter walks the checkout and applies its own ignore sources';
+
+/**
+ The lines the whole-tree arm says: what it lints, and how that walk differs from the files the check's pathspecs name.
+
+ @param coverage - what the pathspecs name and the two differences measured from Git
+
+ @returns the lines, in the order the step prints them
+
+ @example
+ ```ts
+ const lines = wholeTreeLinesOf({ coverage: { tracked: 11914, ignoredTracked: 0, untracked: 0 } });
+ ```
+ */
+export function wholeTreeLinesOf({ coverage, }: { readonly coverage: StaticCoverage; },): readonly string[] {
+  /**
+   The lines every whole-tree run says.
+   */
+  const lines = [
+    WHOLE_TREE_LINE,
+    `The check's pathspecs name ${String(coverage.tracked,)} tracked static file(s)`,
+  ];
+  if (coverage.ignoredTracked > 0) {
+    lines.push(`${String(coverage.ignoredTracked,)} of them match an ignore source, so the linter's walk skips them`,);
+  }
+  if (coverage.untracked > 0) {
+    lines.push(`${String(coverage.untracked,)} static file(s) are untracked and not ignored, so the linter's walk reads them too`,);
+  }
+  return lines;
+}
+
+/**
+ The line that says why a range became a whole-tree lint.
+
+ @param count - how many files the refused range named
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = refusedArgumentListLineOf({ count: 11914 });
+ ```
+ */
+export function refusedArgumentListLineOf({ count, }: { readonly count: number; },): string {
+  return `The kernel refused one argument holding ${String(count,)} changed file(s) (${ARGUMENT_LIST_REFUSED}), so this step lints the whole tree instead, which covers every file the range names`;
+}
+
+/**
+ The line that names a linter that never started.
+
+ @param code - the error code its start ended with
+
+ @returns the line, which the step writes to standard error
+
+ @example
+ ```ts
+ const line = startFailureLineOf({ code: 'ENOENT' });
+ ```
+ */
+function startFailureLineOf({ code, }: { readonly code: string; },): string {
+  return `::error::The linter ${LINTER_PROGRAM} could not be started (${code}). Install it on the runner or put it on PATH before this step; the step ends with status ${String(COMMAND_NOT_FOUND_STATUS,)}, as a shell does for a missing command.`;
+}
+
+/**
+ Lints the whole checkout, which the linter does by walking it when it is given no path.
+
+ @param cwd - the checkout
+
+ @param runGit - what runs the `git` the coverage lines read
+
+ @param runLinter - what runs the linter
+
+ @returns the linter's own status
+
+ @example
+ ```ts
+ const status = await lintWholeTree({ cwd, runGit, runLinter });
+ ```
+ */
+async function lintWholeTree({
+  cwd,
+  runGit,
+  runLinter,
+}: {
+  readonly cwd: string;
+  readonly runGit: GitRunner;
+  readonly runLinter: LintRunner;
+},): Promise<number> {
+  /**
+   What the whole-tree lint covers beside what the check's pathspecs name.
+   */
+  const coverage = await staticCoverageOf({
+    cwd,
+    run: runGit,
+  },);
+  for (const line of wholeTreeLinesOf({ coverage, },)) say(line,);
+  /**
+   What the linter left.
+   */
+  const outcome = await runLinter({
+    file: LINTER_PROGRAM,
+    args: [],
+    cwd,
+  },);
+  if (outcome.startErrorCode !== undefined) sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
+  return outcome.status;
+}
+
+/**
+ Runs the linter over the files of this check's range, or over the whole tree when the range is the whole tree or its
+ paths cannot be carried in one call.
 
  @param since - the plan's own range value for this check
 
@@ -220,6 +496,12 @@ export async function lintChangedFiles({
   readonly runGit?: GitRunner;
   readonly runLinter?: LintRunner;
 },): Promise<number> {
+  if (since === WHOLE_TREE_START)
+    return await lintWholeTree({
+      cwd,
+      runGit,
+      runLinter,
+    },);
   /**
    The files of the range the linter reads.
    */
@@ -237,15 +519,21 @@ export async function lintChangedFiles({
    What the linter left.
    */
   const outcome = await runLinter({
-    file: 'task-run',
-    args: [
-      'lint:monochromatic-lint',
-      '--',
-      ...files,
-    ],
+    file: LINTER_PROGRAM,
+    args: [...files,],
     cwd,
   },);
-  return outcome.status;
+  if (outcome.startErrorCode === undefined) return outcome.status;
+  if (outcome.startErrorCode !== ARGUMENT_LIST_REFUSED) {
+    sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);
+    return outcome.status;
+  }
+  say(refusedArgumentListLineOf({ count: files.length, },),);
+  return await lintWholeTree({
+    cwd,
+    runGit,
+    runLinter,
+  },);
 }
 
 /**
@@ -272,31 +560,36 @@ async function capturedProgram(request: {
 }
 
 /**
- Runs the linter with its own output shared with the step.
+ Runs the linter with its own output shared with the step, and keeps the code of a start that never happened for the arm
+ that decides what to do about it.
 
  @param request - the program, its arguments and the checkout
 
- @returns its status, and no captured standard output
+ @returns its status, the error code of a start that ended before the linter ran, and no captured standard output
 
  @example
  ```ts
- await lintedProgram({ file: 'task-run', args: ['lint:monochromatic-lint', '--', file], cwd });
+ await lintedProgram({ file: 'monochromatic-lint', args: [file], cwd });
  ```
  */
 async function lintedProgram(request: {
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
-},): Promise<GitAnswer> {
+},): Promise<LintAnswer> {
   /**
    What the linter left.
    */
   const outcome = await runProgram({
     ...request,
     captureStdout: false,
+    reportStartFailure: false,
   },);
   return {
     status: outcome.status,
     stdout: outcome.stdout,
+    ...(outcome.startErrorCode === undefined ? {} : { startErrorCode: outcome.startErrorCode, }),
   };
 }
+
+//endregion The step

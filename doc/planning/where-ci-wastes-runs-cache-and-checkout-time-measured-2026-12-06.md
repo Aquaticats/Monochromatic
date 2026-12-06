@@ -918,6 +918,31 @@ none is approved by the owner yet.
   in the jobs API.
   The store reads a separate `record <id> <marker>` step instead,
   which the wiring round must give its own `if:` on the check's outcome.
+- The lint step's `spawn E2BIG` is fixed on branch
+  `ci/push-checks-lint-step-lints-a-whole-tree-without-overflowing-one-argument`
+  (Pi round, unapproved and non-final):
+  `ci-push-checks-lint-files.ts` starts `monochromatic-lint` by name instead of
+  through `task-run`,
+  a `whole-tree` range passes no path at all and says so,
+  and a range whose whole argument list the kernel refuses (`E2BIG`) is linted
+  as the whole tree,
+  which covers every file it names.
+  The limit is never written down:
+  the refusal is read from the failed start.
+  Its marker is bumped to `ci-push-checks-static-changed-v2`,
+  because what the step runs and what a whole-tree range covers both changed.
+  Measured 2026-12-06:
+  the task route joins 1,900 paths into one 127,511-byte `usage_args` string and
+  starts the linter,
+  and refuses 2,000 paths and the whole 11,914-path list with `spawn E2BIG`;
+  one argument of 131,071 bytes starts and one of 131,072 bytes does not;
+  the linter's whole-tree walk selects 11,847 of the 11,914 tracked static files,
+  and the 67 it leaves out are in the trees the linter's own configuration ignores.
+  `doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`
+  records the defect and the fix.
+  Not verified here:
+  no run of `push-checks.yml` on GitHub has taken these commits,
+  so the step's whole-tree arm is measured on this checkout alone.
 
 ## The gate read of the plan
 
