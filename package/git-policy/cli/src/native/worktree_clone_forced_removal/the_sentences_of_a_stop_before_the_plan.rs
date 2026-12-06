@@ -5,7 +5,11 @@
 //!  the sentence about a request the signal stage refused whole,
 //!  the sentence that names the holder the command may not end and the line to run again,
 //!  the kind of holder that sentence names,
-//!  and the one value that puts the lines of the tasks it could not weigh before any of them.
+//!  and the one value that puts the lines of the tasks it could not weigh before any of them,
+//!  each of them carrying the state the removal is in,
+//!  which the caller hands in,
+//!  so none tells a person that nothing was changed while the same command deleted a lock,
+//!  and the one that names the processes the act ended claims no ending of its own.
 //! Why:
 //!  A refused act answers one sentence where an act that goes on answers its lines,
 //!  and a task the act could not weigh is no part of that refusal:
@@ -43,6 +47,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     a_holder_that_would_not_end,
     the_line_to_run_again,
     what_the_removal_has_changed,
+    what_the_removal_has_changed_beside_the_endings,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
@@ -127,18 +132,21 @@ pub(super) fn the_task_the_act_could_not_weigh(
 ///  and a requester that went mid-act are three causes a person meets with two different next acts,
 ///  and the lines of what the act already ended are the part no later command restores.
 ///  The reason line is the removal's own sentence for an ending it could not finish,
-///  and the state is the pre-plan one:
-///  the clone is still mounted at its slot and no plan was written.
+///  and the state is the one the removal is in, which the caller states:
+///  the clone still stands at its slot and the plan is the one that state names,
+///  and this sentence names the processes the act ended where the state has force behind it,
+///  so its clause claims no ending of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `${aHolderThatWouldNotEnd(slot, reason, whatWasLeft)}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
+/// `${aHolderThatWouldNotEnd(slot, reason, whatWasLeft)}\n${whatTheRemovalHasChangedBesideTheEndings(slot, changed)}`
 /// ```
 pub(super) fn the_sentence_of_an_ending_that_did_not_finish(
     slot: &str,
     left: &[String],
     made: &[String],
     the_requester_went: bool,
+    changed: WhatTheRemovalHasChanged,
 ) -> String {
     // What: why no further signal was sent, in this act's own cause.
     // Why:  a requester that went and a holder that would not end send a person to two different next acts.
@@ -173,31 +181,31 @@ pub(super) fn the_sentence_of_an_ending_that_did_not_finish(
     return format!(
         "{}\n{}",
         a_holder_that_would_not_end(slot, reason.as_str(), it_ended.as_str()),
-        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+        what_the_removal_has_changed_beside_the_endings(slot, changed)
     );
 }
 
 /// What:
 ///  The sentence about one refusal the signal stage made,
-///  with the state the removal is still in.
+///  with the state the removal is in, which the caller states.
 /// Why:
 ///  The stage refuses a request whole,
 ///  so nothing was sent and the sentence says why,
-///  and a person's next act depends on the clone still standing at its slot with no plan written.
+///  and a person's next act depends on what stands:
+///  a lock the same command deleted is named above this sentence,
+///  so the clause must not deny it,
+///  and a plan an earlier run left is what this removal did not write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `${said}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
+/// `${said}\n${whatTheRemovalHasChanged(slot, changed)}`
 /// ```
 pub(super) fn the_sentence_before_the_plan(
     slot: &str,
     said: String,
+    changed: WhatTheRemovalHasChanged,
 ) -> String {
-    return format!(
-        "{}\n{}",
-        said,
-        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
-    );
+    return format!("{}\n{}", said, what_the_removal_has_changed(slot, changed));
 }
 
 /// What:
@@ -384,18 +392,21 @@ pub(super) fn the_refusal_of_a_holder_the_command_may_not_end_by_name(
 ///  from one it may,
 ///  so a removal whose own record or parent the kernel will not answer weighs nothing and ends nothing.
 ///  The sentence names the cause in the read's own words,
-///  and the state says the worktree still stands at its slot with no plan written.
+///  and the state is the one the caller states:
+///  the worktree stands at its slot, and the plan is either the one this removal did not write or one an earlier run
+///  left, which a lock the same command deleted is named above.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `${aHolderCouldNotBeWeighed(slot, why)}\n${whatTheRemovalHasChanged(slot, 'nothing-yet')}`
+/// `${aHolderCouldNotBeWeighed(slot, why)}\n${whatTheRemovalHasChanged(slot, changed)}`
 /// ```
 pub(super) fn a_holder_could_not_be_weighed(
     slot: &str,
     why: &str,
+    changed: WhatTheRemovalHasChanged,
 ) -> String {
     return format!(
         "two forces were given, and no holder of this removal could be weighed, because {why}, so nothing was ended.\n{}",
-        what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+        what_the_removal_has_changed(slot, changed)
     );
 }

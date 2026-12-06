@@ -368,44 +368,68 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     // const cloneGuid = prepared.proven.identities.clone.guid;
     // ```
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
+    // What: one mapping for every stop this entry makes from the staging folder to the plan's publish.
+    // Why:  every one of those steps stands after the endings, so a stop at any of them carries what force did before it:
+    //  the line of a person's lock this command deleted and the lines of the processes it ended are the parts no later
+    //  command restores, and the sentence of an unfinished unmount sends a person to find a holder this same command
+    //  may have ended (the alpha.62 read's L1).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const afterTheEndings = (stop: RemovalStop) => theStopNamingWhatForceDid(stop, prepared.forced);
+    // ```
+    let after_the_endings =
+        |stop: RemovalStop| return the_stop_naming_what_force_did(stop, &prepared.forced);
     // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
-    request.staging.make_the_folder(clone_guid)?;
-    let intent: RemovalIntent = RemovalIntent::fresh()?;
+    request
+        .staging
+        .make_the_folder(clone_guid)
+        .map_err(after_the_endings)?;
+    let intent: RemovalIntent = RemovalIntent::fresh().map_err(after_the_endings)?;
     let answer = request
         .unmount
-        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
+        .request_the_unmount(&intent.mount_intent(), clone_guid)
+        .map_err(after_the_endings)?;
     let proof: UnmountProof = verify_the_answer(
         &answer,
         &ExpectedUnmount {
             clone_guid,
             nonce: intent.nonce.clone(),
         },
-    )?;
-    prove_the_adds_registration(entry.common_dir, &prepared.recorded)?;
+    )
+    .map_err(after_the_endings)?;
+    prove_the_adds_registration(entry.common_dir, &prepared.recorded).map_err(after_the_endings)?;
     plan.facts = facts_of(
         &prepared.recorded,
         &prepared.proven,
         &proof,
         prepared.registration,
         request.clock,
-    )?;
-    settle_the_recorded_names(&mut plan, prepared.proven.inventory.objects.as_slice())?;
-    let folder: PlanFolder = PlanFolder::open_or_create(entry.common_dir).map_err(|refusal| {
-        return RemovalStop::PlanUnreadable {
-            slot: String::from(entry.slot),
-            path: crate::worktree_clone_binding_record::registration_home::plans_folder(
-                entry.common_dir,
-            ),
-            refusal,
-            what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
-        };
-    })?;
-    let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
-        return RemovalStop::ThePlanCouldNotHoldTheAnswer {
-            path: folder.path().join(prepared.recorded.clone_guid.file_name()),
-            said: refusal.message(folder.path()),
-        };
-    })?;
+    )
+    .map_err(after_the_endings)?;
+    settle_the_recorded_names(&mut plan, prepared.proven.inventory.objects.as_slice())
+        .map_err(after_the_endings)?;
+    let folder: PlanFolder = PlanFolder::open_or_create(entry.common_dir)
+        .map_err(|refusal| {
+            return RemovalStop::PlanUnreadable {
+                slot: String::from(entry.slot),
+                path: crate::worktree_clone_binding_record::registration_home::plans_folder(
+                    entry.common_dir,
+                ),
+                refusal,
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
+            };
+        })
+        .map_err(after_the_endings)?;
+    let plan_path: PathBuf = folder
+        .publish(&plan)
+        .map_err(|refusal| {
+            return RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                path: folder.path().join(prepared.recorded.clone_guid.file_name()),
+                said: refusal.message(folder.path()),
+            };
+        })
+        .map_err(after_the_endings)?;
     let lost: NamesToBeLost = NamesToBeLost {
         slot: String::from(entry.slot),
         dataset: prepared.recorded.clone_dataset.clone(),

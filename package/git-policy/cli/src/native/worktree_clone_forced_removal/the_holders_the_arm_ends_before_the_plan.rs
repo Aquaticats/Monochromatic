@@ -336,6 +336,7 @@ pub(super) fn the_holders_the_read_sees<'a>(
                     said: a_holder_could_not_be_weighed(
                         question.slot,
                         refusal.to_string().as_str(),
+                        question.changed,
                     ),
                 };
             })?;
@@ -344,6 +345,7 @@ pub(super) fn the_holders_the_read_sees<'a>(
             said: a_holder_could_not_be_weighed(
                 question.slot,
                 the_words_of_a_chain_refusal(&refusal).as_str(),
+                question.changed,
             ),
         };
     })?;
