@@ -621,7 +621,20 @@ none is approved by the owner yet.
   The push workflow that replaces `advisory-core.yml` must ask for `rust-src` the same way.
   A second dispatch of `advisory-core.yml`,
   run 47659907688,
-  confirms both on GitHub.
+  passed both unit tasks
+  and found a third red:
+  `package/config/pnpr/config.yaml` lacked two workspace packages its generator publishes.
+- `4408b398cd`:
+  `config.yaml` regenerated with `mise run //package/config/pnpr:generate:config`;
+  the diff is those two packages and the count.
+  Run 47661484887 checks the whole profile again.
+- Measured in run 47659907688:
+  the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
+  (`pnpr config drift`,
+  while the enforce step printed "The PNPR_CONFIG_DRIFT step failed").
+  So the push workflow's per-check record cannot be a check step's own conclusion;
+  it is a separate step that runs only when its check passed or was not needed.
+  The selection round was told at 14:31Z.
 - Started 2026-12-06T13:32Z to 13:35Z as Pi rounds on the virtual writer,
   each in its own worktree:
   `ci-cargo-publish-one-detect-job-for-every-crate` (which also makes `cargo-publish.yml`'s caches save on `main` alone),
