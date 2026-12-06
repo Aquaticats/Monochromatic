@@ -24,6 +24,11 @@
 //!  A caller whose ending is the person's own command or a removed worktree names no process,
 //! and ends the service the note proves,
 //!  which is the service of that worktree.
+//!  The note also carries the boot it was written in,
+//!  and this door proves that boot before it makes any handle:
+//!  a note a boot that has ended wrote names a process that cannot be the service,
+//!  because a process number and a start tick of the old boot can be a process of this boot's,
+//!  and a note with no boot part was written by a release that could not tell the two apart.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,21 +36,42 @@
 //! ```
 
 /// What:
-///  `ServerProcess` is the process a note names (its number and its birth identity),
-///  `path` names an instance's note beside its socket,
-///  and `read` gives the note's answer or nothing.
+///  `split_identity` cuts a note's identity into its birth,
+///  its boot,
+///  its PID namespace and its machine,
+///  and `HolderParts` is what that cut gives.
 /// Why:
-///   The ending reads one note and proves one process,
-///  so it asks the note's own module for both.
+///  The birth part is the start tick the kernel's record of a process is compared with,
+///  and the parts after it are proved by the note's own module before this one makes a handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { notePath, readNote, ServerProcess } from './service_server_pid_note_of_an_instance.js';
+/// import { splitIdentity, type HolderParts } from './process/holder_identity_parts_and_the_readers_own_facts.js';
+/// ```
+use crate::holder_identity_parts_and_the_readers_own_facts::{
+    HolderParts,
+    split_identity,
+};
+/// What:
+///  `ServerProcess` is the process a note names (its number and its identity),
+///  `path` names an instance's note beside its socket,
+///  `read` gives the note's answer or nothing,
+///  and `the_boot_a_note_names` says which boot the note's identity was written in.
+/// Why:
+///   The ending reads one note and proves one process,
+///  so it asks the note's own module for both,
+///  and the boot that note carries is proved there too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { notePath, readNote, ServerProcess, theBootANoteNames } from './service_server_pid_note_of_an_instance.js';
 /// ```
 use crate::service_server_pid_note_of_an_instance::{
     ServerProcess,
+    TheBootANoteNames,
     path as pid_note,
     read as read_note,
+    the_boot_a_note_names,
 };
 /// What:
 ///  `Path` is a borrowed filesystem path of raw bytes;
@@ -96,19 +122,21 @@ use crate::process_tree::TreeMember;
 /// What:
 ///  What ending one service came to.
 /// Why:
-///   Four answers must stay apart:
+///   Five answers must stay apart:
 /// the signal was taken;
 /// the process was already gone,
 ///  so nothing was sent;
 /// nothing could be proven,
 ///  so nothing was sent and nothing is known;
+/// the note names a boot this machine is not in,
+///  so no process it names is here to end;
 /// and the service is not the one this command started,
 ///  so it was left alone.
 ///  A caller that records a stop records it only for `Sent`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Ended = 'sent' | 'gone' | 'unproven' | 'not-ours';
+/// type Ended = 'sent' | 'gone' | 'unproven' | 'another-boot' | 'not-ours';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Ended {
@@ -123,6 +151,13 @@ pub(crate) enum Ended {
     /// the kernel refused a handle,
     /// or the platform has no handle to give.
     Unproven,
+    /// What:
+    ///  The note names a boot this machine is not in.
+    /// Why:
+    ///  A process number and a start tick of a boot that has ended mean nothing here,
+    ///  and the process that holds that number now is a stranger the note never named,
+    ///  so nothing was sent.
+    AnotherBoot,
     /// The note names a service this command did not start,
     /// which is left alone.
     NotOurs,
@@ -157,6 +192,25 @@ pub(crate) fn end_the_service(
     let Some(service) = read_note(pid_note(directory, instance).as_path()) else {
         return Ended::Gone;
     };
+    // What: the boot the note's identity names, proved before any handle is made or any signal travels.
+    // Why: a note of another boot names a process of that boot, and a note with no boot part cannot be told
+    //      from one a reboot left: either way the number the note holds may be a stranger of this boot's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const boot = theBootANoteNames(service.identity);
+    // const refusal = boot === 'here' ? undefined : boot === 'elsewhere' ? 'another-boot' : 'unproven';
+    // if (refusal !== undefined) return refusal;
+    // ```
+    let boot: TheBootANoteNames = the_boot_a_note_names(service.identity.as_str());
+    let refusal: Option<Ended> = match boot {
+        TheBootANoteNames::Here => None,
+        TheBootANoteNames::Elsewhere => Some(Ended::AnotherBoot),
+        TheBootANoteNames::Unreadable => Some(Ended::Unproven),
+    };
+    if let Some(answered) = refusal {
+        return answered;
+    }
     // What: `if let Some(mine) = only && mine != service.pid` reads the caller's own number and compares it with the note's.
     // Why: a service another command started is that command's to end, whatever this one's note says.
     //
@@ -227,15 +281,17 @@ pub(crate) fn end_the_service_the_note_names(
 /// ```
 #[cfg(target_os = "linux")]
 fn member_of_a_note(service: &ServerProcess) -> Option<TreeMember> {
-    // What: `strip_prefix` gives the digits behind `linux:`, and `?` gives up on an identity spelled another way.
-    // Why: a birth identity this platform cannot read as a start tick names no member, so no descriptor may be made for it.
+    // What: `strip_prefix` gives the digits behind `linux:`, and `?` gives up on a birth spelled another way.
+    // Why: a birth identity this platform cannot read as a start tick names no member, so no descriptor may be made for it;
+    //      the birth is the first part of the note's identity, and the parts after it were proved by the caller.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tick = note.identity.startsWith('linux:') ? note.identity.slice('linux:'.length) : undefined; if (tick === undefined) return undefined;
+    // const birth = splitIdentity(note.identity).birth; const tick = birth.startsWith('linux:') ? birth.slice('linux:'.length) : undefined; if (tick === undefined) return undefined;
     // ```
-    let tick: &str = service
-        .identity
+    let parts: HolderParts<'_> = split_identity(service.identity.as_str());
+    let tick: &str = parts
+        .birth
         .strip_prefix(crate::process_identity::LINUX_IDENTITY_PREFIX)?;
     // What: `parse().ok()?` reads the tick, or gives up on digits that are not a number; `Some(...)` wraps the member.
     // Why: a descriptor is made for a number and a tick, and a tick that is not one names no process.
