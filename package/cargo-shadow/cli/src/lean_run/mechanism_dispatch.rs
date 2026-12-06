@@ -67,7 +67,8 @@ use std::path::PathBuf;
 /// Every mechanism of the run removes by an age,
 /// so a pass whose clock record could not be read judges nothing anywhere,
 /// and a mechanism that printed no line would read as one that looked and found nothing to do.
-/// The clause is `crate::lean_clock::keep_everything_note()`, so the five lines cannot say it five ways.
+/// The clause is `crate::lean_clock::keep_everything_note()`,
+/// so the five lines cannot say it five ways.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

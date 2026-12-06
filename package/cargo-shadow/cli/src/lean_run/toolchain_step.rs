@@ -37,9 +37,11 @@ use crate::bounded_run::{
 /// ```
 use crate::lean_guard::GuardEnvironment;
 /// What:
-/// `use crate::lean_identity::Deadline;` imports the run's deadline, which the uninstall is bounded by.
+/// `use crate::lean_identity::Deadline;` imports the run's deadline,
+/// which the uninstall is bounded by.
 /// Why:
-/// The grace period is weighed against the pass's own clock instead, and that clock is read where the retirement is decided.
+/// The grace period is weighed against the pass's own clock instead,
+/// and that clock is read where the retirement is decided.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

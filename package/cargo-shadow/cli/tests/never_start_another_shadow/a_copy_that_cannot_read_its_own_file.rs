@@ -8,7 +8,8 @@
 //! A copy of a shadow at mode 0100 can be started and cannot be read,
 //! so the lookup that meets it sees no identity,
 //! which is no verdict,
-//! and chooses it (issue 6767, measured for `pnpm-shadow` in merge `51115b0ce9`).
+//! and chooses it (issue 6767,
+//! measured for `pnpm-shadow` in merge `51115b0ce9`).
 //! The copy then stops at once,
 //! and until this round neither message said why the start before it could not see what the file is.
 //! The two messages are held apart here because the evidence differs:
@@ -78,7 +79,10 @@ const CHOSE_AND_COULD_NOT_READ: &str = "could not read it, so it could not see t
 
 /// What:
 /// `fn fixture(copy_mode: u32) -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf, PathBuf)` builds one world and
-/// answers its folder, the link named `cargo`, the copy's folder, the copy's program and the stand-in's folder.
+/// answers its folder,
+/// the link named `cargo`,
+/// the copy's folder,
+/// the copy's program and the stand-in's folder.
 /// Why:
 /// Every arm here differs only in the copy's mode and in the route,
 /// so the arrangement is written once and no two arms can drift apart.
@@ -141,7 +145,8 @@ fn keyed_marker_for_a_child_of_this_process(tool: &str) -> String {
 
 /// What:
 /// `fn shared_line_of_a_copy_a_wrapper_reached(copy_mode: u32) -> (Output, String)` starts the copy itself under the
-/// name the tool has, with a `PATH` that holds that copy's folder and a stand-in behind it,
+/// name the tool has,
+/// with a `PATH` that holds that copy's folder and a stand-in behind it,
 /// hands it a marker meant for this test process's child,
 /// and answers the run with the copy's own path.
 /// Why:
@@ -267,7 +272,8 @@ fn the_guard_message_of_a_chosen_copy_says_cargo_shadow_chose_it_and_could_not_r
 }
 
 /// What:
-/// The shared one line, printed by a copy that a wrapper reached and whose own file the account cannot read:
+/// The shared one line,
+/// printed by a copy that a wrapper reached and whose own file the account cannot read:
 /// it says the file cannot be read,
 /// says that a search meeting such a file cannot see what it is and that this is one way to the stop,
 /// gives the three repairs,
@@ -320,7 +326,8 @@ fn the_shared_line_of_an_unreadable_copy_a_wrapper_reached_says_so_and_claims_no
 /// because a copy that can read its own file learns nothing new about itself.
 /// Why:
 /// This is the twin of the arm above:
-/// the route, the wrapper and the arguments are the same,
+/// the route,
+/// the wrapper and the arguments are the same,
 /// and the one difference is the read bit,
 /// so a sentence that appeared for any other reason would show up here.
 ///
@@ -348,7 +355,8 @@ fn the_shared_line_of_a_readable_copy_a_wrapper_reached_is_the_line_it_always_wa
 }
 
 /// What:
-/// The twin of the fixture issue 6767 built: the same `PATH`,
+/// The twin of the fixture issue 6767 built:
+/// the same `PATH`,
 /// with the copy at mode 0755.
 /// Why:
 /// A run that stopped for any other reason would satisfy the guard arm;

@@ -44,7 +44,8 @@ use crate::cgroup_test_support::NOT_RUN_PREFIX;
 /// What:
 /// `PathBuf` is an owned file-system path.
 /// Why:
-/// The child is this test binary's own path, which this file holds.
+/// The child is this test binary's own path,
+/// which this file holds.
 use std::path::PathBuf;
 /// What:
 /// `Command` is a recipe for starting a program,

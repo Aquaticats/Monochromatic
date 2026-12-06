@@ -284,9 +284,14 @@ fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf> {
 /// `#` is written `\#`,
 /// a tab is written as a backslash and a tab,
 /// and every backslash that stands directly before a space or a tab is written twice
-/// (`libcpp/mkdeps.cc:131-186`, `munge`, of GCC at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`;
-/// `clang/lib/Basic/MakeSupport.cpp:14-38`, `quoteMakeTarget`, of LLVM at `2768887e5a7482cc8e372ffcbda7a64137076539`,
-/// whose own comment at `:66-82` spells the escaping out: the folder `a\ b` is written `a\\\ b`).
+/// (`libcpp/mkdeps.cc:131-186`,
+/// `munge`,
+/// of GCC at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`;
+/// `clang/lib/Basic/MakeSupport.cpp:14-38`,
+/// `quoteMakeTarget`,
+/// of LLVM at `2768887e5a7482cc8e372ffcbda7a64137076539`,
+/// whose own comment at `:66-82` spells the escaping out:
+/// the folder `a\ b` is written `a\\\ b`).
 /// The space after such a run is escaped as well,
 /// so the run a reader of the joined bytes sees holds two backslashes for every backslash of the name,
 /// and a space follows it:
@@ -298,7 +303,40 @@ fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf> {
 /// so a rustc path that really holds `$$` is still named.
 ///
 /// In TS you'd write (pseudocode):
-/// const cReadings = (written: Buffer): Buffer[] => { const out: number[] = []; let changed = false; let i = 0; while (i < written.length) { const c = written[i]; if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24); i += 2; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23); i += 2; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09); i += 2; changed = true; continue; } if (c === 0x5c) { let run = 0; while (written[i + run] === 0x5c) run += 1; if (run % 2 === 0 && written[i + run] === 0x20) { for (let k = 0; k < run / 2; k += 1) out.push(0x5c); out.push(0x20); i += run + 1; changed = true; continue; } } out.push(c); i += 1; } return changed ? [Buffer.from(out)] : []; };
+/// const cReadings = (written:
+/// Buffer):
+/// Buffer[] => { const out:
+/// number[] = [];
+/// let changed = false;
+/// let i = 0;
+/// while (i < written.length) { const c = written[i];
+/// if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24);
+/// i += 2;
+/// changed = true;
+/// continue;
+/// } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23);
+/// i += 2;
+/// changed = true;
+/// continue;
+/// } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09);
+/// i += 2;
+/// changed = true;
+/// continue;
+/// } if (c === 0x5c) { let run = 0;
+/// while (written[i + run] === 0x5c) run += 1;
+/// if (run % 2 === 0 && written[i + run] === 0x20) { for (let k = 0;
+/// k < run / 2;
+/// k += 1) out.push(0x5c);
+/// out.push(0x20);
+/// i += run + 1;
+/// changed = true;
+/// continue;
+/// } } out.push(c);
+/// i += 1;
+/// } return changed ?
+/// [Buffer.from(out)] :
+/// [];
+/// };
 /// ```
 fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
     let mut reading: Vec<u8> = Vec::with_capacity(written.len());

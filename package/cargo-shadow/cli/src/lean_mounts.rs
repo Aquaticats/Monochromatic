@@ -361,7 +361,8 @@ use self::where_a_bind_mount_leads::{
     where_the_binds_lead,
 };
 /// What:
-/// `use rustix::fs::{Mode, OFlags};` imports the flags a folder is opened with, and the empty mode a descriptor that opens nothing
+/// `use rustix::fs::{Mode, OFlags};` imports the flags a folder is opened with,
+/// and the empty mode a descriptor that opens nothing
 /// needs.
 /// Why:
 /// The hold is one `open` of one folder with `O_PATH`,
@@ -376,7 +377,8 @@ use rustix::fs::{
     OFlags,
 };
 /// What:
-/// `use rustix::io::Errno;` imports the operating system's error codes, which the run below offers to `result::Result`'s `let Ok(_)
+/// `use rustix::io::Errno;` imports the operating system's error codes,
+/// which the run below offers to `result::Result`'s `let Ok(_)
 /// else` and nothing else reads.
 /// Why:
 /// One of them (`ENOENT`) is the kernel's own answer that the folder is not there,
@@ -709,8 +711,8 @@ const MOUNT_TABLE: &str = "/proc/self/mountinfo";
 const REGISTER: &str = "/etc/fstab";
 
 /// What:
-/// `fn mount_table_text() -> Result<String, DeclaredMounts>` is this process's mount table as the text the kernel wrote, or the
-/// reading that says it could not be read.
+/// `fn mount_table_text() -> Result<String, DeclaredMounts>` is this process's mount table as the text the kernel wrote,
+/// or the reading that says it could not be read.
 /// Why:
 /// Two callers read the file and only one of them needs where the binds lead,
 /// so the file is opened once here and each caller takes the answers it asks for.
@@ -741,7 +743,8 @@ fn mount_table_text() -> Result<String, DeclaredMounts> {
 }
 
 /// What:
-/// `fn read_mounted_points() -> DeclaredMounts` is the mount points this process's mount table names, or the reason it could not
+/// `fn read_mounted_points() -> DeclaredMounts` is the mount points this process's mount table names,
+/// or the reason it could not
 /// be read.
 /// Why:
 /// A pass that keeps the mount points it saw asks for nothing else,

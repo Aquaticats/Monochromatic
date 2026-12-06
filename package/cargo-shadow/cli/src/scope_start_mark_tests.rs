@@ -433,10 +433,13 @@ fn the_command_does_not_hold_the_mark_channel() {
 
 /// What:
 /// `fn the_number_the_mark_takes_is_one_this_process_does_not_hold()` is the control of how the mark's number is chosen:
-/// with the two ends of the range already held by this process, the channel it makes is given a number of the range that is
-/// neither of them, and the marker's line names that number.
+/// with the two ends of the range already held by this process,
+/// the channel it makes is given a number of the range that is
+/// neither of them,
+/// and the marker's line names that number.
 /// Why:
-/// The number was 9 alone, and a caller that holds 9 left the start with no mark at all (issue 6879).
+/// The number was 9 alone,
+/// and a caller that holds 9 left the start with no mark at all (issue 6879).
 /// What must hold instead is that the number comes from the numbers this process does not hold,
 /// and that the line names the number the run itself took,
 /// since a line naming any other number writes nothing.
@@ -545,12 +548,15 @@ fn the_number_the_mark_takes_is_one_this_process_does_not_hold() {
 }
 
 /// What:
-/// `fn a_file_handed_at(directory, number, content) -> OwnedFd` is a file holding `content`, open at `number` in this process and
+/// `fn a_file_handed_at(directory, number, content) -> OwnedFd` is a file holding `content`,
+/// open at `number` in this process and
 /// still open across an `exec`.
 /// Why:
 /// A control of what the command inherits must hand it descriptors the caller really opened,
 /// and a descriptor opens at the lowest free number and closes on exec,
-/// so both of those have to be undone here: moved to the number wanted, then told to stay open.
+/// so both of those have to be undone here:
+/// moved to the number wanted,
+/// then told to stay open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -658,14 +664,21 @@ fn a_file_handed_at(
 /// What:
 /// `fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks()` is the control of what a scope start changes
 /// about the command's own descriptors:
-/// the caller hands the command six numbers of the range the mark may be given, and inside the command every one of them is open and
-/// reads its own content, while the seventh — the number the mark took — is closed.
+/// the caller hands the command six numbers of the range the mark may be given,
+/// and inside the command every one of them is open and
+/// reads its own content,
+/// while the seventh — the number the mark took — is closed.
 /// Why:
-/// The mark is written on a descriptor this tool made, and the one thing a mend of that descriptor may not do is disturb the
+/// The mark is written on a descriptor this tool made,
+/// and the one thing a mend of that descriptor may not do is disturb the
 /// descriptors the caller handed down:
-/// closing one, replacing it, or leaving the mark's channel open into the command would each make a program behave differently
+/// closing one,
+/// replacing it,
+/// or leaving the mark's channel open into the command would each make a program behave differently
 /// under this tool than without it.
-/// The mark's own number is read here as closed, which is the other half: a command holding the channel could write the byte that
+/// The mark's own number is read here as closed,
+/// which is the other half:
+/// a command holding the channel could write the byte that
 /// is the evidence of its own start.
 ///
 /// In TS you'd write (pseudocode):
@@ -1267,7 +1280,8 @@ fn a_start_without_a_channel_runs_the_command_once() {
 /// What:
 /// `fn a_mark_whose_write_fails_ends_the_start_before_the_command_runs()` is the control of the second way a mark cannot be
 /// written:
-/// the marker's line runs, and the write of its byte fails.
+/// the marker's line runs,
+/// and the write of its byte fails.
 /// The test gives the line a number no descriptor of the child is at,
 /// so `printf x 1>&<number>` fails,
 /// and `|| exit 1` must end the start before the command's own first instruction.

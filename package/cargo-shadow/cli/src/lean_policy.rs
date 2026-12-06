@@ -66,7 +66,8 @@ pub const UNIT_AGE_BAR_SECONDS: i64 = DAY_SECONDS + RELATIME_WINDOW_SECONDS;
 /// the span the tolerance is used for is the time between two passes,
 /// which is usually hours and may be days,
 /// and the drift over a span that long was not measured.
-/// At the rate the reading above saw, which is at most 0.01 s in 600 s,
+/// At the rate the reading above saw,
+/// which is at most 0.01 s in 600 s,
 /// the drift would reach the tolerance in about six weeks.
 /// The tolerance is also 2880 times smaller than the two days the bar of the state it catches is written in.
 pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
