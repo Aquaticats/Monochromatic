@@ -42,6 +42,7 @@ export type {
 
 export {
   COMPLETE_PROVIDER_MARKER,
+  PROCESS_STATE_HANDLINGS,
   providerIdentity,
 } from './policy.ts';
 export type {

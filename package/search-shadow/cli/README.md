@@ -341,6 +341,9 @@ the sweep removes only a real folder this account owns and names like a start fo
 It reads a name's own record before it opens anything,
 and it never opens a name whose own record is not a folder,
 so a named pipe there is left alone rather than waited on.
+A name that is a folder when its record is read and is swapped for a pipe before the open is still waited on:
+only a process of this same account can make that swap,
+and the doc of `open_start_folder` in `src/shadow_identity/start_name_directory.rs` says why the open does not refuse it.
 Only a folder this account owns is used:
 a folder that another account owns,
 with mode `0700` or any other,

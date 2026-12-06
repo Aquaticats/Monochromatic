@@ -108,6 +108,10 @@ Every earlier name keeps working in this release:
   The one failure a commit outlives rather than mends is the program link:
    pointing it never ends a commit,
   but what the link still names decides whether that commit lands.
+  A link that leads nowhere,
+   such as a release folder a toolchain update removed,
+  is pointed at this release's program before the first connection,
+  so the manager starts this release and the commit lands on its first attempt (since `f2d1327193`).
   A program of this release (a link a build of this release left at another path) greets as this release and the commit
    lands;
   another release's program that will not step aside ends the commit with the message that names the link and the runtime

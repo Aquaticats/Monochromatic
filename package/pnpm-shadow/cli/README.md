@@ -142,7 +142,9 @@ the way to silence it is to fix the manifests it names.
 ## The name the started program shows
 
 A compiled program with no launcher record is started the way every shadow of this family starts one
-(a script is started by its own path,
+(a script,
+or a program this account may run but not read,
+is started by its own path,
 with no start folder and no link):
 through a symbolic link whose own name is the tool's name,
 in a folder made for that one start,
@@ -178,6 +180,9 @@ the sweep removes only a real folder this account owns and names like a start fo
 It reads a name's own record before it opens anything,
 and it never opens a name whose own record is not a folder,
 so a named pipe there is left alone rather than waited on.
+A name that is a folder when its record is read and is swapped for a pipe before the open is still waited on:
+only a process of this same account can make that swap,
+and the doc of `open_start_folder` in `src/shadow_identity/start_name_directory.rs` says why the open does not refuse it.
 
 What the route gives up against the release before it:
 the link is a name in a folder this account owns,
