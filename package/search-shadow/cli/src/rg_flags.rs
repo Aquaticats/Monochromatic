@@ -11,9 +11,11 @@
 //! A word the shadow cannot place is a guess about that count,
 //! and both refusals decline to decide on a guess (`walk_reader.rs`,
 //! "A flag the shadow does not know").
-//! The names are ripgrep 16.0.0's own,
-//! read off `rg --generate man`;
-//! `rg_flags_tests.rs` checks them against the manual of whichever ripgrep is installed.
+//!
+//! The long flag names themselves are `rg_flags_the_long_flags.rs`,
+//! which this file declares and re-exports;
+//! the questions below ask about a name and never spell one out.
+//! The short letters are few enough to stand here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,359 +26,52 @@
 //! ```
 
 /// What:
-/// `const VALUE_LONG_FLAGS: &[&str] = &[...]` lists ripgrep's long flags that take a value,
-/// each written with its two leading dashes.
-/// `&[&str]` is a borrowed read-only list of string slices (the siblings are `Vec<&str>`,
-/// which owns the list,
-/// and `[&str; 40]`,
-/// which fixes the length in the type).
+/// `use self::rg_flags_the_long_flags::VALUE_LONG_FLAGS;` binds the name
+/// `VALUE_LONG_FLAGS` in this file to the list of long flags that take a value,
+/// which the sibling file `rg_flags_the_long_flags.rs` declares,
+/// so the question below reads it here without this file holding one flag name of its own.
 /// Why:
-/// The parser skips the word after one of these,
-/// so a glob or a number is never counted as a search path.
-/// It is `&[&str]` and not `Vec<&str>` because the list never changes while the program runs.
+/// The names are the sibling's role and the questions are this file's,
+/// and a binding is the one line each name needs to keep its own path here
+/// while the list it stands for lives next door.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const VALUE_LONG_FLAGS: readonly string[] = ['--after-context', '--before-context', /* ... */];
+/// import { VALUE_LONG_FLAGS } from './rg-flags-the-long-flags.ts';
 /// ```
-const VALUE_LONG_FLAGS: &[&str] = &[
-    "--after-context",
-    "--before-context",
-    "--color",
-    "--colors",
-    "--context",
-    "--context-separator",
-    "--dfa-size-limit",
-    "--encoding",
-    "--engine",
-    "--field-context-separator",
-    "--field-match-separator",
-    "--file",
-    "--generate",
-    "--glob",
-    "--glob-not",
-    "--hostname-bin",
-    "--hyperlink-format",
-    "--iglob",
-    "--ignore-file",
-    "--in",
-    "--in0",
-    "--max-bytes",
-    "--max-columns",
-    "--max-count",
-    "--max-depth",
-    "--max-filesize",
-    "--maxdepth",
-    "--path-separator",
-    "--pre",
-    "--pre-glob",
-    "--regex-size-limit",
-    "--regexp",
-    "--replace",
-    "--sort",
-    "--sortr",
-    "--threads",
-    "--type",
-    "--type-add",
-    "--type-clear",
-    "--type-not",
-];
+use self::rg_flags_the_long_flags::VALUE_LONG_FLAGS;
 
-/// What:
-/// `const KNOWN_LONG_FLAGS: &[&str] = &[...]` holds every long flag ripgrep 16.0.0 names,
-/// whether it takes a value or not.
-/// It repeats the names of the value list,
-/// the widening list and the informational list,
-/// and the tests prove the three are part of it.
-/// Why:
-/// A long flag outside this list is one the shadow cannot reason about,
-/// so both refusals decline to decide instead of guessing what its words mean.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const KNOWN_LONG_FLAGS: readonly string[] = ['--after-context', '--auto-hybrid-regex', /* ... */];
-/// ```
-const KNOWN_LONG_FLAGS: &[&str] = &[
-    "--after-context",
-    "--auto-hybrid-regex",
-    "--before-context",
-    "--binary",
-    "--block-buffered",
-    "--byte-offset",
-    "--case-sensitive",
-    "--color",
-    "--colors",
-    "--column",
-    "--context",
-    "--context-separator",
-    "--count",
-    "--count-matches",
-    "--crlf",
-    "--debug",
-    "--dfa-size-limit",
-    "--encoding",
-    "--engine",
-    "--field-context-separator",
-    "--field-match-separator",
-    "--file",
-    "--files",
-    "--files-with-matches",
-    "--files-without-match",
-    "--fixed-strings",
-    "--follow",
-    "--generate",
-    "--glob",
-    "--glob-case-insensitive",
-    "--glob-not",
-    "--heading",
-    "--help",
-    "--hidden",
-    "--hostname-bin",
-    "--hyperlink-format",
-    "--iglob",
-    "--ignore",
-    "--ignore-case",
-    "--ignore-dot",
-    "--ignore-exclude",
-    "--ignore-file",
-    "--ignore-file-case-insensitive",
-    "--ignore-files",
-    "--ignore-global",
-    "--ignore-messages",
-    "--ignore-parent",
-    "--ignore-vcs",
-    "--include-zero",
-    "--in",
-    "--in0",
-    "--invert-match",
-    "--json",
-    "--line-buffered",
-    "--line-number",
-    "--line-regexp",
-    "--max-bytes",
-    "--max-columns",
-    "--max-columns-preview",
-    "--max-count",
-    "--max-depth",
-    "--max-filesize",
-    "--maxdepth",
-    "--messages",
-    "--mmap",
-    "--multiline",
-    "--multiline-dotall",
-    "--no-auto-hybrid-regex",
-    "--no-binary",
-    "--no-block-buffered",
-    "--no-byte-offset",
-    "--no-column",
-    "--no-config",
-    "--no-context-separator",
-    "--no-crlf",
-    "--no-encoding",
-    "--no-filename",
-    "--no-fixed-strings",
-    "--no-follow",
-    "--no-glob-case-insensitive",
-    "--no-heading",
-    "--no-hidden",
-    "--no-ignore",
-    "--no-ignore-dot",
-    "--no-ignore-exclude",
-    "--no-ignore-file-case-insensitive",
-    "--no-ignore-files",
-    "--no-ignore-global",
-    "--no-ignore-messages",
-    "--no-ignore-parent",
-    "--no-ignore-vcs",
-    "--no-include-zero",
-    "--no-invert-match",
-    "--no-json",
-    "--no-line-buffered",
-    "--no-line-number",
-    "--no-max-columns-preview",
-    "--no-messages",
-    "--no-mmap",
-    "--no-multiline",
-    "--no-multiline-dotall",
-    "--no-one-file-system",
-    "--no-pcre2",
-    "--no-pcre2-unicode",
-    "--no-pre",
-    "--no-require-git",
-    "--no-search-zip",
-    "--no-sort-files",
-    "--no-stats",
-    "--no-text",
-    "--no-trim",
-    "--no-unicode",
-    "--null",
-    "--null-data",
-    "--one-file-system",
-    "--only-matching",
-    "--passthru",
-    "--passthrough",
-    "--path-separator",
-    "--pcre2",
-    "--pcre2-unicode",
-    "--pcre2-version",
-    "--pre",
-    "--pre-glob",
-    "--pretty",
-    "--quiet",
-    "--regex-size-limit",
-    "--regexp",
-    "--replace",
-    "--require-git",
-    "--search-zip",
-    "--smart-case",
-    "--sort",
-    "--sort-files",
-    "--sortr",
-    "--stats",
-    "--stop-on-nonmatch",
-    "--text",
-    "--threads",
-    "--trace",
-    "--trim",
-    "--type",
-    "--type-add",
-    "--type-clear",
-    "--type-list",
-    "--type-not",
-    "--unicode",
-    "--unrestricted",
-    "--version",
-    "--vimgrep",
-    "--with-filename",
-    "--word-regexp",
-];
+/// Binds the list of every long flag ripgrep has,
+/// from the sibling file that holds it.
+use self::rg_flags_the_long_flags::KNOWN_LONG_FLAGS;
 
-/// What:
-/// `const WIDE_LONG_FLAGS: &[&str] = &[...]` holds the long flags that widen a walk to hidden or ignored files.
-/// It is the union of the two families below,
-/// and the tests prove that.
-/// Why:
-/// Such a flag with no search path is the walk the wide-walk refusal exists for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const WIDE_LONG_FLAGS: readonly string[] = ['--hidden', '--no-ignore', /* ... */];
-/// ```
-const WIDE_LONG_FLAGS: &[&str] = &[
-    "--hidden",
-    "--no-ignore",
-    "--no-ignore-vcs",
-    "--no-ignore-parent",
-    "--no-ignore-global",
-    "--no-ignore-dot",
-    "--no-ignore-exclude",
-    "--no-ignore-files",
-    "--unrestricted",
-];
+/// Binds the list of long flags that widen a walk,
+/// from the sibling file that holds it.
+use self::rg_flags_the_long_flags::WIDE_LONG_FLAGS;
 
-/// What:
-/// `pub const HIDDEN_LONG_FLAGS: &[&str]` holds the long flag that makes ripgrep search the files and folders whose
-/// names begin with a dot.
-/// `-u` given twice widens the same switch, and the parser counts it there.
-/// Why:
-/// A walk is wide when the hidden switch is on or one ignore source is off,
-/// and a test holds this list against the manual beside the ignore one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const HIDDEN_LONG_FLAGS: readonly string[] = ['--hidden'];
-/// ```
-pub const HIDDEN_LONG_FLAGS: &[&str] = &["--hidden"];
+/// Re-exports the hidden half of the widened walk,
+/// so a caller keeps writing `rg_flags::HIDDEN_LONG_FLAGS`.
+pub use self::rg_flags_the_long_flags::HIDDEN_LONG_FLAGS;
 
-/// What:
-/// `pub const IGNORE_LONG_FLAGS: &[&str]` holds the long flags that stop ripgrep respecting ignore files.
-/// Why:
-/// This is the other half of a wide walk, and it is the half `-u` widens first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const IGNORE_LONG_FLAGS: readonly string[] = ['--no-ignore', '--no-ignore-vcs', /* ... */];
-/// ```
-pub const IGNORE_LONG_FLAGS: &[&str] = &[
-    "--no-ignore",
-    "--no-ignore-vcs",
-    "--no-ignore-parent",
-    "--no-ignore-global",
-    "--no-ignore-dot",
-    "--no-ignore-exclude",
-    "--no-ignore-files",
-];
+/// Re-exports the ignore half of the widened walk,
+/// so a caller keeps writing `rg_flags::IGNORE_LONG_FLAGS`.
+pub use self::rg_flags_the_long_flags::IGNORE_LONG_FLAGS;
 
-/// What:
-/// `const CLEARING_LONG_FLAGS: &[&str]` holds the long flags that turn one of the widening flags off again,
-/// each one the flag ripgrep's manual names under "This flag can be disabled with ...".
-/// Why:
-/// ripgrep reads the flags in order and the last one of a family wins,
-/// so `rg --hidden --no-hidden needle` reads no hidden file and must not be refused;
-/// a configuration file that widens a walk and a command line that narrows it again is the same case.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CLEARING_LONG_FLAGS: readonly string[] = ['--no-hidden', '--ignore', /* ... */];
-/// ```
-const CLEARING_LONG_FLAGS: &[&str] = &[
-    "--no-hidden",
-    "--ignore",
-    "--ignore-dot",
-    "--ignore-exclude",
-    "--ignore-files",
-    "--ignore-global",
-    "--ignore-parent",
-    "--ignore-vcs",
-];
+/// Binds the list of long flags that turn a widening flag off again,
+/// from the sibling file that holds it.
+use self::rg_flags_the_long_flags::CLEARING_LONG_FLAGS;
 
-/// What:
-/// `const INFORMATIONAL_LONG_FLAGS: &[&str] = &[...]` holds the long flags that only print something,
-/// such as help,
-/// a version,
-/// a list,
-/// a generated document),
-/// so the run walks nothing and reads nothing.
-/// Why:
-/// Neither refusal applies to a run that only prints.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const INFORMATIONAL_LONG_FLAGS: readonly string[] = ['--help', '--version', /* ... */];
-/// ```
-const INFORMATIONAL_LONG_FLAGS: &[&str] = &[
-    "--help",
-    "--version",
-    "--type-list",
-    "--pcre2-version",
-    "--generate",
-];
+/// Binds the list of long flags that only print,
+/// from the sibling file that holds it.
+use self::rg_flags_the_long_flags::INFORMATIONAL_LONG_FLAGS;
 
-/// What:
-/// `const STDIN_VALUE_LONG_FLAGS: &[&str] = &[...]` holds the long flags whose file ripgrep reads
-/// from standard input when the value is exactly `-`.
-/// Why:
-/// The pipe is one of ripgrep's own inputs there,
-/// so the pipe refusal must not fire.
-/// `--file` reads the patterns and `--in` / `--in0` read the list of search paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const STDIN_VALUE_LONG_FLAGS: readonly string[] = ['--file', '--in', '--in0'];
-/// ```
-const STDIN_VALUE_LONG_FLAGS: &[&str] = &["--file", "--in", "--in0"];
+/// Binds the list of long flags whose file ripgrep reads from standard input,
+/// from the sibling file that holds it.
+use self::rg_flags_the_long_flags::STDIN_VALUE_LONG_FLAGS;
 
-/// What:
-/// `const PATH_LIST_LONG_FLAGS: &[&str] = &[...]` holds the long flags whose file lists the paths.
-/// Why:
-/// Those paths are search paths even though no word of the command line names one,
-/// so a piped run beside them loses the pipe and a wide run beside them is bounded.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PATH_LIST_LONG_FLAGS: readonly string[] = ['--in', '--in0'];
-/// ```
-const PATH_LIST_LONG_FLAGS: &[&str] = &["--in", "--in0"];
+/// Binds the list of long flags whose file lists the search paths,
+/// from the sibling file that holds it.
+use self::rg_flags_the_long_flags::PATH_LIST_LONG_FLAGS;
 
 /// What:
 /// `const VALUE_SHORT_LETTERS: &str` holds the one-letter flags that take a value,
@@ -729,6 +424,23 @@ pub fn short_letter_widens_walk(letter: char) -> bool {
 pub fn short_letter_reads_stdin(letter: char) -> bool {
     return STDIN_VALUE_SHORT_LETTERS.contains(letter);
 }
+
+/// What:
+/// `#[path = "rg_flags_the_long_flags.rs"] mod rg_flags_the_long_flags;` declares a private submodule of this one
+/// whose code is the sibling file the `#[path]` line names,
+/// and the lists it holds are the long flag names every question below reads.
+/// Why:
+/// Rust looks for a submodule of `rg_flags.rs` in the `rg_flags/` folder,
+/// and this file's companion is a sibling instead;
+/// the names are a role of their own and are read on their own,
+/// so the file is named for what it holds and the `#[path]` says where it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as longFlags from './rg-flags-the-long-flags.ts';
+/// ```
+#[path = "rg_flags_the_long_flags.rs"]
+mod rg_flags_the_long_flags;
 
 /// The unit tests of these lists against the installed ripgrep's own manual.
 #[cfg(test)]
