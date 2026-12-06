@@ -498,6 +498,14 @@ mise run //package/pi-plugin/advisor:verify:extension
 mise run //package/pi-plugin/advisor:verify:host
 ```
 
+`verify:extension` imports the built artifact and calls its factory against
+[the shared fake Pi host](../../pi-shared/extension-verification/README.md),
+which is typed whole against the installed `@earendil-works/pi-coding-agent`,
+and then reads the Advisor tool's parameter schema out of that host's recording
+to assert the focused `question` parameter the tool must expose.
+The host's answer and every failure name the extension as the `Advisor extension`,
+and a missing registration or a schema without `question` fails the task.
+
 `verify:host` loads the built extension in disposable Pi homes with only faux providers.
 It verifies actual tool results,
  top-level usage,

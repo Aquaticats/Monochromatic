@@ -1573,11 +1573,74 @@ looked into:
   and the research below covers ways to need less of it.
 
 Research:
-the Pi run `research-merging-site-publish-jobs-without-shared-credentials`,
-on branch `docs/ssg-aquati-cat-research-merging-publish-jobs-without-shared-credentials`,
-is writing `RESEARCH.merging-site-publish-jobs-without-sharing-credentials-2026-12-06.md`;
-it was sent the caching policy and the CI plan of the same day
+the Pi run `research-merging-site-publish-jobs-without-shared-credentials`
+wrote it on branch `docs/ssg-aquati-cat-research-merging-publish-jobs-without-shared-credentials`,
+after it was sent the caching policy and the CI plan of the same day
 (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
+
+Research,
+answered:
+`RESEARCH.merging-site-publish-jobs-without-sharing-credentials-2026-12-06.md` (merged as `af49c91a86`;
+two of its citations checked against their sources by the coordinating session)
+finds that no merge of `release`,
+`aws`,
+`fastly` or `verify` keeps each credential from the other job's code,
+because permissions,
+environments and the fresh machine are all set per job.
+It ranks by wall time a job image holding Node,
+pnpm and the tools first
+(ceiling 18 to 40 seconds,
+its pull unmeasured),
+then trimming the setup of `release` and `verify`,
+then a cache (ceiling about 5 seconds),
+then reusable workflows (none),
+then a credential's step in a container inside a merged job
+(no established saving,
+and the one option that crosses credentials).
+`zizmor` in its auditor persona warns that `FASTLY_API_TOKEN` is read outside an environment.
+
+Answers of 2026-12-06T10:33:51-05:00,
+to the research's open choices:
+
+- A prebuilt job image:
+  "Skip the image",
+  over measuring one on a trial branch (ranked first).
+- `release`'s checkout:
+  "Check out only what it reads (Recommended)".
+  Built in `22ff4acb30`:
+  `.github/actions/task-cli-setup` and `package/monorepo-task/cli`,
+  with the root files cone mode keeps.
+- `verify`'s five-name check:
+  "Keep the package task (Recommended)".
+- The Fastly token:
+  "Move it (Recommended)".
+  The session created the environment `site-publish-fastly`
+  (deployment branch policy `main`,
+  no reviewer)
+  and `22ff4acb30` makes the `fastly` job name it;
+  GitHub hands the job the repository secret until the token is set in the environment,
+  which `HANDOVER.fastly-token-environment.md` has the owner do.
+
+## The new logo, 2026-12-06
+
+Unapproved and non-final:
+built by the session from the owner's file;
+the owner declares completion.
+
+The owner asked on 2026-12-06 to update the logo and favicon from a new SVG they sent.
+`91ffcebb31` makes it `public/favicon.svg` byte for byte
+(it carries no editor metadata,
+comments,
+text or embedded images),
+so the header logo and the SVG favicon change,
+and `generate:favicons` rebuilt the ICO and the four PNG icons from it.
+It is the same diamond in deeper purples with finer shading,
+and reads at 16 pixels on the light and dark page colours.
+It weighs 456,970 bytes against the old 2,711:
+about 30 KB with the zstd the site serves,
+fetched once per visitor and then cached as an immutable fingerprinted file.
+The generator now ends `manifest.webmanifest` with a newline,
+as the committed copy does.
 
 ## Open questions
 
