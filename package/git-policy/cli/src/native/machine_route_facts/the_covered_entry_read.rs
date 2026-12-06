@@ -35,6 +35,150 @@
 //! const facts = theCoveredEntryRead({ checkout, entry, account: theRequiredOwner(checkout), unread });
 //! ```
 
+/// The report line one failed read answers.
+use super::the_unknown_a_failed_read_answers::the_unknown_of;
+/// The kernel's facts about the entry,
+/// why a read of it was refused,
+/// and the read the gather takes.
+use crate::checkout_underlay_entry::underlay_entry_read::{
+    CoveredEntryFacts,
+    EntryReadRefusal,
+    EntryReader,
+};
+/// What the checkout's covered entry answered,
+/// and the account the route requires it to belong to.
+use crate::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
+/// One check's stable name,
+/// and the report line a failed read leaves in its place.
+use crate::doctor_zfs_route::check_outcome::{
+    Check,
+    CheckReport,
+};
+/// Why the account the folder above the checkout is on could not be read.
+use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
+/// The checkout's path,
+/// which the entry is read at.
+use std::path::Path;
+
+/// What:
+///  The account this file names when the folder above the checkout could not
+///  be read.
+/// Why:
+///  `BootProtectionFacts` carries an account,
+///  and this file must answer one value of it even when no account was read.
+///  The check answers the unknown recorded in `unread` before it compares any
+///  owner,
+///  so nothing compares against this number,
+///  and it is the one number no file on a Unix filesystem carries,
+///  so a reader of the value cannot mistake it for an account someone named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_ACCOUNT_WAS_READ = 4294967295; // above every uid a file can carry
+/// ```
+const NO_ACCOUNT_WAS_READ: u32 = u32::MAX;
+
+/// What:
+///  Everything one read of the covered entry takes:
+///  the checkout's path,
+///  the kernel's read of the entry and its parent,
+///  the account the folder above the checkout is on,
+///  or the refusal of that read,
+///  and the unknown reports a failed read leaves.
+/// Why:
+///  The path is the one the route's layout names,
+///  the read is a seam a control states,
+///  and the account is handed in rather than read here,
+///  so the caller that knows how the route finds it is the one that asks:
+///  `super::the_machines_route_facts` reads it through
+///  `the_required_owner`, which is the boot's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheCoveredEntryRead = { checkout, entry, account: number | refusal, unread };
+/// ```
+pub(crate) struct TheCoveredEntryRead<'a> {
+    /// The checkout's path,
+    /// which is the entry the protection covers.
+    pub checkout: &'a Path,
+    /// The kernel's answers about the entry and its parent,
+    /// which a control states and the release reads.
+    pub entry: &'a dyn EntryReader,
+    /// The account the folder holding the checkout is on,
+    /// or the refusal of that read.
+    pub account: Result<u32, ProbeRefusal>,
+    /// The unknown reports a read of this file leaves,
+    /// which stand in the check's line's place.
+    pub unread: &'a mut Vec<CheckReport>,
+}
+
+/// What:
+///  The checkout's covered entry as the boot's own check judges it:
+///  one reading of the entry and the account it must belong to.
+/// Why:
+///  One body answers both halves,
+///  so a control drives the same code a release runs and no second reading of
+///  the path can disagree with the value the check compares.
+///  The entry is read before the account,
+///  which is the order the sweep reads them in,
+///  so a path nobody can stat is reported as that read's refusal rather than
+///  as a missing account.
+///  A folder above the checkout that cannot be read answers the check's
+///  unknown in that refusal's own words:
+///  an account nobody read must not be guessed,
+///  because a guessed one would report a correctly owned entry as another
+///  account's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = theCoveredEntryRead({ checkout, entry, account, unread }); // { entry, wantedOwner }
+/// ```
+pub(crate) fn the_covered_entry_read(reads: TheCoveredEntryRead<'_>) -> BootProtectionFacts {
+    // What:     the kernel's answer about the entry at the checkout path and about the folder above it.
+    // Why:      The check judges this one reading, and a read that refused keeps the refusal's own words for its line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = entry.read(checkout); // facts | refusal
+    // ```
+    let read: Result<CoveredEntryFacts, EntryReadRefusal> = reads.entry.read(reads.checkout);
+    // What:     the account the entry must belong to, or the number no account carries.
+    // Why:      The verdict compares the entry's owner with this one, and a folder nobody could read names no account.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let wantedOwner: number;
+    // ```
+    let wanted_owner: u32 = match reads.account {
+        Ok(account) => account,
+        Err(refusal) => {
+            // What:         the unknown this check answers in place of its line, in the refusal's own words.
+            // Why:          A person reads which folder refused and what settles it, and no owner is compared.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // unread.push(theUnknownOf(Check.BootProtection, refusal.message()));
+            // ```
+            reads.unread.push(the_unknown_of(
+                Check::BootProtection,
+                refusal.message().as_str(),
+            ));
+            NO_ACCOUNT_WAS_READ
+        }
+    };
+    // What:     the two halves as the one value the boot protection's check takes.
+    // Why:      The check answers its own pass, finding or unknown from these, and this file judges nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { entry: read, wantedOwner };
+    // ```
+    return BootProtectionFacts {
+        entry: read,
+        wanted_owner,
+    };
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "the_covered_entry_read_tests.rs"]

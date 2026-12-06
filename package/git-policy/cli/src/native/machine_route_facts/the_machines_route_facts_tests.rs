@@ -163,18 +163,28 @@ fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
         .filter(|report| return report.unknown())
         .map(|report| return report.check)
         .collect();
-    // The two facts a later step owns answer unknown naming that step, the backup coverage's own line answers
-    // unknown because its arm is not built, and the slot's walk refuses a store a fixture cannot put under root
-    // control; the cancel command's line passes on the build's own grammar, the boot setup's line answers the plan
+    // The coverage comparison a later step owns answers unknown naming that step, the backup coverage's own line
+    // answers unknown because its arm is not built, and the slot's walk refuses a store a fixture cannot put under root
+    // control; the cancel command's line passes on the build's own grammar, the covered entry's line answers the entry
+    // this control stated (a folder on its parent's device whose flag is clear), the boot setup's line answers the plan
     // this fixture's unit folder does not hold, and every other check answers from its own fact.
     assert_eq!(
         unknown,
-        vec![
-            Check::SlotIdentity,
-            Check::BootProtection,
-            Check::BackupCoverage,
-            Check::Sanoid,
-        ]
+        vec![Check::SlotIdentity, Check::BackupCoverage, Check::Sanoid,]
+    );
+    // What:     the covered entry's line, which this control reads beside the others it counts.
+    // Why:      A stated entry whose flag is clear is a finding rather than an unknown, and that is the change this
+    //           round made to the line: the gather reads the checkout path now, so the entry is no later step's to read.
+    let protection: &CheckReport = reports
+        .iter()
+        .find(|report| return report.check == Check::BootProtection)
+        .expect("the section prints the covered entry's line");
+    assert!(
+        protection
+            .line()
+            .contains("zfs: boot-protection: finding: immutable: "),
+        "{}",
+        protection.line()
     );
     // What:     the boot setup's line, which this control reads beside the others it counts.
     // Why:      A machine whose unit folder holds no plan is a finding rather than an unknown, and that is the change

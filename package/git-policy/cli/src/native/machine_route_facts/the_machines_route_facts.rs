@@ -53,6 +53,12 @@ use super::the_boot_setup_read::{
 };
 /// Each clone's request and the receipt that answers it.
 use super::the_clone_requests_read::the_request_facts;
+/// The checkout's covered entry,
+/// read with `statx(2)` and the account the folder above it is on.
+use super::the_covered_entry_read::{
+    TheCoveredEntryRead,
+    the_covered_entry_read,
+};
 /// The checkout,
 /// the container and every clone below it.
 use super::the_datasets_read::the_dataset_facts;
@@ -65,7 +71,7 @@ use super::the_device_the_gate_and_the_pool::{
     the_pool_facts,
 };
 /// The four facts plan steps 19 and 20 own,
-/// two of which this gather states as not read.
+/// three of which this gather reads and one stated as not read.
 use super::the_facts_a_later_step_owns::{
     TheFactsALaterStepOwns,
     the_facts_a_later_step_owns,
@@ -106,6 +112,9 @@ use crate::checkout_underlay_entry::underlay_entry_read::{
     EntryReader,
     LiveEntryReader,
 };
+/// What the covered entry answered,
+/// and the account it must belong to.
+use crate::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
 /// One check's stable name,
 /// and the report line a check answers.
 use crate::doctor_zfs_route::check_outcome::{
@@ -129,6 +138,11 @@ use crate::worktree_clone_mount::{
     SlotIdentityStore,
     StoreRefusal,
 };
+/// The account the folder above the checkout is on,
+/// which the covered entry must belong to.
+use crate::worktree_clone_mount_handler::sweep_covered_entry::the_required_owner;
+/// Why the account the folder above the checkout is on could not be read.
+use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 /// The handler's own reader of the readiness record.
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 /// The folder the handler files its receipts in.
@@ -140,6 +154,9 @@ use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,
 };
+/// The checkout's path,
+/// which the entry is read at.
+use std::path::Path;
 
 /// What:
 ///  This machine's route facts,
@@ -287,7 +304,11 @@ pub(crate) fn the_machines_route_facts(
     });
     let (boot_protection, boot_setup, cancel_command, sanoid) =
         the_facts_a_later_step_owns(TheFactsALaterStepOwns {
-            account,
+            protection: the_protection_of_the_covered_entry(
+                layout.checkout.as_path(),
+                reads.entry,
+                &mut unread,
+            ),
             boot_setup: read_boot_setup,
         });
     unread.sort_by_key(|report| return report.check);
@@ -322,6 +343,54 @@ pub(crate) fn the_machines_route_facts(
     });
 }
 
+/// What:
+///  The checkout's covered entry as the boot's own check judges it,
+///  read at the checkout path the layout named and compared with the account
+///  the folder above it is on.
+/// Why:
+///  The line promised to a person is the underlay entry's own verdict
+///  (`package/git-policy/cli/SPEC.md`,
+///  "The ZFS route's checks"),
+///  and the account is the folder above the checkout's rather than this
+///  process's:
+///  `the_required_owner` is the boot's own answer to that question,
+///  and a run as root would otherwise report a correctly owned entry as
+///  another account's.
+///  A folder nobody could read answers the check's unknown from inside the
+///  read, so no account is guessed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const protection = theProtectionOfTheCoveredEntry(checkout, entry, unread);
+/// ```
+fn the_protection_of_the_covered_entry(
+    checkout: &Path,
+    entry: &dyn EntryReader,
+    unread: &mut Vec<CheckReport>,
+) -> BootProtectionFacts {
+    // What:     the account the folder holding the checkout is on, or that read's refusal.
+    // Why:      It is the one account the verdict may compare the entry against, and the read names the folder and the
+    //           kernel's reason when it refuses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const account = theRequiredOwner(checkout);
+    // ```
+    let account: Result<u32, ProbeRefusal> = the_required_owner(checkout);
+    // What:     the two halves as the facts the boot protection's check takes.
+    // Why:      One call reads the entry and the account, and a refusal of the account leaves its unknown in `unread`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theCoveredEntryRead({ checkout, entry, account, unread });
+    // ```
+    return the_covered_entry_read(TheCoveredEntryRead {
+        checkout,
+        entry,
+        account,
+        unread,
+    });
+}
 /// What:
 ///  Every live staging bind the caller's rows hold,
 ///  or the unknown the staging bind's check answers when the account's cache
