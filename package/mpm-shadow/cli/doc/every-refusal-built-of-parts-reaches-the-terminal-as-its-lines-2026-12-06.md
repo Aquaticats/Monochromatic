@@ -253,12 +253,12 @@ Every figure is therefore written here beside the log's name.
 
 ## Size, as `git diff --numstat origin/main` counts it
 
-- Every file:
-  1186 lines added and 417 removed.
-- Outside test files (`*_tests.rs` and the `tests` folder left out):
-  585 added and 111 removed.
-- The crate's shipped source alone is 399 added and 102 removed.
+- The crate's shipped source is 410 lines added and 102 removed.
   That count leaves out the tests and this record and the README.
+- The README is 27 lines added and 9 removed.
+- This record's own count is what `git diff --numstat origin/main -- <this file>` prints at the commit a reader holds.
+  Every edit of the record moves that count,
+  so no figure for it stands here.
 
 Most of the added lines are documentation.
 The crate's comment rule asks for a block on every concept a line introduces.
