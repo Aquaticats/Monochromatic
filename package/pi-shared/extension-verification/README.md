@@ -162,7 +162,7 @@ with a row for each of the twelve verifications the earlier rounds moved:
 ## What is open
 
 - The four defects issue 621 lists stay as each plugin's own answer, which is what `policy.ts` keeps.
-- Every plugin's `verify:extension` task calls this package,
+- Every plugin verification the check walks calls this package,
   and the check that holds that state refuses a hand-written fake:
   `pluginVerificationsThatFakePiByHand` walks every `mise.verify-extension.ts`
   under `package/pi-plugin` and `package/search-fetch/pi-plugin`.
@@ -171,4 +171,12 @@ with a row for each of the twelve verifications the earlier rounds moved:
   whose verification starts a real session through Pi's SDK,
   and real `pi` command-line processes in a disposable `HOME`,
   and reads what they printed.
+- Three plugin folders declare no `verify:extension` task
+  (`auto-mode`,
+  `bash-poke` and `refresh-before-load`),
+  and two tasks run no file the check walks:
+  `openai-fast`'s runs `host.unit.test.ts` against Pi's real SDK,
+  and `cost-dismissal`'s names `src/mise.verify-extension.ts`,
+  a file that has never existed,
+  so that task cannot run until a verification is written there.
 - A scripted `exec` is not offered, because no verification of 2026-12-01 needed one.
