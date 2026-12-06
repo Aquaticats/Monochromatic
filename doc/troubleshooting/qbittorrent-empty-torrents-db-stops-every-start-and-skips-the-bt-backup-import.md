@@ -350,6 +350,12 @@ and `Closes #<issue>.`
   [the repository][repo],
   created private in the owner's account on 2026-12-06,
   author `Aquaticat` with the account's noreply address.
+  Runs [47639496954][run1] (push) and [47639540231][run2] (manual) on its only commit,
+  on an Ubuntu 26.04.1 runner in the `cachyos/cachyos` container,
+  printed the same scenario lines as the local harness:
+  both stock binaries ended the empty-file cases with `exit=1` and `no such table: torrents`,
+  their controls passed,
+  and the stock job failed only on its four asserting steps while the patched job passed.
 - Still open:
   making the repository public,
   which needs the owner's leave,

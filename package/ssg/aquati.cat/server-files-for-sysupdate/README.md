@@ -55,6 +55,11 @@ steps 3 and 5.
   a wrong signature with `500`,
   a signed published release with `200` and `fetch requested`,
   and a `GET` with `405` (measured 2026-12-05 in an `ubuntu:24.04` container).
+  On the server a publish sends one delivery per release action:
+  at publish run 47640041787 (2026-12-06T10:50:49Z) `published` answered `200`,
+  and `created`,
+  `edited` and `released` each answered `403`,
+  which GitHub's **Recent Deliveries** marks failed by design.
   The runbook that installs them is `../HANDOVER.origin-webhook-setup.md`.
 - `signature-check/`:
   one file signed with that key,

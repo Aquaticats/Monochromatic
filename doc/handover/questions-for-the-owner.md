@@ -24,6 +24,84 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Open: whether a login session's own processes keep old tool versions from mpm-shadow's cleanup (recorded 2026-12-06T05:56:21-05:00)
+
+This comes from the second-pass read of mpm-shadow 0.2.7-alpha.35
+(`package/mpm-shadow/cli/doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`,
+section M3),
+and it is not on the ZFS route's path,
+so it waits here.
+
+Your rule for the cleanup pass:
+"a process that hides what it runs keeps a version unless that process started before the version existed"
+(`package/mpm-shadow/cli/README.md`,
+about lines 3136 to 3162).
+The code obeys it.
+On this machine five processes of your own login session hide their records:
+the user service manager and its helper,
+the compositor,
+an authentication agent and a password manager.
+All started at the last login,
+after every older version on disk was installed.
+So while that session lives,
+the pass removes nothing older than the last login,
+and the next login starts the same again.
+The read's dry listing found four old entries kept by this rule alone,
+about 1.7 GiB.
+
+### A: a login session's own processes hold nothing
+
+How it works:
+the pass leaves out processes that started with the login session when it judges what a hidden process holds.
+What it changes for good:
+the rule in the README and its code.
+What it gives up:
+a tool such a process really runs from an old version could lose that version under it.
+
+### B: keep the rule as it is, and say its effect
+
+How it works:
+nothing in the code changes;
+the README says that nothing older than the last login is removed while that session lives.
+What it gives up:
+the disk the old versions use,
+growing by every superseded version at every login.
+
+## Open: whether mpm-shadow's cleanup unit is installed on this machine (recorded 2026-12-06T05:56:21-05:00)
+
+`mpm-shadow` 0.2.7-alpha.35 is installed here,
+and its `service-install` would write and enable the unit that runs the cleanup pass after each install,
+as your answer "On each install" asked.
+It is not installed on this machine,
+because it deletes files.
+A marker already stands,
+so the first `service-install` runs one pass at once.
+The dry listing of 2026-12-06 says that pass deletes four entries:
+the marker,
+an old Android command-line tools download (172 MB),
+`md-viewer` 0.3.19,
+and `llamacpp-rocm` build `b1398` (1,452 MiB).
+The last is a defect:
+the pass keeps builds by the folder listing's order,
+so it would keep the older `b1392`.
+A round to fix that is queued.
+
+### A: install it after the version-order fix is released (Recommended)
+
+How it works:
+the session runs `mpm-shadow service-install` for each scope once an alpha carries the fix,
+after one more dry listing.
+What it gives up:
+the old versions stay on disk until then.
+
+### B: do not install it on this machine
+
+How it works:
+nothing runs the pass;
+`mpm-shadow prune --toolchain` still runs by hand.
+What it gives up:
+the cleanup your answer asked for.
+
 ## Open: a commit that corrects 10,000 of its files is outside your cost rule, and bringing it inside changes what the policies read (recorded 2026-12-05T02:32:53-05:00)
 
 This comes from issue 6358 and is not on the ZFS route's path,

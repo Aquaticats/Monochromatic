@@ -1463,7 +1463,7 @@ fn a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_reposi
 ///  with the status the program gives a service that cannot run a task it
 /// cannot serve without,
 /// within `SERVICE_END_BOUND` of the commit's return.
-/// No commit lands through it,
+/// The commit is served by the start the command makes itself,
 /// and the repository recovers with a fresh service that has no limit.
 /// Why:
 ///  A limit only a little under the size at which the plan first leaves a worker is a knife edge,
@@ -1500,12 +1500,27 @@ fn a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_reposi
 ///  What it no longer proves is where the boundary is:
 ///  the descriptor and address-space sweeps of this module measure the sizes,
 ///  and this control proves what the far side of the boundary does to a repository.
+///  Nor does it any longer prove that no commit lands through the limited service,
+///  because the limited service is no longer the only one a commit can be served by:
+///  since `d2457a556a` (2026-12-04T19:43:49-05:00),
+///  every path that needs the service starts it itself,
+///  and its merge `b959010279` brought that to `main`.
+///  So a command that finds nothing at its worktree's address starts a service with no limit on it,
+///  that service greets,
+///  and the commit lands through that one.
+///  What the control therefore asserts about the command's own start is that it served the commit:
+///  the commit landed,
+///  and the fixture's own service never answered a client,
+///  which is the end read above,
+///  so the only service that could have written the commit is one the command started.
+///  A run in which the commit does not land is a finding to report and never a pass,
+///  because the program promises that a command which meets no service starts one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const startsAt = await smallestServiceLimit('address-space', 65536);
-/// const { status } = await runWithLimitedService({ mib: startsAt - mebibytesOfTheSearchStepAndOneThreadPair(), endedWithin: SERVICE_END_BOUND });
-/// expect(status).toBe(EXIT_NO_WORKER); expect(recovered).toBe(true);
+/// const { status, landed } = await runWithLimitedService({ mib: startsAt - mebibytesOfTheSearchStepAndOneThreadPair(), endedWithin: SERVICE_END_BOUND });
+/// expect(status).toBe(EXIT_NO_WORKER); expect(landed).toBe(true); expect(recovered).toBe(true);
 /// ```
 #[test]
 fn a_service_that_ends_before_it_listens_leaves_a_recoverable_repository() {
@@ -1542,10 +1557,32 @@ fn a_service_that_ends_before_it_listens_leaves_a_recoverable_repository() {
         ),
         None => panic!("this control asked for the service's end and was given none"),
     }
+    // What: The commit must have landed, and the wrapper must have returned success: the command that met no service
+    //       started one with no limit on it, and that service served the commit.
+    // Why:  A run in which the commit does not land is a finding: the program promises that a command which finds no
+    //       service starts one, and this control is the only one that says what a first commit does after a service ended
+    //       before it listened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(case.landed).toBe(true); expect(case.returnedSuccess).toBe(true);
+    // ```
     assert!(
-        !case.landed,
-        "a service that ended before it accepted a connection cannot have landed a commit, and the commits on the repository's branch were {} before the limited attempt and {} after it; the wrapper ended {} and returned success: {}; its standard error said: {}",
+        case.landed,
+        "the commit must be served by the service the command starts itself, since the fixture's service ended before it accepted a connection, and the commits on the repository's branch were {} before the limited attempt and {} after it; a run in which the commit does not land is a finding to report and never a pass; the wrapper ended {} and returned success: {}; its standard error said: {}",
         case.commits_before, case.commits_after, case.status, case.returned_success, case.stderr
+    );
+    // What: The wrapper's own exit status says its command was served, which is not the same fact as the commit's landing.
+    // Why:  A command can land a commit and still report a failure, and that failure is what a person would read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(case.returnedSuccess).toBe(true);
+    // ```
+    assert!(
+        case.returned_success,
+        "the command must report the commit it made as made, and it ended {}; the commits on the repository's branch were {} before the limited attempt and {} after it; its standard error said: {}",
+        case.status, case.commits_before, case.commits_after, case.stderr
     );
     assert_eq!(
         case.verdict,

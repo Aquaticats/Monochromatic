@@ -23,6 +23,7 @@ use crate::support_fixture_service::{
 use crate::support_fixture_service_readiness::{
     SERVICE_QUIET_WINDOW,
     SignsOfWork,
+    end_what_answers,
     service_is_serving,
     wait_until_nothing_listens,
 };
@@ -253,16 +254,23 @@ impl FixtureService {
         return children.values().map(Child::id).collect();
     }
 
-    /// Ends every running service,
-    /// so the next wrapped command starts one by the launch the fixture holds then:
+    /// What:
+    ///  Ends every service that answers for a worktree of this fixture,
+    ///  so the next wrapped command starts one by the launch the fixture holds then:
     ///  what the user manager does when a service has gone.
+    /// Why:
+    ///  The services this fixture started are killed,
+    ///  and a service a command of this tree started itself answers under the fixture's own runtime directory too,
+    ///  so it is asked to retire:
+    ///  a stop that left it listening would keep the worktree served by a service the fixture did not start,
+    ///  and would report the fixture's own service as still there after a minute.
     pub fn stop_all(&self) {
         let mut children = self.children.lock().expect("the fixture's services");
         for (key, child) in children.iter_mut() {
             kill_with_everything_it_started(child);
             // Reaping the child is not the service's end when a tracer is the child: the socket answers until the service is gone.
             let instance: String = git_policy_cli::service_instance::instance_of(key.as_path());
-            wait_until_nothing_listens(
+            end_what_answers(
                 &git_policy_cli::service_address_of_a_worktree::socket_address_of(
                     self.runtime.as_path(),
                     instance.as_str(),

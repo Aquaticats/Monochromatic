@@ -181,6 +181,12 @@ TODO
 At the next publish:
 
 - The webhook's **Recent Deliveries** lists a `release` delivery with response `200` and body `fetch requested`.
+- The same publish also lists `release` deliveries for the actions `created`,
+  `edited` and `released`,
+  each with response `403`:
+  the hooks file starts the update only on `published`,
+  so these are expected,
+  though GitHub marks them failed.
 - On the server,
   `journalctl --unit aquati.cat-sysupdate-webhook.service --since -15min` shows
   `aquati-cat-sysupdate hook triggered successfully`,
