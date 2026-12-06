@@ -52,7 +52,9 @@ use super::{
 /// and the answer a host that cannot build its schedule gets.
 /// Why:
 /// The third way is a mode,
-/// and an account holding `CAP_DAC_OVERRIDE`, as root does, reads a file whatever its mode says,
+/// and an account holding `CAP_DAC_OVERRIDE`,
+/// as root does,
+/// reads a file whatever its mode says,
 /// so that control skips on such a host rather than asserting about a record this pass read whole.
 ///
 /// In TS you'd write (pseudocode):
@@ -1484,7 +1486,8 @@ fn the_base_a_pass_reaches_through_a_bind_mount_of_a_folder_a_pass_saw_mounted_i
 
 /// What:
 /// `fn a_whole_record(state: &Path, root: &Path)` has a pass of this tool write its record of mount points into this state
-/// directory, naming one folder that is there.
+/// directory,
+/// naming one folder that is there.
 /// Why:
 /// The three ways the record can be unreadable are three states of the file a pass of this tool writes,
 /// so a control writes that file with the writer rather than by hand,

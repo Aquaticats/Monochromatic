@@ -100,6 +100,11 @@ which is its own state and is restored by its own handle.
 
 ### The two points the extension reads nowhere
 
+Moved on 2026-12-06:
+the host records a provider object under its own `id` for every caller,
+so `recordsProviderAs` is gone and the four verifications state `thinkingLevel` alone.
+The section below records what they stated on the day of this round.
+
 All four state `recordsProviderAs: 'name-or-provider-id'` and `thinkingLevel: 'off'` in one `HOST_OPTIONS` constant (lines 75 and 76,
 68 and 69,
 80 and 81,

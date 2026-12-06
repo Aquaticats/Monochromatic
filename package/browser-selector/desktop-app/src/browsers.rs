@@ -47,10 +47,16 @@ struct ProfileLauncher {
 /// ```
 enum Launch {
     /// Run the desktop entry through GIO using its ordinary behavior.
-    Desktop(gio::AppInfo),
+    Desktop(
+        /// The registered application GIO starts,
+        /// with its own handling of the target.
+        gio::AppInfo,
+    ),
     /// Pass the profile and target as individual arguments to a supported native executable.
     Profile {
+        /// How to start the browser and the arguments that precede its profile flags.
         launcher: ProfileLauncher,
+        /// Which of the browser's own profiles the target opens in.
         profile: profiles::Profile,
     },
 }
@@ -72,6 +78,18 @@ pub(crate) struct Choice {
     launch: Launch,
 }
 
+/// What:
+/// The operations one row can perform:
+/// start the registered application,
+/// or start a browser with a profile flag.
+/// Why:
+/// The row's own choice of destination lives here,
+/// so the picker holds labels and needs no browser knowledge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The type's methods; `open` below is the only one.
+/// ```
 impl Choice {
     /// What:
     /// Opens one URI in the choice's application or profile.
@@ -239,32 +257,5 @@ pub(crate) fn discover() -> Vec<Choice> {
 
 /// Verifies that a launcher can keep its fixed arguments before the URL field.
 #[cfg(test)]
-mod tests {
-    use super::profile_launcher;
-
-    /// What:
-    /// Builds a GIO command with the same argument layout as a browser wrapper.
-    /// Why:
-    /// Removing or splitting a fixed argument can hide profiles or break the wrapper.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// assert.deepEqual(profileLauncher(app).fixedArguments, [script, argument]);
-    /// ```
-    #[test]
-    fn helium_wrapper_keeps_its_fixed_arguments() -> anyhow::Result<()> {
-        let application = gio::AppInfo::create_from_commandline(
-            "/usr/bin/env \"wrapper script.ts\" \"fixed argument\"",
-            Some("Wrapped browser"),
-            gio::AppInfoCreateFlags::SUPPORTS_URIS,
-        )?;
-        let launcher = profile_launcher(&application)
-            .ok_or_else(|| anyhow::anyhow!("Expected a profile launcher"))?;
-        assert_eq!(launcher.program, std::path::Path::new("/usr/bin/env"));
-        assert_eq!(
-            launcher.fixed_arguments,
-            ["wrapper script.ts", "fixed argument"]
-        );
-        return Ok(());
-    }
-}
+#[path = "browsers_tests.rs"]
+mod browsers_tests;

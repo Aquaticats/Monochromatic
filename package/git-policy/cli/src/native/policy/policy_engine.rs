@@ -506,7 +506,7 @@ pub fn run_policy_stage(
                 path,
             } => {
                 events.push(PolicyEvent::EngineFailure {
-                    code: EngineFailureCode::PolicyIncomplete,
+                    code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                     hint: crate::policy_events::EngineFailureHint::OfCode,
                     message,
                     trigger: Some(request.trigger),
@@ -540,7 +540,7 @@ pub fn run_policy_stage(
         //  do about it, because a commit must not fail over a file the policy chose not to change.
         for note in notes {
             events.push(PolicyEvent::EngineFailure {
-                code: EngineFailureCode::PolicyIncomplete,
+                code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
                 hint: crate::policy_events::EngineFailureHint::Chosen(note.hint),
                 message: note.message,
                 trigger: Some(request.trigger),

@@ -32,7 +32,7 @@ const TAG: &str = "NoticeStreamThatDoesNotHoldItsWriter";
 
 /// The thread name the writer carries in a process listing,
 /// so a writer held by a reader is recognisable.
-const WRITER_THREAD_NAME: &str = "cli-git-notice-lines";
+const WRITER_THREAD_NAME: &str = "notice-lines";
 
 /// What:
 ///  How many lines may be waiting for the writer before a further line is dropped.

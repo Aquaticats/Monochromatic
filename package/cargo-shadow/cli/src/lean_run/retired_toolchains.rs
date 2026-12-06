@@ -96,7 +96,8 @@ pub(crate) fn retirement(
 /// ```
 #[derive(Debug)]
 pub(crate) struct Retirement {
-    /// The dated nightlies no pin names, which is every one of them while a pin file or a ledger could not be read.
+    /// The dated nightlies no pin names,
+    /// which is every one of them while a pin file or a ledger could not be read.
     pub(crate) names: HashSet<String>,
     /// The nightlies `names` would hold if nothing had gone unread.
     pub(crate) would_be_names: HashSet<String>,

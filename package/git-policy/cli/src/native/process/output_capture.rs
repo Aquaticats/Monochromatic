@@ -81,7 +81,7 @@ fn anonymous_file() -> std::io::Result<File> {
         use std::os::unix::io::FromRawFd;
         // SAFETY: the name is a NUL-terminated literal; the call returns a new descriptor or -1.
         let descriptor: libc::c_int =
-            unsafe { libc::memfd_create(c"cli-git-output".as_ptr(), libc::MFD_CLOEXEC) };
+            unsafe { libc::memfd_create(c"output".as_ptr(), libc::MFD_CLOEXEC) };
         if descriptor < 0 {
             return Err(std::io::Error::last_os_error());
         }

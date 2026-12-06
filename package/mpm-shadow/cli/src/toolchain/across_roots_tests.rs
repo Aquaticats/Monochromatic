@@ -57,7 +57,11 @@ use super::old_copy_apply::{
     retire_old_copies,
 };
 use super::plan::parse_plan;
-use super::prune_cargo::prune_toolchain;
+use super::prune_cargo::{
+    a_scan_that_holds_nothing,
+    prune_toolchain,
+    read_the_table_as,
+};
 use super::published_archive::{
     current_link_of,
     point_current_at_newest_archive,
@@ -717,6 +721,16 @@ fn a_forwarding_current_gives_way_when_the_scope_installs_a_newer_version_and_th
 
 #[test]
 fn prune_leaves_a_crate_directory_that_only_forwards_to_the_other_root() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let duo = Duo::new();
     duo.lock_repository("0.4.4");
     duo.install_under(&duo.repository_root(), "0.4.4");
@@ -824,6 +838,16 @@ fn a_stale_current_in_the_winning_root_is_repaired_before_another_scope_links_th
 /// or commands through `current/bin` fail.
 #[test]
 fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_newer_deletion() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let duo = Duo::new();
     fs::write(
         &duo.rig.scope.lock_file,
@@ -875,6 +899,16 @@ fn prune_points_current_at_the_finished_survivor_when_the_link_named_a_newer_del
 /// since an unfinished install is not something `current` may name.
 #[test]
 fn prune_removes_a_link_that_names_its_own_deletion_when_only_an_unfinished_version_stays() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let duo = Duo::new();
     fs::write(
         &duo.rig.scope.lock_file,
@@ -927,6 +961,16 @@ fn prune_removes_a_link_that_names_its_own_deletion_when_only_an_unfinished_vers
 /// or a successful prune leaves it naming a directory it just removed.
 #[test]
 fn prune_points_current_at_the_newest_version_that_stays_not_the_newest_installed_one() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let duo = Duo::new();
     fs::write(
         &duo.rig.scope.lock_file,
@@ -973,6 +1017,16 @@ fn prune_points_current_at_the_newest_version_that_stays_not_the_newest_installe
 
 #[test]
 fn prune_never_removes_a_version_the_other_root_forwards_to() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let forwarded = Duo::new();
     fs::write(
         &forwarded.rig.scope.lock_file,

@@ -81,15 +81,15 @@ What only some plugins need is a field of `FakeExtensionHostOptions`:
 
 ## What this package decides, and what a plugin does
 
-Five points of the interface were faked differently,
-and issue 621 lists four of them as defects.
-This package decides none of them:
+How a provider registration records is one behaviour this package decides:
+a name answers itself,
+a provider object answers its own `id`,
+and an argument that carries neither records `provider:complete-provider`.
 
-- `recordsProviderAs` is how `registerProvider()` renders.
-  `name-or-provider-id` is what `advisor`,
-  `neuralwatt` and `qwen-token-plan-individual` record,
-  `name-or-complete-provider-marker` is what `guardrail` and `thinking-default` record,
-  and `name-or-string-form` is what `search-fetch` records.
+Three of the four defects issue 621 lists stay each caller's own answer,
+and so does the fifth point that issue names in its triage comment,
+the thinking level a host reports before an extension sets one:
+
 - `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one:
   `'high'` in four fakes of 2026-12-01 and `'off'` in four.
 - `unexpectedRegistrations` is what a verification does with a registration it did not expect:
@@ -127,7 +127,7 @@ const { message } = await verifyBuiltExtension({
   ],
   unexpectedRegistrations: 'accepted',
   processState: 'home-restored',
-  host: { recordsProviderAs: 'name-or-provider-id', thinkingLevel: 'off' },
+  host: { thinkingLevel: 'off' },
   afterRegistration: async function assertsTheQuestionParameter({ host }) {
     // the plugin's own assertions beside its fake, now here
   },
@@ -170,10 +170,12 @@ mise run //package/pi-shared/extension-verification:test:unit
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   `search-fetch` states `'home-and-directory-left-changed'` and `guardrail` states
   `'home-restored'`.
-- A plugin whose fake recorded a provider object's id states
-  `recordsProviderAs: 'name-or-provider-id'`;
-  `guardrail` and `thinking-default` state `'name-or-complete-provider-marker'`
-  and `search-fetch` states `'name-or-string-form'`.
+- A plugin registers a provider object,
+  a name or neither,
+  and the host records the object's own `id`,
+  the name itself,
+  or `complete-provider`;
+  no caller states a rendering.
 - A plugin that reads a handler states the lookup its own fake used at every call site,
   because the host keeps both answers.
 - A plugin that asserts something about a registered tool narrows `parameters` from its own guard:
@@ -194,8 +196,11 @@ with a row for each of the twelve verifications the earlier rounds moved:
 
 ## What is open
 
-- The four defects issue 621 lists stay as each plugin's own answer,
+- Three of the four defects issue 621 lists stay as each plugin's own answer,
   which is what `policy.ts` keeps.
+  The fourth,
+  how a provider registration records,
+  is one behaviour of the host.
 - Every plugin verification the check walks calls this package,
   and the check that holds that state refuses a hand-written fake:
   `pluginVerificationsThatFakePiByHand` walks every `mise.verify-extension.ts`
@@ -208,10 +213,13 @@ with a row for each of the twelve verifications the earlier rounds moved:
 - Three plugin folders declare no `verify:extension` task
   (`auto-mode`,
   `bash-poke` and `refresh-before-load`),
-  and two tasks run no file the check walks:
-  `openai-fast`'s runs `host.unit.test.ts` against Pi's real SDK,
-  and `cost-dismissal`'s names `src/mise.verify-extension.ts`,
-  a file that has never existed,
-  so that task cannot run until a verification is written there.
+  and one task runs no file the check walks:
+  `openai-fast`'s runs `host.unit.test.ts` against Pi's real SDK.
+  `cost-dismissal`'s named `src/mise.verify-extension.ts` from `094f868e2b`
+  (2026-10-29) until 2026-12-06,
+  a file no round had written,
+  so that task failed with `MODULE_NOT_FOUND` on every run;
+  its verification calls this package now,
+  and the check walks it like every other one.
 - A scripted `exec` is not offered,
   because no verification of 2026-12-01 needed one.

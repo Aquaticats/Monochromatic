@@ -85,9 +85,11 @@ const A_CONTROL_GROUP_FILE: &str = "/proc/4243/cgroup";
 
 /// What the kernel's refusal of one read prints,
 /// which is `std::io::Error`'s own text for `EACCES`
-/// (`Permission denied`, then the error's number),
+/// (`Permission denied`,
+/// then the error's number),
 /// stated here because the release builds it from the error rather than from
-/// a constant, and no read of a fixture table is refused by the kernel.
+/// a constant,
+/// and no read of a fixture table is refused by the kernel.
 const EACCES_PRINTS: &str = "Permission denied (os error 13)";
 
 /// The process number every control's holder has.
@@ -112,7 +114,8 @@ const THE_HARNESS_GROUP: &str =
 /// The unit a removal of this project's agents is started from.
 const A_RUNS_UNIT: &str = "run-1.scope";
 
-/// A rest of a removal a control states, which finishes without acting.
+/// A rest of a removal a control states,
+/// which finishes without acting.
 struct ARestThatFinishes;
 
 impl TheRestOfTheRemoval for ARestThatFinishes {
@@ -1084,7 +1087,8 @@ fn a_namespace_whose_tasks_could_not_be_listed_refuses_the_act() {
 
 /// What:
 ///  A task whose mount-namespace link the kernel refuses is not weighed and is
-///  named, and the act goes on with the tasks of its namespace that it could
+///  named,
+///  and the act goes on with the tasks of its namespace that it could
 ///  weigh.
 /// Why:
 ///  This is the state issue 6821 names:
@@ -1096,7 +1100,8 @@ fn a_namespace_whose_tasks_could_not_be_listed_refuses_the_act() {
 ///  "Four Low findings of the forced removal",
 ///  under issue 6821),
 ///  so the act answers both lists:
-///  the task it could not weigh, with the file and the kernel's answer,
+///  the task it could not weigh,
+///  with the file and the kernel's answer,
 ///  and the task it may end.
 ///  Nothing is signalled here,
 ///  and the task's number is one no process of this machine has.
@@ -1192,7 +1197,8 @@ fn a_task_whose_namespace_link_the_kernel_refuses_is_named_and_the_act_goes_on()
 ///  A task whose control-group file the kernel refuses is named the same way.
 /// Why:
 ///  The two reads are the two ways a task of a named namespace can stay
-///  unweighed, and the task's group decides whether the removal spares it,
+///  unweighed,
+///  and the task's group decides whether the removal spares it,
 ///  so a line that named only the link's refusal would leave this half of the
 ///  finding where it was.
 #[test]
@@ -1271,7 +1277,8 @@ fn a_task_whose_control_group_line_the_kernel_refuses_is_named_and_the_act_goes_
 ///  as it was before this round.
 /// Why:
 ///  The project's answer keeps the ended case out of the line:
-///  a task that ended is churn, not a task the removal passed over,
+///  a task that ended is churn,
+///  not a task the removal passed over,
 ///  and a line about one would teach a person to read every ending holder as a
 ///  hidden holder.
 #[test]

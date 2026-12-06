@@ -108,7 +108,8 @@ const FILE_CANNOT_BE_READ: &str = "cannot be read by the account that ran it";
 
 /// What:
 ///     `const ONE_WAY_TO_THE_STOP: &str = "which is one way to reach this stop";` is the part of that sentence that
-///     says a search meeting such a file is one way the stop is reached, never that a search chose the copy.
+///     says a search meeting such a file is one way the stop is reached,
+///     never that a search chose the copy.
 /// Why:
 ///     A wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search having
 ///     chosen anything (issue 6766),
@@ -559,8 +560,11 @@ fn a_copy_that_cannot_read_its_own_file_stops_with_the_sentence_that_says_so_on_
 }
 
 /// What:
-///     The twin of the arm above, and the control that says the stop is caused by the copy being unreadable rather
-///     than by the fixture: the same `PATH`, with the same copy at mode 0755.
+///     The twin of the arm above,
+///     and the control that says the stop is caused by the copy being unreadable rather
+///     than by the fixture:
+///     the same `PATH`,
+///     with the same copy at mode 0755.
 /// Why:
 ///     A run that stopped for any other reason would satisfy the arm above;
 ///     with the copy readable the lookup sees what the file is,
@@ -669,7 +673,9 @@ fn wrapper_route_output(copy_mode: u32) -> (Output, String) {
 }
 
 /// What:
-///     A copy this account can read, reached through the wrapper, stops with the line and without the sentence.
+///     A copy this account can read,
+///     reached through the wrapper,
+///     stops with the line and without the sentence.
 /// Why:
 ///     This is the arm that catches a sentence claiming too much:
 ///     the wrapper state reaches the stop with no search having chosen anything,
@@ -699,7 +705,9 @@ fn a_readable_copy_reached_through_a_wrapper_stops_without_the_sentence() {
 }
 
 /// What:
-///     A copy this account cannot read, reached through the same wrapper, stops with the line and with the sentence,
+///     A copy this account cannot read,
+///     reached through the same wrapper,
+///     stops with the line and with the sentence,
 ///     and the line still does not say that a search chose the copy.
 /// Why:
 ///     The wrapper state has no lookup between the person and the copy,

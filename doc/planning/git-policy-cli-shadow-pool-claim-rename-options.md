@@ -946,7 +946,7 @@ and its `objects/info/alternates` into the person's object directory,
 and then asks real Git to work in it.
 Git 2.56.0's answers:
 
-```
+```text
 for-each-ref in the lean shadow:
 refs/heads/main fc577a51670c88ff9c2089f9874bcd4bf9ea73ee
 git commit in the lean shadow exited 0

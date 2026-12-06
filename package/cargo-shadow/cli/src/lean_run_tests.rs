@@ -1346,7 +1346,8 @@ fn a_pass_over(base: &Path) -> MechanismReport {
 /// Why:
 /// A tree whose build was cut short holds this file and nothing else,
 /// and the control of the state beside it needs one,
-/// so the file is the real one: copied from a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this
+/// so the file is the real one:
+/// copied from a throwaway crate built with `CARGO_BUILD_BUILD_DIR` set on the machine this
 /// round rented.
 const CARGOS_CACHEDIR_TAG: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n# For information about cache directory tags see https://bford.info/cachedir/\n";
 
@@ -1469,6 +1470,118 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
             return line.contains("removed 3");
         }),
         "all three build trees are removed: {:?}",
+        report.lines
+    );
+}
+
+/// The state Low 3 of the second-pass read of `0.1.5-alpha.35` is about:
+/// a directory of a person's under a shard of the base that holds a file named `CACHEDIR.TAG`,
+/// a name any program may use for a cache of its own,
+/// was taken for a build tree that nothing identifies and,
+/// once it had been idle longer than that bar,
+/// removed,
+/// while the README says a directory holding none of the files Cargo writes at a build directory's top is left alone.
+/// What makes a file of that name Cargo's own is the signature the Cache Directory Tagging specification requires at its
+/// beginning,
+/// at version 0.6 of `https://bford.info/cachedir/`,
+/// which is what Cargo writes there
+/// (`crates/cargo-util/src/paths.rs:781` of Cargo's commit `17f7fa48a1bc3040f13acd3dcc62f335db328c70`).
+/// The control is two directories of one base:
+/// one holding only a tag of that name whose content is not that signature,
+/// which stays and is named as one the pass left alone,
+/// and one holding the tag Cargo writes,
+/// which begins with it,
+/// which is judged and goes as it did.
+#[test]
+fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_directory_a_tree() {
+    // What: `stated_state_directory::own()` puts the records the pass reads in a state directory of this test's own.
+    // Why: this tool's state directory is read from the environment, which a test process takes from this account, so a verdict
+    // that rested on it would rest on what a person's own passes left there (issue 6854).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownState = own();
+    // ```
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    // What: `scratch()` is a fixture root of this test's own, removed when its guard drops, and `base` is the one build base the
+    // pass reads.
+    // Why: a pass answers about the base it is given, so two directories of one base are the whole of the state this control is
+    // about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = scratch(); const base = join(root.path(), 'base');
+    // ```
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: the directory of a person's, under a two-hex-digit shard of the base, holding one file named `CACHEDIR.TAG` and nothing
+    // else, whose content is not the signature the Cache Directory Tagging specification gives.
+    // Why: it is the state itself: the name is a convention any program may use, and this directory holds nothing of Cargo's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const persons = join(base, 'ab', 'notes-of-mine'); mkdirSync(persons, { recursive: true }); writeFileSync(join(persons, 'CACHEDIR.TAG'), '# this folder is my own scratch space\nnot a build directory of any kind\n');
+    // ```
+    let persons: PathBuf = base.join("ab").join("notes-of-mine");
+    fs::create_dir_all(&persons).expect("the person's directory");
+    fs::write(
+        persons.join("CACHEDIR.TAG"),
+        b"# this folder is my own scratch space\nnot a build directory of any kind\n",
+    )
+    .expect("a file of the tag's name that is not Cargo's tag");
+    // What: `age_everything(&persons, now - 30 days)` dates that directory and its file past every idle bar this tool has.
+    // Why: the bar may not be what kept the directory, or a test of the signature would pass on the age alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ageEverything(persons, nowSeconds() - 30 * DAY);
+    // ```
+    age_everything(&persons, now_seconds() - 30 * DAY);
+    // What: a directory holding the tag Cargo writes at a build directory's top, which begins with that signature, and nothing else
+    // in it.
+    // Why: it is the arm that still goes, so the question above is about what the file holds and not about its name or about the
+    // directory being empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cargos = join(base, 'ab', '00000000000019'); mkdirSync(cargos, { recursive: true }); writeFileSync(join(cargos, 'CACHEDIR.TAG'), CARGOS_CACHEDIR_TAG);
+    // ```
+    let cargos: PathBuf = base.join("ab").join("00000000000019");
+    fs::create_dir_all(&cargos).expect("the tree Cargo made and wrote nothing else into");
+    fs::write(cargos.join("CACHEDIR.TAG"), CARGOS_CACHEDIR_TAG).expect("the tag Cargo writes");
+    // What: `age_everything(&cargos, now - 30 days)` dates it by the same age, so both directories meet the same bar.
+    // Why: two arms of one question that are judged at different ages would differ for a reason the question is not about.
+    age_everything(&cargos, now_seconds() - 30 * DAY);
+    let report: MechanismReport = a_pass_over(&base);
+    // What: the person's file is there after the pass ran, which is what being left alone means for a directory this pass removes.
+    // Why: a removal is the loss this control is about, and it is the one thing no line of the report can undo.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.ok(existsSync(join(persons, 'CACHEDIR.TAG')), 'a directory of a person\'s holding a foreign tag is not this pass\'s to remove');
+    // ```
+    assert!(
+        persons.join("CACHEDIR.TAG").exists(),
+        "a directory of a person's holding a file named CACHEDIR.TAG that does not begin with the specification's signature is not this pass's to remove: {persons:?} {:?}",
+        report.lines
+    );
+    // What: a line names that directory, so a person reads which directory the pass kept out of its judgement and on what evidence.
+    // Why: a directory nothing is said about reads as one the pass forgot, and the sentence is the pass's own answer about it.
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains(&persons.display().to_string())
+                && line.contains("not a build tree")
+                && line.contains("left alone");
+        }),
+        "a line names the directory it left alone: {:?}",
+        report.lines
+    );
+    // What: the directory holding Cargo's own tag is gone, as a tree nothing identifies goes after the idle bar.
+    // Why: the signature is what makes the file Cargo's, so a rule that stopped judging every tag would keep every real tree's
+    // folder too.
+    assert!(
+        !cargos.exists(),
+        "a directory holding the tag Cargo writes, which begins with the signature, is still a build tree and goes: {cargos:?} {:?}",
         report.lines
     );
 }

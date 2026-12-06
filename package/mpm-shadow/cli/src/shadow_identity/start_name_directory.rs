@@ -573,6 +573,8 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
 /// so a name that is another account's folder is refused before anything inside it is read.
 /// A name that is a symbolic link is left alone,
 /// and nothing inside the folder it leads to is removed.
+/// A name that is not a folder is never opened,
+/// so a named pipe named like a start folder cannot make the sweep wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -599,7 +601,8 @@ fn sweep_abandoned(
         }
         // What: the folder itself, open, or nothing when it is not a folder this account owns.
         // Why: the record this check answers from is the one of the folder that was opened, so another account's
-        // folder is left whole.
+        // folder is left whole, and a name that is not a folder is never opened, so a named pipe there cannot make
+        // this sweep wait for a writer.
         let folder: fs::File = match open_start_folder(&entry.path(), account) {
             Some(found) => found,
             None => {
@@ -642,6 +645,11 @@ fn sweep_abandoned(
 /// an account that may write in another account's folder could otherwise clear it,
 /// which is what an account running with root's rights may do.
 /// Gotcha:
+/// The entry's own record is read before the open,
+/// and an entry whose own record is not a folder is never opened.
+/// Opening a name that is not a folder can wait without end,
+/// because a named pipe answers an open only when a writer comes,
+/// and no writer comes for a pipe a process of this account made by hand.
 /// The record is read from the open folder and never from the name again,
 /// so the answer is about the folder the caller then clears.
 /// A name that is a symbolic link is left alone,
@@ -650,15 +658,37 @@ fn sweep_abandoned(
 /// The record of the name is read beside the record of the folder,
 /// and the device and inode of a link's own record differ from those of the folder it leads to,
 /// so a link is seen even though opening the name followed it.
+/// What the first record cannot cover is a folder replaced by a named pipe between the two reads:
+/// that open waits,
+/// and the comparison after it is never reached.
+/// The three flags that would close that window are `O_NONBLOCK` and `O_DIRECTORY` and `O_NOFOLLOW`,
+/// and they belong to a crate four of these shadows do not share,
+/// so this file carries the check that needs none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openStartFolder(folder: string, account: number): number | undefined { try { const fd = openSync(folder, 'r'); const opened = fstatSync(fd); const named = lstatSync(folder); if (named.isSymbolicLink() || named.dev !== opened.dev || named.ino !== opened.ino) { closeSync(fd); return undefined } if (opened.uid !== account || !opened.isDirectory()) { closeSync(fd); return undefined } return fd } catch { return undefined } }
+/// function openStartFolder(folder: string, account: number): number | undefined { try { if (!lstatSync(folder).isDirectory()) return undefined; const fd = openSync(folder, 'r'); const opened = fstatSync(fd); const named = lstatSync(folder); if (named.isSymbolicLink() || named.dev !== opened.dev || named.ino !== opened.ino) { closeSync(fd); return undefined } if (opened.uid !== account || !opened.isDirectory()) { closeSync(fd); return undefined } return fd } catch { return undefined } }
 /// ```
 fn open_start_folder(
     folder: &Path,
     account: u32,
 ) -> Option<fs::File> {
+    // What: `named_before_open` is the entry's own record, read before anything is opened.
+    // Why: it decides what the entry is, and an entry that is not a folder is never opened, so a named pipe there
+    // cannot make this call wait for a writer.
+    let named_before_open: fs::Metadata = match fs::symlink_metadata(folder) {
+        Ok(found) => found,
+        Err(_) => {
+            return None;
+        }
+    };
+    if !named_before_open.file_type().is_dir() {
+        // What: a name that is a pipe, a plain file, a link or anything else that is not a folder is left alone.
+        // Why: opening a named pipe for reading waits until a writer comes, and no writer comes for a name a process
+        // of this account made by hand, so the whole start would wait with no output (owner rule: nothing waits
+        // without end).
+        return None;
+    }
     let opened: fs::File = match fs::File::open(folder) {
         Ok(found) => found,
         Err(_) => {
@@ -676,8 +706,9 @@ fn open_start_folder(
     };
     // What: `fs::symlink_metadata` answers for the name itself, so `named` is the record of the entry the sweep read
     // and never the record of what that entry leads to.
-    // Why: opening the name follows a link that stands where a folder belongs, so this second record is what tells
-    // the folder the caller meant apart from the folder a link leads to.
+    // Why: opening the name follows a link that stands where a folder belongs, and an entry can be replaced between
+    // the record above and the open, so this second record is what tells the folder the caller meant apart from the
+    // folder a link leads to or from one put there in between.
     let named: fs::Metadata = match fs::symlink_metadata(folder) {
         Ok(found) => found,
         Err(_) => {

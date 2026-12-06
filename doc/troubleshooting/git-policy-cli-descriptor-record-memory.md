@@ -396,7 +396,7 @@ which are the reason this is a gate rather than a smaller read:
 The scan of the process table also carries a two-second ceiling now
 (`process_use::PROCESS_SCAN_CEILING`,
 the same bound and the same measurement as the commit service's
-`SERVICE_SCAN_BUDGET`),
+`HOLDER_SCAN_TIME_BUDGET`),
 checked before every process and every descriptor,
 and a scan that reaches it reports that it did not finish,
 which every caller already reads as a table it may not act on.

@@ -390,7 +390,7 @@ pub fn scan_proc_fd_holders_stopping_with(
         }
     }
     // Newest number first: the holder of a lock made a moment ago is usually a recent process, so a scan that is cut short has
-    //  looked at the likeliest ones. Process numbers wrap, so this is a hedge and the bound (`SERVICE_SCAN_BUDGET`) is the fix.
+    //  looked at the likeliest ones. Process numbers wrap, so this is a hedge and the bound (`HOLDER_SCAN_TIME_BUDGET`) is the fix.
     let mut numbered: Vec<(u64, String)> = Vec::new();
     for name in pids.drain(..) {
         numbered.push((name.parse::<u64>().unwrap_or(0), name));

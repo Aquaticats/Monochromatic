@@ -75,7 +75,8 @@ const A_GUID: u64 = 18446744073709551615;
 /// What:
 ///  The clone's GUID as the value a file's name is built from.
 /// Why:
-///  A path's name is the canonical GUID, and the act's own value is the number,
+///  A path's name is the canonical GUID,
+///  and the act's own value is the number,
 ///  so one place turns the number a control states into the value the name takes.
 ///
 /// In TS you'd write (pseudocode):
@@ -237,8 +238,10 @@ fn ended_within(child: &mut Child) -> bool {
 ///  reach:
 ///  a child of the removal's own control group holds the clone,
 ///  so the command may not end it without ending the job that asked,
-///  and the child of its own session, which is beneath neither that session
-///  nor that ancestor, is what ends it.
+///  and the child of its own session,
+///  which is beneath neither that session
+///  nor that ancestor,
+///  is what ends it.
 ///  A control cannot start a process outside its own control group,
 ///  so this is the shape every child of a control has.
 ///  The fixture states the group this machine printed for the command

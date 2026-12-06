@@ -130,10 +130,12 @@ pub(crate) fn tolerated_loops(
 /// Why:
 ///  It carries no key,
 ///  so no round can record a new loop edge;
-///  the loop is untangled first, or the use is removed.
+///  the loop is untangled first,
+///  or the use is removed.
 ///  A loop a group's own file closes held only the own-file line before alpha.16,
 ///  so a list written then tolerates such a loop and records none of its uses;
-///  the help names the one way out, which is deleting those own-file lines of that loop
+///  the help names the one way out,
+///  which is deleting those own-file lines of that loop
 ///  and writing every line the next run prints.
 ///
 /// In TS you'd write (pseudocode):

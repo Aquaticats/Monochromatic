@@ -53,7 +53,8 @@ use crate::version::compare_versions;
 /// including the commands a person runs when cargo's record says the copy is newer,
 /// as one sentence the run prints.
 /// Why:
-/// The sentence names commands and nothing else: one raises the plan's request and one installs,
+/// The sentence names commands and nothing else:
+/// one raises the plan's request and one installs,
 /// so its words turn on the run's scope,
 /// and `scope` is therefore the run itself rather than its shape:
 /// the lock its commands move and the scope word they carry are that scope's own,

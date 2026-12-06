@@ -10,7 +10,7 @@ what was done about each finding is recorded by the rounds that mend them.
 Second pass (same vendor),
 not an independent review
 
-# Second pass of `monochromatic-pnpm-shadow` 0.1.3-alpha.4, read on 2026-12-01
+## Second pass of `monochromatic-pnpm-shadow` 0.1.3-alpha.4, read on 2026-12-01
 
 Unapproved and non-final.
 A Claude Sonnet reader wrote this for the session that released the version.

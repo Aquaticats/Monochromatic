@@ -1208,7 +1208,8 @@ fn a_wrapper_at_its_process_limit_fails_plainly_and_leaves_a_recoverable_reposit
 ///  `mebibytes_of_the_search_step_and_one_thread_pair` above the answer until 2026-12-01,
 ///  and that margin is not above the boundary on every machine:
 ///  measured on a rented `c3-16-flex` at 2026-12-02T03:27:13Z,
-///  in the executable's own target, with the limit as the only one the case sets,
+///  in the executable's own target,
+///  with the limit as the only one the case sets,
 ///  the smallest landing was 58 MiB,
 ///  the same commit at 61 MiB ended in `SIGABRT` with no commit landed,
 ///  and it landed again at 64,

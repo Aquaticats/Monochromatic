@@ -56,7 +56,7 @@ metadata endpoint on the Token Plan hosts.
   model capability,
   and deployment mode",
   returning "information such as pricing and context length"
-  [list-models-intro] [list-models-scope].
+  [list-models-intro][] [list-models-scope][].
 - documented:
   the request URL is per region and carries a workspace id,
   for example `https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/models` (Singapore),
@@ -64,10 +64,10 @@ metadata endpoint on the Token Plan hosts.
   `https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/api/v1/models`,
   `https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/api/v1/models`,
   `https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/api/v1/models`,
-  and `https://dashscope-us.aliyuncs.com/api/v1/models` (US Virginia) [list-models].
+  and `https://dashscope-us.aliyuncs.com/api/v1/models` (US Virginia) [list-models][].
 - documented:
   authentication is `Authorization: Bearer YOUR_API_KEY` with an API key obtained from
-  the Model Studio console [list-models-auth].
+  the Model Studio console [list-models-auth][].
 - documented:
   all request parameters go in the query string:
   `name` (fuzzy model name),
@@ -83,7 +83,7 @@ metadata endpoint on the Token Plan hosts.
   `service_site`,
   `supports`,
   `deployment_methods`,
-  `deployment_ptu_service_tiers` [list-models].
+  `deployment_ptu_service_tiers` [list-models][].
 - documented:
   `capabilities` filter values are modality and capability codes such as `TG`
   (text generation),
@@ -94,7 +94,7 @@ metadata endpoint on the Token Plan hosts.
   `ASR`,
   `TTS`,
   and `Realtime-Chatting` (realtime voice chat)
-  [list-models-capabilities] [list-models-tg].
+  [list-models-capabilities][] [list-models-tg][].
 
 ### Request and response shape
 
@@ -103,7 +103,7 @@ metadata endpoint on the Token Plan hosts.
   `output.total`,
   `output.page_no`,
   `output.page_size`,
-  `output.models[]` [list-models].
+  `output.models[]` [list-models][].
 - documented:
   each `output.models[]` entry has `model`,
   `name`,
@@ -117,13 +117,13 @@ metadata endpoint on the Token Plan hosts.
   `model_info`,
   `prices`,
   `equivalent_snapshot`,
-  `inference_offline_info` [list-models].
+  `inference_offline_info` [list-models][].
 - documented:
   `inference_metadata` is "Input and output modality information of the model" with
   `request_modality` and `response_modality` arrays over `Text`,
   `Image`,
   `Audio`,
-  `Video` [list-models-modality].
+  `Video` [list-models-modality][].
 - documented:
   `model_info` is "Context length information of the model" and carries
   `context_window` ("Total context window length"),
@@ -132,7 +132,7 @@ metadata endpoint on the Token Plan hosts.
   `max_reasoning_tokens`,
   `reasoning_max_input_tokens`,
   `reasoning_max_output_tokens`;
-  a `null` value means no limit or not applicable [list-models-info] [list-models-context].
+  a `null` value means no limit or not applicable [list-models-info][] [list-models-context][].
 - documented:
   `features` codes include `function-calling`,
   `structured-outputs`,
@@ -141,7 +141,7 @@ metadata endpoint on the Token Plan hosts.
   `cache`,
   `batch`,
   `fine-tuning`,
-  `model-experience` [list-models].
+  `model-experience` [list-models][].
 
 ### The Alibaba Cloud OpenAPI alternative
 
@@ -160,7 +160,7 @@ metadata endpoint on the Token Plan hosts.
   `model`,
   and returning `models`,
   `nextToken`,
-  `totalCount` [openapi-listmodels].
+  `totalCount` [openapi-listmodels][].
 
 ### What the OpenAI-compatible surface returns
 
@@ -176,20 +176,20 @@ metadata endpoint on the Token Plan hosts.
   `/compatible-mode/v1/chat/completions`,
   including `model` in responses,
   and documents no
-  metadata listing beyond model ids [chatref].
+  metadata listing beyond model ids [chatref][].
 - unknown:
   no Token Plan document describes a per-model metadata endpoint on
   `token-plan.maas.qwencloudapi.com` or `token-plan.ap-southeast-1.maas.aliyuncs.com`.
   The Token Plan docs cover the OpenAI-compatible,
   Anthropic-compatible,
   and dedicated modality endpoints
-  [tp-quickstart] [tp-overview].
+  [tp-quickstart][] [tp-overview][].
 - unknown:
   whether a Token Plan `sk-sp-` key can call `GET /api/v1/models` is not documented.
   The docs state that Token Plan keys and pay-as-you-go keys are separate and cannot be used
   interchangeably,
   so cross-surface use should be treated as unsupported until tested
-  [tp-overview].
+  [tp-overview][].
 
 ### Searches performed for question 1
 
@@ -199,7 +199,7 @@ metadata endpoint on the Token Plan hosts.
   plan models included OpenAI compatible API`,
   `Alibaba Cloud Model Studio compatible-mode
   GET /models endpoint metadata context window`.
-- the full documentation index [docs-index] (919 lines) read,
+- the full documentation index [docs-index][] (919 lines) read,
   then grepped for model listing,
   model catalog,
   api-reference,
@@ -230,7 +230,7 @@ metadata endpoint on the Token Plan hosts.
   "next-generation flagship multimodal model in the Qwen family",
   covering text generation,
   image and video understanding,
-  and deep reasoning [q4mp].
+  and deep reasoning [q4mp][].
 - documented:
   preview status:
   "available through Token Plan only";
@@ -238,25 +238,25 @@ metadata endpoint on the Token Plan hosts.
   supported;
   "The preview period runs from 10:00 on November 11,
   2026 to 24:00 on November 25,
-  2026 (UTC+8)" and the model is retired after the preview ends [q4mp-tp] [q4mp-window].
+  2026 (UTC+8)" and the model is retired after the preview ends [q4mp-tp][] [q4mp-window][].
 - documented:
-  context length 1M tokens [q4mp-ctx];
+  context length 1M tokens [q4mp-ctx][];
   maximum output "393,216 tokens,
-  shared by thinking and the final answer" [q4mp-out].
+  shared by thinking and the final answer" [q4mp-out][].
 - documented:
   "Thinking is enabled by default;
   use reasoning_effort to adjust reasoning
-  intensity" [q4mp-think];
+  intensity" [q4mp-think][];
   accepted `reasoning_effort` values are `low`,
   `medium`,
-  `xhigh` with default `xhigh` [q4mp-effort] [chatref-qwen-effort].
+  `xhigh` with default `xhigh` [q4mp-effort][] [chatref-qwen-effort][].
 - documented:
   `reasoning_effort` converts to `thinking_budget` as `low` to 4096,
   `medium` to 16384,
   `xhigh` to 262144;
   OpenAI standard values map `max` and `high` to `xhigh`,
   `minimal` to `low`,
-  and `none` to disabling thinking [chatref-qwen-effort].
+  and `none` to disabling thinking [chatref-qwen-effort][].
 - documented:
   input is text,
   images,
@@ -264,21 +264,21 @@ metadata endpoint on the Token Plan hosts.
   output is text;
   tool calling,
   web search,
-  and structured outputs (JSON Object and JSON Schema) are supported [q4mp].
+  and structured outputs (JSON Object and JSON Schema) are supported [q4mp][].
 - documented:
   starting with this model,
   `max_tokens` is equivalent to `max_completion_tokens` and
-  both limit the combined thinking and answer budget [q4mp].
+  both limit the combined thinking and answer budget [q4mp][].
 - documented:
-  `preserve_thinking` is enabled by default for this model [thinking].
+  `preserve_thinking` is enabled by default for this model [thinking][].
 - documented:
   the model release changelog entry is dated November 11,
   2026 and repeats
-  "Available through Token Plan only" [releases-q4mp].
+  "Available through Token Plan only" [releases-q4mp][].
 - documented:
   the Token Plan supported-models page lists it with capabilities "Text Generation,
   Reasoning Model,
-  Visual Understanding" [tp-list].
+  Visual Understanding" [tp-list][].
 - note:
   the preview window start (10:00 on November 11,
   2026,
@@ -292,11 +292,11 @@ metadata endpoint on the Token Plan hosts.
 - documented:
   the Token Plan supported-models page lists `auto` under brand Qwen with capabilities
   "Reasoning Model,
-  Text Generation" and a "New" marker [tp-list].
+  Text Generation" and a "New" marker [tp-list][].
 - documented:
   official client integration examples use `auto` as a model id on Token Plan,
   including a Qwen Code `modelProviders` entry named "[Token Plan Personal] auto" and a Kilo CLI
-  entry `auto` with text input and text output modalities [qwen-code-cn] [kilo-cn].
+  entry `auto` with text input and text output modalities [qwen-code-cn][] [kilo-cn][].
 - measured:
   `https://www.qwencloud.com/models/auto` returned 404 when fetched on 2026-11-11,
   so there is no model detail page for this id.
@@ -311,7 +311,7 @@ metadata endpoint on the Token Plan hosts.
   the Alibaba Cloud Model Studio "Intelligent Routing" feature is separate;
   it issues per-workspace codes of the form `auto-model-XXXXXXXX` with documented candidate pools and
   strategies,
-  and is not documentation of the bare `auto` id [routing].
+  and is not documentation of the bare `auto` id [routing][].
 
 ### deepseek-v4.1-flash
 
@@ -319,9 +319,9 @@ metadata endpoint on the Token Plan hosts.
   lightweight flagship of the DeepSeek V4.1 family,
   552B total MoE parameters,
   a causal encoder-decoder asymmetric design with 8B active input and 16B active output parameters,
-  and native multimodal visual understanding [ds41].
+  and native multimodal visual understanding [ds41][].
 - documented:
-  "With a 1M-token context window and up to 384K-token maximum output" [ds41-ctx].
+  "With a 1M-token context window and up to 384K-token maximum output" [ds41-ctx][].
 - documented:
   context limits:
   max input 1000000,
@@ -330,7 +330,7 @@ metadata endpoint on the Token Plan hosts.
   max input (thinking mode) 1000000,
   max output (thinking mode) 393216,
   max chain-of-thought 393216
-  [ds41-limits].
+  [ds41-limits][].
 - documented:
   input modality Text and Image;
   output modality Text;
@@ -338,10 +338,10 @@ metadata endpoint on the Token Plan hosts.
   structured outputs JSON Object only;
   context caching supported;
   batch inference and fine-tuning
-  unsupported [ds41].
+  unsupported [ds41][].
 - documented:
   hybrid thinking,
-  thinking enabled by default [thinking].
+  thinking enabled by default [thinking][].
 - documented:
   `reasoning_effort` default `high`;
   valid values `max` (maximum-intensity inference),
@@ -350,12 +350,12 @@ metadata endpoint on the Token Plan hosts.
   `minimal` maps to `low`,
   `medium` and `xhigh` map to `high`,
   `ultra` maps to `max`
-  [chatref-ds-effort] [chatref-ds-map].
+  [chatref-ds-effort][] [chatref-ds-map][].
 - documented:
   Chat Completions,
   Responses API,
   and Anthropic API are supported for this family
-  [ds41].
+  [ds41][].
 
 ### deepseek-v4.1-flash-1017
 
@@ -366,28 +366,28 @@ metadata endpoint on the Token Plan hosts.
   retaining "the same 552B-parameter MoE,
   native multimodal visual understanding,
   1M-token context window,
-  and 384K-token maximum output" [ds41-1017].
+  and 384K-token maximum output" [ds41-1017][].
 - documented:
   the same context limits as the base id:
   max input 1000000,
   max output 393216,
   context window 1000000,
-  max chain-of-thought 393216 [ds41-1017].
+  max chain-of-thought 393216 [ds41-1017][].
 - documented:
   input Text and Image;
   output Text;
   thinking supported;
   Chat Completions,
   Responses API,
-  and Anthropic API supported [ds41-1017].
+  and Anthropic API supported [ds41-1017][].
 - documented:
   `reasoning_effort` default `high`;
   valid values `max`,
   `high`,
-  `low` [chatref-ds-effort].
+  `low` [chatref-ds-effort][].
 - documented:
   the model release changelog entry is dated October 18,
-  2026 [releases].
+  2026 [releases][].
 
 ### qwen3.8-max
 
@@ -395,7 +395,7 @@ metadata endpoint on the Token Plan hosts.
   context window 1000000,
   max input 991808 (983616 in thinking mode),
   max output 131072,
-  max chain-of-thought 262144 [q38max-in] [q38max].
+  max chain-of-thought 262144 [q38max-in][] [q38max][].
 - documented:
   input Image,
   Text,
@@ -404,10 +404,10 @@ metadata endpoint on the Token Plan hosts.
   function calling,
   structured outputs,
   prefix completion,
-  and context caching supported [q38max].
+  and context caching supported [q38max][].
 - documented:
   hybrid thinking,
-  thinking enabled by default [thinking-qwen38].
+  thinking enabled by default [thinking-qwen38][].
 - documented:
   `reasoning_effort` options `low`,
   `medium`,
@@ -417,14 +417,14 @@ metadata endpoint on the Token Plan hosts.
   16384,
   262144,
   with default `thinking_budget` 131072
-  [chatref-qwen-effort].
+  [chatref-qwen-effort][].
 - documented:
   `reasoning_effort` and `thinking_budget` cannot be set together for this model
   family;
-  setting both is an error [chatref-qwen-effort].
+  setting both is an error [chatref-qwen-effort][].
 - documented:
   snapshot `qwen3.8-max-0902` (alias `qwen3.8-max-2026-09-02`) has the same context
-  limits [q38max].
+  limits [q38max][].
 
 ### qwen3.8-flash
 
@@ -432,12 +432,12 @@ metadata endpoint on the Token Plan hosts.
   context window 1000000,
   max input 991808 (983616 in thinking mode),
   max output 131072,
-  max chain-of-thought 262144 [q38flash].
+  max chain-of-thought 262144 [q38flash][].
 - documented:
   input Image,
   Text,
   Video;
-  output Text [q38flash].
+  output Text [q38flash][].
 - documented:
   hybrid thinking,
   thinking enabled by default;
@@ -445,9 +445,9 @@ metadata endpoint on the Token Plan hosts.
   `medium`,
   `xhigh` with default `xhigh`,
   same mapping as `qwen3.8-max`
-  [thinking] [chatref-qwen-effort].
+  [thinking][] [chatref-qwen-effort][].
 - documented:
-  compatible with both OpenAI and Anthropic API protocols [q38flash].
+  compatible with both OpenAI and Anthropic API protocols [q38flash][].
 
 ### glm-5.3
 
@@ -456,50 +456,50 @@ metadata endpoint on the Token Plan hosts.
   supporting "a 1M-token context window,
   128K-token maximum output,
   and three reasoning effort
-  levels" [glm53-effort].
+  levels" [glm53-effort][].
 - documented:
   context limits:
   max input 1048576,
   max output 131072,
   context window 1048576,
-  max chain-of-thought 131072 [glm53-limits].
+  max chain-of-thought 131072 [glm53-limits][].
 - documented:
   input Text only;
-  output Text only [glm53].
+  output Text only [glm53][].
 - documented:
   thinking-only:
   the model always performs thinking;
   `enable_thinking` supports only
-  true and passing false fails the request [chatref-glm53-effort] [thinking].
+  true and passing false fails the request [chatref-glm53-effort][] [thinking][].
 - documented:
   `reasoning_effort` default `max`;
   valid values `max` (deep reasoning),
   `high` (enhanced reasoning),
-  `low` (light reasoning) [chatref-glm53-effort].
+  `low` (light reasoning) [chatref-glm53-effort][].
 - documented:
   function calling and structured outputs supported;
   web search unsupported in the
-  Singapore deployment scope [glm53].
+  Singapore deployment scope [glm53][].
 - documented:
-  the inference service provider for this id is QwenCloud [glm53].
+  the inference service provider for this id is QwenCloud [glm53][].
 
 ### glm-5.2
 
 - documented:
   flagship model from Zhipu AI for long-horizon tasks with an ultra-long 1M context
-  window [glm52].
+  window [glm52][].
 - documented:
   context limits:
   max input 1048576,
   max output 131072,
   context window 1048576,
-  max chain-of-thought 131072 [glm52-limits].
+  max chain-of-thought 131072 [glm52-limits][].
 - documented:
   input Text only;
-  output Text only [glm52].
+  output Text only [glm52][].
 - documented:
   hybrid thinking,
-  thinking enabled by default [thinking-glm52].
+  thinking enabled by default [thinking-glm52][].
 - documented:
   the GLM series `reasoning_effort` values,
   which "Applies to glm-5.2,
@@ -508,15 +508,15 @@ metadata endpoint on the Token Plan hosts.
   deepseek-v4-pro",
   are `high` (intensive reasoning) and `max` (maximum reasoning);
   `low` and `medium` map to `high`,
-  `xhigh` maps to `max` [chatref-glm-effort].
+  `xhigh` maps to `max` [chatref-glm-effort][].
 - documented:
   function calling and structured outputs supported;
   web search is supported in the
-  Singapore scope and unsupported in the Beijing scope [glm52].
+  Singapore scope and unsupported in the Beijing scope [glm52][].
 
 ## Question 3: classification of the 21 ids
 
-Type labels come from the Token Plan supported-models page [tp-list] unless stated otherwise.
+Type labels come from the Token Plan supported-models page [tp-list][] unless stated otherwise.
 
 ### Chat (text generation with reasoning)
 
@@ -541,7 +541,7 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
   `qwen3.6-flash`,
   `deepseek-v4.1-flash`,
   `deepseek-v4.1-flash-1017`,
-  `qwen4-max-preview`) [tp-list].
+  `qwen4-max-preview`) [tp-list][].
 
 ### Router alias
 
@@ -551,7 +551,7 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
   model id in official client configs;
   classified here as a router alias,
   with routing behavior
-  unknown [tp-list] [qwen-code-cn].
+  unknown [tp-list][] [qwen-code-cn][].
 
 ### Image generation
 
@@ -562,7 +562,7 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
   labeled "Image Generation";
   image generation models are called through the dedicated
   `/api/v1/services/aigc/image-generation/generation` endpoint and are not compatible with
-  `/compatible-mode/v1/chat/completions` [tp-list] [tp-quickstart].
+  `/compatible-mode/v1/chat/completions` [tp-list][] [tp-quickstart][].
 
 ### Video generation
 
@@ -570,19 +570,19 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
 - documented:
   labeled "Video Generation";
   video generation models are called through
-  `/api/v1/services/aigc/video-generation/video-synthesis` [tp-list] [tp-quickstart].
+  `/api/v1/services/aigc/video-generation/video-synthesis` [tp-list][] [tp-quickstart][].
 
 ### Text to speech
 
 - `qwen-audio-3.0-tts-plus`.
 - documented:
-  labeled "Text-to-Speech" [tp-list].
+  labeled "Text-to-Speech" [tp-list][].
 
 ### Speech to text
 
 - `qwen-audio-3.0-asr-flash`.
 - documented:
-  labeled "Speech Recognition" [tp-list].
+  labeled "Speech Recognition" [tp-list][].
 
 ### Realtime voice
 
@@ -590,7 +590,7 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
 - documented:
   labeled "Realtime Chatting";
   the Token Plan docs describe a real-time voice
-  conversation integration path for it [tp-list] [tp-overview].
+  conversation integration path for it [tp-list][] [tp-overview][].
 
 ### Set differences between the measured and documented lists
 
@@ -599,7 +599,7 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
 - documented:
   the Token Plan supported-models page additionally lists `happyhorse-1.1-r2v`,
   `happyhorse-1.1-t2v`,
-  `happyhorse-1.1-i2v` as "Video Generation" [tp-list].
+  `happyhorse-1.1-i2v` as "Video Generation" [tp-list][].
 - unknown:
   why the HappyHorse ids are absent from the `GET /models` output while documented as
   Token Plan models (plan tier,
@@ -619,24 +619,24 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
   and real-time voice",
   with brand,
   model id,
-  and capability columns [tp-list-intro] [tp-list].
+  and capability columns [tp-list-intro][] [tp-list][].
 - documented:
   the Token Plan pricing page carries the same supported-models listing per plan
-  tier ("Supported models are listed below") [tp-pricing].
+  tier ("Supported models are listed below") [tp-pricing][].
 - documented:
   the Token Plan Individual quickstart gives endpoints and multimodal integration
-  guidance but has no model table [tp-quickstart].
+  guidance but has no model table [tp-quickstart][].
 - documented:
   the China-side Aliyun Token Plan benefit page advertises the Qwen4-Max preview
   launch and plan tiers;
-  its fetched content on 2026-11-11 showed no model table [aliyun-benefit].
+  its fetched content on 2026-11-11 showed no model table [aliyun-benefit][].
 - documented:
   an Aliyun developer community article dated 2026-09-22 reproduces a Token Plan
   individual model table with brand,
   model id,
   and capability columns;
   treat it as secondary
-  material [aliyun-article].
+  material [aliyun-article][].
 
 ## Sources
 
@@ -686,7 +686,6 @@ Type labels come from the Token Plan supported-models page [tp-list] unless stat
 [q38flash]: https://docs.qwencloud.com/models/qwen3-8-flash
 [releases]: https://docs.qwencloud.com/changelog/models
 [releases-q4mp]: https://docs.qwencloud.com/changelog/models#:~:text=Available%20through%20Token%20Plan%20only
-[textgen]: https://docs.qwencloud.com/developer-guides/getting-started/text-generation-models
 [routing]: https://help.aliyun.com/en/model-studio/model-routing
 [qwen-code-cn]: https://platform.qianwenai.com/docs/developer-guides/clients-and-developer-tools/qwen-code
 [kilo-cn]: https://platform.qianwenai.com/docs/developer-guides/clients-and-developer-tools/kilo-cli

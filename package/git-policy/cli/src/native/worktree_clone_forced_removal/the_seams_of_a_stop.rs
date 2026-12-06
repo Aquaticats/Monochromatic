@@ -61,7 +61,8 @@ use std::time::Duration;
 pub(super) struct TheSeamsOfAStop<'a> {
     /// The manager's stop of one unit.
     pub(super) stop: Box<dyn Fn(&TheUnitsStop<'_>) -> Result<StoppedUnit, UnitNotStopped> + 'a>,
-    /// One task's control-group line, or what the read answered.
+    /// One task's control-group line,
+    /// or what the read answered.
     pub(super) line_of: Box<dyn Fn(&Path) -> Result<String, String> + 'a>,
     /// The tasks one unit's control group lists.
     pub(super) tasks_of: Box<dyn Fn(&str) -> Result<Vec<Blocker>, TheFallbackThisCannotRun> + 'a>,

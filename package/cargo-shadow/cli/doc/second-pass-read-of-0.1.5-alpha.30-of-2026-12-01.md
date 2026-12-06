@@ -10,7 +10,7 @@ what was done about each finding is recorded by the rounds that mend them.
 Second pass (same vendor),
 not an independent review
 
-# Second-pass release read of `monochromatic-cargo-shadow` 0.1.5-alpha.30, against 0.1.5-alpha.29
+## Second-pass release read of `monochromatic-cargo-shadow` 0.1.5-alpha.30, against 0.1.5-alpha.29
 
 Unapproved and non-final.
 Only the owner declares completion.
@@ -518,28 +518,179 @@ not this release's.
 
 ## The findings of the alpha.29 read, one by one
 
-| Finding | This release | Where, in `new/` |
-| --- | --- | --- |
-| H-1 nightlies' grace on the raw wall clock | fixed | `src/lean_run/toolchain_step.rs:207` reads `pass_now()`; compare `src/lean_rustup_toolchains.rs:375`; guard `src/lean_no_recursion_tests.rs:369` |
-| H-2 link to a folder below a mount point read `Gone` | fixed for links; a bind mount spelled another way still open (finding H-2 here) | `src/lean_mounts/absence.rs:299-309`, `:344-354`, `:456-474`, `:539-547`; `one_folder_in_two_spellings.rs:479-511` |
-| H-3 clock put back by less than the step forgets the step | fixed | `src/lean_clock.rs:279-318` (`max(0, skew + moved)` at `:292`) |
-| H-4 unreadable clock record read as a first pass | fixed for an unreadable file; a record cut inside its last number still parses (M-1 here) | `src/lean_clock.rs:472-503`, `:609-627`; gates `lean_run/mechanism_dispatch.rs:106`, `lean_command.rs:257` |
-| M-1 the recovery's sentence says the journal stays open | fixed in words, code unchanged on purpose | `src/journal_abandoned_scope.rs:85-107`, `:463-470`; code `journal_recover.rs:358-370`, `journal_recover_one.rs:206`; control `journal_abandoned_scope_tests.rs:952` |
-| M-2 three wires held by no control | fixed; the recovery's one deadline read in the control's body, the others by name | `journal_abandoned_scope_tests.rs:952` (two journals, one budget, `took >= ABANDONED_SCOPE_TOTAL_BOUND` and two stops asked: a deadline made inside the loop would pay two budgets); sweep `total` `control_group_sweep_tests.rs:1377`; `lean_age_pass_tests.rs:305`; `lean_run_records_tests.rs:551`; `tests/lean.rs:1712` (names only for these four) |
-| M-3 ninth nested start stopped with a repair that does not apply | part fixed: the line now names the count, the variable and two ways out; the cap and the shape of its measurement stay | `src/shadow_identity/arrival_stops.rs:428`; `arrival_marker.rs:128-150` |
-| M-4 spelling match cost, record never shrinks | cost fixed (hashed lookups); growth left as a stated limit | `lean_mounts/a_reading_prepared_for_the_match.rs`, `one_folder_in_two_spellings.rs:330-454`; growth `remembered_mount_points.rs:20-33`, README 2394 to 2404 |
-| L-1 reboot read by a smaller uptime only | left | `src/lean_clock.rs:232` |
-| L-2 sweep budget line names a cause it does not know | left | `src/control_group_sweep.rs:488` (text unchanged but for the lead) |
-| L-3 version gate typed, asked once, one spelling | moot: the gate and its module are gone, the refusal is read from the launcher's words | `src/bounded_run_deadline_refusal.rs:151-225` (the number `244` is now only in a sentence, `:222-224`) |
-| L-4 clock tolerance measurement does not reconcile | left | `src/lean_policy.rs:52-64` (unchanged); `doc/how-a-pass-tells-its-own-clock.md` still cites a different span |
-| L-5 README says an unreadable register keeps everything | left | `absence.rs:363-367` and `:411-416` have arms for the table and the record only; README 2479 to 2480 |
-| L-6 start-name root checked by mode, not owner | fixed | `src/shadow_identity/start_name_directory.rs:469`, `:617` (`metadata.uid() != account`) |
-| L-7 citation that points outside the crate | fixed in words (the path now names the sibling crate) | `src/shadow_identity/arrival_marker.rs:104`, `:140`, `:160` |
-| L-8 tests that reach `pass_now` write the real `lean-clock` | left for the old tests; the new ones install a judgement | `src/lean_age_pass_tests.rs:43-57` (`pass_lines` and the callers at `:90`, `:133`, `:167`, `:185`, `:262`, `:279`); installed at `:350`, `:372` |
-| L-9 a killed pass leaves `lean-clock.<pid>-<n>.new` for ever | left (and now with a sync) | `src/lean_progress.rs:366-391` |
-| L-10 two README sentences say more than the code | left, both | README 765 ("reaches no ninth shadow"), README 3146 ("older than a boot ... says nothing") against `lean_clock.rs:232-240` |
-| L-11 the mount record read, extended, written with no lock | left | `src/lean_mounts/remembered_mount_points.rs:358-436` |
-| L-12 README says nothing sees a clock step | fixed | README 2252 to 2264 |
+- H-1 nightlies' grace on the raw wall clock
+  This release:
+  fixed
+  Where in `new/`:
+  `src/lean_run/toolchain_step.rs:207` reads `pass_now()`;
+  compare `src/lean_rustup_toolchains.rs:375`;
+  guard `src/lean_no_recursion_tests.rs:369`
+
+- H-2 link to a folder below a mount point read `Gone`
+  This release:
+  fixed for links;
+  a bind mount spelled another way still open (finding H-2 here)
+  Where in `new/`:
+  `src/lean_mounts/absence.rs:299-309`,
+  `:344-354`,
+  `:456-474`,
+  `:539-547`;
+  `one_folder_in_two_spellings.rs:479-511`
+
+- H-3 clock put back by less than the step forgets the step
+  This release:
+  fixed
+  Where in `new/`:
+  `src/lean_clock.rs:279-318` (`max(0, skew + moved)` at `:292`)
+
+- H-4 unreadable clock record read as a first pass
+  This release:
+  fixed for an unreadable file;
+  a record cut inside its last number still parses (M-1 here)
+  Where in `new/`:
+  `src/lean_clock.rs:472-503`,
+  `:609-627`;
+  gates `lean_run/mechanism_dispatch.rs:106`,
+  `lean_command.rs:257`
+
+- M-1 the recovery's sentence says the journal stays open
+  This release:
+  fixed in words,
+  code unchanged on purpose
+  Where in `new/`:
+  `src/journal_abandoned_scope.rs:85-107`,
+  `:463-470`;
+  code `journal_recover.rs:358-370`,
+  `journal_recover_one.rs:206`;
+  control `journal_abandoned_scope_tests.rs:952`
+
+- M-2 three wires held by no control
+  This release:
+  fixed;
+  the recovery's one deadline read in the control's body,
+  the others by name
+  Where in `new/`:
+  `journal_abandoned_scope_tests.rs:952` (two journals,
+  one budget,
+  `took >= ABANDONED_SCOPE_TOTAL_BOUND` and two stops asked:
+  a deadline made inside the loop would pay two budgets);
+  sweep `total` `control_group_sweep_tests.rs:1377`;
+  `lean_age_pass_tests.rs:305`;
+  `lean_run_records_tests.rs:551`;
+  `tests/lean.rs:1712` (names only for these four)
+
+- M-3 ninth nested start stopped with a repair that does not apply
+  This release:
+  part fixed:
+  the line now names the count,
+  the variable and two ways out;
+  the cap and the shape of its measurement stay
+  Where in `new/`:
+  `src/shadow_identity/arrival_stops.rs:428`;
+  `arrival_marker.rs:128-150`
+
+- M-4 spelling match cost,
+  record never shrinks
+  This release:
+  cost fixed (hashed lookups);
+  growth left as a stated limit
+  Where in `new/`:
+  `lean_mounts/a_reading_prepared_for_the_match.rs`,
+  `one_folder_in_two_spellings.rs:330-454`;
+  growth `remembered_mount_points.rs:20-33`,
+  README 2394 to 2404
+
+- L-1 reboot read by a smaller uptime only
+  This release:
+  left
+  Where in `new/`:
+  `src/lean_clock.rs:232`
+
+- L-2 sweep budget line names a cause it does not know
+  This release:
+  left
+  Where in `new/`:
+  `src/control_group_sweep.rs:488` (text unchanged but for the lead)
+
+- L-3 version gate typed,
+  asked once,
+  one spelling This release:
+  moot:
+  the gate and its module are gone,
+  the refusal is read from the launcher's words
+  Where in `new/`:
+  `src/bounded_run_deadline_refusal.rs:151-225` (the number `244` is now only in a sentence,
+  `:222-224`)
+
+- L-4 clock tolerance measurement does not reconcile
+  This release:
+  left
+  Where in `new/`:
+  `src/lean_policy.rs:52-64` (unchanged);
+  `doc/how-a-pass-tells-its-own-clock.md` still cites a different span
+
+- L-5 README says an unreadable register keeps everything
+  This release:
+  left
+  Where in `new/`:
+  `absence.rs:363-367` and `:411-416` have arms for the table and the record only;
+  README 2479 to 2480
+
+- L-6 start-name root checked by mode,
+  not owner This release:
+  fixed
+  Where in `new/`:
+  `src/shadow_identity/start_name_directory.rs:469`,
+  `:617` (`metadata.uid() != account`)
+
+- L-7 citation that points outside the crate
+  This release:
+  fixed in words (the path now names the sibling crate)
+  Where in `new/`:
+  `src/shadow_identity/arrival_marker.rs:104`,
+  `:140`,
+  `:160`
+
+- L-8 tests that reach `pass_now` write the real `lean-clock`
+  This release:
+  left for the old tests;
+  the new ones install a judgement
+  Where in `new/`:
+  `src/lean_age_pass_tests.rs:43-57` (`pass_lines` and the callers at `:90`,
+  `:133`,
+  `:167`,
+  `:185`,
+  `:262`,
+  `:279`);
+  installed at `:350`,
+  `:372`
+
+- L-9 a killed pass leaves `lean-clock.<pid>-<n>.new` for ever
+  This release:
+  left (and now with a sync)
+  Where in `new/`:
+  `src/lean_progress.rs:366-391`
+
+- L-10 two README sentences say more than the code
+  This release:
+  left,
+  both Where in `new/`:
+  README 765 ("reaches no ninth shadow"),
+  README 3146 ("older than a boot ... says nothing") against `lean_clock.rs:232-240`
+
+- L-11 the mount record read,
+  extended,
+  written with no lock
+  This release:
+  left
+  Where in `new/`:
+  `src/lean_mounts/remembered_mount_points.rs:358-436`
+
+- L-12 README says nothing sees a clock step
+  This release:
+  fixed
+  Where in `new/`:
+  README 2252 to 2264
 
 ## Words against code
 
