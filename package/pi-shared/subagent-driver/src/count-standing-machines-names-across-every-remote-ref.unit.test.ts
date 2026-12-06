@@ -834,6 +834,52 @@ await describe({
       },
     },),
     it({
+      name: 'counts a branch deleted between the listing and the read of the refs',
+      fn: async () => {
+        await using folder = await makeFolderWithPrograms();
+        /**
+         The fixture repository, whose branch holding the made-up name is the one this case deletes.
+         */
+        const checkout = await makeFixtureRepository({ folder: folder.path, },);
+        // A stand-in git, written here by hand: the real git answers the read of the refs, the ref holding the made-up name is
+        // deleted once that answer is printed, and every other call reaches the real git. So the grep is handed a ref the remote
+        // no longer holds, which is what a merge landing in the middle of a count leaves behind.
+        await writeProgram({
+          folder: folder.bins,
+          name: 'git',
+          body: [
+            'if [ "$1" = "for-each-ref" ]; then',
+            '  PATH=/usr/bin git "$@"',
+            '  status=$?',
+            `  PATH=/usr/bin git update-ref -d 'refs/remotes/origin/${THE_BRANCH_HOLDING_THE_NAME}'`,
+            '  exit "$status"',
+            'fi',
+            'PATH=/usr/bin git "$@"',
+          ].join('\n',),
+        },);
+        /**
+         The listing program, whose one row names the made-up machine.
+         */
+        const mvm = await writeProgram({
+          folder: folder.bins,
+          name: 'mvm',
+          body: printsRowsOf({ rows: [aRowOf({ name: MADE_UP_NAME, },),], },),
+        },);
+        /**
+         What the command printed.
+         */
+        const ran = await runTheCommand({
+          words: [`--mvm=${mvm}`, '--backend=ovh', `--checkout-folder=${checkout}`,],
+          folder,
+        },);
+        // Both refs were listed, so both are read, and the one the merge deleted still answers for its commit.
+        expect(ran.stdout,).toContain('remote refs read: 2',);
+        expect(ran.stdout,).toContain('prefix zz: refs holding its name: 1 | files holding it: 1',);
+        expect(ran.stdout,).not.toContain('COUNT FAILED',);
+        expect(ran.status,).toBe(0,);
+      },
+    },),
+    it({
       name: 'says why the program the caller named could not be started, and prints no count',
       fn: async () => {
         await using folder = await makeFolderWithPrograms();
