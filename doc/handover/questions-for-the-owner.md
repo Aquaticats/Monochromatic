@@ -8342,7 +8342,8 @@ What it chose that its brief did not decide:
   which is the defect.
 - The stop's reason carried in `said` (chosen),
   in the reader's own shape `` cause on `field`: value ``.
-  Cost: the sentence reads "could not be written (not-canonical on `startedAt`:
+  Cost:
+  the sentence reads "could not be written (not-canonical on `startedAt`:
   …)".
   Cost of the way not taken (a fourth field on the variant):
   every construction site carries a field most refusals have no value for.
