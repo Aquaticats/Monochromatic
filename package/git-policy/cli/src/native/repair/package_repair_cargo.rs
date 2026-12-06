@@ -226,7 +226,10 @@ pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> 
     };
     // The repository's common Git directory, which the caller asked Git for before this repair was called: a moved-aside
     //  build state waits under it, out of the worktree, and the lock bytes a clean displaces are kept under it too.
-    let common_dir: Option<PathBuf> = request.common_directory.ok().map(|named| named.to_path_buf());
+    let common_dir: Option<PathBuf> = request
+        .common_directory
+        .ok()
+        .map(|named| return named.to_path_buf());
     let workers: usize = request.environment.workers;
     let tool: CargoTool = CargoTool {
         program: cargo,

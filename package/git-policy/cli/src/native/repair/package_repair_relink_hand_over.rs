@@ -211,7 +211,7 @@ async fn hand_over_the_record(
     //  beside it.
     let common_dir: Result<PathBuf, String> = request
         .common_directory
-        .map(|named| named.to_path_buf())
+        .map(|named| return named.to_path_buf())
         .map_err(str::to_owned);
     let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
         Ok(common) => {
