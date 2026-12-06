@@ -54,7 +54,10 @@ use super::worktree_snapshot::{
     commit_all,
     subvolume_repository,
 };
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -535,6 +538,182 @@ fn no_checkout_and_the_opt_out_start_nothing() {
             "{printed}"
         );
     }
+    remove(&fixture);
+}
+
+/// The words the ask for the worktree's tracked manifests carries.
+/// Why a copy and not a reference to the ask:
+///  the record is text a stand-in wrote, and this control reads it as text.
+const THE_MANIFEST_ASK: &str = "ls-files -z --full-name -- *Cargo.toml";
+
+/// The words the ask for the repository's common Git directory carries.
+/// Why a copy and not a reference to the ask, as `THE_MANIFEST_ASK` says:
+///  the control reads a record, not the request's own arguments.
+const THE_COMMON_DIRECTORY_ASK: &str = "rev-parse --path-format=absolute --git-common-dir";
+
+/// What:
+///  A `git` that records every start and then runs the real Git,
+///  as a stand-in for the real Git program the wrapper takes off the search path.
+/// Why:
+///  The Git processes the wrapper starts are the cost this control measures,
+///  and a program between the wrapper and the real Git is what counts them:
+///  the wrapper passes over the `git` that leads back to itself and takes this one.
+///  The stand-in is written by this control and is no program's own output;
+///  what it does is `exec` the real Git with the same arguments, so the add it serves is the real add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = join(fixture.root, 'git-starts');
+/// writeExecutable(join(fixture.root, 'standin/git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${record}'\nexec /usr/bin/git "$@"\n`);
+/// return record;
+/// ```
+fn record_every_git_start(fixture: &Fixture) -> PathBuf {
+    let record: PathBuf = fixture.root.join("git-starts");
+    let folder: PathBuf = fixture.root.join("standin");
+    std::fs::create_dir_all(folder.as_path()).expect("the stand-in's folder");
+    executable(
+        folder.join("git").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec /usr/bin/git \"$@\"\n",
+            record.display()
+        )
+        .as_bytes(),
+    );
+    return record;
+}
+
+/// What:
+///  The search path an add runs on with the stand-in between the wrapper and the real Git.
+/// Why:
+///  The wrapper takes the first `git` of this path that does not lead back to itself,
+///  so the stand-in is the second entry.
+///  The path names those two folders and nothing else, because a conventional install location that PATH exposes
+///  is promoted to the front of the wrapper's candidates (`invocation/real_git.rs`, `candidate_sequence`):
+///  a path holding `/usr/bin` would hand the wrapper the machine's own Git first and this control would read no start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = `${join(fixture.root, 'bin')}:${join(fixture.root, 'standin')}`;
+/// ```
+fn path_with_the_stand_in(fixture: &Fixture) -> OsString {
+    let mut path: OsString = fixture.root.join("bin").into_os_string();
+    path.push(":");
+    path.push(fixture.root.join("standin"));
+    return path;
+}
+
+/// What:
+///  One `git worktree add` through the wrapper, on the search path whose real Git records its starts.
+/// Why:
+///  `add` runs the fixture's own search path,
+///  so a control that counts the starts states the path itself,
+///  and a failed add is read here rather than in every control that adds with a counted Git.
+///  The run turns the wrapper's in-process answers off (`CLI_GIT_IN_PROCESS_READS`), so an ask that the readers could
+///  answer today is still a start this record shows:
+///  what the control counts is the process each ask costs, and not which reader answers it on the day it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = ['worktree', 'add', ...options, '-b', branch, destination];
+/// const observed = observe(bounded(fixture, join(fixture.root, 'bin/git'), pathWithTheStandIn(fixture)).env('CLI_GIT_IN_PROCESS_READS', 'off').currentDir(repo).args(args), b'');
+/// expect(observed.code).toBe(0);
+/// ```
+fn add_with_a_counted_git(
+    fixture: &Fixture,
+    repo: &Path,
+    options: &[&str],
+    branch: &str,
+    destination: &str,
+) -> Observed {
+    let mut arguments: Vec<&str> = vec!["worktree", "add"];
+    arguments.extend_from_slice(options);
+    arguments.extend_from_slice(&["-b", branch, destination]);
+    let path: OsString = path_with_the_stand_in(fixture);
+    let mut command: Command = bounded(
+        fixture,
+        fixture.root.join("bin/git").as_path(),
+        path.as_os_str(),
+    );
+    command
+        .env("CLI_GIT_IN_PROCESS_READS", "off")
+        .current_dir(repo)
+        .args(arguments.as_slice());
+    let created: Observed = observe(&mut command, b"");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    return created;
+}
+
+/// What:
+///  The recorded Git starts that ask for one of the package repair's two facts.
+/// Why:
+///  A fact a repair never reads costs a process,
+///  so a control reads the record for the two asks and for nothing else;
+///  a record that is not there yet holds no start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asked = readFileSync(record, 'utf8').split('\n').filter((line) => line.includes(MANIFEST_ASK) || line.includes(COMMON_ASK));
+/// ```
+fn the_repair_facts_asked(record: &Path) -> Vec<String> {
+    return std::fs::read_to_string(record)
+        .map(|text: String| {
+            return text
+                .lines()
+                .filter(|line: &&str| {
+                    return line.contains(THE_MANIFEST_ASK)
+                        || line.contains(THE_COMMON_DIRECTORY_ASK);
+                })
+                .map(str::to_owned)
+                .collect();
+        })
+        .unwrap_or_default();
+}
+
+/// What:
+///  A `--no-checkout` add asks Git for neither of the package repair's facts.
+/// Why:
+///  The repair of a `--no-checkout` add returns before it reads either fact,
+///  so a caller that asks Git for both before it calls starts two processes nothing reads an answer from;
+///  the arm that is checked out is the proof that this reading sees an ask at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// add({}); expect(asked(record)).toEqual(expect.arrayContaining([MANIFEST_ASK, COMMON_ASK]));
+/// writeFileSync(record, '');
+/// add({ '--no-checkout': true }); expect(asked(record)).toEqual([]);
+/// ```
+#[test]
+fn a_no_checkout_add_asks_git_for_no_repair_fact() {
+    let fixture: Fixture = fixture("repair-facts-not-asked");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let record: PathBuf = record_every_git_start(&fixture);
+    // What: the arm that is checked out, whose repair reads both facts.
+    // Why:  it shows this reading sees an ask, so the arm below that finds none has a probe behind it.
+    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
+    let asked_by_the_repair: Vec<String> = the_repair_facts_asked(record.as_path());
+    let the_manifests_were_asked: bool = asked_by_the_repair
+        .iter()
+        .any(|line: &String| return line.contains(THE_MANIFEST_ASK));
+    let the_common_directory_was_asked: bool = asked_by_the_repair
+        .iter()
+        .any(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK));
+    assert!(
+        the_manifests_were_asked && the_common_directory_was_asked,
+        "an add that is checked out asks Git for both facts, so this reading can see an ask: {asked_by_the_repair:?}"
+    );
+    std::fs::write(record.as_path(), b"").expect("the record of the checked-out add is cleared");
+    add_with_a_counted_git(
+        &fixture,
+        repo.as_path(),
+        &["--no-checkout"],
+        "two",
+        "../two",
+    );
+    let asked_by_the_bare_add: Vec<String> = the_repair_facts_asked(record.as_path());
+    assert!(
+        asked_by_the_bare_add.is_empty(),
+        "a --no-checkout add's repair returns before it reads a fact, and this add asked Git for {asked_by_the_bare_add:?}"
+    );
     remove(&fixture);
 }
 
