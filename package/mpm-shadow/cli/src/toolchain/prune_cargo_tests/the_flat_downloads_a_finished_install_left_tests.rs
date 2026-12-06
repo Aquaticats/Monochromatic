@@ -95,6 +95,10 @@ use std::process::{
 /// ```ts
 /// import { Rig } from '../fakes.ts';
 /// ```
+use super::super::an_unreadable_process_of_the_account_tests::{
+    AStandInThatHidesItsRecord,
+    the_program_is_refused,
+};
 use super::super::fakes::Rig;
 /// Imports the cleanup these controls hold to its promise.
 /// Why:
@@ -105,7 +109,11 @@ use super::super::fakes::Rig;
 /// ```ts
 /// import { pruneToolchain } from '../prune-cargo.ts';
 /// ```
-use super::super::prune_cargo::prune_toolchain;
+use super::super::prune_cargo::{
+    a_scan_that_holds_nothing,
+    prune_toolchain,
+    read_the_table_as,
+};
 
 /// What:
 /// The flat name the Android route's archive takes inside `downloads`:
@@ -386,6 +394,16 @@ impl Drop for AProgramHoldingAFileOpen {
 /// ```
 #[test]
 fn a_finished_flat_download_an_earlier_release_left_goes() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // What: the rig of this control's own, which is one disposable folder under the build directory.
     // Why: no control of a removal may stand at this workstation's real tool folders.
     //
@@ -412,6 +430,16 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
     // const download = aFlatDownload(root, THE_ANDROID_ARCHIVES_FLAT_NAME);
     // ```
     let download: PathBuf = a_flat_download(&root, THE_ANDROID_ARCHIVES_FLAT_NAME);
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the download was born in.
+    // Why: that is the state a read of this account's table keeps this file for, so the case carries the state the
+    //  answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(download);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord = AStandInThatHidesItsRecord::started_after(&download);
     // What: every path the run removed or would remove, which is what the command prints one line for each.
     // Why: the report line is the only place a person learns which flat file went, so the answer is the path the
     //  run has to name.
@@ -422,6 +450,13 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
     // ```
     let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect("a lock that names no version leaves the pass its own answer");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the download for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(
         removed,
         vec![download.clone()],
@@ -456,6 +491,16 @@ fn a_finished_flat_download_an_earlier_release_left_goes() {
 /// ```
 #[test]
 fn a_flat_download_an_install_is_still_writing_stays() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // What: the rig of this control's own, of its own folder.
     // Why: one control's removal must never be readable as another's decision.
     //
@@ -618,6 +663,16 @@ fn a_flat_download_a_running_child_holds_open_stays() {
 /// ```
 #[test]
 fn a_directory_inside_downloads_is_never_touched_by_this_removal() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // What: the rig of this control's own, of its own folder.
     // Why: the folder it is about is its own, so nothing another control removed can be read as this answer.
     //
@@ -689,6 +744,16 @@ fn a_directory_inside_downloads_is_never_touched_by_this_removal() {
 /// ```
 #[test]
 fn a_dry_run_names_the_flat_downloads_and_leaves_them() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // What: the rig of this control's own, of its own folder.
     // Why: one control's dry run must never be readable as another's deletion.
     //
