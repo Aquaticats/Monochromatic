@@ -187,17 +187,32 @@ export type ProgramRun = {
 };
 
 /**
- Runs one program with its arguments and collects its answer.
+ One program run: the program, its arguments, and what is written to its standard input.
+
+ `input` is how one `git cat-file --batch` answers a whole tree's worth of files in one process, instead of one process
+ for each file.
+ */
+export type ProgramRequest = {
+  /**
+   The program's own name, which stands once in front of its arguments.
+   */
+  readonly program: string;
+  /**
+   The arguments, which no shell reads.
+   */
+  readonly args: readonly string[];
+  /**
+   What is written to the program's standard input, or an empty string for a program that reads none.
+   */
+  readonly input?: string;
+};
+
+/**
+ Runs one program and collects its answer.
 
  Injection is how the tests reach the decision without a network: a stand-in answers instead of `gh`.
  */
-export type ProgramRunner = ({
-  program,
-  args,
-}: {
-  readonly program: string;
-  readonly args: readonly string[];
-},) => Promise<ProgramRun>;
+export type ProgramRunner = (request: ProgramRequest,) => Promise<ProgramRun>;
 
 /**
  What the record store knows about one check.

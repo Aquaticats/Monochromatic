@@ -127,6 +127,11 @@ const FIRST_COMMITS: readonly FixtureCommit[] = [
     path: 'doc/decision/logger-fuzzing.md',
     text: '# fuzzing\n',
   },
+  {
+    message: 'fifth',
+    path: 'package/runner/core/src/run.ts',
+    text: 'export const run = 1;\n',
+  },
 ];
 
 /**
@@ -604,7 +609,65 @@ await describe({
       ],
     },),
 
-    //endregion A push to main
+    //region A checkout that differs from the commit under test
+
+    describe({
+      name: 'a checkout that differs from the commit under test',
+      children: [
+        it({
+          name: 'reads the dependency graph from the commit\'s own blobs, so a manifest changed on disk decides nothing',
+          fn: async () => {
+            await using fixture = await createFixture();
+            /**
+             The commit this push validates, which is the fixture's newest.
+             */
+            const head = fixture.commits.at(-1) ?? '';
+            /**
+             The commit just before the newest, so the range holds the runner source change and nothing a check of
+             the logger reads by its own patterns.
+             */
+            const recorded = fixture.commits.at(-2,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [{ id: 71, headSha: recorded, },],
+            },),);
+            await fixture.answer('jobs-71.json', jobsAnswerOf({
+              jobs: [[
+                { name: 'record unit-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+              ],],
+            },),);
+            /**
+             The logger package's manifest, rewritten on disk so the logger claims a dependency on the runner that the
+             commit never declared.
+             */
+            const manifest = join(fixture.checkout, 'package/logger/core/package.json',);
+            await writeFile(
+              manifest,
+              '{"name":"@monochromatic-dev/logger-core","dependencies":{"@monochromatic-dev/runner-core":"workspace:*"}}\n',
+              'utf8',
+            );
+            /**
+             What the step answered with that manifest changed on disk.
+             */
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '1',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-unit-logger-core-since', },),).toBe(recorded,);
+            expect(answerOf({ output: run.output, name: 'check-unit-logger-core-runs', },),).toBe('false',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion A checkout that differs from the commit under test
+
+    //region A push to main
 
     //region A pull request, and the step's own refusals
 

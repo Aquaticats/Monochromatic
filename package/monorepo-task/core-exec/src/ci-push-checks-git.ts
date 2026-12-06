@@ -449,6 +449,156 @@ export async function fileTextOf({
 }
 
 /**
+ Whether the checkout's own working tree differs from the commit under test under one folder.
+
+ A clean checkout at that commit holds every tracked file exactly as the commit does, so a manifest can be read from the
+ disk instead of one `git show` per file. A checkout that differs, or that stands at another commit, answers yes and the
+ commit's own trees are read instead.
+
+ @param options - the runner, the commit under test and the folder to ask about
+
+ @returns whether any tracked file under that folder differs from the commit
+
+ @example
+ ```ts
+ await checkoutDiffersUnder({ runner, commit: head, folder: 'package/' });
+ ```
+ */
+export async function checkoutDiffersUnder({
+  runner,
+  commit,
+  folder,
+}: {
+  readonly runner: ProgramRunner;
+  readonly commit: string;
+  readonly folder: string;
+},): Promise<boolean> {
+  /**
+   The commit this checkout stands at, or nothing when it holds no commit at all.
+   */
+  const standing = await commitOf({
+    runner,
+    revision: 'HEAD',
+  },);
+  if (!standing.present || standing.value !== commit) return true;
+  /**
+   What Git answered about the tracked files under that folder, which is one line per file that differs.
+   */
+  const answer = await gitRead({
+    runner,
+    args: [
+      'status',
+      '--porcelain',
+      '--untracked-files=no',
+      '--',
+      folder,
+    ],
+  },);
+  if (answer.code !== SUCCEEDED) return true;
+  return answer.stdout.trim() !== '';
+}
+
+/**
+ The git path of one file in one commit, which `git cat-file --batch` reads.
+
+ @param options - the commit and the file's repository-relative path
+
+ @returns the path text the batch reads
+
+ @example
+ ```ts
+ commitPathOf({ commit: head, path: 'package/logger/core/package.json' });
+ ```
+ */
+function commitPathOf({
+  commit,
+  path,
+}: {
+  readonly commit: string;
+  readonly path: string;
+},): string {
+  return `${commit}${COMMIT_PATH_SEPARATOR}${path}`;
+}
+
+/**
+ Every file's text in one commit, read by one `git cat-file --batch` process.
+
+ `--batch` answers each name with a header line, `<object> <type> <size>`, and then exactly that many bytes of the
+ object's own content, so the reads are cut at the sizes the header states rather than at newlines a file may hold.
+
+ @param options - the runner, the commit and the files to read
+
+ @returns each file's text by its repository-relative path, and no entry for a file this commit does not hold
+
+ @throws {@link SelectionError} when the batch cannot be read, because a tree no reader could answer is not an empty tree
+
+ @example
+ ```ts
+ await fileTextsOf({ runner, commit: head, paths: ['package/logger/core/package.json'] });
+ ```
+ */
+export async function fileTextsOf({
+  runner,
+  commit,
+  paths,
+}: {
+  readonly runner: ProgramRunner;
+  readonly commit: string;
+  readonly paths: readonly string[];
+},): Promise<ReadonlyMap<string, string>> {
+  /**
+   Every file's text, by the path it was asked for.
+   */
+  const texts = new Map<string, string>();
+  if (paths.length === 0) return texts;
+  /**
+   What one batch answered for every name, in the order the names were written.
+   */
+  const answer = await runner({
+    program: 'git',
+    args: [
+      'cat-file',
+      '--batch',
+    ],
+    input: `${paths.map(function nameOf(path: string,): string {
+      return commitPathOf({
+        commit,
+        path,
+      },);
+    },).join('\n',)}\n`,
+  },);
+  if (answer.code !== SUCCEEDED) {
+    throw new SelectionError(`the files of ${commit} could not be read: ${answer.stderr.trim()}`,);
+  }
+  /**
+   How far into the answer the reader has got.
+   */
+  const walk = { at: 0, };
+  for (const path of paths) {
+    /**
+     Where the header line of this name ends.
+     */
+    const headerEnd = answer.stdout.indexOf('\n', walk.at,);
+    if (headerEnd < 0) break;
+    /**
+     The header's own words, which are the object, its type and its size.
+     */
+    const header = answer.stdout.slice(walk.at, headerEnd,)
+      .split(' ',);
+    walk.at = headerEnd + 1;
+    if (header.length < 3) continue;
+    /**
+     How many bytes of content follow the header, which a missing object reports as its own word.
+     */
+    const size = Math.trunc(Number(header[2],),);
+    if (!Number.isSafeInteger(size,)) continue;
+    texts.set(path, answer.stdout.slice(walk.at, walk.at + size,),);
+    walk.at += size + 1;
+  }
+  return texts;
+}
+
+/**
  The newest commit one head's history holds that is older than a moment.
 
  @param options - the runner, this head and the moment the window starts at

@@ -8,9 +8,11 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
-import { appendFile, } from 'node:fs/promises';
-import { promisify, } from 'node:util';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { appendFile, readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+import { text, } from 'node:stream/consumers';
 
 import {
   CHECK_CATALOGUE,
@@ -19,9 +21,11 @@ import {
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   changedPathsOf,
+  checkoutDiffersUnder,
   commitBefore,
   commitOf,
   fileTextOf,
+  fileTextsOf,
   isAncestorOf,
   mergeBaseOf,
   treePathsOf,
@@ -40,8 +44,10 @@ import {
   RUNS_READ_LIMIT,
 } from './ci-push-checks-records.ts';
 import {
+  type Absence,
   type ChangedPaths,
   NOTHING_FOUND,
+  present,
   type ProgramRun,
   type ProgramRunner,
   type PushCheck,
@@ -116,50 +122,20 @@ const PROGRAM_DEADLINE_MILLISECONDS = 120_000;
 const MAX_OUTPUT_BYTES = 67_108_864;
 
 /**
- The status `execFile` reports when the program ran but its status could not be read, which is a failure.
+ The status a read reports when the program ended without a status of its own, through the deadline, which is a failure.
  */
 const UNREADABLE_STATUS = 1;
 
 /**
- What `execFile` rejects with when the program ran and exited with a nonzero status.
- */
-type ExecFileRefusal = Error & {
-  /**
-   The status the program exited with.
-   */
-  readonly code?: number;
-  /**
-   Everything the program wrote to its standard output.
-   */
-  readonly stdout?: string;
-  /**
-   Everything the program wrote to its standard error.
-   */
-  readonly stderr?: string;
-};
-
-/**
  Runs one program without a shell, so no value it is given can become shell syntax.
 
- @param options - the program's name and its arguments
+ @param program - the program's own name, which stands once in front of its arguments
 
- @returns its status and both of its streams
+ @param args - the arguments after the program's name
 
- @throws {@link SelectionError} when the program cannot be started at all, which is not a failed read
+ @param input - what is written to the program's standard input, or an empty string for a program that reads none
 
- @example
- ```ts
- await runProgram({ program: 'git', args: ['rev-parse', 'HEAD'] });
- ```
- */
-/**
- Runs one program without a shell, so no value it is given can become shell syntax.
-
- @param program - the program's own name
-
- @param args - the arguments after the program name, which no shell reads
-
- @returns its status and both of its streams
+ @returns its status, its standard output and its standard error
 
  @throws {@link SelectionError} when the program cannot be started at all, which is not a failed read
 
@@ -171,55 +147,44 @@ type ExecFileRefusal = Error & {
 export async function runProgram({
   program,
   args,
+  input = '',
 }: {
   readonly program: string;
   readonly args: readonly string[];
+  readonly input?: string;
 },): Promise<ProgramRun> {
   /**
-   The adapter `node:child_process` declares for `execFile`, kept as its own declaration so the call below reads the
-   promisified contract rather than the callback one.
+   The child, whose deadline ends a read that never returns.
    */
-  const executeFile: (original: typeof execFile,) => typeof execFile.__promisify__ = promisify;
-  try {
-    /**
-     The promisified answer, which carries both of the program's streams.
-     */
-    const answer = await executeFile(execFile,)(
-      program,
-      [...args,],
-      EXEC_FILE_OPTIONS,
-    );
-    return {
-      code: 0,
-      stdout: (typeof answer) === 'string' ? answer : answer.stdout,
-      stderr: (typeof answer) === 'string' ? '' : answer.stderr,
-    };
+  const child = spawn(program, [...args,], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    timeout: PROGRAM_DEADLINE_MILLISECONDS,
+    windowsHide: true,
+  },);
+  child.stdin.end(input, 'utf8',);
+  /**
+   Everything the child wrote, and its own ending, collected together.
+   */
+  const [stdout, stderr, closed] = await Promise.all([
+    text(child.stdout,),
+    text(child.stderr,),
+    once(child, 'close',),
+  ],).catch(function refused(error: unknown,) {
+    throw new SelectionError(`${program} could not be started: ${String(error,)}`,);
+  },);
+  /**
+   The status the child ended with, which is the second word of the close event.
+   */
+  const code = closed[0] ?? UNREADABLE_STATUS;
+  if (stdout.length > MAX_OUTPUT_BYTES || stderr.length > MAX_OUTPUT_BYTES) {
+    throw new SelectionError(`${program} answered more than ${String(MAX_OUTPUT_BYTES,)} bytes`,);
   }
-  catch (error) {
-    if (!Error.isError(error,)) {
-      throw new SelectionError(`${program} could not be started: ${String(error,)}`,);
-    }
-    /**
-     The refusal as `execFile` writes it: the status it exited with, and both of its streams.
-     */
-    const refusal: ExecFileRefusal = error;
-    return {
-      code: (typeof refusal.code) === 'number' ? refusal.code : UNREADABLE_STATUS,
-      stdout: refusal.stdout ?? '',
-      stderr: refusal.stderr ?? '',
-    };
-  }
+  return {
+    code,
+    stdout,
+    stderr,
+  };
 }
-
-/**
- The options every read runs with: the streams as text, one deadline, and a cap far above any real answer.
- */
-const EXEC_FILE_OPTIONS = {
-  encoding: 'utf8',
-  timeout: PROGRAM_DEADLINE_MILLISECONDS,
-  maxBuffer: MAX_OUTPUT_BYTES,
-  windowsHide: true,
-} as const;
 
 //endregion Running the two programs the plan reads through
 
@@ -441,31 +406,68 @@ export async function manifestsOf({
     return path.endsWith(`/${PACKAGE_MANIFEST_NAME}`,) || path.endsWith(`/${CARGO_MANIFEST_NAME}`,);
   },);
   /**
-   Each manifest's text, or nothing for a file the commit no longer holds.
+   Whether the checkout's own folders differ from this commit, which decides where a manifest's text is read from.
    */
-  const texts = await Promise.all(paths.map(function readOf(path: string,) {
-    return fileTextOf({
+  const fromTheCommit = await checkoutDiffersUnder({
+    runner,
+    commit,
+    folder: MANIFEST_FOLDER,
+  },);
+  /**
+   Each manifest's text: one batch read of the commit's own blobs, or one disk read per file when the disk holds the
+   commit.
+   */
+  const texts = fromTheCommit
+    ? await fileTextsOf({
       runner,
       commit,
-      path,
-    },);
-  },),);
+      paths,
+    },)
+    : await textsFromCheckout(paths,);
   /**
-   The manifests, paired with the paths that were asked for.
+   The manifests, paired with the paths the tree listed.
    */
   const manifests: ManifestFile[] = [];
-  for (const at of paths.keys()) {
+  for (const path of paths) {
     /**
      The text of this manifest, when the commit still holds it.
      */
-    const found = texts[at] ?? NOTHING_FOUND;
-    if (!found.present) continue;
+    const text = texts.get(path,);
+    if (text === undefined) continue;
     manifests.push({
-      path: paths[at] ?? '',
-      text: found.value,
+      path,
+      text,
     },);
   }
   return manifests;
+}
+
+/**
+ Each manifest's text, read from the checkout's own disk, which holds the commit when the working tree is clean there.
+
+ @param paths - every manifest path the commit's tree lists
+
+ @returns each file's text by its path, and no entry for a file the disk no longer holds
+
+ @example
+ ```ts
+ await textsFromCheckout(['package/logger/core/package.json']);
+ ```
+ */
+async function textsFromCheckout(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
+  /**
+   Each file's text, by the path it was read from.
+   */
+  const texts = new Map<string, string>();
+  for (const path of paths) {
+    try {
+      texts.set(path, await readFile(join(process.cwd(), path,), 'utf8',),);
+    }
+    catch {
+      continue;
+    }
+  }
+  return texts;
 }
 
 //endregion Reading the manifests the graph is built from
