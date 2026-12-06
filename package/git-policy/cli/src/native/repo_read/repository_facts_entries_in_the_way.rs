@@ -21,11 +21,14 @@
 //! ```
 
 /// The paths one `git checkout-index` region writes,
-///  and the one a `git mv` region writes.
+///  and the one a `git mv` region writes,
+///  and the reading that turns their top into the bytes an absolute word is judged against.
 use crate::command_discard::{
     checkout_index_written_paths,
     move_written_paths,
 };
+/// The top level's own bytes that an absolute path word is compared with.
+use crate::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The captured-query runner's output type.
 use crate::git_metadata::MetadataOutput;
 /// The provider whose Git,
@@ -33,6 +36,9 @@ use crate::git_metadata::MetadataOutput;
 use crate::repository_facts_git_provider::GitFacts;
 /// The tree reading the three questions share.
 use crate::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The answer the location query gives,
+///  which holds the worktree's identity beside its prefix.
+use crate::repository_location::RepositoryLocation;
 /// The guarded form being judged.
 use crate::rule_linked_worktree::GuardedCommand;
 /// The two queries over a list of paths and the reading of one answer.
@@ -44,8 +50,11 @@ use crate::rule_worktree_dirty::{
     with_ancestors,
 };
 /// The facts interface,
-///  whose location answer names the directory the command runs in.
+///  whose location answer names the directory the command runs in and the worktree's top.
 use crate::the_facts_a_repository_reads::RepositoryFacts;
+/// The worktree top level an identity holds,
+/// which an absolute word is judged against.
+use crate::worktree_identity::worktree_root;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -119,23 +128,26 @@ pub(super) fn entries_those_forms_write_over(
     command: GuardedCommand,
     region: &[OsString],
 ) -> Result<Vec<String>, String> {
-    // What: the directory the command runs in, as the path from the worktree's top with Git's trailing slash.
-    // Why: Git reads the words of these two forms there, and a location Git cannot read is a failure.
-    let prefix: Vec<u8> = facts.location()?.prefix;
+    // What: the location answer, which names the directory the command runs in and the worktree's top.
+    // Why:  Git reads the words of these two forms from that directory, and judges an absolute word against
+    //       that top, so every question below asks about a path the top holds.
+    let location: RepositoryLocation = facts.location()?;
+    // Git reads these two forms' words from the directory the command runs in.
+    let prefix: Vec<u8> = location.prefix.clone();
+    // An absolute word is judged against the top, and an answer with none refuses every absolute word.
+    let top: Vec<u8> = worktree_top_bytes(worktree_root(&location.identity));
     if command == GuardedCommand::Move {
         return Ok(entries_at(
             facts,
-            move_written_paths(region, prefix.as_slice()).as_slice(),
+            move_written_paths(region, prefix.as_slice(), top.as_slice())?.as_slice(),
         )?);
     }
-    let Some(written) =
-        checkout_index_written_paths(region, index_paths(facts)?.as_slice(), prefix.as_slice())
-    else {
-        return Err(String::from(
-            "monochromatic-git-policy-cli cannot read the paths a `git checkout-index --stdin` writes, so it \
-             cannot tell whether one of them is an entry no repository holds.",
-        ));
-    };
+    let written: Vec<Vec<u8>> = checkout_index_written_paths(
+        region,
+        index_paths(facts)?.as_slice(),
+        prefix.as_slice(),
+        top.as_slice(),
+    )?;
     return Ok(entries_at(facts, written.as_slice())?);
 }
 
