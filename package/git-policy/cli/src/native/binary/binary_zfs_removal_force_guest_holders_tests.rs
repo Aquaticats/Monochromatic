@@ -54,6 +54,7 @@ use std::process::{
     Child,
     Command,
     ExitStatus,
+    Stdio,
 };
 use std::time::{
     Duration,
@@ -96,6 +97,47 @@ const THE_OPEN_FILES_POOL: usize = 14;
 /// const THE_NAMESPACES_POOL = 15;
 /// ```
 const THE_NAMESPACES_POOL: usize = 15;
+
+/// What:
+///  The pool the arm about a shell whose own working directory is the clone builds.
+/// Why:
+///  The same reason as the other three:
+///  one pool per arm.
+///  This arm's number is its pool's,
+///  as the three above are,
+///  and 16 is the next the driver's own list holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SHELLS_POOL = 16;
+/// ```
+const THE_SHELLS_POOL: usize = 16;
+
+/// What:
+///  The pool the arm about a holder the command may end builds:
+///  a task of this account holding the clone from a unit of its own.
+/// Why:
+///  The same reason as the other four:
+///  one pool per arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ENDABLE_HOLDERS_POOL = 17;
+/// ```
+const THE_ENDABLE_HOLDERS_POOL: usize = 17;
+
+/// What:
+///  The pool the positive control builds:
+///  the same words at a slot nothing holds.
+/// Why:
+///  The same reason as the other five:
+///  one pool per arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_NOTHING_HOLDS_POOL = 18;
+/// ```
+const THE_NOTHING_HOLDS_POOL: usize = 18;
 
 /// What:
 ///  How long one holder of these arms waits before the kernel ends it by itself,
@@ -171,6 +213,149 @@ const THE_ENDING_CLAUSE: &str = "so this removal ended process ";
 /// const THE_REFUSALS_REASON = 'no task of that namespace is shown to hold it';
 /// ```
 const THE_REFUSALS_REASON: &str = "no task of that namespace is shown to hold it";
+
+/// What:
+///  The kind the refusal names a shell the command was started from as.
+/// Why:
+///  The arm asserts the sentence the command prints and not a summary of it,
+///  and the words are copied from the branch that answers them
+///  (`src/native/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`,
+///  `AHolderTheCommandMayNotEnd::said`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SHELLS_KIND = 'the shell this command was started from';
+/// ```
+const THE_SHELLS_KIND: &str = "the shell this command was started from";
+
+/// What:
+///  The one act the refusal says frees a shell the command was started from.
+/// Why:
+///  The owner chose a refusal that names both the holder and the way out,
+///  so an arm that asserted the kind alone would pass on a sentence that told
+///  a person to end a job when the act that frees a shell is to leave it.
+///  The words are `AHolderTheCommandMayNotEnd::the_way_out`'s
+///  (`src/native/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SHELLS_WAY_OUT = 'this command cannot end the shell it was started from, …';
+/// ```
+const THE_SHELLS_WAY_OUT: &str = "this command cannot end the shell it was started from, so leave the worktree in that shell, or close it, and start the same line from a shell outside the worktree";
+
+/// What:
+///  The clause a refusal made before the plan prints what it left alone.
+/// Why:
+///  A person's next act depends on the clone still standing at its slot with no
+///  plan written,
+///  and the sentence says so:
+///  the arm reads that clause rather than trusting the status alone
+///  (`src/native/worktree_clone_forced_removal/the_refusal_sentences.rs`,
+///  `what_the_removal_has_changed`,
+///  its `NothingYet` half).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_NOTHING_WAS_CHANGED = 'Nothing was changed and nothing was ended: …';
+/// ```
+const THE_NOTHING_WAS_CHANGED: &str = "Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were";
+
+/// What:
+///  The words the refusal puts in front of the line a person runs again.
+/// Why:
+///  The owner's answer makes the sentence name the line to run again,
+///  and that is the whole of what a person does next,
+///  so the arm reads the label and the words together.
+///  The clause is `the_refusal_of_a_holder_the_command_may_not_end_by_name`'s
+///  (`src/native/worktree_clone_forced_removal/the_sentences_of_a_stop_before_the_plan.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_WAYS_FORWARD = 'Ways forward: ';
+/// ```
+const THE_WAYS_FORWARD: &str = "Ways forward: ";
+
+/// What:
+///  The words of the person's command, which the refusal prints as the line to run again.
+/// Why:
+///  The arm types these words,
+///  so the line the sentence names is the line it typed and not a second spelling
+///  of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_COMMANDS_LINE = 'git worktree remove --force --force';
+/// ```
+const THE_COMMANDS_LINE: &str = "git worktree remove --force --force";
+
+/// What:
+///  The report's own clause for a dataset two forces destroyed.
+/// Why:
+///  A finished removal's report is what says the read was paid and the destroy
+///  ran,
+///  and the arm reads the report's sentence rather than its own summary of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_DESTROYED_CLAUSE = 'two forces were given, so this removal destroyed the dataset';
+/// ```
+const THE_DESTROYED_CLAUSE: &str = "two forces were given, so this removal destroyed the dataset";
+
+/// What:
+///  The file a shell standing in the clone keeps the command's whole words in,
+///  under the arm's own folder and outside the clone it holds.
+/// Why:
+///  A clone that holds a file of itself is held through a second handle,
+///  and this arm's subject is a shell that holds it through its working directory
+///  alone,
+///  so the words and the status land beside the pool's image and not in the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_COMMANDS_WORDS_FILE = 'the-commands-words';
+/// ```
+const THE_COMMANDS_WORDS_FILE: &str = "the-commands-words";
+
+/// What:
+///  The file a shell standing in the clone keeps the command's exit status in.
+/// Why:
+///  A shell that stayed alive after the command to hold the clone cannot hand its
+///  own status back to the arm,
+///  so the status is the one file the shell writes after the command ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_COMMANDS_STATUS_FILE = 'the-commands-status';
+/// ```
+const THE_COMMANDS_STATUS_FILE: &str = "the-commands-status";
+
+/// What:
+///  How long an arm waits for the shell it started to finish the command.
+/// Why:
+///  A removal that reached a real pool and a real unmount request takes tens of
+///  seconds in this guest,
+///  and the wait is a stop for a shell that never finished the line rather than
+///  a deadline the guest is expected to meet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_COMMANDS_OWN_DEADLINE: Duration = Duration::from_secs(180);
+/// ```
+const THE_COMMANDS_OWN_DEADLINE: Duration = Duration::from_secs(180);
+
+/// What:
+///  The program that makes a session of its own for the shell an arm starts.
+/// Why:
+///  The refusal's third kind is the shell the command was started from,
+///  and the kernel names that shell by the session it leads,
+///  so the shell has to lead one:
+///  a child of the test process inherits the session the guest's own start gave it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SESSION_MAKER = '/usr/bin/setsid';
+/// ```
+const THE_SESSION_MAKER: &str = "/usr/bin/setsid";
 
 /// What:
 ///  One arm's reading of what the typed command did:
@@ -478,6 +663,95 @@ fn the_acts_own_line(said: &str) -> String {
 }
 
 /// What:
+///  The facts one reading line carries,
+///  one word each,
+///  so the two ways an arm can start the command print the line one way.
+/// Why:
+///  The driver greps this line out of the log and the record quotes it
+///  unchanged,
+///  and an arm whose command a shell started needs the same fields as one whose
+///  command the test process started,
+///  so the line is built once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheReadFacts = { number: number; shape: string; holderWord: string; … };
+/// ```
+struct TheReadFacts<'a> {
+    /// The number the arm prints,
+    /// which is its pool's.
+    number: usize,
+    /// The holder's shape,
+    /// in the words the record groups the arms by.
+    shape: &'a str,
+    /// The kernel's word for the holder,
+    /// or `none` for an arm whose scene has no holder.
+    holder_word: &'a str,
+    /// Whether the holder was already gone when the arm read it.
+    holder_state: &'a str,
+    /// The kernel's word for the bystander.
+    bystander_word: &'a str,
+    /// Whether the bystander was already gone when the arm read it.
+    bystander_state: &'a str,
+    /// The status the command ended in.
+    exit_word: &'a str,
+    /// Whether the clone's dataset stands in the pool.
+    presence: &'a str,
+    /// Whether a mount of the clone stands at the slot.
+    mount_state: &'a str,
+    /// How many entries the removal's plan folder holds.
+    plans: usize,
+    /// The act's own line for an ending,
+    /// or `none`.
+    act_line: &'a str,
+}
+
+/// What:
+///  One arm's reading line,
+///  built from the facts the arm read.
+/// Why:
+///  Every field is a fact a run answered and no field is the arm's opinion,
+///  so the line is the record's whole evidence of what the command did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theLineOfOneReading(facts);
+/// ```
+fn the_line_of_one_reading(facts: &TheReadFacts<'_>) -> String {
+    let mut line: String = format!(
+        "REMOVAL-FORCE arm={} holder-shape={}",
+        facts.number, facts.shape
+    );
+    line.push_str(
+        format!(
+            " holder-word={} holder-after={}",
+            facts.holder_word, facts.holder_state
+        )
+        .as_str(),
+    );
+    line.push_str(format!(" bystander-word={}", facts.bystander_word).as_str());
+    line.push_str(
+        format!(
+            " bystander-after={} exit={}",
+            facts.bystander_state, facts.exit_word
+        )
+        .as_str(),
+    );
+    line.push_str(format!(" clone-after={}", facts.presence).as_str());
+    line.push_str(
+        format!(" mounted-at-the-slot-after={}", facts.mount_state).as_str(),
+    );
+    line.push_str(
+        format!(
+            " plan-after={} act-line={}",
+            facts.plans, facts.act_line
+        )
+        .as_str(),
+    );
+    return line;
+}
+
+/// What:
 ///  Run the typed command at the slot beside the handler that answers its unmount request,
 ///  and read every fact the record needs.
 /// Why:
@@ -550,13 +824,19 @@ fn the_typed_command(
         Some(code) => code.to_string(),
         None => String::from("signal"),
     };
-    let mut line: String = format!("REMOVAL-FORCE arm={number} holder-shape={shape}");
-    line.push_str(format!(" holder-word={holder_word} holder-after={holder_state}").as_str());
-    line.push_str(format!(" bystander-word={bystander_word}").as_str());
-    line.push_str(format!(" bystander-after={bystander_state} exit={exit_word}").as_str());
-    line.push_str(format!(" clone-after={presence}").as_str());
-    line.push_str(format!(" mounted-at-the-slot-after={mount_state}").as_str());
-    line.push_str(format!(" plan-after={plans} act-line={act_line}").as_str());
+    let line: String = the_line_of_one_reading(&TheReadFacts {
+        number,
+        shape,
+        holder_word: holder_word.as_str(),
+        holder_state,
+        bystander_word: bystander_word.as_str(),
+        bystander_state,
+        exit_word: exit_word.as_str(),
+        presence,
+        mount_state,
+        plans,
+        act_line: act_line.as_str(),
+    });
     return TheReading {
         line,
         exit,
@@ -566,6 +846,222 @@ fn the_typed_command(
         plans,
         said,
     };
+}
+
+/// What:
+///  The session one process number stands in,
+///  read from the kernel's own record of it.
+/// Why:
+///  The refusal's third kind is the shell the command was started from,
+///  which the kernel names by the leader of its session,
+///  so an arm that shows a scene of that kind has to read the session rather
+///  than assume one.
+///  The shell's own path may hold a space or a parenthesis,
+///  so the fields are read after the closing parenthesis of the second field,
+///  which is the only place the kernel's `stat` format allows one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const session = theSessionOf(shell.pid);   // field 6 of /proc/<pid>/stat
+/// ```
+fn the_session_of(pid: u32) -> Option<u32> {
+    let text: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let after_the_name: &str = text.rsplit_once(')')?.1;
+    let mut fields = after_the_name.split_whitespace();
+    let _state: &str = fields.next()?;
+    let _parent: &str = fields.next()?;
+    let _group: &str = fields.next()?;
+    return fields.next()?.parse::<u32>().ok();
+}
+
+/// What:
+///  The scene one arm of this file starts:
+///  a shell whose own working directory is the slot,
+///  the `git` a person types,
+///  and the two files the shell keeps the command's words and status in.
+/// Why:
+///  The shell is the arm's subject and its whole fixture at once,
+///  so the words it types and the two files it writes are one value:
+///  a scene built from parts would let an arm hand one arm's file to another's
+///  shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheSceneOfAShell = { arm: Arm; words: Path; status: Path };
+/// ```
+struct TheSceneOfAShell<'a> {
+    /// The arm whose pool, checkout and slot the shell works in.
+    arm: &'a Arm,
+    /// The file the shell keeps the command's whole words in,
+    /// outside the clone it holds.
+    words: &'a Path,
+    /// The file the shell keeps the command's exit status in.
+    status: &'a Path,
+}
+
+/// What:
+///  What a shell answered an arm with:
+///  the shell itself, still holding the clone,
+///  the status the command ended in,
+///  and the command's whole words.
+/// Why:
+///  A shell that stayed alive to hold the clone cannot hand back its own status,
+///  and the arm needs all three facts before it judges any of them,
+///  so they travel together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheCommandsAnswer = { shell: Child; exit?: number; said: string };
+/// ```
+struct TheCommandsAnswer {
+    /// The shell this arm started, alive and holding the clone.
+    shell: Child,
+    /// The status the command ended in,
+    /// which a signal leaves nothing for.
+    exit: Option<i32>,
+    /// The command's own standard output and error,
+    /// joined.
+    said: String,
+}
+
+/// What:
+///  A shell whose working directory is the slot,
+///  in a session of its own,
+///  which types the person's words from inside itself and stays alive holding the clone once they ended.
+/// Why:
+///  This is the scene the owner's answer of 2026-12-02 is about:
+///  a person standing in the clone types the removal,
+///  so the shell is the command's session leader and the clone's path holder at once,
+///  and no process of the run makes either of those true.
+///  `setsid` gives the shell a session of its own,
+///  its working directory is the clone,
+///  and its pause is a shell builtin reading a pipe this arm keeps open,
+///  so the shell holds no file of the clone and leaves no child behind when it
+///  is ended.
+///  The command's words and status go to files outside the clone,
+///  because a shell that held a file of the clone would hold it through a second
+///  handle and the arm could not say which holder the removal met.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shell = spawn('/usr/bin/setsid', ['sh', '-c', script, git, slot, words, status], { cwd: slot });
+/// ```
+fn a_shell_whose_working_directory_is(scene: &TheSceneOfAShell<'_>) -> Child {
+    let slot: PathBuf = scene.arm.place.slot.clone();
+    let git: PathBuf = scene.arm.the_git_a_person_types();
+    // What: the shell's own script, whose `$0` is the `git` a person types, `$1` the slot, `$2` the words' file and
+    //       `$3` the status's file.
+    // Why:  the pause is `read` of a pipe this arm holds open, so the holder the removal meets is the shell itself and
+    //  not a child of it, and a shell ended by the arm takes no second process with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const script = 'cd "$1"; "$0" worktree remove --force --force "$1" >"$2" 2>&1; printf \'%s\' "$?" >"$3"; read -r the_end';
+    // ```
+    let script: String = String::from(
+        "cd \"$1\"; \"$0\" worktree remove --force --force \"$1\" >\"$2\" 2>&1; printf '%s' \"$?\" >\"$3\"; read -r the_end",
+    );
+    let mut command: Command =
+        scene
+            .arm
+            .a_command_of_the_persons(slot.as_path(), Path::new(THE_SESSION_MAKER));
+    command.args([
+        "sh",
+        "-c",
+        script.as_str(),
+        shown(git.as_path()),
+        shown(slot.as_path()),
+        shown(scene.words),
+        shown(scene.status),
+    ]);
+    command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    return command.spawn().unwrap_or_else(|error| {
+        panic!("the shell whose working directory is the clone starts: {error}")
+    });
+}
+
+/// What:
+///  Whether a shell an arm started finished the command within the arm's own deadline.
+/// Why:
+///  The shell writes the status file once the command ends and then holds the clone,
+///  so the file's arrival is the only news that the command finished,
+///  and a removal that never finished would otherwise hold the arm for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (Date.now() < deadline) { if (existsSync(status)) return true; await sleep(50); }
+/// return false;
+/// ```
+fn wait_for_the_status(status: &Path) -> bool {
+    let deadline: Instant = Instant::now() + THE_COMMANDS_OWN_DEADLINE;
+    while Instant::now() < deadline {
+        if status.exists() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    return false;
+}
+
+/// What:
+///  Type the person's words in a shell whose working directory is the clone,
+///  and read what the command answered.
+/// Why:
+///  The command must be started by the shell and not by the test process,
+///  so the handler's sweep runs beside the shell and the shell's own files carry
+///  the words and the status back.
+///  The shell is left alive and holding,
+///  because the arm reads the holder's state after the command and ends it itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sweeper = arm.startTheSweeper();
+/// const shell = aShellWhoseWorkingDirectoryIs({ arm, words, status });
+/// waitForTheStatus(status);
+/// arm.stopTheSweeper(sweeper);
+/// return { shell, exit: Number(readFileSync(status)), said: readFileSync(words) };
+/// ```
+fn the_command_from_a_shell_standing_in_the_clone(arm: &Arm) -> TheCommandsAnswer {
+    let words: PathBuf = arm.root.join(THE_COMMANDS_WORDS_FILE);
+    let status: PathBuf = arm.root.join(THE_COMMANDS_STATUS_FILE);
+    let _stale_words: std::io::Result<()> = std::fs::remove_file(words.as_path());
+    let _stale_status: std::io::Result<()> = std::fs::remove_file(status.as_path());
+    let sweeper: Child = arm.start_the_sweeper();
+    // What: the shell itself, whose pause reads a pipe this arm holds, so the shell outlives the call and holds the
+    //       clone until the arm ends it.
+    // Why:  the holder has to be alive when the arm reads what the command did, and a shell that ended with the command
+    //  would leave the arm no holder to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shell = aShellWhoseWorkingDirectoryIs({ arm, words, status });
+    // ```
+    let mut shell: Child = a_shell_whose_working_directory_is(&TheSceneOfAShell {
+        arm,
+        words: words.as_path(),
+        status: status.as_path(),
+    });
+    let _kept_stdin: Option<std::process::ChildStdin> = shell.stdin.take();
+    let answered: bool = wait_for_the_status(status.as_path());
+    arm.stop_the_sweeper(sweeper);
+    let exit: Option<i32> = std::fs::read_to_string(status.as_path())
+        .ok()
+        .and_then(|text| return text.trim().parse::<i32>().ok());
+    let said: String = std::fs::read_to_string(words.as_path()).unwrap_or_else(|error| {
+        panic!(
+            "the command's own words are kept at {}: {error}",
+            words.display()
+        )
+    });
+    assert!(
+        answered,
+        "the shell finished the command within {} s: {said}",
+        THE_COMMANDS_OWN_DEADLINE.as_secs_f64()
+    );
+    return TheCommandsAnswer { shell, exit, said };
 }
 
 /// What:
@@ -814,6 +1310,624 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
         "the destruction plan this removal wrote before the act stands after the refusal: {}",
         reading.line
     );
+}
+
+/// What:
+///  Arm 16:
+///  a shell whose own working directory is the clone,
+///  which types the person's two-force words from inside itself,
+///  and then the same words from outside it once that shell ended.
+/// Why:
+///  This is the holder the owner's answer of 2026-12-02 is about:
+///  the shell the command was started from (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "A two-force removal stops and names its own shell").
+///  The command may not end it,
+///  so the removal stops before it touches the clone,
+///  names the holder and the line to run again,
+///  and exits 1,
+///  and the person who closes that shell and runs the same line finishes the
+///  removal.
+///  No arm of this driver typed that scene before:
+///  the three above start a child of the test process,
+///  which is neither the command's session leader nor a task of the unit that
+///  asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shell = aShellWhoseWorkingDirectoryIs({ arm, words, status });   // setsid, cwd = slot
+/// expect(exit).toBe(1); expect(said).toContain('the shell this command was started from');
+/// const again = arm.wrapperGit(['worktree', 'remove', '--force', '--force', shown(slot)]);
+/// expect(again.status).toBe(0); expect(arm.exists(arm.clone)).toBe(false);
+/// ```
+#[test]
+fn zfs_removal_force_guest_a_shell_standing_in_the_clones_arm() {
+    if !in_the_guest() {
+        return;
+    }
+    let arm: Arm = Arm::make(THE_SHELLS_POOL);
+    arm.attach_at_the_slot();
+    let mut bystander: Child = a_bystander_of_the_run();
+    let answered: TheCommandsAnswer = the_command_from_a_shell_standing_in_the_clone(&arm);
+    let TheCommandsAnswer {
+        mut shell,
+        exit,
+        said,
+    } = answered;
+    // What: the session the shell leads, read from the kernel before the arm ends it, and the shell's own number.
+    // Why:  the refusal's whole claim is that this holder is the shell the command was started from, which the kernel
+    //  names by its session leader, and an arm whose shell led no session would be measuring another kind of holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shellPid = shell.pid; const session = theSessionOf(shellPid);
+    // ```
+    let shell_pid: u32 = shell.id();
+    let session: Option<u32> = the_session_of(shell_pid);
+    let (holder_word, holder_ended): (String, bool) = what_became_of(&mut shell);
+    let (bystander_word, bystander_ended): (String, bool) = what_became_of(&mut bystander);
+    let clone_stands: bool = arm.exists(arm.clone.as_str());
+    let mounted_at_the_slot: bool = mount_row(arm.place.slot.as_path()).is_some();
+    let plans: usize = arm.plan_entries();
+    let act_line: String = the_acts_own_line(said.as_str());
+    let presence: &str = if clone_stands { "stands" } else { "gone" };
+    let holder_state: &str = if holder_ended {
+        "ended-before-the-read"
+    } else {
+        "alive-when-read"
+    };
+    let bystander_state: &str = if bystander_ended {
+        "ended-before-the-read"
+    } else {
+        "alive-when-read"
+    };
+    let mount_state: &str = if mounted_at_the_slot { "yes" } else { "no" };
+    let exit_word: String = match exit {
+        Some(code) => code.to_string(),
+        None => String::from("signal"),
+    };
+    let line: String = the_line_of_one_reading(&TheReadFacts {
+        number: THE_SHELLS_POOL,
+        shape: "shell-in-the-clone",
+        holder_word: holder_word.as_str(),
+        holder_state,
+        bystander_word: bystander_word.as_str(),
+        bystander_state,
+        exit_word: exit_word.as_str(),
+        presence,
+        mount_state,
+        plans,
+        act_line: act_line.as_str(),
+    });
+    let reading: TheReading = TheReading {
+        line,
+        exit,
+        holder_ended,
+        clone_stands,
+        mounted_at_the_slot,
+        plans,
+        said,
+    };
+    println!("{}", reading.line);
+    println!("REMOVAL-FORCE arm={THE_SHELLS_POOL} said-begin");
+    println!("{}", reading.said);
+    println!("REMOVAL-FORCE arm={THE_SHELLS_POOL} said-end");
+    assert_eq!(
+        session,
+        Some(shell_pid),
+        "the shell this arm started leads the session the command was started in: {}",
+        reading.line
+    );
+    assert_eq!(
+        reading.exit,
+        Some(REFUSED_EXIT_CODE),
+        "the command stopped with the status of an unfinished removal rather than ending the shell: {}",
+        reading.line
+    );
+    assert!(
+        reading.said.contains(THE_SHELLS_KIND),
+        "the refusal names the holder as the shell this command was started from: {}",
+        reading.line
+    );
+    assert!(
+        reading.said.contains(THE_SHELLS_WAY_OUT),
+        "the refusal names the act that frees that shell: {}",
+        reading.line
+    );
+    assert!(
+        reading.said.contains(THE_WAYS_FORWARD)
+            && reading.said.contains(THE_COMMANDS_LINE)
+            && reading.said.contains(shown(arm.place.slot.as_path())),
+        "the refusal names the same words to run again from a shell outside the worktree: {}",
+        reading.line
+    );
+    assert!(
+        reading.said.contains(THE_NOTHING_WAS_CHANGED),
+        "the refusal says the clone, its snapshots and the registration are as they were: {}",
+        reading.line
+    );
+    assert!(
+        !reading.holder_ended,
+        "the command does not end the shell it was started from, so the shell is alive when the arm reads it: {}",
+        reading.line
+    );
+    assert!(
+        !bystander_ended,
+        "no bystander of the run is ended: {}",
+        reading.line
+    );
+    assert!(
+        reading.clone_stands && reading.mounted_at_the_slot,
+        "a refusal made before the plan leaves the clone mounted at its slot: {}",
+        reading.line
+    );
+    assert_eq!(
+        reading.plans, 0,
+        "no destruction plan was written before the refusal: {}",
+        reading.line
+    );
+    assert_eq!(
+        act_line, "none",
+        "the refusal is no ending, so the command names none: {}",
+        reading.line
+    );
+    // What: the second run the refusal named, typed from a shell whose working directory is outside the worktree now
+    //       that the shell that held it ended.
+    // Why:  the owner's answer says a person who closes that shell or leaves the folder and runs the same line finishes
+    //  the removal, and only a run says whether the sentence's promise holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sweeper = arm.startTheSweeper(); const again = arm.wrapperGit(words); arm.stopTheSweeper(sweeper);
+    // ```
+    let sweeper: Child = arm.start_the_sweeper();
+    let again: std::process::Output = arm.wrapper_git(&[
+        "worktree",
+        "remove",
+        "--force",
+        "--force",
+        shown(arm.place.slot.as_path()),
+    ]);
+    arm.stop_the_sweeper(sweeper);
+    let words: String = Arm::said(&again);
+    let clone_after: bool = arm.exists(arm.clone.as_str());
+    let slot_after: bool = arm.place.slot.exists();
+    let mounted_after: bool = mount_row(arm.place.slot.as_path()).is_some();
+    let clone_word: &str = if clone_after { "stands" } else { "gone" };
+    let slot_word: &str = if slot_after { "stands" } else { "gone" };
+    let mounted_word: &str = if mounted_after { "yes" } else { "no" };
+    println!(
+        "REMOVAL-FORCE arm={THE_SHELLS_POOL} after-the-shell-ended exit={:?} clone-after={clone_word} slot-after={slot_word} mounted-after={mounted_word} said={words}",
+        again.status.code()
+    );
+    assert_eq!(
+        again.status.code(),
+        Some(0),
+        "the same line from a shell outside the worktree finishes the removal: {words}"
+    );
+    assert!(
+        !clone_after,
+        "the clone's dataset is gone by the pool's own list: {words}"
+    );
+    assert!(!slot_after, "the slot folder went with the removal: {words}");
+    if mount_row(arm.place.slot.as_path()).is_some() {
+        unmount_at(arm.place.slot.as_path());
+    }
+    arm.tear_down();
+}
+
+/// What:
+///  The positive control:
+///  the same words at a slot nothing holds,
+///  which pays the read and finishes in the command,
+///  with the bystander spared.
+/// Why:
+///  The refusal's arm and this one differ in one fact,
+///  the holder,
+///  so a read that refused every removal would fail here rather than pass there,
+///  and a probe that could not show the difference would prove nothing
+///  (`AGENTS.md` rule `QPC`).
+///  The report's own clause for the dataset it destroyed is what says the read
+///  was passed and the destroy ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nothing = arm.wrapperGit(words);
+/// expect(nothing.status).toBe(0); expect(arm.exists(arm.clone)).toBe(false);
+/// ```
+#[test]
+fn zfs_removal_force_guest_a_slot_nothing_holds_arm() {
+    if !in_the_guest() {
+        return;
+    }
+    let arm: Arm = Arm::make(THE_NOTHING_HOLDS_POOL);
+    arm.attach_at_the_slot();
+    let mut bystander: Child = a_bystander_of_the_run();
+    let sweeper: Child = arm.start_the_sweeper();
+    let removed: std::process::Output = arm.wrapper_git(&[
+        "worktree",
+        "remove",
+        "--force",
+        "--force",
+        shown(arm.place.slot.as_path()),
+    ]);
+    arm.stop_the_sweeper(sweeper);
+    let said: String = Arm::said(&removed);
+    let (bystander_word, bystander_ended): (String, bool) = what_became_of(&mut bystander);
+    let clone_stands: bool = arm.exists(arm.clone.as_str());
+    let mounted_at_the_slot: bool = mount_row(arm.place.slot.as_path()).is_some();
+    let plans: usize = arm.plan_entries();
+    let exit: Option<i32> = removed.status.code();
+    let act_line: String = the_acts_own_line(said.as_str());
+    // What: whether the slot folder still stands, read before the arm takes its own fixture away.
+    // Why:  the fixture's own removal deletes the folder it made, so a reading taken after it would answer `gone` for
+    //  every removal and prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slotStands = existsSync(slot);
+    // ```
+    let slot_stands: bool = arm.place.slot.exists();
+    let presence: &str = if clone_stands { "stands" } else { "gone" };
+    let bystander_state: &str = if bystander_ended {
+        "ended-before-the-read"
+    } else {
+        "alive-when-read"
+    };
+    let mount_state: &str = if mounted_at_the_slot { "yes" } else { "no" };
+    let exit_word: String = match exit {
+        Some(code) => code.to_string(),
+        None => String::from("signal"),
+    };
+    let line: String = the_line_of_one_reading(&TheReadFacts {
+        number: THE_NOTHING_HOLDS_POOL,
+        shape: "nothing-holds-it",
+        holder_word: "none",
+        holder_state: "no-holder",
+        bystander_word: bystander_word.as_str(),
+        bystander_state,
+        exit_word: exit_word.as_str(),
+        presence,
+        mount_state,
+        plans,
+        act_line: act_line.as_str(),
+    });
+    let reading: TheReading = TheReading {
+        line,
+        exit,
+        holder_ended: false,
+        clone_stands,
+        mounted_at_the_slot,
+        plans,
+        said,
+    };
+    print_the_reading_and_take_the_fixture_away(&arm, THE_NOTHING_HOLDS_POOL, &reading);
+    assert_eq!(
+        reading.exit,
+        Some(0),
+        "a slot nothing holds pays the read and finishes in the command: {}",
+        reading.line
+    );
+    assert!(
+        reading.said.contains(THE_DESTROYED_CLAUSE),
+        "the report names the dataset two forces destroyed: {}",
+        reading.line
+    );
+    assert!(
+        !reading.clone_stands,
+        "the clone's dataset is gone by the pool's own list: {}",
+        reading.line
+    );
+    assert!(
+        !bystander_ended,
+        "the read ends no bystander of the run: {}",
+        reading.line
+    );
+    assert_eq!(
+        act_line, "none",
+        "nothing was held, so no ending is named: {}",
+        reading.line
+    );
+    assert!(
+        !reading.mounted_at_the_slot,
+        "nothing is mounted at the slot once the removal finished: {}",
+        reading.line
+    );
+    assert!(!slot_stands, "the slot folder went with the removal");
+}
+
+/// What:
+///  The unit the arm about a holder the command may end starts,
+///  named for the arm's own pool so a leftover of one arm is no other arm's
+///  holder.
+/// Why:
+///  The state this arm needs is a task of this account outside the command's
+///  unit and outside its control group,
+///  which is the half of the never-end set a removal may end,
+///  and the guest's manager is what gives a task a unit of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ENDABLE_HOLDERS_UNIT = 'dm-removal-force-holder-17';
+/// ```
+const THE_ENDABLE_HOLDERS_UNIT: &str = "dm-removal-force-holder-17";
+
+/// What:
+///  The program the guest's manager starts a task in a unit of its own with.
+/// Why:
+///  A unit is the manager's own record,
+///  and no file a test writes makes one:
+///  the guest runs a manager of its own,
+///  which is the machine the rules allow a control to ask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_UNIT_MAKER = '/usr/bin/systemd-run';
+/// ```
+const THE_UNIT_MAKER: &str = "/usr/bin/systemd-run";
+
+/// What:
+///  How long an arm waits for the guest's manager to start the unit it asked for.
+/// Why:
+///  The manager answers in milliseconds on an idle guest,
+///  and the wait is a stop for a manager that never started the unit rather than
+///  a deadline the guest is expected to meet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_UNITS_OWN_DEADLINE: Duration = Duration::from_secs(60);
+/// ```
+const THE_UNITS_OWN_DEADLINE: Duration = Duration::from_secs(60);
+
+/// What:
+///  The folder the guest's own manager files one service unit's control group in.
+/// Why:
+///  The manager's own file is how an arm names the process it asked for without
+///  starting a second program to ask,
+///  and the file's rows are the unit's tasks rather than a number a report guessed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group = theUnitsControlGroup('dm-removal-force-holder-17');   // /sys/fs/cgroup/system.slice/….service/cgroup.procs
+/// ```
+fn the_units_control_group(unit: &str) -> PathBuf {
+    return PathBuf::from(format!(
+        "/sys/fs/cgroup/system.slice/{unit}.service/cgroup.procs"
+    ));
+}
+
+/// What:
+///  Every process number the guest's manager lists in one unit,
+///  in the order its own file gives them,
+///  and nothing when the unit is gone.
+/// Why:
+///  An arm that read its holder's ending from this file reads the manager's own
+///  answer,
+///  so a unit that ended and a process the removal ended are told apart from a read
+///  the arm did not make itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tasks = readFileSync(group, 'utf8').split('\n').filter(Boolean).map(Number);
+/// ```
+fn the_units_processes(unit: &str) -> Vec<u32> {
+    let Ok(text) = std::fs::read_to_string(the_units_control_group(unit)) else {
+        return Vec::new();
+    };
+    let mut tasks: Vec<u32> = Vec::new();
+    for line in text.lines() {
+        let trimmed: &str = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Ok(pid) = trimmed.parse::<u32>() {
+            tasks.push(pid);
+        }
+    }
+    return tasks;
+}
+
+/// What:
+///  Start one task of this account in a unit of its own,
+///  holding the clone through its working directory,
+///  and answer the process number the guest's manager gave it.
+/// Why:
+///  The holder has to stand outside the command's unit and outside its control
+///  group,
+///  which is what makes it a holder the removal may end,
+///  and it has to hold the clone through a path so the removal's read finds it.
+///  The manager's command ends by itself once the unit runs,
+///  so the arm owns it and reaps it here rather than in a second program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const started = spawn('/usr/bin/systemd-run', ['--unit', unit, '--collect', '--working-directory', slot, 'sleep', '600']);
+/// const pid = waitForTheUnit(unit);
+/// ```
+fn a_holder_in_a_unit_of_its_own(slot: &Path) -> u32 {
+    let mut command: Command = Command::new(THE_UNIT_MAKER);
+    command.args([
+        "--unit",
+        THE_ENDABLE_HOLDERS_UNIT,
+        "--collect",
+        "--quiet",
+        "--working-directory",
+        shown(slot),
+        "sleep",
+        A_HOLDERS_OWN_END,
+    ]);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut started: Child = command.spawn().unwrap_or_else(|error| {
+        panic!("the guest's own manager is asked for a unit of its own: {error}")
+    });
+    let deadline: Instant = Instant::now() + THE_UNITS_OWN_DEADLINE;
+    let mut held: Option<u32> = None;
+    while Instant::now() < deadline {
+        held = the_units_processes(THE_ENDABLE_HOLDERS_UNIT)
+            .first()
+            .copied();
+        if held.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let (word, _ended): (String, bool) = what_became_of(&mut started);
+    let Some(pid) = held else {
+        panic!(
+            "the guest's own manager gave a task of this account a unit of its own within {} s: {THE_UNIT_MAKER} ended as {word}",
+            THE_UNITS_OWN_DEADLINE.as_secs_f64()
+        );
+    };
+    return pid;
+}
+
+/// What:
+///  Arm 17:
+///  a task of this account in a unit of its own,
+///  holding the clone through its working directory,
+///  and the typed command at that clone with two forces.
+/// Why:
+///  The order's other state is a holder the command may end:
+///  the owner's answer of 2026-11-30 puts the endings in place before the plan,
+///  for every holder the removal may end (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///  "The order of a two-force removal (issue 6793)").
+///  A task in a unit of its own is no task of the unit that asked and no ancestor
+///  of the command,
+///  so it is the half the removal ends rather than refuses,
+///  and only a run says whether the unmount it frees then lets the removal finish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = aHolderInAUnitOfItsOwn(slot);
+/// const said = arm.wrapperGit(words);
+/// expect(said.status).toBe(0); expect(isRunning(held)).toBe(false);
+/// ```
+#[test]
+fn zfs_removal_force_guest_a_holder_the_command_may_end_arm() {
+    if !in_the_guest() {
+        return;
+    }
+    let arm: Arm = Arm::make(THE_ENDABLE_HOLDERS_POOL);
+    arm.attach_at_the_slot();
+    let mut bystander: Child = a_bystander_of_the_run();
+    let held: u32 = a_holder_in_a_unit_of_its_own(arm.place.slot.as_path());
+    // What: the word the kernel has for the holder and the folder it holds, read before the command runs.
+    // Why:  the arm's claim is that this holder holds the clone through a path, and a holder that ended or that stood
+    //  elsewhere would make the reading mean something else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const word = theWordOf(held); const at = readlinkSync(`/proc/${held}/cwd`);
+    // ```
+    let holder_word: String = the_word_of(held);
+    let holder_at: Option<PathBuf> = std::fs::read_link(format!("/proc/{held}/cwd")).ok();
+    let sweeper: Child = arm.start_the_sweeper();
+    let removed: std::process::Output = arm.wrapper_git(&[
+        "worktree",
+        "remove",
+        "--force",
+        "--force",
+        shown(arm.place.slot.as_path()),
+    ]);
+    arm.stop_the_sweeper(sweeper);
+    let said: String = Arm::said(&removed);
+    let (bystander_word, bystander_ended): (String, bool) = what_became_of(&mut bystander);
+    let holder_stands: bool = the_units_processes(THE_ENDABLE_HOLDERS_UNIT).contains(&held);
+    let clone_stands: bool = arm.exists(arm.clone.as_str());
+    let mounted_at_the_slot: bool = mount_row(arm.place.slot.as_path()).is_some();
+    let plans: usize = arm.plan_entries();
+    let slot_stands: bool = arm.place.slot.exists();
+    let exit: Option<i32> = removed.status.code();
+    let act_line: String = the_acts_own_line(said.as_str());
+    let presence: &str = if clone_stands { "stands" } else { "gone" };
+    let holder_state: &str = if holder_stands {
+        "alive-when-read"
+    } else {
+        "ended-before-the-read"
+    };
+    let bystander_state: &str = if bystander_ended {
+        "ended-before-the-read"
+    } else {
+        "alive-when-read"
+    };
+    let mount_state: &str = if mounted_at_the_slot { "yes" } else { "no" };
+    let exit_word: String = match exit {
+        Some(code) => code.to_string(),
+        None => String::from("signal"),
+    };
+    let line: String = the_line_of_one_reading(&TheReadFacts {
+        number: THE_ENDABLE_HOLDERS_POOL,
+        shape: "unit-of-its-own",
+        holder_word: holder_word.as_str(),
+        holder_state,
+        bystander_word: bystander_word.as_str(),
+        bystander_state,
+        exit_word: exit_word.as_str(),
+        presence,
+        mount_state,
+        plans,
+        act_line: act_line.as_str(),
+    });
+    let reading: TheReading = TheReading {
+        line,
+        exit,
+        holder_ended: !holder_stands,
+        clone_stands,
+        mounted_at_the_slot,
+        plans,
+        said,
+    };
+    print_the_reading_and_take_the_fixture_away(&arm, THE_ENDABLE_HOLDERS_POOL, &reading);
+    assert_eq!(
+        holder_at.as_deref(),
+        Some(arm.place.slot.as_path()),
+        "the holder stands in the clone through its own working directory before the removal runs: {}",
+        reading.line
+    );
+    assert_eq!(
+        reading.exit,
+        Some(0),
+        "two forces end the holder in place and the removal finishes: {}",
+        reading.line
+    );
+    assert!(
+        reading.holder_ended,
+        "the act ends the holder the read passed rather than sparing it: {}",
+        reading.line
+    );
+    assert!(
+        act_line.contains(format!("ended process {held}").as_str()),
+        "the report names the ending of process {held}: {}",
+        reading.line
+    );
+    assert!(
+        act_line.contains(THE_ENDING_CLAUSE),
+        "the report's line is the act's own sentence for an ending: {}",
+        reading.line
+    );
+    assert!(
+        !reading.clone_stands,
+        "the unmount the ending freed let the destroy run, so the clone's dataset is gone: {}",
+        reading.line
+    );
+    assert!(
+        !reading.mounted_at_the_slot,
+        "nothing is mounted at the slot after the removal: {}",
+        reading.line
+    );
+    assert_eq!(
+        reading.plans, 0,
+        "the plan the removal wrote was finished and left none standing: {}",
+        reading.line
+    );
+    assert!(
+        !bystander_ended,
+        "the act ends the holder the read named and no bystander: {}",
+        reading.line
+    );
+    assert!(!slot_stands, "the slot folder went with the removal");
 }
 
 /// What:

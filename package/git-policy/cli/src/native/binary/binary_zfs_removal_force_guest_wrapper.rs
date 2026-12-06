@@ -16,13 +16,119 @@ use super::zfs_removal_force_guest_fixture::{
     Arm,
     WRAPPER,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Command,
     Output,
 };
 
 impl Arm {
+    /// What:
+    ///  The `git` a person types,
+    ///  which is this arm's link to the built wrapper,
+    ///  with the three folders a person's shell keeps it in made.
+    /// Why:
+    ///  The arm's subject is the command a person meets,
+    ///  and a person types `git`:
+    ///  the link is what makes the built wrapper that word rather than a path
+    ///  no shell resolves.
+    ///  Its home and its runtime directory are the arm's own,
+    ///  so no command of the arm reads or writes this account's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const link = arm.theGitAPersonTypes();   // <root>/bin/git
+    /// ```
+    pub(super) fn the_git_a_person_types(&self) -> PathBuf {
+        let bin: PathBuf = self.root.join("bin");
+        std::fs::create_dir_all(bin.as_path()).expect("the wrapper's bin folder");
+        let home: PathBuf = self.root.join("home");
+        std::fs::create_dir_all(home.as_path()).expect("the wrapper's home folder");
+        let runtime: PathBuf = self.root.join("runtime");
+        std::fs::create_dir_all(runtime.as_path()).expect("the wrapper's runtime folder");
+        let link: PathBuf = bin.join("git");
+        let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
+        std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
+        return link;
+    }
+
+    /// What:
+    ///  Every word of the environment a person's shell gives the wrapper.
+    /// Why:
+    ///  One arm starts the wrapper itself and another hands the same words to
+    ///  a shell that starts it,
+    ///  and the two have to be the same environment or the second arm would
+    ///  measure a program no person runs.
+    ///  `PATH` names the arm's own `bin` folder first,
+    ///  so the wrapper's own calls to `git` reach the link as a person's do.
+    ///  No session bus and no runtime directory of this account's is named,
+    ///  which is the rule every command of these arms keeps.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const environment = arm.thePersonsEnvironment();   // [['PATH', …], ['HOME', …], …]
+    /// ```
+    pub(super) fn the_persons_environment(&self) -> Vec<(String, String)> {
+        let bin: PathBuf = self.root.join("bin");
+        let home: PathBuf = self.root.join("home");
+        let runtime: PathBuf = self.root.join("runtime");
+        return vec![
+            (
+                String::from("PATH"),
+                format!("{}:{}", bin.display(), self.search_path()),
+            ),
+            (String::from("HOME"), home.display().to_string()),
+            (String::from("XDG_RUNTIME_DIR"), runtime.display().to_string()),
+            (String::from("GIT_CONFIG_NOSYSTEM"), String::from("1")),
+            (
+                String::from("GIT_CONFIG_GLOBAL"),
+                String::from("/nonexistent-global-config"),
+            ),
+            (String::from("GIT_AUTHOR_NAME"), String::from("Fixture")),
+            (
+                String::from("GIT_AUTHOR_EMAIL"),
+                String::from("fixture@example.invalid"),
+            ),
+            (String::from("GIT_COMMITTER_NAME"), String::from("Fixture")),
+            (
+                String::from("GIT_COMMITTER_EMAIL"),
+                String::from("fixture@example.invalid"),
+            ),
+        ];
+    }
+
+    /// What:
+    ///  One command of a person's,
+    ///  in one folder of the arm's choosing, with that environment and no other.
+    /// Why:
+    ///  The folder is what an arm's scene is made of:
+    ///  a command whose working directory is outside the clone and one whose
+    ///  working directory is the clone are two different scenes,
+    ///  and a shell standing in the clone has to start the wrapper from the
+    ///  clone for the removal to meet it as its own session leader.
+    ///  `env_clear` is what keeps this account's session bus and runtime
+    ///  directory out of the command.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const started = arm.aCommandOfThePersons(slot, '/usr/bin/setsid').spawn();
+    /// ```
+    pub(super) fn a_command_of_the_persons(
+        &self,
+        cwd: &Path,
+        program: &Path,
+    ) -> Command {
+        let mut command: Command = Command::new(program);
+        command.current_dir(cwd).env_clear();
+        for (name, value) in self.the_persons_environment() {
+            command.env(name, value);
+        }
+        return command;
+    }
+
     /// What:
     ///  Run one Git command through the built wrapper,
     ///  the way a person's shell starts it.
@@ -39,32 +145,12 @@ impl Arm {
         &self,
         arguments: &[&str],
     ) -> Output {
-        let bin: PathBuf = self.root.join("bin");
-        std::fs::create_dir_all(bin.as_path()).expect("the wrapper's bin folder");
-        let home: PathBuf = self.root.join("home");
-        std::fs::create_dir_all(home.as_path()).expect("the wrapper's home folder");
-        let runtime: PathBuf = self.root.join("runtime");
-        std::fs::create_dir_all(runtime.as_path()).expect("the wrapper's runtime folder");
-        let link: PathBuf = bin.join("git");
-        let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
-        std::os::unix::fs::symlink(WRAPPER, link.as_path()).expect("the wrapper's git link");
-        return Command::new(link.as_path())
-            .args(arguments)
-            .current_dir(self.checkout.as_path())
-            .env_clear()
-            .env("PATH", format!("{}:{}", bin.display(), self.search_path()))
-            .env("HOME", home.as_path())
-            .env("XDG_RUNTIME_DIR", runtime.as_path())
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-            .env("GIT_AUTHOR_NAME", "Fixture")
-            .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
-            .env("GIT_COMMITTER_NAME", "Fixture")
-            .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
-            .output()
-            .unwrap_or_else(|error| {
-                panic!("the wrapper `git {arguments:?}` could not start: {error}")
-            });
+        let link: PathBuf = self.the_git_a_person_types();
+        let mut command: Command = self.a_command_of_the_persons(self.checkout.as_path(), link.as_path());
+        command.args(arguments);
+        return command.output().unwrap_or_else(|error| {
+            panic!("the wrapper `git {arguments:?}` could not start: {error}")
+        });
     }
 
     /// The wrapper's standard output and error,
