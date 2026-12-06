@@ -47,6 +47,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     WhatTheRemovalHasChanged,
     a_holder_that_would_not_end,
     the_line_to_run_again,
+    the_plan_a_state_names,
     what_the_removal_has_changed,
 };
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
@@ -415,28 +416,6 @@ pub(super) fn a_holder_could_not_be_weighed(
 }
 
 /// What:
-///  What a clause says about the destruction plan,
-///  which is the one fact that tells the third state's two shapes apart.
-/// Why:
-///  A resumed removal met a plan an earlier run wrote and left it as it was,
-///  while a fresh one wrote none,
-///  and a person's next act differs between an entry that resumes a plan and one that starts;
-///  two clauses carry this state now,
-///  so the one wording stands beside them rather than twice inside them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const plan = anEarlierRunsPlanStands ? 'the destruction plan an earlier run left stands, and this removal did not rewrite it' : 'no destruction plan was written';
-/// ```
-fn the_plan_a_state_names(an_earlier_runs_plan_stands: bool) -> &'static str {
-    return if an_earlier_runs_plan_stands {
-        "the destruction plan an earlier run left stands, and this removal did not rewrite it"
-    } else {
-        "no destruction plan was written"
-    };
-}
-
-/// What:
 ///  The clause about what the removal had already changed,
 ///  for the one sentence that names the processes it ended itself.
 /// Why:
@@ -477,3 +456,8 @@ pub(crate) fn what_the_removal_has_changed_beside_the_endings(
         }
     };
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_sentences_of_a_stop_before_the_plan_tests.rs"]
+mod tests;
