@@ -279,31 +279,28 @@ function fakePiApi(): FakePiApiHarness {
         options,
       },);
     },
-    sendUserMessage(content: unknown,) {
-      void content;
+    sendUserMessage(_content: unknown,) {
+      // This fake host starts no user turn of its own, so the content is not delivered.
     },
     appendEntry(customType: string,) {
       registrations.push(`entry:${customType}`,);
     },
-    setSessionName(name: string,) {
-      void name;
+    setSessionName(_name: string,) {
+      // The session is named by the host that runs the extension, not by the extension.
     },
     getSessionName() {
       return undefined;
     },
     setLabel(
-      entryId: string,
-      label?: string,
+      _entryId: string,
+      _label?: string,
     ) {
-      void entryId;
-      void label;
+      // This host keeps no entry labels: the fixture reads entries by their own customType.
     },
     exec(
-      command: string,
-      args: readonly string[],
+      _command: string,
+      _args: readonly string[],
     ): Promise<ExecResult> {
-      void command;
-      void args;
       return Promise.resolve({
         stdout: '',
         stderr: '',
@@ -318,21 +315,20 @@ function fakePiApi(): FakePiApiHarness {
     getAllTools() {
       return [];
     },
-    setActiveTools(toolNames: readonly string[],) {
-      void toolNames;
+    setActiveTools(_toolNames: readonly string[],) {
+      // The fixture exposes every registered tool, so the active set is left as the host gave it.
     },
     getCommands() {
       return [];
     },
-    setModel(model: unknown,) {
-      void model;
+    setModel(_model: unknown,) {
       return Promise.resolve(false,);
     },
     getThinkingLevel() {
       return 'off';
     },
-    setThinkingLevel(level: string,) {
-      void level;
+    setThinkingLevel(_level: string,) {
+      // Thinking level belongs to the model a real host dispatches; this fake dispatch records and answers.
     },
     registerProvider(name: string,) {
       registrations.push(`provider:${name}`,);

@@ -43,12 +43,11 @@ function fixedReader(content: string,): (path: string) => Promise<string> {
 /**
  Config reader that behaves like a missing file.
  
- @param path - ignored requested path
+ @param _path - ignored requested path
  
  @throws missing-file error
  */
-async function missingReader(path: string,): Promise<string> {
-  void path;
+async function missingReader(_path: string,): Promise<string> {
   /**
    Missing-file error carrying ENOENT code.
    */

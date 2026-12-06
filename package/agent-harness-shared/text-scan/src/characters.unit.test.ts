@@ -8,7 +8,7 @@ import {
   isDigit,
   isWhitespace,
   isWordChar,
-} from './index.ts';
+} from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: 'text-scan character predicates',

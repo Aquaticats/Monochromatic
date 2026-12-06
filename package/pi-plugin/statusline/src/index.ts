@@ -247,3 +247,44 @@ export default function statusline(pi: ForeignBorrowed<ExtensionAPI>,): void {
 //endregion Extension entry point
 
 export { STATUS_KEY, };
+
+//region Internal surface the tests read from built output
+// A test of this package reads the artifact consumers load, never sibling source,
+// so the behaviour those tests exercise is exported here and marked internal.
+
+/**
+ Internal rate-limit header parsing exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  normalizeHeaders,
+  parseRateLimitSnapshots,
+} from './rate-limit-headers.ts';
+
+/**
+ Internal rate-limit window and header families exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  PLAIN_USAGE_WARNING_STYLE,
+  RATE_LIMIT_WINDOW_SECONDS,
+  type RateLimitHeaderFamily,
+  type RateLimitSnapshot,
+  type UsageWarningStyle,
+} from './rate-limit-types.ts';
+
+/**
+ Internal warning formatting exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  formatRelativeTime,
+  formatUsageWarningSegment,
+  formatUsageWarningStatus,
+  projectUsagePercent,
+} from './usage-warning.ts';
+
+//endregion Internal surface
