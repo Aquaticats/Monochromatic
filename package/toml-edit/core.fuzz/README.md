@@ -49,6 +49,13 @@ Implementation plan and status:
 ## Pre-install workflow scope
 
 `src/ci-scope.ts` is the deployed Node entrypoint for `.github/workflows/toml-edit-fuzz.yml`.
+Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows,
+and no workflow calls this entrypoint today
+(`doc/decision/toml-edit-ci-scope.md`,
+its amendment of that day).
+It stays with its suite for the next workflow that needs a scope decision.
 It loads only Node built-ins and local source,
 so scope detection does not require pnpm installation or a build.
 The workflow's `shell: node {0}` launcher delegates to this entrypoint without Bash.

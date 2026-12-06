@@ -519,7 +519,17 @@ and `lock:subject` seeds this lock from the subject's,
 so both lock the same registry versions.
 
 `.github/workflows/git-policy-cli-fuzz.yml` compiles this package against the subject
-on every pull request and push that touches either one,
+on every pull request and push that touches either one
+(Note 2026-12-06T15:40:00-05:00:
+that workflow was deleted this day,
+ and the `git-policy-cli-fuzz` check of `.github/workflows/push-checks.yml`
+ compiles it instead,
+ on a push whose plan selects it:
+ when anything under this package,
+ `package/git-policy/cli`,
+ a crate it links by path,
+ or a shared input changed,
+ and on a day the scheduled run covers,),
 by running `lint:types` through the task CLI CI uses
 (`package/git-policy/cli.fuzz/task.ts` is its mise-free definition,
 `doc/decision/mise-free-ci.md`).

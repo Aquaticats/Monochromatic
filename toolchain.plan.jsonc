@@ -279,8 +279,9 @@
     // `mpm-shadow` does, since 2026-11-07 (owner: "Right after the release"; doc/planning/crates-io-footprint.md): later
     // releases carry `-alpha.N` and skip crates.io, so a `cargo:` request could not see them. `tagPrefix` picks one
     // program's releases out of the repository's many tags; the lock records the SHA-256 of each Linux archive. The ids
-    // keep their `cargo:` spelling because `.github/workflows/catalog-specifiers.yml` and
-    // `.github/actions/repo-tools-setup/action.yml` read the lock by them.
+    // keep their `cargo:` spelling because `.github/actions/repo-tools-setup/action.yml` and the steps of
+    // `.github/workflows/push-checks.yml` that install them read the lock by them. One of those steps was
+    // `.github/workflows/catalog-specifiers.yml`'s until 2026-12-06, when the one push-checks workflow replaced it.
     "cargo:monochromatic-lint": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",

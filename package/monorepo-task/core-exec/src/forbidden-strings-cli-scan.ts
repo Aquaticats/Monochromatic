@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
 /**
- The forbidden-strings CI scan: the five steps of `.github/workflows/forbidden-strings.yml` that compose the deny-list, pick
+ The forbidden-strings CI scan: the five steps of `.github/workflows/forbidden-strings.yml` that composed the deny-list, picked
  the scan scope, scan the changed files, list the links and gitlinks a content scan cannot inspect, and scan them under
- their own names.
+ their own names. `.github/workflows/push-checks.yml` runs the program as one step since 2026-12-06, the day it replaced
+ that workflow.
 
  The program keeps what those steps did, in their order and with their log lines. The runner skips a step after one fails
  unless the step declares a status check, and keeps the status of the step that failed first, so this program runs the same

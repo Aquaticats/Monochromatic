@@ -1,12 +1,19 @@
 /**
- Pins what `.github/workflows/forbidden-strings.yml` itself must declare, now that its five scan steps are one program:
- the step that runs the program, the variables it binds, the workflow's own scan-scope marker, the checkout history the
- link steps read blobs from, and the read-only permission the run list needs.
+ Pins what `.github/workflows/push-checks.yml` itself must declare for the forbidden-strings scan, now that its five scan
+ steps are one program: the step that runs the program, the variables it binds, the workflow's own scan-scope marker,
+ the checkout the scan reads blobs from, and the read-only permissions the run list needs.
 
  The two cases here are the ported successors of `the_workflow_declares_a_step_that_writes_each_links_stored_target_text`
  and `the_workflow_declares_a_step_that_scans_links_and_gitlinks`: those read extracted shell bodies, so with the shell gone
  they read the workflow text that replaces it. What they pinned is still pinned: every entry the file scan sets aside reaches
  the link step (the program's own cases cover the behaviour), and the workflow declares the step that makes it happen.
+
+ They read the step in `.github/workflows/push-checks.yml` because `.github/workflows/forbidden-strings.yml`, which held it
+ until 2026-12-06, was deleted that day when the one workflow replaced it. Two things moved with the step and are pinned
+ where they now stand: `fetch-depth: 0`, the whole history the link steps read stored blob text out of, became a blobless
+ partial clone (`filter: blob:none`) that Git fetches a blob into on demand, plus the history deepening
+ `package/monorepo-task/core-exec/src/ci-push-checks-history.ts` runs for the range; and `attestations: read` is now
+ declared for the step that installs the scanner as well as for the scan.
 
  @module
  */
@@ -25,7 +32,7 @@ import {
  */
 const WORKFLOW_PATH = join(
   import.meta.dirname,
-  '../../../../.github/workflows/forbidden-strings.yml',
+  '../../../../.github/workflows/push-checks.yml',
 );
 
 /**
@@ -44,7 +51,12 @@ const SCAN_STEP_PROGRAM = 'run: node package/monorepo-task/core-exec/src/forbidd
 /**
  The heading of the step that runs the scan program.
  */
-const SCAN_STEP_HEADING = '    - name: Scan changed files, links and gitlinks\n';
+const SCAN_STEP_HEADING = '      - name: Scan for forbidden strings\n';
+
+/**
+ The heading that opens the next step, at the depth a job's steps sit at in this workflow.
+ */
+const NEXT_STEP_HEADING = '\n      - name: ';
 
 /**
  The marker a workflow revision's push runs carry when they scan the tree-to-tree delta from their baseline.
@@ -76,7 +88,7 @@ function scanStepText(): string {
   /**
    Where the next step starts, or the end of the file when the scan step is the last one.
    */
-  const next = WORKFLOW.indexOf('\n    - name: ', start + SCAN_STEP_HEADING.length,);
+  const next = WORKFLOW.indexOf(NEXT_STEP_HEADING, start + SCAN_STEP_HEADING.length,);
   return WORKFLOW.slice(
     start,
     (next === (-1)) ? WORKFLOW.length : next,
@@ -105,19 +117,19 @@ function scanStepCommand(): string {
    */
   const run = step.split('\n',)
     .find(function isRunField(line: string,) {
-      return line.startsWith('      run:',);
+      return line.startsWith('        run:',);
     },);
   if (run === undefined) {
     throw new Error(
       'The scan step declares no `run:` field, so it runs no program. The step must run the checked-in scan program with `run: node <program path>`.',
     );
   }
-  return run.slice('      run:'.length,)
+  return run.slice('        run:'.length,)
     .trim();
 }
 
 await describe({
-  name: 'forbidden-strings workflow',
+  name: 'forbidden-strings scan step of the push-checks workflow',
   concurrency: 1,
   children: [
     it({
@@ -134,26 +146,32 @@ await describe({
       },
     },),
     it({
-      name: 'keeps the marker, the checkout history, the read-only permission and the three triggers the scope needs',
+      name: 'keeps the marker, a checkout whose blobs it can read, the read-only permissions and the three triggers the scope needs',
       fn: async function keepsBaselinePrerequisites() {
         // A candidate revision is trusted only when its own workflow copy carries the marker, and this very file must
         // carry it too, or no run can ever prove a tree and every push would scan the whole tree.
         expect(WORKFLOW,).toContain(VALIDATED_TREE_MARKER,);
-        // The link steps read each link's stored target text out of the tree's blobs, which needs the whole history.
-        expect(WORKFLOW,).toContain('fetch-depth: 0',);
+        // The link steps read each link's stored target text out of the tree's blobs. This checkout holds no blob until a
+        // run asks for one, which a partial clone answers from the remote, so the history the ranges are measured
+        // against is a separate fetch.
+        expect(WORKFLOW,).toContain('          filter: blob:none\n',);
+        expect(WORKFLOW,).toContain(
+          'run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main\n',
+        );
         // `gh run list` is the read-only read of this workflow's past runs; statuses and tags would need write scope.
         expect(WORKFLOW,).toContain('  actions: read',);
         expect(WORKFLOW,).toContain('  contents: read',);
+        expect(WORKFLOW,).toContain('  attestations: read',);
         expect(WORKFLOW,).toContain('  pull_request:\n    branches: [\'main\']\n',);
         expect(WORKFLOW,).toContain('  merge_group:\n    branches: [\'main\']\n',);
         expect(WORKFLOW,).toContain('  push:\n    branches: [\'main\']\n',);
         // The five shell steps are gone, so none of their headings may come back beside the program.
         for (const heading of [
-          '    - name: Materialize deny-list\n',
-          '    - name: List changed files\n',
-          '    - name: Scan changed files\n',
-          "    - name: Write each link's stored target text to a file\n",
-          "    - name: Scan each link's stored target text and each gitlink's name\n",
+          '      - name: Materialize deny-list\n',
+          '      - name: List changed files\n',
+          '      - name: Scan changed files\n',
+          "      - name: Write each link's stored target text to a file\n",
+          "      - name: Scan each link's stored target text and each gitlink's name\n",
         ]) {
           expect(WORKFLOW,).not.toContain(heading,);
         }

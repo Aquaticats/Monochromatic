@@ -80,6 +80,14 @@ and it still never enters version control.
 
 Continuous integration has no local appendix on disk,
  so its sensitive equivalent is the `FORBIDDEN_STRINGS_LIST` repository secret.
+Note 2026-12-06T15:34:00-05:00:
+the workflow named in the paragraph below was deleted this day,
+when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
+The composition it describes is unchanged and runs as the `forbidden-strings`
+check of that workflow,
+through the same program:
+`package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`.
+
 `.github/workflows/forbidden-strings.yml` composes the runtime rules file
  from `forbidden-strings.append.txt` plus that secret under `RUNNER_TEMP`,
  through the scan program the note above names,
@@ -178,8 +186,13 @@ After changing either appendix or the secret:
   make a throwaway commit or run `git cli-git check` on a scratch file
   to confirm the appendixes load and the gate still fires on a canary.
 - CI:
-   the `forbidden-strings` workflow scans changed files on every pull
-  request and the full tree on every push to `main`;
+   the `forbidden-strings` check of `.github/workflows/push-checks.yml` scans
+  changed files on every pull request,
+   scans the tree-to-tree delta from its own last passing commit on every push
+   to `main`,
+   and scans the full tree when it holds no such baseline
+   (Note 2026-12-06T15:34:00-05:00:
+   this line named the deleted `forbidden-strings` workflow);
   a green run confirms the composed ruleset loaded,
    and its output stays
   redacted to path,

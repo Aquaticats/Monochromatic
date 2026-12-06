@@ -14,8 +14,10 @@
     "mono/forbidden-root-context": "error",
     // Refuses a literal version in any `package.json` dependency section: only `catalog:`, `catalog:<name>` or exactly
     // `workspace:*` pass (peer dependencies: `*`, `catalog:` or `catalog:<name>`), and tracked `package.json5`,
-    // `package.yaml` and `package.yml` are refused by file name. The always-run workflow
-    // `.github/workflows/catalog-specifiers.yml` runs the same check over every tracked manifest.
+    // `package.yaml` and `package.yml` are refused by file name. The `catalog-specifiers` check of
+    // `.github/workflows/push-checks.yml` runs the same check over every tracked manifest, when a manifest, its settings
+    // file, the toolchain lock, its installer files or the workflow changed, and once a day. That check was the always-run
+    // `.github/workflows/catalog-specifiers.yml` until 2026-12-06, when the one push-checks workflow replaced it.
     // Contract and decisions: doc/handover/catalog-specifier-policy.md.
     "mono/catalog-specifiers": "error",
     // The scanner is linked into the native wrapper, so the incumbent's `executable` option has no counterpart.

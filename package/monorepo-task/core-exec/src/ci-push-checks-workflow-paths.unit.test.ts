@@ -1,13 +1,18 @@
 /**
- Every path each replaced workflow watches today still selects the check that replaces it, and every file the
+ Every path each replaced workflow watched still selects the check that replaces it, and every file the
  `catalog-specifiers` action runs is one `catalog-specifiers` reads.
 
- The plan replaces nine workflows, and one of them is a check's only reason to run for a path no package holds. Reading the
- lists out of the workflows themselves, rather than from a copy of them, is what makes this a pin: a path that a
- workflow watches and the catalogue forgot fails here instead of quietly stopping a check.
+ The plan replaced nine workflows, and one of them was a check's only reason to run for a path no package held. The nine
+ files were deleted on 2026-12-06, so their `paths:` lists are carried here, one entry per line the file held, read from
+ each file's own last version on `main` at `9acd8e7afe`, the commit this round started from
+ (`git show 9acd8e7afe:.github/workflows/logger-fuzz.yml`). A path the catalogue forgot fails here instead of quietly
+ stopping a check, which is the pin the files themselves used to give.
 
- A workflow whose `paths:` list this file cannot find is a failure, not a skip: the three replaced workflows that watch
- every push are named with that fact, so an empty list can never pass unnoticed.
+ Every list is carried exactly as the file spelled it, duplicates included: `env-local-json.yml` listed `pnpm-lock.yaml`
+ and `pnpm-workspace.yaml` twice, which changes no answer and is not this control's to tidy.
+
+ A workflow that watched every push is named with that fact, and its carried list is empty on purpose, so the three that
+ filtered nothing can never pass unnoticed.
 
  @module
  */
@@ -22,11 +27,8 @@ import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import {
-  type Absence,
   CHECK_CATALOGUE,
   coverageOf,
-  NOTHING_FOUND,
-  present,
   type DependencyGraph,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
@@ -39,25 +41,20 @@ import {
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
 /**
- What a string search answers when it finds nothing.
+ What an index search answers when it finds nothing.
  */
 const NOT_FOUND = -1;
 
 /**
- The folder every replaced workflow sits in.
- */
-const WORKFLOW_FOLDER = '.github/workflows/';
-
-/**
- One replaced workflow, and what the plan does with the paths it watches.
+ One replaced workflow, and what the plan does with the paths it watched.
 
  `checks` names the checks that replace the workflow: exactly one for most of them, and both jobs of `env-local-json` for
- the workflow that runs two. An empty list is the plan's own reading, and says why: `advisory-core` watched every push and
+ the workflow that ran two. An empty list is the plan's own reading, and says why: `advisory-core` watched every push and
  every pull request, so its checks are the drift checks the plan starts at every head, which no path list can express.
  */
 type ReplacedWorkflow = {
   /**
-   The workflow's file name.
+   The workflow's file name, which is what a reader passes to `git show` to read the lists below.
    */
   readonly file: string;
   /**
@@ -65,31 +62,175 @@ type ReplacedWorkflow = {
    */
   readonly checks: readonly string[];
   /**
-   Whether the workflow watches every push, which is why its `paths:` list is empty on purpose.
+   Whether the workflow watched every push, which is why its `paths:` lists are empty on purpose.
    */
   readonly watchesEveryPush: boolean;
+  /**
+   The `push` trigger's path list, as the file spelled it.
+   */
+  readonly pushPaths: readonly string[];
+  /**
+   The `pull_request` trigger's path list, as the file spelled it.
+   */
+  readonly requestPaths: readonly string[];
 };
 
 /**
- The nine workflows the plan replaces, with the checks each one becomes.
+ The nine workflows the plan replaced, with the checks each one became and the paths each one watched.
  */
 const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
-  { file: 'forbidden-strings.yml', checks: ['forbidden-strings',], watchesEveryPush: true, },
-  { file: 'catalog-specifiers.yml', checks: ['catalog-specifiers',], watchesEveryPush: true, },
-  { file: 'advisory-core.yml', checks: ['forbidden-strings', 'lint', 'rust-frozen-lockfile',], watchesEveryPush: true, },
-  { file: 'logger-fuzz.yml', checks: ['logger-fuzz',], watchesEveryPush: false, },
-  { file: 'toml-edit-fuzz.yml', checks: ['toml-edit-fuzz',], watchesEveryPush: false, },
-  { file: 'git-policy-cli-fuzz.yml', checks: ['git-policy-cli-fuzz',], watchesEveryPush: false, },
+  {
+    file: 'forbidden-strings.yml',
+    checks: ['forbidden-strings',],
+    watchesEveryPush: true,
+    pushPaths: [],
+    requestPaths: [],
+  },
+  {
+    file: 'catalog-specifiers.yml',
+    checks: ['catalog-specifiers',],
+    watchesEveryPush: true,
+    pushPaths: [],
+    requestPaths: [],
+  },
+  {
+    file: 'advisory-core.yml',
+    checks: ['forbidden-strings', 'lint', 'rust-frozen-lockfile',],
+    watchesEveryPush: true,
+    pushPaths: [],
+    requestPaths: [],
+  },
+  {
+    file: 'logger-fuzz.yml',
+    checks: ['logger-fuzz',],
+    watchesEveryPush: false,
+    pushPaths: [
+      'package/logger/core/**',
+      'package/logger/core.fuzz/**',
+      'doc/decision/logger-fuzzing.md',
+      '.github/workflows/logger-fuzz.yml',
+    ],
+    requestPaths: [
+      'package/logger/core/**',
+      'package/logger/core.fuzz/**',
+      'doc/decision/logger-fuzzing.md',
+      '.github/workflows/logger-fuzz.yml',
+    ],
+  },
+  {
+    file: 'toml-edit-fuzz.yml',
+    checks: ['toml-edit-fuzz',],
+    watchesEveryPush: false,
+    pushPaths: [
+      'package/toml-edit/core/**',
+      'package/toml-edit/core.fuzz/**',
+      'package/test-fixture/toml-edit/**',
+      'doc/decision/toml-edit-fuzzing.md',
+      '.github/workflows/toml-edit-fuzz.yml',
+    ],
+    requestPaths: [
+      'package/toml-edit/core/**',
+      'package/toml-edit/core.fuzz/**',
+      'package/test-fixture/toml-edit/**',
+      'doc/decision/toml-edit-fuzzing.md',
+      '.github/workflows/toml-edit-fuzz.yml',
+    ],
+  },
+  {
+    file: 'git-policy-cli-fuzz.yml',
+    checks: ['git-policy-cli-fuzz',],
+    watchesEveryPush: false,
+    pushPaths: [
+      'package/git-policy/cli/**',
+      'package/git-policy/cli.fuzz/**',
+      'package/jsonc-edit/core-rust/**',
+      'package/catalog-specifier/core-rust/**',
+      'package/forbidden-strings/cli/**',
+      'package/forbidden-strings/core/**',
+      'package/linter/monochromatic-lint/**',
+      '.github/workflows/git-policy-cli-fuzz.yml',
+    ],
+    requestPaths: [
+      'package/git-policy/cli/**',
+      'package/git-policy/cli.fuzz/**',
+      'package/jsonc-edit/core-rust/**',
+      'package/catalog-specifier/core-rust/**',
+      'package/forbidden-strings/cli/**',
+      'package/forbidden-strings/core/**',
+      'package/linter/monochromatic-lint/**',
+      '.github/workflows/git-policy-cli-fuzz.yml',
+    ],
+  },
   {
     file: 'readonly-semantic-bridge.yml',
     checks: ['semantic-bridge-linux', 'semantic-bridge-macos', 'semantic-bridge-windows',],
     watchesEveryPush: false,
+    pushPaths: [
+      'package/config/oxlint/**',
+      'package/ownership-markers/foreign-borrowed/**',
+      'package/oxlint-plugin/no-restricted-syntax/**',
+      'package/oxlint-plugin/prefer-readonly-parameter-type/**',
+      'package/oxlint-plugin/shared/**',
+      'package/test-fixture/oxlint-no-restricted-syntax/**',
+      'pnpm-lock.yaml',
+      '.github/workflows/readonly-semantic-bridge.yml',
+    ],
+    requestPaths: [
+      'package/config/oxlint/**',
+      'package/ownership-markers/foreign-borrowed/**',
+      'package/oxlint-plugin/no-restricted-syntax/**',
+      'package/oxlint-plugin/prefer-readonly-parameter-type/**',
+      'package/oxlint-plugin/shared/**',
+      'package/test-fixture/oxlint-no-restricted-syntax/**',
+      'pnpm-lock.yaml',
+      '.github/workflows/readonly-semantic-bridge.yml',
+    ],
   },
-  { file: 'env-local-json.yml', checks: ['env-local-json-host', 'env-local-json-container',], watchesEveryPush: false, },
+  {
+    file: 'env-local-json.yml',
+    checks: ['env-local-json-host', 'env-local-json-container',],
+    watchesEveryPush: false,
+    pushPaths: [
+      'package/env-local-json/core/**',
+      'package/test-harness/core-matrix/**',
+      'package/search-fetch/core/**',
+      'package/search-fetch/mcp/**',
+      'package/search-fetch/pi-plugin/**',
+      'package/search-fetch/cli/**',
+      '.github/workflows/env-local-json.yml',
+      'task.ts',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+    ],
+    requestPaths: [
+      'package/env-local-json/core/**',
+      'package/test-harness/core-matrix/**',
+      'package/search-fetch/core/**',
+      'package/search-fetch/mcp/**',
+      'package/search-fetch/pi-plugin/**',
+      'package/search-fetch/cli/**',
+      '.github/workflows/env-local-json.yml',
+      'task.ts',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+    ],
+  },
   {
     file: 'fs-id.yml',
     checks: ['fs-id-linux', 'fs-id-macos', 'fs-id-windows',],
     watchesEveryPush: false,
+    pushPaths: [
+      'package/fs-id/core/**',
+      '.github/workflows/fs-id.yml',
+    ],
+    requestPaths: [
+      'package/fs-id/core/**',
+      '.github/workflows/fs-id.yml',
+    ],
   },
 ];
 
@@ -98,112 +239,10 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
 //region Reading a workflow's own path list
 
 /**
- The indentation a step's items are written at, once the workflow's own quotes are removed.
+ The `pathsOf` reader and its two cases are gone with the nine files it read: no workflow that triggers on a merge queue
+ lists `paths:` on its `pull_request` trigger any more, and the carried lists above are plain data.
+ `merge-group-scope-workflows.unit.test.ts` is the control that a workflow adding such a list is noticed.
  */
-const PATH_ITEM_LEAD = '    - ';
-/**
- The indentation of the two event keys a path list hangs under.
- */
-const EVENT_LEAD = '  ';
-/**
- The indentation of a `paths:` key itself.
- */
-const PATHS_LEAD = '    paths:';
-
-/**
- One event key a workflow's `paths:` list hangs under.
- */
-type EventKey = 'push' | 'pull_request';
-
-/**
- Every path one workflow watches for one event, read out of the workflow's own text.
-
- @param options - the workflow's text and the event whose list is read
-
- @returns each path, in the order the workflow lists them, and nothing when the trigger names no list
-
- @example
- ```ts
- pathsOf({ text, event: 'push' }); // ['package/logger/core/', 'doc/decision/logger-fuzzing.md']
- ```
- */
-function pathsOf({
-  text,
-  event,
-}: {
-  readonly text: string;
-  readonly event: EventKey;
-},): readonly string[] {
-  /**
-   The workflow's lines, which a YAML list is written in.
-   */
-  const lines = text.split('\n',);
-  /**
-   Where the event's own key stands, or a negative number when the workflow does not name it.
-   */
-  const eventAt = lines.findIndex(function namesEvent(line: string,): boolean {
-    return line.startsWith(`${EVENT_LEAD}${event}:`,);
-  },);
-  if ((eventAt === (-1))) return [];
-  /**
-   Where the list under that event stands, or nothing when the trigger names none.
-   */
-  const pathsAt = listAfter({
-    lines,
-    eventAt,
-  },);
-  if (!pathsAt.present) return [];
-  /**
-   Each path the list holds, with the quotes the workflow writes around it removed.
-   */
-  const paths: string[] = [];
-  for (const line of lines.slice(pathsAt.value + 1,)) {
-    if (!line.startsWith(PATH_ITEM_LEAD,)) break;
-    paths.push(line.slice(PATH_ITEM_LEAD.length,)
-      .trim()
-      .replaceAll('\'', '',)
-      .replaceAll('"', '',),);
-  }
-  return paths;
-}
-
-/**
- Where a `paths:` list stands after one event key, or nothing when the trigger names none.
-
- @param lines - the workflow's lines
-
- @param eventAt - where the event's own key stands
-
- @returns the list's line number
-
- @example
- ```ts
- listAfter({ lines, eventAt: 1 }); // { present: true, value: 4 }
- ```
- */
-function listAfter({
-  lines,
-  eventAt,
-}: {
-  readonly lines: readonly string[];
-  readonly eventAt: number;
-},): Absence<number> {
-  for (let at = eventAt + 1; at < lines.length; at += 1) {
-    /**
-     The line being read, which ends the trigger's block when it names another key at the same depth.
-     */
-    const line = lines[at] ?? '';
-    /**
-     Whether this line names another key at the same depth, which ends the trigger's block.
-     */
-    const namesAnotherKey = line.startsWith(EVENT_LEAD,) && (!(line.startsWith(`${EVENT_LEAD} `,)));
-    if (namesAnotherKey) return NOTHING_FOUND;
-    if (line.startsWith(PATHS_LEAD,)) return present(at,);
-  }
-  return NOTHING_FOUND;
-}
-
-//endregion Reading a workflow's own path list
 
 //region The pins
 
@@ -222,6 +261,8 @@ const NO_DECLARATIONS: DependencyGraph = {
  @param id - the check's own id
 
  @returns the check
+
+ @throws {@link Error} When the catalogue holds no check by that id, because a pin of a missing check would pass
 
  @example
  ```ts
@@ -282,6 +323,7 @@ function readsPathOf({
   },).changeCount > 0;
 }
 
+//endregion The pins
 
 //region The files the catalog-specifiers action runs
 
@@ -405,31 +447,22 @@ await describe({
   name: '',
   children: [
     describe({
-      name: 'a replaced workflow\'s paths list',
+      name: 'a replaced workflow\'s carried paths list',
       children: REPLACED_WORKFLOWS.map(function pins(workflow: ReplacedWorkflow,) {
         return it({
-          name: `selects ${workflow.file === 'readonly-semantic-bridge.yml' ? 'each operating system\'s check' : 'its check'} path by path, and watches every push exactly when the plan says so`,
+          name: `selects ${workflow.file === 'readonly-semantic-bridge.yml' ? 'each operating system\'s check' : 'its check'} path by path, and carries no list exactly when the file watched every push`,
           fn: async () => {
-            /**
-             The workflow's own text, which every path below is read out of.
-             */
-            const text = readFileSync(join(REPOSITORY_ROOT, WORKFLOW_FOLDER, workflow.file,), 'utf8',);
-            /**
-             The push list, and the pull-request list, which a workflow either shares or leaves out.
-             */
-            const pushPaths = pathsOf({ text, event: 'push', },);
             if (workflow.watchesEveryPush) {
-              expect(pushPaths,).toStrictEqual([],);
+              expect(workflow.pushPaths,).toStrictEqual([],);
+              expect(workflow.requestPaths,).toStrictEqual([],);
             }
             else {
-              expect(pushPaths.length,).toBeGreaterThan(0,);
+              expect(workflow.pushPaths.length,).toBeGreaterThan(0,);
             }
             /**
-             Every entry the pull-request trigger watches, which a workflow either shares with the push trigger or leaves
-             out.
+             Every entry the two triggers watched, which the file either shared or left out.
              */
-            const requestPaths = pathsOf({ text, event: 'pull_request', },);
-            for (const watched of [...pushPaths, ...requestPaths,]) {
+            for (const watched of [...workflow.pushPaths, ...workflow.requestPaths,]) {
               for (const id of workflow.checks) {
                 expect(readsPathOf({ id, path: probedPathOf(watched,), },),).toBe(true,);
               }
@@ -462,36 +495,6 @@ await describe({
               id: 'catalog-specifiers',
               path: 'package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts',
             },),).toBe(true,);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: pathsOf.name,
-      children: [
-        it({
-          name: 'reads the list of one event and answers nothing for a trigger that names none',
-          fn: async () => {
-            expect(pathsOf({
-              text: [
-                'on:',
-                '  push:',
-                "    branches: ['main']",
-                '    paths:',
-                "    - 'package/logger/core/**'",
-                "    - '.github/workflows/logger-fuzz.yml'",
-                '  pull_request:',
-                "    branches: ['main']",
-              ].join('\n',),
-              event: 'push',
-            },),).toStrictEqual([
-              'package/logger/core/**',
-              '.github/workflows/logger-fuzz.yml',
-            ],);
-            expect(pathsOf({
-              text: ['on:', '  push:', "    branches: ['main']",].join('\n',),
-              event: 'push',
-            },),).toStrictEqual([],);
           },
         },),
       ],

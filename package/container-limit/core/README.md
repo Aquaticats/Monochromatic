@@ -60,7 +60,12 @@ imports nothing for that reason.
   2026-11-08:
   `crun: opening file 'io.weight' for writing: No such file or directory`).
   `ide-release.yml`,
-  `music-player-release.yml` and `env-local-json.yml` set the variable for their jobs;
+  `music-player-release.yml` and `env-local-json.yml` set the variable for their jobs
+  (Note 2026-12-06T15:40:00-05:00:
+  `env-local-json.yml` was deleted this day,
+   and its container job is the `env-local-json-container` job of
+   `.github/workflows/push-checks.yml`,
+   which sets the same variable for the same reason);
   a developer machine never does.
 
 `docker run` has `--blkio-weight` and no `--cgroup-conf`,
