@@ -150,8 +150,8 @@ One `c3-16-flex` machine of the round's own,
 whose name began with the round's prefix,
 ran the package's own rented tasks in the guide's order.
 They ran after the last commit that touches code and after the last merge of `origin/main`;
-the only commit after them touches this page's words,
-and no line of Rust it compiled changed in it.
+every commit after them touches this page's words alone,
+and no line of Rust the calls compiled changed in any of them.
 
 - `native:rented:check` ended 0,
   and its line named the sources the machine gave its own time,
@@ -208,6 +208,14 @@ with a sentence naming the word.
 The refusal loses nothing,
 and a person who meant that file can write the path from the top instead.
 The `Gotcha` of `word_below_the_top` states the limit beside the code.
+
+A worktree whose top is `/` itself.
+`normalized_below` drops the leading slash,
+so such a top normalises to no path at all and every absolute word is refused there.
+No repository of this project stands at the filesystem's root,
+the refusal names the word,
+and the way out is the path from the top,
+which is the same word without its first slash.
 
 A word that leaves the worktree and comes back (`../<the top's name>/a.txt` typed at the top)
 is read as a relative word joined to the directory the command runs in,
