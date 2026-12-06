@@ -69,6 +69,17 @@ pub const INSPECT_LIMIT: Duration = Duration::from_secs(120);
 /// const realPodman = (): RealPodman => ({ program: 'podman' });
 /// ```
 impl Default for RealPodman {
+    /// What:
+    /// `fn default() -> RealPodman` is Podman as the search path finds it.
+    /// Why:
+    /// `Default` needs a value built with no argument,
+    /// and the one this type means is the program the
+    /// run would start.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const realPodman = (): RealPodman => ({ program: 'podman' });
+    /// ```
     fn default() -> RealPodman {
         return RealPodman::running(std::path::Path::new("podman"));
     }
