@@ -1144,6 +1144,7 @@ fn staging_facts() -> StagingFolderFacts {
 /// the removal-side lines pass on a clone no record names,
 /// the cancel command passes,
 /// the boot setup's line is the finding that names the install paths this arm writes none of,
+/// the covered entry's line is the finding that names the mount this arm's checkout stands under,
 /// and every check whose fact this arm does not read is unknown,
 /// and each broken fact answers the finding that names it.
 #[test]
@@ -1190,10 +1191,20 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
     println!("DOCTOR-GUEST group-three-passes");
     // The cancel command's line is not in this list: its only facts are the build's own word and usage, which this arm
     // reads, so the line answers a pass (`cancel_command_checks`, and `SPEC.md`'s "the cancel command's line answers
-    // from the command's own usage"). Only the covered entry's fact, and the backup coverage's own line, are unread.
-    for name in ["boot-protection", "backup-coverage", "sanoid"] {
+    // from the command's own usage"). Only the backup coverage's own line, and Sanoid's comparison, are unread.
+    for name in ["backup-coverage", "sanoid"] {
         assert_unknown(&reports, name);
     }
+    // The covered entry's line reads the checkout path now, and this arm's layout mounts the checkout dataset there:
+    // the line is the finding `SPEC.md` says a mount at the path only reports ("A mount standing at the checkout path
+    // only reports"), and the line is printed whole so a reader meets the words this guest answers.
+    let protection: &CheckReport = report_of(&reports, "boot-protection");
+    println!("DOCTOR-GUEST boot-protection-line={}", protection.line());
+    assert!(
+        matches!(&protection.outcome, CheckOutcome::Finding { field, .. } if field == "mount"),
+        "{}",
+        protection.line()
+    );
     // The boot setup's line reads this machine now, and this arm installs none of the plan's files: the line is a finding
     // that names each absent install path, which is what a guest whose setup run never ran meets.
     let setup: &CheckReport = report_of(&reports, "service-unit");
@@ -1224,7 +1235,7 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
     println!("DOCTOR-GUEST unread-step-facts-are-unknown");
     let cancel: &CheckReport = report_of(&reports, "cancel-command");
     assert!(cancel.passed(), "{}", cancel.line());
-    for name in ["boot-protection", "backup-coverage", "sanoid"] {
+    for name in ["backup-coverage", "sanoid"] {
         assert_unknown(&reports, name);
     }
     the_releases_gatherer_answers_the_same_report();

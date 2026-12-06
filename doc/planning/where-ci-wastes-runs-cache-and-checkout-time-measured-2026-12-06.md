@@ -628,6 +628,70 @@ none is approved by the owner yet.
   `config.yaml` regenerated with `mise run //package/config/pnpr:generate:config`;
   the diff is those two packages and the count.
   Run 47661484887 checks the whole profile again.
+- Run 47661484887 of `advisory-core.yml` passed:
+  the whole advisory profile green on GitHub for the first time on record,
+  after the three reds above were fixed.
+- Merge of `ci/forbidden-strings-scan-steps-become-a-tested-node-program`:
+  the five scan steps are one Node program,
+  `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+  its baseline lookup behind `BaselineCandidateSource`;
+  the 34 cases of the deleted Rust suite live in six TypeScript suites,
+  with eight new cases.
+  Its first completed run on GitHub,
+  run 47662864852 on `b8454d8507`,
+  passed in a 61 s job.
+  `e77fd98b75` points the watermark decision at the new suites.
+  The round reported two red cases in `//package/monorepo-task/core-exec:test:unit` that no file of it touches:
+  the Playwright image version against `pnpm-lock.yaml` (`1.65.0` against `1.65.2`),
+  and `playwright.Dockerfile` restating Bun `1.4.4` where `toolchain.lock.json` pins `1.4.5`.
+  Fixing the Dockerfile starts `playwright-image.yml`,
+  which publishes an image,
+  so it is left open here.
+- `7a499155fa`:
+  the selection and per-check record program,
+  `package/monorepo-task/core-exec/src/ci-push-checks.ts`,
+  for 30 checks,
+  with every replaced workflow's `paths:` pinned path by path
+  (Pi round `ci-push-checks-selection-and-per-check-records-program`).
+  The wiring round,
+  `ci-push-checks-workflow-replaces-the-nine-per-push-workflows`,
+  started at 15:00Z.
+- `8646ea6451`:
+  a dry-run dispatch of `music-player-release.yml` from a branch builds only the platforms it is given
+  (Pi round `ci-music-player-release-proof-runs-build-chosen-platforms`);
+  the merge kept both new entries of `package/monorepo-task/core-exec/rolldown.node.config.ts`,
+  and the package's build and type check passed after it.
+  Run 47664608533 dispatches one platform,
+  `linux-x64`,
+  from a throwaway branch at that commit.
+- `3e21b43e5b`:
+  `cargo-publish.yml` has one detect job,
+  `package/crate-release/cli/bin/detect-publish-state.ts`,
+  in place of 17,
+  and drops from 59 jobs to 43;
+  one crate's failure fails that crate and a `detection-result` job;
+  each cache restores everywhere and saves on `main` alone
+  (Pi round `ci-cargo-publish-one-detect-job-for-every-crate`).
+  Its dry-run dispatch for `forbidden-strings`,
+  run 47665748353,
+  was sent after the listing showed no run queued.
+- Run 47665748353,
+  the dry run of `cargo-publish.yml` for `forbidden-strings`,
+  passed:
+  `detect` and that crate's `publish-crate` ran,
+  and the other 41 jobs were skipped,
+  where a dispatch started 17 or 18 jobs before.
+- Run 47664608533,
+  the first one-platform dry run of `music-player-release.yml`,
+  built `linux-x64` alone as planned
+  ("Dry run:
+  building linux-x64 (1 of 1 requested)",
+  every other build job skipped)
+  and then failed in `checksums` with "Cannot find module":
+  a job that only downloads artifacts has no checkout.
+  `0af20532b0` checks out `package/monorepo-task/core-exec/src` in `checksums` and `release`,
+  with a wiring test that named both jobs before the change and passes after it.
+  Run 47666387196 repeats the dry run.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
@@ -642,6 +706,18 @@ none is approved by the owner yet.
   `ci-push-checks-selection-and-per-check-records-program`
   and `ci-music-player-release-proof-runs-build-chosen-platforms`.
   The push workflow itself is wired once the scan program and the selection program have landed.
+- The selection program is on branch `ci/push-checks-selection-and-per-check-records-program`
+  as `package/monorepo-task/core-exec/src/ci-push-checks.ts` and its modules,
+  with three unit suites,
+  and its design,
+  record contract and semantics markers in that package's README;
+  the branch is unapproved and non-final and wires no workflow.
+  Its first finding for this plan:
+  a check's own step conclusion cannot be the record,
+  because `advisory-core.yml` run 47659907688 reports the failing `pnpr config drift` step as `success`
+  in the jobs API.
+  The store reads a separate `record <id> <marker>` step instead,
+  which the wiring round must give its own `if:` on the check's outcome.
 
 ## The gate read of the plan
 

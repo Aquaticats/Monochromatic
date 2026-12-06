@@ -6,6 +6,11 @@ Adopted 2026-10-20 while fixing issue `#993`,
  and to reject full-tree scans on every push as too expensive.
  Regression tests:
  `package/forbidden-strings/cli/tests/ci_scan_scope.rs`.
+ Moved 2026-12-06:
+ the scan steps became the Node program `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`,
+ and every case of that Rust suite now lives in
+ `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`;
+ the Rust suite is deleted (merge of `ci/forbidden-strings-scan-steps-become-a-tested-node-program`).
 
 ## Problem
 

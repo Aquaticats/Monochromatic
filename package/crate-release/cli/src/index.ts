@@ -12,6 +12,8 @@ export * from './constants.ts';
 export * from './crate-registry.ts';
 export * from './crates-io-dependency-check.ts';
 export * from './crates-io-version-label.ts';
+export * from './detect-publish-outputs.ts';
+export * from './detect-publish-state.ts';
 export * from './dispatch-options.ts';
 export * from './dispatch-run.ts';
 export * from './error.ts';

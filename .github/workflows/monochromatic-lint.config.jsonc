@@ -36,14 +36,17 @@
   },
   {
     "name": "shell-ratchet-cargo-publish-yml",
+    // Measured 2026-12-06T09:15:29-05:00 on the branch that replaced the 17 per-crate detect scripts with one job that runs a
+    // TypeScript program: the worst step of the file is the gpc wait for the index at 26 lines, and the file's steps
+    // hold at most 2 of each banned construct. Every number is lower than the ratchet it replaces.
     "files": ["cargo-publish.yml/*"],
     "rules": {
-      "shell/max-lines": { "severity": "error", "max": 37 },
-      "shell/no-and-chain": { "severity": "error", "max": 3 },
+      "shell/max-lines": { "severity": "error", "max": 26 },
+      "shell/no-and-chain": { "severity": "error", "max": 2 },
       "shell/no-dollar-paren": { "severity": "error", "max": 2 },
       "shell/no-or-chain": { "severity": "error", "max": 2 },
       "shell/no-pipe": { "severity": "error", "max": 2 },
-      "shell/no-semicolon": { "severity": "error", "max": 8 },
+      "shell/no-semicolon": { "severity": "error", "max": 4 },
     },
   },
   {
@@ -54,13 +57,15 @@
     },
   },
   {
+    // Re-measured 2026-12-06, after the five scan steps became
+    // package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts: what is left of this file's shell is the
+    // release download, and its numbers are that step's own.
     "name": "shell-ratchet-forbidden-strings-yml",
     "files": ["forbidden-strings.yml/*"],
     "rules": {
-      "shell/max-lines": { "severity": "error", "max": 58 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 4 },
-      "shell/no-or-chain": { "severity": "error", "max": 2 },
-      "shell/no-semicolon": { "severity": "error", "max": 15 },
+      "shell/max-lines": { "severity": "error", "max": 40 },
+      "shell/no-dollar-paren": { "severity": "error", "max": 3 },
+      "shell/no-semicolon": { "severity": "error", "max": 4 },
     },
   },
   {

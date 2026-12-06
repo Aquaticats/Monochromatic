@@ -169,18 +169,20 @@ Every other form is called unlabelled:
 and a text that is no version.
 An unlabelled version does not go to crates.io either,
 because a crates.io publish cannot be undone and a form the rule does not name must not reach it.
-The decision is made twice and a unit test compares the two over one list of versions
-(`src/crates-io-version-label-cases.ts`):
-
-- in TypeScript by `src/crates-io-version-label.ts`
-  (`releaseLabel`,
-  `goesToCratesIo` and `cratesIoRoute`),
-  which the release command,
-  the dispatch command and the wait commands use;
-- in shell by the composite action `.github/actions/decide-whether-a-version-goes-to-crates-io`,
-  which every `detect` job of `cargo-publish.yml` runs on its own crate's `Cargo.toml`
-  (a runner has no Node installation step in those jobs,
-  and an action keeps the shell in one place).
+The decision is made once,
+in TypeScript by `src/crates-io-version-label.ts`
+(`releaseLabel`,
+`goesToCratesIo` and `cratesIoRoute`),
+which the release command,
+the dispatch command,
+the wait commands
+and the `detect` job of `cargo-publish.yml` all read
+(the job runs `bin/detect-publish-state.ts`).
+One list of versions pins it:
+`src/crates-io-version-label-cases.ts`.
+Before 2026-12-06 a composite action made the same decision in shell for the per-crate detect jobs,
+and a unit test compared the two;
+one job for the whole registry reads this module instead.
 
 What a version that does not go to crates.io skips:
 
@@ -191,8 +193,11 @@ What a version that does not go to crates.io skips:
   the Trusted Publishing login,
   both `cargo publish` steps,
   the wait for a `forbidden-strings` version in the index (`gpc-publish-crate`),
-  and the index check of a push of `forbidden-strings`.
-  Each reads `needs.<crate>-detect.outputs.goes_to_crates_io` of its own crate.
+  and the index check of a push of `forbidden-strings`,
+  which the detect program makes for that crate alone:
+  every other crate still builds and releases a version the index already lists,
+  because that is how a first version is finished.
+  Each reads `needs.detect.outputs.<crate>_goes_to_crates_io` of its own crate.
   The `publish-crate` job itself still runs,
   because each `create-release` job needs it,
   and a skipped job would skip the GitHub release that an alpha exists for.
@@ -888,12 +893,14 @@ the hash is never placed in a `gh --jq` program.
   `wait-options.ts`).
 - `crates-io-version-label.ts` gives a version its label and says whether it goes to crates.io,
   `crates-io-dependency-check.ts` refuses a crates.io release whose dependencies do not,
-  and `crates-io-label-gate-workflow.unit.test.ts` checks the decision action,
-  that each of the sixteen crates of `cargo-publish.yml` decides and gates its crates.io steps,
-  and runs the real `detect` script of every crate for alpha,
+  `detect-publish-state.ts` decides the state of every crate of the registry for the workflow's one `detect` job,
+  and `crates-io-label-gate-workflow.unit.test.ts` checks that one job,
+  that every crate of the registry gates its crates.io steps on its own decision,
+  and the names it declares against the names the workflow reads
+  (`workflow-text.ts` holds the readers of workflow files that the workflow tests share);
+  `detect-publish-state.unit.test.ts` runs the program the job runs for alpha,
   beta,
-  rc and plain versions
-  (`workflow-text.ts` holds the readers of workflow files that the workflow tests share).
+  rc and plain versions.
 - `origin-containment.ts` builds the `git` calls of the origin check,
   parses origin's default branch and writes the refusals.
 - `release-run.ts`,
