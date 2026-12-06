@@ -14,6 +14,10 @@ use std::path::{
     PathBuf,
 };
 
+use super::an_unreadable_process_of_the_account_tests::{
+    AStandInThatHidesItsRecord,
+    the_program_is_refused,
+};
 use super::archive_staging::{
     ReaderView,
     read_as,
@@ -26,7 +30,9 @@ use super::fakes::{
 };
 use super::fixtures::SAMPLE_SHA256;
 use super::prune_cargo::{
+    a_scan_that_holds_nothing,
     prune_toolchain,
+    read_the_table_as,
     the_line_about_a_version_a_lock_names_now,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
@@ -320,6 +326,16 @@ fn the_lines_a_person_would_see(paths: &[PathBuf]) -> Vec<String> {
 /// while the tool's two newest finished versions stay.
 #[test]
 fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -358,6 +374,16 @@ fn a_third_party_archive_version_no_known_lock_names_is_printed_and_removed() {
 /// and the walk over `<toolchain root>/cargo` never met it.
 #[test]
 fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf = write_a_go_copy(&root, "goserve", "3.0.0", &["goserve"]);
@@ -365,6 +391,17 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
     let superseded: PathBuf = write_a_go_copy(&root, "goserve", "1.0.0", &["goserve"]);
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the copy the dry run names was born in.
+    // Why: that is the state a read of this account's table keeps this copy for, so the case carries the state the
+    //  answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(superseded);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord =
+        AStandInThatHidesItsRecord::started_after(&superseded);
 
     let planned: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], true).expect("dry run");
@@ -377,6 +414,13 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the copy for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(removed, vec![superseded.clone()], "{removed:?}");
     assert!(newest.is_dir(), "the newest finished copy stays");
     assert!(
@@ -392,6 +436,16 @@ fn a_go_install_version_no_known_lock_names_is_printed_and_removed() {
 /// as a copy of the archive and Go routes is.
 #[test]
 fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf =
@@ -442,6 +496,16 @@ fn a_marked_android_version_no_known_lock_names_is_printed_and_removed() {
 /// which is why the marker deletes nothing the day it ships.
 #[test]
 fn an_unmarked_android_copy_is_left_alone_whatever_its_packages_hold() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: the copy an install cut short leaves, and the copy an earlier release made.
@@ -492,6 +556,16 @@ fn an_unmarked_android_copy_is_left_alone_whatever_its_packages_hold() {
 /// so it stays.
 #[test]
 fn an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_an_unfinished_android_copy(
@@ -522,6 +596,16 @@ fn an_android_copy_with_every_declared_program_and_no_marker_is_still_left_alone
 /// a copy whose packages are there is still one whose package step no marker shows ended.
 #[test]
 fn an_unmarked_android_copy_no_known_lock_names_is_left_alone() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let directory: PathBuf = write_an_unfinished_android_copy(
@@ -549,6 +633,16 @@ fn an_unmarked_android_copy_no_known_lock_names_is_left_alone() {
 /// so this one is not judged as one.
 #[test]
 fn an_archive_copy_an_earlier_release_unpacked_in_place_is_not_judged() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: a copy with the program an archive puts under `bin` and the `lib` directory one also unpacks,
@@ -585,6 +679,16 @@ fn an_archive_copy_an_earlier_release_unpacked_in_place_is_not_judged() {
 /// and a version of the same tool it does not name still goes.
 #[test]
 fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let kept_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -631,6 +735,16 @@ fn a_version_this_scopes_own_lock_names_stays_on_every_route() {
 /// because that checkout may run it.
 #[test]
 fn a_version_another_worktree_lock_names_stays_on_every_route() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let kept_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -674,6 +788,16 @@ fn a_version_another_worktree_lock_names_stays_on_every_route() {
 /// which is the only way to protect a clone git does not list.
 #[test]
 fn a_version_a_lock_given_on_the_command_line_names_stays_on_every_route() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let kept_archive: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -720,6 +844,16 @@ fn a_version_a_lock_given_on_the_command_line_names_stays_on_every_route() {
 /// on the route directories as on the cargo ones.
 #[test]
 fn an_unreadable_known_lock_refuses_the_prune_before_any_route_directory_is_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let archive: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -745,6 +879,16 @@ fn an_unreadable_known_lock_refuses_the_prune_before_any_route_directory_is_remo
 /// so a walk cannot take the bytes another command is still writing.
 #[test]
 fn an_unfinished_copy_of_every_route_is_left_alone() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: the empty `bin` directory a Go install creates before `go` writes into it.
@@ -828,6 +972,16 @@ fn an_unfinished_copy_of_every_route_is_left_alone() {
 /// and nothing in it is judged.
 #[test]
 fn a_directory_name_two_different_tool_ids_share_is_not_judged() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: one copy at the directory name both ids below become, at a version neither lock names, which
@@ -868,6 +1022,16 @@ fn a_directory_name_two_different_tool_ids_share_is_not_judged() {
 /// because emptying it would take the version `current` names and leave the link dangling.
 #[test]
 fn a_tool_directory_that_holds_a_current_link_is_not_judged_here() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let copy: PathBuf =
@@ -892,6 +1056,16 @@ fn a_tool_directory_that_holds_a_current_link_is_not_judged_here() {
 /// which the pass over them judges on its own.
 #[test]
 fn the_tool_directory_stays_after_its_last_version_goes() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: the two newest finished copies of the tool, which stay by count, and one older copy that goes.
@@ -925,6 +1099,16 @@ fn the_tool_directory_stays_after_its_last_version_goes() {
 /// and keeping every older version of it for ever is the defect.
 #[test]
 fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf = write_an_archive_copy(&root, "conda-bubblewrap", "0.13.0", &["bwrap"]);
@@ -954,6 +1138,16 @@ fn a_tool_directory_whose_one_id_is_spelled_differently_is_judged() {
 /// which is the state a `go install` running through the listing leaves.
 #[test]
 fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: the version directory a Go install made, with its `bin` directory and no executable in it yet.
@@ -1004,6 +1198,16 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
 /// so the read again is shown at both.
 #[test]
 fn a_copy_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: one third-party tool's three finished copies, of which the walk's count keeps the two newest.
@@ -1154,6 +1358,16 @@ fn write_a_finished_copy_under_the_hidden_name(
 /// and seven more).
 #[test]
 fn a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_differently() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: the id the lock writes, and the directory name the install makes of it.
@@ -1205,6 +1419,16 @@ fn a_hidden_copy_of_a_named_version_stays_when_the_lock_spells_the_tool_id_diffe
 /// so the directory it names is kept rather than judged.
 #[test]
 fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let copy: PathBuf = write_a_go_copy(&root, "newroute-tool", "1.0.0", &["newroute-tool"]);
@@ -1237,6 +1461,16 @@ fn a_row_of_a_route_this_build_does_not_know_keeps_its_directory() {
 /// exactly as a row of a route this build does not know is.
 #[test]
 fn a_row_whose_route_is_not_text_keeps_its_directory() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let copy: PathBuf = write_a_go_copy(&root, "newroute-tool", "1.0.0", &["newroute-tool"]);
@@ -1271,6 +1505,16 @@ fn a_row_whose_route_is_not_text_keeps_its_directory() {
 /// so this listing fails after the run already knows what is installed.
 #[test]
 fn a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_it() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let copy: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -1321,6 +1565,16 @@ fn a_root_that_cannot_be_listed_says_nothing_was_deleted_and_which_pass_needed_i
 /// so the copy lands after the listing this run took and before the deletion it plans.
 #[test]
 fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
@@ -1365,6 +1619,16 @@ fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
 /// and a lock that says what the newer route installs is what ends it.
 #[test]
 fn a_directory_a_known_route_shares_with_an_unknown_one_is_not_judged() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let superseded: PathBuf = write_an_archive_copy(&root, "shared-tool", "1.0.0", &["tool"]);
@@ -1502,6 +1766,16 @@ fn the_failure_of_a_removal_that_stops_partway(view: ReaderView) -> String {
 /// and the three reads that run makes before it does.
 #[test]
 fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_judges() {
+    // What: the process-table answer the pass this case's helper drives judges by, armed for this thread.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let message: String = the_failure_of_a_removal_that_stops_partway(ReaderView::default());
     assert!(
         message.contains(
@@ -1523,6 +1797,16 @@ fn a_removal_this_run_cannot_finish_leaves_the_copy_under_a_name_the_next_run_ju
 /// rather than promising a run after a reboot (M1 of the second-pass read of `0.2.7-alpha.32`).
 #[test]
 fn a_removal_a_run_that_cannot_read_its_boot_cannot_finish_says_no_run_removes_the_copy() {
+    // What: the process-table answer the pass this case's helper drives judges by, armed for this thread.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let message: String = the_failure_of_a_removal_that_stops_partway(ReaderView {
         boot: Some(None),
         ..ReaderView::default()
@@ -1544,6 +1828,16 @@ fn a_removal_a_run_that_cannot_read_its_boot_cannot_finish_says_no_run_removes_t
 /// and a half-removed one would be kept for ever.
 #[test]
 fn a_copy_a_prune_moved_aside_is_removed_by_the_next_run_whatever_the_locks_name() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let tool_directory: PathBuf = root.join("uv");
@@ -1638,6 +1932,16 @@ const A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY: &str = "{\"tools\":{\"mpm-shad
 /// ```
 #[test]
 fn a_tool_keeps_its_two_newest_finished_versions_and_every_version_a_known_lock_pins() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -1679,6 +1983,16 @@ fn a_tool_keeps_its_two_newest_finished_versions_and_every_version_a_known_lock_
 /// ```
 #[test]
 fn a_tool_no_known_lock_pins_keeps_its_two_newest_finished_versions_and_the_third_goes() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let newest: PathBuf = write_an_archive_copy(&root, "uv", "0.13.10", &["uv"]);
@@ -1720,6 +2034,16 @@ fn a_tool_no_known_lock_pins_keeps_its_two_newest_finished_versions_and_the_thir
 /// ```
 #[test]
 fn a_finished_copy_beneath_two_unfinished_names_stays() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let finished: PathBuf = write_an_archive_copy(&root, "uv", "0.13.0", &["uv"]);
@@ -1776,6 +2100,16 @@ fn a_finished_copy_beneath_two_unfinished_names_stays() {
 /// ```
 #[test]
 fn a_tool_of_this_repository_keeps_its_newest_finished_copy_alone() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let older: PathBuf =
@@ -1788,9 +2122,26 @@ fn a_tool_of_this_repository_keeps_its_newest_finished_copy_alone() {
         .expect("point current at the newest copy");
     write_the_scopes_lock(&rig, A_LOCK_NAMING_A_RELEASE_OF_THIS_REPOSITORY);
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the oldest copy was born in.
+    // Why: that is the state a read of this account's table keeps the copies it judges for, so the case carries the
+    //  state the answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(older);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord = AStandInThatHidesItsRecord::started_after(&older);
 
     let removed: Vec<PathBuf> =
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the copies for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(
         removed,
         vec![middle.clone(), older.clone()],

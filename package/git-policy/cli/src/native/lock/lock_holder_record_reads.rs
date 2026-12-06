@@ -202,7 +202,8 @@ pub(crate) struct RecordedHolders {
 
 impl RecordedHolders {
     /// What:
-    ///  The records of `common_dir`, read once.
+    ///  The records of `common_dir`,
+    ///  read once.
     /// Why:
     ///  Every judgement of one pass takes this value,
     ///  so the folder is read once and every lock meets the same records.
@@ -375,7 +376,8 @@ pub fn proved_gone_writer(
 /// What:
 ///  `proved_gone_writer` for the identities one read of the records gave.
 /// Why:
-///  One rule decides, and a pass that read the folder once asks it per lock.
+///  One rule decides,
+///  and a pass that read the folder once asks it per lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

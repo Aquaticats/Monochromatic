@@ -53,7 +53,7 @@ in a session that ran from about 18:25 to 20:10 -05:00.
 The clone was made exactly as instructed:
 
 ```console
-$ gh repo clone facebook/watchman "/home/user/temp/agent/watchman-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2026.11.23.00
+gh repo clone facebook/watchman "/home/user/temp/agent/watchman-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2026.11.23.00
 ```
 
 Clone path:
@@ -1366,7 +1366,7 @@ all run on 2026-11-25 against `meta/watchman`:
 `gh api -X GET repos/meta/watchman/commits -f since=2025-11-25T00:00:00Z --paginate` for authors;
 `gh api repos/meta/watchman/releases` for releases and assets.
 
-#### E30 Tracker volume and repository state
+### E30 Tracker volume and repository state
 
 - Claim:
   how much public activity the tracker shows.
@@ -1394,7 +1394,7 @@ all run on 2026-11-25 against `meta/watchman`:
   the volume of public issue traffic is low,
   because the repository is a mirror (E34).
 
-#### E31 The ten most recently updated issues
+### E31 The ten most recently updated issues
 
 - Claim:
   maintainer responsiveness on the public tracker.
@@ -1455,7 +1455,7 @@ all run on 2026-11-25 against `meta/watchman`:
   missing prebuilt binaries in many weeks (1299),
   a Windows indexing bug (1364).
 
-#### E32 The ten most recently updated pull requests
+### E32 The ten most recently updated pull requests
 
 - Claim:
   whether outside fixes land,
@@ -1517,7 +1517,7 @@ all run on 2026-11-25 against `meta/watchman`:
   and one that fixes a watcher bug
   in this job's area has sat unreviewed for about six months.
 
-#### E33 Release cadence and whether assets exist
+### E33 Release cadence and whether assets exist
 
 - Claim:
   weekly releases,
@@ -1560,7 +1560,7 @@ all run on 2026-11-25 against `meta/watchman`:
   which is what the gate needs,
   but a later pin to a newer weekly tag may find no macOS or Windows artifact.
 
-#### E34 Maintainer concentration
+### E34 Maintainer concentration
 
 - Claim:
   who does the work,
@@ -1599,7 +1599,7 @@ all run on 2026-11-25 against `meta/watchman`:
   (E32),
   and one bot authors or commits the mirror.
 
-#### E35 Security reporting, stale bugs, and abandonment signals
+### E35 Security reporting, stale bugs, and abandonment signals
 
 - Claim:
   whether a user with a security or core-behaviour problem has a route.

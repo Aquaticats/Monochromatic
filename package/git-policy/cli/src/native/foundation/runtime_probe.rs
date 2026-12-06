@@ -26,8 +26,10 @@ use crate::lazy_runtime::{
 use std::ffi::OsString;
 
 /// Whether `environment` asks for the probe.
-/// The variable's own name is the program's, so the caller passes it in
-/// (`invocation/entry.rs`, `RUNTIME_PROBE_VARIABLE`),
+/// The variable's own name is the program's,
+/// so the caller passes it in
+/// (`invocation/entry.rs`,
+/// `RUNTIME_PROBE_VARIABLE`),
 /// and this file names no switch.
 /// Why:
 ///  The variable is read from the environment the command was started with,

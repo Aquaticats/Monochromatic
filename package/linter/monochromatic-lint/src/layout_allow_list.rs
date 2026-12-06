@@ -70,50 +70,12 @@ use std::{
     },
 };
 
-/// What:
-///  How much work one run of a rule did on its allow list,
-///  for the controls that pin the cost of a lookup.
-/// Why:
-///  A cost has no test of its own,
-///  and a control that timed one would read this machine's load rather than the code,
-///  so a control counts the entries a question walked instead and fails when the index is gone.
-///  Test builds only, so a release artifact carries no counter and no branch on one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let entriesWalked = 0; // one per entry a question read, and none when an index answers it
-/// ```
+/// Counters of the entries one list question read,
+///  for the cost controls;
+///  the full block is the top doc of `layout_allow_list_counted_work.rs`.
 #[cfg(test)]
-pub(crate) mod counted_work {
-    /// Import the cell the counter lives in.
-    use std::cell::Cell;
-    // What: one counter per thread, because the test runner runs several tests at once in one process.
-    // Why: a counter shared between tests would add two tests' entries together and make both controls meaningless.
-    thread_local! {
-        /// The entries of a list that a question read one by one.
-        static ENTRIES_WALKED: Cell<usize> = const { Cell::new(0) };
-    }
-
-    /// Count one entry a question read.
-    pub(crate) fn note_entry() {
-        ENTRIES_WALKED.with(|count| return count.set(count.get() + 1));
-    }
-
-    /// Count the entries one caller was handed to walk.
-    pub(crate) fn note_entries(count: usize) {
-        ENTRIES_WALKED.with(|walked| return walked.set(walked.get() + count));
-    }
-
-    /// How many entries this thread walked.
-    pub(crate) fn entries_walked() -> usize {
-        return ENTRIES_WALKED.with(|count| return count.get());
-    }
-
-    /// Start one control from nothing counted.
-    pub(crate) fn reset() {
-        ENTRIES_WALKED.with(|count| return count.set(0));
-    }
-}
+#[path = "layout_allow_list_counted_work.rs"]
+pub(crate) mod counted_work;
 
 /// What:
 ///  The entries of one list file.
@@ -137,12 +99,14 @@ pub struct AllowList {
     source: PathBuf,
     /// The entries in file order.
     entries: Vec<AllowEntry>,
-    /// The uses the entries record, so one lookup is not a pass over every entry.
+    /// The uses the entries record,
+    /// so one lookup is not a pass over every entry.
     uses: BTreeSet<(PathBuf, PathBuf)>,
     /// Each key the entries record and the line that holds it,
     ///  so one lookup is not a pass over every entry.
     keys: BTreeMap<String, usize>,
-    /// What each line holds, in the one spelling `AllowEntry::identity` writes,
+    /// What each line holds,
+    ///  in the one spelling `AllowEntry::identity` writes,
     ///  and the line that holds it,
     ///  so a question about the text an edit would leave is not a pass over every entry.
     identities: BTreeMap<String, usize>,
@@ -155,13 +119,17 @@ pub struct AllowList {
 ///  and the list they make is the one a rule asks about.
 ///  The package folder is passed with the text,
 ///  because one listed path has two spellings and the keys write only one of them.
-///  The uses, the keys, the line each key sits on and what each line holds are also collected once here,
-///  because a rule asks about one use, one key or one edited line per finding it makes,
+///  The uses,
+///  the keys,
+///  the line each key sits on and what each line holds are also collected once here,
+///  because a rule asks about one use,
+///  one key or one edited line per finding it makes,
 ///  and a list of a dense loop holds a line for every use inside that loop:
 ///  a pass over every entry per question cost minutes on a list of 60,300 lines
 ///  (measured 2026-11-26 on the alpha.15 release pass's densest loop),
 ///  and a scan of every line for each dead key line's edit cost the square of the list's length
-///  (measured on 2026-11-27: 3,500 such lines took 41 times the previous release's time).
+///  (measured on 2026-11-27:
+///  3,500 such lines took 41 times the previous release's time).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

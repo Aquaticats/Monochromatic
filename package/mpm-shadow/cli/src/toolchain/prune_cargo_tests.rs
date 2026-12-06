@@ -14,6 +14,10 @@ use std::path::{
     PathBuf,
 };
 
+use super::an_unreadable_process_of_the_account_tests::{
+    AStandInThatHidesItsRecord,
+    the_program_is_refused,
+};
 use super::cargo_installs::{
     current_link,
     running_version,
@@ -24,12 +28,14 @@ use super::fakes::Rig;
 use super::fakes_cargo::finish_install;
 use super::prune_cargo::{
     PresentVersion,
+    a_scan_that_holds_nothing,
     after_removing,
     named_by_all,
     named_versions,
     plan_prune,
     present_versions,
     prune_toolchain,
+    read_the_table_as,
     the_line_about_a_lock_this_run_cannot_read,
     the_line_about_a_version_a_lock_names_now,
     the_lock_a_control_rewrites_while_the_prune_runs,
@@ -141,6 +147,16 @@ fn named(entries: &[(&str, &[&str])]) -> BTreeMap<String, BTreeSet<String>> {
 /// ```
 #[test]
 fn a_finished_copy_of_a_third_party_crate_stays_beneath_two_unfinished_names() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let finished: PathBuf = version_directory(&root, "fd-find", "1.1.0");
@@ -177,6 +193,16 @@ fn a_finished_copy_of_a_third_party_crate_stays_beneath_two_unfinished_names() {
 /// ```
 #[test]
 fn a_finished_copy_of_a_repository_crate_stays_beneath_two_unfinished_names() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let finished: PathBuf = version_directory(&root, "monochromatic-lint", "0.4.4");
@@ -290,6 +316,16 @@ fn a_lock_in_either_format_names_its_binstall_crates() {
 /// this read keeps the version it names instead.
 #[test]
 fn a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let kept: PathBuf = version_directory(&root, "fd-find", "1.1.0");
@@ -390,6 +426,16 @@ fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
 /// M1).
 #[test]
 fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_on_its_silence() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // F5 of the second-pass read of 0.2.7-alpha.29: `install`, `list` and `prune --managers` refuse a checkout whose
     // lock is missing, and `prune --toolchain` deleted the versions only that lock names, in silence.
     // What: a version folder no readable lock names, and a checkout whose own lock file is not there.
@@ -432,6 +478,16 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
 
 #[test]
 fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     // F4 of the second-pass read of 0.2.7-alpha.29: a lock cut short mid-write, or a folder where the lock belongs,
     // refused with a sentence that named no remedy and no outcome for `prune --toolchain`.
     // What: a lock file holding a prefix of one, and then a folder standing where a lock file belongs.
@@ -477,6 +533,16 @@ fn a_lock_that_is_not_a_lock_refuses_with_a_remedy_for_its_own_text() {
 
 #[test]
 fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_nothing() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -543,6 +609,16 @@ fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_n
 /// M1).
 #[test]
 fn a_lock_that_cannot_be_read_through_refuses_the_prune_whatever_the_shape_of_the_link() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -600,6 +676,16 @@ fn write_lock(
 
 #[test]
 fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     for version in ["1.1.0", "1.2.3", "1.3.0"] {
@@ -701,6 +787,16 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
 
 #[test]
 fn an_extra_lock_keeps_the_version_it_names_and_an_unreadable_lock_deletes_nothing() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -758,6 +854,16 @@ fn a_repository_published_crate_keeps_the_longer_alpha_number_as_its_newest_vers
 /// a name the scan does not count as a version stays in the directory.
 #[test]
 fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -766,6 +872,25 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
         "1.1.0",
         &["fd"],
     );
+    // What: the version directory the rule removes, named once so the stand-in's start is placed after that very
+    //  directory's own second.
+    // Why: the copy is the subject of both the fixture above and the assertion below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copy = versionDirectory(root, 'fd-find', '1.1.0');
+    // ```
+    let copy: PathBuf = version_directory(&root, "fd-find", "1.1.0");
+    // What: a process of this test's own whose record this account may not read, started certainly after the
+    //  second the copy was born in.
+    // Why: that is the state a read of this account's table keeps this copy for, so the case carries the state the
+    //  answer it names has to override.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standIn = AStandInThatHidesItsRecord.startedAfter(copy);
+    // ```
+    let stand_in: AStandInThatHidesItsRecord = AStandInThatHidesItsRecord::started_after(&copy);
     two_newer_versions(&root, "fd-find");
     // The lock names a version that is not installed, so `1.1.0` is the only version the rule removes.
     fs::write(
@@ -782,6 +907,13 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
         0,
     );
     let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
+    // Why: a pass that read this machine's table would have kept the copy for this very process, so this line
+    //  states the state the answer the case names overrode.
+    assert!(
+        the_program_is_refused(stand_in.pid()),
+        "the stand-in lived through the pass"
+    );
     assert_eq!(removed.len(), 1, "{removed:?}");
     assert!(
         !version_directory(&root, "fd-find", "1.1.0").exists(),
@@ -801,6 +933,16 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
 /// so the state is the one a second run meets and not a race the test waits for.
 #[test]
 fn a_version_another_prune_removed_before_this_one_reached_it_is_no_failure() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: two versions of two crates no lock names, so both are planned for deletion.
@@ -858,6 +1000,16 @@ fn a_version_another_prune_removed_before_this_one_reached_it_is_no_failure() {
 /// never that nothing was deleted.
 #[test]
 fn a_partly_removed_version_directory_says_part_of_it_may_be_gone() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let victim = version_directory(&root, "fd-find", "1.1.0");
@@ -900,6 +1052,16 @@ fn a_partly_removed_version_directory_says_part_of_it_may_be_gone() {
 /// a run killed in between leaves no link rather than one naming a version that is deleted.
 #[test]
 fn a_crate_no_lock_names_loses_its_current_link_before_its_versions() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -943,6 +1105,16 @@ fn a_crate_no_lock_names_loses_its_current_link_before_its_versions() {
 /// so a run that stops at the link has never deleted the version the link named.
 #[test]
 fn a_prune_that_cannot_repoint_current_deletes_no_version() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     for version in ["1.1.0", "1.2.0"] {
@@ -986,6 +1158,16 @@ fn a_prune_that_cannot_repoint_current_deletes_no_version() {
 /// so an install that lands afterwards is not in the list it deletes from.
 #[test]
 fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -1062,6 +1244,16 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
 /// and the worktree that pinned it reinstalls at its next install.
 #[test]
 fn a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: one finished copy of a crate no lock names, beside the two newest finished versions the keep rule keeps.
@@ -1154,6 +1346,16 @@ fn a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
 /// and a lock read as naming nothing would let this run delete what that lock now names.
 #[test]
 fn a_version_a_lock_cannot_be_read_for_when_the_deletion_comes_stays() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // What: one finished copy of a crate no lock names, beside the two newest finished versions the keep rule keeps.
@@ -1242,6 +1444,16 @@ fn a_version_a_lock_cannot_be_read_for_when_the_deletion_comes_stays() {
 /// must not be undone into a dangling link.
 #[test]
 fn the_link_is_not_pointed_at_a_version_a_concurrent_install_already_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let crate_name = "monochromatic-lint";
@@ -1295,6 +1507,16 @@ fn the_link_is_not_pointed_at_a_version_a_concurrent_install_already_removed() {
 /// the snapshot is older than the install in front of it.
 #[test]
 fn the_link_already_naming_a_newer_finished_version_is_not_moved_back() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let crate_name = "monochromatic-lint";
@@ -1347,6 +1569,16 @@ fn the_link_already_naming_a_newer_finished_version_is_not_moved_back() {
 /// refused to point it at the vanished version.
 #[test]
 fn the_link_is_settled_when_the_version_the_plan_keeps_has_vanished() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     let crate_name = "monochromatic-lint";
@@ -1408,6 +1640,16 @@ fn the_link_is_settled_when_the_version_the_plan_keeps_has_vanished() {
 /// the way an unlink failure does.
 #[test]
 fn a_repointing_failure_after_another_link_says_what_was_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     // `monochromatic-a` holds one version whose install has not finished, so no finished version of it stays,
@@ -1459,6 +1701,16 @@ fn a_repointing_failure_after_another_link_says_what_was_removed() {
 /// the way the recursive removals do.
 #[test]
 fn a_link_removal_failure_after_another_link_says_what_was_removed() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     for crate_name in ["monochromatic-a", "monochromatic-b"] {
@@ -1504,6 +1756,16 @@ fn a_link_removal_failure_after_another_link_says_what_was_removed() {
 /// a `current` another command moved to a version it just installed is that command's to keep.
 #[test]
 fn the_link_removal_leaves_a_current_that_names_a_version_installed_meanwhile() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -1616,6 +1878,16 @@ fn a_refusal_after_a_removal_names_what_went_and_never_claims_nothing_was_delete
 /// rather than reporting that there was nothing to prune.
 #[test]
 fn the_command_refuses_when_it_cannot_read_a_crate_directory() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -1660,6 +1932,16 @@ fn the_command_refuses_when_it_cannot_read_a_crate_directory() {
 /// so the read refuses and the version stays.
 #[test]
 fn a_cargo_binstall_row_without_a_version_refuses_the_prune_and_deletes_nothing() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -1702,6 +1984,16 @@ fn a_cargo_binstall_row_without_a_version_refuses_the_prune_and_deletes_nothing(
 /// and then the lock would protect nothing while the prune deletes the version it names.
 #[test]
 fn an_explicit_lock_that_vanishes_before_it_is_read_refuses_the_prune_and_deletes_nothing() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(
@@ -1780,6 +2072,16 @@ fn the_read_stage_refuses_a_missing_explicit_lock_and_skips_a_missing_discovered
 /// a deletion command must not read a mistyped path as protecting nothing.
 #[test]
 fn an_explicit_lock_file_that_does_not_exist_refuses_the_prune_and_deletes_nothing() {
+    // What: the process-table answer this case's pass judges by, armed for this test thread until it ends.
+    // Why: the pass keeps every copy a running process holds, and every copy a process that hides what it runs may
+    //  have opened, so an answer nobody named would leave this case's verdict to whichever processes this account
+    //  happens to be running; this answer holds no path and names no hidden process, so `keeps` answers `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using scan = readTheTableAs(aScanThatHoldsNothing());
+    // ```
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
     let rig = Rig::new();
     let root = rig.scope.toolchain_root.clone();
     finish_install(

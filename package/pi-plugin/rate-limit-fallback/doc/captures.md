@@ -577,7 +577,7 @@ Each is here so a reader never mistakes it for evidence.
   so the pool moves the request on before Pi's own classifier reads
   `timed out`.
   The wording is Cloudflare's published error page for each status
-  (https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/,
+  (<https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/>,
   read 2026-11-19),
   and the `<status>: ` prefix is the installed adapter's formatting.
   No run folder still on this machine holds either text;

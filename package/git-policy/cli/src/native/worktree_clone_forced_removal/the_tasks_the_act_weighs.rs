@@ -301,7 +301,8 @@ pub(crate) struct TheTasksTheActWeighed {
 ///  whole before any signal,
 ///  because the removal ends a process only where a read shows it holds the clone.
 ///  A locked holder that is a unit of this account's own manager is no refusal:
-///  its row's ending is the stop of that unit, which the act makes after every
+///  its row's ending is the stop of that unit,
+///  which the act makes after every
 ///  refusal this read can prove
 ///  (`the_stops_the_act_makes.rs`).
 ///  A task whose own namespace link or control-group line this account may not read is no refusal:

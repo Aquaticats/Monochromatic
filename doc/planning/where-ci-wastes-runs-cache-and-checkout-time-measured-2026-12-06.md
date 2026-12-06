@@ -1001,6 +1001,62 @@ none is approved by the owner yet.
   `package/linter/monochromatic-lint`,
   and the Rust of the other crates.
   The lint toolchain round (`ci-push-checks-quick-job-sets-up-the-lint-toolchain-only-when-its-range-holds-rust`) started at 18:23Z.
+- Correction,
+  2026-12-06T18:53Z,
+  of the claim put to the owner at 18:07Z
+  that the lint check fails on Rust files because the quick job lacks the Rust toolchain:
+  that is only half of it.
+  With the toolchain set,
+  the closure rule still fails,
+  because `dylint_linting` 6.4.0 does not compile on the locked nightly (`error[E0603]: enum ErrorOutputType is private`),
+  recorded since 2026-11-29 in `package/linter/monochromatic-lint-closure/README.md`
+  and waiting for an upstream `cargo-dylint` release.
+- `f5c05d0d33` merges the `package/git-policy/cli` debt round:
+  143 of the 192 errors it measured are cleared
+  (the doc prose of 42 sources reflowed by the whitespace-only fix with no code line changed,
+  one `h1` per record page,
+  and a duplicated block of issue 6821's record removed).
+  The 53 left are recorded in
+  `package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`:
+  38 `rust/folder-uses-links` and 12 `rust/max-lines` findings are held by the shrink-only allow list and the crate split
+  (the owner's "Merge red,
+  untangle later" of 2026-11-28),
+  two `max-lines` files shrink only with the crate split's own moves,
+  and one is the Dylint failure.
+- Owner decisions,
+  2026-12-06T18:54Z,
+  asked after that correction:
+  to "How should the lint check treat these two?",
+  "Exempt the two (Recommended)":
+  the lint check stops counting exactly the `core/processing-failure` from `rust/avoidable-closure`
+  while Dylint cannot compile on the locked nightly,
+  and `package/git-policy/cli`'s `folder-uses-links` and `max-lines` findings until the crate split,
+  each exemption citing its record and removal condition and printed in the log every run,
+  and everything else must be zero;
+  and to whether the quick-job toolchain step is still built now,
+  "Keep building (Recommended)".
+- `f7cb5ba3d3` merges the Markdown debt round:
+  126 errors in 15 pages outside the wrapper and the linter cleared by each rule's intent,
+  0 left over the 3,897 files in scope,
+  each page rendered before and after.
+  One page,
+  `doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md`,
+  keeps main's copy (`bd75d10e00`),
+  because another session holds uncommitted edits to it in the main checkout;
+  its nine `markdown/semantic-line-breaks` errors stay until that session commits.
+- `fb4c555575` merges the `package/linter/monochromatic-lint` debt round:
+  364 errors to 1 (the exempted Dylint processing failure);
+  the same whitespace-only fix applied to the doc comments of 32 Rust sources (335 errors),
+  three files over `max-lines` split into sibling modules,
+  four inline test modules moved to sidecars;
+  the package's 1,376 tests,
+  Clippy and rustfmt pass.
+  Rust doc comments carry `markdown/semantic-line-breaks` errors too,
+  which the 79-page fix of `68a152c679` did not cover.
+- That round met a commit GitHub refused on push with `treeNotSorted`:
+  a tree whose entries stood in the order the commit's pathspecs named new files.
+  Filed as issue 6931;
+  which program writes the tree is not established.
 - Measured in run 47659907688:
   the jobs API reports `success` for a step with `continue-on-error: true` whose outcome was failure
   (`pnpr config drift`,
