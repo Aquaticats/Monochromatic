@@ -96,6 +96,7 @@ export {
   kindOfRun,
   turnCapSizing,
 } from './turn-cap-of-finished-runs.ts';
+export { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 export {
   UNIT_GRACE_SECONDS,
   UNIT_IO_WEIGHT,

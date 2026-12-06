@@ -870,7 +870,7 @@ await describe({
          The unit command the launcher ran.
          */
         const unit = asked.find(function isTheUnit(line,) {
-          return line.startsWith('systemd-run --user --wait',);
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
         },);
         expect(unit,).toContain('--unit=pi-copy-route.service',);
         expect(unit,).toContain(`--run-folder=${join(folder.runs, 'copy-route-2',)}`,);
@@ -1066,7 +1066,7 @@ await describe({
          The words the launcher's units were started with, which is where the run each value named shows.
          */
         const units = (await programsAsked(folder,)).filter(function isAUnit(line,) {
-          return line.startsWith('systemd-run --user --wait',);
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',);
         },);
         expect(units,).toHaveLength(theSameFolder.length,);
         for (const unit of units) {
