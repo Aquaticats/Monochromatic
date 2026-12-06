@@ -206,6 +206,18 @@ The control and its fixture helper.
 `doc/the-guards-reads-describe-the-worktree-from-its-top-2026-12-06.md`.
 This page.
 
+## The diff's size
+
+Measured with `git diff --numstat origin/main...HEAD` from the repository's top level.
+
+- The Rust outside test files carry 129 lines added and 35 removed,
+  over four files,
+  of which `tokei` counts 712 code lines against main's 669,
+  so 43 more code lines,
+  and the rest of the additions are the doc comments this crate asks for.
+- The test file `binary_discard_tests.rs` carries 207 lines added and none removed.
+- This page carries 264 lines added.
+
 ## What was not verified, and what was not run
 
 An absolute positional word.
