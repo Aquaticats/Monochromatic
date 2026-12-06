@@ -57,13 +57,31 @@ const SUCCEEDED = 0;
  await gitRead({ runner, args: ['rev-parse', '--verify', 'HEAD^{commit}'] });
  ```
  */
-export async function gitRead({
+/**
+ One Git read, run without a shell so a path a change list holds can never become syntax.
+
+ @param runner - the program every read goes through
+
+ @param args - the arguments after the program name, which no shell reads
+
+ @returns what Git wrote and what it answered
+
+ @example
+ ```ts
+ await gitRead({ runner, args: ['rev-parse', '--verify', 'HEAD^{commit}'] });
+ ```
+ */
+export function gitRead({
   runner,
   args,
 }: {
   readonly runner: ProgramRunner;
   readonly args: readonly string[];
-},): Promise<{ readonly code: number; readonly stdout: string; readonly stderr: string; }> {
+},): Promise<{
+  readonly code: number;
+  readonly stdout: string;
+  readonly stderr: string
+}> {
   return runner({
     program: 'git',
     args,
@@ -105,6 +123,20 @@ function recordsOf(listing: string,): readonly string[] {
  await commitOf({ runner, revision: 'HEAD' });
  ```
  */
+/**
+ The commit one revision names.
+
+ @param runner - the program every read goes through
+
+ @param revision - the revision Git is asked about
+
+ @returns the full commit identifier, or {@link NOTHING_FOUND} for a revision this checkout cannot resolve
+
+ @example
+ ```ts
+ await commitOf({ runner, revision: 'HEAD' });
+ ```
+ */
 export async function commitOf({
   runner,
   revision,
@@ -128,7 +160,10 @@ export async function commitOf({
   /**
    The first line of the answer, which is the identifier and nothing else.
    */
-  const commit = answer.stdout.split('\n',)[0]?.trim() ?? '';
+  const commit = answer.stdout
+    .split('\n',)[0]
+    ?.trim()
+    ?? '';
   return commit === '' ? NOTHING_FOUND : present(commit,);
 }
 
@@ -136,6 +171,22 @@ export async function commitOf({
  Whether one commit descends from another, which is what makes a past run's record count for this head.
 
  @param options - the runner, the commit that may be older, and this head
+
+ @returns whether the older commit is in this head's history
+
+ @example
+ ```ts
+ await isAncestorOf({ runner, candidate: record, head });
+ ```
+ */
+/**
+ Whether one commit descends from another, which is what makes a past run's record count for this head.
+
+ @param runner - the program every read goes through
+
+ @param candidate - the older commit a past run recorded
+
+ @param head - the commit this run validates
 
  @returns whether the older commit is in this head's history
 
@@ -182,6 +233,22 @@ export async function isAncestorOf({
  await mergeBaseOf({ runner, left: base, right: head });
  ```
  */
+/**
+ The commit two revisions last agreed on, which is where a cumulative comparison starts.
+
+ @param runner - the program every read goes through
+
+ @param left - one of the two revisions compared
+
+ @param right - the other revision compared
+
+ @returns the merge base's identifier, or {@link NOTHING_FOUND} when the two share no history this checkout holds
+
+ @example
+ ```ts
+ await mergeBaseOf({ runner, left: base, right: head });
+ ```
+ */
 export async function mergeBaseOf({
   runner,
   left,
@@ -206,7 +273,8 @@ export async function mergeBaseOf({
   /**
    The identifier the answer names, as its only line.
    */
-  const commit = answer.stdout.trim();
+  const commit = answer.stdout
+    .trim();
   return commit === '' ? NOTHING_FOUND : present(commit,);
 }
 
@@ -214,6 +282,24 @@ export async function mergeBaseOf({
  Every path two commits differ in.
 
  @param options - the runner, the commit the range starts at, and the commit it ends at
+
+ @returns each changed path once, in the order Git lists them
+
+ @throws {@link SelectionError} when Git cannot compare the two commits
+
+ @example
+ ```ts
+ await changedPathsOf({ runner, from: record, to: head });
+ ```
+ */
+/**
+ Every path two commits differ in.
+
+ @param runner - the program every read goes through
+
+ @param from - the folder the manifest sits in
+
+ @param to - the commit the range ends at
 
  @returns each changed path once, in the order Git lists them
 
@@ -249,7 +335,8 @@ export async function changedPathsOf({
     ],
   },);
   if (answer.code !== SUCCEEDED) {
-    throw new SelectionError(`comparing ${from} with ${to} failed: ${answer.stderr.trim()}`,);
+    throw new SelectionError(`comparing ${from} with ${to} failed: ${answer.stderr
+      .trim()}`,);
   }
   return recordsOf(answer.stdout,);
 }
@@ -258,6 +345,22 @@ export async function changedPathsOf({
  Every path one commit's tree holds.
 
  @param options - the runner and the commit
+
+ @returns each path the tree holds, once each
+
+ @throws {@link SelectionError} when the commit's tree cannot be listed
+
+ @example
+ ```ts
+ await treePathsOf({ runner, commit: head });
+ ```
+ */
+/**
+ Every path one commit's tree holds.
+
+ @param runner - the program every read goes through
+
+ @param commit - the commit whose own tree is read
 
  @returns each path the tree holds, once each
 
@@ -289,7 +392,8 @@ export async function treePathsOf({
     ],
   },);
   if (answer.code !== SUCCEEDED) {
-    throw new SelectionError(`the tree of ${commit} could not be listed: ${answer.stderr.trim()}`,);
+    throw new SelectionError(`the tree of ${commit} could not be listed: ${answer.stderr
+      .trim()}`,);
   }
   return recordsOf(answer.stdout,);
 }
@@ -298,6 +402,22 @@ export async function treePathsOf({
  One file's text in one commit, which is how a manifest is read from the tree this run validates.
 
  @param options - the runner, the commit and the file's repository-relative path
+
+ @returns the file's text, or {@link NOTHING_FOUND} when the commit holds no such file
+
+ @example
+ ```ts
+ await fileTextOf({ runner, commit: head, path: 'package/logger/core/package.json' });
+ ```
+ */
+/**
+ One file's text in one commit, which is how a manifest is read from the tree this run validates.
+
+ @param runner - the program every read goes through
+
+ @param commit - the commit whose own tree is read
+
+ @param path - the repository-relative path or the API path read
 
  @returns the file's text, or {@link NOTHING_FOUND} when the commit holds no such file
 
@@ -340,6 +460,22 @@ export async function fileTextOf({
  await commitBefore({ runner, head, moment: new Date() });
  ```
  */
+/**
+ The newest commit one head's history holds that is older than a moment.
+
+ @param runner - the program every read goes through
+
+ @param head - the commit this run validates
+
+ @param moment - the moment the window starts at
+
+ @returns the commit the window starts at, or {@link NOTHING_FOUND} when every commit of this history is newer
+
+ @example
+ ```ts
+ await commitBefore({ runner, head, moment: new Date() });
+ ```
+ */
 export async function commitBefore({
   runner,
   head,
@@ -365,7 +501,8 @@ export async function commitBefore({
   /**
    The identifier the answer names, which is empty when the window covers the whole history.
    */
-  const commit = answer.stdout.trim();
+  const commit = answer.stdout
+    .trim();
   return commit === '' ? NOTHING_FOUND : present(commit,);
 }
 

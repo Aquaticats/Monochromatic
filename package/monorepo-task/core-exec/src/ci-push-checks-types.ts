@@ -25,9 +25,9 @@ export type Absence<T> =
      */
     readonly value: T;
   }
-  | {
-    readonly present: false;
-  };
+    | {
+      readonly present: false;
+    };
 
 /**
  One value a read found, as {@link Absence} spells it.
@@ -98,10 +98,10 @@ export type RecordInstruction = 'on-success' | 'always' | 'never';
  */
 export type WorkflowEventName =
   | 'push'
-  | 'pull_request'
-  | 'merge_group'
-  | 'schedule'
-  | 'workflow_dispatch';
+    | 'pull_request'
+    | 'merge_group'
+    | 'schedule'
+    | 'workflow_dispatch';
 
 /**
  One check: what it is called, which job runs it, what it reads, and the marker its record carries.
@@ -215,16 +215,16 @@ export type RecordState =
      */
     readonly commit: string;
   }
-  | {
-    readonly kind: 'absent';
-  }
-  | {
-    readonly kind: 'unreadable';
+    | {
+      readonly kind: 'absent';
+    }
+    | {
+      readonly kind: 'unreadable';
     /**
      What the read said, for the reason line and the report.
      */
-    readonly message: string;
-  };
+      readonly message: string;
+    };
 
 /**
  What a range between two commits holds.

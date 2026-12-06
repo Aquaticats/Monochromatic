@@ -152,6 +152,22 @@ type ExecFileRefusal = Error & {
  await runProgram({ program: 'git', args: ['rev-parse', 'HEAD'] });
  ```
  */
+/**
+ Runs one program without a shell, so no value it is given can become shell syntax.
+
+ @param program - the program's own name
+
+ @param args - the arguments after the program name, which no shell reads
+
+ @returns its status and both of its streams
+
+ @throws {@link SelectionError} when the program cannot be started at all, which is not a failed read
+
+ @example
+ ```ts
+ await runProgram({ program: 'git', args: ['rev-parse', 'HEAD'] });
+ ```
+ */
 export async function runProgram({
   program,
   args,
@@ -164,29 +180,46 @@ export async function runProgram({
    promisified contract rather than the callback one.
    */
   const executeFile: (original: typeof execFile,) => typeof execFile.__promisify__ = promisify;
-  return executeFile(execFile,)(program, [...args,], {
-    encoding: 'utf8',
-    timeout: PROGRAM_DEADLINE_MILLISECONDS,
-    maxBuffer: MAX_OUTPUT_BYTES,
-    windowsHide: true,
-  },)
-    .then(
-      function answered(answer,): ProgramRun {
-        return {
-          code: 0,
-          stdout: typeof answer === 'string' ? answer : answer.stdout,
-          stderr: typeof answer === 'string' ? '' : answer.stderr,
-        };
-      },
-      function refused(error: ExecFileRefusal,): ProgramRun {
-        return {
-          code: error.code ?? UNREADABLE_STATUS,
-          stdout: error.stdout ?? '',
-          stderr: error.stderr ?? '',
-        };
-      },
+  try {
+    /**
+     The promisified answer, which carries both of the program's streams.
+     */
+    const answer = await executeFile(execFile,)(
+      program,
+      [...args,],
+      EXEC_FILE_OPTIONS,
     );
+    return {
+      code: 0,
+      stdout: (typeof answer) === 'string' ? answer : answer.stdout,
+      stderr: (typeof answer) === 'string' ? '' : answer.stderr,
+    };
+  }
+  catch (error) {
+    if (!Error.isError(error,)) {
+      throw new SelectionError(`${program} could not be started: ${String(error,)}`,);
+    }
+    /**
+     The refusal as `execFile` writes it: the status it exited with, and both of its streams.
+     */
+    const refusal: ExecFileRefusal = error;
+    return {
+      code: (typeof refusal.code) === 'number' ? refusal.code : UNREADABLE_STATUS,
+      stdout: refusal.stdout ?? '',
+      stderr: refusal.stderr ?? '',
+    };
+  }
 }
+
+/**
+ The options every read runs with: the streams as text, one deadline, and a cap far above any real answer.
+ */
+const EXEC_FILE_OPTIONS = {
+  encoding: 'utf8',
+  timeout: PROGRAM_DEADLINE_MILLISECONDS,
+  maxBuffer: MAX_OUTPUT_BYTES,
+  windowsHide: true,
+} as const;
 
 //endregion Running the two programs the plan reads through
 
@@ -247,7 +280,10 @@ export function eventOf(): WorkflowEventName {
   /**
    The name GitHub's own variable holds, which a caller may override for a replay.
    */
-  const name = firstOf(['CI_PUSH_CHECKS_EVENT', 'GITHUB_EVENT_NAME',],);
+  const name = firstOf([
+    'CI_PUSH_CHECKS_EVENT',
+    'GITHUB_EVENT_NAME',
+  ],);
   if (name === '') throw new SelectionError('GITHUB_EVENT_NAME is required to decide for a run',);
   for (const known of KNOWN_EVENTS) {
     if (known === name) return known;
@@ -281,7 +317,7 @@ export function workflowFileOf(): string {
    Where the workflows folder ends and the file's own name begins.
    */
   const leadAt = reference.indexOf(WORKFLOW_FILE_LEAD,);
-  if (leadAt < 0) {
+  if (leadAt === (-1)) {
     throw new SelectionError('GITHUB_WORKFLOW_REF names no workflow file, so past runs cannot be listed',);
   }
   /**
@@ -291,7 +327,10 @@ export function workflowFileOf(): string {
   if (refAt < leadAt) {
     throw new SelectionError('GITHUB_WORKFLOW_REF names no workflow file, so past runs cannot be listed',);
   }
-  return reference.slice(leadAt + WORKFLOW_FILE_LEAD.length, refAt,);
+  return reference.slice(
+    leadAt + WORKFLOW_FILE_LEAD.length,
+    refAt,
+  );
 }
 
 /**
@@ -342,7 +381,7 @@ export function runsLimitOf(): number {
    The cap as a number.
    */
   const parsed = Math.trunc(Number(named,),);
-  if (!Number.isSafeInteger(parsed,) || parsed < 1) {
+  if ((!Number.isSafeInteger(parsed,)) || (parsed < 1)) {
     throw new SelectionError(`CI_PUSH_CHECKS_RUNS is not a count of runs: ${named}`,);
   }
   return parsed;
@@ -359,6 +398,23 @@ export function runsLimitOf(): number {
  never add an edge to the graph.
 
  @param options - the commit whose tree is read, and the runner every read goes through
+
+ @returns each workspace and crate manifest, with its text
+
+ @example
+ ```ts
+ await manifestsOf({ commit: head, runner });
+ ```
+ */
+/**
+ Every manifest the tree of one commit holds, with its text, read in parallel.
+
+ The paths come from the commit's own tree rather than from a folder walk, so a generated file that no commit tracked can
+ never add an edge to the graph.
+
+ @param commit - the commit whose own tree is read
+
+ @param runner - the program every read goes through
 
  @returns each workspace and crate manifest, with its text
 
@@ -419,7 +475,10 @@ export async function manifestsOf({
 /**
  What a run that reads no records answers for every check.
  */
-const NOTHING: { readonly stateOf: ReadonlyMap<string, RecordState>; readonly detail: string; } = {
+const NOTHING: {
+  readonly stateOf: ReadonlyMap<string, RecordState>;
+  readonly detail: string
+} = {
   stateOf: new Map<string, RecordState>(),
   detail: 'this run reads no record',
 };
@@ -453,6 +512,21 @@ export function recordStepLines(): readonly string[] {
  await changedPathsFrom(record);
  ```
  */
+/**
+ One check's range, read at most once per anchor commit.
+
+ @param runner - the program every read goes through
+
+ @param headCommit - the commit this run validates
+
+ @returns a reader that answers for one anchor commit
+
+ @example
+ ```ts
+ const changedPathsFrom = changedPathsReader({ runner, headCommit });
+ await changedPathsFrom(record);
+ ```
+ */
 export function changedPathsReader({
   runner,
   headCommit,
@@ -464,7 +538,7 @@ export function changedPathsReader({
    Each anchor's range, kept because several checks usually anchor at the same commit.
    */
   const kept = new Map<string, Promise<ChangedPaths>>();
-  return async function changedPathsAt(start: string,): Promise<ChangedPaths> {
+  return function changedPathsAt(start: string,): Promise<ChangedPaths> {
     /**
      The range this anchor's own read answers, or the one an earlier check already read.
      */
@@ -495,7 +569,10 @@ export function changedPathsReader({
         },),),
       };
     })();
-    kept.set(start, read,);
+    kept.set(
+      start,
+      read,
+    );
     return read;
   };
 }
@@ -533,12 +610,18 @@ export async function decideRun({
    */
   const kind = runKindOf({
     event,
-    ref: firstOf(['CI_PUSH_CHECKS_REF', 'GITHUB_REF',],),
+    ref: firstOf([
+      'CI_PUSH_CHECKS_REF',
+      'GITHUB_REF',
+    ],),
   },);
   /**
    The commit this run validates, as GitHub names it.
    */
-  const namedHead = firstOf(['CI_PUSH_CHECKS_HEAD', 'GITHUB_SHA',],);
+  const namedHead = firstOf([
+    'CI_PUSH_CHECKS_HEAD',
+    'GITHUB_SHA',
+  ],);
   if (namedHead === '') throw new SelectionError('GITHUB_SHA is required to name the commit this run validates',);
   /**
    The commit every read is anchored at, which this checkout must actually hold.
@@ -559,10 +642,16 @@ export async function decideRun({
   const records = kind === 'push-main'
     ? await readRecordsOf({
       runner,
-      repository: firstOf(['CI_PUSH_CHECKS_REPOSITORY', 'GITHUB_REPOSITORY',],),
+      repository: firstOf([
+        'CI_PUSH_CHECKS_REPOSITORY',
+        'GITHUB_REPOSITORY',
+      ],),
       workflowFile: workflowFileOf(),
       headCommit: head,
-      ownRunId: Math.trunc(Number(firstOf(['CI_PUSH_CHECKS_RUN_ID', 'GITHUB_RUN_ID',],) || 0,),),
+      ownRunId: Math.trunc(Number(firstOf([
+        'CI_PUSH_CHECKS_RUN_ID',
+        'GITHUB_RUN_ID',
+      ],) || 0,),),
       checks: CHECK_CATALOGUE,
       isAncestorOf: async function descends(candidate: string,): Promise<boolean> {
         /**
@@ -584,10 +673,21 @@ export async function decideRun({
     : NOTHING;
   /**
    What one check's record is, which a run that reads no records answers as absent for every check.
+
+   @param id - the check's own id
+
+   @returns what the store answered for it, or absent when this run read no records
+
+   @example
+   ```ts
+   recordOfCheck('lint');
+   ```
    */
-  const recordOf = function recordOfCheck(id: string,): RecordState {
-    return records.stateOf.get(id,) ?? { kind: 'absent', };
-  };
+  function recordOfCheck(id: string,): RecordState {
+    return records.stateOf
+      .get(id,)
+      ?? { kind: 'absent', };
+  }
   /**
    The commit the daily window starts at, which only the daily run reads.
    */
@@ -595,7 +695,9 @@ export async function decideRun({
     ? await commitBefore({
       runner,
       head,
-      moment: new Date(momentOf().getTime() - DAY_MILLISECONDS,),
+      moment: new Date(momentOf()
+        .getTime()
+        - DAY_MILLISECONDS,),
     },)
     : NOTHING_FOUND;
 
@@ -612,7 +714,7 @@ export async function decideRun({
       commit: head,
       runner,
     },),),
-    recordOf,
+    recordOf: recordOfCheck,
     changedPathsFrom: changedPathsReader({
       runner,
       headCommit: head,
@@ -621,12 +723,17 @@ export async function decideRun({
   /**
    The lines the workflow reads, which are appended in one write so a half-written plan can never be read.
    */
-  await appendFile(outputPath, `${outputLinesOf({
+  await appendFile(
+    outputPath,
+    `${outputLinesOf({
     event,
     headCommit: head,
     decisions,
     recordsDetail: records.detail,
-  },).join('\n',)}\n`, 'utf8',);
+  },)
+      .join('\n',)}\n`,
+    'utf8',
+  );
   return `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`;
 }
 

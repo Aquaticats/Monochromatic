@@ -62,6 +62,40 @@ const JOB_QUERY = `?filter=latest&per_page=${String(JOBS_PAGE_SIZE,)}`;
 const SUCCESS = 'success';
 
 /**
+ What one read may say when it refuses, which the retries below carry from attempt to attempt.
+ */
+type RefusalNote = {
+  /**
+   The sentence the caller is told when every attempt has failed.
+   */
+  message: string;
+};
+
+/**
+ The fields of one run the plan reads, out of many the API's answer holds.
+ */
+type RunFields = {
+  /**
+   The run's own identifier.
+   */
+  readonly id?: unknown;
+  /**
+   The commit the run was started for.
+   */
+  readonly head_sha?: unknown;
+};
+
+/**
+ The fields of one job the plan reads, out of many the API's answer holds.
+ */
+type JobFields = {
+  /**
+   The steps the job lists.
+   */
+  readonly steps?: unknown;
+};
+
+/**
  One run of the workflow, as the run list answers it.
 
  Only the fields the plan reads are named; the API's answer holds many more.
@@ -124,21 +158,43 @@ export type RecordTable = {
  answerOf({ asked: 'the run list', run: { code: 0, stdout: '{"workflow_runs":[]}', stderr: '' } });
  ```
  */
+/**
+ The parsed JSON of one `gh api` answer.
+
+ @param asked - what was asked, as a run log names it
+
+ @param run - one run of the workflow
+
+ @returns the answer as a value
+
+ @throws {@link SelectionError} when the program failed or its answer is not JSON, because a read that did not happen is
+ never an empty read
+
+ @example
+ ```ts
+ answerOf({ asked: 'the run list', run: { code: 0, stdout: '{"workflow_runs":[]}', stderr: '' } });
+ ```
+ */
 export function answerOf({
   asked,
   run,
 }: {
   readonly asked: string;
-  readonly run: { readonly code: number; readonly stdout: string; readonly stderr: string; };
+  readonly run: {
+    readonly code: number;
+    readonly stdout: string;
+    readonly stderr: string
+  };
 },): unknown {
   if (run.code !== 0) {
-    throw new SelectionError(`${asked} could not be read (exit ${String(run.code,)}): ${run.stderr.trim()}`,);
+    throw new SelectionError(`${asked} could not be read (exit ${String(run.code,)}): ${run.stderr
+      .trim()}`,);
   }
   try {
     return JSON.parse(run.stdout,);
   }
   catch (error) {
-    throw new SelectionError(`${asked} was not JSON: ${Error.isError(error,) ? error.message : ''}`,);
+    throw new SelectionError(`${asked} was not JSON: ${String(error,)}`,);
   }
 }
 
@@ -146,6 +202,24 @@ export function answerOf({
  One `gh api` path, read with retries.
 
  @param options - the runner, the path asked for, and how many attempts one read may take
+
+ @returns the parsed answer
+
+ @throws {@link SelectionError} when every attempt failed or answered something that is not JSON
+
+ @example
+ ```ts
+ await readApi({ runner, path: 'repos/o/r/actions/workflows/w.yml/runs', attempts: READ_ATTEMPTS });
+ ```
+ */
+/**
+ One `gh api` path, read with retries.
+
+ @param runner - the program every read goes through
+
+ @param path - the repository-relative path or the API path read
+
+ @param attempts - how many times one read may be tried
 
  @returns the parsed answer
 
@@ -168,7 +242,8 @@ async function readApi({
   /**
    What the last attempt refused with, which is what the caller is told once every attempt has failed.
    */
-  const refusal: { message: string; } = { message: `the Actions API read ${path} failed ${String(attempts,)} times`, };
+  const refusal: RefusalNote = { message: `the Actions API read ${path} failed ${String(attempts,)} times`, };
+  /* oxlint-disable eslint/no-await-in-loop -- the attempts are ordered fallbacks whose first success answers, so running them at once would spend the requests the ordering exists to save. */
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       return answerOf({
@@ -188,6 +263,7 @@ async function readApi({
       if (Error.isError(error,)) refusal.message = error.message;
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   throw new SelectionError(refusal.message,);
 }
 
@@ -210,7 +286,7 @@ async function readApi({
  ```
  */
 export function runsOf(answer: unknown,): readonly WorkflowRun[] {
-  if ((typeof answer !== 'object') || (answer === null)) {
+  if (((typeof answer) !== 'object') || (answer === null)) {
     throw new SelectionError('the run list answer is not an object',);
   }
   /**
@@ -225,16 +301,20 @@ export function runsOf(answer: unknown,): readonly WorkflowRun[] {
    */
   const read: WorkflowRun[] = [];
   for (const run of runs) {
-    if ((typeof run !== 'object') || (run === null)) continue;
+    if (((typeof run) !== 'object') || (run === null)) continue;
+    /**
+     The run's own fields, which only the identifier and the head commit are read from.
+     */
+    const fields = run as RunFields;
     /**
      The identifier the jobs read is addressed by.
      */
-    const id: unknown = (run as { readonly id?: unknown; }).id;
+    const id: unknown = fields.id;
     /**
      The commit the run was started for.
      */
-    const headSha: unknown = (run as { readonly head_sha?: unknown; }).head_sha;
-    if (typeof id !== 'number' || typeof headSha !== 'string') continue;
+    const headSha: unknown = fields.head_sha;
+    if (((typeof id) !== 'number') || ((typeof headSha) !== 'string')) continue;
     read.push({
       id,
       headSha,
@@ -258,13 +338,13 @@ export function runsOf(answer: unknown,): readonly WorkflowRun[] {
  ```
  */
 export function stepsOf(answer: unknown,): readonly (readonly JobStep[])[] {
-  if ((typeof answer !== 'object') || (answer === null)) {
+  if (((typeof answer) !== 'object') || (answer === null)) {
     throw new SelectionError('the jobs answer is not an object',);
   }
   /**
    The list the answer holds, or nothing when the API answered a shape this program does not know.
    */
-  const jobs = (answer as { readonly jobs?: unknown; }).jobs;
+  const {jobs} = (answer as { readonly jobs?: unknown; });
   if (!Array.isArray(jobs,)) {
     throw new SelectionError('the jobs answer holds no jobs array',);
   }
@@ -273,11 +353,15 @@ export function stepsOf(answer: unknown,): readonly (readonly JobStep[])[] {
    */
   const read: (readonly JobStep[])[] = [];
   for (const job of jobs) {
-    if ((typeof job !== 'object') || (job === null)) continue;
+    if (((typeof job) !== 'object') || (job === null)) continue;
+    /**
+     The job's own fields, which only the steps are read from.
+     */
+    const fields = job as JobFields;
     /**
      The steps this job holds, which a job still running may not list at all.
      */
-    const steps: unknown = (job as { readonly steps?: unknown; }).steps;
+    const steps: unknown = fields.steps;
     if (!Array.isArray(steps,)) continue;
     read.push(stepsOfJob(steps,),);
   }
@@ -302,7 +386,7 @@ function stepsOfJob(steps: readonly unknown[],): readonly JobStep[] {
    */
   const listed: JobStep[] = [];
   for (const step of steps) {
-    if ((typeof step !== 'object') || (step === null)) continue;
+    if (((typeof step) !== 'object') || (step === null)) continue;
     /**
      The step's name, which a record step is found by.
      */
@@ -311,7 +395,7 @@ function stepsOfJob(steps: readonly unknown[],): readonly JobStep[] {
      The step's conclusion, which a step that has not finished answers nothing for.
      */
     const conclusion: unknown = (step as { readonly conclusion?: unknown; }).conclusion;
-    if (typeof name !== 'string') continue;
+    if ((typeof name) !== 'string') continue;
     listed.push({
       name,
       succeeded: conclusion === SUCCESS,
@@ -337,7 +421,10 @@ function stepsOfJob(steps: readonly unknown[],): readonly JobStep[] {
  // [{ id: 'lint', marker: 'ci-push-checks-static-changed-v1' }]
  ```
  */
-export function recordedOf(name: string,): readonly { readonly id: string; readonly marker: string; }[] {
+export function recordedOf(name: string,): readonly {
+  readonly id: string;
+  readonly marker: string
+}[] {
   if (!name.startsWith(RECORD_STEP_PREFIX,)) return [];
   /**
    The words after the prefix, which are the check id and then its marker and nothing else.
@@ -347,15 +434,14 @@ export function recordedOf(name: string,): readonly { readonly id: string; reado
     .split(' ',);
   if (words.length !== 2) return [];
   /**
-   The check id the name declares.
+   The check id and the marker the name declares, which is both words and nothing else.
    */
-  const id = words[0];
-  /**
-   The marker the name declares.
-   */
-  const marker = words[1];
-  if (id === undefined || marker === undefined) return [];
-  return [{ id, marker, },];
+  const [id, marker] = words;
+  if ((id === undefined) || (marker === undefined)) return [];
+  return [{
+    id,
+    marker,
+  },];
 }
 
 /**
@@ -383,7 +469,10 @@ export function recordsInJobsOf({
    The check each marker belongs to, so a step's declared marker is matched without searching the catalogue.
    */
   const checkOfMarker = new Map<string, PushCheck>();
-  for (const check of checks) checkOfMarker.set(check.marker, check,);
+  for (const check of checks) checkOfMarker.set(
+    check.marker,
+    check,
+  );
   /**
    The checks this run recorded.
    */
@@ -396,7 +485,7 @@ export function recordsInJobsOf({
          The check this marker belongs to, or no check at all for a marker the catalogue no longer carries.
          */
         const check = checkOfMarker.get(declared.marker,);
-        if (check === undefined || check.id !== declared.id) continue;
+        if ((check === undefined) || (check.id !== declared.id)) continue;
         recorded.add(check.id,);
       }
     }
@@ -415,6 +504,33 @@ export function recordsInJobsOf({
  was still needed for, and the checks already found keep their record: a partial read is still evidence.
 
  @param options - the runner, the repository and workflow file, this head, the runs to ignore, and the checks wanted
+
+ @returns each check's state, with one line saying how much was read
+
+ @example
+ ```ts
+ await readRecordsOf({ runner, repository, workflowFile, headCommit, ownRunId, checks, isAncestorOf });
+ ```
+ */
+/**
+ Every check's record, read from the newest runs of the workflow on `main` that this head descends from.
+
+ The read stops as soon as every check has a record. A run whose read fails is reported as unreadable for the checks it
+ was still needed for, and the checks already found keep their record: a partial read is still evidence.
+
+ @param runner - the program every read goes through
+
+ @param repository - the repository the reads are addressed to
+
+ @param workflowFile - the workflow file whose past runs are listed
+
+ @param headCommit - the commit this run validates
+
+ @param ownRunId - this run's own identifier, which is never read as a record
+
+ @param checks - every check whose record the run list may hold
+
+ @param isAncestorOf - answers whether a recorded commit descends into this head
 
  @returns each check's state, with one line saying how much was read
 
@@ -451,7 +567,10 @@ export async function readRecordsOf({
   /**
    What went wrong while reading, which is what the detail line says when a read failed.
    */
-  const note: { failure: string; runsRead: number; } = {
+  const note: {
+    failure: string;
+    runsRead: number
+  } = {
     failure: '',
     runsRead: 0,
   };
@@ -465,6 +584,7 @@ export async function readRecordsOf({
     attempts,
     note,
   },);
+  /* oxlint-disable eslint/no-await-in-loop -- the runs are read newest first and the loop stops as soon as every check has a record, so reading several runs at once would spend API calls the ordering exists to avoid. */
   for (const run of runs) {
     if (stateOf.size === checks.length) break;
     if (note.runsRead >= runsLimit) break;
@@ -472,7 +592,7 @@ export async function readRecordsOf({
     /**
      Whether this run's head is a commit this head descends from, which is what makes its record count for this head.
      */
-    const descends = run.headSha === headCommit || await isAncestorOf(run.headSha,);
+    const descends = (run.headSha === headCommit) || await isAncestorOf(run.headSha,);
     if (!descends) continue;
     note.runsRead += 1;
     /**
@@ -487,12 +607,16 @@ export async function readRecordsOf({
       note,
     },);
     for (const id of recorded) {
-      stateOf.set(id, {
-        kind: 'found',
-        commit: run.headSha,
-      },);
+      stateOf.set(
+        id,
+        {
+          kind: 'found',
+          commit: run.headSha,
+        },
+      );
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   return tableOf({
     stateOf,
     checks,
@@ -512,6 +636,26 @@ export async function readRecordsOf({
  await runsOfRunList({ runner, repository, workflowFile, attempts: READ_ATTEMPTS, note });
  ```
  */
+/**
+ The workflow's runs on `main`, or none when the list itself could not be read.
+
+ @param runner - the program every read goes through
+
+ @param repository - the repository the reads are addressed to
+
+ @param workflowFile - the workflow file whose past runs are listed
+
+ @param attempts - how many times one read may be tried
+
+ @param note - the note a failed read is recorded in
+
+ @returns the runs, newest first
+
+ @example
+ ```ts
+ await runsOfRunList({ runner, repository, workflowFile, attempts: READ_ATTEMPTS, note });
+ ```
+ */
 async function runsOfRunList({
   runner,
   repository,
@@ -523,7 +667,10 @@ async function runsOfRunList({
   readonly repository: string;
   readonly workflowFile: string;
   readonly attempts: number;
-  readonly note: { failure: string; runsRead: number; };
+  readonly note: {
+    failure: string;
+    runsRead: number
+  };
 },): Promise<readonly WorkflowRun[]> {
   try {
     return runsOf(await readApi({
@@ -533,7 +680,7 @@ async function runsOfRunList({
     },),);
   }
   catch (error) {
-    note.failure = `the run list could not be read: ${Error.isError(error,) ? error.message : ''}`;
+    note.failure = `the run list could not be read: ${String(error,)}`;
     return [];
   }
 }
@@ -542,6 +689,28 @@ async function runsOfRunList({
  Which checks one run holds a record for.
 
  @param options - the runner, the repository, the run, the checks, the attempts, and the note a failure is recorded in
+
+ @returns the check ids the run recorded, or none when its own read failed
+
+ @example
+ ```ts
+ await recordsInRun({ runner, repository, run, checks, attempts: READ_ATTEMPTS, note });
+ ```
+ */
+/**
+ Which checks one run holds a record for.
+
+ @param runner - the program every read goes through
+
+ @param repository - the repository the reads are addressed to
+
+ @param run - one run of the workflow
+
+ @param checks - every check whose record the run list may hold
+
+ @param attempts - how many times one read may be tried
+
+ @param note - the note a failed read is recorded in
 
  @returns the check ids the run recorded, or none when its own read failed
 
@@ -563,7 +732,10 @@ async function recordsInRun({
   readonly run: WorkflowRun;
   readonly checks: readonly PushCheck[];
   readonly attempts: number;
-  readonly note: { failure: string; runsRead: number; };
+  readonly note: {
+    failure: string;
+    runsRead: number
+  };
 },): Promise<ReadonlySet<string>> {
   try {
     return recordsInJobsOf({
@@ -576,7 +748,7 @@ async function recordsInRun({
     },);
   }
   catch (error) {
-    note.failure = `run ${String(run.id,)} could not be read: ${Error.isError(error,) ? error.message : ''}`;
+    note.failure = `run ${String(run.id,)} could not be read: ${String(error,)}`;
     return new Set<string>();
   }
 }
@@ -593,6 +765,22 @@ async function recordsInRun({
  tableOf({ stateOf, checks, note });
  ```
  */
+/**
+ The table of every check's state, with the line the run's log carries.
+
+ @param stateOf - each check's state as the reads settled it
+
+ @param checks - every check whose record the run list may hold
+
+ @param note - the note a failed read is recorded in
+
+ @returns each check's state and the detail line
+
+ @example
+ ```ts
+ tableOf({ stateOf, checks, note });
+ ```
+ */
 function tableOf({
   stateOf,
   checks,
@@ -600,7 +788,10 @@ function tableOf({
 }: {
   readonly stateOf: ReadonlyMap<string, RecordState>;
   readonly checks: readonly PushCheck[];
-  readonly note: { failure: string; runsRead: number; };
+  readonly note: {
+    failure: string;
+    runsRead: number
+  };
 },): RecordTable {
   /**
    The states the reads already settled, by check id.
@@ -617,31 +808,42 @@ function tableOf({
     if (found !== undefined) return found;
     return note.failure === ''
       ? { kind: 'absent', }
-      : { kind: 'unreadable', message: note.failure, };
+      : {
+        kind: 'unreadable',
+        message: note.failure,
+      };
   },);
   /**
    How many checks hold a record.
    */
   const found = states.filter(function isFound(state: RecordState,): boolean {
     return state.kind === 'found';
-  },).length;
+  },)
+    .length;
   /**
    How many checks no successful read covered.
    */
   const unreadable = states.filter(function isUnreadable(state: RecordState,): boolean {
     return state.kind === 'unreadable';
-  },).length;
+  },)
+    .length;
   /**
    The counts and, when a read failed, what it said.
    */
   const counts = `${String(note.runsRead,)} run(s) read, ${String(found,)} of ${String(checks.length,)} checks hold a record`;
   return {
-    stateOf: new Map(checks.map(function pairOf(check: PushCheck): readonly [string, RecordState] {
+    stateOf: new Map(checks.map(function pairOf(check: PushCheck): readonly [
+      string,
+      RecordState
+    ] {
       /**
        The state this check ends with, which the loop above settled for every check.
        */
       const state = settled.get(check.id,) ?? { kind: 'absent', };
-      return [check.id, state,] as const;
+      return [
+        check.id,
+        state,
+      ] as const;
     },),),
     detail: unreadable > 0
       ? `${counts}, ${String(unreadable,)} could not be looked for: ${note.failure}`

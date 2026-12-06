@@ -8,7 +8,11 @@
  @module
  */
 
-import { NOTHING_FOUND, type Absence, present, } from './ci-push-checks-types.ts';
+import {
+  NOTHING_FOUND,
+  type Absence,
+  present,
+} from './ci-push-checks-types.ts';
 
 //region The bytes a pattern gives a meaning to
 
@@ -43,6 +47,22 @@ const ONE_CHARACTER_WILDCARD = '?';
  pathMatches({ path: 'package/logger/core.fuzz/src/run.ts', pattern: 'package/logger/core/', }); // false
  ```
  */
+/**
+ Whether one pattern reads one path, where a star pair crosses folders, a single star stops at a separator, a question
+ mark is one byte, and a trailing separator reads everything under that folder.
+
+ @param path - the repository-relative path or the API path read
+
+ @param pattern - the pattern to match against the path
+
+ @returns whether this pattern reads this path
+
+ @example
+ ```ts
+ pathMatches({ path: 'package/logger/core/src/wait.ts', pattern: 'package/logger/core/', }); // true
+ pathMatches({ path: 'package/logger/core.fuzz/src/run.ts', pattern: 'package/logger/core/', }); // false
+ ```
+ */
 export function pathMatches({
   path,
   pattern,
@@ -60,13 +80,43 @@ export function pathMatches({
 }
 
 /**
+ Whether the star pair at one pattern position is two stars, which crosses folders, or one star, which stops at one.
+
+ @param pattern - the pattern being read
+
+ @param at - where the star stands in it
+
+ @returns whether the pair is two stars
+
+ @example
+ ```ts
+ starPairCrossesFolders({ pattern: 'a/x/b', at: 2 }); // the star pair at 2 is one star
+ ```
+ */
+function starPairCrossesFolders({
+  pattern,
+  at,
+}: {
+  readonly pattern: string;
+  readonly at: number;
+},): boolean {
+  return pattern.charAt(at + 1,) === SHALLOW_WILDCARD;
+}
+
+/**
  Whether the rest of a pattern reads the rest of a path, walked one byte at a time.
 
- A star pair may stand for any run of bytes, so the walk remembers the star pair it last passed and the path position it
- stood at: a mismatch after that returns to the remembered positions with one more byte taken by the star pair, which is
- the whole of the backtracking this matcher does.
+ A star pair may stand for any run of bytes, so the walk keeps the star pair it last passed and the path position it stood
+ at: a mismatch after that returns to the remembered positions with one more byte taken by the star pair, which is the
+ whole of the backtracking this matcher does.
 
- @param options - the path, the pattern, and how far each has been read
+ @param path - the path to read
+
+ @param pattern - the pattern to read it with
+
+ @param pathAt - how much of the path has been read
+
+ @param patternAt - how much of the pattern has been read
 
  @returns whether the rest of the pattern reads the rest of the path
 
@@ -87,68 +137,85 @@ function matchesFrom({
   readonly patternAt: number;
 },): boolean {
   /**
-   Where the walk has got to, which every step of the loop below advances or returns from.
+   Where the walk stands: its two positions and the star pair it last passed, which one object keeps so no binding is
+   reassigned.
    */
-  let pathPosition = pathAt;
-  /**
-   Where the pattern has been read up to.
-   */
-  let patternPosition = patternAt;
-  /**
-   Where the last star pair stood in the pattern, or a negative number when none has been passed.
-   */
-  let starAt = -1;
-  /**
-   The path position that star pair had taken when it was passed.
-   */
-  let starPathAt = 0;
-  while (pathPosition < path.length) {
+  const walk = {
+    pathPosition: pathAt,
+    patternPosition: patternAt,
+    starAt: -1,
+    starPathAt: 0,
+  };
+  while (walk.pathPosition < path.length) {
     /**
-     The pattern byte this step reads, or an empty string once the pattern is spent.
+     The pattern byte this step reads, which is an empty string once the pattern is spent.
      */
-     const patternByte = patternPosition < pattern.length ? pattern.charAt(patternPosition,) : '';
+    const patternHere = walk.patternPosition < pattern.length
+      ? pattern.charAt(walk.patternPosition,)
+      : '';
     /**
      The path byte this step reads.
      */
-     const pathByte = path.charAt(pathPosition,);
-    if (patternByte === SHALLOW_WILDCARD) {
-      if (pattern.charAt(patternPosition + 1,) === SHALLOW_WILDCARD) {
-        starAt = patternPosition;
-        starPathAt = pathPosition;
-        patternPosition += 2;
-        continue;
-      }
-      starAt = patternPosition;
-      starPathAt = pathPosition;
-      patternPosition += 1;
+    const pathHere = path.charAt(walk.pathPosition,);
+    if (patternHere === SHALLOW_WILDCARD) {
+      /**
+       Whether this star pair crosses folders, which decides how far the pattern moves past it.
+       */
+      const crosses = starPairCrossesFolders({
+        pattern,
+        at: walk.patternPosition,
+      },);
+      walk.starAt = walk.patternPosition;
+      walk.starPathAt = walk.pathPosition;
+      walk.patternPosition = crosses
+        ? walk.patternPosition + 2
+        : walk.patternPosition + 1;
       continue;
     }
-    if ((patternByte === pathByte) || (patternByte === ONE_CHARACTER_WILDCARD)) {
-      patternPosition += 1;
-      pathPosition += 1;
+    if ((patternHere === pathHere) || (patternHere === ONE_CHARACTER_WILDCARD)) {
+      walk.patternPosition += 1;
+      walk.pathPosition += 1;
       continue;
     }
-    if (starAt >= 0) {
-      starPathAt += 1;
-      pathPosition = starPathAt;
-      patternPosition = pattern.charAt(starAt,) === SHALLOW_WILDCARD
-        && pattern.charAt(starAt + 1,) === SHALLOW_WILDCARD
-        ? starAt + 2
-        : starAt + 1;
-      continue;
-    }
-    return false;
+    if (walk.starAt < 0) return false;
+    walk.starPathAt += 1;
+    walk.pathPosition = walk.starPathAt;
+    /**
+     Whether the star pair the walk returns to crosses folders, which decides where the pattern resumes.
+     */
+    const resumesPastPair = starPairCrossesFolders({
+      pattern,
+      at: walk.starAt,
+    },);
+    walk.patternPosition = resumesPastPair
+      ? walk.starAt + 2
+      : walk.starAt + 1;
   }
-  while (patternPosition < pattern.length && pattern.charAt(patternPosition,) === SHALLOW_WILDCARD) {
-    patternPosition += 1;
+  while ((walk.patternPosition < pattern.length)
+    && (pattern.charAt(walk.patternPosition,) === SHALLOW_WILDCARD)) {
+    walk.patternPosition += 1;
   }
-  return patternPosition === pattern.length;
+  return walk.patternPosition === pattern.length;
 }
 
 /**
  Whether any of a check's patterns reads this path.
 
  @param options - the changed path and every pattern the check reads
+
+ @returns whether this path selects the check
+
+ @example
+ ```ts
+ anyPathMatches({ path: 'task.ts', patterns: ['task.ts', 'package/logger/core/',], }); // true
+ ```
+ */
+/**
+ Whether any of a check's patterns reads this path.
+
+ @param path - the repository-relative path or the API path read
+
+ @param patterns - every pattern the check reads
 
  @returns whether this path selects the check
 
@@ -241,7 +308,10 @@ export function folderOfPath(path: string,): Absence<string> {
   const parts = partsOfPath(path,);
   if (parts.length < FOLDER_PART_COUNT) return NOTHING_FOUND;
   if (parts[0] !== PACKAGE_PREFIX) return NOTHING_FOUND;
-  return present(parts.slice(0, FOLDER_PART_COUNT,)
+  return present(parts.slice(
+    0,
+    FOLDER_PART_COUNT,
+  )
     .join(PATH_SEPARATOR,),);
 }
 
@@ -263,7 +333,7 @@ export function isFolderPath(path: string,): boolean {
    The path's own parts, of which a folder name is exactly three.
    */
   const parts = partsOfPath(path,);
-  return parts.length === FOLDER_PART_COUNT && parts[0] === PACKAGE_PREFIX;
+  return (parts.length === FOLDER_PART_COUNT) && (parts[0] === PACKAGE_PREFIX);
 }
 
 /**
@@ -284,7 +354,10 @@ export function folderOfPattern(pattern: string,): Absence<string> {
     /**
      The pattern without its trailing separator, which names the folder itself.
      */
-    const folder = pattern.slice(0, -1,);
+    const folder = pattern.slice(
+      0,
+      -1,
+    );
     return isFolderPath(folder,) ? present(folder,) : NOTHING_FOUND;
   }
   return isFolderPath(pattern,) ? present(pattern,) : NOTHING_FOUND;

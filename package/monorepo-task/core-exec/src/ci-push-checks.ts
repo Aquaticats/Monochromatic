@@ -31,8 +31,10 @@ import {
 } from './ci-push-checks-run.ts';
 
 try {
-  console.log(process.argv.includes('--print-record-steps',)
-    ? recordStepLines().join('\n',)
+  console.log(process.argv
+    .includes('--print-record-steps',)
+    ? recordStepLines()
+      .join('\n',)
     : await decideRun({ runner: runProgram, },),);
 }
 catch (error) {

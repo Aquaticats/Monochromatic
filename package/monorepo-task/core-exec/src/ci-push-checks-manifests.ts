@@ -15,6 +15,10 @@ import {
   isFolderPath,
   PATH_SEPARATOR,
 } from './ci-push-checks-paths.ts';
+import {
+  type Absence,
+  present,
+} from './ci-push-checks-types.ts';
 
 //region Reading a manifest's declared folders
 
@@ -92,19 +96,38 @@ export function nameOfPackageManifest(text: string,): string {
   /**
    The manifest as a value, which is the only form a `package.json` is read in.
    */
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(text,);
-  }
-  catch (error) {
-    throw new SelectionError(`a package.json is not JSON: ${Error.isError(error,) ? error.message : ''}`,);
-  }
-  if ((typeof manifest !== 'object') || (manifest === null)) return '';
+  const manifest = parsedManifestOf(text,);
+  if (!manifest.present) return '';
+  if (((typeof manifest.value) !== 'object') || (manifest.value === null)) return '';
   /**
    The name this manifest declares, when it declares one as a string.
    */
-  const name = (manifest as { readonly name?: unknown; }).name;
-  return typeof name === 'string' ? name : '';
+  const {name} = manifest.value as { readonly name?: unknown; };
+  return (typeof name) === 'string' ? name : '';
+}
+
+/**
+ One `package.json` as a value.
+
+ @param text - the manifest's text
+
+ @returns the parsed value, or {@link NOTHING_FOUND} when the text holds none
+
+ @throws {@link SelectionError} when the text is not JSON, because a manifest the checkout cannot read is not a manifest
+ without dependencies
+
+ @example
+ ```ts
+ parsedManifestOf('{}').present; // true
+ ```
+ */
+function parsedManifestOf(text: string,): Absence<unknown> {
+  try {
+    return present<unknown>(JSON.parse(text,),);
+  }
+  catch (error) {
+    throw new SelectionError(`a package.json is not JSON: ${String(error,)}`,);
+  }
 }
 
 /**
@@ -127,18 +150,24 @@ function entriesOfSection({
 }: {
   readonly manifest: Record<string, unknown>;
   readonly section: string;
-},): readonly { readonly name: string; readonly specifier: string; }[] {
+},): readonly {
+  readonly name: string;
+  readonly specifier: string
+}[] {
   /**
    The section's own value, which a manifest may leave out entirely.
    */
   const entries = manifest[section];
-  if ((typeof entries !== 'object') || (entries === null)) return [];
+  if (((typeof entries) !== 'object') || (entries === null)) return [];
   /**
    Each entry of that section, as far as it names a string specifier.
    */
-  const read: { readonly name: string; readonly specifier: string; }[] = [];
+  const read: {
+    readonly name: string;
+    readonly specifier: string
+  }[] = [];
   for (const [name, specifier,] of Object.entries(entries,)) {
-    if (typeof specifier !== 'string') continue;
+    if ((typeof specifier) !== 'string') continue;
     read.push({
       name,
       specifier,
@@ -159,12 +188,28 @@ function entriesOfSection({
  foldersOfPackageManifest({ manifest, from: 'package/logger/core.fuzz', folderOfName });
  ```
  */
+/**
+ The folders one `package.json` declares through its workspace entries.
+
+ @param manifest - the manifest as a parsed value
+
+ @param from - the folder the manifest sits in
+
+ @param folderOfName - the folder each workspace package name belongs to
+
+ @returns every declared folder, once each, in the order the sections and entries name them
+
+ @example
+ ```ts
+ foldersOfPackageManifest({ manifest, from: 'package/logger/core.fuzz', folderOfName });
+ ```
+ */
 export function foldersOfPackageManifest({
   manifest,
   from,
   folderOfName,
 }: {
-  readonly manifest: Record<string, unknown>;
+  readonly manifest: Readonly<Record<string, unknown>>;
   readonly from: string;
   readonly folderOfName: ReadonlyMap<string, string>;
 },): readonly string[] {
@@ -177,12 +222,13 @@ export function foldersOfPackageManifest({
       manifest,
       section,
     },)) {
-      if (!entry.specifier.startsWith(WORKSPACE_PROTOCOL,)) continue;
+      if (!entry.specifier
+        .startsWith(WORKSPACE_PROTOCOL,)) continue;
       /**
        The folder this entry names, when the workspace declares the name.
        */
       const folder = folderOfName.get(entry.name,);
-      if (folder === undefined || folder === from) continue;
+      if ((folder === undefined) || (folder === from)) continue;
       folders.add(folder,);
     }
   }
@@ -228,7 +274,10 @@ export function cargoDependenciesOf({
     /**
      The `path = "..."` entry this line holds, when it holds one.
      */
-    const entry = quotedValueAfter({ line: trimmed, key: 'path', },);
+    const entry = quotedValueAfter({
+      line: trimmed,
+      key: 'path',
+    },);
     if (entry === '') continue;
     declared.push(entry,);
   }
@@ -252,10 +301,22 @@ function tableNameOf(header: string,): string {
   /**
    The header without its leading and trailing brackets.
    */
-  const name = header.replaceAll('[[', '',)
-    .replaceAll(']]', '',)
-    .replaceAll('[', '',)
-    .replaceAll(']', '',)
+  const name = header.replaceAll(
+    '[[',
+    '',
+  )
+    .replaceAll(
+    ']]',
+    '',
+    )
+    .replaceAll(
+    '[',
+    '',
+    )
+    .replaceAll(
+    ']',
+    '',
+    )
     .trim();
   /**
    The table's name with a `target` block's condition removed, which has no bearing on whether the table is followed.
@@ -303,6 +364,20 @@ function followsTable(table: string,): boolean {
  quotedValueAfter({ line: 'a = { path = "../core", version = "1" }', key: 'path' }); // '../core'
  ```
  */
+/**
+ The quoted value after one key on one line, as a Cargo table writes `path = "../core"`.
+
+ @param line - the manifest line the value is read from
+
+ @param key - the Cargo key whose quoted value is read
+
+ @returns the quoted text, or an empty string when the line holds no such key with a quoted value
+
+ @example
+ ```ts
+ quotedValueAfter({ line: 'a = { path = "../core", version = "1" }', key: 'path' }); // '../core'
+ ```
+ */
 function quotedValueAfter({
   line,
   key,
@@ -314,18 +389,27 @@ function quotedValueAfter({
    Where the key's own name stands on this line.
    */
   const keyAt = line.indexOf(`${key} =`,);
-  if (keyAt < 0) return '';
+  if (keyAt === (-1)) return '';
   /**
    Where the quoted value opens, after that key.
    */
-  const opensAt = line.indexOf('"', keyAt + key.length,);
-  if (opensAt < 0) return '';
+  const opensAt = line.indexOf(
+    '"',
+    keyAt + key.length,
+  );
+  if (opensAt === (-1)) return '';
   /**
    Where the quoted value closes.
    */
-  const closesAt = line.indexOf('"', opensAt + 1,);
-  if (closesAt < 0) return '';
-  return line.slice(opensAt + 1, closesAt,);
+  const closesAt = line.indexOf(
+    '"',
+    opensAt + 1,
+  );
+  if (closesAt === (-1)) return '';
+  return line.slice(
+    opensAt + 1,
+    closesAt,
+  );
 }
 
 //endregion Reading a manifest's declared folders
@@ -361,6 +445,21 @@ export type ManifestFile = {
  // 'package/forbidden-strings/core'
  ```
  */
+/**
+ The folder a Cargo dependency's `path = "..."` entry names, from the crate folder that declares it.
+
+ @param from - the folder the manifest sits in
+
+ @param entry - the path text a manifest wrote
+
+ @returns the named folder, or an empty string when it leaves the repository or names no package folder
+
+ @example
+ ```ts
+ cargoFolderOf({ from: 'package/forbidden-strings/cli', entry: '../../forbidden-strings/core' });
+ // 'package/forbidden-strings/core'
+ ```
+ */
 export function cargoFolderOf({
   from,
   entry,
@@ -371,9 +470,9 @@ export function cargoFolderOf({
   /**
    The named folder's parts, starting from the crate folder that declared it.
    */
-  const parts: string[] = [...from.split(PATH_SEPARATOR,),];
+  const parts: string[] = from.split(PATH_SEPARATOR,);
   for (const part of entry.split(PATH_SEPARATOR,)) {
-    if (part === '' || part === '.') continue;
+    if ((part === '') || (part === '.')) continue;
     if (part === '..') {
       if (parts.length === 0) return '';
       parts.pop();
@@ -409,7 +508,7 @@ type ReadManifest = {
 /**
  Every manifest the tree holds, with the folder each sits in.
 
- @param manifests - every `package.json` and `Cargo.toml` path the tree holds, with its text
+ @param manifestFiles - every `package.json` and `Cargo.toml` path the tree holds, with its text
 
  @returns each manifest a graph node can be read from, with its folder
 
@@ -431,7 +530,8 @@ function readManifestsOf(manifestFiles: readonly ManifestFile[],): readonly Read
     if (!folder.present) continue;
     read.push({
       from: folder.value,
-      cargo: !manifest.path.endsWith('/package.json',),
+      cargo: !manifest.path
+        .endsWith('/package.json',),
       text: manifest.text,
     },);
   }
@@ -476,7 +576,10 @@ export function manifestGraphOf(manifestFiles: readonly ManifestFile[],): Depend
     if ((declared !== undefined) && (declared !== manifest.from)) {
       throw new SelectionError(`Two folders declare the workspace name ${name}: ${declared} and ${manifest.from}`,);
     }
-    folderOfName.set(name, manifest.from,);
+    folderOfName.set(
+      name,
+      manifest.from,
+    );
   }
   /**
    Every folder's declarations, once each.
@@ -491,7 +594,13 @@ export function manifestGraphOf(manifestFiles: readonly ManifestFile[],): Depend
        The declarations this folder already holds, which a second entry is added to.
        */
       const held = declares.get(manifest.from,) ?? [];
-      declares.set(manifest.from, [...new Set([...held, folder,],),],);
+      declares.set(
+        manifest.from,
+        [...new Set([
+          ...held,
+          folder,
+        ],),],
+      );
     }
   }
   return {
@@ -512,6 +621,20 @@ export function manifestGraphOf(manifestFiles: readonly ManifestFile[],): Depend
  declaresOf({ manifest, folderOfName });
  ```
  */
+/**
+ The folders one manifest declares.
+
+ @param manifest - the manifest as a parsed value
+
+ @param folderOfName - the folder each workspace package name belongs to
+
+ @returns each declared folder, in the order the manifest names them
+
+ @example
+ ```ts
+ declaresOf({ manifest, folderOfName });
+ ```
+ */
 function declaresOf({
   manifest,
   folderOfName,
@@ -523,16 +646,11 @@ function declaresOf({
     /**
      The manifest as a value, which its sections are read from.
      */
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(manifest.text,);
-    }
-    catch (error) {
-      throw new SelectionError(`${manifest.from}/package.json is not JSON: ${Error.isError(error,) ? error.message : ''}`,);
-    }
-    if ((typeof parsed !== 'object') || (parsed === null)) return [];
+    const parsed = parsedManifestOf(manifest.text,);
+    if (!parsed.present) return [];
+    if (((typeof parsed.value) !== 'object') || (parsed.value === null)) return [];
     return foldersOfPackageManifest({
-      manifest: parsed as Record<string, unknown>,
+      manifest: parsed.value as Readonly<Record<string, unknown>>,
       from: manifest.from,
       folderOfName,
     },);
@@ -570,6 +688,20 @@ function declaresOf({
  coveredFoldersOf({ subjects: ['package/logger/core.fuzz'], graph }); // ['package/logger/core.fuzz', 'package/logger/core']
  ```
  */
+/**
+ Every folder a check reads: the folders it names and every folder those declare, closed over the whole graph.
+
+ @param subjects - the folders the check itself names
+
+ @param graph - the dependency graph the coverage closes over
+
+ @returns every folder the check depends on, once each
+
+ @example
+ ```ts
+ coveredFoldersOf({ subjects: ['package/logger/core.fuzz'], graph }); // ['package/logger/core.fuzz', 'package/logger/core']
+ ```
+ */
 export function coveredFoldersOf({
   subjects,
   graph,
@@ -593,7 +725,9 @@ export function coveredFoldersOf({
     if (folder === undefined) break;
     if (reached.has(folder,)) continue;
     reached.add(folder,);
-    for (const declared of graph.declares.get(folder,) ?? []) pending.push(declared,);
+    for (const declared of graph.declares
+      .get(folder,)
+      ?? []) pending.push(declared,);
   }
   return [...reached,];
 }

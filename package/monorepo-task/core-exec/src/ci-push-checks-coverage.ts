@@ -76,7 +76,8 @@ export function patternsOfCheck({
    */
   const fromGraph = folders
     .filter(function isDependency(folder: string,): boolean {
-      return !check.reads.includes(`${folder}/`,);
+      return !check.reads
+        .includes(`${folder}/`,);
     },)
     .map(function asPattern(folder: string,): string {
       return `${folder}/`;
@@ -151,7 +152,10 @@ export function coverageOf({
   },);
   return {
     start: changed.start,
-    matched: reads.slice(0, REASON_PATH_LIMIT,),
+    matched: reads.slice(
+      0,
+      REASON_PATH_LIMIT,
+    ),
     changeCount: reads.length,
   };
 }

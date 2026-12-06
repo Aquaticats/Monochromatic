@@ -16,14 +16,14 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type {
-  ChangedPaths,
-  CheckDecision,
-  PushCheck,
-  RecordState,
-  WorkflowEventName,
+import {
+  type ChangedPaths,
+  type CheckDecision,
+  type PushCheck,
+  type RecordState,
+  WHOLE_TREE_START,
+  type WorkflowEventName,
 } from './ci-push-checks-types.ts';
-import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
 //region The kind of run
 
@@ -70,7 +70,7 @@ export function runKindOf({
   readonly ref: string;
 },): RunKind {
   if (event === 'push') return ref === MAIN_BRANCH_REF ? 'push-main' : 'push-other';
-  if (event === 'pull_request' || event === 'merge_group') return 'request';
+  if ((event === 'pull_request') || (event === 'merge_group')) return 'request';
   if (event === 'schedule') return 'schedule';
   return 'dispatch';
 }
@@ -143,6 +143,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
   const decisions: CheckDecision[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- each check's range is read once and kept, so a concurrent read would ask the same question twice for the checks that share an anchor. */
   for (const check of input.checks) {
     decisions.push(decideCheck({
       check,
@@ -154,6 +155,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },),
     },),);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   return decisions;
 }
 
@@ -192,9 +194,9 @@ async function evidenceOf({
       },),
     };
   }
-  if (input.kind === 'request' || input.kind === 'dispatch') return { record: NO_RECORD, };
+  if ((input.kind === 'request') || (input.kind === 'dispatch')) return { record: NO_RECORD, };
   if (input.kind === 'schedule') {
-    if (check.platform === 'linux' || input.dayStart === '') return { record: NO_RECORD, };
+    if ((check.platform === 'linux') || (input.dayStart === '')) return { record: NO_RECORD, };
     return {
       record: NO_RECORD,
       coverage: coverageOf({
@@ -306,7 +308,8 @@ export function outputLinesOf({
 function idsOf(decisions: readonly CheckDecision[],): string {
   return decisions.map(function idOf(decision: CheckDecision,): string {
     return decision.id;
-  },).join(' ',);
+  },)
+    .join(' ',);
 }
 
 //endregion The lines a workflow step writes

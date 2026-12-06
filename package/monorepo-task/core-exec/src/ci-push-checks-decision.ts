@@ -9,13 +9,13 @@
  */
 
 import type { CheckCoverage, } from './ci-push-checks-coverage.ts';
-import type {
-  CheckDecision,
-  PushCheck,
-  RecordInstruction,
-  RecordState,
+import {
+  type CheckDecision,
+  type PushCheck,
+  type RecordInstruction,
+  type RecordState,
+  WHOLE_TREE_START,
 } from './ci-push-checks-types.ts';
-import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
 //region The kinds of run the plan decides for
 
@@ -81,7 +81,10 @@ const OTHER_SYSTEM_REASON = 'macOS and Windows jobs run on the daily schedule on
  ```
  */
 function shortCommitOf(commit: string,): string {
-  return commit.slice(0, SHORT_COMMIT_LENGTH,);
+  return commit.slice(
+    0,
+    SHORT_COMMIT_LENGTH,
+  );
 }
 
 /**
@@ -100,10 +103,14 @@ function changedNameOf(coverage: CheckCoverage,): string {
   /**
    How many changed paths the reason line does not name.
    */
-  const rest = coverage.changeCount - coverage.matched.length;
+  const rest = coverage.changeCount
+    - coverage.matched
+      .length;
   return rest > 0
-    ? `${coverage.matched.join(', ',)} and ${String(rest,)} more`
-    : coverage.matched.join(', ',);
+    ? `${coverage.matched
+      .join(', ',)} and ${String(rest,)} more`
+    : coverage.matched
+      .join(', ',);
 }
 
 /**
@@ -170,7 +177,8 @@ export function decideCheck({
   const answer: CheckDecision = {
     id: check.id,
     run: false,
-    start: evidence.coverage === undefined ? WHOLE_TREE_START : evidence.coverage.start,
+    start: evidence.coverage === undefined ? WHOLE_TREE_START : evidence.coverage
+      .start,
     reason: '',
     record: recordInstructionOf({
       kind,
@@ -253,16 +261,20 @@ function decideRequestCheck({
       reason: 'no comparison base was usable, so the check reads the whole tree',
     };
   }
-  if (evidence.coverage.changeCount === 0) {
+  if (evidence.coverage
+    .changeCount
+    === 0) {
     return {
       ...answer,
-      reason: `nothing it reads changed against the merge base ${shortCommitOf(evidence.coverage.start,)}`,
+      reason: `nothing it reads changed against the merge base ${shortCommitOf(evidence.coverage
+        .start,)}`,
     };
   }
   return {
     ...answer,
     run: true,
-    reason: `reads ${changedNameOf(evidence.coverage,)} against the merge base ${shortCommitOf(evidence.coverage.start,)}`,
+    reason: `reads ${changedNameOf(evidence.coverage,)} against the merge base ${shortCommitOf(evidence.coverage
+      .start,)}`,
   };
 }
 
@@ -303,12 +315,15 @@ function decidePushCheck({
     run: true,
   },);
 
-  if (kind === 'push-main' && evidence.record.kind === 'unreadable') {
+  if ((kind === 'push-main') && (evidence.record
+    .kind
+    === 'unreadable')) {
     if (check.tier === 'heavy') {
       return {
         ...answer,
         fail: true,
-        reason: `its last passed commit could not be read, so it must not run blind: ${evidence.record.message}`,
+        reason: `its last passed commit could not be read, so it must not run blind: ${evidence.record
+          .message}`,
       };
     }
     return {
@@ -316,7 +331,8 @@ function decidePushCheck({
       run: true,
       start: WHOLE_TREE_START,
       record: whenRunning,
-      reason: `its last passed commit could not be read, so it reads the whole tree: ${evidence.record.message}`,
+      reason: `its last passed commit could not be read, so it reads the whole tree: ${evidence.record
+        .message}`,
     };
   }
 
@@ -335,14 +351,18 @@ function decidePushCheck({
       ...answer,
       run: true,
       record: whenRunning,
-      reason: `it runs on every push and reads every tracked file; range starts at ${shortCommitOf(evidence.coverage.start,)}`,
+      reason: `it runs on every push and reads every tracked file; range starts at ${shortCommitOf(evidence.coverage
+        .start,)}`,
     };
   }
 
-  if (evidence.coverage.changeCount === 0) {
+  if (evidence.coverage
+    .changeCount
+    === 0) {
     return {
       ...answer,
-      reason: `nothing it reads changed since ${shortCommitOf(evidence.coverage.start,)}`,
+      reason: `nothing it reads changed since ${shortCommitOf(evidence.coverage
+        .start,)}`,
     };
   }
 
@@ -350,7 +370,8 @@ function decidePushCheck({
     ...answer,
     run: true,
     record: whenRunning,
-    reason: `reads ${changedNameOf(evidence.coverage,)} since ${shortCommitOf(evidence.coverage.start,)}`,
+    reason: `reads ${changedNameOf(evidence.coverage,)} since ${shortCommitOf(evidence.coverage
+      .start,)}`,
   };
 }
 
@@ -383,21 +404,27 @@ function decideOtherSystemOnPush({
   readonly evidence: CheckEvidence;
   readonly answer: CheckDecision;
 },): CheckDecision {
-  if (kind === 'push-main' && evidence.record.kind === 'unreadable') {
+  if ((kind === 'push-main') && (evidence.record
+    .kind
+    === 'unreadable')) {
     return {
       ...answer,
       fail: true,
-      reason: `its last passed commit could not be read, so the daily run must not start it blind: ${evidence.record.message}`,
+      reason: `its last passed commit could not be read, so the daily run must not start it blind: ${evidence.record
+        .message}`,
     };
   }
-  if (evidence.coverage !== undefined && evidence.coverage.changeCount === 0) {
+  if ((evidence.coverage !== undefined) && (evidence.coverage
+    .changeCount
+    === 0)) {
     return {
       ...answer,
       record: recordInstructionOf({
         kind,
         run: false,
       },),
-      reason: `${OTHER_SYSTEM_REASON}, and nothing it reads changed since ${shortCommitOf(evidence.coverage.start,)}`,
+      reason: `${OTHER_SYSTEM_REASON}, and nothing it reads changed since ${shortCommitOf(evidence.coverage
+        .start,)}`,
     };
   }
   if (evidence.coverage !== undefined) {
@@ -433,11 +460,14 @@ function decideOtherSystemOnSchedule({
   readonly evidence: CheckEvidence;
   readonly answer: CheckDecision;
 },): CheckDecision {
-  if (evidence.record.kind === 'unreadable') {
+  if (evidence.record
+    .kind
+    === 'unreadable') {
     return {
       ...answer,
       fail: true,
-      reason: `its last passed commit could not be read, so the daily run must not start it blind: ${evidence.record.message}`,
+      reason: `its last passed commit could not be read, so the daily run must not start it blind: ${evidence.record
+        .message}`,
     };
   }
   if (evidence.coverage === undefined) {
@@ -448,16 +478,20 @@ function decideOtherSystemOnSchedule({
       reason: 'no record of a passed run, so the daily run reads the whole tree',
     };
   }
-  if (evidence.coverage.changeCount === 0) {
+  if (evidence.coverage
+    .changeCount
+    === 0) {
     return {
       ...answer,
-      reason: `nothing it reads changed in the day since ${shortCommitOf(evidence.coverage.start,)}`,
+      reason: `nothing it reads changed in the day since ${shortCommitOf(evidence.coverage
+        .start,)}`,
     };
   }
   return {
     ...answer,
     run: true,
-    reason: `reads ${changedNameOf(evidence.coverage,)} in the day since ${shortCommitOf(evidence.coverage.start,)}`,
+    reason: `reads ${changedNameOf(evidence.coverage,)} in the day since ${shortCommitOf(evidence.coverage
+      .start,)}`,
   };
 }
 
