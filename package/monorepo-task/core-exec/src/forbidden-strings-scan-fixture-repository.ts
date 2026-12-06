@@ -22,6 +22,7 @@ import {
   join,
 } from 'node:path';
 
+import { WORKFLOW_FILE_PATH } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { collect, } from './github-actions-step-fixture-process.ts';
 
 /**
@@ -44,8 +45,10 @@ const FIXTURE_PATH: string = '/usr/bin:/bin';
 
 /**
  The workflow file's path in the repository, which is where a baseline candidate's own copy is read.
+
+ The scan under test reads the same constant, so a case can never commit its revisions to a file the scan does not read.
  */
-export const WORKFLOW_FILE_PATH = '.github/workflows/forbidden-strings.yml';
+export { WORKFLOW_FILE_PATH, };
 
 /**
  The two workflow revisions a case can commit: the real one, whose push runs prove their head tree, and one from before the

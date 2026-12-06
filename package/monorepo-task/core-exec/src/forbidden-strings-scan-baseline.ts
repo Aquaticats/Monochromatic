@@ -24,9 +24,10 @@ import {
 } from './forbidden-strings-scan-git-baseline-questions.ts';
 
 /**
- The workflow file whose committed revision decides whether a run's head tree is a validated tree.
+ The workflow whose committed revision decides whether a run's head tree is a validated tree: the one workflow that runs
+ the push checks, which replaced the per-check workflows on 2026-12-06.
  */
-export const WORKFLOW_FILE_PATH = '.github/workflows/forbidden-strings.yml';
+export const WORKFLOW_FILE_PATH = '.github/workflows/push-checks.yml';
 
 /**
  The marker a committed workflow revision carries when its push runs scan the tree-to-tree delta from their baseline.
@@ -39,7 +40,7 @@ export const VALIDATED_TREE_MARKER = 'validated-tree-watermark-v1';
 /**
  The file name GitHub lists this workflow's runs under.
  */
-const WORKFLOW_FILE_NAME = 'forbidden-strings.yml';
+const WORKFLOW_FILE_NAME = 'push-checks.yml';
 
 /**
  How many runs of this workflow the listing is asked for, newest first.
@@ -55,6 +56,19 @@ const BASELINE_EVENT = 'push';
  The conclusion only a run that carried its whole scan through has.
  */
 const BASELINE_CONCLUSION = 'success';
+
+/**
+ The variable the workflow hands a scan the commit its own check last passed at, or `whole-tree`.
+
+ The push-checks workflow's plan reads each check's own last passing commit out of the workflow's own past runs, so the
+ scan does not ask GitHub twice: the step that runs this scan is given the answer its own record settled.
+ */
+export const RECORDED_BASELINE_VARIABLE = 'FORBIDDEN_STRINGS_BASELINE';
+
+/**
+ The word the plan writes when a check's range is the whole tree rather than a commit.
+ */
+const WHOLE_TREE = 'whole-tree';
 
 /**
  Where the commits that may serve as a baseline are read, and what each one is asked.
@@ -162,6 +176,43 @@ export function ghRunListCandidateSource(
         .filter(function isCommitName(line: string,) {
           return line !== '';
         },);
+    },
+  };
+}
+
+/**
+ Reads the baseline from the push-checks plan's answer for this scan's own check.
+
+ The plan read the check's last passing commit out of the workflow's own past runs, under the semantics marker
+ `ci-push-checks-changed-tree-v1`, and its answer is that commit or `whole-tree`. Every rule the run-list source applies
+ was applied there: only a push to `main` writes a record, a record is written after the result is known, and a check
+ whose record could not be read is answered `whole-tree` for a quick check.
+
+ @param since - the plan's answer, when the caller gives it
+ @param variable - the variable the answer is read from otherwise
+
+ @returns a source that lists the plan's one candidate, or none when the range is the whole tree
+
+ @example
+ ```ts
+ const source = recordedBaselineCandidateSource({ since: 'a'.repeat(40) });
+ ```
+ */
+export function recordedBaselineCandidateSource({
+  since,
+  variable = RECORDED_BASELINE_VARIABLE,
+}: {
+  readonly since?: string;
+  readonly variable?: string;
+},): BaselineCandidateSource {
+  /**
+   The answer this source reads, which the caller may give instead of the environment.
+   */
+  const named = since ?? process.env[variable] ?? '';
+  return {
+    async listCandidateHeads(): Promise<readonly string[]> {
+      if (named === WHOLE_TREE) return [];
+      return named === '' ? [] : [named,];
     },
   };
 }

@@ -1270,6 +1270,30 @@ await describe({
             },);
           },
         },),
+        it({
+          name: 'answers a program that ends before it reads its input with that program\'s own status, never a broken pipe',
+          fn: async () => {
+            /**
+             The runner under test.
+             */
+            const { runProgram, } = await import('../dist/final/node/ci-push-checks-testing.mjs',);
+            /**
+             Four times Linux's default pipe capacity of 65,536 bytes (pipe(7)), so the write is still under way when the
+             program has already ended and the pipe refuses the rest: the EPIPE that ended the plan in run 47671491057.
+             */
+            const inputBeyondOnePipe = 'x'.repeat(4 * 65_536,);
+            /**
+             What the runner answered for a program that writes one line to its error stream and ends unread.
+             */
+            const answer = await runProgram({
+              program: 'sh',
+              args: ['-c', 'echo gone >&2; exit 4',],
+              input: inputBeyondOnePipe,
+            },);
+            expect(answer.code,).toBe(4,);
+            expect(answer.stderr.trim(),).toBe('gone',);
+          },
+        },),
       ],
     },),
 
