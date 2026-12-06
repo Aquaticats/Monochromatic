@@ -33,6 +33,13 @@
 //!   removed when dropped.
 //! - `candidate_reader.rs`:
 //!   the long-lived object reader that answers every blob read of an invocation.
+//! - `candidate_reader_the_read_ahead.rs`:
+//!   the reader's read-ahead:
+//!   request lines sent in windows,
+//!   and one reply read for each of them.
+//! - `candidate_reader_what_one_reply_leaves.rs`:
+//!   what one reply leaves behind,
+//!   its bytes or the failure its header and content carry.
 //! - `candidate_record.rs`:
 //!   pure parsing of raw NUL-delimited changed-path records.
 //! - `candidate_stage.rs`:
@@ -94,6 +101,16 @@ pub mod candidate_record;
 
 /// The long-lived object reader that answers every blob read of an invocation.
 pub mod candidate_reader;
+
+/// The reader's read-ahead:
+///  request lines sent in windows,
+///  and one reply read for each of them.
+pub mod candidate_reader_the_read_ahead;
+
+/// What one reply leaves behind:
+///  its bytes remembered under the object's name,
+///  or the failure its header and content carry.
+pub mod candidate_reader_what_one_reply_leaves;
 
 /// Immutable candidate versions:
 ///  identity,

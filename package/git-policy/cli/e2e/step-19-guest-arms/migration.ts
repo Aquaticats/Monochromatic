@@ -28,6 +28,12 @@
  The faults exist so the reading is shown able to fail, and they change nothing a release run does: a run that names no
  fault plants none.
 
+ After that reading and before the page's rollback, one step takes the page's own verification of the covered entry: the
+ checkout is unmounted, `doctor` is started from the underlay folder, and the `boot-protection` line must be the pass of an
+ unmounted, immutable entry; then the dataset is mounted again and the machine stands as the step found it. A run may
+ plant one fault there, named by `STEP19_MIGRATION_UNMOUNTED_FAULT`: the flag is cleared with `chattr -i` before the reading
+ and set back with `chattr +i` in the same step, and the line must answer `finding: immutable:`.
+
  @example
  ```ts
  await migrateAndRollBack({ chosen });
@@ -52,7 +58,12 @@ import {
   checkoutRecord,
   configurationPath,
 } from './layout.ts';
-import { theDoctorReportStep, } from './migration-doctor-report.ts';
+import {
+  theDoctorReportStep,
+  theWrapperFolder,
+  theWrapperPath,
+} from './migration-doctor-report.ts';
+import { theUnmountedEntryStep, } from './migration-unmounted-entry.ts';
 import {
   migrationCheckout,
   migrationCheckoutDataset,
@@ -285,7 +296,7 @@ const steps: readonly MigrationStep[] = [
       // The page's own command, which no run of this arm typed before this round: the mode writes every file of the plan
       // at the paths systemd reads from (`package/git-policy/cli/SPEC.md`, "The boot and shutdown units, written by one
       // root mode").
-      `${writeTheUnitsForTheMigratedCheckout}`,
+      writeTheUnitsForTheMigratedCheckout,
       'systemctl daemon-reload',
       'systemctl show --property=TimeoutStartUSec,TimeoutStopUSec,DropInPaths,CanReload reconcile-git-worktree-clone-mounts.service',
       // The page's own note: verify reports one line per unit whose mount unit the manager learned from the mount table,
@@ -298,6 +309,9 @@ const steps: readonly MigrationStep[] = [
   // (`migration-doctor-report.ts`). It runs after the units are written, because its first claim is that the boot
   // setup's line answers the plan those units were written from.
   theDoctorReportStep,
+  // The page's own verification of the covered entry, taken where the flag can be read: the checkout unmounted, the
+  // route's configuration and units standing, and the machine put back before the rollback runs.
+  theUnmountedEntryStep(),
   {
     name: 'roll-back',
     section: 'Roll back, if a check fails',

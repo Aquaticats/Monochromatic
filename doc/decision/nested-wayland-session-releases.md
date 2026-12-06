@@ -23,7 +23,9 @@ and the evidence matters for what this decision changes:
 - `.github/workflows/cargo-publish.yml` already had the jobs `nws-detect`,
   `nws-publish-crate`,
   `nws-build-binary` and `nws-create-release`
-  (added in commit `6c0c5de42c`).
+  (added in commit `6c0c5de42c`;
+  `nws-detect` became the workflow's one `detect` job on 2026-12-06,
+  whose `monochromatic_nested_wayland_session_should_publish` output every nws job reads).
   They built the two Linux gnu targets and created the release in one `gh release create` call.
 - The crate's `Cargo.toml` already carried `[package.metadata.binstall]`
   (added with 0.1.2 in commit `414e181591`).
@@ -136,8 +138,10 @@ No `version` changed,
 and neither `Cargo.toml` nor any other path in the push trigger's filter was edited,
 so merging this change starts no `cargo-publish` run.
 A later push that touches a listed `Cargo.toml` without changing this crate's version
-makes `nws-detect` compute equal `before` and `after`,
-so `should_publish` is `false`,
+makes the detect job compute equal `before` and `after`
+(`nws-detect` when this was written;
+the one `detect` job since 2026-12-06),
+so `monochromatic_nested_wayland_session_should_publish` is `false`,
 and every nws job is skipped.
 
 ## Consequences
