@@ -75,8 +75,8 @@ mise run //package/pi-plugin/cost-dismissal:test:unit
 mise run //package/pi-plugin/cost-dismissal:verify:extension
 ```
 
-`verify:extension` loads the built file through
-`@monochromatic-dev/pi-shared-extension-verification`
-and states what it registers, which while the extension is off is nothing,
-beside the four events its `recordCostDismissals` export registers
+`verify:extension` loads the built file through `@monochromatic-dev/pi-shared-extension-verification`,
+which states the registrations the built factory makes:
+none while the extension is off,
+and the four events its `recordCostDismissals` export registers when the extension is on
 (`src/mise.verify-extension.ts`).

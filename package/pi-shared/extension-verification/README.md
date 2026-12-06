@@ -180,5 +180,6 @@ with a row for each of the twelve verifications the earlier rounds moved:
   (2026-10-29) until 2026-12-06,
   a file no round had written,
   so that task failed with `MODULE_NOT_FOUND` on every run;
-  its verification calls this package now and is walked like every other one.
+  its verification calls this package now,
+  and the check walks it like every other one.
 - A scripted `exec` is not offered, because no verification of 2026-12-01 needed one.
