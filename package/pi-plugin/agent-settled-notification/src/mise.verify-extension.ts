@@ -1,42 +1,80 @@
 /**
  Verifies the built agent-settled notification extension at its package boundary.
+
+ The extension half used to fake Pi's extension interface in this package's test
+ fixtures; it now calls the shared runner, which records what the built factory
+ registered and hands back the host it registered against. The delivery half
+ keeps this package's own shape: the settlement handler is driven through an
+ injected desktop boundary, so no case reaches the real notification service.
+
+ The two points this package's own fake answered before 2026-12-01 stay its
+ answers: exactly one handler for `agent_settled`, and no registration besides it.
+
  @module
  */
 
-import type {
-  ExtensionAPI,
-  ExtensionFactory,
-} from '@earendil-works/pi-coding-agent';
-
 import { readFile, } from 'node:fs/promises';
-import { lodgedImportsIn, } from './bundle-imports.ts';
 
+import type {
+  AgentSettledEvent,
+  ExtensionAPI,
+  ExtensionHandler,
+} from '@earendil-works/pi-coding-agent';
+import {
+  createFakeExtensionHost,
+  verifyBuiltExtension,
+  type FakeExtensionHostOptions,
+  type RegistrationOutcome,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+
+import { lodgedImportsIn, } from './bundle-imports.ts';
 import {
   createAgentSettledEvent,
   createExtensionContext,
-  createFakePiHarness,
-  getOnlyHandler,
 } from './test-fixtures.ts';
 
 //region Constants
 
 /**
- Built extension path consumed by Pi package discovery.
+ What the built extension is, named by the answer and by every failure.
  */
-const BUILT_EXTENSION_PATH = '../dist/final/node/index.mjs';
+const SUBJECT = 'agent-settled-notification extension';
 
 /**
- The file that path names, read as text so a specifier the bundle asks for at run time can be read out of it.
+ URL of the built file Pi loads, as this package's own build wrote it.
+ */
+const BUILT_EXTENSION_URL = new URL(
+  '../dist/final/node/index.mjs',
+  import.meta.url,
+).href;
+
+/**
+ The file that URL names, read as text so a specifier the bundle asks for at run time can be read out of it.
  */
 const BUILT_EXTENSION_FILE = new URL(
-  BUILT_EXTENSION_PATH,
-  import.meta.url,
+  BUILT_EXTENSION_URL,
 ).pathname;
 
 /**
- Sole Pi lifecycle event required by this extension.
+ Sole Pi lifecycle event this extension registers.
  */
 const AGENT_SETTLED_EVENT = 'agent_settled';
+
+/**
+ Registrations the built extension must make, in the names a verification compares.
+ */
+const EXPECTED_REGISTRATIONS = [`event:${AGENT_SETTLED_EVENT}`,] as const;
+
+/**
+ What the fake host is told about points no shared behaviour decides.
+
+ This package's fake answered the settled-handler lookup with exactly one handler
+ and no other member at all, so neither value here changes an assertion.
+ */
+const HOST_OPTIONS = {
+  recordsProviderAs: 'name-or-provider-id',
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
 
 /**
  Executable expected at the host notification boundary.
@@ -58,6 +96,11 @@ const VERIFIED_AGENT_FOLDER = '/verification/settled-agent-folder';
 //region Types
 
 /**
+ Lifecycle callback Pi registers for final agent settlement, as this verifier drives it.
+ */
+type AgentSettledHandler = ExtensionHandler<AgentSettledEvent>;
+
+/**
  One notification request observed at the injected desktop boundary.
  */
 type ObservedInvocation = {
@@ -73,14 +116,9 @@ type ObservedInvocation = {
 };
 
 /**
- Shape exported by the built extension package.
+ The export this package's build promises beside its factory, as the verification drives it.
  */
-type AgentSettledNotificationModule = {
-  /**
-   Default Pi extension factory.
-   */
-  readonly default: ExtensionFactory;
-
+type SettledRegistrationModule = {
   /**
    Registration helper with an injectable delivery boundary.
    */
@@ -101,44 +139,19 @@ type AgentSettledNotificationModule = {
 
 //endregion Types
 
-//region Verification
+//region The checks this package makes beside the runner
 
 /**
- Narrows an imported module to the built extension's public shape.
+ Refuses a bundle that asks for a package at run time, which Pi loads only where that package is beside it.
 
- @param value - imported module namespace
-
- @returns whether the module exposes the default factory and the injectable registration helper
+ @throws when the built bundle carries a run-time specifier
 
  @example
  ```ts
- isAgentSettledNotificationModule(await import('../dist/final/node/index.mjs'));
+ await assertsNothingLodgedInBundle();
  ```
  */
-function isAgentSettledNotificationModule(
-  value: unknown,
-): value is AgentSettledNotificationModule {
-  if ((value === null) || ((typeof value) !== 'object'))
-    return false;
-  return ('default' in value)
-    && ((typeof value.default) === 'function')
-    && ('registerAgentSettledNotification' in value)
-    && ((typeof value.registerAgentSettledNotification) === 'function');
-}
-
-/**
- Verifies built extension registration and delivery behavior without touching the real desktop.
-
- @returns verification result text
-
- @throws when the built export, the lifecycle registration or the delivery payload is incorrect
-
- @example
- ```ts
- console.log(await verifyBuiltExtension());
- ```
- */
-async function verifyBuiltExtension(): Promise<string> {
+async function assertsNothingLodgedInBundle(): Promise<void> {
   /**
    What the bundle asks for at run time and cannot answer from itself, which is what Pi fails to load.
    */
@@ -155,37 +168,66 @@ async function verifyBuiltExtension(): Promise<string> {
         + 'in the checkout, then build again.',
     );
   }
-  /**
-   Module namespace imported from the same built entry Pi loads.
-   */
-  const mod: unknown = await import(BUILT_EXTENSION_PATH);
-  if (!isAgentSettledNotificationModule(mod,))
+}
+
+/**
+ Narrows the imported module to the export the injected delivery boundary is built from.
+
+ @param value - module namespace the runner imported
+
+ @returns whether the module carries the injectable registration helper
+
+ @example
+ ```ts
+ isSettledRegistrationModule(await import('../dist/final/node/index.mjs'));
+ ```
+ */
+function isSettledRegistrationModule(
+  value: unknown,
+): value is SettledRegistrationModule {
+  if ((value === null) || ((typeof value) !== 'object'))
+    return false;
+  return ('registerAgentSettledNotification' in value)
+    && ((typeof value.registerAgentSettledNotification) === 'function');
+}
+
+/**
+ Drives one settlement through an injected desktop boundary and checks what reached it.
+
+ The factory's own registration is read first, for its count: `exactly-one` throws
+ on a second handler, which is the duplicate this package refused on 2026-12-01.
+ The handler driven below belongs to the registration that carries the injected
+ boundary, because the factory's registration delivers through the real service.
+
+ @param host - the fake host the built factory registered against
+
+ @param module - module namespace the runner imported
+
+ @throws when the registration is missing or duplicated, the hook waits for the desktop, or the payload is wrong
+
+ @example
+ ```ts
+ await drivesTheDeliveryBoundary({ host, module, registrations: [] });
+ ```
+ */
+async function drivesTheDeliveryBoundary(
+  {
+    host,
+    module,
+  }: RegistrationOutcome,
+): Promise<void> {
+  host.handlerFor<AgentSettledHandler>({
+    event: AGENT_SETTLED_EVENT,
+    lookup: 'exactly-one',
+  },);
+
+  if (!isSettledRegistrationModule(module,))
     throw new Error('built agent-settled-notification package has an unexpected export shape',);
 
   /**
-   Harness used to validate the default extension factory.
+   Host the registration carrying the injected delivery boundary registers against.
    */
-  const defaultHarness = createFakePiHarness();
-  await mod.default(defaultHarness.api,);
-  /**
-   Registered event names that must each be the settled-agent event.
-   */
-  const registeredEvents = [...defaultHarness.handlersByEvent
-    .keys()];
-  if (registeredEvents.some(function isNotAgentSettled(event: string,): boolean {
-    return event !== AGENT_SETTLED_EVENT;
-  },))
-    throw new Error('built default extension registered a non-settled lifecycle event',);
-  if (defaultHarness.handlersByEvent
-    .get(AGENT_SETTLED_EVENT,)
-    ?.length
-    !== 1)
-    throw new Error(`built default extension did not register exactly one ${AGENT_SETTLED_EVENT} handler`,);
-
-  /**
-   Harness used to drive the built handler through an injected desktop boundary.
-   */
-  const deliveryHarness = createFakePiHarness();
+  const deliveryHost = createFakeExtensionHost(HOST_OPTIONS,);
   /**
    Notification requests observed at the operating-system boundary.
    */
@@ -193,8 +235,8 @@ async function verifyBuiltExtension(): Promise<string> {
   /**
    Registration whose background deliveries this verifier waits for.
    */
-  const registration = mod.registerAgentSettledNotification({
-    pi: deliveryHarness.api,
+  const registration = module.registerAgentSettledNotification({
+    pi: deliveryHost.api,
     deliver: function captureNotification(
       parts: { readonly invocation: ObservedInvocation },
     ): Promise<void> {
@@ -204,11 +246,11 @@ async function verifyBuiltExtension(): Promise<string> {
   },);
 
   /**
-   Built settled-event callback driven by the verifier.
+   Built settled-event callback the injected registration answers, read the way this package's fake read it.
    */
-  const handler = getOnlyHandler({
-    handlersByEvent: deliveryHarness.handlersByEvent,
+  const handler = deliveryHost.handlerFor<AgentSettledHandler>({
     event: AGENT_SETTLED_EVENT,
+    lookup: 'exactly-one',
   },);
   /**
    Value the settlement hook returned, which must not be a delivery promise.
@@ -243,10 +285,46 @@ async function verifyBuiltExtension(): Promise<string> {
     ?? '';
   if (!sentBody.includes(VERIFIED_AGENT_FOLDER))
     throw new Error(`expected the notification body to name ${VERIFIED_AGENT_FOLDER}, received ${sentBody === '' ? '<none>' : sentBody}`,);
+}
 
-  return 'agent-settled-notification extension verified: one notify-send request naming the agent folder after agent_settled';
+//endregion The checks this package makes beside the runner
+
+//region Verification
+
+/**
+ Verifies built extension registration and delivery behavior without touching the real desktop.
+
+ @returns verification result text naming the registration and the notification this package drives
+
+ @throws when the bundle lodges a specifier, the built export or the lifecycle registration is wrong, or the delivery payload is incorrect
+
+ @example
+ ```ts
+ console.log(await verifyExtension());
+ ```
+ */
+async function verifyExtension(): Promise<string> {
+  await assertsNothingLodgedInBundle();
+
+  /**
+   What the runner proved about the built factory.
+   */
+  const { message, } = await verifyBuiltExtension({
+    subject: SUBJECT,
+    builtExtensionUrl: BUILT_EXTENSION_URL,
+    expectedRegistrations: EXPECTED_REGISTRATIONS,
+    // The built default extension registered the settled event and nothing else on 2026-12-01.
+    unexpectedRegistrations: 'refused',
+    // This verification sets no `HOME` and changes no working folder.
+    processState: 'unchanged',
+    host: HOST_OPTIONS,
+    requires: ['registerAgentSettledNotification',],
+    afterRegistration: drivesTheDeliveryBoundary,
+  },);
+
+  return `${message}; one notify-send request naming the agent folder`;
 }
 
 //endregion Verification
 
-console.log(await verifyBuiltExtension(),);
+console.log(await verifyExtension(),);

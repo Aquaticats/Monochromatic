@@ -60,8 +60,7 @@
 //! Follow Bazel."
 //! Then:
 //! "Systemd units are fine."
-//! The commit service is started by the first command that
-//!  needs it (socket activation of a runtime unit),
+//! The commit service is started by the first command that needs it,
 //! and exits after three idle hours,
 //! like Bazel's server.
 //! A unit with an
@@ -85,12 +84,9 @@ use std::path::{
 use super::lines_holding_one_of;
 
 /// The members of the user manager (and of the bus daemon) the wrapper may call:
-/// say hello,
-/// reset a failed unit,
-/// start,
-/// restart a unit the manager already holds,
-///  stop,
-/// and read a unit's state.
+///  stop one unit,
+/// read a unit's object path,
+/// and read one property of that object.
 /// A reload is deliberately absent:
 /// it makes the manager read every unit it holds,
 /// at a cost that grows with everything
@@ -101,22 +97,42 @@ use super::lines_holding_one_of;
 /// links,
 /// presets,
 /// masks or changes the default target is on it.
-/// A restart neither writes a `[Install]` line nor links a unit into a `*.wants` folder:
-/// it is the manager's own stop and start of a unit this wrapper may ask for,
-/// and the door to it stays in `systemd_dbus.rs` `restart_unit`,
-/// though no client of this release asks for one since the round that cut that repair
-/// (`SPEC.md`,
-/// the wait for the commit service),
-/// and it starts nothing at startup or at login.
-const ALLOWED_MEMBERS: &[&str] = &[
-    "Hello",
-    "StartUnit",
-    "RestartUnit",
-    "StopUnit",
-    "ResetFailedUnit",
-    "GetUnit",
-    "Get",
-];
+/// Neither is a start,
+/// a restart or a reset:
+/// the commit service is started by the command that needs it,
+/// and the one call of the manager a release file makes is the forced removal's stop of a unit
+/// that exists
+/// (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+/// `:94` to `:100`).
+/// `the_manager_s_client_calls_only_what_a_stop_needs` holds this list to the client's calls,
+/// so a name that stays here holds a call something makes.
+const ALLOWED_MEMBERS: &[&str] = &["Get", "GetUnit", "StopUnit"];
+
+/// What:
+///  The members of the user manager the client of the bus asks for:
+///  a stop of one unit,
+///  a unit's object path,
+///  and the one property read of that object that answers the unit's state.
+/// Why:
+///  The forced removal stops a locked holder's unit through the person's own manager
+///  and reads whether that unit is at rest afterwards
+///  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
+///  "A holder whose copy is locked (V10)");
+///  every other member of the manager is a call this release makes nowhere.
+///  A member that comes back is a finding of the control below rather than a line a reader has to notice,
+///  and `ALLOWED_MEMBERS` is held to this same list so the two cannot drift apart.
+const THE_MEMBERS_A_STOP_NEEDS: &[&str] = &["Get", "GetUnit", "StopUnit"];
+
+/// What:
+///  The texts that stand in front of a member the client asks the manager for:
+///  the call that sends one method of the manager,
+///  and the read of one property of an object it answers the path of.
+/// Why:
+///  Those two are the whole of what the client asks,
+///  and the member is the first quoted text after each of them.
+///  A marker that reached nothing is a finding,
+///  so a client that stopped asking would fail the control rather than pass it for want of a call.
+const THE_MARKERS_BEFORE_A_MEMBER: &[&str] = &["call_manager(", "Some(PROPERTIES_INTERFACE)"];
 
 /// Texts that no release code line may carry:
 /// the manager's calls that make a unit start at startup or login,
@@ -281,20 +297,12 @@ const FORBIDDEN_MANAGER_NAMES: &[&str] = &[
     "MANAGER_INTERFACE",
     "MANAGER_PATH",
     "member: \"",
-    "Bus::start_unit(",
-    "Bus::restart_unit(",
     "Bus::stop_unit_alone(",
     "Bus::stop_unit(",
-    "Bus::reset_failed(",
     "Bus::active_state(",
-    "Bus::listen_addresses(",
-    "bus.start_unit(",
-    "bus.restart_unit(",
     "bus.stop_unit_alone(",
     "bus.stop_unit(",
-    "bus.reset_failed(",
     "bus.active_state(",
-    "bus.listen_addresses(",
 ];
 
 /// The uses of those names this release may keep,
@@ -326,7 +334,8 @@ const MAY_HOLD_THE_MANAGER: &[MayHold] = &[
 /// which this guard's scope leaves out rather than excusing.
 /// Why:
 ///  the client is where a bus is spoken to and where every name of it stands,
-///  and round D2b trims it;
+///  and the members it asks the manager for are held to the three a stop needs by
+///  `the_manager_s_client_calls_only_what_a_stop_needs`;
 ///  this guard is about the code that asks the manager,
 /// not the code that speaks to a bus.
 fn is_the_manager_s_own_client(relative: &str) -> bool {
@@ -1026,6 +1035,147 @@ fn the_longest_text_a_line_carries_is_the_one_it_is_reported_under() {
 }
 
 /// What:
+///  The text a source writes in double quotes right after the end of a marker,
+///  or nothing when a name,
+///  a number or another call stands between the two.
+/// Why:
+///  The member a call asks for is the first quoted text of its argument list,
+///  and `rustfmt` may put that text on the line after the call's `(`,
+///  so the whitespace and the call's own brackets,
+///  commas and borrow signs are no obstacle to the reading.
+///  Anything else there means the member is held in a name,
+///  and this reading cannot say which member it is.
+fn the_text_in_quotes_after(marker_end: &str) -> Option<String> {
+    let mut rest: &str = marker_end;
+    loop {
+        rest = rest.trim_start();
+        let next: char = rest.chars().next()?;
+        if next == '"' {
+            let quoted: &str = rest.strip_prefix('"')?;
+            return Some(String::from(quoted.split('"').next().unwrap_or("")));
+        }
+        if matches!(next, '(' | ')' | ',' | '&') {
+            rest = rest.trim_start_matches(next);
+            continue;
+        }
+        return None;
+    }
+}
+
+/// What:
+///  `fn the_members_after(source, marker)` answers the quoted member after every place `source` writes `marker`,
+///  and one line for each place where a name or a number stands there instead.
+/// Why:
+///  One control reads every call of the client,
+///  and a member it could not read is reported rather than passed over:
+///  a call whose member is a constant is exactly the shape this reading cannot follow.
+fn the_members_after(
+    source: &str,
+    marker: &str,
+) -> (Vec<String>, Vec<String>) {
+    let mut members: Vec<String> = Vec::new();
+    let mut unreadable: Vec<String> = Vec::new();
+    let mut rest: &str = source;
+    while let Some((_, after)) = rest.split_once(marker) {
+        match the_text_in_quotes_after(after) {
+            Some(member) => members.push(member),
+            None => {
+                let near: String = after.chars().take(40).collect();
+                unreadable.push(format!("{marker}{near}"));
+            }
+        }
+        rest = after;
+    }
+    return (members, unreadable);
+}
+
+/// What:
+///  The bus client asks the user manager for three members:
+///  `StopUnit`,
+///  `GetUnit`,
+///  and `Get`,
+///  and for no other member.
+/// Why:
+///  The forced removal's stop is the one act this release asks a manager for,
+///  so a start,
+///  a restart,
+///  a reset and a listen read are calls it makes nowhere,
+///  and a member that came back would otherwise be a permission the guard grants to nobody
+///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+///  `:94` to `:100`;
+///  the restart this list lost is the repair `07b4fbbdd6` removed).
+///  Scope:
+///  the one file `service/systemd_dbus.rs`,
+///  read as its code lines
+///  (a comment line is no code and holds no call);
+///  a call of the manager made from another file is what `no_release_code_names_a_manager_member` refuses,
+///  and a call whose member is a constant is reported here as one this reading cannot see.
+///  Anchor:
+///  `zbus::` and one `call_manager(` with one property read must stand in that file,
+///  or the control is reading a file that is no longer the client.
+///  Excuses:
+///  none,
+///  because the list is exact,
+///  and neither it nor `ALLOWED_MEMBERS` may name a member the client does not ask for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(membersAskedByTheClient('systemd_dbus.rs')).toEqual(['Get', 'GetUnit', 'StopUnit']); expect(ALLOWED_MEMBERS).toEqual(same);
+/// ```
+#[test]
+fn the_manager_s_client_calls_only_what_a_stop_needs() {
+    let text: String = std::fs::read_to_string(native_root().join("service/systemd_dbus.rs"))
+        .expect("the manager's client");
+    let source: String = code_lines(text.as_str())
+        .iter()
+        .map(|(_, line)| return *line)
+        .collect::<Vec<&str>>()
+        .join("\n");
+    assert!(
+        source.contains("zbus::"),
+        "the file this control reads is no longer the bus client: it names no `zbus::` call"
+    );
+    let mut asked: Vec<String> = Vec::new();
+    let mut unreadable: Vec<String> = Vec::new();
+    for marker in THE_MARKERS_BEFORE_A_MEMBER {
+        let (members, blind): (Vec<String>, Vec<String>) =
+            the_members_after(source.as_str(), marker);
+        assert!(
+            !members.is_empty(),
+            "the client asks the manager nothing through `{marker}`, so the scope of this control reaches no call"
+        );
+        asked.extend(members);
+        unreadable.extend(blind);
+    }
+    assert!(
+        unreadable.is_empty(),
+        "a member the client asks for is held in a name rather than written in quotes, so this control cannot read it:\n{}",
+        unreadable.join("\n")
+    );
+    asked.sort();
+    asked.dedup();
+    let mut wanted: Vec<String> = THE_MEMBERS_A_STOP_NEEDS
+        .iter()
+        .map(|member| return String::from(*member))
+        .collect();
+    wanted.sort();
+    assert_eq!(
+        asked, wanted,
+        "the manager's client asks for these members and for no others"
+    );
+    let mut allowed: Vec<String> = ALLOWED_MEMBERS
+        .iter()
+        .map(|member| return String::from(*member))
+        .collect();
+    allowed.sort();
+    assert_eq!(
+        allowed, wanted,
+        "the guard's list of the manager's members is the surface this tree has: a name on it that no client asks for, \
+         or a member missing from it, is a finding here"
+    );
+}
+
+/// What:
 ///  No release source outside the manager's own client names the manager or one of its members:
 ///  not its bus name,
 ///  not its interface,
@@ -1048,7 +1198,8 @@ fn the_longest_text_a_line_carries_is_the_one_it_is_reported_under() {
 ///  The manager's own client (`service/systemd_dbus*`) is out of this guard's scope rather than excused:
 ///  it is where a bus is spoken to,
 ///  it holds every name,
-///  and round D2b trims it.
+///  and the three members it asks the manager for are held by one control,
+///  `the_manager_s_client_calls_only_what_a_stop_needs`.
 ///  What this reading does not see,
 ///  and what a reader therefore checks by hand:
 ///  a member named through a constant of another file,
