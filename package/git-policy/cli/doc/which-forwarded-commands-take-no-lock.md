@@ -154,6 +154,12 @@ and each is a named piece of work:
   Measured for this page on a fixture of 100,000 records:
   the folder's last `getdents64` is
   followed by the first record's `openat` 7.2 ms later and no call in between.
+  Note 2026-12-06:
+  the reading lists a bounded window of the folder now,
+  so it sorts a window's names and not every name in the folder
+  (`MOST_ENTRIES_READ`,
+  `doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`),
+  and the 465 ms above is what the whole folder's sort cost then.
 - 168 ms after a `statx`:
   the read of one record file's bytes.
   `read_plain_file` opens the record,
@@ -272,6 +278,9 @@ The record folder is not swept by a skipped command either,
 and a repository whose every command is on the list keeps its records
 until one that takes a lock runs.
 The record folder still costs every command that takes a lock,
+and what it costs there is a bounded window of the folder's entries rather than the whole folder
+(`MOST_ENTRIES_READ`,
+`doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`),
 which is why issue 6923 stays open after this change.
 
 ## What was measured
