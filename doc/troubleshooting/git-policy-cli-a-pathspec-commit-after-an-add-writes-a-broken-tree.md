@@ -1,8 +1,9 @@
 # `monochromatic-git-policy-cli` 0.6.1-alpha.62 lands a broken tree when a named-path commit follows `git add`
 
-Recorded `2026-12-06T14:40:04-05:00`
-against `monochromatic-git-policy-cli` 0.6.1-alpha.62
-(`package/git-policy/cli/Cargo.toml:3`, released by `c2a49086ce`, `2026-12-06T17:48:16Z`),
+Recorded `2026-12-06T14:40:04-05:00` against `monochromatic-git-policy-cli` 0.6.1-alpha.62
+(`package/git-policy/cli/Cargo.toml:3`,
+released by `c2a49086ce`,
+`2026-12-06T17:48:16Z`),
 over real Git 2.56.1.
 
 ## Symptom
@@ -15,7 +16,8 @@ $ git fsck --strict --no-dangling
 error in tree 2c152e5361829150dfe15b8ea71fdb96a382c2f1: treeNotSorted: not properly sorted
 ```
 
-Nothing on the commit's own output says so: the wrapper exits 0,
+Nothing on the commit's own output says so:
+the wrapper exits 0,
 the commit lands,
 and the damage is visible only to a read of the tree it landed:
 
@@ -53,8 +55,8 @@ a/base.txt
 z/y.txt
 ```
 
-The trigger is a named-path commit made after `git add` staged an addition at one of the paths it names,
-when the names on the command line are not in the order the index stores those paths.
+The trigger is a named-path commit made after `git add` staged at least two additions at paths it names,
+when the names on the command line are not in the index's own order of those paths.
 The surface that met it first is a control of another package:
 `package/mvm/cli/src/the-scan-reads-the-checkout-it-was-started-in.unit.test.ts`
 built its fixture with `git add -- package/mvm/cli/mise.toml doc/evidence.txt`
@@ -73,7 +75,8 @@ The additions the real index stages at the selected paths are carried into that 
     let named: Vec<&OsString> = pathspecs.iter().collect();
 ```
 
-`pathspecs` keeps the caller's order, and `additions_at_named_paths` walks that order
+`pathspecs` keeps the caller's order,
+and `additions_at_named_paths` walks that order
 (`package/git-policy/cli/src/native/commit/commit_index_entries_at_named_paths.rs:303`):
 
 ```rust
@@ -83,7 +86,8 @@ The additions the real index stages at the selected paths are carried into that 
         };
 ```
 
-and pushes each carried entry in that same order, with nothing sorting them afterwards
+and pushes each carried entry in that same order,
+with nothing sorting them afterwards
 (`package/git-policy/cli/src/native/commit/commit_index_entries_at_named_paths.rs:317`):
 
 ```rust
@@ -132,7 +136,8 @@ and that list is what the private index is written from
 When the caller's order happens to be the index's order the merge is sorted and the commit is clean,
 which is why the same command line with its two names swapped lands a correct tree.
 
-Not traced: the step from that out-of-order private index to Git's tree writer,
+Not traced:
+the step from that out-of-order private index to Git's tree writer,
 which is what writes the duplicated entry into the tree object.
 What is measured is the landed tree and `git fsck`'s word for it;
 what is read is the order the entries are pushed and merged in.
@@ -165,12 +170,18 @@ git fsck --strict --no-dangling
 ### Lands a broken tree
 
 - `git add -- a/x.txt z/y.txt` then `git commit -- z/y.txt a/x.txt`:
-  the root tree holds `a` and `z` twice, and `git fsck` says `treeNotSorted`.
+  the root tree holds `a` and `z` twice,
+  and `git fsck` says `treeNotSorted`.
 - `git add -- a/x.txt a/y.txt` then `git commit -- a/y.txt a/x.txt`,
   where both names sit in one directory:
-  the tree of `a` holds `base.txt`, `y.txt`, `x.txt`, `y.txt`, and `git fsck` says `treeNotSorted`.
+  the tree of `a` holds `base.txt`,
+  `y.txt`,
+  `x.txt`,
+  `y.txt`,
+  and `git fsck` says `treeNotSorted`.
 - The same two shapes run through plain Git 2.56.1:
-  one entry per path, and `git fsck` prints nothing.
+  one entry per path,
+  and `git fsck` prints nothing.
 
 ### Lands the tree Git lands
 
@@ -182,7 +193,8 @@ git fsck --strict --no-dangling
   the `add`'s own order changes nothing.
 - `git add -- a/x.txt z/y.txt` then `git commit --no-only`
   (`commit-only/pathspec-required` is satisfied by `--no-only`):
-  the whole index lands, one entry per path.
+  the whole index lands,
+  one entry per path.
 
 The linked worktree the mvm control commits in is not part of the trigger:
 a plain repository and a linked worktree each landed the broken tree in this round's probes,
@@ -191,44 +203,68 @@ and the clean shapes were clean in both.
 ## Verified workarounds
 
 - Name the paths in a `git commit --message <text> -- <paths>` and stage nothing before it.
-  Tradeoff: a caller that wants a file's staged content, rather than its worktree content, committed
-  has to say so another way,
+  Tradeoff:
+  a caller that wants a file's staged content,
+  rather than its worktree content,
+  committed has to say so another way,
   because the commit reads the worktree for every named path.
   This is the shape `AGENTS.md` rule `XSG` already asks for,
   and it is the one the mvm control now uses.
 - Or name the paths in the order `git ls-files` lists them.
-  Tradeoff: the order of names on a command line is no part of what a commit may mean,
+  Tradeoff:
+  the order of names on a command line is no part of what a commit may mean,
   so a caller has to know the index's order to be safe,
   and a path renamed or added beside another can move it.
-- Or stage, then commit the whole index with `--no-only`.
-  Tradeoff: every other staged path lands too,
+- Or stage,
+  then commit the whole index with `--no-only`.
+  Tradeoff:
+  every other staged path lands too,
   which is a different commit from the one the caller named.
 
 ## What does not work
 
 - Reordering the `git add` and leaving the commit's names out of order:
-  the tree is still broken, so the `add`'s order is not the input that decides it.
+  the tree is still broken,
+  so the `add`'s order is not the input that decides it.
 - A plain repository and a linked worktree:
-  each landed the same broken tree, so a worktree is not the input either.
+  each landed the same broken tree,
+  so a worktree is not the input either.
 
 ## Upstream filing decision
 
-There is no upstream to file against: `monochromatic-git-policy-cli` is this repository's own crate
+There is no upstream to file against:
+`monochromatic-git-policy-cli` is this repository's own crate
 (`package/git-policy/cli`),
-so the six-constraint check is walked against the project's own tracker, not a third party's.
+so the six-constraint check is walked against the project's own tracker,
+not a third party's.
+`.out-of-scope/` was read on `2026-12-06T14:42:54-05:00`
+and holds no exemption naming the wrapper or a bug class this belongs to.
 
-1.  Is it really upstream's fault: yes, the code read above is the wrapper's, not Git's;
+1.  Is it really upstream's fault:
+    yes,
+    the code read above is the wrapper's,
+    not Git's;
    the plain-Git arm of the harness lands the clean tree.
-2.  Can it be fixed here: yes, the fix is one sorted carried list, either by sorting in
-   `additions_at_named_paths` or by sorting `carried` before `with_carried`.
-3.  Is the use case supported: yes, the crate's own controls stage new files before a named-path commit
+2.  Can it be fixed here:
+    yes,
+    the fix is one sorted carried list,
+    either by sorting in `additions_at_named_paths` or by sorting `carried` before `with_carried`.
+3.  Is the use case supported:
+    yes,
+    the crate's own controls stage new files before a named-path commit
    (`package/git-policy/cli/src/native/binary/binary_commit_shape_tree_tests.rs`).
    The only shape there that stages before its commit is the new-files one,
-   and it names `new000.txt` up to `new023.txt`, which is the index's own order,
+   and it names `new000.txt` up to `new023.txt`,
+    which is the index's own order,
    which is why that control passes.
-4.  Would the repository welcome the change: yes, it is our crate and the change is a fix.
-5.  Will it be fixed: not by this round. Nothing here says otherwise.
-6.  Is a minimal fix prototyped: no.
+4.  Would the repository welcome the change:
+    yes,
+    it is our crate and the change is a fix.
+5.  Will it be fixed:
+    not by this round.
+    Nothing here says otherwise.
+6.  Is a minimal fix prototyped:
+    no.
    `AGENTS.md` sends every change to this crate to a rented machine,
    and this round has none,
    so nothing of the crate was built or edited here.

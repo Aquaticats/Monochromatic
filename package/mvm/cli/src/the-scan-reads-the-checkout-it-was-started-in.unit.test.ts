@@ -496,9 +496,9 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
     ),
     `the build ran on ${A_LIVE_LABEL}\n`,
   );
-  // Each path is named and nothing is staged before it: this repository's wrapper
-  // refuses a bulk `add` and a commit names what it carries, and a commit that follows
-  // an `add` of paths named in another order lands a tree holding one directory twice
+  // Each path is named and nothing is staged before it, so the commit lands the tree
+  // plain Git lands: a commit that follows an `add` of paths named in another order
+  // lands a tree holding one directory twice
   // (`doc/troubleshooting/git-policy-cli-a-pathspec-commit-after-an-add-writes-a-broken-tree.md`).
   await gitIn({
     args: [
