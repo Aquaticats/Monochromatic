@@ -61,10 +61,12 @@ use std::path::Path;
 /// Why:
 ///  `BootProtectionFacts` carries an account,
 ///  and this file must answer one value of it even when no account was read.
-///  The check answers the unknown recorded in `unread` before it compares any owner,
-///  so nothing compares against this number,
-///  and it is the one number no file on a Unix filesystem carries,
-///  so a reader of the value cannot mistake it for an account someone named.
+///  The check compares the account it is handed with the entry's own,
+///  and this number is one no file carries,
+///  so that comparison would answer an owner finding nobody should read;
+///  the route section prints the unknown this file recorded in `unread` in that line's place instead,
+///  so a person never reads a finding about the account nobody read,
+///  and a reader of the value cannot mistake it for an account someone named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,10 +115,15 @@ pub(crate) struct TheCoveredEntryRead<'a> {
 ///  One body answers both halves,
 ///  so a control drives the same code a release runs,
 ///  and no second reading of the path can disagree with the value the check compares.
-///  The entry is read before the account,
-///  which is the order the sweep reads them in,
-///  so a path nobody can stat is reported as that read's refusal rather than as a missing account.
-///  A folder above the checkout that cannot be read answers the check's unknown in that refusal's own words:
+///  This route's caller reads the account of the folder above the checkout before the entry,
+///  and hands that account in,
+///  so the entry is read here after it,
+///  and a refused account is the line's words even where the entry read also refuses.
+///  The sweep reads the entry before the account,
+///  so an entry nobody can stat is what the sweep reports,
+///  and an account the sweep cannot read stops it only once the entry was read.
+///  A folder above the checkout that cannot be read leaves an unknown in `unread` in that refusal's own words,
+///  which the route section prints in the check's line's place:
 ///  an account nobody read must not be guessed,
 ///  because a guessed one would report a correctly owned entry as another account's.
 ///
