@@ -370,9 +370,9 @@ and the walk over this checkout is one of the tests above.
   and it stays with issue 621's open points.
 
 Moved on 2026-12-06:
-the round that answered that point made all nine tolerant verifications state
+the round that answered that point made eight of the nine tolerant verifications state
 `unexpectedRegistrations: 'refused'` and name every registration their built extensions make,
-so a second handler on a stated event fails the comparison.
+and the ninth states `'accepted'` with the case that refuses one named beside the value.
 That round's record is `doc/what-each-verification-does-with-an-unexpected-registration-2026-12-06.md`.
 
 ## Choices this brief did not decide
