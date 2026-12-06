@@ -61,19 +61,25 @@ skipping `objects` and `logs`,
 and stops after `MOST_ENTRIES` entries,
 8,192
 (`package/git-policy/cli/src/native/lock/abandoned_locks.rs`,
-`walked` at line 181,
-`MOST_DEPTH` at line 74,
-`MOST_ENTRIES` at line 78).
+`walked` at line 185,
+`MOST_DEPTH` at line 78,
+`MOST_ENTRIES` at line 82).
 Then one read of the record folder serves the whole pass
-(`abandoned_locks.rs:292`),
-and that read lists every name of `<common git dir>/cli-git-lock-holders`,
-sorts all of them,
-and opens at most `MOST_RECORDS` of them,
-512
+(`abandoned_locks.rs:296`),
+and that read lists names of `<common git dir>/cli-git-lock-holders`,
+sorts them,
+and opens at most 512 of them
 (`package/git-policy/cli/src/native/lock/lock_holder_record_reads.rs`,
-`every_holder` at line 109,
-`names.sort()` at line 121,
-`MOST_RECORDS` at line 54).
+`every_holder` at line 134,
+`names.sort()` at line 148).
+How many names it lists is the one thing that moved on `main` after the readings below were taken:
+the release this host runs lists every name of the folder and sorts all of them,
+which is what every figure here measures,
+and `main` bounds that listing at `MOST_ENTRIES_READ`,
+512 entries,
+and the bound falls on the reading rather than on the taking
+(`lock_holder_record_reads.rs:67` and line 142,
+and `doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`).
 
 In this checkout on 2026-12-06 the folder held 1,799,361 records at 10:57:46,
 counted by `ls -U /home/user/Monochromatic/.git/cli-git-lock-holders | wc --lines`
@@ -370,9 +376,12 @@ round 1's:
 ### The record folder's own listing
 
 The whole listing is one reader's:
+in the release this host runs,
 `every_holder` lists all 1,799,361 names,
 sorts them,
-opens 512.
+and opens 512.
+A release built from `main` lists 512 names and no more,
+so this share is the shipped release's and not a release made from `main`'s.
 Its 3,522 calls carried 115,258,728 bytes in round 1 and 115,264,040 bytes in round 2,
 which is 93.42 percent of a lock-taking start's bytes and 99.36 percent of the `--version` start's.
 
@@ -500,9 +509,11 @@ the sort and the opens are one function of the wrapper's own,
 `every_holder`,
 and none of the bytes comes from the loader,
 the release or real Git.
-The bound that stops at 512 records is `MOST_RECORDS`,
-and it bounds the opens and not the listing or the sort:
-the folder is listed whole and every name is sorted before the first 512 are opened.
+The bound that stops at 512 records in the release this host runs bounds the opens and not the listing or the sort:
+the folder is listed whole and every name is sorted before the first 512 are opened,
+which is what this page measures.
+`main`'s `MOST_ENTRIES_READ` bounds the listing itself,
+and a release built from it pays the reading's 512 entries and not the folder's 1,799,361.
 
 What this page does not decide is what a shorter shape should be.
 Three things a change would have to answer are on record and none is answered here:
@@ -516,9 +527,13 @@ Three things a change would have to answer are on record and none is answered he
 - whether the folder should hold this many records at all,
   which is the sweep's question and not this round's.
 
-Three names belong to the round after this one.
+Three names belonged to the round after this one,
 `MOST_ENTRIES`,
-`MOST_RECORDS` and `SUBCOMMANDS_THAT_TAKE_NO_LOCK` stand as they are.
+`MOST_RECORDS` and `SUBCOMMANDS_THAT_TAKE_NO_LOCK`,
+and that round has since changed the middle one:
+`MOST_RECORDS` named the taking's bound,
+`MOST_ENTRIES_READ` names the reading's now
+(`lock_holder_record_reads.rs:67`).
 
 ## The arm that skips the pass
 
@@ -676,7 +691,7 @@ The group rises with the count and falls with it in bytes,
 in calls,
 in the calls' time and in the sort's silence,
 and the record opens stay at 3,586 calls in both fixtures,
-which is `MOST_RECORDS` and not the folder.
+which is the 512-record bound and not the folder.
 
 The spread control is the same reading twice on unchanged input:
 the folder's listing moved by 5,312 bytes between the two readings of round 1 and round 2 (0.005 percent of it),
