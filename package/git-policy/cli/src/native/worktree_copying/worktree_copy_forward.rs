@@ -48,7 +48,24 @@ use crate::worktree_copy_forward_the_name_a_removal_freed::{
     ServedAnswer,
     the_folder_a_served_removal_left,
 };
+// What:     `use crate::worktree_copying::worktree_copy_forward_the_removal_a_command_serves::
+//           {a_typed_removal_of_git_work_refused, remove_by_subvolume};` imports the two answers a
+//           removal asks before Git may take a worktree: the refusal of a typed removal whose
+//           destroy would leave Git work named by nothing, and the removal this route performs by
+//           destroying a subvolume.
+// Why:      Both steps answer the two spellings of one removal, so they moved to a file of their
+//           own and `run_served` still asks them here, at the places it asked them from.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { aTypedRemovalOfGitWorkRefused, removeBySubvolume } from './worktree_copy_forward_the_removal_a_command_serves';
+// ```
 use crate::worktree_copying::the_slots_cleanliness::TheLiveCleanliness;
+#[cfg(target_os = "linux")]
+use crate::worktree_copying::worktree_copy_forward_the_removal_a_command_serves::{
+    a_typed_removal_of_git_work_refused,
+    remove_by_subvolume,
+};
 use crate::worktree_identity::WorktreeIdentity;
 use crate::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree;
 use crate::worktree_removal_of_a_bound_clone::{
@@ -401,206 +418,6 @@ fn run_served(
         return served;
     }
     return ServedAnswer::with_the_name_open(run_settled(real_git, arguments, overlay, facts));
-}
-
-/// What:
-///  The refusal of a typed `git worktree remove` whose destroy would leave Git work named by nothing,
-///  in the forms of the command this program does not plan,
-///  or nothing when Git may have it.
-/// Why:
-///  The planned form asks through the removal itself.
-///  Every other spelling of a removal reaches real Git,
-///  whose own removal deletes a commit only the worktree's `HEAD` names and an edit a mark hides without a word,
-///  and the decision holds for the person's own command as it does for the two landed routes.
-///  A worktree Git itself would refuse is no question here:
-///  this program answers nothing for a directory no registration names, and Git words that refusal itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = aTypedRemovalOfGitWorkRefused(realGit, overlay, facts); // ServedAnswer | undefined
-/// ```
-#[cfg(all(unix, target_os = "linux"))]
-fn a_typed_removal_of_git_work_refused(
-    real_git: &Path,
-    overlay: &[(OsString, OsString)],
-    facts: &CopyFacts,
-) -> Option<ServedAnswer> {
-    if facts.removal_force > 0 || facts.remove_plan.is_some() {
-        return None;
-    }
-    let target: &Path = facts.removal_target.as_deref()?;
-    let common: &Path = facts
-        .common_dir
-        .as_deref()
-        .or(common_directory(&facts.identity))?;
-    let registration = match crate::worktree_remove_registry::registered_worktree(common, target) {
-        Ok(found) => found,
-        Err(_reason) => return None,
-    };
-    let context: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
-        real_git: real_git.to_path_buf(),
-        overlay: overlay.to_vec(),
-        global_prefix: Vec::new(),
-        common_dir: Some(common.to_path_buf()),
-        step_record: CurrentStepRecord::nothing(),
-    };
-    let reason: String =
-        crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-            &context,
-            common,
-            target,
-            registration.admin.as_path(),
-        )?;
-    let report: String =
-        crate::worktree_removal_git_work_it_would_destroy::typed_refusal(target, reason.as_str());
-    // What:     the refusal, marked as one that looked at no freed name, because nothing was removed at all.
-    // Why:      the status is the one every refusal of this wrapper uses, and nothing after it judges the name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return withTheNameOpen({ kind: 'failed', stderr: report + '\n', code: REFUSED_EXIT_CODE });
-    // ```
-    return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
-        stderr: format!("{report}\n"),
-        code: crate::subvolume_command::REFUSED_EXIT_CODE,
-    }));
-}
-
-/// What:
-///  Remove the worktree a plain `git worktree remove` names by destroying its subvolume,
-/// when every condition holds.
-/// Why:
-///   Git's own removal unlinks every file;
-/// the destroy is one call.
-/// `None` leaves the whole command to Git;
-/// a removal
-///  that destroyed the files but could not remove the registration fails the command with the repair steps and is never
-///  handed to Git,
-/// whose removal would find the worktree already gone.
-///  A removal that finds the worktree and its registration gone already is answered before this function is asked
-///  (`worktree_removal_already_the_state.rs`).
-///  Every removal this function performs looks at the name it freed before it answers,
-///  and the answer it returns says so,
-///  so no later step reads the disk to learn that.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// facts.removePlan === undefined ? undefined : outcomeToServed(await removeSubvolumeWorktree(request))
-/// ```
-#[cfg(all(unix, target_os = "linux"))]
-fn remove_by_subvolume(
-    real_git: &Path,
-    overlay: &[(OsString, OsString)],
-    facts: &CopyFacts,
-) -> Option<ServedAnswer> {
-    use crate::worktree_remove::{
-        RemoveOutcome,
-        RemoveRequest,
-        remove_subvolume_worktree,
-    };
-    use std::io::Write;
-    let plan = facts.remove_plan.as_ref()?;
-    let common_dir: &Path = common_directory(&facts.identity)?;
-    let context: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
-        real_git: real_git.to_path_buf(),
-        overlay: overlay.to_vec(),
-        global_prefix: Vec::new(),
-        common_dir: None,
-        step_record: CurrentStepRecord::nothing(),
-    };
-    let outcome: crate::worktree_remove::RemoveOutcome =
-        remove_subvolume_worktree(&RemoveRequest {
-            context: &context,
-            plan,
-            common_dir,
-            last_look: None,
-        });
-    match outcome {
-        RemoveOutcome::LeftToGit => return None,
-        RemoveOutcome::Removed | RemoveOutcome::DestroyedInPlace => {
-            // Exact terminal output: the person runs a destroy that cannot be undone and accepts the risk that comes with it, which a forced removal words differently because nothing was checked for changes, and which a destroy made here words differently because nothing waits for the commit service then.
-            let handed_over: bool = outcome == RemoveOutcome::Removed;
-            let notice: &str = crate::worktree_remove::destroy_notice(plan.force, handed_over);
-            let _closed = writeln!(std::io::stderr(), "{notice}");
-            // What:     the success of a destroy this command made, marked as an answer that already covers the name it
-            //           freed, because the removal looked at that name before it answered.
-            // Why:      the caller reports it without a second look, which would read this very removal as a writer.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return withTheNameAnswered({ kind: 'ran', code: 0 });
-            // ```
-            return Some(ServedAnswer::with_the_name_answered(ForwardedRun::Ran(0)));
-        }
-        RemoveOutcome::RemovedAround(left) => {
-            // The worktree is gone from Git's records and what was not this removal's stands where it was, so the command did
-            // what it was asked and says the rest in the same breath: the path is still taken, and this is what frees it.
-            let report: String =
-                crate::worktree_removal_goes_around_a_foreign_volume::around_removal_report(
-                    plan.target.as_path(),
-                    left.as_slice(),
-                );
-            let _closed = writeln!(std::io::stderr(), "{report}");
-            // What:     the success of a removal that left a volume standing, marked as an answer that already covers the
-            //           name it freed: the folder standing there is what this very report just said.
-            // Why:      a second look would name that folder a writer nothing accounts for, and fail a removal that did what
-            //           the person asked.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return withTheNameAnswered({ kind: 'ran', code: 0 });
-            // ```
-            return Some(ServedAnswer::with_the_name_answered(ForwardedRun::Ran(0)));
-        }
-        RemoveOutcome::RemovedAroundNothingLeft => {
-            // The destroy's line says a delete the commit service still has to make, and this path has none: the files went
-            // one by one here, the volume that kept the root standing went away during that pass, and the empty root went
-            // with one `rmdir`.
-            let report: String =
-                crate::worktree_removal_goes_around_a_foreign_volume::emptied_around_report(
-                    plan.target.as_path(),
-                );
-            let _closed = writeln!(std::io::stderr(), "{report}");
-            // What:     the success of a pass that found the volume gone, marked as an answer that already covers the freed
-            //           name: the pass looked at that name and found nothing standing there.
-            // Why:      the caller reports it without a second look at a name this command already proved free.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return withTheNameAnswered({ kind: 'ran', code: 0 });
-            // ```
-            return Some(ServedAnswer::with_the_name_answered(ForwardedRun::Ran(0)));
-        }
-        RemoveOutcome::Incomplete(report) => {
-            // What:     the failure of a removal that could not finish, marked as one that looked at no freed name,
-            //           because a removal that did not finish freed none.
-            // Why:      the ending is a failure, so the look and the status that follows it answer nothing here.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return withTheNameOpen({ kind: 'failed', stderr: report + '\n', code: ENGINE_FAILURE_EXIT_CODE });
-            // ```
-            return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
-                stderr: format!("{report}\n"),
-                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
-            }));
-        }
-        RemoveOutcome::Refused(report) => {
-            // A refusal is not a failure of a step: nothing changed, and the status is the one every refusal of this wrapper
-            // uses.
-            // What:     the refusal, marked as one that looked at no freed name, because nothing was removed at all.
-            // Why:      nothing after a failure judges the name the person named.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return withTheNameOpen({ kind: 'failed', stderr: report + '\n', code: REFUSED_EXIT_CODE });
-            // ```
-            return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
-                stderr: format!("{report}\n"),
-                code: crate::subvolume_command::REFUSED_EXIT_CODE,
-            }));
-        }
-    }
 }
 
 /// Forwarding-run controls stay out of the release executable.

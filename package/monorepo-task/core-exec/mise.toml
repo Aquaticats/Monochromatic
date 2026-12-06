@@ -172,6 +172,31 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', 
 [tasks."test:unit"]
 extends = "test:unit"
 
+# This package owns its own suites. It has to: the forbidden-strings CI scan program's cases drive the scanner binary the
+# workflow downloads, so they run only where that crate's release build is present, and a root glob cannot build it. The
+# build below is the crate's own task, so a fresh clone gets a real scanner and every case reads the scanner's real answer.
+[tasks.test]
+description = "Build the release scanner the CI scan cases drive, then run this package's unit files"
+run = [
+  "mise run //package/forbidden-strings/cli:build",
+  "mise run test:unit",
+]
+
+# The forbidden-strings CI scan program's cases drive the scanner binary the workflow downloads, so they run only where
+# that crate's release build is present. This task is what CI runs for them, and it builds the scanner first so a case
+# reads the scanner's real answer rather than a stand-in's.
+[tasks."test:ci-scan"]
+description = "Build the release scanner, then run the forbidden-strings CI scan program's six case files"
+run = [
+  "mise run //package/forbidden-strings/cli:build",
+  "node src/forbidden-strings-cli-scan-push-scope.unit.test.ts",
+  "node src/forbidden-strings-cli-scan-changed-entries.unit.test.ts",
+  "node src/forbidden-strings-cli-scan-link-target-text.unit.test.ts",
+  "node src/forbidden-strings-cli-scan-whole-tree.unit.test.ts",
+  "node src/forbidden-strings-cli-scan-deny-list.unit.test.ts",
+  "node src/forbidden-strings-cli-scan-workflow.unit.test.ts",
+]
+
 [tasks."test:tsc-failure"]
 description = "Verify built TypeScript wrapper exit handling with disposable compiler processes"
 run = "node src/tsc-failure.unit.test.ts"

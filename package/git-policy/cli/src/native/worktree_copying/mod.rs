@@ -404,6 +404,10 @@
 //!   and the line a folder that no removal of this program left makes the command answer with.
 //! - `worktree_removal_already_the_state.rs`:
 //!   the answer for a removal whose worktree and registration are gone before Git is started for it.
+//! - `worktree_copy_forward_the_removal_a_command_serves.rs`:
+//!   the two answers a removal asks before Git may take a worktree:
+//!   the refusal of a typed removal whose destroy would leave Git work named by nothing,
+//!   and the removal this route performs by destroying a subvolume.
 //! - `worktree_copy_forward.rs`:
 //!   which forwarded invocations the copy applies to,
 //!   and the runs that answer them:
@@ -982,6 +986,12 @@ pub mod worktree_copy_forward_the_name_a_removal_freed;
 /// The answer for a removal whose worktree and registration are gone before Git is started for it.
 #[cfg(unix)]
 pub mod worktree_removal_already_the_state;
+
+/// The two answers a removal asks before Git may take a worktree:
+/// the refusal of a typed removal whose destroy would leave Git work named by nothing,
+/// and the removal this route performs by destroying a subvolume.
+#[cfg(all(unix, target_os = "linux"))]
+pub mod worktree_copy_forward_the_removal_a_command_serves;
 
 /// Which forwarded invocations the copy applies to,
 /// and the runs that answer them:
