@@ -246,6 +246,10 @@ export async function bundleSourcesChanged({
 
  @param mainCheckout - the checkout whose working tree is read
 
+ @param paths - the paths below the checkout the changes are counted under, whose shipped value is every path a bundle of this
+ repository is made from; a caller that builds one package asks about the paths that build reads and no others, because the main
+ checkout of this repository usually holds another session's changes somewhere under `package/`
+
  @returns how many paths the checkout reports as changed, or why it did not answer
 
  @example
@@ -256,9 +260,11 @@ export async function bundleSourcesChanged({
 export async function workingTreeChangesIn({
   run,
   mainCheckout,
+  paths = PATHS_A_BUNDLE_IS_MADE_FROM,
 }: {
   readonly run: RunCommand;
   readonly mainCheckout: string;
+  readonly paths?: readonly string[];
 },): Promise<ChangesInTheWorkingTree> {
   /**
    What git answered about the working tree.
@@ -269,7 +275,7 @@ export async function workingTreeChangesIn({
       'status',
       '--porcelain',
       '--',
-      ...PATHS_A_BUNDLE_IS_MADE_FROM,
+      ...paths,
     ],
     folder: mainCheckout,
   },);

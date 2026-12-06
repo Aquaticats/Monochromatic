@@ -20,8 +20,7 @@
 //!  and the stand-in process table three controls write:
 //!  `an_empty_process_table`,
 //!  `A_HIDDEN_PROGRAMS_UNLISTED_NAME` and `saying_its_program_is`.
-//!  What stands in a file of its own beside this one,
-//!  and reaches its callers through `test_support.rs` as it did before:
+//!  What stands in a file of its own beside this one:
 //!  `fixture_root`,
 //!  `settle_fixture`,
 //!  `this_test_binary`,
@@ -36,7 +35,13 @@
 //!  `run_the_body_under_umask` in `umask_child_test_support.rs`,
 //!  `executable` in `fixture_executable.rs`,
 //!  and `while_test_lives` with `end_processes_working_in` in `test_alive.rs`.
-//!  Those files are compiled into two other targets by path,
+//!  `fixture_notice_sinks.rs` reaches its callers through `test_support.rs`;
+//!  `file_size_limit_child_test_support.rs`,
+//!  `no_threads_child_test_support.rs`
+//!  and `parallel_test_support.rs` are modules of the `testing` folder that their callers name directly;
+//!  the other files are compiled by path into the binary's test target
+//!  (`binary/binary_tests.rs` and the `binary/binary_support_*` files),
+//!  and `test_process_owner.rs` into `candidate/candidate_consumer_tests.rs` as well,
 //!  so a later step moves them together with the paths that reach them.
 //!
 //! In TS you'd write (pseudocode):

@@ -30,9 +30,9 @@ import {
   BATCH_UNIT_MEMORY,
   BATCH_UNIT_SECONDS,
   BATCH_UNIT_TASK_COUNT,
+  CHECKOUT_MARKER,
   NEURALWATT_KIMI_FLEX,
   POOL_LIMITS_VARIABLE,
-  checkoutFolderOf,
   batchOutputFileOf,
   batchUnitCommandOf,
   batchUnitNameOf,
@@ -69,6 +69,9 @@ async function makeFolderWithPrograms(): Promise<{
    */
   const bins = join(path, 'bin',);
   await writeFile(join(path, 'list.json',), '[]\n',);
+  // The folder is a checkout of its own, which holds none of this package: the command asks the checkout it was run in whether this
+  // package's own built files are the ones its commit produces, and a folder that holds no such package owes no build and says nothing.
+  await mkdir(join(path, CHECKOUT_MARKER,), { recursive: true, },);
   await mkdir(bins, { recursive: true, },);
   return {
     path,
@@ -156,6 +159,9 @@ async function runTheCommand({
       new URL('start-a-batch-in-its-own-unit.ts', import.meta.url,).pathname,
       ...words,
     ], {
+      // The command is run in the fixture's own checkout, never in the checkout this test runs in: the state of that one decides
+      // nothing about the output of a test.
+      cwd: folder.path,
       env: {
         PATH: path,
         HOME: folder.path,
@@ -415,7 +421,7 @@ await describe({
             expect(asked,).toContain(`--batch-file=${join(folder.path, 'list.json',)}`,);
             // The unit works in the checkout the command was run in, never in the folder the list lives in: a launcher started
             // outside the checkout cannot read where a run's worktree belongs.
-            expect(asked,).toContain(`--working-directory=${await checkoutFolderOf({ from: process.cwd(), },)}`,);
+            expect(asked,).toContain(`--working-directory=${folder.path}`,);
           },
         },),
         it({
