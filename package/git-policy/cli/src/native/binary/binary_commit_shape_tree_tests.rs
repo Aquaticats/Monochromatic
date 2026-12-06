@@ -629,6 +629,32 @@ fn the_paths_of_the_accepted_tree(
     return listing.lines().map(str::to_string).collect();
 }
 
+/// What:
+///  The one setting that makes the wrapper hand a commit to Git,
+///  written into the repository at `repo`.
+/// Why:
+///  The defect this file controls is in the private index the commit is made through,
+///  so a control reaches it only on the route where Git builds the commit:
+///  the route a signed commit takes
+///  (`config_needs_native` in `landing/service_prepare_changes_config_and_pathspec_steps.rs`),
+///  which is every commit of a workstation whose configuration signs.
+///  A fixture holds no signing key,
+///  so the control names another key of that same list,
+///  and one that changes no byte of a commit whose message came on the command line.
+///  A commit of named paths whose message is embedded takes the other route,
+///  where the service builds it with `git fast-import` and the tree holds Git's order whatever the carry holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitGitBuilds(fixture, repo) { git(fixture, repo, ['config', 'commit.verbose', 'true']); }
+/// ```
+fn a_commit_git_builds(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    git(fixture, repo, &["config", "commit.verbose", "true"]);
+}
+
 /// A named-path commit of staged additions spelled out of Git's order lands a tree Git accepts and lists:
 /// `git fsck --strict` reports nothing,
 /// and every path stands in the tree once,
@@ -638,6 +664,7 @@ fn a_named_path_commit_of_staged_additions_out_of_byte_order_lands_a_sorted_tree
 {
     let fixture: Fixture = fixture("shape-byte-order");
     let repo: PathBuf = a_repository_staging_new_paths_out_of_byte_order(&fixture);
+    a_commit_git_builds(&fixture, repo.as_path());
     // The real index is the order a tree must hold: Git keeps it sorted by the path's own bytes, and a commit naming the
     //  same paths in another order may not change that.
     let staged: String = git_text(&fixture, repo.as_path(), &["ls-files"]);
@@ -675,6 +702,7 @@ fn a_named_path_commit_of_staged_additions_out_of_byte_order_lands_a_sorted_tree
 fn a_named_path_commit_naming_one_path_twice_lands_that_path_once() {
     let fixture: Fixture = fixture("shape-doubled-path");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    a_commit_git_builds(&fixture, repo.as_path());
     std::fs::write(repo.join(BASE_NAME), "base\n").expect("base file");
     git(&fixture, repo.as_path(), &["add", "--", BASE_NAME]);
     git(
