@@ -1513,6 +1513,71 @@ fn the_command_refuses_when_the_farm_link_is_not_there() {
 }
 
 /// What:
+/// The control that the refusal for a farm link that is not there names the install of the scope the command was
+/// asked for:
+/// `mpm-shadow install -g` for the machine-wide store,
+/// and `mpm-shadow install` for a checkout's.
+/// Why:
+/// The sentence read the same in both scopes until this round,
+/// and for the machine-wide store the command it named is not one that makes that link:
+/// a person who typed it met the same refusal again,
+/// or exited 2 outside every checkout
+/// (the second-pass read of `0.2.7-alpha.39`,
+/// M1).
+/// The program's other refusals spell the scope in the command they name,
+/// and `the_command` is the one builder that spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const global = install(['--global']); expect(global.stderr).toContain('mpm-shadow install -g')
+/// const repo = install([]); expect(repo.stderr).toContain('mpm-shadow install')
+/// ```
+#[test]
+fn a_refusal_of_a_missing_farm_link_names_the_install_of_the_runs_own_scope() {
+    let fixture = Fixture::new();
+    let units = fixture.directory.path().join("units-no-farm");
+    let global = fixture.run(&[
+        "service-install",
+        "--global",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_ne!(
+        global.status.code(),
+        Some(0),
+        "a machine-wide install with no farm link refuses: {}",
+        text(&global.stdout)
+    );
+    let said = text(&global.stderr);
+    assert!(
+        said.contains("mpm-shadow install -g"),
+        "the machine-wide refusal names the command that makes the machine-wide link: {said}"
+    );
+    let repo = fixture.run(&[
+        "service-install",
+        "--no-enable",
+        "--unit-directory",
+        &units.display().to_string(),
+    ]);
+    assert_ne!(
+        repo.status.code(),
+        Some(0),
+        "a checkout's install with no farm link refuses: {}",
+        text(&repo.stdout)
+    );
+    let said = text(&repo.stderr);
+    assert!(
+        said.contains("mpm-shadow install"),
+        "the checkout's refusal names the install of its own scope: {said}"
+    );
+    assert!(
+        !said.contains(" -g"),
+        "the checkout's refusal names no scope word: {said}"
+    );
+}
+
+/// What:
 /// Both streams of a finished command as one text,
 /// which is what an arm whose sentence may reach either stream reads.
 /// Why:
