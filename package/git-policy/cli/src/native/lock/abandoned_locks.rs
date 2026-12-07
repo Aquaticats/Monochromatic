@@ -17,8 +17,13 @@
 //!  a lock it cannot prove keeps the bounded wait and the report it always had.
 //!  The walk reads directory entries by their own file type,
 //!  so a symbolic link is never followed,
-//!  and it skips the object store,
-//! whose files are a pack writer's own.
+//!  and it skips the folders that hold no lock of the worktree's state:
+//!  the object store,
+//!  whose files are a pack writer's own,
+//!  the logs,
+//!  Git's rerere cache,
+//!  which keeps the images of a conflict's recorded resolution,
+//!  and this repository's own folder of records.
 //!  The pass runs from the wrapper's own process before the command reaches Git,
 //!  and from the commit service before its landing waits for an index lock,
 //!  so the next command of any kind meets a clear repository.
@@ -84,9 +89,13 @@ const MOST_ENTRIES: usize = 8192;
 /// The folders of a Git directory that hold no lock of the worktree's state:
 /// the object store,
 /// whose `*.lock` files are a pack writer's own temporary names,
-/// and the logs,
-/// which hold no lock at all.
-const SKIPPED_FOLDERS: &[&str] = &["objects", "logs"];
+/// the logs,
+/// which hold no lock at all,
+/// Git's rerere cache,
+/// whose files are the recorded `preimage`, `postimage` and `thisimage` of a conflict and never a lock,
+/// and the wrapper's own folder of records,
+/// which holds the records of the processes started here and no lock.
+const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", "cli-git-lock-holders"];
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
 const LINKED_WORKTREES_FOLDER: &str = "worktrees";
@@ -177,6 +186,14 @@ pub struct Walked {
 ///  one whose entries ran past the entry bound,
 ///  and one that could not be read are three ways to miss a lock,
 ///  and each leaves `complete` false.
+///  The folders of `SKIPPED_FOLDERS` hold no lock of the worktree's state,
+///  and a walk that descends into them pays for what a start costs:
+///  the rerere cache holds one folder per recorded conflict,
+///  and the wrapper's record folder holds a record per process a command started,
+///  so a start listed 4,094 entries under `.git/rr-cache` and 3,432 of a folder of 1,756,015 records (issue 6923).
+///  Git takes the rerere lock beside `MERGE_RR` at the top of the Git directory,
+///  which this walk reaches,
+///  and the record folder is the wrapper's and holds no lock ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

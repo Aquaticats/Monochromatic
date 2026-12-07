@@ -670,18 +670,24 @@ fn lock_taking_starts_trace(
 /// Why:
 ///  A pass lists the record folder twice over,
 ///  and only one of them is a reading of it:
-///  the walk of the Git directory reads the folder's entries up to its own entry bound
+///  until this round the walk of the Git directory read the folder's entries up to its own entry bound
 ///  (`abandoned_locks.rs`,
 ///  `MOST_ENTRIES`),
-///  which another round carries,
 ///  and the reading that judges the locks reads a window of it
 ///  (`lock_holder_record_reads.rs`,
 ///  `MOST_ENTRIES_READ`).
+///  The two folder names that hold no lock of the worktree's state are in the walk's skip list now
+///  (`abandoned_locks.rs`,
+///  `SKIPPED_FOLDERS`,
+///  whose `cli-git-lock-holders` is this folder),
+///  so the walk lists the folder no time at all and every listing of it is the reading's own.
 ///  The reading is the last thing a command lists the folder for:
 ///  what follows it is the opening of the records it read and the sweep of the ones that explain nothing,
 ///  and neither lists the folder again.
 ///  Measured on a rented machine's btrfs at 4,000 and at 20,000 records of the same names,
-///  one start's trace holds two such runs.
+///  one start's trace held two such runs before the walk skipped the folder,
+///  the reading's and the walk's,
+///  and holds the reading's alone since.
 ///  The walk's own made 9 calls at the small folder and 16 at the large one.
 ///  The reading's made two at either size.
 ///
@@ -832,11 +838,14 @@ fn a_start_that_takes_a_lock_lists_nothing_of_the_rerere_cache_and_lists_the_rec
 ///  Both folders are far past the bound,
 ///  so a reading that stopped short of it would show the same calls at either size only by reading nothing.
 ///  The count is the reading's own run of listing calls and not every listing of the folder:
-///  a pass also walks the Git directory,
-///  which reads the folder's entries to its own bound
+///  until this round a pass also walked the Git directory,
+///  which read the folder's entries to its own bound
 ///  (`abandoned_locks.rs`,
 ///  `MOST_ENTRIES`),
-///  and that reading is another round's subject (`reading_listings` says how the two are told apart).
+///  and that reading is gone:
+///  the folder's name is in the walk's skip list (`SKIPPED_FOLDERS`),
+///  so every listing of it a lock-taking start makes is the reading's
+///  (`reading_listings` says how a run of listing calls is told from the calls around it).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
