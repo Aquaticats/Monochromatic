@@ -302,10 +302,48 @@ and no unit of a round failed.
 Pi's own package (`@earendil-works/pi-coding-agent`) and the driver's nine dependencies were not among the lines that differed,
 checked before the install with a count of each name in the lock as the positive control.
 
-Open,
-as issue 6748:
-the daily update leaves this state whenever its pnpm step fails after installing,
-so it returns at the next such failure.
+Amended 2026-12-07T16:46:24-05:00 by the round that made the change;
+still unapproved and non-final,
+because only the owner closes what the issue asked for.
+
+A step of the daily update that fails after one of its commands laid the dependency tree down
+now installs again from the lock it has just put back,
+before the night reports,
+so a failed night cannot leave the main checkout ahead of its `pnpm-lock.yaml`,
+with no run of its own to mend it.
+The branch that carries the change and the controls that hold it is
+`fix/monorepo-task-core-exec-a-failed-pnpm-step-installs-from-the-lock-it-put-back`.
+
+What holds it:
+the plan declares which of its commands lay the tree down
+(`installsDependencies` in `package/monorepo-task/core-exec/src/daily-update-plan-shapes.ts`),
+the group's steps remember that one of them ran,
+and the install that follows a restore is `mise exec -- pnpm install` over the files as they now stand,
+the command the 08:37 repair above ran by hand.
+Four controls stand in the two lock files,
+and each is red on `main` by name before the change:
+the pnpm update failing after installing,
+the tail failing at its own install,
+the tail failing at the frozen install,
+and a re-install that fails too,
+which the night names rather than claiming the tree is back in step.
+Two guards stand beside them and are green on `main`:
+a night whose every step goes through runs exactly the commands it ran before the change,
+and a group whose failed step laid nothing down pays no install,
+which is every toolchain night.
+
+The path where a group throws is not covered:
+`daily-update-run.ts:300-330` runs the same restore,
+and no install follows it,
+so a throw after an install still leaves the state this section records.
+Covering it would mean the same install between that restore and the failure it reports,
+and no run has met that state yet.
+The other way the issue names is not built either:
+`mise run deps:update` is still `pnpm update --recursive --no-save`
+(`package/deps-update/cli/src/update.ts:51-55`),
+and the Pi driver's `installDiffersFromTheLock` is unchanged.
+The machine the failure left the state on is not mended by this:
+its next install is still the one `mise run prepare:pnpm:install` makes.
 
 ## Verification
 
