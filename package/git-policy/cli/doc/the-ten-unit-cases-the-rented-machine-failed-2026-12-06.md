@@ -41,15 +41,26 @@ wrote its stand-in programs as CommonJS text with `require` in them,
 and gave the folder no module type of its own.
 
 Node reads a file whose name carries no extension by the module type of the nearest `package.json` above it,
-and the folder these programs land in is the home the check gave its children,
-which sits at `package/git-policy/cli/target/check-homes/…`:
-`package/git-policy/cli/package.json:5` says `"type": "module"`,
-so the program was read as an ES module,
+and where these programs land decides which one that is.
+A check's own run writes them under the account's `~/temp/agent`
+(`scratchParent` in both stand-in modules),
+and no `package.json` stands above that folder,
+so they read as CommonJS and those files passed on the machine in the same run.
+The two controls that hand a check a home of its own,
+`e2e/a-check-that-reaches-a-stand-in-mvm-writes-under-no-watched-home.unit.test.ts` and
+`e2e/a-check-gives-its-children-a-home.unit.test.ts`,
+put it under `package/git-policy/cli/target/…`,
+where `package/git-policy/cli/package.json:5` says `"type": "module"`:
+there the program was read as an ES module,
 and its third line,
 `const fs = require('node:fs')`,
 threw.
+The ten cases are in the children of those two controls.
 
-Two measurements name it.
+So the defect is a fixture that takes the module type of the package it lands in,
+and the mend is a fixture that states its own.
+
+Three measurements name it.
 
 The first is on the rented machine itself,
 on 2026-12-06,
@@ -66,7 +77,8 @@ and a `package.json` naming the module type beside it:
 
 The second is on this workstation,
 on the same day,
-with the same Node 26.14.0:
+with the same Node 26.14.0,
+on a program under `package/git-policy/cli/target/…`:
 
 - with no `NODE_OPTIONS`,
   a program under `package/git-policy/cli/target/…` printed the `ReferenceError`;
@@ -79,9 +91,20 @@ with the same Node 26.14.0:
   and not any `NODE_OPTIONS`,
   that does it.
 
-That is why the case passed here and failed there:
-the workstation's own environment decides the module type of a program written with none,
-and the rented machine has no such variable.
+The third is on the same workstation and the same Node,
+and it separates the two folders:
+
+- the program under the account's `~/temp/agent`,
+  with no `package.json` above it,
+  printed `ran-as-cjs` and ended 0 both with `NODE_OPTIONS` unset and with `--permission-audit`;
+- the same program under a folder whose `package.json` says `{"type":"module"}` printed
+  `file:///…/path/mvm:2` and its `require` line and ended 1 with `NODE_OPTIONS` unset,
+  and printed `ran-as-cjs` and ended 0 with `NODE_OPTIONS=--permission-audit`.
+
+That is why these cases passed here and failed there:
+this workstation's own variable decides the module type of a program written with none,
+and the rented machine has no such variable,
+so only the folders this package's own type reaches failed there.
 
 ## The mend
 
