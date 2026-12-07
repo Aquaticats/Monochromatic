@@ -658,3 +658,40 @@ this round measured the shape it was built for,
   the shape that could not come inside,
   and the 20,000-file edits shape that the same `git add` removal changes.
 No renames shape exists in the harness.
+
+## 13. Run 5, 2026-12-07: five shapes, the corrected bytes in the pack
+
+Same harness,
+  same three arms,
+  three paired rounds a shape and two spread rounds,
+  one `c3-16-flex` machine.
+
+- `corrections-10000`:
+added 3,010.6,
+  2,882.3 and 2,975.1 ms against a floor of 5,000.0,
+inside three rounds of three,
+with 1,989.4 ms to spare at the tightest round and a spread of 0.9799 to 0.9924 of its own median;
+- `corrections-20000`:
+added 6,738.8,
+  6,880.0 and 6,897.9 against limits of 6,668.6,
+  6,756.8 and 6,727.4,
+outside three rounds of three,
+  by 70 to 171 ms;
+- `edits-20000`:
+  added 11.0,
+  47.0 and -73.7,
+  inside three of three;
+- `new-files-20000`:
+  added -1,554.3,
+  -1,710.8 and -1,636.1,
+  inside three of three;
+- `commit-a-4096`:
+  added 202.8,
+  379.5 and 462.7 against the floor,
+  inside three of three.
+
+Corrections-10000's added time fell from run 4's 4,671.8 to 4,888.2 ms to 2,882.3 to 3,011.0 ms,
+  because the pass's `git hash-object` start (1,188 ms) is gone and the corrected bytes join the pack.
+The margin,
+  1,989.4 ms,
+  is more than twenty times that shape's own spread.
