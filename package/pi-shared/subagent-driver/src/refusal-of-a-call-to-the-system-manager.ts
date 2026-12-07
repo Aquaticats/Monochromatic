@@ -42,6 +42,28 @@ export const SYSTEM_MANAGER_REFUSAL_EXIT_STATUS = 77;
 const NO_ASK_PASSWORD = '--no-ask-password';
 
 /**
+ The slice a unit a run starts has to land in for the polkit rule beside this package to match it: that rule's helper answers `run`
+ only for a control group under `agent.slice`, under `app.slice/pi-*`, or under one of the two `claude-code-bash` patterns
+ (`polkit/an-agent-run-asked-polkit.sh`).
+
+ `systemd-run --user` starts a unit in `app.slice` unless the call names a slice, so a unit from a slice-less call stands beside the
+ owner's desktop units, where the helper answers `leave` and a request that needs authorization puts a password dialog on the owner's
+ desktop. This is the slice the owner's answer of 2026-11-30 names for that
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, "A polkit rule beside
+ the driver's guard, and four points of it").
+ */
+const SLICE_A_RUNS_UNIT_LANDS_IN = 'agent.slice';
+
+/**
+ The one word this guard puts in front of a call's own words: `systemd-run`'s slice option, naming the slice above, so that the unit
+ a slice-less `--user` call starts lands inside the polkit rule's match rather than beside the desktop's own units.
+
+ It is written the way the tool reads it, as one word with its value attached, so it is an option of the call wherever the call's own
+ words begin, and it is the only word the shell of this run's guard can carry in front of them.
+ */
+export const SLICE_WORD_OF_A_RUNS_UNIT: string = `--slice=${SLICE_A_RUNS_UNIT_LANDS_IN}`;
+
+/**
  Where a reader of a refusal finds the verbs this guard lets through and the reasons the list holds what it holds.
  */
 const WHERE_THE_VERBS_ARE_LISTED = 'package/pi-shared/subagent-driver/README.md';
