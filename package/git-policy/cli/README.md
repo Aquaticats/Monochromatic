@@ -6009,8 +6009,8 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   its `fatal: Exiting because of an unresolved conflict.`,
   and no line of the wrapper's naming a side reference;
   the branch does not move,
-  and although the wait's last line has said the merge is saved beside the checkout,
-  nothing is saved and no side reference names it.
+  and although the wait's last line has said the merge is finished beside the checkout,
+  the lines after it say that nothing was saved and no side reference names it.
 - A merge typed with an option the wrapper passes to Git unchanged waits too:
   a strategy,
   `--squash`,
@@ -6067,7 +6067,8 @@ The wrapper cannot tell whose merge is open.
 A live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
 so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute a second merge this wrapper completes is saved beside the checkout:
+and after the minute a second merge this wrapper completes is finished beside the checkout,
+saved on a side ref where a save comes:
 it lands once they abort their own,
 and once they conclude it the next command merges the branch they typed again on the head their merge made,
 keeping the saved commit on its side ref and naming it wherever that merge cannot be made again:
@@ -6875,6 +6876,9 @@ none is waited out or retried on the moved head yet:
   An account without user services needs nothing turned on for a commit:
   the command that needs the service starts it itself,
   and such a machine commits as any other does.
+  The sentence printed for such an account belongs to a client told its system cannot start the service on demand,
+  which no release of this wrapper asks for,
+  and it says what this program does there rather than that a commit needs nothing.
   A command that starts the worktree's commit service itself and is sent no greeting
   ends with one sentence about that start:
   it names the program it starts for the worktree's service,

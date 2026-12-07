@@ -336,7 +336,7 @@ fn the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone() {
              command exits 0; where it is not saved, or is refused instead, the lines after this one say why; that merge was \
              left exactly as it was."
         ),
-        "the bound's line says the merge is saved beside the checkout only where it is, and that the lines after it say \
+        "the bound's line says the merge is finished beside the checkout and that the lines after it say \
          what stopped it otherwise: {text}"
     );
     assert_eq!(

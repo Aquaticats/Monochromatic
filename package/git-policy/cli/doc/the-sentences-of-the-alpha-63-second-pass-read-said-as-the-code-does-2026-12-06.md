@@ -42,8 +42,8 @@ in the wait's first line
 (`src/native/merge/merge_isolation_open_merge_words.rs:223` to `:230`),
 in the line printed when the merge is saved
 (`src/native/merge/merge_isolation_apply_findings.rs:258` to `:276`),
-in `README.md:6073` to `:6082`
-and in `SPEC.md:12238` to `:12247`.
+in `README.md:6074` to `:6083`
+and in `SPEC.md:12246` to `:12255`.
 
 ## K2: the forwarded command's refusal is Git's own
 
@@ -82,7 +82,7 @@ Two lines print when a merge could not be saved,
 which are `a_merge_that_could_not_be_kept` and `a_merge_whose_save_could_not_be_recorded`,
 and each of them stands on these lines of `src/native/merge/merge_isolation_apply_findings.rs`:
 `:297` to `:314`,
-and `:331` to `:352`.
+and `:331` to `:351`.
 Both said "another program holds this repository's index" whatever held the checkout,
 and both offered to remove that lock,
 while an open merge can be what held it:
@@ -121,7 +121,7 @@ so the line says that neither part of the save stands
   `33cf2f3438` merged the round that mended it,
   whose page is `doc/a-mistyped-word-never-runs-a-guessed-command-2026-12-03.md`,
   and the page now says so where it names R12 and says which states its own round left open.
-- `SPEC.md:22145` named the wire word `index_in_use`,
+- `SPEC.md:22153` named the wire word `index_in_use`,
   and the word a failure goes by is `index-in-use`
   (`src/native/landing/service_messages_of_a_failure.rs:102`,
   `src/native/service/service_protocol_messages_and_name_checks.rs:393`).
@@ -149,8 +149,14 @@ so the line says that neither part of the save stands
 
 ## The controls
 
-Each control was committed before the words it holds,
-and each failed by name from a failed assertion against the sentence it replaces.
+Eleven controls were red by name from a failed assertion against the sentence they replace:
+five in the library's target
+and six in the executable's.
+Three were shown failing with the old words put back for one run,
+never committed:
+K3's assertion in `the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone`,
+the open-merge arm of `the_line_of_a_merge_that_could_not_be_kept_says_what_stands`,
+and the control this resume adds for `a_merge_whose_save_could_not_be_recorded`.
 The logs are the round's own and are named in its report.
 
 - `merge::merge_isolation_open_merge::tests::the_wait_names_the_open_merge_and_ends_at_its_bound_leaving_it_alone`
@@ -179,6 +185,13 @@ The logs are the round's own and are named in its report.
 - `merge::merge_isolation_apply::tests::the_line_of_a_merge_that_could_not_be_kept_says_what_stands`
   holds the lock words and the open merge's words side by side,
   and its open merge arm was shown failing with the old clause put back for one run.
+- `merge::merge_isolation_apply::tests::the_line_of_a_merge_whose_save_could_not_be_recorded_names_the_open_merge_and_no_lock`
+  holds the sister line's three clauses in the open merge's state,
+  which are what stood in the way,
+  when the commit kept on the side ref can be landed,
+  and how that merge is ended,
+  and holds that no clause of the lock state stands there.
+  It too was shown failing with the old lock clause put back for one run.
 - `landing::service_messages::tests::messages_quote_their_constants_and_facts`
   which holds N4's platform sentence.
 - Two controls hold N4's two environment clauses,
@@ -188,7 +201,7 @@ The logs are the round's own and are named in its report.
 
 ## What was not changed, and why
 
-- `README.md:5988` to `:5992` and `SPEC.md:12213` to `:12217` still list two of the states where the
+- `README.md:5988` to `:5992` and `SPEC.md:12221` to `:12225` still list two of the states where the
   make-again keeps the saved commit.
   Neither says it lists all of them,
   and the read named neither,

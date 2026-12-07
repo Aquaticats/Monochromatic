@@ -12203,7 +12203,8 @@ bounded by the same minute a held lock is waited for,
 and naming that merge,
 its `MERGE_HEAD` and the paths it left unmerged.
 A merge that concludes inside the wait lets the waiting one run on the head it made.
-One that outlasts the wait leaves the waiting merge saved beside the checkout exactly as a merge behind a live lock is:
+One that outlasts the wait leaves the waiting merge finished beside the checkout,
+saved on a side ref exactly as a merge behind a live lock is:
 the branch has not moved,
 nothing of it is in the checkout,
 the command exits 0 and says in one sentence that the merge is held and behind what,
@@ -12239,7 +12240,7 @@ The wrapper cannot tell whose merge is open:
 a live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`.
 So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
-and after the minute their merge is saved beside the checkout,
+and after the minute their merge is finished beside the checkout,
 ready to land once they abort their own,
 and made again on the head their conclusion makes when they conclude it;
 where that merge cannot be made again there it is kept on its side ref and named:
