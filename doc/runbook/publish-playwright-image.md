@@ -93,8 +93,11 @@ and no command that creates an attestation.
 So the supported way back is another workflow run that attests the image:
 delete that version of the package in its settings (the limits are under **Restore**),
 then click **Run workflow** on `main`.
-The rebuild installs Bun from its latest installer,
-so it has another digest than the deleted version,
+The rebuild installs the Bun version the file pins
+and checks its archive against the file's two SHA-256 digests
+(since `b57cd84f25`),
+so its Bun is the deleted version's Bun;
+whether the image's own digest matches the deleted one is not measured,
 and developers who already pulled the old one keep the old bytes in their local `monochromatic-playwright:<tag>`.
 
 ## Why a person runs the visibility step
@@ -237,9 +240,9 @@ GitHub's limits on deleting and restoring a package
   The deletion page says nothing about the visibility of a restored package,
   so check it after a restore.
 
-Publishing the tag again after a deletion rebuilds `playwright.Dockerfile` with a fresh Bun,
-because the file installs Bun from its latest installer.
-The bytes under the same tag then differ from the deleted ones,
+Publishing the tag again after a deletion rebuilds `playwright.Dockerfile` with the Bun version and archive digests it pins
+(since `b57cd84f25`).
+Whether the bytes under the same tag then equal the deleted ones is not measured,
 while developer machines that kept a local `monochromatic-playwright:<tag>` keep the old bytes.
 The workflow publishes the tag again on its next run when the tag is missing
 (a run with **Run workflow** on `main`).
