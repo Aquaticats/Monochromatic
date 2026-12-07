@@ -71,7 +71,11 @@ with the throwaway distribution of runbook step 9 read first.
  runbook step 17 made this shape on the live distribution,
  recorded in the entry of 2026-12-04T08:15:11-05:00 of
 [`TODO.site-update-decisions-and-open-questions.md`](../TODO.site-update-decisions-and-open-questions.md),
-with the two managed policies that runbook step names.
+with the two managed policies that runbook step names:
+`Managed-CachingOptimized` as the cache policy,
+not the `UseOriginCacheControlHeaders` policy this section's list names,
+because that policy puts `host` in the cache key and the S3 origin then answered `NotFound` for every path,
+and `Managed-AllViewerExceptHostHeader` as the origin request policy.
 On 2026-12-07T16:51:07-05:00 both AWS names answered HTTP 200 with `server: AmazonS3`.
 The sentences of this section that call the shape unapplied,
 and that describe the distribution's origin as `https://aquati.cat`,
