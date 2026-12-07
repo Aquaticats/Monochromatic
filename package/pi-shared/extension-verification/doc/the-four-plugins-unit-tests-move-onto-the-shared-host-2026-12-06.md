@@ -239,11 +239,12 @@ The commits that carry this page are Markdown alone,
 and the index holds no Markdown file at all
 (`select count(*) from files where path like '%.md'` answers `0` against the run's `.slopo.local.dir/index.db`),
 so they cannot change the report.
-The round ran the three steps once more after its last commit anyway,
+The round ran the three steps again after each of its last commits anyway,
 and every one of those runs is kept:
-the `analyze` after the last commit is `keep/slopo-analyze-after-the-last-commit.log`,
-whose `index` step reported `Indexed 0 code units`
-and whose `embed` step reported `No new code units to embed.`
+`keep/slopo-analyze-after-the-last-commit.log` and `keep/slopo-analyze-final.log`,
+whose `index` steps reported `Indexed 0 code units from 0 files`
+and whose `embed` steps reported `No new code units to embed.`,
+and whose `analyze` steps answered the same three numbers as the run above.
 
 ### The four hashes are gone
 
