@@ -8763,3 +8763,37 @@ Pro:
 an arm64 build can work.
 Con:
 one more image is published."
+
+## The owner's answer on proposal B, `lint:types` building first (recorded 2026-12-07T11:09:48-05:00)
+
+The question,
+as a read-only round of 2026-12-07 put it in the session's reply:
+should `task_templates."lint:types"` in the root `mise.toml` run the package's build before its type check
+(`doc/planning/toolchain-always-latest.md`,
+section "The open proposal:
+B,
+the owner's to decide")?
+
+The owner's words,
+in plain text:
+
+> You're misunderstanding how tasks should work.
+> A task should only do what it says on the tin.
+> If you need some combined task,
+> make a new task AAndB.
+
+> And my last instruction was also the response to the lint:types question.
+
+What the session reads them to decide:
+
+- `lint:types` stays a type check and builds nothing;
+  proposal B is not taken.
+- A caller that needs a fresh build before its type check calls a new task named for both,
+  which runs the build and then `lint:types`,
+  as the root `mise.toml` already does for `watch:buildAndTest`
+  (`run = [{ tasks = ["watch:build", "watch:test"] }]`);
+  the session names it `buildAndLint:types` on that precedent,
+  veto open.
+- The same rule holds for the session's own task list:
+  a task holds only the work its title names,
+  and work that joins two gets a task titled for both.
