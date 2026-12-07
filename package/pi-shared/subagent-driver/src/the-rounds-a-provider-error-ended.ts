@@ -61,6 +61,7 @@ import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { worktreeOfARound, } from './frames-of-a-round.ts';
 import { writeBatchFileWhole, } from './how-many-cut-rounds-may-start-again.ts';
 import { batchListNameOf, } from './name-of-a-batch-list.ts';
+import { RUN_FEED_FILE_NAME, } from './names-in-a-run-folder.ts';
 import {
   isThere,
   SUMMARY_FILE_NAME,
@@ -326,6 +327,37 @@ export function runOf({ entry, }: { readonly entry: string },): {
 }
 
 /**
+ Says whether a folder holds a run: a summary, or a feed with a byte in it.
+
+ @param folder - the run folder
+
+ @returns whether a run wrote anything there
+
+ @example
+ ```ts
+ const ran = await heldARun({ folder: '/runs/a-1' },);
+ ```
+ */
+async function heldARun({ folder, }: { readonly folder: string },): Promise<boolean> {
+  if (await isThere(join(
+    folder,
+    SUMMARY_FILE_NAME,
+  ),)) {
+    return true;
+  }
+  try {
+    return (await stat(join(
+      folder,
+      RUN_FEED_FILE_NAME,
+    ),)).size > 0;
+  }
+  catch {
+    // A feed that is not there is a start that wrote none, which is the folder this reads as no run at all.
+    return false;
+  }
+}
+
+/**
  Compares two names the way a listing of a folder is ordered, so that a pass reads its rounds in one order twice running.
 
  @param left - one name
@@ -377,11 +409,22 @@ export async function newestRunsIn({ runsFolder, }: { readonly runsFolder: strin
     );
   },);
   /**
+   Whether each entry holds a run.
+   */
+  const ran = await Promise.all(entries.map(function holdsARun(entry,) {
+    return entry.isDirectory()
+      ? heldARun({ folder: join(
+        runsFolder,
+        entry.name,
+      ), },)
+      : false;
+  },));
+  /**
    The newest run of each round.
    */
   const newest = new Map<string, number>();
-  entries.forEach(function takeNewest(entry,) {
-    if (!entry.isDirectory()) {
+  entries.forEach(function takeNewest(entry, index,) {
+    if (ran[index] !== true) {
       return;
     }
     /**
