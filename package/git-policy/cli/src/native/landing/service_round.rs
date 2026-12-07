@@ -59,10 +59,8 @@ use crate::landing::service_work_drains_awaiting::{
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_kinds_and_a_wake::PUSH_KINDS;
 #[cfg(test)]
-use crate::landing::the_memory_one_round_keeps::{
-    MEASURED_REPOSITORY_PEAK,
-    REPOSITORY_MEMORY,
-};
+use crate::landing::the_memory_one_round_keeps::MEASURED_REPOSITORY_PEAK;
+use crate::landing::the_memory_one_round_keeps::REPOSITORY_MEMORY;
 use crate::push::push_retry::{
     RetryChange,
     Retrying,

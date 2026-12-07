@@ -51,10 +51,8 @@ use crate::repo_read::repo_read_config_typed_value_spellings::is_accepted;
 #[cfg(test)]
 use crate::repo_read::repo_read_config_typed_value_spellings::number_of;
 #[cfg(test)]
-use crate::repo_read::repo_read_config_value_kinds::{
-    Kind,
-    kind_of,
-};
+use crate::repo_read::repo_read_config_value_kinds::Kind;
+use crate::repo_read::repo_read_config_value_kinds::kind_of;
 use std::ffi::OsString;
 use std::path::Path;
 
