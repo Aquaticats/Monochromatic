@@ -119,6 +119,10 @@ const THE_LINE: &str =
 /// The longest a control waits for its own child.
 const THE_CONTROLS_DEADLINE_SECONDS: u64 = 30;
 
+/// The number the kernel gives this machine's first process,
+/// which a control reads as the machine's own row rather than as one it owns.
+const A_MACHINES_FIRST_PROCESS: i32 = 1;
+
 /// The request every line here repeats,
 /// which is one canonical nonce for all of them.
 fn the_nonce() -> RequestNonce {
@@ -664,8 +668,9 @@ struct TheTableThisControlReads {
     /// The number and start time of this process and of every process below it.
     ours: BTreeMap<i32, u64>,
     /// This machine's first process,
-    /// as its start time and its state letter.
-    first: Option<(u64, char)>,
+    /// as its number,
+    /// its start time and its state letter.
+    first: Option<(i32, u64, char)>,
     /// The runner that started this process,
     /// as its number,
     /// its start time and its state letter.
@@ -680,14 +685,20 @@ struct TheTableThisControlReads {
 ///  A number and a start time are what say a process is still the one
 ///  that was read before,
 ///  and the state letter is what says it is not a zombie.
+///  The letter is kept whole and is compared through
+///  `a_state_letter_has_exited`:
+///  a letter also says what the scheduler is doing with a live process,
+///  and a reader that compared two letters whole reported a neighbour's end as
+///  a signal this control never sent
+///  (`package/git-policy/cli/doc/a-live-processes-state-letter-is-no-change-between-a-tables-two-reads-2026-12-06.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readOne = (pid) => { const r = readProcessRecord('/proc', pid); return r.kind === 'found' ? [r.record.started, r.record.state] : undefined; };
+/// const readOne = (pid) => { const r = readProcessRecord('/proc', pid); return r.kind === 'found' ? [r.record.pid, r.record.started, r.record.state] : undefined; };
 /// ```
-fn the_one_process(pid: i32) -> Option<(u64, char)> {
+fn the_one_process(pid: i32) -> Option<(i32, u64, char)> {
     return match read_process_record(Path::new("/proc"), pid) {
-        ReadOutcome::Found(record) => Some((record.started, record.state)),
+        ReadOutcome::Found(record) => Some((record.pid, record.started, record.state)),
         ReadOutcome::Gone
         | ReadOutcome::Blind {
             ..
@@ -724,7 +735,7 @@ fn the_table_this_control_reads() -> TheTableThisControlReads {
     // const ours = new Map([[me, startedOf(me)], ...descendantsOf(me).map((m) => [m.pid, m.started])]);
     // ```
     let mut ours: BTreeMap<i32, u64> = BTreeMap::new();
-    if let Some((started, _state)) = the_one_process(me) {
+    if let Some((_, started, _letter)) = the_one_process(me) {
         ours.insert(me, started);
     }
     for member in descendants_of(me) {
@@ -742,8 +753,8 @@ fn the_table_this_control_reads() -> TheTableThisControlReads {
     let parent: i32 = unsafe { libc::getppid() };
     return TheTableThisControlReads {
         ours,
-        first: the_one_process(1),
-        runner: the_one_process(parent).map(|(started, state)| return (parent, started, state)),
+        first: the_one_process(A_MACHINES_FIRST_PROCESS),
+        runner: the_one_process(parent),
     };
 }
 
@@ -790,19 +801,42 @@ fn what_changed_between(
             None => changed.push(format!("process {pid} of this control is gone")),
         }
     }
-    if before.first != after.first {
+    if as_a_signal_reads_it(before.first) != as_a_signal_reads_it(after.first) {
         changed.push(format!(
             "this machine's first process changed: {:?} became {:?}",
             before.first, after.first
         ));
     }
-    if before.runner != after.runner {
+    if as_a_signal_reads_it(before.runner) != as_a_signal_reads_it(after.runner) {
         changed.push(format!(
             "the runner that started this process changed: {:?} became {:?}",
             before.runner, after.runner
         ));
     }
     return changed;
+}
+
+/// What:
+///  One of the two rows the table keeps that no control owns,
+///  as the facts a signal to a number this control never started would show:
+///  the number,
+///  the start time that says the number still names that process,
+///  and whether the kernel holds it as exited.
+/// Why:
+///  The state letter is kept whole in the table and is no answer to this question:
+///  `R` and `S` are what the scheduler does with a live process,
+///  so a reader that compared two letters whole reported the runner taking a
+///  neighbour's end between the control's two reads as a signal it never sent
+///  (`package/git-policy/cli/doc/a-live-processes-state-letter-is-no-change-between-a-tables-two-reads-2026-12-06.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asASignalReadsIt = (row?: [pid, started, letter]) => row && [row[0], row[1], hasExited(row[2])];
+/// ```
+fn as_a_signal_reads_it(row: Option<(i32, u64, char)>) -> Option<(i32, u64, bool)> {
+    return row.map(|(pid, started, letter)| {
+        return (pid, started, a_state_letter_has_exited(letter));
+    });
 }
 
 /// What:

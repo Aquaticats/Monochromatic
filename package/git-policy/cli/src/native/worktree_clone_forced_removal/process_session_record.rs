@@ -204,8 +204,31 @@ impl ProcessRecord {
     ///  and a process waiting to be reaped would otherwise be pinned and
     ///  signalled as a live blocker.
     pub fn has_exited(&self) -> bool {
-        return self.state == 'Z' || self.state == 'X';
+        return a_state_letter_has_exited(self.state);
     }
+}
+
+/// What:
+///  Whether one state letter of `/proc/<pid>/stat` is a process the kernel
+///  holds as exited:
+///  `Z` for one waiting to be reaped and `X` for one already gone.
+/// Why:
+///  The rule stands in one place because two readers ask it:
+///  a record that still holds the letter,
+///  and a control that keeps the letter of a process it read twice
+///  and has to tell an ending from the scheduler moving a live process
+///  between `R` and `S`.
+///  A letter answers both questions,
+///  so a reader that compared two letters whole read a letter the scheduler
+///  moves as a signal it never sent
+///  (`package/git-policy/cli/doc/a-live-processes-state-letter-is-no-change-between-a-tables-two-reads-2026-12-06.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hasExited = (letter: string): boolean => letter === 'Z' || letter === 'X';
+/// ```
+pub fn a_state_letter_has_exited(state: char) -> bool {
+    return state == 'Z' || state == 'X';
 }
 
 /// What:
