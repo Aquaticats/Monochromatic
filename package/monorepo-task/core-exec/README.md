@@ -318,6 +318,34 @@ the notification names the group,
 the groups after it run,
 and the exit status is the failed-group status.
 
+The repository toolchain group writes two files from rows of `toolchain.lock.json` in the commit that lands the lock,
+because neither of them can read the lock where it is used:
+the Dylint library's `rust-toolchain.toml` (`src/rust-toolchain-file.ts`)
+and `playwright.Dockerfile`'s bun pin (`src/playwright-dockerfile-bun-pin.ts`).
+The Playwright image file sits at the repository root,
+so a Docker build of it has no `COPY` step that could read the lock,
+and its `ARG BUN_VERSION`,
+`ARG BUN_SHA256_LINUX_X64` and `ARG BUN_SHA256_LINUX_ARM64` restate the lock's `bun` row:
+a night that moves bun rewrites those three lines and nothing else of the file,
+and a night bun stands still leaves the file byte for byte.
+The owner chose that the update writes them on 2026-12-07
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The owner's answers on `playwright.Dockerfile`"),
+with the cost that option names:
+a merge of such a commit publishes a new image tag,
+because `playwright-image.yml` tags the image by the file's own digest.
+The `FROM` line's Playwright version is not a row of the toolchain lock,
+so it stays a round's own edit when the Playwright lock moves.
+A file whose line for one of the three arguments is absent or present more than once is refused with a sentence naming
+the file and the line,
+and that night writes nothing of it rather than half of it;
+`src/playwright-dockerfile-bun-pin.unit.test.ts` checks all of this,
+and `src/root-build-file-toolchain.unit.test.ts` is the check that fails when the file's values stop matching the lock.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-07,
+no review by another vendor has read it.
+
 A run that ends before its second pass leaves its comparison undone,
 and the next run's baseline already holds the toolchain it moved,
 so what that move broke is reported by no run;
