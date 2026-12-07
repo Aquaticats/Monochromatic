@@ -447,7 +447,16 @@ Its cost and its limits:
   which is sound for unchanged content but is not evidence that the mirror is still in place;
 - the proof's verdict is trusted by a merge owner's later run,
   so their regeneration answers from it,
-  which is the pass they want.
+  which is the pass they want;
+- the two mirror commands evaluate pnpm's release age as of the instant the plan was built,
+  `planInstant` in `package/monorepo-task/core-exec/src/daily-update-plan.ts`,
+  which on the night of 2026-12-07 was 65 minutes 57 seconds before the writer ran,
+  so a version that became old enough inside the run and that the night locked would be refused as too young,
+  by the writer or by the proof,
+  and that night would land nothing from the dependency group and name the entry
+  (reasoned from the policy `minimumReleaseAge` in `pnpm-workspace.yaml`;
+  no night has met it,
+  and a night that does loses only that night's landing of the group).
 
 ## Verification
 

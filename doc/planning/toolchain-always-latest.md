@@ -1370,8 +1370,13 @@ and that other package's own check is where its build runs.
 
 #### The open proposal: B, the owner's to decide
 
-**B is THE OPEN PROPOSAL,
-and it is unapproved.**
+**B was answered by the owner on 2026-12-07 and is not taken**:
+`lint:types` stays a type check,
+and a caller that needs a build first calls a task named for both
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The owner's answer on proposal B,
+`lint:types` building first").
+The proposal as it stood:
 It is not built here.
 `task_templates."lint:types"` in the root `mise.toml` would gain the build,
 as one `run` entry before the type check or as `depends`,
