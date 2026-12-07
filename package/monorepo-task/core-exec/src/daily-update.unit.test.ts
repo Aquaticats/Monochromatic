@@ -366,6 +366,21 @@ await describe({
             }
           },
         },),
+        it({
+          name: 'declares every command that lays the dependency tree down as one that installs it',
+          fn: async () => {
+            // A command that installs and is not declared leaves the install the plan's own state, so the declaration is
+            // kept against the words the command runs: the fixture knows which words install.
+            for (const command of PLAN_COMMANDS) {
+              if (!installsDependencies(command,))
+                continue;
+              expect({ installs: command.installsDependencies, label: command.label, },).toEqual({
+                installs: true,
+                label: command.label,
+              },);
+            }
+          },
+        },),
       ],
     },),
     describe({
@@ -599,8 +614,25 @@ await describe({
               },
             },),
             it({
-              name: 'pays no install for a group whose failed step ran none, and the dependency group still installs once',
+              name: 'names an install that failed too, so the night never reads as if the tree were back in step',
               fn: async () => {
+                const { effects, world, } = fakeWorld({
+                  tracked: TRACKED,
+                  edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
+                  failing: ['mise run deps:update', 'mise run catalog:tighten', 'mise exec -- pnpm install',],
+                },);
+                await runDailyUpdate({ effects, groups: GROUPS, },);
+                /**
+                 What the owner was told about the night.
+                 */
+                const told = world.notifications[0]?.body ?? '';
+                expect(told,).toContain('installing again from the lock it just put back failed too',);
+                // The night does not claim the tree is back in step.
+                expect(told,).not.toContain('The dependencies were installed again from the lock as it was put back',);
+              },
+            },),
+            it({
+              name: 'pays no install for a group whose failed step ran none, and the dependency group still installs once',              fn: async () => {
                 const night = fakeWorld({ tracked: TRACKED, },);
                 await runDailyUpdate({ effects: night.effects, groups: GROUPS, },);
                 // The positive control: the night that goes through installs what the plan's own installing commands
