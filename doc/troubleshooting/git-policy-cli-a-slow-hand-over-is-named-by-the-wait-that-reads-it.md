@@ -146,6 +146,35 @@ It is red on the tree before the change,
 by its own assertion,
 and green after it.
 
+## A run whose failure named its own cause
+
+The six controls of the module,
+run on the merged tip `6720e07c1a` on a rented machine,
+failed one of them,
+the named control,
+in 1.494 s,
+and the words it failed with are the product's own:
+
+```text
+the hand-over the merge made did not finish within 60s: no record of a removal was ever written; the worktree
+.../linked is still there, its registration still stands, and the queue says no record of a removal was ever written
+(pending=[] claimed=[] recovering=[] done=[] failed=[])
+...
+monochromatic-git-policy-cli: left the worktree .../linked in place, though its branch refs/heads/feature is now on
+main: process 645990 (sshd) belongs to this account, and hides its working folder, ...
+```
+
+The sweep kept the candidate for a process of the account that hides its working folder,
+which is issue 6321's class,
+so nothing was handed over,
+the wait found no record of a removal,
+and the failure quoted the product's reason for keeping it.
+The same control passed in the next run of the module on the same machine,
+and in the whole binary target of the round's previous tip.
+So a whole run of this control has a second way to go red,
+and it is the product's own answer and not a slow hand-over:
+the sentence the wait now carries is what tells the two apart.
+
 ## What this does not show
 
 - Which state the three gates met.
