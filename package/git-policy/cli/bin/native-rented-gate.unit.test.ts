@@ -32,10 +32,8 @@
  @module
  */
 import {
-  mkdir,
   readdir,
   readFile,
-  writeFile,
 } from 'node:fs/promises';
 import {
   join,
@@ -85,6 +83,9 @@ import {
   standInRecord,
   type StandInAnswer,
 } from './stand-in-mvm-for-tests.ts';
+import {
+  writeStandInNodePrograms,
+} from './stand-in-node-program-files-for-tests.ts';
 
 /**
  The round's own prefix a case gives its gate call, which is no constant of any source file: the call's words are the
@@ -160,12 +161,6 @@ const DESTROYED_LINE = `git-policy rented gate: '${CALL_NAME}' is destroyed and 
  The variable the recipe stand-in this file writes records the words it was given in.
  */
 const RECIPE_STAND_IN_CALLS = 'RENTED_GATE_RECIPE_STAND_IN_CALLS';
-
-/**
- Permission bits that give the owner alone access to a stand-in program a case writes, as the package's stand-in
- fixtures give their own programs.
- */
-const OWNER_ONLY_MODE = 0o700;
 
 /**
  The answers a checks case's stand-in gives: the launcher starts the step file, and the follower reads the status line the
@@ -533,23 +528,10 @@ async function writeTheRecipeStandIn({ directory }: { readonly directory: string
     directory,
     'recipe-stand-in',
   );
-  await mkdir(
+  await writeStandInNodePrograms({
     folder,
-    {
-      recursive: true,
-      mode: OWNER_ONLY_MODE,
-    },
-  );
-  await writeFile(
-    join(
-      folder,
-      'node',
-    ),
-    // The running Node's own path, because a `PATH` whose first folder holds a program named `node` cannot find a
-    // `node` for a `#!/usr/bin/env node` line.
-    `#!${process.execPath}\n${recipeStandInProgram}`,
-    { mode: OWNER_ONLY_MODE, },
-  );
+    programs: { node: recipeStandInProgram },
+  });
   return {
     folder,
     callsPath: join(
