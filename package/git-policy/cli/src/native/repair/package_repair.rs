@@ -74,6 +74,10 @@ use crate::package_repair_report::{
     Finding,
     render,
 };
+/// The repository's common Git directory as the value a repair asks for itself,
+/// named here because it is a field's type of the published `RepairRequest`,
+/// so a caller outside this crate builds one and hands it in.
+pub use crate::package_repair_request::CommonDirectoryAskedAtMostOnce;
 /// What the repairs read,
 /// who asks,
 /// and the switches of the person;
@@ -110,20 +114,23 @@ use std::time::Instant;
 /// the Git program its hand-over names,
 /// and two paths,
 /// which are cheap to hold.
+///  The common directory stays the caller's own value,
+/// lent rather than copied:
+/// its answer is asked once for the whole repair,
+/// and a copy would let a second ask through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OwnedRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: Result<string, string> | undefined; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type OwnedRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
-struct OwnedRequest {
+struct OwnedRequest<'a> {
     /// The directories of the tracked manifests,
     /// why Git could not list them,
     /// or `None` where the caller asked Git for nothing because the repair returns before it reads them.
     manifest_directories: Option<Result<Vec<PathBuf>, String>>,
     /// The repository's common Git directory,
-    /// why Git did not name one,
-    /// or `None` where the caller asked Git for nothing because the repair returns before it reads it.
-    common_directory: Option<Result<PathBuf, String>>,
+    /// as the caller's ask the repair reads for itself.
+    common_directory: &'a CommonDirectoryAskedAtMostOnce,
     /// The real Git program the hand-over names to the route it wakes.
     git_program: PathBuf,
     /// The checkout the ignored files came from.
@@ -136,18 +143,18 @@ struct OwnedRequest {
     environment: Arc<RepairEnvironment>,
 }
 
-impl OwnedRequest {
+impl<'a> OwnedRequest<'a> {
     /// Take what the caller lent for the length of the repairs.
-    fn of_the_caller(request: &RepairRequest<'_>) -> OwnedRequest {
+    fn of_the_caller(request: &RepairRequest<'a>) -> OwnedRequest<'a> {
         return OwnedRequest {
             // What: the answer travels as an owned value, or as nothing where the caller asked Git for none.
             // Why:  the repairs' waits outlive the caller's borrows, and an unasked fact has no answer to own.
             manifest_directories: request.manifest_directories.map(|answer| {
                 return answer.map(<[PathBuf]>::to_vec).map_err(str::to_owned);
             }),
-            common_directory: request
-                .common_directory
-                .map(|answer| return answer.map(Path::to_path_buf).map_err(str::to_owned)),
+            // What: the value itself is lent on, because the one ask it makes answers both lanes.
+            // Why:  a copy would hold a cell of its own, and the second lane's read would start a second Git.
+            common_directory: request.common_directory,
             git_program: request.git_program.to_path_buf(),
             source: request.source.to_path_buf(),
             destination: request.destination.to_path_buf(),
@@ -163,9 +170,7 @@ impl OwnedRequest {
             manifest_directories: crate::package_repair_request::lent_manifest_directories(
                 &self.manifest_directories,
             ),
-            common_directory: crate::package_repair_request::lent_common_directory(
-                &self.common_directory,
-            ),
+            common_directory: self.common_directory,
             git_program: self.git_program.as_path(),
             source: self.source.as_path(),
             destination: self.destination.as_path(),
@@ -278,7 +283,7 @@ pub(crate) async fn repair_copied_folder_awaiting(
         return Vec::new();
     }
     let started: Instant = Instant::now();
-    let owned: OwnedRequest = OwnedRequest::of_the_caller(request);
+    let owned: OwnedRequest<'_> = OwnedRequest::of_the_caller(request);
     // One wait for Cargo's repair and one for the relink, driven together on this task: both suspend rather than hold
     //  a thread, so they overlap without a task of their own.
     let links_request: RepairRequest<'_> = owned.lent();

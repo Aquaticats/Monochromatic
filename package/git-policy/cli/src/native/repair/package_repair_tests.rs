@@ -214,6 +214,40 @@ fn fake_pnpm(
     );
 }
 
+/// What:
+///  The ask a repair is given for the repository's common Git directory,
+///  which runs the real Git for the fixture's destination when a reader of the repair reads it.
+/// Why:
+///  The repair takes the ask from its caller,
+/// so this fixture writes the one the wrapper's `add` callers write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ask = () => commonDirectoryAwaiting(git, destination);
+/// ```
+fn the_common_directory_ask(
+    context: &crate::transaction_git::GitContext,
+    worktree: &std::path::Path,
+) -> Box<
+    dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>
+        + Send
+        + Sync,
+> {
+    let the_git = context.clone();
+    let the_worktree: PathBuf = worktree.to_path_buf();
+    return Box::new(move || {
+        let git = the_git.clone();
+        let destination: PathBuf = the_worktree.clone();
+        return Box::pin(async move {
+            return crate::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
+                &git,
+                destination.as_path(),
+            )
+            .await;
+        });
+    });
+}
+
 /// Run a repair of the scene with the switches and collect what it printed.
 fn repair(
     scene: &Scene,
@@ -226,17 +260,14 @@ fn repair(
             scene.destination.as_path(),
         ),
     );
-    let common_directory: Option<Result<PathBuf, String>> = Some(
-        crate::the_git_facts_a_package_repair_is_given::common_directory(
-            &context,
-            scene.destination.as_path(),
-        ),
+    let common_directory: CommonDirectoryAskedAtMostOnce = CommonDirectoryAskedAtMostOnce::of(
+        the_common_directory_ask(&context, scene.destination.as_path()),
     );
     let request: RepairRequest<'_> = RepairRequest {
         manifest_directories: crate::package_repair_request::lent_manifest_directories(
             &manifest_directories,
         ),
-        common_directory: crate::package_repair_request::lent_common_directory(&common_directory),
+        common_directory: &common_directory,
         git_program: context.real_git.as_path(),
         source: scene.source.as_path(),
         destination: scene.destination.as_path(),
