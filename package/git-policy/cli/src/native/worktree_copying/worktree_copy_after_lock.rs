@@ -104,13 +104,14 @@ fn repair_created(
     };
     let environment: RepairEnvironment = RepairEnvironment::from_process();
     for root in &after.created {
-        // What: the person's switches, read before Git is asked for the repair's facts.
-        // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add asks Git for neither and
-        //       starts no process nothing reads an answer from.
+        // What: the person's switches, read before Git is asked for the repair's manifests.
+        // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
+        //       and starts no process nothing reads an answer from.
         let switch: crate::package_repair::RepairSwitch = invocation.repair;
-        // The manifests and the common directory are read with Git here, before the repair is called, so no file of
-        //  the repair runs Git (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"),
-        //  and only where the repair will read them.
+        // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
+        //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
+        //  where the repair will read them. The common directory is a value the repair asks for itself, so this add
+        //  starts no Git for it, and an ordinary add whose repair reads none pays no process at all.
         let manifest_directories: Option<Result<Vec<PathBuf>, String>> = if switch.no_checkout {
             None
         } else {
@@ -121,23 +122,16 @@ fn repair_created(
                 ),
             )
         };
-        let common_directory: Option<Result<PathBuf, String>> = if switch.no_checkout {
-            None
-        } else {
-            Some(
-                crate::the_git_facts_a_package_repair_is_given::common_directory(
-                    &invocation.context,
-                    root.as_path(),
-                ),
-            )
-        };
+        let common_directory: crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce =
+            crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce::of(
+                &invocation.context,
+                root.as_path(),
+            );
         let request: RepairRequest<'_> = RepairRequest {
             manifest_directories: crate::package_repair_request::lent_manifest_directories(
                 &manifest_directories,
             ),
-            common_directory: crate::package_repair_request::lent_common_directory(
-                &common_directory,
-            ),
+            common_directory: &common_directory,
             git_program: invocation.context.real_git.as_path(),
             source,
             destination: root.as_path(),

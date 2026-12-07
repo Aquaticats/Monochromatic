@@ -15,11 +15,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: Result<string, string> | undefined; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+//! type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 //! ```
 
 /// The two bounds one tool runs under.
 use crate::package_repair_command::ToolLimits;
+/// The repository's common Git directory as the one value the repair asks for itself.
+use crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce;
 /// Operating-system text,
 /// and its borrowed form.
 use std::ffi::{
@@ -325,10 +327,12 @@ const PATH_VARIABLE: &str = "PATH";
 ///  A fact the repair returns before it reads is handed as `None`,
 /// so the caller asks Git for no answer that nobody reads:
 /// an add Git fills no files for pays no Git process for the repair it does not run.
+///  The common directory is the one fact handed as a value the repair asks for itself,
+/// because its two readers read it late and most repairs never read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: Result<string, string> | undefined; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 pub struct RepairRequest<'a> {
     /// The directories of the worktree's tracked `Cargo.toml` files,
@@ -337,11 +341,10 @@ pub struct RepairRequest<'a> {
     /// and `None` where the caller asked Git for nothing because the repair returns before it reads one.
     pub manifest_directories: Option<Result<&'a [PathBuf], &'a str>>,
     /// The repository's common Git directory,
-    /// which the caller asks Git for before it calls,
-    /// or the words that say why Git did not name one,
-    /// and `None` where the caller asked Git for nothing because the repair returns before it reads it.
+    /// which the repair asks its caller's value for the first time one of its readers uses it,
+    /// so an add whose repair reads none pays no Git process for it.
     /// The hand-over of a filling is queued under it.
-    pub common_directory: Option<Result<&'a Path, &'a str>>,
+    pub common_directory: &'a CommonDirectoryAskedAtMostOnce,
     /// The real Git program the caller resolved,
     /// which the hand-over of a filling names to the route it wakes.
     /// The repair runs it for no other purpose.
@@ -379,29 +382,6 @@ pub(crate) fn lent_manifest_directories(
 ) -> Option<Result<&[PathBuf], &str>> {
     // What: `as_ref` lends the answer instead of moving it, and `Result::as_deref` turns the owned list into the
     //       slice the repair reads; `given` names the lent answer, because this crate refuses a shadowed binding.
-    // Why:  the caller keeps the answer for the length of the repair's call.
-    return answer
-        .as_ref()
-        .map(|given| return given.as_deref().map_err(String::as_str));
-}
-
-/// What:
-///  The repository's common Git directory a repair is given,
-/// lent from the owned answer a caller holds,
-///  or `None` where the caller asked Git for nothing.
-/// Why:
-///  The same lending as `lent_manifest_directories`,
-/// for the one path the hand-over queues its record under.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lent = (answer) => answer === undefined ? undefined : answer;
-/// ```
-pub(crate) fn lent_common_directory(
-    answer: &Option<Result<PathBuf, String>>
-) -> Option<Result<&Path, &str>> {
-    // What: `as_ref` lends the answer, `as_deref` narrows the owned path to `&Path`, `map_err` lends the reason, and
-    //       `given` names the lent answer, because this crate refuses a shadowed binding.
     // Why:  the caller keeps the answer for the length of the repair's call.
     return answer
         .as_ref()

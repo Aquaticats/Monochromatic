@@ -17,11 +17,16 @@
 //! such as `git worktree add --no-checkout`,
 //! starts no Git process here at all,
 //! and hands the request no answer for a fact nothing reads.
+//! The manifest folders are listed before the repair is called,
+//! because one answer serves the whole repair;
+//! the common directory travels as `CommonDirectoryAskedAtMostOnce`,
+//! which a repair asks the first time one of its readers uses the directory,
+//! so an add whose repair reads none starts no Git process for it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const manifests = await manifestDirectories(git, destination);
-//! const common = await commonDirectory(git, destination);
+//! const common = new CommonDirectoryAskedAtMostOnce(git, destination);
 //! ```
 
 /// The refusal a job of the blocking pool answers with.
@@ -251,25 +256,93 @@ pub(crate) async fn common_directory_awaiting(
 }
 
 /// What:
-///  `common_directory_awaiting` for a caller that is not a task of the runtime.
+///  The repository's common Git directory,
+///  as the one value a package repair is given for it,
+///  asked of Git the first time a reader of the repair asks and answered from that one answer every time after.
 /// Why:
-///   The callers of a package repair are synchronous commands,
-/// and a task of the runtime refuses the entering this face makes.
+///   A repair reads this fact in two places only:
+/// the Cargo lane, once the worktree has manifests and the `cargo` program is on the search path,
+/// and the relink hand-over, once a tool is needed.
+/// A caller that asked before the repair started therefore cost every ordinary add one Git process,
+/// in series before the repair's lanes, that nothing read.
+///  It is published because it is a field's type of `RepairRequest`,
+/// which a caller outside this crate builds to hand `repair_copied_folder` its request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function commonDirectory(git, destination): string;
+/// class CommonDirectoryAskedAtMostOnce { #asked?: Promise<string>; async named(): Promise<string> { return (this.#asked ??= askGit()); } }
 /// ```
-pub(crate) fn common_directory(
-    git: &GitContext,
-    destination: &Path,
-) -> Result<PathBuf, String> {
-    return match run_on_runtime(common_directory_awaiting(git, destination)) {
-        Ok(named) => named,
-        Err(refusal) => Err(format!(
-            "the repository's common directory could not be read ({refusal})"
-        )),
-    };
+pub struct CommonDirectoryAskedAtMostOnce {
+    /// What:
+    ///  The real Git and the variables every child of this program receives.
+    /// Why:
+    ///  The ask is one child of Git, and this value outlives the arguments of the command that made it.
+    git: GitContext,
+    /// What:
+    ///  The worktree the question is asked about, as this value's own path.
+    /// Why:
+    ///  A path borrowed from the caller would tie this value to the caller's frame,
+    /// and the repair's waits are awaited on the runtime after that frame may end.
+    destination: PathBuf,
+    /// What:
+    ///  The one answer, or the words that say why Git named none,
+    /// held in a cell two lanes of one repair may await together.
+    /// Why:
+    ///  The Cargo repair and the relink hand-over run beside each other,
+    /// so both may ask, and this cell makes the second wait for the first answer rather than start a second Git.
+    asked: tokio::sync::OnceCell<Result<PathBuf, String>>,
+}
+
+impl CommonDirectoryAskedAtMostOnce {
+    /// What:
+    ///  The value for one worktree, made before anything is asked of Git.
+    /// Why:
+    ///  The caller of a repair builds it where the add's other facts are gathered,
+    /// and it starts no process until a reader asks.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const common = new CommonDirectoryAskedAtMostOnce(git, destination);
+    /// ```
+    pub fn of(
+        git: &GitContext,
+        destination: &Path,
+    ) -> CommonDirectoryAskedAtMostOnce {
+        // What: `clone` copies the real Git's path and the variables every child receives, so this value owns them;
+        //       `to_path_buf` copies the path for the same reason, and `new` makes the cell that holds no answer yet.
+        // Why:  the repair's waits outlive the caller's frame, and the cell is what keeps the ask to one.
+        return CommonDirectoryAskedAtMostOnce {
+            git: git.clone(),
+            destination: destination.to_path_buf(),
+            asked: tokio::sync::OnceCell::new(),
+        };
+    }
+
+    /// What:
+    ///  The repository's common Git directory,
+    ///  asked of Git the first time this is read and answered from that one answer every time after.
+    /// Why:
+    ///  An add whose repair never uses the directory starts no Git process for it,
+    /// and an add whose two lanes both use it pays one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async named(): Promise<string> { return (this.#asked ??= await askGit()); }
+    /// ```
+    pub(crate) async fn named(&self) -> Result<PathBuf, String> {
+        // What: `get_or_init` asks Git with the closure below only while the cell holds no answer, and hands every
+        //       caller a borrow of the one answer the cell keeps; the `async` block is the wait that ask makes.
+        // Why:  the two lanes of one repair meet here, and one Git process answers both.
+        let answer: &Result<PathBuf, String> = self
+            .asked
+            .get_or_init(|| async {
+                return common_directory_awaiting(&self.git, self.destination.as_path()).await;
+            })
+            .await;
+        // What: `clone` hands the reader its own copy of the answer the cell keeps, a `PathBuf` or the words.
+        // Why:  the borrow ends with this call, and the repair owns what it goes on to use.
+        return answer.clone();
+    }
 }
 
 /// What:

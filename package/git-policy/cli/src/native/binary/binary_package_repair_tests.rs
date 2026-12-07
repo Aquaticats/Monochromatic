@@ -859,12 +859,16 @@ fn the_repair_facts_asked(record: &Path) -> Vec<String> {
 ///  A `--no-checkout` add asks Git for neither of the package repair's facts.
 /// Why:
 ///  The repair of a `--no-checkout` add returns before it reads either fact,
-///  so a caller that asks Git for both before it calls starts two processes nothing reads an answer from;
-///  the arm that is checked out is the proof that this reading sees an ask at all.
+///  so a caller that asks Git for either before it calls starts a process nothing reads an answer from;
+///  the arm that is checked out is the proof that this reading sees an ask at all,
+///  and the common directory's own ask is held by
+///  `an_add_that_needs_no_repair_fact_asks_no_common_directory` and
+///  `a_repair_that_reads_the_common_directory_asks_it_once`,
+///  because only a reader of the repair asks it now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// add({}); expect(asked(record)).toEqual(expect.arrayContaining([MANIFEST_ASK, COMMON_ASK]));
+/// add({}); expect(asked(record)).toContain(MANIFEST_ASK);
 /// writeFileSync(record, '');
 /// add({ '--no-checkout': true }); expect(asked(record)).toEqual([]);
 /// ```
@@ -873,19 +877,16 @@ fn a_no_checkout_add_asks_git_for_no_repair_fact() {
     let fixture: Fixture = fixture("repair-facts-not-asked");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     let record: PathBuf = record_every_git_start(&fixture);
-    // What: the arm that is checked out, whose repair reads both facts.
+    // What: the arm that is checked out, whose repair reads the worktree's manifests.
     // Why:  it shows this reading sees an ask, so the arm below that finds none has a probe behind it.
     add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
     let asked_by_the_repair: Vec<String> = the_repair_facts_asked(record.as_path());
     let the_manifests_were_asked: bool = asked_by_the_repair
         .iter()
         .any(|line: &String| return line.contains(THE_MANIFEST_ASK));
-    let the_common_directory_was_asked: bool = asked_by_the_repair
-        .iter()
-        .any(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK));
     assert!(
-        the_manifests_were_asked && the_common_directory_was_asked,
-        "an add that is checked out asks Git for both facts, so this reading can see an ask: {asked_by_the_repair:?}"
+        the_manifests_were_asked,
+        "an add that is checked out asks Git for the worktree's manifests, so this reading can see an ask: {asked_by_the_repair:?}"
     );
     std::fs::write(record.as_path(), b"").expect("the record of the checked-out add is cleared");
     add_with_a_counted_git(
@@ -899,6 +900,129 @@ fn a_no_checkout_add_asks_git_for_no_repair_fact() {
     assert!(
         asked_by_the_bare_add.is_empty(),
         "a --no-checkout add's repair returns before it reads a fact, and this add asked Git for {asked_by_the_bare_add:?}"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  Every Git start the stand-in recorded, in the order the add ran them.
+/// Why:
+///  A control's failure prints the whole record, so a reader learns what the add started and not only what the control
+///  looked for, and the count a report gives is the length of this list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const everyStart = (record: string): string[] => readFileSync(record, 'utf8').split('\n').filter(Boolean);
+/// ```
+fn every_git_start(record: &Path) -> Vec<String> {
+    return std::fs::read_to_string(record)
+        .map(|text: String| {
+            return text.lines().map(str::to_owned).collect::<Vec<String>>();
+        })
+        .unwrap_or_default();
+}
+
+/// What:
+///  An ordinary add, in a repository with no `Cargo.toml` and no relink need, asks Git for no common directory.
+/// Why:
+///  The package repair reads that fact in two places only:
+///  the Cargo lane, once the worktree has a manifest and `cargo` is on the search path,
+///  and the relink hand-over, once a tool is needed.
+///  Until this round every checked-out add asked for it before the repair started,
+///  one Git process in series that nothing read
+///  (`5e5ac9f2ce` and `72a175c61b`, and Case 2 of
+///  `doc/second-pass-read-of-0.6.1-alpha.63-of-2026-12-06-commits-pushes-merges-and-the-rest.md`).
+///  The failure prints every start, so the red of this control is also the record of what the add ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// add(repo); expect(everyStart(record).filter((line) => line.includes(COMMON_ASK))).toEqual([]);
+/// ```
+#[test]
+fn an_add_that_needs_no_repair_fact_asks_no_common_directory() {
+    let fixture: Fixture = fixture("repair-common-directory-not-asked");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let record: PathBuf = record_every_git_start(&fixture);
+    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
+    let asked: Vec<String> = every_git_start(record.as_path())
+        .into_iter()
+        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
+        .collect();
+    assert!(
+        asked.is_empty(),
+        "a repository with no Cargo.toml and no relink need reads no common directory, and this add asked Git for it:\n{}\n\nthe whole record of this add's Git starts:\n{}",
+        asked.join("\n"),
+        every_git_start(record.as_path()).join("\n")
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A repository that needs both readers of the common directory:
+///  a tracked `Cargo.toml`, so the Cargo lane is past its manifest check,
+///  and a tracked `pnpm-lock.yaml` with a `node_modules`, so the relink hand-over is reached too.
+/// Why:
+///  The control below counts the asks the two lanes make of one value, and one lane alone cannot show that the second
+///  reads the first's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = repositoryWithNodeModules(fixture); writeFileSync(`${repo}/Cargo.toml`, MANIFEST); git(repo, ['add', '--', 'Cargo.toml']); git(repo, ['commit', '--quiet', '--message=manifest']);
+/// ```
+fn repository_with_a_manifest_and_node_modules(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository_with_node_modules(fixture);
+    std::fs::write(
+        repo.join("Cargo.toml"),
+        b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    )
+    .expect("manifest");
+    git(fixture, repo.as_path(), &["add", "--", "Cargo.toml"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=manifest"],
+    );
+    return repo;
+}
+
+/// What:
+///  An add whose repair does read the common directory asks Git for it exactly once.
+/// Why:
+///  Two lanes of one repair read the fact:
+///  the Cargo lane, here past its manifest check because a `cargo` stands on the add's search path,
+///  and the relink hand-over, which the lockfile and the copied `node_modules` ask for.
+///  The value both are given answers the second lane from the first lane's ask,
+///  so a second `git rev-parse` here is the defect this control exists for.
+///  The stand-in records one line per ask, and the failure prints every line it wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// add(repo); expect(everyStart(record).filter((line) => line.includes(COMMON_ASK))).toHaveLength(1);
+/// ```
+#[test]
+fn a_repair_that_reads_the_common_directory_asks_it_once() {
+    let fixture: Fixture = fixture("repair-common-directory-asked-once");
+    let repo: PathBuf = repository_with_a_manifest_and_node_modules(&fixture);
+    // What: a `cargo` on the add's search path, which answers nothing: the Cargo lane reads the common directory once the
+    //       program is found, and the workspace's own line is this stand-in's failure.
+    // Why:  the machine's own Cargo would run for real, and this control measures Git starts rather than a build.
+    executable(
+        bin(&fixture).join("cargo").as_path(),
+        b"#!/bin/sh\nexit 1\n",
+    );
+    let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
+    let record: PathBuf = record_every_git_start(&fixture);
+    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
+    let asked: Vec<String> = every_git_start(record.as_path())
+        .into_iter()
+        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
+        .collect();
+    assert_eq!(
+        asked.len(),
+        1,
+        "the Cargo lane and the relink hand-over read one value, so the add asks Git for the common directory once:\n{}\n\nthe whole record of this add's Git starts:\n{}",
+        asked.join("\n"),
+        every_git_start(record.as_path()).join("\n")
     );
     remove(&fixture);
 }

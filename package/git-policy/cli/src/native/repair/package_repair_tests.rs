@@ -226,17 +226,16 @@ fn repair(
             scene.destination.as_path(),
         ),
     );
-    let common_directory: Option<Result<PathBuf, String>> = Some(
-        crate::the_git_facts_a_package_repair_is_given::common_directory(
+    let common_directory: crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce =
+        crate::the_git_facts_a_package_repair_is_given::CommonDirectoryAskedAtMostOnce::of(
             &context,
             scene.destination.as_path(),
-        ),
-    );
+        );
     let request: RepairRequest<'_> = RepairRequest {
         manifest_directories: crate::package_repair_request::lent_manifest_directories(
             &manifest_directories,
         ),
-        common_directory: crate::package_repair_request::lent_common_directory(&common_directory),
+        common_directory: &common_directory,
         git_program: context.real_git.as_path(),
         source: scene.source.as_path(),
         destination: scene.destination.as_path(),
