@@ -3067,12 +3067,15 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the same command works once that write has finished and left a whole program,
   and a write cut short leaves a broken program,
   which installing the tool again replaces.
-  It tries that start again first, inside the busy file's own budget,
+  It tries that start again first,
+  inside the busy file's own budget,
   and says nothing when a later try worked,
   because `exec` never returns when it works:
   the only line its retry leaves is the one a start that stayed busy prints.
   A refusal that ends `126` then says what that status means,
-  after the cause and, where the arm knows one, the remedy:
+  after the cause and,
+  where the arm knows one,
+  the remedy:
   `mpm-shadow: exit status: mpm-shadow exits with 126, ...`,
   built by `src/start_failure.rs` (`exit_status_sentence`),
   which is the same sentence the shadow mode prints as its own `exit status:` part

@@ -44,8 +44,8 @@ so a reader could take the `126` for the status of the tool's own failure.
 The launcher mode prints that part now,
 in the words the shadow mode prints for the same event
 (`mpm-shadow: exit status: mpm-shadow exits with 126, ...`),
-built once for both modes by `exit_status_sentence` in
-`package/mpm-shadow/cli/src/start_failure.rs`
+built once for both modes by `exit_status_sentence`,
+which stands in `package/mpm-shadow/cli/src/start_failure.rs`,
 and printed by the two arms of
 `package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs` that end `EXEC_FAILED_EXIT_CODE`.
 The change is the round of 2026-12-07T17:15:13-05:00,

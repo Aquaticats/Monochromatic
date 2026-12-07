@@ -264,7 +264,8 @@ fn program_note(refusal: &StartRefusal) -> &'static str {
 /// the shadow mode prints it as a part of its message,
 /// and a launcher mode that explained a refusal without it left its reader to take `126` for the status of
 /// the tool's own failure.
-/// One function holds the words, so the two modes cannot drift apart.
+/// One function holds the words,
+/// so the two modes cannot drift apart.
 /// It carries the `exit status:` label and no indent:
 /// the shadow mode indents every part it prints,
 /// and the launcher mode puts the tool's name in front of every part it prints.
