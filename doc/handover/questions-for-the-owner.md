@@ -3868,6 +3868,40 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+### Three choices for the guard against requests that put a password dialog on the owner's desktop (taken 2026-12-07T10:58:06-05:00, veto open)
+
+A read-only round of 2026-12-07 read the session's task on this guard against `main` and drafted three questions;
+the session took the first-ranked option of each.
+
+- How a merge to the Pi driver reaches the starts after it (issue 6747,
+  met twice on 2026-11-30):
+  a check runs when such a merge lands,
+  starting the launcher and the driver against a stand-in for Pi,
+  and refuses to go on when a round does not start.
+  Not taken:
+  starts that run a copy fixed at a commit (a kept folder and a rebuild step,
+  and a running pass still runs what it loaded);
+  the habit alone (a person's habit,
+  not a check in code).
+- A unit a run starts through its own user manager with no `--slice` lands outside the polkit rule's match:
+  the guard adds `--slice=agent.slice` to a `systemd-run --user` call that names no slice,
+  before the command word,
+  and passes every other call untouched.
+  It is the first time the guard edits a call's words.
+  Not taken:
+  refusing such a call (refuses scopes runs start legitimately);
+  leaving it (open for any run that breaks the rule).
+- The read of the polkit rule and its install commands,
+  which the handover puts before the placement,
+  runs now as a gate read on Claude Sonnet:
+  the session cannot place root-owned files (it runs no `sudo`),
+  so the placement is handed to the owner as a runbook,
+  and a read before a change put to the owner is a gate read,
+  which the pause of short reviews of 2026-12-01 keeps running.
+  Not taken:
+  holding the read until the pause is lifted;
+  placing without the read.
+
 ### The root handler reads every holder namespace before it moves a clone (taken 2026-12-07T10:54:46-05:00, veto open)
 
 The forced-removal design the project accepted on 2026-11-23 puts a read-only preflight over every holder namespace
