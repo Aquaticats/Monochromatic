@@ -811,12 +811,15 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
     // ```ts
     // const at = lines.indexOf(place);
     // ```
-    let at_the_place: usize = match lines.iter().position(|line| *line == place.as_str()) {
+    let at_the_place: usize = match lines.iter().position(|line| return *line == place.as_str()) {
         Some(at) => at,
         None => panic!("the place the service sent reached the person: {notices:?}"),
     };
     assert_eq!(
-        lines.iter().filter(|line| **line == place.as_str()).count(),
+        lines
+            .iter()
+            .filter(|line| return **line == place.as_str())
+            .count(),
         1,
         "the place is said once: {notices:?}"
     );
@@ -846,7 +849,7 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
     assert!(
         lines[..at_the_place]
             .iter()
-            .filter(|line| line.contains(unplaced))
+            .filter(|line| return line.contains(unplaced))
             .count()
             <= 1,
         "the line saying the service has not said where the commit stands is said at most once, and never after the place: {notices:?}"
@@ -1066,7 +1069,7 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
     // ```
     let said: Vec<&str> = notices
         .lines()
-        .filter(|line| line.contains(INSIDE_THE_WRITE))
+        .filter(|line| return line.contains(INSIDE_THE_WRITE))
         .collect();
     let mut once: Vec<&str> = said.clone();
     once.sort_unstable();
