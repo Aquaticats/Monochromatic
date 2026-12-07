@@ -27,16 +27,16 @@
 //! if (!CopyOwner.fromToken(token).isAlive(path)) { /* the item may be taken over */ }
 //! ```
 
-use crate::pid_namespace::{
+use crate::process::pid_namespace::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,
 };
-use crate::process_identity::{
+use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,
 };
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
@@ -95,7 +95,9 @@ fn escape_field(field: &str) -> String {
             written.push(char::from(byte));
         } else {
             written.push(ESCAPE);
-            written.push_str(crate::hexadecimal_of_bytes::hexadecimal_of_byte(byte).as_str());
+            written.push_str(
+                crate::foundation::hexadecimal_of_bytes::hexadecimal_of_byte(byte).as_str(),
+            );
         }
     }
     return written;

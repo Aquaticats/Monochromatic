@@ -28,7 +28,7 @@
 //! const answer = checkSpaceGuardScope(facts); // { outcome, lines: ['the guard cannot prune ...'] }
 //! ```
 
-use crate::doctor_zfs_route::{
+use crate::health::doctor_zfs_route::{
     CheckOutcome,
     finding,
     pass,

@@ -18,17 +18,17 @@
 //! abandonTheReadBesideTheCheck(sizesBeside);
 //! ```
 
-use crate::add_timing::{
+use crate::foundation::diagnostic_log::debug;
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::diagnostic_log::debug;
-use crate::worktree_clone_conversion_beside_the_clone::CloneFence;
-use crate::worktree_clone_conversion_fence::Fence;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy_stage_claim::StageClaim;
-use crate::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_subvolume::CreatedSubvolume;
+use crate::worktree::worktree_clone_conversion_beside_the_clone::CloneFence;
+use crate::worktree::worktree_clone_conversion_fence::Fence;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_subvolume::CreatedSubvolume;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 
 /// Import the tag every line of this folder's ladder work carries.
 use crate::worktree::worktree_ladder_finish_binding::TAG;
@@ -73,7 +73,7 @@ pub(crate) enum Rung {
         Option<CreatedSubvolume>,
         StageClaim,
         CloneFence,
-        Option<Vec<crate::worktree_clean::StatEntry>>,
+        Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
     ),
     /// A snapshot of the source,
     /// Git running without a checkout first,
@@ -116,7 +116,9 @@ pub(crate) fn log_git_checkout(
 /// const abandon = (started) => started?.abandon();
 /// ```
 pub(crate) fn abandon_the_read_beside_the_check(
-    sizes_beside: &mut Option<crate::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>
+    sizes_beside: &mut Option<
+        crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck,
+    >
 ) {
     let abandon_entered: bool = begin_step("abandonRead");
     let abandoned = sizes_beside.take();

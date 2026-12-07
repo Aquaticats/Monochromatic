@@ -2,8 +2,8 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::test_support::{
     fixture,
     git_context,
     git_text,
@@ -135,7 +135,7 @@ fn real_git_supplies_blobs() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("file");
     let alpha: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let loaded: HashMap<String, Vec<u8>> = load_blob_batch(
         &context,
         repo.as_path(),
@@ -157,12 +157,15 @@ fn real_git_supplies_blobs() {
         format!("{}\n", repo.join(".git").join("objects").display()),
     )
     .expect("alternates");
-    let mut write: crate::transaction_git::GitRequest =
-        crate::transaction_git::GitRequest::new(repo.as_path(), &["hash-object", "-w", "--stdin"]);
+    let mut write: crate::transaction::transaction_git::GitRequest =
+        crate::transaction::transaction_git::GitRequest::new(
+            repo.as_path(),
+            &["hash-object", "-w", "--stdin"],
+        );
     write.object_directory = Some(private.clone());
     write.input = Some(b"private\n".to_vec());
     let private_oid: String = String::from_utf8(
-        crate::transaction_git::run_git_checked(&context, &write)
+        crate::transaction::transaction_git::run_git_checked(&context, &write)
             .expect("private object")
             .stdout,
     )
@@ -194,14 +197,15 @@ fn real_git_supplies_blobs() {
         load_blob_batch(&context, repo.as_path(), std::slice::from_ref(&tree), None),
         Err(format!("Git blob batch returned tree for {tree}."))
     );
-    let unstartable: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
-        real_git: root.join("no-git"),
-        // The in-process answers are off: this control is about a Git that cannot start.
-        overlay: crate::repo_read_hook::switch_off().to_vec(),
-        global_prefix: Vec::new(),
-        common_dir: None,
-        step_record: CurrentStepRecord::nothing(),
-    };
+    let unstartable: crate::transaction::transaction_git::GitContext =
+        crate::transaction::transaction_git::GitContext {
+            real_git: root.join("no-git"),
+            // The in-process answers are off: this control is about a Git that cannot start.
+            overlay: crate::repo_read::repo_read_hook::switch_off().to_vec(),
+            global_prefix: Vec::new(),
+            common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
+        };
     assert!(
         load_blob_batch(
             &unstartable,
@@ -236,9 +240,9 @@ fn preparing_a_batch_looks_at_each_object_name_once() {
     // Every name once, and then every name a second time: a repeated request is one line either way.
     let mut twice: Vec<String> = asked.clone();
     twice.extend(asked.iter().cloned());
-    let before: u64 = crate::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
     let once: Vec<String> = requested_object_names(&twice);
-    let looked: u64 = crate::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
     assert_eq!(once, asked, "first-seen order, each name once");
     assert_eq!(
         looked,

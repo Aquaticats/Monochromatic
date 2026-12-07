@@ -18,35 +18,35 @@
 //! const outcome = removeEntry(context, entry, path, reason);
 //! ```
 
-/// The debug log that says what was kept or only partly removed.
-use crate::diagnostic_log::debug;
 /// How long the audit file's lines are kept.
-use crate::discard_audit::AUDIT_RETENTION;
+use crate::conflict::discard_audit::AUDIT_RETENTION;
 /// The directory a removal reports and the line it writes.
-use crate::discarded_prune_audit_line::{
+use crate::conflict::discarded_prune_audit_line::{
     Removed,
     audit_line,
 };
 /// The limits the audit line states.
-use crate::discarded_prune_limits::Limits;
+use crate::conflict::discarded_prune_limits::Limits;
 /// Why a directory was chosen,
 /// and what a pass says went wrong.
-use crate::discarded_prune_plan::Reason;
-use crate::discarded_prune_problems::{
+use crate::conflict::discarded_prune_plan::Reason;
+use crate::conflict::discarded_prune_problems::{
     Problem,
     ProblemKind,
 };
 /// A directory's name as a time.
-use crate::discarded_prune_stamps::Stamped;
+use crate::conflict::discarded_prune_stamps::Stamped;
 /// The opened folder,
 /// a directory's contents and what a walk left.
-use crate::discarded_store::{
+use crate::conflict::discarded_store::{
     Interrupted,
     Store,
     Tally,
 };
+/// The debug log that says what was kept or only partly removed.
+use crate::foundation::diagnostic_log::debug;
 /// One audit line appended under the record's own append rule.
-use crate::log_lines_appended_without_a_lock::append_line;
+use crate::foundation::log_lines_appended_without_a_lock::append_line;
 /// `OsStr` is a borrowed file name in the system's own bytes.
 use std::ffi::OsStr;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

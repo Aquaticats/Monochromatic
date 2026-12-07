@@ -17,21 +17,32 @@
 //! const output = await spawnWatched(command, { waitingFor, ledgerStep, terms, stoppable, bound, aStopLetsItFinish });
 //! ```
 
-use crate::child_watch::ChildWatch;
-use crate::child_watch_clock_marks_and_stopping::WatchTerms;
+use crate::process::output_capture::Capture;
+use crate::process::step_output_read_whole_through_pipes::{
+    StepPipes,
+    attach_pipes,
+    release_write_ends,
+};
+use crate::process::stop_of_the_service_noticed_by_its_children::{
+    StopArm,
+    Unfinished,
+    begin_unfinished_work,
+};
+use crate::push::child_watch::ChildWatch;
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 /// The seam where a control holds this run before its clear,
 /// which the run waits at in a test build.
 #[cfg(test)]
-use crate::child_watch_one_shot_clear_hold::hold_the_clear_where_a_control_asked;
+use crate::push::child_watch_one_shot_clear_hold::hold_the_clear_where_a_control_asked;
 /// The two calls a control makes on the hold,
 /// which stay readable here for the controls that name them.
 #[cfg(test)]
-pub(crate) use crate::child_watch_one_shot_clear_hold::{
+pub(crate) use crate::push::child_watch_one_shot_clear_hold::{
     a_control_holds_the_clear,
     the_clear_hold_was_reached,
 };
-use crate::child_watch_running_task::a_waiter_thread_is_refused_now;
-use crate::child_watch_step_bounds_and_errors::{
+use crate::push::child_watch_running_task::a_waiter_thread_is_refused_now;
+use crate::push::child_watch_step_bounds_and_errors::{
     NotKnown,
     Outlived,
     StepBound,
@@ -40,18 +51,7 @@ use crate::child_watch_step_bounds_and_errors::{
     output_of,
     refused_while_stopping,
 };
-use crate::output_capture::Capture;
-use crate::start_retry::RetryStart;
-use crate::step_output_read_whole_through_pipes::{
-    StepPipes,
-    attach_pipes,
-    release_write_ends,
-};
-use crate::stop_of_the_service_noticed_by_its_children::{
-    StopArm,
-    Unfinished,
-    begin_unfinished_work,
-};
+use crate::push::start_retry::RetryStart;
 use std::process::{
     Child,
     Command,
@@ -178,7 +178,7 @@ pub fn output_watched_within_for_a_stop(
     bound: StepBound,
     a_stop_lets_it_finish: bool,
     after_the_stop: Option<
-        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
     started_child: Option<&std::sync::Arc<std::sync::atomic::AtomicI32>>,
 ) -> std::io::Result<Output> {
@@ -222,7 +222,7 @@ pub fn output_watched_within_for_a_stop(
     //  signals the id it finds there, and a note written after that signal names a process that has already exited, for
     //  which the platform reports no birth identity, so the note is dropped and the record holds nothing that explains a
     //  lock this child took (issue 6535).
-    crate::lock_holder_records::note_child_started(child.id());
+    crate::lock::lock_holder_records::note_child_started(child.id());
     let published_child: Option<i32> = match started_child {
         Some(cell) => {
             let published: i32 = child.id().try_into().unwrap_or(i32::MAX);
@@ -239,11 +239,11 @@ pub fn output_watched_within_for_a_stop(
                 Ok(_) => {}
                 Err(current)
                     if current
-                        == crate::transaction_git_request_and_reply_types::ABANDONED_CHILD =>
+                        == crate::transaction::transaction_git_request_and_reply_types::ABANDONED_CHILD =>
                 {
                     // SAFETY: `published` is the id `spawn_retrying` just returned, so the child exists and is this process's.
                     let _ = unsafe { libc::kill(published, libc::SIGKILL) };
-                    crate::diagnostic_log::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
+                    crate::foundation::diagnostic_log::debug("childWatch", format!("{waiting_for} was abandoned before its child was published, so child {published} is ended at publication").as_str());
                 }
                 Err(_published_by_somebody_else) => {}
             }
@@ -281,8 +281,8 @@ pub fn output_watched_within_for_a_stop(
     // that may announce a wait but must not end it, both leave this wait as the only thing that ends the step at its ceiling
     // (the third review's finding 2). A watch whose pin proves the process is the one that ends the step, and this wait is then the
     // backstop behind it, later by the ending such a watch needs. A step with no ceiling is waited for as before.
-    let carried: Option<crate::step_output_read_whole_through_pipes::CarriedCeiling> =
-        crate::step_output_read_whole_through_pipes::carried_for(
+    let carried: Option<crate::process::step_output_read_whole_through_pipes::CarriedCeiling> =
+        crate::process::step_output_read_whole_through_pipes::carried_for(
             ceiling,
             watch.what_watches_the_step(),
         );
@@ -320,13 +320,13 @@ pub fn output_watched_within_for_a_stop(
             // A child dropped with a refused start would run on unreaped and stay a zombie of this process once it ended, so it is
             //  kept by whoever can still collect it: the thread above, or a reaper of its own where no thread could start.
             if let Err(std::sync::mpsc::SendError(unwaited)) = hand_over.send(child) {
-                crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(unwaited);
+                crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon(unwaited);
             }
             if let Err(error) = waiter {
                 watch.end();
                 return Err(std::io::Error::other(format!(
                     "{waiting_for} was started but {}",
-                    crate::scoped_start::refused_thread_sentence("wait for it", &error)
+                    crate::foundation::scoped_start::refused_thread_sentence("wait for it", &error)
                 )));
             }
             match receiver.recv_timeout(after.saturating_add(extra)) {

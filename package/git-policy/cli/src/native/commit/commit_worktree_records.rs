@@ -16,21 +16,21 @@
 //! const selected = await selectedWorktreeRecords({ gitPath, cwd, repositoryRoot, indexPath, objectFormat, changes });
 //! ```
 
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// The byte bound one Git command line's pathspecs stay under.
-use crate::commit_selection_staging::ITEMS_BYTES_LIMIT;
-use crate::direct_fix_install::InstallChange;
-use crate::path_bytes::os_from_path_bytes;
-use crate::repo_read_layout::ObjectFormat;
-use crate::transaction_git::{
+use crate::commit::commit_selection_staging::ITEMS_BYTES_LIMIT;
+use crate::policy::direct_fix_install::InstallChange;
+use crate::policy::path_bytes::os_from_path_bytes;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
     run_git_checked,
 };
-use crate::transaction_journal::AddedPath;
-use crate::worktree_completion::{
+use crate::transaction::transaction_journal::AddedPath;
+use crate::worktree::worktree_completion::{
     WorktreeFileState,
     inspect_worktree_file,
 };
@@ -96,9 +96,9 @@ fn blob_id(
     format: ObjectFormat,
 ) -> String {
     // The object name in the repository's own format, written the way the crate's one blob-naming reader writes it.
-    let digest: Vec<u8> = crate::index_reset_worktree_stat_proofs::blob_name(bytes, format);
+    let digest: Vec<u8> = crate::index::index_reset_worktree_stat_proofs::blob_name(bytes, format);
     // The object name as Git spells it, in hexadecimal.
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
 }
 
 /// What:
@@ -216,8 +216,10 @@ fn list_settled(
     // nested working directory `ls-files` would otherwise report `a.txt` for the `sub/a.txt` asked about.
     //
     // The listing runs in the caller's repository, which a Git directory beside its work tree only names.
-    request.repository_selection =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
+    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+        cwd,
+        context.global_prefix.as_slice(),
+    );
     request.index = Some(index.to_path_buf());
     // The answer of this one start.
     let output: GitOutput = run_git_checked(context, &request)?;

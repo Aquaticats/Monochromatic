@@ -22,27 +22,27 @@
 //! ```
 
 /// The configuration the commit read once.
-use crate::config_snapshot::ConfigSnapshot;
+use crate::config::config_snapshot::ConfigSnapshot;
 /// Debug logging of a stream that refused the warning.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+/// How the wrapper names its transaction directories.
+use crate::foundation::random_id::is_canonical_uuid;
+/// The line given to the stream on a thread of its own,
+/// awaited no longer than that ceiling.
+use crate::foundation::work_awaited_within_a_ceiling::write_within;
+/// The spellings of the folder the wrapper keeps inside a Git directory.
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+/// The name of the absent hooks directory the wrapper's own overrides use.
+use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
-use crate::diagnostics::render_configuration_warning;
-/// The name of the absent hooks directory the wrapper's own overrides use.
-use crate::hooks_off::NO_HOOKS_DIRECTORY;
-/// How the wrapper names its transaction directories.
-use crate::random_id::is_canonical_uuid;
-use crate::shadow_git::{
+use crate::policy::diagnostics::render_configuration_warning;
+/// The longest this optional line may take to reach the stream it is written to.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::shadow::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
-/// The longest this optional line may take to reach the stream it is written to.
-use crate::wait_ceilings::WARNING_WRITE_CEILING;
-/// The line given to the stream on a thread of its own,
-/// awaited no longer than that ceiling.
-use crate::work_awaited_within_a_ceiling::write_within;
-/// The spellings of the folder the wrapper keeps inside a Git directory.
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
 /// `OsStr` is operating-system text;
 /// `Path` is a borrowed filesystem path.
 use std::ffi::OsStr;

@@ -19,27 +19,27 @@
 //! await writeShadowRefs({ gitPath, cwd, shadowPath, capture });
 //! ```
 
-/// The operating-system name of a name given as bytes.
-use crate::path_bytes::os_from_path_bytes;
 /// Private file writes for the snapshot,
 /// published whole and not synced.
-use crate::private_storage::write_private_file_unsynced;
+use crate::foundation::private_storage::write_private_file_unsynced;
 /// A reference name as the bytes Git printed it.
-use crate::ref_name::RefName;
+use crate::foundation::ref_name::RefName;
+/// The operating-system name of a name given as bytes.
+use crate::policy::path_bytes::os_from_path_bytes;
 /// One shadow Git start,
 /// one real Git start,
 /// and their failure text.
-use crate::shadow_git::shadow_request;
+use crate::shadow::shadow_git::shadow_request;
 /// The refs the store is written from,
 /// and how a symbolic ref's chain ends.
-use crate::shadow_refs::{
+use crate::shadow::shadow_refs::{
     RefSnapshotEntry,
     SYMBOLIC_REF_CHAIN_LIMIT,
     SnapshotSources,
     list_real_refs_from,
 };
 /// The runner every Git start of a transaction goes through.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitRequest,
@@ -48,7 +48,7 @@ use crate::transaction_git::{
 /// Journal enums:
 /// the ref backend,
 /// the base and the symbolic `HEAD` at invocation.
-use crate::transaction_journal::{
+use crate::transaction::transaction_journal::{
     Base,
     RefFormat,
     SymbolicHead,

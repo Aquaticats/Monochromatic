@@ -15,13 +15,13 @@
 /// The generator cursor shared with the owner records.
 use super::owners::Cursor;
 /// The PID file text reader under test.
-use git_policy_cli::index_lock_evidence::parse_pid_file_text;
+use git_policy_cli::lock::index_lock_evidence::parse_pid_file_text;
 /// The JavaScript `trimEnd` the incumbent applies before reading a PID file.
-use git_policy_cli::js_text::trim_javascript_end;
+use git_policy_cli::foundation::js_text::trim_javascript_end;
 /// The safe-integer bound both readers apply.
-use git_policy_cli::json_record::MAX_SAFE_INTEGER;
+use git_policy_cli::foundation::json_record::MAX_SAFE_INTEGER;
 /// The stat-line reader under test.
-use git_policy_cli::process_start::parse_linux_stat;
+use git_policy_cli::process::process_start::parse_linux_stat;
 
 /// Prefixes a PID file may start with:
 /// the exact one,

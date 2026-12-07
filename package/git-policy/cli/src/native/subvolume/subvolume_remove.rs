@@ -27,11 +27,11 @@
 //! await rm(path, { recursive: true, force: true }); // after chmod u+rwx on every directory, never into a nested subvolume
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     open_directory_widening,
     remove_at,
 };
-use crate::subvolume_remove_walk::{
+use crate::subvolume::subvolume_remove_walk::{
     empty_directory,
     verify_below,
 };
@@ -77,7 +77,7 @@ pub fn remove_tree(path: &Path) -> std::io::Result<()> {
                 format!(
                     "{} is a mount point, so its content is not part of any tree to remove; unmount it first (`umount {}`)",
                     path.display(),
-                    crate::shell_quote::operand_after_the_end_of_options(
+                    crate::worktree::shell_quote::operand_after_the_end_of_options(
                         path.as_os_str().as_encoded_bytes()
                     )
                 ),

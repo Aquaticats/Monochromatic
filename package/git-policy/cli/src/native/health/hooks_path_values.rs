@@ -157,7 +157,9 @@ pub(crate) fn configured_hooks_directory(listing: &[u8]) -> Option<PathBuf> {
     while let (Some(scope), Some(value)) = (fields.next(), fields.next()) {
         let scope_text: &str = std::str::from_utf8(scope).unwrap_or_default();
         let wrapper_wrote_it: bool = match std::str::from_utf8(value) {
-            Ok(text) => crate::traditional_hook_warning::is_wrapper_hooks_path(scope_text, text),
+            Ok(text) => {
+                crate::health::traditional_hook_warning::is_wrapper_hooks_path(scope_text, text)
+            }
             Err(_) => false,
         };
         if wrapper_wrote_it {

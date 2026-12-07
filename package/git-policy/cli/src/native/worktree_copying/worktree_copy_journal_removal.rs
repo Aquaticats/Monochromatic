@@ -11,25 +11,25 @@
 //! await removePendingJournal(pending); // removes the stage, then the journal and its unfinished writes
 //! ```
 
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-use crate::parallel_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::foundation::parallel_budget::{
     HostResources,
     sliced_workers,
 };
-use crate::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
-use crate::worktree_copy_error::{
+use crate::foundation::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_journal::write_journal;
-use crate::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal::write_journal;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     Journal,
     PendingJournal,
     Phase,
     TEMPORARY_SUFFIX,
 };
-use crate::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
 use std::path::{
     Path,
     PathBuf,
@@ -107,8 +107,8 @@ pub fn prepare_stage_removal(stage_container: &Path) -> Result<(), WorktreeCopyE
 pub fn remove_stage(stage_container: &Path) -> Result<(), WorktreeCopyError> {
     // A stage made by a snapshot is a subvolume; where the mount allows it one call removes the whole tree.
     #[cfg(target_os = "linux")]
-    if crate::fs_kind::is_subvolume_root(stage_container).unwrap_or(false)
-        && crate::fs_btrfs_ioctl::subvolume_destroy_at(stage_container).is_ok()
+    if crate::subvolume::fs_kind::is_subvolume_root(stage_container).unwrap_or(false)
+        && crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(stage_container).is_ok()
     {
         return Ok(());
     }
@@ -246,7 +246,7 @@ async fn remove_subtrees_awaiting(
     {
         outcomes.push(match answer {
             Ok(outcome) => outcome,
-            Err(crate::blocking_job::BlockingJobError::Panicked) => {
+            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => {
                 Err(std::io::Error::other("a removal worker panicked"))
             }
             Err(refused) => Err(std::io::Error::other(format!(
@@ -281,7 +281,7 @@ async fn remove_subtrees_awaiting(
 /// await removeTreeSplit(path); // rm -r, with the subtrees removed concurrently
 /// ```
 pub fn remove_tree_split(path: &Path) -> std::io::Result<()> {
-    return match crate::lazy_runtime::run_on_runtime(remove_tree_split_awaiting(path)) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(remove_tree_split_awaiting(path)) {
         Ok(outcome) => outcome,
         // Nothing was removed, and the reason the runtime could not run the workers is why.
         Err(refusal) => Err(std::io::Error::other(format!(

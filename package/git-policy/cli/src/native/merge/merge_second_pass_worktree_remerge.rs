@@ -19,11 +19,11 @@
 //! const parts = await secondPassParts({ runner, conflicts, source, layout, held, stderr }); // { files, moved, unreadable } | undefined
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::{
     AttributeSource,
     Conflict,
     ContextRunner,
@@ -33,20 +33,20 @@ use crate::merge_second_pass::{
     second_pass,
     write_blob,
 };
-use crate::merge_second_pass_worktree_install::install;
-use crate::merge_second_pass_worktree_unchanged::{
+use crate::merge::merge_second_pass_worktree_install::install;
+use crate::merge::merge_second_pass_worktree_unchanged::{
     Before,
     Held,
     Kept,
     still_the_same,
 };
-use crate::merge_second_pass_worktree_watch::index_entries;
-use crate::merge_second_pass_worktree_words::{
+use crate::merge::merge_second_pass_worktree_watch::index_entries;
+use crate::merge::merge_second_pass_worktree_words::{
     moved_words,
     unreadable_words,
 };
-use crate::path_bytes::path_message_text;
-use crate::repo_read_layout::RepoLayout;
+use crate::policy::path_bytes::path_message_text;
+use crate::repo_read::repo_read_layout::RepoLayout;
 use std::collections::BTreeMap;
 use std::io::Write;
 

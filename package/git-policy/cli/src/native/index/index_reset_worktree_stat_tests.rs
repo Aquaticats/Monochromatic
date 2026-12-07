@@ -15,19 +15,19 @@ use super::{
     recorded_stat_seamed,
     stamp_proves_one_version,
 };
-use crate::index_stat::{
+use crate::index::index_stat::{
     IndexStamp,
     StatData,
 };
-use crate::repo_read_layout::ObjectFormat;
-use crate::test_support::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::testing::test_support::{
     age,
     fixture,
     git,
     remove,
 };
-use crate::worktree_clean_content_attribute_sources::ConversionEnvironment;
-use crate::worktree_copy_stage_leaf_copying::{
+use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
     ClockPin,
     RECENT_CHANGE_NANOS,
     clock_reads,
@@ -60,7 +60,7 @@ fn blob_in(
     repo: &Path,
     content: &[u8],
 ) -> Vec<u8> {
-    let output: std::process::Output = crate::index_reset_file::support::git_with(
+    let output: std::process::Output = crate::index::index_reset_file::support::git_with(
         repo,
         &[],
         &["hash-object", "-w", "--stdin"],
@@ -124,7 +124,8 @@ fn request_at_stamp<'a>(
     mode: u32,
     hashed: &'a StdCell<u64>,
 ) -> WorktreeStatRequest<'a> {
-    let fixture: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let fixture: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: &'a Path = Box::leak(root.join(".git").into_boxed_path());
     let environment: &'a ConversionEnvironment = Box::leak(Box::new(fixture));
     let request: WorktreeStatRequest<'a> = WorktreeStatRequest {
@@ -152,7 +153,8 @@ fn recorded_with_indexed(
     mode: u32,
 ) -> Option<StatData> {
     let hashed: StdCell<u64> = StdCell::new(0);
-    let fixture: ConversionEnvironment = crate::fixture_content_decision::content_environment();
+    let fixture: ConversionEnvironment =
+        crate::testing::fixture_content_decision::content_environment();
     let git_dir: &Path = Box::leak(root.join(".git").into_boxed_path());
     let environment: &ConversionEnvironment = Box::leak(Box::new(fixture));
     let request: WorktreeStatRequest<'_> = WorktreeStatRequest {
@@ -379,7 +381,7 @@ fn a_file_larger_than_the_content_bound_records_nothing() {
     let file: PathBuf = root.join("a");
     let large: std::fs::File = std::fs::File::create(&file).expect("create");
     large
-        .set_len(crate::worktree_clean_content::CONTENT_LIMIT + 1)
+        .set_len(crate::worktree::worktree_clean_content::CONTENT_LIMIT + 1)
         .expect("sparse growth");
     age(file.as_path());
     let blob: Vec<u8> = vec![7; 20];
@@ -400,7 +402,7 @@ fn the_bytes_one_landing_hashes_are_bounded() {
     std::fs::write(&file, b"a one\n").expect("write");
     age(file.as_path());
     let blob: Vec<u8> = blob_in(root.as_path(), b"a one\n");
-    let spent: StdCell<u64> = StdCell::new(crate::worktree_clean_content::CONTENT_LIMIT);
+    let spent: StdCell<u64> = StdCell::new(crate::worktree::worktree_clean_content::CONTENT_LIMIT);
     let request: WorktreeStatRequest<'_> = request_at_stamp(
         now_stamp(),
         root.as_path(),
@@ -416,7 +418,7 @@ fn the_bytes_one_landing_hashes_are_bounded() {
     );
     assert_eq!(
         spent.get(),
-        crate::worktree_clean_content::CONTENT_LIMIT,
+        crate::worktree::worktree_clean_content::CONTENT_LIMIT,
         "and spends nothing"
     );
     remove(root.as_path());
@@ -606,7 +608,7 @@ fn one_read_takes_at_most_what_is_left_of_the_bound() {
     std::fs::write(&file, b"abcd").expect("write");
     age(file.as_path());
     let blob: Vec<u8> = blob_in(root.as_path(), b"abcd");
-    let spent: u64 = crate::worktree_clean_content::CONTENT_LIMIT - 4;
+    let spent: u64 = crate::worktree::worktree_clean_content::CONTENT_LIMIT - 4;
     let hashed: StdCell<u64> = StdCell::new(spent);
     let request: WorktreeStatRequest<'_> = request_at_stamp(
         now_stamp(),
@@ -955,7 +957,8 @@ fn an_attribute_read_that_does_not_fit_the_room_refuses_the_record() {
     std::fs::write(&file, b"a\n").expect("write");
     age(file.as_path());
     let blob: Vec<u8> = blob_in(root.as_path(), b"a\n");
-    let spent: StdCell<u64> = StdCell::new(crate::worktree_clean_content::CONTENT_LIMIT - 16);
+    let spent: StdCell<u64> =
+        StdCell::new(crate::worktree::worktree_clean_content::CONTENT_LIMIT - 16);
     let tight: WorktreeStatRequest<'_> = request_at_stamp(
         now_stamp(),
         root.as_path(),
@@ -971,7 +974,7 @@ fn an_attribute_read_that_does_not_fit_the_room_refuses_the_record() {
     );
     assert_eq!(
         spent.get(),
-        crate::worktree_clean_content::CONTENT_LIMIT - 16,
+        crate::worktree::worktree_clean_content::CONTENT_LIMIT - 16,
         "and nothing is charged for it"
     );
     let whole: StdCell<u64> = StdCell::new(0);

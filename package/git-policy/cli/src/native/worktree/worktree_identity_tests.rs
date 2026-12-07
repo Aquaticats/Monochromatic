@@ -20,14 +20,14 @@ use super::{
     resolve_worktree_identity,
     worktree_root,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{

@@ -10,7 +10,7 @@
 //! expect(identity.differences(other)).toEqual(['inode']);
 //! ```
 
-use crate::staged_folder_identity::{
+use crate::worktree_clone_unmount::staged_folder_identity::{
     StagedFolderField,
     StagedFolderIdentity,
 };

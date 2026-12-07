@@ -20,54 +20,54 @@ use super::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::candidate_prediction::CandidateRequest;
-use crate::command_clean::UNREADABLE_CLEAN_DELETION;
-use crate::command_test_support::os_arguments;
-use crate::diagnostics::EngineFailureCode;
-use crate::effective_target::{
-    ToolCacheDirectory,
-    default_allowed_worktree_dirs,
-};
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
-    PolicyChecks,
-    PolicyFinding,
-    PolicyOutcome,
-};
-use crate::policy_linked_worktree_the_places_it_judged::dirty_worktree;
-use crate::policy_registry::PolicyId;
-use crate::policy_test_support::{
-    ScriptedFacts,
-    linked_worktree,
-    main_worktree,
-    outside_worktree,
-    scripted_facts,
-};
-use crate::policy_trigger::Trigger;
-use crate::repository_location::RepositoryLocation;
-use crate::rule_add_explicit::StagedSelection;
-use crate::rule_linked_worktree::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_clean::UNREADABLE_CLEAN_DELETION;
+use crate::command::command_test_support::os_arguments;
+use crate::command::rule_add_explicit::StagedSelection;
+use crate::command::rule_linked_worktree::{
     GuardedCommand,
     exemption_notice,
     main_worktree_message,
     outside_worktree_message,
     repository_stash_message,
 };
-use crate::rule_linked_worktree_dirty_refusal::dirty_worktree_message;
+use crate::command::rule_linked_worktree_dirty_refusal::dirty_worktree_message;
 /// Whether a command writes the remote settings every worktree shares,
 ///  and the text its refusal prints.
-use crate::rule_shared_remote::{
+use crate::command::rule_shared_remote::{
     SHARED_REMOTE_SETTINGS_CODE,
     SharedRemoteWrite,
 };
 /// The two rules that say which forms ask the work no status names:
 ///  the marks a form writes over,
 ///  and the recursion into submodules.
-use crate::rule_submodules_a_form_recurses_into::{
+use crate::command::rule_submodules_a_form_recurses_into::{
     RecursionIntoSubmodules,
     recursion_into_submodules,
 };
-use crate::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
+use crate::command::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
+use crate::invocation::effective_target::{
+    ToolCacheDirectory,
+    default_allowed_worktree_dirs,
+};
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
+    PolicyChecks,
+    PolicyFinding,
+    PolicyOutcome,
+};
+use crate::policy::policy_linked_worktree_the_places_it_judged::dirty_worktree;
+use crate::policy::policy_registry::PolicyId;
+use crate::policy::policy_test_support::{
+    ScriptedFacts,
+    linked_worktree,
+    main_worktree,
+    outside_worktree,
+    scripted_facts,
+};
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_location::RepositoryLocation;
 
 /// What:
 ///  The dirty refusal of one scripted location,
@@ -88,12 +88,12 @@ fn dirty_refusal_at(
         dirty_worktree(command, location).expect("a scripted worktree names both of its places"),
     );
 }
-use crate::rule_shared_remote_messages::shared_remote_settings_message;
-use crate::test_support::{
+use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -111,7 +111,7 @@ fn checks(
         os_arguments(values),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
 }
 
@@ -147,7 +147,7 @@ fn one(
 }
 
 /// Facts whose location is the given one.
-fn located(location: crate::repository_location::RepositoryLocation) -> ScriptedFacts {
+fn located(location: crate::repo_read::repository_location::RepositoryLocation) -> ScriptedFacts {
     let mut facts: ScriptedFacts = scripted_facts();
     facts.location = Ok(location);
     return facts;
@@ -179,7 +179,7 @@ fn asked(names: &[&str]) -> Vec<String> {
 /// Facts that answer the dirtiness question as given,
 /// in the given location.
 fn dirty_in(
-    location: crate::repository_location::RepositoryLocation,
+    location: crate::repo_read::repository_location::RepositoryLocation,
     dirty: bool,
 ) -> ScriptedFacts {
     let mut facts: ScriptedFacts = located(location);
@@ -367,7 +367,7 @@ fn linked_worktree_exempts_an_allowed_tool_cache() {
     let clone: PathBuf = cache.join("clone");
     std::fs::create_dir_all(clone.join(".git")).expect("cache clone");
     let mut facts: ScriptedFacts = scripted_facts();
-    facts.location = Ok(crate::repository_location::RepositoryLocation {
+    facts.location = Ok(crate::repo_read::repository_location::RepositoryLocation {
         identity: WorktreeIdentity::MainWorktree {
             common_dir: clone.join(".git"),
             git_dir: clone.join(".git"),
@@ -422,7 +422,7 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
         allowed.clone(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -439,7 +439,7 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
         os_arguments(&["reset", "--hard"]),
         LifecycleContent::None,
         allowed,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         writing.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -488,7 +488,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
             )],
             None,
         ),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -504,7 +504,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
         default_allowed_worktree_dirs(&[], None),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         unset.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -525,7 +525,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
             )],
             None,
         ),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         beside.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),

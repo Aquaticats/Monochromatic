@@ -253,9 +253,9 @@ impl DatasetGuidReads for TheGuestsPool {
 
 /// One mount table's rows,
 /// parsed by the repository's own reader.
-fn mount_rows() -> Vec<crate::fs_mount_options::MountFacts> {
+fn mount_rows() -> Vec<crate::subvolume::fs_mount_options::MountFacts> {
     let bytes: Vec<u8> = std::fs::read("/proc/self/mountinfo").expect("the mount table");
-    return crate::fs_mount_options::parse_mount_table(bytes.as_slice());
+    return crate::subvolume::fs_mount_options::parse_mount_table(bytes.as_slice());
 }
 
 /// One dataset's or snapshot's accounting fields,
@@ -988,7 +988,7 @@ fn publishes_a_plan(
         registration_id: Vec::from(SLOT.as_bytes()),
         // The fixture records a placeholder registration identity, so the plan's admin is the live object's own identity:
         // the plan names the directory's device, inode and birth time, and proves nothing about the record from it.
-        admin: crate::fs_beneath::identity_of(
+        admin: crate::subvolume::fs_beneath::identity_of(
             &std::fs::File::open(built.registration()).expect("the registration opens"),
         )
         .expect("the registration's identity")

@@ -20,26 +20,26 @@
 //! releaseIndexLock(job);
 //! ```
 
-use crate::fs_beneath::ObjectId;
-use crate::subvolume_error::{
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_lock::{
+use crate::subvolume::subvolume_lock::{
     acquire,
     is_ours,
 };
-use crate::subvolume_platform::Platform;
-use crate::worktree_convert_inspection::Candidate;
-use crate::worktree_convert_journal::{
+use crate::subvolume::subvolume_platform::Platform;
+use crate::worktree::worktree_convert_inspection::Candidate;
+use crate::worktree::worktree_convert_journal::{
     Journal,
     Phase,
 };
-use crate::worktree_convert_stage_identity::{
+use crate::worktree::worktree_convert_stage_identity::{
     held_parent,
     stage_identity_of,
 };
-use crate::worktree_convert_unrecorded_stage::owns_unrecorded_stage;
+use crate::worktree::worktree_convert_unrecorded_stage::owns_unrecorded_stage;
 use std::path::PathBuf;
 
 /// What:

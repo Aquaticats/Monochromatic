@@ -78,16 +78,16 @@
 //! ```
 
 use super::service_client_reach_service_the_waits_own_steps::reach;
-use crate::commit_timing::ReachTrace;
-use crate::service_client_settings_and_watches::{
-    CONNECT_PAUSE,
-    ClientConfig,
-};
-use crate::service_messages::{
+use crate::commit::commit_timing::ReachTrace;
+use crate::landing::service_messages::{
     ClientFailure,
     UPDATING_NOTICE,
 };
-use crate::service_protocol::{
+use crate::service::service_client_settings_and_watches::{
+    CONNECT_PAUSE,
+    ClientConfig,
+};
+use crate::service::service_protocol::{
     PROTOCOL_VERSION,
     RELEASE,
     encode_retire,
@@ -165,7 +165,7 @@ pub(crate) fn reach_current_untimed(
         //       A text this build cannot order is not proven newer, so the old answer stands.
         let kept: bool = match release.as_deref() {
             Some(theirs) => matches!(
-                crate::service_release_order::compare(theirs, RELEASE),
+                crate::service::service_release_order::compare(theirs, RELEASE),
                 Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
             ),
             // A service that announces no release at all is not proven newer either, and a text nobody wrote cannot be
@@ -191,7 +191,7 @@ pub(crate) fn reach_current_untimed(
                 //       a reader who is not told which text could not be read cannot tell a downgrade from a broken
                 //       announcement.
                 if let Some(theirs) = release.as_deref()
-                    && crate::service_release_order::compare(theirs, RELEASE).is_none()
+                    && crate::service::service_release_order::compare(theirs, RELEASE).is_none()
                 {
                     // What: The sentence about the two texts that cannot be read against each other, said once beside the
                     //       line that an update is under way.
@@ -204,7 +204,9 @@ pub(crate) fn reach_current_untimed(
                     let _told = writeln!(
                         notices,
                         "{}",
-                        crate::service_release_order::not_orderable_notice(theirs, RELEASE)
+                        crate::service::service_release_order::not_orderable_notice(
+                            theirs, RELEASE
+                        )
                     );
                 }
                 // What: Nothing is done to the manager here but the ending at the bound below.

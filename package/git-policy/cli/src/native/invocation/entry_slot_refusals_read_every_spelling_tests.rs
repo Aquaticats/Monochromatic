@@ -30,43 +30,35 @@
 
 /// Import the decision under test and the fixtures the controls share.
 use super::plan_invocation;
-use crate::action::Action;
-use crate::child_environment::invocation_overlay;
-/// The settings file name a control writes to turn the root rule down.
-use crate::config_file::CONFIG_FILE_NAME;
-use crate::forwarded_command::{
-    MAX_ALIAS_EXPANSIONS,
-    ResolvedCommand,
-};
-/// The rule's own finding and the renderer that prints the engine's events.
-use crate::policy_events::{
-    FindingEvent,
-    PolicyEvent,
-    render_policy_events,
-};
-/// The identities and severity of the policy a control turns down.
-use crate::policy_registry::{
-    PolicyId,
-    Severity,
-};
-/// The lifecycle point a forwarded command's policies run at.
-use crate::policy_trigger::Trigger;
-use crate::real_git::ResolutionInputs;
 /// The root rule's own decision and the code its finding carries.
-use crate::rule_require_root::{
+use crate::command::rule_require_root::{
     NOT_AT_ROOT_CODE,
     RequireRootFacts,
     RequireRootVerdict,
     resolve_require_root,
 };
-use crate::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    isolated_overlay,
-    remove,
-    repository,
+/// The settings file name a control writes to turn the root rule down.
+use crate::config::config_file::CONFIG_FILE_NAME;
+use crate::invocation::action::Action;
+use crate::invocation::child_environment::invocation_overlay;
+use crate::invocation::forwarded_command::{
+    MAX_ALIAS_EXPANSIONS,
+    ResolvedCommand,
 };
+use crate::invocation::real_git::ResolutionInputs;
+/// The rule's own finding and the renderer that prints the engine's events.
+use crate::policy::policy_events::{
+    FindingEvent,
+    PolicyEvent,
+    render_policy_events,
+};
+/// The identities and severity of the policy a control turns down.
+use crate::policy::policy_registry::{
+    PolicyId,
+    Severity,
+};
+/// The lifecycle point a forwarded command's policies run at.
+use crate::policy::policy_trigger::Trigger;
 use crate::testing::fixture_zfs_binding_record::{
     CLONE_DATASET,
     RegisteredSlot,
@@ -78,6 +70,15 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
+use crate::testing::test_support::{
+    REAL_GIT,
+    executable,
+    fixture,
+    isolated_overlay,
+    remove,
+    repository,
+};
+use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 /// The record's own name for a slot,
 ///  which every sentence that names one reads.
@@ -90,17 +91,16 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
     CloneIntentReads,
     SlotReadingSources,
 };
-use crate::worktree_command_facts::CopyFacts;
-use crate::worktree_copy_forward::{
+/// The way forward the unreadable record's sentence prints,
+///  which the control below asserts rather than spelling its words again.
+use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
+use crate::worktree_copying::worktree_copy_forward::{
     ForwardedRun,
     TheRunsOwnSteps,
     run_forwarded_git,
     run_forwarded_git_with_its_own_steps,
 };
-/// The way forward the unreadable record's sentence prints,
-///  which the control below asserts rather than spelling its words again.
-use crate::worktree_copying::a_bound_slots_removal_sentences::THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ;
-use crate::worktree_removal_of_a_bound_clone::{
+use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     RemovalReads,
     TheRemovalsReadings,
     TheSlotRemoval,
@@ -130,7 +130,7 @@ fn inputs(root: &Path) -> ResolutionInputs {
     let own: PathBuf = root.join("own-wrapper");
     executable(own.as_path(), b"\x7fELF fixture wrapper");
     return ResolutionInputs {
-        platform: crate::real_git::Platform::Unix,
+        platform: crate::invocation::real_git::Platform::Unix,
         path: OsString::from("/usr/bin"),
         path_extensions: OsString::new(),
         current_directory: root.to_path_buf(),
@@ -304,7 +304,8 @@ fn run_the_removal_with(
         Some(facts),
         TheRunsOwnSteps {
             the_bound_slots_removal: &refusal,
-            stop_units: &|_about: &crate::worktree_removal_stops_units::WorktreeAboutToGo| {},
+            stop_units:
+                &|_about: &crate::worktree::worktree_removal_stops_units::WorktreeAboutToGo| {},
         },
         &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
@@ -321,7 +322,7 @@ fn the_refusals_report(run: ForwardedRun) -> String {
         } => {
             assert_eq!(
                 code,
-                crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+                crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
                 "the refusal ends with the wrapper's own status"
             );
             stderr
@@ -700,7 +701,7 @@ fn a_bound_slots_removal_behind_a_global_option_this_build_does_not_read_is_refu
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the refusal is the wrapper's own status: {stderr}"
     );
     assert!(
@@ -752,7 +753,7 @@ fn a_removal_behind_an_unread_global_that_names_the_repository_is_refused() {
     let (code, stderr): (i32, String) = stopped(action);
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the refusal is the wrapper's own status: {stderr}"
     );
     assert!(
@@ -796,7 +797,7 @@ fn a_move_behind_an_unread_global_that_names_the_repository_is_refused() {
     let (code, stderr): (i32, String) = stopped(action);
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the refusal is the wrapper's own status: {stderr}"
     );
     assert!(
@@ -846,7 +847,7 @@ fn a_bound_slots_move_behind_a_global_option_this_build_does_not_read_is_refused
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the refusal is the wrapper's own status: {stderr}"
     );
     assert!(
@@ -1135,7 +1136,7 @@ fn a_bound_slots_move_is_refused_behind_a_config_option() {
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the refusal is the wrapper's own status: {stderr}"
     );
     assert!(
@@ -1297,7 +1298,7 @@ fn a_removal_that_names_no_bound_slot_is_git_s_own() {
     );
     let plain: PathBuf = bound.root.join("elsewhere").join("two");
     std::fs::create_dir_all(bound.root.join("elsewhere")).expect("elsewhere");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         bound.repository.as_path(),
         &[
             "worktree",
@@ -1349,7 +1350,7 @@ fn move_command(words: &[&str]) -> ResolvedCommand {
         arguments,
         subcommand_index: index,
         subcommand: Some(OsString::from("worktree")),
-        route: crate::forwarded_command::Route::Direct,
+        route: crate::invocation::forwarded_command::Route::Direct,
         shell_command: None,
         missing_word: false,
     };
@@ -1387,7 +1388,7 @@ fn the_move_refusal_reads_the_slot_behind_a_global_option() {
             "../moved",
         ][..],
     ] {
-        let ending = crate::entry_zfs_slot_commands::move_refusal_of(
+        let ending = crate::invocation::entry_zfs_slot_commands::move_refusal_of(
             &move_command(words),
             Some(bound.common.as_path()),
             Some(bound.repository.as_path()),
@@ -1453,7 +1454,7 @@ fn a_record_folder_that_holds_no_record_refuses_nothing_behind_an_unread_global(
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the same folder with one record refuses the removal: {stderr}"
     );
     assert!(
@@ -1498,7 +1499,7 @@ fn a_double_dash_before_the_command_word_is_refused_as_the_separator_git_refuses
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the removal is refused: {stderr}"
     );
     assert!(
@@ -1553,7 +1554,7 @@ fn a_bound_slot_for_a_shell_alias(name: &str) -> RegisteredSlot {
 #[test]
 fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-removal-shell-aliases");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree remove"],
     );
@@ -1727,7 +1728,7 @@ fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
 #[test]
 fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-move-shell-aliases");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree move"],
     );
@@ -1861,7 +1862,7 @@ fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
         ));
         assert_eq!(
             code,
-            crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+            crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
             "the move is refused for {words:?}: {stderr}"
         );
         assert!(
@@ -1885,7 +1886,7 @@ fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
 #[test]
 fn a_prune_behind_every_shell_alias_restores_the_pointer() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-prune-shell-aliases");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree prune"],
     );
@@ -2068,7 +2069,7 @@ fn a_bound_slots_slot_commands_behind_an_alias_in_the_environment_are_refused() 
             ));
             assert_eq!(
                 code,
-                crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+                crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
                 "the environment alias's move is refused: {move_stderr}"
             );
             assert!(
@@ -2204,13 +2205,14 @@ fn a_shell_alias_runs_at_the_top_of_the_working_tree() {
     let repository: PathBuf = repository(root.as_path(), "repository");
     let sub: PathBuf = a_subdirectory_of(repository.as_path());
     let asks_the_top: &str = "alias.where=!git rev-parse --show-toplevel --show-prefix";
-    let inside: Output = crate::test_support::git(sub.as_path(), &["-c", asks_the_top, "where"]);
+    let inside: Output =
+        crate::testing::test_support::git(sub.as_path(), &["-c", asks_the_top, "where"]);
     assert_eq!(
         where_the_alias_ran(&inside),
         (repository.display().to_string(), String::new()),
         "a caller below the top gets the top"
     );
-    let outside: Output = crate::test_support::git(
+    let outside: Output = crate::testing::test_support::git(
         root.as_path(),
         &[
             "-C",
@@ -2653,7 +2655,7 @@ fn a_moves_refusal_is_reached_below_the_top(
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the move below the top is refused with {rule:?} letting it past the root rule: {stderr}"
     );
     let slot_as_read: PathBuf =
@@ -2737,7 +2739,7 @@ fn a_prunes_refusal_is_reached_below_the_top(
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the prune below the top is refused with {rule:?} letting it past the root rule: {stderr}"
     );
     assert!(
@@ -2801,7 +2803,7 @@ fn a_bound_slots_move_reads_its_operand_where_git_runs_the_alias() {
         ));
         assert_eq!(
             code,
-            crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+            crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
             "the move is refused for {words:?}: {stderr}"
         );
         assert!(
@@ -2968,7 +2970,7 @@ fn a_slot_command_behind_a_shell_alias_reads_the_records_of_the_repository_its_w
     ));
     assert_eq!(
         code,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the move of that slot is refused: {move_stderr}"
     );
     assert!(
@@ -3055,7 +3057,7 @@ fn a_slot_command_the_wrapper_could_not_place_is_refused_at_the_command() {
         module_path!(),
         control,
         &[(
-            crate::child_class::CHILD_WAIT_VARIABLE,
+            crate::push::child_class::CHILD_WAIT_VARIABLE,
             std::ffi::OsStr::new("4"),
         )],
         &[],
@@ -3077,7 +3079,7 @@ fn a_slot_command_the_wrapper_could_not_place_is_refused_at_the_command() {
             ));
             assert_eq!(
                 code,
-                crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+                crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
                 "a removal nothing could place is refused: {stderr}"
             );
             assert!(
@@ -3115,7 +3117,7 @@ fn a_bound_slot_in_a_bare_repository(name: &str) -> RegisteredSlot {
     // The repository the bare one is cloned from holds the commit `worktree add` needs.
     let source: PathBuf = repository(root.as_path(), "source");
     let bare: PathBuf = root.join("bare.git");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         root.as_path(),
         &[
             "clone",
@@ -3126,7 +3128,7 @@ fn a_bound_slot_in_a_bare_repository(name: &str) -> RegisteredSlot {
         ],
     );
     let slot: PathBuf = root.join("one");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         bare.as_path(),
         &[
             "worktree",
@@ -3428,7 +3430,7 @@ fn a_moves_refusal_is_reached_apart_from_a_top(
     );
     assert_eq!(
         reported.0,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the refusal is the wrapper's own status: {}",
         reported.1
     );
@@ -3512,7 +3514,7 @@ fn a_prunes_refusal_is_reached_apart_from_a_top(
     let refused: (i32, String) = the_stop_of_the_move(words.as_slice(), &bound);
     assert_eq!(
         refused.0,
-        crate::entry_zfs_slot_commands::REFUSAL_STATUS,
+        crate::invocation::entry_zfs_slot_commands::REFUSAL_STATUS,
         "the prune typed in {} is refused as {typed:?}: {}",
         typed_in.display(),
         refused.1
@@ -3677,7 +3679,8 @@ fn a_prune_behind_a_shell_alias_in_a_bare_repository_is_refused() {
 fn a_bound_slots_removal_behind_a_place_the_caller_named_before_the_alias_is_refused() {
     let bound: RegisteredSlot =
         a_bound_slot_for_a_shell_alias("entry-slot-removal-place-before-the-alias");
-    let elsewhere: PathBuf = crate::test_support::repository(bound.root.as_path(), "elsewhere");
+    let elsewhere: PathBuf =
+        crate::testing::test_support::repository(bound.root.as_path(), "elsewhere");
     let the_git_directory: &str = bound.common.to_str().expect("the fixture's path is UTF-8");
     let the_other_place: &str = elsewhere.to_str().expect("the fixture's path is UTF-8");
     // The words the finding names: the repository before the alias, another directory after it.

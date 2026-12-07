@@ -26,25 +26,25 @@
 //! ```
 
 /// Import the engine-failure codes.
-use crate::diagnostics::EngineFailureCode;
+use crate::policy::diagnostics::EngineFailureCode;
 /// Import the change list a converged fix installs,
 ///  and the installer.
-use crate::direct_fix_install::{
+use crate::policy::direct_fix_install::{
     InstallChange,
     InstallOutcome,
     install_corrections,
 };
 /// The sweep of the journals a killed fix left.
-use crate::direct_fix_install_journal_sweep::reap_interrupted_installs;
+use crate::policy::direct_fix_install_journal_sweep::reap_interrupted_installs;
 /// Import the event form of a pathname.
-use crate::event_path::EventPath;
+use crate::policy::event_path::EventPath;
 /// Import the shipped checks,
 ///  whose content state carries the corrections.
-use crate::policy_checks::ShippedChecks;
+use crate::policy::policy_checks::ShippedChecks;
 /// Import one proposed correction.
-use crate::policy_content::Correction;
+use crate::policy::policy_content::Correction;
 /// Import the bounded loop and its interface.
-use crate::policy_convergence::{
+use crate::policy::policy_convergence::{
     Convergence,
     FIX_PASS_LIMIT_MESSAGE,
     FixPasses,
@@ -53,22 +53,22 @@ use crate::policy_convergence::{
 };
 /// Import the stage request,
 ///  how a stage ended and the exit code of a pass.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
 /// Import the events a fix reports.
-use crate::policy_events::PolicyEvent;
+use crate::policy::policy_events::PolicyEvent;
 /// Import one policy pass and its result.
-use crate::policy_pass::{
+use crate::policy::policy_pass::{
     PassResult,
     run_policy_pass,
 };
 /// Import the lifecycle point of a fix.
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 /// Import the facts interface.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 use std::collections::BTreeMap;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -291,7 +291,7 @@ pub fn fix_failure(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code,
-            hint: crate::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
             message: String::from(message),
             trigger: Some(Trigger::DirectFix),
             // `None`: the fix itself failed, not one policy, and no file is named.
@@ -437,7 +437,7 @@ fn with_notices(
     for notice in notices {
         events.push(PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::policy_events::EngineFailureHint::OfCode,
+            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
             message: notice,
             trigger: Some(Trigger::DirectFix),
             policy: None,

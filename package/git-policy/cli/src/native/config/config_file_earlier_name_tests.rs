@@ -21,12 +21,12 @@ use super::{
     load_repository_config,
     settings_file_of,
 };
-use crate::config_schema::CliGitConfig;
-use crate::policy_registry::{
+use crate::config::config_schema::CliGitConfig;
+use crate::foundation::wrapper_names_old_and_new::SETTINGS_FILE;
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::wrapper_names_old_and_new::SETTINGS_FILE;
 use std::path::{
     Path,
     PathBuf,
@@ -34,7 +34,7 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-config-earlier", name);
+    return crate::testing::test_support::fixture_with_prefix("native-config-earlier", name);
 }
 
 /// A settings document that sets one policy to the given severity word.

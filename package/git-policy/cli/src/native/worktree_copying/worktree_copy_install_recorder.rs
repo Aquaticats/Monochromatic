@@ -16,8 +16,8 @@
 //! interface InstallRecorder { recordIntents(paths: Uint8Array[]): void; recordCreations(entries: InstalledPath[]): void }
 //! ```
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_install_entry::InstalledPath;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
 /// What:
 ///  The durable record of an installation in progress.
 /// Why:

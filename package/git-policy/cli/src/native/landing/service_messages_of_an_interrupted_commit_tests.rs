@@ -3,7 +3,7 @@
 //! or that whether it was made is not known,
 //! and it never uses an implementation term.
 
-use crate::service_messages::{
+use crate::landing::service_messages::{
     ClientFailure,
     NOTHING_CHANGED,
     render,

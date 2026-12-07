@@ -12,8 +12,8 @@
 //! and never prints after the add answered.
 
 use super::*;
-use crate::add_timing;
-use crate::wait_ceilings::ADD_STANDING_NOTICE_AFTER;
+use crate::service::wait_ceilings::ADD_STANDING_NOTICE_AFTER;
+use crate::worktree::add_timing;
 use std::path::PathBuf;
 use std::sync::mpsc::{
     Receiver,
@@ -82,11 +82,11 @@ fn published() -> Option<(Option<String>, Instant, Option<String>)> {
 /// while `--test-threads=1` passed all eight.
 #[test]
 fn the_add_s_own_steps_are_what_the_notice_names() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_add_s_own_steps_are_what_the_notice_names",
         || {
-            let root: PathBuf = crate::test_support::fixture("add-standing-published");
+            let root: PathBuf = crate::testing::test_support::fixture("add-standing-published");
             add_timing::begin(root.join("common"), false);
             the_add_ended();
             assert_eq!(
@@ -121,7 +121,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
             );
             add_timing::finish(0);
             assert_eq!(published(), None, "an add that answered publishes no step");
-            crate::test_support::remove(root.as_path());
+            crate::testing::test_support::remove(root.as_path());
         },
     );
 }
@@ -143,11 +143,11 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
 /// whose line was never printed (`left: 0` and `right: 1`).
 #[test]
 fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value",
         || {
-            let root: PathBuf = crate::test_support::fixture("add-standing-printed");
+            let root: PathBuf = crate::testing::test_support::fixture("add-standing-printed");
             add_timing::begin(root.join("common"), false);
             let standing: bool = add_timing::begin_step("gitAdd");
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
@@ -174,7 +174,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
             drop(notice);
             add_timing::end_step(standing);
             add_timing::finish(0);
-            crate::test_support::remove(root.as_path());
+            crate::testing::test_support::remove(root.as_path());
         },
     );
 }
@@ -222,7 +222,7 @@ fn the_line_counts_the_seconds_and_says_the_step_in_words() {
 #[test]
 fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
     assert_eq!(
-        crate::wait_ceilings::notice_after_from(Some("30"), ADD_STANDING_NOTICE_AFTER),
+        crate::service::wait_ceilings::notice_after_from(Some("30"), ADD_STANDING_NOTICE_AFTER),
         Duration::from_secs(30)
     );
     for meaningless in [
@@ -234,13 +234,16 @@ fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
         Some("1.5"),
     ] {
         assert_eq!(
-            crate::wait_ceilings::notice_after_from(meaningless, ADD_STANDING_NOTICE_AFTER),
+            crate::service::wait_ceilings::notice_after_from(
+                meaningless,
+                ADD_STANDING_NOTICE_AFTER
+            ),
             ADD_STANDING_NOTICE_AFTER,
             "{meaningless:?}"
         );
     }
     assert_eq!(
-        crate::wait_ceilings::ADD_STANDING_NOTICE_VARIABLE,
+        crate::service::wait_ceilings::ADD_STANDING_NOTICE_VARIABLE,
         "CLI_GIT_ADD_NOTICE_SECONDS"
     );
 }
@@ -258,11 +261,11 @@ fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
 /// and the loud add then prints no line.
 #[test]
 fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_quiet_add_prints_no_line_and_a_loud_one_does",
         || {
-            let root: PathBuf = crate::test_support::fixture("add-standing-quiet");
+            let root: PathBuf = crate::testing::test_support::fixture("add-standing-quiet");
             add_timing::begin(root.join("common"), false);
             let standing: bool = add_timing::begin_step("gitAdd");
             let (quiet_lines, quiet_heard): (std::sync::mpsc::Sender<String>, Receiver<String>) =
@@ -298,7 +301,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
             drop(loud);
             add_timing::end_step(standing);
             add_timing::finish(0);
-            crate::test_support::remove(root.as_path());
+            crate::testing::test_support::remove(root.as_path());
         },
     );
 }
@@ -517,7 +520,7 @@ const TIME_FOR_ONE_REFUSED_WRITE: Duration = Duration::from_millis(200);
 /// ```
 #[test]
 fn a_notice_stuck_in_its_write_holds_no_lock_the_add_needs() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_notice_stuck_in_its_write_holds_no_lock_the_add_needs",
         || {
@@ -636,7 +639,7 @@ fn every_step_an_add_enters_has_its_own_sentence() {
     assert!(!entered.is_empty(), "the scan read the steps an add enters");
     let mut missing: Vec<&str> = Vec::new();
     for name in &entered {
-        if !crate::add_standing_notice_step_words::STEP_SENTENCES
+        if !crate::worktree::add_standing_notice_step_words::STEP_SENTENCES
             .iter()
             .any(|(step, _sentence)| {
                 return step == name;
@@ -649,7 +652,7 @@ fn every_step_an_add_enters_has_its_own_sentence() {
         missing.is_empty(),
         "a step an add enters has no sentence of its own: {missing:?}"
     );
-    let stale: Vec<&str> = crate::add_standing_notice_step_words::STEP_SENTENCES
+    let stale: Vec<&str> = crate::worktree::add_standing_notice_step_words::STEP_SENTENCES
         .iter()
         .map(|(step, _sentence)| {
             return *step;
@@ -692,16 +695,16 @@ fn every_step_an_add_enters_has_its_own_sentence() {
 /// ```
 #[test]
 fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder",
         || {
-            let root: PathBuf = crate::test_support::fixture("add-standing-plain-route");
+            let root: PathBuf = crate::testing::test_support::fixture("add-standing-plain-route");
             // A destination inside a folder that was never made: the ladder's reading of the destination
             // refuses it, and the wrapper runs Git plainly.
             let destination: PathBuf = root.join("missing-parent").join("topic");
             let clause: String =
-                crate::worktree_add_plan::why_a_plain_add(Some(destination.as_path()));
+                crate::worktree::worktree_add_plan::why_a_plain_add(Some(destination.as_path()));
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
             the_plain_add_began(clause.as_str(), Instant::now());
             let notice: StandingNotice = begin_quiet_after(
@@ -750,7 +753,7 @@ fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
                 "and still says why it is plain: {later}"
             );
             the_add_ended();
-            crate::test_support::remove(root.as_path());
+            crate::testing::test_support::remove(root.as_path());
         },
     );
 }

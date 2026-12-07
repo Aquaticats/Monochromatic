@@ -24,12 +24,12 @@
 //! The ceilings themselves:
 //!  `wait_ceilings.rs`.
 
-use crate::checkout_workers::is_fallback_checkout;
-use crate::transaction_git::subcommand_of;
-use crate::wait_ceilings::{
+use crate::service::wait_ceilings::{
     LADDER_CHECKOUT_CEILING,
     LADDER_READ_TREE_CEILING,
 };
+use crate::transaction::transaction_git::subcommand_of;
+use crate::worktree::checkout_workers::is_fallback_checkout;
 use std::ffi::OsString;
 use std::time::Duration;
 

@@ -17,19 +17,19 @@
 //! releaseClaim({ claim, swapped }); // a failure is logged, never thrown
 //! ```
 
-use crate::add_timing::{
+use crate::foundation::diagnostic_log::warn;
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::diagnostic_log::warn;
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     Bound,
     bind_registration,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_stage_claim::StageClaim;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 
 /// The tag every line about the ladder's work is tagged with.
 /// Why:

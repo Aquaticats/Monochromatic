@@ -25,53 +25,53 @@
 //! const source = await chooseSnapshotSource({ context, identity, plan }); // throws the reason it cannot be one
 //! ```
 
-use crate::add_timing::{
+use crate::config::config_snapshot::ConfigSnapshot;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::add_timing::{
     begin_work,
     end_work,
 };
-use crate::config_snapshot::ConfigSnapshot;
-use crate::diagnostic_log::debug;
-use crate::fs_kind::is_subvolume_root;
-use crate::lazy_runtime::run_on_runtime;
-use crate::transaction_git::GitContext;
-use crate::worktree_clean::{
+use crate::worktree::worktree_clean::{
     CleanRefusal,
     CleanSource,
     check_clean_awaiting,
     dirty_source,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_identity::WorktreeIdentity;
-pub use crate::worktree_snapshot_source_changed_paths::{
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_identity::WorktreeIdentity;
+pub use crate::worktree::worktree_snapshot_source_changed_paths::{
     ChangedPaths,
     changed_paths,
     plain,
 };
-use crate::worktree_snapshot_source_cheap_refusals::worktree_of;
+use crate::worktree::worktree_snapshot_source_cheap_refusals::worktree_of;
 #[cfg(test)]
-pub(crate) use crate::worktree_snapshot_source_cheap_refusals::{
+pub(crate) use crate::worktree::worktree_snapshot_source_cheap_refusals::{
     CloneRungQuestions,
     clone_refusal_asked,
 };
-pub use crate::worktree_snapshot_source_cheap_refusals::{
+pub use crate::worktree::worktree_snapshot_source_cheap_refusals::{
     clone_refusal,
     snapshot_refusal,
 };
-use crate::worktree_snapshot_source_reads::{
+use crate::worktree::worktree_snapshot_source_reads::{
     clean_check_of_source,
     configuration_refusal,
     read_configuration_timed,
     read_configuration_timed_awaiting,
 };
-pub use crate::worktree_snapshot_source_refusal::{
+pub use crate::worktree::worktree_snapshot_source_refusal::{
     Refusal,
     RefusalKind,
 };
-use crate::worktree_snapshot_source_refusal::{
+use crate::worktree::worktree_snapshot_source_refusal::{
     status_failed,
     unclean,
 };
-use crate::worktree_trash_ignore_rule::{
+use crate::worktree::worktree_trash_ignore_rule::{
     trash_location_is_ignored,
     trash_location_is_ignored_awaiting,
 };
@@ -242,7 +242,8 @@ fn trash_location_ignored_timed(
 /// const ignoreLineWritten = (commonDir) => { try { ensureTrashIsExcluded(commonDir); return true; } catch (reason) { debug(reason); return false; } };
 /// ```
 fn ignore_line_written(common_dir: &Path) -> bool {
-    return match crate::worktree_trash_exclude_line::ensure_trash_is_excluded(common_dir) {
+    return match crate::worktree::worktree_trash_exclude_line::ensure_trash_is_excluded(common_dir)
+    {
         Ok(_added) => true,
         Err(reason) => {
             debug(TAG, reason.as_str());
@@ -437,7 +438,7 @@ fn checked_source(
         match run_on_runtime(the_checks_of_the_source(state)) {
             Ok(verdicts) => verdicts,
             Err(refusal) => {
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "checkedSource",
                     format!("the checks of the source run one after another ({refusal})").as_str(),
                 );
@@ -465,7 +466,7 @@ fn checked_source(
                     "a .gitattributes file is among the uncommitted changes, and its rules could change how the restore writes other files",
                 ));
             }
-            crate::diagnostic_log::debug("sourceOrDirty", format!("{} is snapshotted with {} uncommitted paths, the first {:?}; the restore follows ({})", root.display(), changed.count, changed.first, found.why).as_str());
+            crate::foundation::diagnostic_log::debug("sourceOrDirty", format!("{} is snapshotted with {} uncommitted paths, the first {:?}; the restore follows ({})", root.display(), changed.count, changed.first, found.why).as_str());
             (found.source, Some(changed))
         }
         Err(why) => return Err(unclean(why)),

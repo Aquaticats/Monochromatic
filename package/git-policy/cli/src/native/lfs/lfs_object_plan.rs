@@ -27,8 +27,8 @@
 //! const narrowed = narrowPlan(plan, layout); // undefined: nothing to upload; same plan: ask git-lfs
 //! ```
 
-use crate::lfs_upload_plan::UploadPlan;
-use crate::repo_read_layout::RepoLayout;
+use crate::lfs::lfs_upload_plan::UploadPlan;
+use crate::repo_read::repo_read_layout::RepoLayout;
 
 /// What:
 ///  The plan to run:
@@ -71,21 +71,21 @@ pub fn narrow_plan(
 /// The readers' side of the narrowing.
 #[cfg(unix)]
 mod unix {
-    use crate::diagnostic_log::debug;
-    use crate::lfs_pointer_scan::{
+    use crate::foundation::diagnostic_log::debug;
+    use crate::lfs::lfs_pointer_scan::{
         SCAN_BUDGET,
         new_pointer_objects,
     };
-    use crate::lfs_upload_plan::UploadPlan;
-    use crate::repo_read_layout::RepoLayout;
-    use crate::repo_read_object::{
+    use crate::lfs::lfs_upload_plan::UploadPlan;
+    use crate::repo_read::repo_read_layout::RepoLayout;
+    use crate::repo_read::repo_read_object::{
         ObjectKind,
         from_hex,
         name_length,
         to_hex,
     };
-    use crate::repo_read_odb::ObjectDatabase;
-    use crate::repo_read_refs::{
+    use crate::repo_read::repo_read_odb::ObjectDatabase;
+    use crate::repo_read::repo_read_refs::{
         Lookup,
         RefValue,
         Refs,

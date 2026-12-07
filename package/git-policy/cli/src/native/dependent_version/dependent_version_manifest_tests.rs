@@ -22,7 +22,7 @@ use super::{
     shape,
     strict_text,
 };
-use crate::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
+use crate::dependent_version::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
 
 /// The path every case reads.
 const PATH: &[u8] = b"package/module/a/package.json";

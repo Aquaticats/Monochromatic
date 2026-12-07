@@ -5,7 +5,7 @@
 //! and that a remote which cannot be asked proves nothing.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -166,7 +166,7 @@ fn published(name: &str) -> (PathBuf, PushGit, String) {
     let push_git: PushGit = PushGit {
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: repo,
-        environment: crate::test_support::scratch_environment(),
+        environment: crate::testing::test_support::scratch_environment(),
         lfs: false,
     };
     return (root, push_git, landed);
@@ -289,7 +289,7 @@ fn the_awaited_face_answers_as_the_synchronous_one() {
         exit_code: 1,
         landed_oid: landed.as_str(),
     };
-    let answered = crate::lazy_runtime::run_on_runtime(async {
+    let answered = crate::foundation::lazy_runtime::run_on_runtime(async {
         let one: bool = delivered_although_git_failed_awaiting(&push_git, &delivered)
             .await
             .expect("the question is put");

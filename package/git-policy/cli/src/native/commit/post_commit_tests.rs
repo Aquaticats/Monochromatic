@@ -8,26 +8,26 @@
 //! final-newline and forbidden-strings policies at fixed severities.
 
 use super::*;
-use crate::config_schema::{
-    ForbiddenStringsOptions,
-    RulesFileEntry,
-};
-use crate::policy_events::render_policy_events;
-use crate::policy_registry::{
-    PolicyId,
-    Severity,
-};
-use crate::repository_facts::RepositoryFacts;
-use crate::scanner_test_support::{
+use crate::candidate::scanner_test_support::{
     needle,
     run_isolated,
 };
-use crate::test_support::{
+use crate::config::config_schema::{
+    ForbiddenStringsOptions,
+    RulesFileEntry,
+};
+use crate::invocation::wrapper_controls::no_controls;
+use crate::policy::policy_events::render_policy_events;
+use crate::policy::policy_registry::{
+    PolicyId,
+    Severity,
+};
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
 };
-use crate::wrapper_controls::no_controls;
 use std::path::PathBuf;
 
 /// Final-newline content of the landed file:
@@ -51,7 +51,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return environment;
 }
 
@@ -123,7 +123,9 @@ fn request<'request>(
         environment: overlay,
         config,
         controls,
-        start_directory: crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        start_directory: crate::foundation::start_directory::StartDirectory::at(
+            std::path::Path::new("/"),
+        ),
     };
 }
 
@@ -322,7 +324,7 @@ fn an_engine_failure_retains_the_commit_and_reports_the_failure() {
 fn a_reason_names_the_policy_that_failed_and_nothing_when_none_did() {
     let without_policy = [PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
         message: String::from("the repository's top level cannot be read"),
         trigger: Some(Trigger::PostCommit),
         policy: None,
@@ -334,7 +336,7 @@ fn a_reason_names_the_policy_that_failed_and_nothing_when_none_did() {
     );
     let with_policy = [PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
         message: String::from("the rules file cannot be read"),
         trigger: Some(Trigger::PostCommit),
         policy: Some(PolicyId::ForbiddenStrings),
@@ -527,7 +529,7 @@ fn a_landed_markdown_file_is_checked_in_process() {
                 PolicyEvent::Finding(finding)
                     if finding.policy == PolicyId::MarkdownAutofix
                         && finding.trigger == Trigger::PostCommit
-                        && finding.code == crate::policy_markdown::MARKDOWN_VIOLATION_CODE
+                        && finding.code == crate::markdown::policy_markdown::MARKDOWN_VIOLATION_CODE
             );
         }),
         "{outcome:?}"

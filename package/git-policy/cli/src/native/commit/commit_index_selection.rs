@@ -13,21 +13,21 @@
 //! ```
 
 /// Real-Git command builder shared with the forwarded commands.
-use crate::forwarding::git_command;
+use crate::invocation::forwarding::git_command;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::hooks_off::StartOwner;
+use crate::invocation::hooks_off::StartOwner;
 /// A Git start the system refused,
 /// which is started again instead of failing.
-use crate::start_retry::RetryStart;
+use crate::push::start_retry::RetryStart;
 /// One failure of a Git step.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
 /// Commit selection mode of the transaction.
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_journal::TransactionMode;
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

@@ -40,26 +40,26 @@
 //! reclaimIf(platform, lock, isStale) // open; judge; takeClaim ?? busy; sameFile(lock, fd) ? unlink(lock) : changed
 //! ```
 
-use crate::service_index_claim::{
+use crate::landing::service_index_claim::{
     Claim,
     ClaimHold,
     take_claim,
 };
-use crate::service_index_identity::{
+use crate::landing::service_index_identity::{
     holder_is_elsewhere,
     holder_is_gone,
 };
-use crate::service_index_marker::{
+use crate::landing::service_index_marker::{
     LOCK_MARKER,
     MARKER_VERSION,
     Marked,
     marker_of_file,
 };
-use crate::service_index_placement::{
+use crate::landing::service_index_placement::{
     Platform,
     SYSTEM,
 };
-use crate::the_names_of_the_index_lock::lock_path_of;
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use std::os::unix::fs::{
     MetadataExt,
     OpenOptionsExt,
@@ -209,7 +209,7 @@ pub fn reclaim_if(
         Err(_) => return Reclaimed::Kept,
     };
     // A control reaches here to act as another program would while the reclaimer looks at the file.
-    crate::service_fault::reach("reclaim-opened");
+    crate::service::service_fault::reach("reclaim-opened");
     let Some(marked) = marker_of_file(&file) else {
         return Reclaimed::Kept;
     };
@@ -233,7 +233,7 @@ pub fn reclaim_if(
             marked,
         };
     }
-    crate::service_fault::reach("reclaim-judged");
+    crate::service::service_fault::reach("reclaim-judged");
     // The exclusion this reclaimer is under until it is done.
     let claim: ClaimHold = match take_claim(platform, lock, &marked) {
         Claim::Held(held) => held,
@@ -267,7 +267,7 @@ pub fn reclaim_if(
             return Reclaimed::Unguarded(marked);
         }
     };
-    crate::service_fault::reach("reclaim-held");
+    crate::service::service_fault::reach("reclaim-held");
     match same_file(lock, &file) {
         Ok(true) => {}
         Ok(false) => return cleared(claim, Reclaimed::Changed),
@@ -390,7 +390,7 @@ pub fn stale_lock_words(
          The commit waits as for any held lock. Once no git command and no commit of this service is running in this repository, and the first line of the file \
          still reads `{first_line}`, remove it yourself (`rm -- {}`).",
         lock.display(),
-        crate::stale_ref_lock_message::shell_quote(lock)
+        crate::lock::stale_ref_lock_message::shell_quote(lock)
     );
 }
 
@@ -438,7 +438,7 @@ pub fn foreign_words(
         "The file {} was written by {who} {why}. The commit waits as for any held lock. \
          If that service is not running and no git command and no commit of any release's service runs in this repository, remove it yourself (`rm -- {}`).",
         file.display(),
-        crate::stale_ref_lock_message::shell_quote(file)
+        crate::lock::stale_ref_lock_message::shell_quote(file)
     );
 }
 
@@ -476,6 +476,6 @@ pub fn unjudged_words(
         "The claim file {} {who}cannot be judged here (its maker is in another PID namespace, or the file cannot be read), so it is neither removed nor passed over, and it keeps the stale index lock from being reclaimed. \
          The commit waits as for any held lock. If that reclaimer is gone and no git command and no commit of any service runs in this repository, remove it yourself (`rm -- {}`).",
         file.display(),
-        crate::stale_ref_lock_message::shell_quote(file)
+        crate::lock::stale_ref_lock_message::shell_quote(file)
     );
 }

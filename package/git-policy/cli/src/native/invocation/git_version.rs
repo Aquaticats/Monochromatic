@@ -27,14 +27,14 @@
 //! ```
 
 /// The per-executable cache of the version text.
-use crate::git_version_cache::{
+use crate::invocation::git_version_cache::{
     binary_identity,
     cache_directory,
     read_version_text,
     store_version_text,
 };
 /// Running real Git.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,

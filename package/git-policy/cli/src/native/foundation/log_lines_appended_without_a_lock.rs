@@ -30,8 +30,8 @@
 //! appendLine(path, line); appendEntry(privateLogPath, entry);
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::log_generations_kept_to_a_bound::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::log_generations_kept_to_a_bound::{
     LogRetention,
     install_generation,
     schedule_trim,
@@ -126,7 +126,7 @@ pub fn append_entry(
     retention: &LogRetention,
 ) -> std::io::Result<()> {
     if let Some(directory) = target.parent() {
-        crate::private_storage::create_private_directory_all(directory)?;
+        crate::foundation::private_storage::create_private_directory_all(directory)?;
     }
     return append_block(target, block, retention, open_private_log_file, false);
 }
@@ -261,7 +261,7 @@ fn open_private_log_file(target: &Path) -> std::io::Result<std::fs::File> {
         // The trait adds `.mode` and `.custom_flags` to open options on Unix.
         use std::os::unix::fs::OpenOptionsExt;
         options
-            .mode(crate::private_storage::PRIVATE_FILE_MODE)
+            .mode(crate::foundation::private_storage::PRIVATE_FILE_MODE)
             .custom_flags(libc::O_NOFOLLOW);
     }
     return options.open(target);

@@ -20,30 +20,30 @@
 ///  the decoded answer,
 ///  the answer a nonzero exit does not refuse,
 ///  and the answer whose failure is an error.
-use crate::capture_invocation_git_questions::{
+use crate::commit::capture_invocation_git_questions::{
     decoded_trimmed,
     probe,
     required,
 };
 /// The one configuration read the invocation's consumers share.
-use crate::config_snapshot::ConfigSnapshot;
+use crate::config::config_snapshot::ConfigSnapshot;
+/// A reference name as the bytes Git printed it.
+use crate::foundation::ref_name::RefName;
 /// The empty tree's name per object format,
 /// known without a Git process.
-use crate::empty_tree::empty_tree_name;
-/// A reference name as the bytes Git printed it.
-use crate::ref_name::RefName;
+use crate::shadow::empty_tree::empty_tree_name;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
 ///  and the output it prints.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
 };
 /// Journal enums shared with the transaction record:
 ///  the base and the ref backend.
-use crate::transaction_journal::{
+use crate::transaction::transaction_journal::{
     Base,
     RefFormat,
 };

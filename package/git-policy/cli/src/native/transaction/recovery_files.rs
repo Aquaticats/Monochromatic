@@ -16,7 +16,7 @@
 //! ```
 
 /// The fail-closed recovery failure.
-use crate::recovery_error::{
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };

@@ -17,8 +17,8 @@
 //! const source = LiveMountTableSource.open();
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_mount_options::MountFacts;
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::os::fd::AsRawFd;
 use std::path::Path;
 
@@ -87,7 +87,7 @@ impl LiveMountTableSource {
     /// Open the descriptor before the first read,
     /// so a change after this call fires the next poll.
     pub(crate) fn open() -> Self {
-        let path: &Path = Path::new(crate::fs_mount_options::MOUNTINFO_PATH);
+        let path: &Path = Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH);
         let descriptor: Option<std::fs::File> = match std::fs::File::open(path) {
             Ok(file) => Some(file),
             Err(error) => {
@@ -118,13 +118,17 @@ impl MountTableSource for LiveMountTableSource {
     }
 
     fn read(&self) -> Result<Vec<MountFacts>, String> {
-        let path: &Path = Path::new(crate::fs_mount_options::MOUNTINFO_PATH);
-        let bytes: Vec<u8> =
-            crate::plain_file::read_plain_file(path, crate::plain_file::MOUNT_TABLE_LIMIT)
-                .map_err(|error| {
-                    return format!("the mount table {path:?} could not be read: {error}");
-                })?;
-        return Ok(crate::fs_mount_options::parse_mount_table(bytes.as_slice()));
+        let path: &Path = Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH);
+        let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+            path,
+            crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+        )
+        .map_err(|error| {
+            return format!("the mount table {path:?} could not be read: {error}");
+        })?;
+        return Ok(crate::subvolume::fs_mount_options::parse_mount_table(
+            bytes.as_slice(),
+        ));
     }
 }
 

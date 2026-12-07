@@ -202,11 +202,11 @@ fn a_recorded_failed_push_notice(
     repo: &Path,
     commit: &str,
 ) {
-    git_policy_cli::push_failure_notice::record_push_failure(
+    git_policy_cli::push::push_failure_notice::record_push_failure(
         repo.join(".git").as_path(),
         "refs/heads/main",
         commit,
-        git_policy_cli::push_failure_notice::PushOutcome::Refused,
+        git_policy_cli::push::push_failure_notice::PushOutcome::Refused,
         "the remote said no",
     )
     .expect("one failed-push notice for the worktree");

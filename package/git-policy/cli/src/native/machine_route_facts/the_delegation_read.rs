@@ -10,7 +10,7 @@
 //!  so two replies cover both places the design grants a permission
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Scoped delegation";
-//!  `crate::doctor_zfs_route::delegation_checks`).
+//!  `crate::health::doctor_zfs_route::delegation_checks`).
 //!  The account is this process's own,
 //!  which is the one the kernel judges a delegation against and the one an add
 //!  reads its grants for,
@@ -31,12 +31,12 @@ use super::the_machines_pool_answers::TheMachinesPool;
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
 /// One check's stable name,
 /// and the report line a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// Everything the delegation check reads.
-use crate::doctor_zfs_route::delegation_reply::{
+use crate::health::doctor_zfs_route::delegation_reply::{
     DelegationFacts,
     Grant,
 };

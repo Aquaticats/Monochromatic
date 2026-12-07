@@ -17,7 +17,7 @@
 //! const callError = (error: ZbusError): CallError => ...; // one error per state
 //! ```
 
-use crate::systemd_dbus_wire_format::CallError;
+use crate::service::systemd_dbus_wire_format::CallError;
 use std::time::{
     Duration,
     Instant,

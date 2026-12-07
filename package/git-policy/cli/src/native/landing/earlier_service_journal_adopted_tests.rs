@@ -12,7 +12,8 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::earlier_service_journal_adopted::{
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::landing::earlier_service_journal_adopted::{
     EarlierJournals,
     RequestedSettlement,
     earlier_commits_landed,
@@ -20,15 +21,16 @@ use crate::earlier_service_journal_adopted::{
     program_note,
     settle_on_request,
 };
-use crate::earlier_service_process_look::{
+use crate::landing::earlier_service_process_look::{
     ServiceLook,
     effective_user,
     service_of_instance_may_run,
 };
-use crate::earlier_service_unsure_program::UnsureProgram;
-use crate::service_index_lock::try_acquire;
-use crate::service_instance::instance_of;
-use crate::service_journal::{
+use crate::landing::earlier_service_unsure_program::UnsureProgram;
+use crate::landing::service_index_lock::try_acquire;
+use crate::landing::service_land::Handled;
+use crate::service::service_instance::instance_of;
+use crate::service::service_journal::{
     DONE_EXTENSION,
     INDEXED_EXTENSION,
     OPEN_EXTENSION,
@@ -38,12 +40,10 @@ use crate::service_journal::{
     parse_intent,
     write_intent,
 };
-use crate::service_land::Handled;
-use crate::test_support::{
+use crate::testing::test_support::{
     git_text,
     remove,
 };
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
 use std::time::Duration;
 
 /// The settling the person asks for,
@@ -95,11 +95,11 @@ const AWKWARD_STATE: &str = "state with 'quotes' and \"more\"\nand a break";
 /// so each flush is queued for the background thread instead of being waited for on the disk this host shares.
 fn write_as_a_landing_in_progress(
     journal: &Path,
-    intent: &crate::service_journal::Intent,
+    intent: &crate::service::service_journal::Intent,
     indexed: Option<&str>,
 ) {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
-        let deferral = crate::service_durable::begin(false);
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+        let deferral = crate::landing::service_durable::begin(false);
         write_intent(journal, intent).expect("the intent of a landing in progress");
         if let Some(new) = indexed {
             mark_indexed(journal, intent.seq, new).expect("a record the landing wrote");
@@ -468,10 +468,10 @@ fn a_command_line_that_cannot_be_read_in_time_counts_as_may_be_running() {
 #[test]
 fn the_batch_these_controls_leave_open_is_landed_without_waiting_for_a_flush() {
     let (world, _state) = world_with_earlier_journal("adopt-quiet-landing", "state");
-    crate::service_fault::hooks::take_events();
+    crate::service::service_fault::hooks::take_events();
     let landed: CommitRequest = request(&world, "quiet", "quiet.txt", "quiet\n");
     land_with_failed_index(&world, 1, &[landed]);
-    let events: Vec<String> = crate::service_fault::hooks::take_events();
+    let events: Vec<String> = crate::service::service_fault::hooks::take_events();
     let waited: Vec<&String> = events
         .iter()
         .filter(|event| {
@@ -488,7 +488,7 @@ fn the_batch_these_controls_leave_open_is_landed_without_waiting_for_a_flush() {
         }),
         "positive control: the landing queues its records: {events:?}"
     );
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -525,7 +525,7 @@ fn an_open_batch_of_the_earlier_helper_is_finished_by_the_new_service() {
                     return (report.seq, report.decision);
                 })
                 .collect::<Vec<_>>(),
-            vec![(1, crate::service_journal::Recovery::Finish)]
+            vec![(1, crate::service::service_journal::Recovery::Finish)]
         );
         assert!(
             reports.iter().all(|report| {
@@ -725,7 +725,7 @@ fn the_intent_of_a_landing_that_has_not_moved_the_branch_yet_is_left_on_disk() {
         reports.contains(&RecoveryReport {
             seq: 2,
             repository: world.repo.clone(),
-            decision: crate::service_journal::Recovery::Drop,
+            decision: crate::service::service_journal::Recovery::Drop,
             handled: Handled::Left
         }),
         "and it is reported as left: {reports:?}"
@@ -933,7 +933,7 @@ fn reading_the_earlier_journals_removes_no_file_of_the_earlier_helper() {
     let landed: CommitRequest = request(&world, "readonly", "readonly.txt", "readonly\n");
     land_with_failed_index(&world, 1, &[landed]);
     let long_ago: std::time::SystemTime = std::time::SystemTime::now()
-        - crate::service_journal::TEMPORARY_GRACE
+        - crate::service::service_journal::TEMPORARY_GRACE
         - Duration::from_secs(60);
     let shared: PathBuf = world
         .context
@@ -1003,7 +1003,7 @@ fn the_adoption_says_what_it_did_with_each_batch() {
     let context: LandContext = new_context(&world, state.as_path());
     let instance: String = instance_for(&world);
     let held = try_acquire(intent.index.as_path(), 1).expect("a lock that keeps batch 1 open");
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         let _reports =
             adopt_open_batches(&context, instance.as_str(), empty_proc(&world).as_path());
     });
@@ -1034,7 +1034,7 @@ fn the_adoption_says_what_it_did_with_each_batch() {
         "{entries:?}"
     );
     drop(held);
-    let finished = crate::service_timing::capture::entries_of(|| {
+    let finished = crate::service::service_timing::capture::entries_of(|| {
         let _reports =
             adopt_open_batches(&context, instance.as_str(), empty_proc(&world).as_path());
     });
@@ -1061,7 +1061,7 @@ fn the_adoption_says_what_it_did_with_each_batch() {
             instance.as_str(),
         ],
     );
-    let skipped = crate::service_timing::capture::entries_of(|| {
+    let skipped = crate::service::service_timing::capture::entries_of(|| {
         let _reports = adopt_open_batches(&context, instance.as_str(), proc_root.as_path());
     });
     assert!(
@@ -1173,7 +1173,7 @@ fn an_earlier_socket_that_listens_keeps_the_adoption_away() {
 /// and a table with no socket at all.
 #[test]
 fn a_socket_that_cannot_start_the_earlier_helper_does_not_hold_the_adoption() {
-    let other_instance: String = "f".repeat(crate::service_instance::INSTANCE_LENGTH);
+    let other_instance: String = "f".repeat(crate::service::service_instance::INSTANCE_LENGTH);
     assert!(
         adoption_takes_the_batch_with_sockets("adopt-socket-other-instance", |_instance| {
             return Some(vec![unix_table_line(
@@ -1349,7 +1349,7 @@ fn a_journal_is_compared_by_the_folder_it_names_not_by_its_spelling() {
 #[test]
 fn a_command_line_longer_than_the_bytes_read_counts_as_may_be_running() {
     let limit: usize =
-        usize::try_from(crate::earlier_service_command_line_read::COMMAND_LINE_BYTES)
+        usize::try_from(crate::landing::earlier_service_command_line_read::COMMAND_LINE_BYTES)
             .expect("the limit fits");
     let world: World = world("adopt-proc-long");
     let proc_root: PathBuf = empty_proc(&world);
@@ -1401,12 +1401,12 @@ fn a_batch_the_earlier_service_kept_behind_a_lock_is_reported_as_held() {
     let reports: Vec<RecoveryReport> = vec![RecoveryReport {
         seq: 3,
         repository: world.repo.clone(),
-        decision: crate::service_journal::Recovery::Hold,
+        decision: crate::service::service_journal::Recovery::Hold,
         handled: Handled::Held,
     }];
-    let entries: Vec<crate::service_timing::capture::Captured> =
-        crate::service_timing::capture::entries_of(|| {
-            crate::earlier_service_journal_adopted::log_adopted_batches(
+    let entries: Vec<crate::service::service_timing::capture::Captured> =
+        crate::service::service_timing::capture::entries_of(|| {
+            crate::landing::earlier_service_journal_adopted::log_adopted_batches(
                 reports.as_slice(),
                 state.as_path(),
             );

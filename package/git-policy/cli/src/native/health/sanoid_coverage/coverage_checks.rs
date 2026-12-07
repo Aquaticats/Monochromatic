@@ -67,7 +67,7 @@ use super::sanoid_conf_reading::ReadConfig;
 /// and the finding when the coverage does not reach it.
 use super::store_coverage_finding::store_holder;
 /// The shape `doctor`'s report takes this comparison in.
-use crate::doctor_zfs_route::SanoidReport;
+use crate::health::doctor_zfs_route::SanoidReport;
 /// What:
 ///  The comparison's answer for one machine.
 /// Why:

@@ -16,7 +16,7 @@
 //! Why:
 //!  The checks were built to take their facts as a value and no code gathered
 //!  one
-//!  (`crate::doctor_zfs_route`,
+//!  (`crate::health::doctor_zfs_route`,
 //!  "The facts themselves are the wiring run's to gather once from the live
 //!  system").
 //!  This folder is that gather for everything true of the machine,

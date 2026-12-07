@@ -21,23 +21,23 @@ use super::{
     start_object_reader,
     start_object_reader_with,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::child_watch::WatchTerms;
-use crate::test_support::{
+use crate::push::child_watch::WatchTerms;
+use crate::push::wait_progress::Cadence;
+use crate::testing::test_support::{
     SharedSink,
     executable,
     fixture,
     remove,
 };
-use crate::transaction_git::reader_subject;
-use crate::wait_progress::Cadence;
+use crate::transaction::transaction_git::reader_subject;
 use std::path::{
     Path,
     PathBuf,
@@ -103,8 +103,8 @@ fn a_process_that_never_answers_is_announced_then_stopped_at_the_bound() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
+            connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
         },
     )
     .expect("stand-in starts");

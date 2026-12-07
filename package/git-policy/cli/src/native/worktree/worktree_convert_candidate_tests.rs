@@ -15,7 +15,7 @@
 /// The rules under test.
 use super::inspect;
 /// Fixture folders and their removal.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

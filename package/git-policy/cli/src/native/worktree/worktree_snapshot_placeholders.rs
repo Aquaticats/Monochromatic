@@ -52,18 +52,18 @@
 //! await removeSnapshotPlaceholders({ root, source, plan, trash }); // one rename per worktree folder that holds only stand-ins
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::{
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     plain_components,
     remove_at,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 /// One entry of a folder that holds worktrees,
 /// and the two moments a control may change the snapshot at,
 /// re-exported so every caller of this sweep names them here.
-pub(crate) use crate::worktree_snapshot_placeholders_entries::{
+pub(crate) use crate::worktree::worktree_snapshot_placeholders_entries::{
     BTRFS_STAND_IN_INODE,
     FoldSeams,
     do_nothing,
@@ -72,8 +72,8 @@ pub(crate) use crate::worktree_snapshot_placeholders_entries::{
 };
 /// The trash a whole worktree folder goes into,
 /// re-exported so every caller of this sweep names it here.
-pub(crate) use crate::worktree_snapshot_placeholders_hand_over::HandOver;
-use crate::worktree_snapshot_source::SnapshotSource;
+pub(crate) use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::OsString;
 use std::fs::File;
 use std::os::unix::fs::MetadataExt;

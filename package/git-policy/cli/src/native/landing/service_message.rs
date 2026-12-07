@@ -47,28 +47,28 @@ use super::service_message_what_a_commit_says::{
     subject_of,
     subject_of_awaiting,
 };
-use crate::blocking_jobs_within_the_budget::{
-    TheAnswerOfAJobAwaited,
-    run_a_job_awaited_no_longer_than,
-};
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     failed,
 };
-use crate::service_commit_args::{
+use crate::foundation::blocking_jobs_within_the_budget::{
+    TheAnswerOfAJobAwaited,
+    run_a_job_awaited_no_longer_than,
+};
+use crate::landing::service_commit_args::{
     FixupKind,
     ServiceCommitArgs,
     cleanup_message,
 };
-use crate::transaction_git::{
+use crate::service::wait_ceilings::PREPARATION_READ_CEILING;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
-use crate::wait_ceilings::PREPARATION_READ_CEILING;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::{
     Path,
     PathBuf,

@@ -2,21 +2,27 @@
 //! and of the check every installation makes against it.
 
 use super::*;
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     repository,
 };
-use crate::worktree_add_binding::bind_registration;
+use crate::worktree::worktree_add_binding::bind_registration;
 
 /// A repository with a linked worktree beside it,
 /// returned as its canonical common directory and that worktree's registration.
-fn registered_worktree(name: &str) -> (PathBuf, PathBuf, crate::worktree_add_binding::Binding) {
+fn registered_worktree(
+    name: &str
+) -> (
+    PathBuf,
+    PathBuf,
+    crate::worktree::worktree_add_binding::Binding,
+) {
     let root: PathBuf = fixture(name);
     let source: PathBuf = repository(root.as_path(), "source");
     let topic: PathBuf = std::fs::canonicalize(root.as_path())
@@ -44,7 +50,8 @@ fn registered_worktree(name: &str) -> (PathBuf, PathBuf, crate::worktree_add_bin
 /// made private as the staging step makes it.
 fn container(root: &Path) -> PathBuf {
     let made: PathBuf = root.join(".cli-git-worktree-copy-stage");
-    crate::private_storage::create_private_directory(made.as_path()).expect("container");
+    crate::foundation::private_storage::create_private_directory(made.as_path())
+        .expect("container");
     return made;
 }
 
@@ -85,7 +92,8 @@ fn the_stage_binding_flushes_nothing() {
         "the binding is published whole"
     );
     let control: PathBuf = root.join("durable-control");
-    crate::private_storage::write_private_file(control.as_path(), b"control").expect("control");
+    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+        .expect("control");
     assert!(
         !take_file_syncs().is_empty(),
         "the recorder sees a durable private file"
@@ -202,13 +210,13 @@ fn a_named_pipe_where_the_binding_record_sits_is_a_failure_not_a_wait() {
     let stage: PathBuf = container(root.as_path());
     make_pipe(stage.join(STAGE_BINDING_NAME).as_path());
     let (sender, receiver) = std::sync::mpsc::channel::<
-        Result<Option<crate::worktree_add_binding::Binding>, WorktreeCopyError>,
+        Result<Option<crate::worktree::worktree_add_binding::Binding>, WorktreeCopyError>,
     >();
     let settled: PathBuf = stage.clone();
     std::thread::spawn(move || {
         let _ = sender.send(stage_binding(settled.as_path()));
     });
-    let answer: Result<Option<crate::worktree_add_binding::Binding>, WorktreeCopyError> =
+    let answer: Result<Option<crate::worktree::worktree_add_binding::Binding>, WorktreeCopyError> =
         match receiver.recv_timeout(PATIENCE) {
             Ok(found) => found,
             Err(_) => {

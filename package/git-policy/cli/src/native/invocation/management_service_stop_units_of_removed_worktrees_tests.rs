@@ -7,26 +7,26 @@
 //! so the controls hold addresses rather than a manager.
 
 use super::*;
-use crate::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::service_instance::{
+use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::foundation::session_runtime_directory_and_bus_address::{
+    BUS_ADDRESS_SWITCH,
+    RUNTIME_DIRECTORY_SWITCH,
+};
+use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
     socket_path,
 };
-use crate::service_instance_fixture_test_support::{
+use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
-use crate::service_units_of_removed_worktrees::{
+use crate::service::service_units_of_removed_worktrees::{
     note_path,
     record_worktree,
 };
-use crate::session_runtime_directory_and_bus_address::{
-    BUS_ADDRESS_SWITCH,
-    RUNTIME_DIRECTORY_SWITCH,
-};
-use crate::test_support::{
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -145,8 +145,9 @@ fn the_command_stops_the_units_of_the_removed_worktree_and_names_it() {
 fn a_kept_journal_is_named_on_standard_error_and_is_no_refusal() {
     let world: World = world("stop-units-kept-journal");
     let state: PathBuf = world.root.join("state");
-    let wrapper_state: PathBuf = state.join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service_journal_folder_of_an_instance::journal_of(
+    let wrapper_state: PathBuf =
+        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -182,8 +183,9 @@ fn a_kept_journal_is_named_on_standard_error_and_is_no_refusal() {
 fn the_command_clears_a_kept_journal_and_names_where_it_was() {
     let world: World = world("stop-units-journal-only");
     let state: PathBuf = world.root.join("state");
-    let wrapper_state: PathBuf = state.join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service_journal_folder_of_an_instance::journal_of(
+    let wrapper_state: PathBuf =
+        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -194,7 +196,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            crate::foundation::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -209,7 +211,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let folders: UnitFolders<'_> = UnitFolders {
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
@@ -271,10 +273,12 @@ fn nothing_to_stop_is_said_and_touches_nothing() {
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    std::fs::remove_file(crate::service_units_of_removed_worktrees::note_path(
-        world.runtime.as_path(),
-        world.gone_instance.as_str(),
-    ))
+    std::fs::remove_file(
+        crate::service::service_units_of_removed_worktrees::note_path(
+            world.runtime.as_path(),
+            world.gone_instance.as_str(),
+        ),
+    )
     .expect("note removed");
     let (code, stdout, _stderr) = exit_parts(stop_units_action(&world.folders()));
     assert_eq!(code, 0);
@@ -306,10 +310,12 @@ fn doctor_counts_the_units_of_removed_worktrees_and_names_the_command() {
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    std::fs::remove_file(crate::service_units_of_removed_worktrees::note_path(
-        world.runtime.as_path(),
-        world.gone_instance.as_str(),
-    ))
+    std::fs::remove_file(
+        crate::service::service_units_of_removed_worktrees::note_path(
+            world.runtime.as_path(),
+            world.gone_instance.as_str(),
+        ),
+    )
     .expect("note removed");
     std::fs::remove_file(socket_path(
         world.runtime.as_path(),
@@ -347,8 +353,9 @@ fn without_a_runtime_directory_the_note_is_empty_and_the_command_refuses() {
 fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
     let world: World = world("stop-units-note-journal-only");
     let state: PathBuf = world.root.join("state");
-    let wrapper_state: PathBuf = state.join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service_journal_folder_of_an_instance::journal_of(
+    let wrapper_state: PathBuf =
+        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -359,7 +366,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            crate::foundation::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -414,8 +421,9 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
 fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed() {
     let world: World = world("stop-units-kept-journal-stdout");
     let state: PathBuf = world.root.join("state");
-    let wrapper_state: PathBuf = state.join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service_journal_folder_of_an_instance::journal_of(
+    let wrapper_state: PathBuf =
+        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -426,7 +434,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            crate::foundation::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -442,7 +450,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let folders: UnitFolders<'_> = UnitFolders {
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
@@ -483,9 +491,10 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
 fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchable() {
     let world: World = world("stop-units-journal-without-units");
     let state: PathBuf = world.root.join("state");
-    let wrapper_state: PathBuf = state.join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current);
+    let wrapper_state: PathBuf =
+        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let instance: String = String::from("0000000000000000000000000000000e");
-    let journal: PathBuf = crate::service_journal_folder_of_an_instance::journal_of(
+    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         instance.as_str(),
     );
@@ -515,8 +524,8 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
         "the line says a person can remove it after looking: {stderr}"
     );
     let journals_folder: String = state
-        .join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current)
-        .join(crate::service_journal_folder_of_an_instance::JOURNAL_FOLDER)
+        .join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current)
+        .join(crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER)
         .display()
         .to_string();
     assert!(

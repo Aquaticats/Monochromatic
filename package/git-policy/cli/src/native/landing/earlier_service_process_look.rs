@@ -63,7 +63,7 @@
 //!    so it counts as "may be
 //!    running".
 //!
-//!  The look is bounded in time (`crate::wait_ceilings::PROCESS_LOOK_CEILING`),
+//!  The look is bounded in time (`crate::service::wait_ceilings::PROCESS_LOOK_CEILING`),
 //!  because reading another process's command line
 //!  takes that process's address-space lock,
 //!  which a process stuck in the kernel can hold for good
@@ -82,42 +82,42 @@
 //! the reading of one command line in `earlier_service_process_start_arguments.rs`,
 //! and this file serves both.
 
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 /// The words of a process's own command line,
 /// which the scan reads.
 #[cfg(unix)]
-use crate::earlier_service_command_line_read::{
+use crate::landing::earlier_service_command_line_read::{
     CommandLine,
     command_line_of,
 };
 /// The identity of each earlier journal,
 /// which a scan that cannot read one stops at.
 #[cfg(unix)]
-use crate::earlier_service_look_paths::journal_identities;
+use crate::landing::earlier_service_look_paths::journal_identities;
 /// What one process of a command line could not be proved to be,
 /// how the scan splits that line into words,
 /// and what that line says about its process.
 #[cfg(unix)]
-use crate::earlier_service_process_look_answers::ServiceFound;
+use crate::landing::earlier_service_process_look_answers::ServiceFound;
 #[cfg(unix)]
-use crate::earlier_service_process_start_arguments::{
+use crate::landing::earlier_service_process_start_arguments::{
     JournalNames,
     is_service_of,
     is_word_end,
 };
 /// The words of a program the look could not rule out.
 #[cfg(unix)]
-use crate::earlier_service_unsure_program::{
+use crate::landing::earlier_service_unsure_program::{
     UnsureProgram,
     masked_words,
     program_of,
 };
-use crate::earlier_unix_sockets_that_listen::{
+use crate::landing::scan_awaited_under_a_ceiling::scan_under_ceiling_to_its_end;
+use crate::service::earlier_unix_sockets_that_listen::{
     ListeningSockets,
     earlier_socket_ending,
     listening_sockets_ending_with,
 };
-use crate::scan_awaited_under_a_ceiling::scan_under_ceiling_to_its_end;
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
 use std::path::{
     Path,
     PathBuf,
@@ -128,7 +128,7 @@ use std::time::Duration;
 ///  The answers of the look,
 /// declared beside this file and served by it,
 /// so the paths its callers name stay the ones they named.
-pub use crate::earlier_service_process_look_answers::{
+pub use crate::landing::earlier_service_process_look_answers::{
     Hold,
     Holding,
     ServiceLook,

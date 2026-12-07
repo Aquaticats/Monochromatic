@@ -24,7 +24,7 @@
 
 /// Import the descriptor that names one process for good,
 /// and the signal a stopped child is ended with.
-use crate::member_signalled_through_its_pidfd::{
+use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     pidfd_of,
     signal_through,

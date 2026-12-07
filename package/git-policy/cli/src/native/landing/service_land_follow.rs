@@ -29,29 +29,29 @@
 //! await resetEntriesAwaiting(git, repository, index, newCommit, paths); await removeConclusionState(git, repository, cleanup);
 //! ```
 
-use crate::autostash_carry::carry_stash;
-use crate::commit_index_stat_refresh::{
+use crate::commit::commit_index_stat_refresh::{
     StatRefresh,
     refresh_stat_data_when_stale,
 };
-use crate::commit_index_stat_staleness::WorktreeStaging;
-use crate::conclusion_cleanup::reproduce_conclusion_cleanup;
-use crate::diagnostic_log::warn;
-use crate::index_holder_wait::{
+use crate::commit::commit_index_stat_staleness::WorktreeStaging;
+use crate::commit::conclusion_cleanup::reproduce_conclusion_cleanup;
+use crate::conflict::autostash_carry::carry_stash;
+use crate::foundation::diagnostic_log::warn;
+use crate::landing::service_index_hold::IndexLock;
+pub use crate::landing::service_land_copy::PrivateCopy;
+pub use crate::landing::the_names_of_the_index_lock::storage_failure;
+use crate::lock::index_holder_wait::{
     IndexWait,
     wait_for_index_release_within,
 };
-use crate::service_index_hold::IndexLock;
-pub use crate::service_land_copy::PrivateCopy;
-use crate::service_protocol::{
+use crate::push::wait_progress::Cadence;
+use crate::service::service_protocol::{
     Cleanup,
     FailureCode,
 };
-pub use crate::the_names_of_the_index_lock::storage_failure;
-use crate::transaction_git::GitContext;
-use crate::transaction_journal::RefFormat;
-use crate::wait_ceilings::RECONCILE_LOCK_CEILING;
-use crate::wait_progress::Cadence;
+use crate::service::wait_ceilings::RECONCILE_LOCK_CEILING;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -172,7 +172,7 @@ pub fn update_index_within(
                 "commit",
                 left,
                 Cadence::from_environment(
-                    crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+                    crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
                 ),
                 &mut std::io::stderr(),
             ) {
@@ -274,7 +274,7 @@ pub fn build_index(
 /// ```
 pub(crate) fn put_the_live_times_back(copy: &PrivateCopy) {
     if let Err(error) = copy.keep_the_live_times() {
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "serviceLand",
             format!(
                 "the index {} keeps the time it was written at, so Git may trust stat data it would otherwise read again ({error})",
@@ -417,7 +417,7 @@ fn reset_in_process(
     (lock, copy): (&IndexLock, &PrivateCopy),
     staging: Option<&Path>,
 ) -> Option<Vec<Vec<u8>>> {
-    return crate::index_reset_file::reset_index_file(
+    return crate::index::index_reset_file::reset_index_file(
         git, repository, new, paths, lock, copy, staging,
     );
 }
@@ -439,7 +439,7 @@ fn reset_in_process(
 pub(crate) fn cleanup_done(
     git: &GitContext,
     repository: &Path,
-    intent: &crate::service_journal::Intent,
+    intent: &crate::service::service_journal::Intent,
     journal: &Path,
 ) -> bool {
     let Some(cleanup) = intent.cleanup.as_ref() else {
@@ -448,7 +448,8 @@ pub(crate) fn cleanup_done(
     // The client's own scratch directory is the service's to remove when that client is gone, so the copy the landing kept in
     //  the journal is what the comparison reads once it is: a cleanup that failed once would otherwise remove nothing and answer
     //  success, and the next commit would conclude the same merge again.
-    let kept: std::path::PathBuf = crate::conclusion_state_copy::path_of(journal, intent.seq);
+    let kept: std::path::PathBuf =
+        crate::landing::conclusion_state_copy::path_of(journal, intent.seq);
     let surviving: Option<&Path> = kept.exists().then_some(kept.as_path());
     return remove_conclusion_state(git, repository, cleanup, surviving);
 }

@@ -37,19 +37,16 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
-/// The failure rendering for a state that cannot be read.
-use crate::diagnostics::{
-    EngineFailureCode,
-    render_engine_failure_with_hint,
-};
+use crate::foundation::diagnostic_log::debug;
+/// A transaction identifier of the record that names the save.
+use crate::foundation::random_id::random_uuid;
 /// The merge another command left open in this checkout.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The words a saved merge prints,
 /// and the lines for a save that could not be made or recorded,
 /// built from the bytes the settle left where they are,
 /// and the lines for a merge the branch moved under before it could be saved.
-use crate::merge_isolation_apply_findings::{
+use crate::merge::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
     WhyTheMergeIsSaved,
     a_deferred_save_finding,
@@ -61,21 +58,21 @@ use crate::merge_isolation_apply_findings::{
 };
 /// Real Git,
 /// which keeps the commit on the side ref.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The intent record,
 /// written once per saved merge,
 /// and the settling of this command's own record before a refusal.
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
-use crate::merge_isolation_recovery::{
+use crate::merge::merge_isolation_recovery::{
     MergeRecoveryAction,
     RecoveryPlace,
     settle_failed_merge,
 };
 /// The command's own ending.
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_run_types::{
     BRANCH_MOVED_EXIT_CODE,
     Bail,
     IsolatedMerge,
@@ -85,11 +82,14 @@ use crate::merge_isolation_run_types::{
 };
 /// The ref the person typed,
 /// which a save beside an open merge keeps.
-use crate::merge_isolation_save_records_the_ref_that_was_typed::the_ref_the_person_typed;
-/// A transaction identifier of the record that names the save.
-use crate::random_id::random_uuid;
+use crate::merge::merge_isolation_save_records_the_ref_that_was_typed::the_ref_the_person_typed;
+/// The failure rendering for a state that cannot be read.
+use crate::policy::diagnostics::{
+    EngineFailureCode,
+    render_engine_failure_with_hint,
+};
 /// One Git command's output.
-use crate::transaction_git::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 /// `Path` is a borrowed filesystem path,
 /// and `PathBuf` an owned one.
 use std::path::{

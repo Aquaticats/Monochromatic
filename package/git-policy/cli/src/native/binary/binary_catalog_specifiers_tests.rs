@@ -302,14 +302,14 @@ fn the_repository_configuration_loads_and_the_catalog_policy_follows_it() {
     let fixture: Fixture = fixture("catalog-real-configuration");
     let repo: PathBuf = configured(&fixture, None, LITERAL);
     // The file is found by the wrapper's own lookup (current name, then the earlier one) and copied under the current name.
-    let shipped: PathBuf = git_policy_cli::config_file::settings_file_of(
+    let shipped: PathBuf = git_policy_cli::config::config_file::settings_file_of(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../..")
             .as_path(),
     );
     std::fs::copy(
         &shipped,
-        repo.join(git_policy_cli::config_file::CONFIG_FILE_NAME),
+        repo.join(git_policy_cli::config::config_file::CONFIG_FILE_NAME),
     )
     .expect("the repository's own configuration");
     let shipped_text: String =

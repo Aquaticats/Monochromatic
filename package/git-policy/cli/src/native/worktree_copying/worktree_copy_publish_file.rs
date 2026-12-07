@@ -23,18 +23,18 @@
 //! await linkUnnamed(unnamed, destinationPath); // fails when anything is there
 //! ```
 
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_publish_file_giving_it_its_name::{
+use crate::worktree_copying::worktree_copy_publish_file_giving_it_its_name::{
     link_unnamed,
     move_temporary_into_place,
     remove_present,
 };
-use crate::worktree_copy_publish_file_making_the_file::{
+use crate::worktree_copying::worktree_copy_publish_file_making_the_file::{
     UNNAMED_UNSUPPORTED_CODES,
     create_named,
     is_unsupported,
@@ -44,7 +44,7 @@ use crate::worktree_copy_publish_file_making_the_file::{
 };
 /// The stable name a fallback's temporary is filled under,
 /// re-exported so the one caller that names it keeps this module's path.
-pub use crate::worktree_copy_publish_file_temporary_name::temporary_name_of;
+pub use crate::worktree_copying::worktree_copy_publish_file_temporary_name::temporary_name_of;
 use std::ffi::{
     OsStr,
     OsString,
@@ -104,7 +104,9 @@ pub fn publish_copy_of_file_with(
             return Err(failure_with_cause(
                 format!(
                     "monochromatic-git-policy-cli: {} names no directory to install into.",
-                    crate::json_record::quote(destination_path.to_string_lossy().as_ref())
+                    crate::foundation::json_record::quote(
+                        destination_path.to_string_lossy().as_ref()
+                    )
                 )
                 .as_str(),
                 None,

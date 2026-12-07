@@ -34,17 +34,17 @@
 /// ```ts
 /// import { searchPathForRealGit, type RealGitNotFound } from './real-git.ts';
 /// ```
-use crate::real_git::{
+use crate::invocation::real_git::{
     RealGitNotFound,
     ResolutionInputs,
     SearchedCandidate,
     search_path_for_real_git,
 };
-use crate::real_git_candidate::{
+use crate::invocation::real_git_candidate::{
     CandidateKind,
     classify_candidate,
 };
-use crate::real_git_record::read_recorded_git;
+use crate::invocation::real_git_record::read_recorded_git;
 /// `OsStr` is borrowed operating-system text (siblings:
 /// `OsString` owned,
 /// `&str` UTF-8 only).
@@ -138,11 +138,12 @@ fn recorded_git(inputs: &ResolutionInputs) -> Option<(PathBuf, PathBuf)> {
     // ```
     if let Some(folder) = inputs.record_folder.as_deref()
         && let Some(git_dir) =
-            crate::real_git_record::worktree_git_dir_above(&inputs.current_directory)
-        && let Ok(instance) = crate::service_instance::try_instance_of(git_dir.as_path())
+            crate::invocation::real_git_record::worktree_git_dir_above(&inputs.current_directory)
+        && let Ok(instance) = crate::service::service_instance::try_instance_of(git_dir.as_path())
     {
         // `record_file` names the file this worktree's service wrote, and nothing else is looked at.
-        let record: PathBuf = crate::real_git_record::record_file(folder, instance.as_str());
+        let record: PathBuf =
+            crate::invocation::real_git_record::record_file(folder, instance.as_str());
         if let Some(recorded) = read_recorded_git(record.as_path()) {
             return Some((record, recorded));
         }

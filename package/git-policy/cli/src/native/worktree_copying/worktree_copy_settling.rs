@@ -26,25 +26,25 @@
 //! const { entries, stamps, unsettled } = settleTheCopy({ sourceRoot, stageRoot, selectedRoots, excludedSourceRoots, prune, entries, stamps, clone });
 //! ```
 
-use crate::worktree_copy_compare::{
+use crate::worktree_copying::worktree_copy_compare::{
     FinalCheck,
     differences_from_the_source_sync,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     FileStamp,
     WorktreeCopyEntry,
     apply_entry_modes,
     retained_mode,
 };
-use crate::worktree_copy_prune::Prune;
-use crate::worktree_copy_selection::filesystem_path;
-use crate::worktree_copy_stage_leaf_copying::{
+use crate::worktree_copying::worktree_copy_prune::Prune;
+use crate::worktree_copying::worktree_copy_selection::filesystem_path;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
     CopiedLeaf,
     copy_one_leaf,
 };
-use crate::worktree_copy_vanished_entry::{
+use crate::worktree_copying::worktree_copy_vanished_entry::{
     lstat_or_absent,
     went_away,
 };
@@ -329,10 +329,12 @@ fn next_pass(
 ) -> Result<usize, WorktreeCopyError> {
     let _counted: usize = dropped.len();
     if pass >= MOST_PASSES {
-        return Err(crate::worktree_copy_error::failure_with_cause(
-            "monochromatic-git-policy-cli: the ignored entries of the source kept changing for every pass of the copy, so the add did not install the staged state; nothing of the source was changed or removed.",
-            None,
-        ));
+        return Err(
+            crate::worktree_copying::worktree_copy_error::failure_with_cause(
+                "monochromatic-git-policy-cli: the ignored entries of the source kept changing for every pass of the copy, so the add did not install the staged state; nothing of the source was changed or removed.",
+                None,
+            ),
+        );
     }
     return Ok(pass + 1);
 }
@@ -481,14 +483,16 @@ fn remove_the_staged_copy(stage_path: &Path) -> Result<(), WorktreeCopyError> {
     return match removed {
         Ok(()) => Ok(()),
         Err(error) if went_away(&error) => Ok(()),
-        Err(error) => Err(crate::worktree_copy_error::failure_with_cause(
-            format!(
-                "{} cannot be removed from the private stage ({error})",
-                stage_path.display()
-            )
-            .as_str(),
-            None,
-        )),
+        Err(error) => Err(
+            crate::worktree_copying::worktree_copy_error::failure_with_cause(
+                format!(
+                    "{} cannot be removed from the private stage ({error})",
+                    stage_path.display()
+                )
+                .as_str(),
+                None,
+            ),
+        ),
     };
 }
 

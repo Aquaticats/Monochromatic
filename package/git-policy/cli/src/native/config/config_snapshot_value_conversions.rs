@@ -9,7 +9,7 @@
 //!  so the conversions live here with the shapes each one declines;
 //!  a shape that is declined answers nothing and the caller starts Git,
 //!  which is never a failure
-//!  (`crate::config_snapshot`).
+//!  (`crate::config::config_snapshot`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

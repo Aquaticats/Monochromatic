@@ -9,12 +9,12 @@
 //! when the content differs or a conversion could make it differ.
 
 use super::*;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     backdate,
     checkout_with_worktree,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     remove,
 };
@@ -420,7 +420,7 @@ fn a_file_larger_than_the_limit_refuses() {
         .open(worktree.join("README.md"))
         .expect("open");
     large
-        .set_len(crate::worktree_clean_content::CONTENT_LIMIT + 1)
+        .set_len(crate::worktree::worktree_clean_content::CONTENT_LIMIT + 1)
         .expect("sparse growth");
     drop(large);
     let reasons: String = refusal_reasons(worktree.as_path());

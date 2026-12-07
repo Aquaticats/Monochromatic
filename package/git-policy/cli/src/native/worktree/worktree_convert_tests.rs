@@ -7,7 +7,7 @@
 //! and the guarantee that nothing foreign is deleted.
 
 use super::*;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_test_support::{
     Hooked,
     PlainPlatform,
     backdate,
@@ -15,13 +15,13 @@ use crate::subvolume_test_support::{
     checkout_with_worktree,
     index_inode,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
 };
-use crate::worktree_copy_owner::current_copy_owner;
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
+use crate::worktree_copying::worktree_copy_stage_claim::{
     StageClaim,
     claim_stage_for_add_as,
 };
@@ -403,7 +403,7 @@ fn each_refusal_leaves_the_worktree_untouched() {
     );
     std::fs::remove_dir_all(converting_path(worktree.as_path())).expect("remove foreign");
     // A process with its working directory inside.
-    let mut child: std::process::Child = crate::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&worktree),
@@ -835,7 +835,7 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         return Sleeper(
-            crate::test_support::spawn_owned(&mut command).expect("the sleeper starts"),
+            crate::testing::test_support::spawn_owned(&mut command).expect("the sleeper starts"),
         );
     }
 
@@ -1015,7 +1015,7 @@ fn a_process_inside_stops_the_swap_of_a_resumed_conversion() {
         &Interrupt::at("verified", 0),
     );
     assert!(killed.is_err());
-    let mut child: std::process::Child = crate::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&worktree),
@@ -1310,8 +1310,8 @@ fn a_stage_container_left_in_the_old_tree_does_not_keep_it() {
 /// elsewhere the control prints its one loud line and returns.
 #[test]
 fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
-    use crate::fs_btrfs_test_support::btrfs_fixture;
-    use crate::subvolume_platform::LinuxPlatform;
+    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+    use crate::subvolume::subvolume_platform::LinuxPlatform;
     let Some(probe) = btrfs_fixture("convert-real") else {
         return;
     };
@@ -1331,7 +1331,7 @@ fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
     );
     assert_eq!(
         std::fs::metadata(&worktree).expect("new").ino(),
-        crate::fs_kind::BTRFS_SUBVOLUME_ROOT_INODE
+        crate::subvolume::fs_kind::BTRFS_SUBVOLUME_ROOT_INODE
     );
     let copied: &String = lines
         .iter()
@@ -1370,8 +1370,8 @@ fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
 /// so it is left out and goes with the old tree.
 #[test]
 fn btrfs_a_stage_container_is_left_out_of_the_new_subvolume() {
-    use crate::fs_btrfs_test_support::btrfs_fixture;
-    use crate::subvolume_platform::LinuxPlatform;
+    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+    use crate::subvolume::subvolume_platform::LinuxPlatform;
     let Some(probe) = btrfs_fixture("convert-stage-container") else {
         return;
     };

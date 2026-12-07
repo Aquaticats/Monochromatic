@@ -16,21 +16,23 @@
 //! function stopProcess(pid: number, locks: LockLedger, incoming: Receiver<Mark>): Promise<void>; // ask, wait the grace, kill, sweep
 //! ```
 
-use crate::member_signalled_through_its_pidfd::{
+use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
     terminate_members,
 };
-use crate::process_tree::{
+use crate::process::process_tree::{
     MemberRead,
     TreeMember,
     member_read,
     still_running,
 };
-use crate::push_progress::Clock;
-use crate::push_progress::Patience;
-use crate::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
-use crate::wait_progress::{
+use crate::process::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
+use crate::push::push_progress::{
+    Clock,
+    Patience,
+};
+use crate::push::wait_progress::{
     Cadence,
     Ticker,
 };
@@ -51,7 +53,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 /// taken when the child started,
 /// and the signals and the process tree read through it,
 /// which the stop below ends a child through.
-pub(crate) use crate::child_watch_signalling_only_the_child_that_was_started::{
+pub(crate) use crate::push::child_watch_signalling_only_the_child_that_was_started::{
     RootPin,
     descendants_of_a_root_that_still_runs,
     pin_at_start,
@@ -395,12 +397,12 @@ pub(crate) async fn stop_process(
     let Some(the_action) = after_the_stop else {
         return;
     };
-    if let Err(error) = crate::blocking_job::run_blocking_job(move || {
+    if let Err(error) = crate::foundation::blocking_job::run_blocking_job(move || {
         the_action.after_the_stop();
     })
     .await
     {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "childWatch",
             format!(
                 "what the caller wanted done after the stop of step {pid} did not run: {error}"

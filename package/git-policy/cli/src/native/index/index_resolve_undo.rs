@@ -14,7 +14,7 @@
 //! const undo = ResolveUndo.read(bytes, hashLength); undo.record(entry); const out = undo.write();
 //! ```
 
-use crate::index_byte_search::first_index_of_byte;
+use crate::index::index_byte_search::first_index_of_byte;
 use std::collections::BTreeMap;
 
 /// The three sides of one path:

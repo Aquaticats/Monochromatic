@@ -2,12 +2,12 @@
 //! against real Git's listings.
 
 use super::*;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::{
     from_hex,
     to_hex,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,

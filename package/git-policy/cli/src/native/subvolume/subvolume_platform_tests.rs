@@ -3,8 +3,8 @@
 //! not constants.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::remove;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::remove;
 
 /// A subvolume made through the platform is a subvolume root,
 /// a directory beside it is not,
@@ -55,7 +55,7 @@ fn btrfs_the_platform_creates_a_subvolume_and_tells_it_from_a_directory() {
 ///  that answered `Ok` to either would fail here without a btrfs fixture.
 #[test]
 fn the_platform_reports_the_error_for_a_path_that_is_not_there() {
-    let root = crate::test_support::fixture("platform-absent");
+    let root = crate::testing::test_support::fixture("platform-absent");
     let platform: LinuxPlatform = LinuxPlatform::default();
     assert!(
         platform
@@ -75,7 +75,7 @@ fn the_platform_reports_the_error_for_a_path_that_is_not_there() {
 /// and the creation of a subvolume where the filesystem has none is refused by the kernel and leaves nothing behind.
 #[test]
 fn an_ordinary_directory_is_no_subvolume_root_whatever_the_filesystem() {
-    let root = crate::test_support::fixture("platform-ordinary");
+    let root = crate::testing::test_support::fixture("platform-ordinary");
     let platform: LinuxPlatform = LinuxPlatform::default();
     std::fs::create_dir(root.join("plain")).expect("directory");
     assert_eq!(
@@ -122,18 +122,18 @@ fn disposable_variables(root: &Path) -> Vec<(std::ffi::OsString, std::ffi::OsStr
 /// so the content decision stays on the refusing side.
 #[test]
 fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
-    let root = crate::test_support::fixture("platform-names-git");
+    let root = crate::testing::test_support::fixture("platform-names-git");
     let variables = disposable_variables(root.as_path());
     assert!(!variables.iter().any(|(name, _value)| {
-        return name == crate::child_environment::FORWARD_TARGET_VARIABLE;
+        return name == crate::invocation::child_environment::FORWARD_TARGET_VARIABLE;
     }));
     assert!(
-        std::env::var_os(crate::child_environment::FORWARD_TARGET_VARIABLE).is_none(),
+        std::env::var_os(crate::invocation::child_environment::FORWARD_TARGET_VARIABLE).is_none(),
         "the control needs a process without the variable"
     );
     let knowing: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::test_support::REAL_GIT)),
+        Some(Path::new(crate::testing::test_support::REAL_GIT)),
     )
     .conversion_environment();
     assert!(
@@ -144,7 +144,7 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
         return path.is_absolute();
     }));
     assert!(
-        matches!(&knowing.system_attributes, crate::worktree_clean_content::SystemAttributes::File(path) if path.is_absolute()),
+        matches!(&knowing.system_attributes, crate::worktree::worktree_clean_content::SystemAttributes::File(path) if path.is_absolute()),
         "{:?}",
         knowing.system_attributes
     );
@@ -153,7 +153,7 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
     assert!(unaware.scope.unresolvable && unaware.scope.system_default.is_none());
     assert_eq!(
         unaware.system_attributes,
-        crate::worktree_clean_content::SystemAttributes::Unknown
+        crate::worktree::worktree_clean_content::SystemAttributes::Unknown
     );
     let default: ConversionEnvironment = LinuxPlatform::default().conversion_environment();
     assert!(default.scope.unresolvable && default.variables.is_empty());
@@ -170,16 +170,16 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
 /// or the content decision would judge a worktree by different rules than the command was told.
 #[test]
 fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
-    let root = crate::test_support::fixture("platform-settles-its-environment");
+    let root = crate::testing::test_support::fixture("platform-settles-its-environment");
     let variables = disposable_variables(root.as_path());
     let settling: LinuxPlatform = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::test_support::REAL_GIT)),
+        Some(Path::new(crate::testing::test_support::REAL_GIT)),
     )
     .with_its_conversion_environment_settled();
     let late: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::test_support::REAL_GIT)),
+        Some(Path::new(crate::testing::test_support::REAL_GIT)),
     )
     .conversion_environment();
     let early: ConversionEnvironment = settling.conversion_environment();
@@ -191,7 +191,7 @@ fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
         .with_its_conversion_environment_settled();
     assert_eq!(
         unaware.conversion_environment().system_attributes,
-        crate::worktree_clean_content::SystemAttributes::Unknown
+        crate::worktree::worktree_clean_content::SystemAttributes::Unknown
     );
     remove(root.as_path());
 }
@@ -202,7 +202,7 @@ fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
 ///  environment the facts were read from is the one the configuration listing reads its entries from.
 #[test]
 fn the_environment_the_facts_come_from_is_the_one_kept() {
-    let root = crate::test_support::fixture("platform-keeps-environment");
+    let root = crate::testing::test_support::fixture("platform-keeps-environment");
     let mut variables = disposable_variables(root.as_path());
     variables.push((
         std::ffi::OsString::from("GIT_CONFIG_COUNT"),
@@ -210,7 +210,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     ));
     let environment: ConversionEnvironment = LinuxPlatform::forwarding_to(
         variables.as_slice(),
-        Some(Path::new(crate::test_support::REAL_GIT)),
+        Some(Path::new(crate::testing::test_support::REAL_GIT)),
     )
     .conversion_environment();
     assert!(environment.variables.iter().any(|(name, value)| {
@@ -221,7 +221,7 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
             .variables
             .iter()
             .filter(|(name, _value)| {
-                return name == crate::child_environment::FORWARD_TARGET_VARIABLE;
+                return name == crate::invocation::child_environment::FORWARD_TARGET_VARIABLE;
             })
             .count(),
         1
@@ -229,18 +229,18 @@ fn the_environment_the_facts_come_from_is_the_one_kept() {
     let named_already: Vec<(std::ffi::OsString, std::ffi::OsString)> = [
         variables,
         vec![(
-            std::ffi::OsString::from(crate::child_environment::FORWARD_TARGET_VARIABLE),
+            std::ffi::OsString::from(crate::invocation::child_environment::FORWARD_TARGET_VARIABLE),
             std::ffi::OsString::from("/named/by/the/caller"),
         )],
     ]
     .concat();
     let kept: ConversionEnvironment = LinuxPlatform::forwarding_to(
         named_already.as_slice(),
-        Some(Path::new(crate::test_support::REAL_GIT)),
+        Some(Path::new(crate::testing::test_support::REAL_GIT)),
     )
     .conversion_environment();
     assert!(kept.variables.iter().any(|(name, value)| {
-        return name == crate::child_environment::FORWARD_TARGET_VARIABLE
+        return name == crate::invocation::child_environment::FORWARD_TARGET_VARIABLE
             && value == "/named/by/the/caller";
     }));
     remove(root.as_path());
@@ -257,11 +257,11 @@ fn the_real_platform_flushes_its_writes_and_a_stand_in_does_not() {
         LinuxPlatform::default().flushes_to_disk(),
         "the real platform flushes"
     );
-    let stand_in: crate::subvolume_test_support::PlainPlatform =
-        crate::subvolume_test_support::PlainPlatform::new();
+    let stand_in: crate::subvolume::subvolume_test_support::PlainPlatform =
+        crate::subvolume::subvolume_test_support::PlainPlatform::new();
     assert!(!stand_in.flushes_to_disk(), "the stand-in does not");
-    let hooked: crate::subvolume_test_support::Hooked =
-        crate::subvolume_test_support::Hooked::new(Box::new(|_calls: u32| {}));
+    let hooked: crate::subvolume::subvolume_test_support::Hooked =
+        crate::subvolume::subvolume_test_support::Hooked::new(Box::new(|_calls: u32| {}));
     assert!(
         !hooked.flushes_to_disk(),
         "a hooked stand-in answers as the stand-in it wraps"

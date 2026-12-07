@@ -62,10 +62,10 @@
 //! const difference = await firstDifference(oldRoot, installedRoot); // undefined when the installed tree holds all of it
 //! ```
 
-use crate::path_bytes::path_bytes_of;
-use crate::subvolume_sync_attrs::carried_attributes_equal;
-use crate::worktree_copy_compare::COMPARE_BUFFER_BYTES;
-use crate::worktree_copy_prune::{
+use crate::policy::path_bytes::path_bytes_of;
+use crate::subvolume::subvolume_sync_attrs::carried_attributes_equal;
+use crate::worktree_copying::worktree_copy_compare::COMPARE_BUFFER_BYTES;
+use crate::worktree_copying::worktree_copy_prune::{
     holds_nothing_a_copy_carries,
     names_a_private_stage,
 };
@@ -139,8 +139,8 @@ fn contents_differ(
 ) -> std::io::Result<bool> {
     // Both sides go through the plain-file open: a name swapped for a link or a named pipe after the walk read its metadata
     // must not make this read follow it or wait for a writer, while the conversion holds its claim.
-    let mut left: std::fs::File = crate::plain_file::open_plain_file(old)?;
-    let mut right: std::fs::File = crate::plain_file::open_plain_file(installed)?;
+    let mut left: std::fs::File = crate::foundation::plain_file::open_plain_file(old)?;
+    let mut right: std::fs::File = crate::foundation::plain_file::open_plain_file(installed)?;
     let left_length: u64 = left.metadata()?.len();
     let right_length: u64 = right.metadata()?.len();
     #[cfg(test)]

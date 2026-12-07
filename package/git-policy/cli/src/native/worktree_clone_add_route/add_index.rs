@@ -32,11 +32,11 @@
 //! publishThePrivateIndex(admin); // one rename, replacing nothing
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     create_file_at,
     rename_at,
 };
-use crate::subvolume_index::{
+use crate::subvolume::subvolume_index::{
     IndexOutcome,
     RewriteContext,
     StatFields,

@@ -18,7 +18,7 @@
 //! const names = theNamesAWriterWrites(item); // ['target'] | undefined
 //! ```
 
-// What:     `use crate::package_repair_prewarm::{PrewarmEntry, decode};` imports the filling's own
+// What:     `use crate::repair::package_repair_prewarm::{PrewarmEntry, decode};` imports the filling's own
 //           entry record and the one reader of its payload.
 // Why:      The names a filling writes are the paths that record holds, and no second reader of that
 //           grammar may exist (a record another release wrote is refused by this one).
@@ -27,11 +27,11 @@
 // ```ts
 // import { type PrewarmEntry, decode } from '../package_repair_prewarm';
 // ```
-use crate::package_repair_prewarm::{
+use crate::repair::package_repair_prewarm::{
     PrewarmEntry,
     decode,
 };
-// What:     `use crate::work_item_record::WorkItem;` imports the record of one queued item.
+// What:     `use crate::landing::work_item_record::WorkItem;` imports the record of one queued item.
 // Why:      The answer is about one item, and this file is below the facade that re-exports it, so it
 //           names the record's own module and stands in no loop with that facade.
 //
@@ -39,8 +39,8 @@ use crate::package_repair_prewarm::{
 // ```ts
 // import type { WorkItem } from './work_item_record';
 // ```
-use crate::work_item_record::WorkItem;
-// What:     `use crate::work_item_kinds_and_their_names::WorkKind;` imports the kind that picks which
+use crate::landing::work_item_record::WorkItem;
+// What:     `use crate::landing::work_item_kinds_and_their_names::WorkKind;` imports the kind that picks which
 //           payload grammar an item carries.
 // Why:      The kind is what decides whether the record names any path at all, and it is read from the
 //           module that writes the kinds' names.
@@ -49,7 +49,7 @@ use crate::work_item_record::WorkItem;
 // ```ts
 // import { WorkKind } from './work_item_kinds_and_their_names';
 // ```
-use crate::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
 // What:     `use std::ffi::OsString;` imports an owned name that keeps every byte a filesystem
 //           accepts. Its borrowed sibling is `&OsStr`; the UTF-8 pair is `String`/`&str`.
 // Why:      The names are compared with what a folder holds, whose names need not be text.

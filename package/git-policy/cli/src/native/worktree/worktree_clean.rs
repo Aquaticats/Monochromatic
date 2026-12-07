@@ -38,12 +38,12 @@
 //! const clean = await checkClean({ root, gitDir, commonDir }); // { headCommit, headTree } or throws a reason
 //! ```
 
-use crate::blocking_job::BlockingJobError;
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
-use crate::lazy_runtime::run_on_runtime;
-use crate::transaction_git::GitContext;
-use crate::worktree_clean_content::ConversionEnvironment;
-pub use crate::worktree_clean_stat_verdicts::{
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+pub use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
     StatEntry,
@@ -54,16 +54,16 @@ pub use crate::worktree_clean_stat_verdicts::{
 /// The answer a clean check makes,
 /// and the two readings of `HEAD` and of the index's stat fields it rests on,
 /// re-exported so every caller of this check names them here.
-pub use crate::worktree_clean_state::{
+pub use crate::worktree::worktree_clean_state::{
     CleanSource,
     head_commit,
     stored_stats,
 };
-use crate::worktree_clean_state::{
+use crate::worktree::worktree_clean_state::{
     State,
     read_state,
 };
-use crate::worktree_clean_tracked_proof::{
+use crate::worktree::worktree_clean_tracked_proof::{
     a_refused_job_is_a_refusal,
     check_tracked,
     check_tracked_files,
@@ -71,7 +71,7 @@ use crate::worktree_clean_tracked_proof::{
     entry_a_reset_cannot_undo,
     the_clean_verdict,
 };
-pub use crate::worktree_clean_tree_walk::{
+pub use crate::worktree::worktree_clean_tree_walk::{
     ContentTarget,
     StatCursor,
     paths_whose_content_differs,
@@ -80,7 +80,7 @@ pub use crate::worktree_clean_tree_walk::{
     tree_differs_from_index_beneath,
     tree_fields_by_content,
 };
-use crate::worktree_clean_untracked_scan::{
+use crate::worktree::worktree_clean_untracked_scan::{
     scan_for_untracked_file,
     scan_for_untracked_file_awaiting,
 };
@@ -143,7 +143,8 @@ pub fn check_clean_by_content(
     git_dir: &Path,
     common_dir: &Path,
 ) -> Result<CleanSource, CleanRefusal> {
-    let environment: ConversionEnvironment = crate::worktree_clean_content::for_context(context);
+    let environment: ConversionEnvironment =
+        crate::worktree::worktree_clean_content::for_context(context);
     return the_clean_verdict((
         check_tracked(root, git_dir, common_dir, Some(&environment), false),
         scan_for_untracked_file((context, root)),
@@ -267,7 +268,7 @@ pub fn check_clean(
     return match run_on_runtime(check_clean_awaiting(context, root, git_dir, common_dir)) {
         Ok(verdict) => verdict,
         Err(refusal) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "checkClean",
                 format!(
                     "the tracked files and the untracked scan run one after another ({refusal})"

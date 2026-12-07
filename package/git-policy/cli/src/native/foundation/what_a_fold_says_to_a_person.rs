@@ -17,21 +17,21 @@
 //! function failureLine(directory: string, name: RenamedName, outcome: Outcome): string | undefined;
 //! ```
 
-/// The reason a fold waits,
-/// and what a person can do about it.
-use crate::earlier_service_process_look::Hold;
-/// The instance a Git directory belongs to,
-/// which the commands the waiting line names carry.
-use crate::service_instance::instance_of;
 /// How the fold of one name ended,
 /// which decides whether a line is said.
-use crate::what_a_fold_is_given_and_what_it_answers::Outcome;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::Outcome;
 /// The prefix of every line this program says,
 /// and the pair of spellings of the name a failure names.
-use crate::wrapper_names_old_and_new::{
+use crate::foundation::wrapper_names_old_and_new::{
     MESSAGE_PREFIX,
     RenamedName,
 };
+/// The reason a fold waits,
+/// and what a person can do about it.
+use crate::landing::earlier_service_process_look::Hold;
+/// The instance a Git directory belongs to,
+/// which the commands the waiting line names carry.
+use crate::service::service_instance::instance_of;
 /// The Git directory the lines are about.
 use std::path::Path;
 /// The switches that say each line once in a process.

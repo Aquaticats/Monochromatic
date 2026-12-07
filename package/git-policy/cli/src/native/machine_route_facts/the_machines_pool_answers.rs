@@ -34,22 +34,22 @@ use super::the_route_places::TheRoutePlaces;
 /// The name the generator gives a key-loading unit.
 use crate::checkout_boot_units::boot_unit_names::key_load_unit_name;
 /// The delegation reply the route's grant model is built from.
-use crate::doctor_zfs_route::delegation_reply::{
+use crate::health::doctor_zfs_route::delegation_reply::{
     Grant,
     grants_of,
 };
-use crate::doctor_zfs_route::zfs_checks::{
+use crate::health::doctor_zfs_route::zfs_checks::{
     AbiFacts,
     DeviceState,
 };
 /// What one dataset's read answered,
 /// and the rule that reads a failed read.
-use crate::doctor_zfs_route::zfs_checks_dataset_roles::{
+use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
 };
-use crate::doctor_zfs_route::zfs_checks_limits::ENCRYPTION_OFF;
-use crate::doctor_zfs_route::zfs_checks_reading::{
+use crate::health::doctor_zfs_route::zfs_checks_limits::ENCRYPTION_OFF;
+use crate::health::doctor_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,
 };

@@ -7,7 +7,7 @@
 //!  A caller waits for this record rather than for an installed executable,
 //!  so a record from another boot or another pool admits nothing and is a
 //!  finding a person acts on
-//!  (`crate::doctor_zfs_route::handler_checks_readiness`;
+//!  (`crate::health::doctor_zfs_route::handler_checks_readiness`;
 //!  plan step 18,
 //!  "Requests,
 //!  results and ordering").
@@ -25,7 +25,7 @@
 
 /// What the latest record answered,
 /// with the states the check compares.
-use crate::doctor_zfs_route::handler_checks_readiness::ReadinessFacts;
+use crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts;
 /// The handler's own reader of the record,
 /// and its refusal.
 use crate::worktree_clone_mount_protocol::ReadinessFile;

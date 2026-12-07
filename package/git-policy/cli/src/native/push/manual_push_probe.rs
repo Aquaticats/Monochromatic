@@ -27,68 +27,68 @@
 //! const updates = await probeManualPushUpdates({ gitPath, cwd, args });
 //! ```
 
-/// The probe's Git runner,
-/// its bounded queries and its environment.
-use crate::auto_push_single_flight::{
-    PushGit,
-    run_query,
+use crate::command::command_push::push_shape;
+use crate::foundation::parallel_budget::{
+    BudgetRequest,
+    HostResources,
+    worker_budget,
 };
-use crate::command_push::push_shape;
+use crate::foundation::parallel_runner::{
+    OrderedRun,
+    run_ordered,
+};
 /// The branches a destination reported,
 /// which the upload plan reads without a connection of its own.
-use crate::lfs_destination_confirms_tracking_refs::DestinationHeads;
+use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Removes userinfo from text that may name a remote.
-use crate::lfs_output_mask::mask_url_secrets_text;
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The destination Git would pick for a bare push,
 /// and the questions the remote resolver asks through it.
-use crate::lfs_upload_plan::{
+use crate::lfs::lfs_upload_plan::{
     GitQuery,
     resolve_push_remote,
 };
-use crate::manual_push_cause::ManualPushCause;
+/// The probe's Git runner,
+/// its bounded queries and its environment.
+use crate::push::auto_push_single_flight::{
+    PushGit,
+    run_query,
+};
+use crate::push::manual_push_cause::ManualPushCause;
 /// The porcelain report's parser,
 /// and the block Git printed for one destination.
-use crate::manual_push_porcelain::{
+use crate::push::manual_push_porcelain::{
     PorcelainBlock,
     parse_porcelain,
 };
 /// One destination's confirmation,
 /// the step that confirms it,
 /// and the pattern that makes it list every branch head.
-pub use crate::manual_push_probe_confirmation::{
+pub use crate::push::manual_push_probe_confirmation::{
     ALL_HEADS_PATTERN,
     ConfirmedDestination,
     confirm_group,
 };
 /// The work one destination's block is given,
 /// and the events that keep the confirmations in block order.
-use crate::manual_push_probe_destination_blocks::{
+use crate::push::manual_push_probe_destination_blocks::{
     ConfirmEachDestination,
     KeepConfirmedUntilTheFirstFailure,
 };
-pub use crate::manual_push_probe_error::{
+pub use crate::push::manual_push_probe_error::{
     GitRefusal,
     ManualPushProbeError,
 };
-use crate::manual_push_probe_error::{
+use crate::push::manual_push_probe_error::{
     cause_of_query,
     probe_error,
 };
-pub use crate::manual_push_update_and_query_limits::{
+pub use crate::push::manual_push_update_and_query_limits::{
     LOCAL_QUERY_GAIN_STOPS_AT,
     MEASURED_WHOLE_HISTORY_QUERY,
     MOST_CONCURRENT_LOCAL_QUERIES,
     MOST_CONCURRENT_REMOTE_QUERIES,
     PushUpdate,
-};
-use crate::parallel_budget::{
-    BudgetRequest,
-    HostResources,
-    worker_budget,
-};
-use crate::parallel_runner::{
-    OrderedRun,
-    run_ordered,
 };
 /// Owned OS strings for the probe's Git arguments.
 use std::ffi::OsString;
@@ -104,7 +104,7 @@ use std::ffi::OsString;
 pub const QUERY_MEMORY: u64 = MEASURED_WHOLE_HISTORY_QUERY.next_power_of_two();
 
 /// The probe's Git arguments and the destination locations it confirms.
-use crate::manual_push_probe_arguments::{
+use crate::push::manual_push_probe_arguments::{
     locations_of,
     looks_like_location,
     probe_arguments,

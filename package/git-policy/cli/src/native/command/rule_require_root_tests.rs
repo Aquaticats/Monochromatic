@@ -29,7 +29,7 @@ use super::{
     decide_require_root,
     resolve_require_root,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     os_arguments,
@@ -254,7 +254,7 @@ fn compares_paths_by_component() {
 #[cfg(unix)]
 #[test]
 fn reports_a_non_utf8_directory() {
-    use crate::command_test_support::byte_argument;
+    use crate::command::command_test_support::byte_argument;
     let directory: PathBuf = PathBuf::from(byte_argument(b"/r/sub\xff"));
     let verdict: RequireRootVerdict = resolve_require_root(&RequireRootFacts {
         effective_directory: directory,

@@ -44,14 +44,14 @@
 //! const record = withProgramsFrom(item.encode(), thisProcess()); const waits = !provenGone(command) && held(gitDir, id) === undefined;
 //! ```
 
-use crate::claim_time::current_boot_id;
-use crate::held_push_holder_and_verdict::{
+use crate::landing::claim_time::current_boot_id;
+use crate::landing::held_push_holder_and_verdict::{
     pid_of,
     proven_gone,
 };
-use crate::work_item_kinds_and_their_names::WorkKind;
-use crate::work_item_record::WorkItem;
-use crate::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     entries_oldest_first,
     state_directory,
@@ -84,7 +84,7 @@ const PROGRAMS_FROM_FIELD: &str = "programsFrom";
 /// thisProcess() // `${bootId}/${process.pid}/${birthIdentity()}`, or ''
 /// ```
 pub(crate) fn this_process() -> String {
-    let Ok(birth) = crate::process_identity::current_birth_identity() else {
+    let Ok(birth) = crate::process::process_identity::current_birth_identity() else {
         return String::new();
     };
     return format!("{}/{}/{}", current_boot_id(), std::process::id(), birth);
@@ -179,7 +179,8 @@ pub(crate) fn reading_in_the_service(
     let (item, command): (WorkItem, String) = record_and_command_of(work_dir, id)?;
     // The values are this process's own memory here, because this reading is only ever the service's look.
     let waits: bool = !proven_gone(command.as_str())
-        && crate::service_push_programs_held_in_memory::held(item.git_dir.as_path(), id).is_none();
+        && crate::service::service_push_programs_held_in_memory::held(item.git_dir.as_path(), id)
+            .is_none();
     return Some(Reading {
         item,
         command,
@@ -240,7 +241,7 @@ fn record_and_command_of(
     id: &str,
 ) -> Option<(WorkItem, String)> {
     let record = state_directory(work_dir, PENDING).join(id);
-    let text: String = crate::plain_file::read_plain_text(record.as_path()).ok()?;
+    let text: String = crate::foundation::plain_file::read_plain_text(record.as_path()).ok()?;
     let item: WorkItem = WorkItem::decode(text.as_str()).ok()?;
     let command: String = programs_from_in(text.as_str())?;
     return Some((item, command));
@@ -376,9 +377,9 @@ pub(crate) fn the_look_left_them_waiting(
         "the look left {} {} waiting for the programs of the command that asked for their push, so the push cannot search or speak as \
          that command would until they arrive or that command ends: {}; the look is made again in {}",
         waiting.len(),
-        crate::kept_reference_words::counted(waiting.len() as u128, "push record"),
+        crate::kept_references::kept_reference_words::counted(waiting.len() as u128, "push record"),
         named.join(", "),
-        crate::kept_reference_words::span_words(look_again_after)
+        crate::kept_references::kept_reference_words::span_words(look_again_after)
     );
 }
 

@@ -52,9 +52,9 @@
 //! for (const lock of lockPaths(tree)) await acquire(lock, token); ... for (const lock of lockPaths(tree)) await release(lock, token);
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_file_write_steps::write_all_then_sync;
-use crate::subvolume_journal::Journal;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_file_write_steps::write_all_then_sync;
+use crate::subvolume::subvolume_journal::Journal;
 use std::path::{
     Path,
     PathBuf,

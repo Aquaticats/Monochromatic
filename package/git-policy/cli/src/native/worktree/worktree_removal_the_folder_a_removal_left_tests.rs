@@ -6,7 +6,7 @@
 //! and the records the words name a writer by.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,
@@ -14,12 +14,12 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_removal_holds_the_worktree::Held;
-use crate::worktree_remove_operations::RemoveOperations;
-use crate::worktree_remove_outcome::RemoveOutcome;
-use crate::worktree_remove_request_and_last_look::RemoveRequest;
-use crate::worktree_remove_when_every_condition_holds::remove_with;
+use crate::worktree::worktree_command_facts::RemovePlan;
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
+use crate::worktree::worktree_remove_operations::RemoveOperations;
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
+use crate::worktree::worktree_remove_when_every_condition_holds::remove_with;
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::path::{
@@ -77,7 +77,7 @@ impl RemoveOperations for Stand {
             return String::from("no common directory");
         })?;
         // The proof's source is not this control's subject: the store is what matters here.
-        return match crate::worktree_clean::check_clean(
+        return match crate::worktree::worktree_clean::check_clean(
             request.context,
             request.plan.target.as_path(),
             admin,
@@ -93,7 +93,7 @@ impl RemoveOperations for Stand {
         held: &Held,
     ) -> Result<(), String> {
         std::fs::remove_dir_all(
-            crate::fs_beneath::handle_path(&held.parent).join(held.name.as_os_str()),
+            crate::subvolume::fs_beneath::handle_path(&held.parent).join(held.name.as_os_str()),
         )
         .map_err(|error: std::io::Error| {
             return error.to_string();
@@ -338,7 +338,7 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
         String::from(".git"),
         String::from("src"),
     ];
-    let report: String = crate::worktree_remove_reports::a_folder_that_came_back_report(
+    let report: String = crate::worktree::worktree_remove_reports::a_folder_that_came_back_report(
         folder.as_path(),
         names.as_slice(),
         true,
@@ -381,7 +381,7 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
         "the line says the removal cannot take it again: {report}"
     );
     // A writer this program keeps no record of is said to be unknown, never guessed at.
-    let unknown: String = crate::worktree_remove_reports::a_folder_that_came_back_report(
+    let unknown: String = crate::worktree::worktree_remove_reports::a_folder_that_came_back_report(
         folder.as_path(),
         names.as_slice(),
         false,
@@ -403,7 +403,7 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
         "a folder of three entries says there is no more: {unknown}"
     );
     // A record that names its worktree and not the names it writes says so, and the folder is kept too.
-    let unnamed: String = crate::worktree_remove_reports::a_folder_that_came_back_report(
+    let unnamed: String = crate::worktree::worktree_remove_reports::a_folder_that_came_back_report(
         folder.as_path(),
         names.as_slice(),
         false,
@@ -442,11 +442,12 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    let work: PathBuf = common_dir.join(crate::work_item::WORK_DIRECTORY);
-    let pending: PathBuf = work.join(crate::work_item::PENDING);
-    crate::private_storage::create_private_directory_all(pending.as_path()).expect("the queue");
-    let item: crate::work_item::WorkItem = crate::work_item::WorkItem {
-        kind: crate::work_item::WorkKind::Relink,
+    let work: PathBuf = common_dir.join(crate::landing::work_item::WORK_DIRECTORY);
+    let pending: PathBuf = work.join(crate::landing::work_item::PENDING);
+    crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+        .expect("the queue");
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Relink,
         repository: worktree.clone(),
         git_dir: common_dir.clone(),
         branch_ref: String::from("relink"),
@@ -457,8 +458,11 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
         transport: false,
     };
     let record: PathBuf = pending.join(item.id());
-    crate::private_storage::write_private_file_unsynced(record.as_path(), item.encode().as_bytes())
-        .expect("a queued relink");
+    crate::foundation::private_storage::write_private_file_unsynced(
+        record.as_path(),
+        item.encode().as_bytes(),
+    )
+    .expect("a queued relink");
     let records: TheRecordsPresent<'_> = TheRecordsPresent {
         common_dir: common_dir.as_path(),
     };
@@ -514,7 +518,7 @@ fn a_file_no_record_of_this_program_names_is_kept_and_the_line_says_so() {
     std::fs::write(put_back.join("mine.txt"), b"bytes only I wrote\n").expect("a person's file");
     let records: TheRecordsPresent<'_> = the_records(common_dir.as_path());
     let report: Option<String> =
-        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+        crate::worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
             worktree.as_path(),
             &records,
         );
@@ -555,13 +559,14 @@ fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    let work: PathBuf = common_dir.join(crate::work_item::WORK_DIRECTORY);
-    let pending: PathBuf = work.join(crate::work_item::PENDING);
-    crate::private_storage::create_private_directory_all(pending.as_path()).expect("the queue");
+    let work: PathBuf = common_dir.join(crate::landing::work_item::WORK_DIRECTORY);
+    let pending: PathBuf = work.join(crate::landing::work_item::PENDING);
+    crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+        .expect("the queue");
     // What: the relink record the add queues for this worktree, whose payload names tools and no path.
     // Why:  the queue says a writer may run there, and nothing in it says which names that writer writes.
-    let item: crate::work_item::WorkItem = crate::work_item::WorkItem {
-        kind: crate::work_item::WorkKind::Relink,
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Relink,
         repository: worktree.clone(),
         git_dir: common_dir.clone(),
         branch_ref: String::from("refs/monochromatic/relink"),
@@ -571,7 +576,7 @@ fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
         tries: 0,
         transport: false,
     };
-    crate::private_storage::write_private_file_unsynced(
+    crate::foundation::private_storage::write_private_file_unsynced(
         pending.join(item.id()).as_path(),
         item.encode().as_bytes(),
     )
@@ -585,7 +590,7 @@ fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
     std::fs::write(put_back.join("blob"), b"bytes the record does not name\n").expect("a file");
     let records: TheRecordsPresent<'_> = the_records(common_dir.as_path());
     let report: Option<String> =
-        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+        crate::worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
             worktree.as_path(),
             &records,
         );
@@ -639,7 +644,7 @@ fn a_folder_the_record_names_is_taken_and_a_folder_it_does_not_is_kept() {
     // What: what the look answers for a folder holding only names the journal names.
     // Why:  nothing stands there afterwards, so the removal's promise is kept.
     let report: Option<String> =
-        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+        crate::worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
             worktree.as_path(),
             &records,
         );
@@ -655,7 +660,7 @@ fn a_folder_the_record_names_is_taken_and_a_folder_it_does_not_is_kept() {
     std::fs::write(recorded.join("blob"), b"bytes a copy was writing\n").expect("a file");
     std::fs::write(worktree.join("mine.txt"), b"bytes only I wrote\n").expect("a person's file");
     let kept: Option<String> =
-        crate::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
+        crate::worktree::worktree_removal_the_folder_a_removal_left::the_folder_a_removal_left(
             worktree.as_path(),
             &records,
         );

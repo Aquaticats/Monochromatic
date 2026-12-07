@@ -26,7 +26,7 @@
 //! const taken: Uint8Array[] = selectedPaths(entries, names); // the names in any order
 //! ```
 
-use crate::index_full::FullEntry;
+use crate::index::index_full::FullEntry;
 
 #[cfg(test)]
 thread_local! {

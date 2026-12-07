@@ -17,25 +17,25 @@
 //! const started = startBesideTheCheck(context, identity); // undefined when it cannot start
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::repo_read_layout::ObjectFormat;
-use crate::scoped_start::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::scoped_start::{
     refused_thread_sentence,
     spawn_named,
 };
-use crate::subvolume_index_files::repository_hash_length;
-use crate::transaction_git::GitContext;
-use crate::worktree_clean::head_commit;
-use crate::worktree_clone_conversion_git_reads::BlobSizes;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::subvolume_index_files::repository_hash_length;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_clean::head_commit;
+use crate::worktree::worktree_clone_conversion_git_reads::BlobSizes;
 #[cfg(test)]
-use crate::worktree_clone_conversion_size_read_answer::free::note_the_answer_was_sent;
-use crate::worktree_clone_conversion_size_read_answer::{
+use crate::worktree::worktree_clone_conversion_size_read_answer::free::note_the_answer_was_sent;
+use crate::worktree::worktree_clone_conversion_size_read_answer::{
     ReadAnswer,
     SizeReadBesideTheCheck,
     TAG,
 };
-use crate::worktree_clone_conversion_size_read_git_read::sizes_of_the_commit_where_nothing_is_fetched;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_clone_conversion_size_read_git_read::sizes_of_the_commit_where_nothing_is_fetched;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{
     Path,
     PathBuf,

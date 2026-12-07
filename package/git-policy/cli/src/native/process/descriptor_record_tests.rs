@@ -1,7 +1,7 @@
 //! Controls for the one read of a descriptor's own record.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

@@ -22,25 +22,25 @@
 //! ```
 
 /// Debug lines for problems that never fail a command.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The mode a private directory ends with,
 /// and the call that sets it,
 /// which only Unix has.
 #[cfg(unix)]
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
 /// What one removal answered,
 /// and the call that removes one entry within the ceiling the caller gives it.
-use crate::scratch_entry_removal::{
+use crate::foundation::scratch_entry_removal::{
     Removal,
     remove_within,
 };
 /// The record of which paths a preparation proved private,
 /// which the check below notes in a test build.
 #[cfg(test)]
-use crate::scratch_location::test_proofs;
+use crate::foundation::scratch_location::test_proofs;
 /// The folder's path and the path of one entry in it,
 /// and the clock their ages are measured on.
 use std::path::{
@@ -223,7 +223,12 @@ pub fn sweep_stale(
         };
         // One decision, shared with the collection a preparation does: a commit tree stays while the command that made it runs,
         //  however old it is, and every other entry of the place goes by its age.
-        if !crate::service_scratch_abandonment::may_go(path.as_path(), &metadata, now, max_age) {
+        if !crate::landing::service_scratch_abandonment::may_go(
+            path.as_path(),
+            &metadata,
+            now,
+            max_age,
+        ) {
             continue;
         }
         stale.push((metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH), path));
@@ -232,7 +237,7 @@ pub fn sweep_stale(
     let mut removed: usize = 0;
     for (_, path) in stale
         .iter()
-        .take(crate::service_scratch_abandonment::SCRATCH_TREES_REMOVED_PER_COMMAND)
+        .take(crate::landing::service_scratch_abandonment::SCRATCH_TREES_REMOVED_PER_COMMAND)
     {
         // The removal is bounded like every other one: a device that stalls costs this call the ceiling and leaves the entry to the
         //  next sweep, instead of holding the command that asked for scratch for as long as the device takes.

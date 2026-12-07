@@ -12,20 +12,20 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::transaction_git::GitContext;
-use crate::worktree_command_facts::CopyFacts;
-use crate::worktree_copy::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::worktree_copying::worktree_copy::{
     Invocation,
     exit_code,
 };
-use crate::worktree_copy_forward_outcome::{
+use crate::worktree_copying::worktree_copy_forward_outcome::{
     ForwardedRun,
     common_directory,
     query_directory,
 };
-use crate::worktree_copy_forward_step_runner::ForwardedGit;
-use crate::worktree_copy_settles_one_invocation::run_with_worktree_copy;
+use crate::worktree_copying::worktree_copy_forward_step_runner::ForwardedGit;
+use crate::worktree_copying::worktree_copy_settles_one_invocation::run_with_worktree_copy;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::Path;
@@ -70,7 +70,7 @@ pub(super) fn run_settled(
         add_plan: facts.add_plan.clone(),
         quiet: facts.quiet,
         #[cfg(target_os = "linux")]
-        repair: crate::package_repair::RepairSwitch::from_arguments(arguments),
+        repair: crate::repair::package_repair::RepairSwitch::from_arguments(arguments),
     };
     let mut stderr = std::io::stderr();
     // The runner starts Git as a child, so the wrapper is still there to copy once Git returns.
@@ -108,12 +108,12 @@ pub(super) fn run_settled(
                 && settlement.git.code != Some(0)
                 && let Some(destination) = facts.destination.as_ref()
             {
-                let left: Vec<crate::subvolume_remove_walk::Boundary> =
-                    crate::worktree_removal_goes_around_a_foreign_volume::volumes_below(
+                let left: Vec<crate::subvolume::subvolume_remove_walk::Boundary> =
+                    crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
                         destination.as_path(),
                     );
                 if !left.is_empty() {
-                    let line: String = crate::worktree_removal_goes_around_a_foreign_volume::add_beside_a_volume_line(destination.as_path(), left.as_slice());
+                    let line: String = crate::worktree::worktree_removal_goes_around_a_foreign_volume::add_beside_a_volume_line(destination.as_path(), left.as_slice());
                     let _written = writeln!(stderr, "{line}");
                 }
             }
@@ -128,7 +128,7 @@ pub(super) fn run_settled(
                     common_directory(&facts.identity),
                 )
             {
-                crate::worktree_added_by_the_wrapper::record_or_log(
+                crate::worktree::worktree_added_by_the_wrapper::record_or_log(
                     common_dir,
                     destination.as_path(),
                 );
@@ -138,7 +138,7 @@ pub(super) fn run_settled(
         Err(failure) => {
             return ForwardedRun::Failed {
                 stderr: format!("{}\n", failure.0),
-                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
     }

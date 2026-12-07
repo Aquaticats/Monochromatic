@@ -3,22 +3,22 @@
 //! and the member it makes is one a commit then takes.
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::shadow_pool::{
+use crate::shadow::shadow_pool::{
     pool_root,
     take,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::{
     Path,
     PathBuf,
@@ -155,7 +155,7 @@ fn template_of_fixture(repo: &Path) -> ShadowTemplate {
 }
 
 /// The facts the invocation's own capture reads in `repo`.
-fn capture_layout(repo: &Path) -> crate::capture_invocation::InvocationLayout {
+fn capture_layout(repo: &Path) -> crate::commit::capture_invocation::InvocationLayout {
     return capture_invocation_layout(&git_context(), repo, false).expect("layout");
 }
 

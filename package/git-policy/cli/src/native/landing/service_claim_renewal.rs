@@ -54,8 +54,8 @@
 //! const { held, renewer } = heldClaims(workDir); const renewal = startRenewal(renewer, lease / 3); try { await work() } finally { renewal.stop() }
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::work_item::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::work_item::{
     CLAIMED,
     Claimed,
     entries_oldest_first,

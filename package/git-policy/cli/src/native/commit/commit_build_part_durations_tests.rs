@@ -12,7 +12,7 @@
 //!  The ledger is one list for the whole process,
 //!  and other controls of this crate build shadows,
 //!  so each control here runs its body in a child of its own
-//!  (`crate::process_wide_state_child_test_support`),
+//!  (`crate::testing::process_wide_state_child_test_support`),
 //!  whose list holds nothing but what it marked:
 //!  the names it asserts on are the ones at the end of what it kept.
 //!
@@ -30,8 +30,8 @@ use super::{
     drain_build_parts,
     note_build_part,
 };
-use crate::commit_prepare_part_durations::PreparePart;
-use crate::transaction_step_durations::note_step;
+use crate::commit::commit_prepare_part_durations::PreparePart;
+use crate::transaction::transaction_step_durations::note_step;
 use std::time::{
     Duration,
     Instant,
@@ -62,7 +62,7 @@ fn last(parts: &[PreparePart]) -> &PreparePart {
 /// The clock names each stretch and keeps the one that was running when the build left.
 #[test]
 fn each_stretch_keeps_its_name_and_the_open_one_is_kept() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "each_stretch_keeps_its_name_and_the_open_one_is_kept",
         || {
@@ -85,7 +85,7 @@ fn each_stretch_keeps_its_name_and_the_open_one_is_kept() {
 /// it held no child.
 #[test]
 fn a_git_step_inside_a_stretch_is_taken_out_of_it_and_named_beside_it() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_git_step_inside_a_stretch_is_taken_out_of_it_and_named_beside_it",
         || {
@@ -129,7 +129,7 @@ fn a_git_step_inside_a_stretch_is_taken_out_of_it_and_named_beside_it() {
 /// A name marked more than once is added together and says how many stretches it is made of.
 #[test]
 fn a_name_marked_twice_adds_up_and_says_how_many_calls() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_name_marked_twice_adds_up_and_says_how_many_calls",
         || {
@@ -158,7 +158,7 @@ fn a_name_marked_twice_adds_up_and_says_how_many_calls() {
 /// The record carries at most `MAX_BUILD_PARTS` stretches and says how many it dropped.
 #[test]
 fn the_list_stops_at_its_bound_and_counts_the_rest() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_list_stops_at_its_bound_and_counts_the_rest",
         || {
@@ -186,7 +186,7 @@ fn the_list_stops_at_its_bound_and_counts_the_rest() {
 /// so a name can never break the record's line.
 #[test]
 fn a_name_with_delimiters_stays_one_member() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_name_with_delimiters_stays_one_member",
         || {

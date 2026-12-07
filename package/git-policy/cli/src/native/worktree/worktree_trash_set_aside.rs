@@ -24,8 +24,9 @@
 //! const { Trash, makeTrash, reopenTrash } = setAside;
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::fs_beneath::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::random_id::random_uuid;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,
     identity_of,
@@ -34,14 +35,13 @@ use crate::fs_beneath::{
     plain_components,
     rename_at,
 };
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-use crate::random_id::random_uuid;
-use crate::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
-use crate::worktree_path_failure_message::{
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_path_failure_message::{
     path_failure,
     subject_failure,
 };
-use crate::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::ffi::{
     OsStr,
     OsString,
@@ -318,9 +318,11 @@ impl Trash {
     /// trash.discard(); // a refusal only leaves an empty directory
     /// ```
     pub(crate) fn discard(&self) {
-        if let Err(error) =
-            crate::fs_beneath::remove_at(&self.parent, OsStr::new(self.name.as_str()), true)
-        {
+        if let Err(error) = crate::subvolume::fs_beneath::remove_at(
+            &self.parent,
+            OsStr::new(self.name.as_str()),
+            true,
+        ) {
             debug(
                 TAG,
                 format!(

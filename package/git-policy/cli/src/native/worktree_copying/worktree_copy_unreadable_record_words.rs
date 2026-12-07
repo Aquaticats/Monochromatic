@@ -14,8 +14,8 @@
 //! const line = settledNotice({ kind, record, moved, reason, left });
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_selection::STAGE_PREFIX;
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
 use std::path::Path;
 
 /// What:

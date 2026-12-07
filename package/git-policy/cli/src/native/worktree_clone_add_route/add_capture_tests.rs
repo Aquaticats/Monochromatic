@@ -10,7 +10,7 @@ use super::{
     CapturedKind,
     capture_the_source,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -120,7 +120,7 @@ fn the_capture_reads_every_tracked_kind() {
     );
     assert_eq!(
         capture.index.digest,
-        crate::subvolume_sha::sha256(
+        crate::subvolume::subvolume_sha::sha256(
             std::fs::read(root.join(".git").join("index"))
                 .expect("the index")
                 .as_slice()
@@ -196,7 +196,7 @@ fn the_capture_digests_only_the_unvouched_and_racy_entries() {
     let plain: &CapturedDigest = digest_of(&capture, "plain.txt").expect("the digest");
     assert_eq!(
         plain.digest,
-        crate::subvolume_sha::sha256(b"PLAIN\n"),
+        crate::subvolume::subvolume_sha::sha256(b"PLAIN\n"),
         "the digest is the file's own bytes"
     );
     remove(root.as_path());
@@ -231,7 +231,7 @@ fn the_capture_digests_every_entry_the_index_is_not_older_than() {
     let link: &CapturedDigest = digest_of(&capture, "link").expect("the digest");
     assert_eq!(
         link.digest,
-        crate::subvolume_sha::sha256(b"plain.txt"),
+        crate::subvolume::subvolume_sha::sha256(b"plain.txt"),
         "a link's digest is its target bytes"
     );
     remove(root.as_path());
@@ -255,9 +255,9 @@ fn a_folder_in_the_index_refuses_the_capture() {
     let root: PathBuf = a_repository("capture-folder");
     // A gitlink stands for a submodule, which the capture cannot prove.
     let index: Vec<u8> = std::fs::read(root.join(".git").join("index")).expect("the index");
-    assert!(crate::worktree_clean::stored_stats(index.as_slice(), 20).is_some());
-    let entries: Vec<crate::worktree_clean_stat_verdicts::StatEntry> =
-        crate::worktree_clean::stored_stats(index.as_slice(), 20).expect("the entries");
+    assert!(crate::worktree::worktree_clean::stored_stats(index.as_slice(), 20).is_some());
+    let entries: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
+        crate::worktree::worktree_clean::stored_stats(index.as_slice(), 20).expect("the entries");
     let mut modes: Vec<u32> = entries
         .iter()
         .map(|entry| return entry.mode & 0o170_000)

@@ -24,27 +24,27 @@ use super::tests::{
     store,
     write,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
 };
-use crate::candidate_record::CandidateChange;
-use crate::candidate_version::{
+use crate::candidate::candidate_record::CandidateChange;
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateSource,
     CandidateVersion,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::PathBuf;
 use std::rc::Rc;
 

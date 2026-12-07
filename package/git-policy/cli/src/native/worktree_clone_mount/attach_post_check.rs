@@ -31,7 +31,7 @@ use super::clone_folder_identity::{
 };
 use super::clone_slot_walk::FreshSlotLookup;
 use super::clone_slot_walk_refusals::CloneSlotRefusal;
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 use std::path::{
     Path,
     PathBuf,

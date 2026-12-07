@@ -27,35 +27,35 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+/// One rename that never replaces,
+/// and what it answered.
+use crate::foundation::rename_that_never_replaces::{
+    TheAnswerOfARename,
+    rename_noreplace_on_the_blocking_pool,
+};
 /// The judgement the take checks,
 /// and the answer a putting back gives.
-use crate::merge_isolation_carry_place_judgement::{
+use crate::merge::merge_isolation_carry_place_judgement::{
     JudgedFile,
     Placed,
 };
 /// Why a carry stopped.
-use crate::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The identity of an entry,
 /// which tells the entry that was judged from one written after it.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     FileIdentity,
     file_identity,
 };
 /// The private name a take gives a file it moves aside.
-use crate::merge_isolation_take_aside_names::aside_name;
+use crate::merge::merge_isolation_take_aside_names::aside_name;
 /// The take of a worktree file a merge must replace or delete.
-use crate::merge_isolation_take_asides::may_remove_the_aside_awaiting;
+use crate::merge::merge_isolation_take_asides::may_remove_the_aside_awaiting;
 /// The bytes of a file as Git's object store reads them.
-use crate::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
-/// One rename that never replaces,
-/// and what it answered.
-use crate::rename_that_never_replaces::{
-    TheAnswerOfARename,
-    rename_noreplace_on_the_blocking_pool,
-};
+use crate::merge::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 /// The Git context a read and a write take.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{
@@ -118,7 +118,7 @@ async fn is_the_judged_entry_awaiting(
             Ok(found) => found,
             // A look nothing made proves nothing about the entry, so the take puts it back where it was found.
             Err(refused) => {
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     "isTheJudgedEntry",
                     format!(
                         "{} could not be looked at, so the entry goes back: {refused}",

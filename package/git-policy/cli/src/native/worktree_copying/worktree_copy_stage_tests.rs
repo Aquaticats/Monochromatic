@@ -2,20 +2,20 @@
 //! what the private stage holds and how it is cleaned up.
 
 use super::*;
-use crate::parallel_budget::HostResources;
-use crate::test_support::{
+use crate::foundation::parallel_budget::HostResources;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_copy_ceiling::a_shorter_ceiling_for_this_thread;
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_ceiling::a_shorter_ceiling_for_this_thread;
+use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     stamp_of,
 };
-use crate::worktree_copy_stage_leaf_copying::*;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::*;
 
 /// A source with ignored files,
 /// a symbolic link,
@@ -237,7 +237,7 @@ fn a_copy_stopped_at_the_ceiling_removes_its_stage() {
         &[],
         &CopySelection::Ignored,
         None,
-        &CopyCeiling::lasting(crate::worktree_copy_ceiling::OWED_COPY_CEILING),
+        &CopyCeiling::lasting(crate::worktree_copying::worktree_copy_ceiling::OWED_COPY_CEILING),
     )
     .expect_err("ceiling");
     assert!(
@@ -656,7 +656,8 @@ fn the_copy_workers_follow_the_hosts_budget_up_to_the_ceiling() {
     );
     assert_eq!(
         copy_worker_count_on(&small_host, PARALLEL_COPY_MIN_ENTRIES),
-        PARALLEL_COPY_MAX_WORKERS - crate::parallel_budget::cpu_margin(PARALLEL_COPY_MAX_WORKERS)
+        PARALLEL_COPY_MAX_WORKERS
+            - crate::foundation::parallel_budget::cpu_margin(PARALLEL_COPY_MAX_WORKERS)
     );
 }
 
@@ -665,7 +666,7 @@ fn the_copy_workers_follow_the_hosts_budget_up_to_the_ceiling() {
 fn the_copy_threshold_is_the_measured_break_even() {
     assert_eq!(
         PARALLEL_COPY_MIN_ENTRIES,
-        crate::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
+        crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
     );
 }
 
@@ -679,7 +680,7 @@ fn the_copy_threshold_is_the_measured_break_even() {
 /// issue 6477).
 #[test]
 fn the_copy_slices_take_places_of_the_processs_bound() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_copy_slices_take_places_of_the_processs_bound",
         || {
@@ -691,7 +692,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
             let (given_back, wanted): (
                 std::sync::Arc<AtomicBool>,
                 std::sync::mpsc::Receiver<bool>,
-            ) = crate::parallel_test_support::hold_the_only_place();
+            ) = crate::testing::parallel_test_support::hold_the_only_place();
             let root: PathBuf = fixture("stage-copy-the-bound");
             let source: PathBuf = root.join("source");
             let stage: PathBuf = root.join("stage");
@@ -704,7 +705,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
                 )
                 .expect("file");
             }
-            let entries = crate::worktree_copy_manifest::collect_entry_manifest(
+            let entries = crate::worktree_copying::worktree_copy_manifest::collect_entry_manifest(
                 source.as_path(),
                 &[b"many".to_vec()],
                 &[],
@@ -716,7 +717,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
             assert_eq!(copied.stamps.len(), entries.len());
             // The holder gives its place back when a job of the work asks for one, so this answer is the proof that the
             //  copy's slices reached the process's bound instead of starting at once.
-            match wanted.recv_timeout(crate::parallel_test_support::PATIENCE) {
+            match wanted.recv_timeout(crate::testing::parallel_test_support::PATIENCE) {
                 Ok(true) => {}
                 Ok(false) => panic!(
                     "the job that holds the only place saw no ask, so no slice of the copy took a place of the process's bound"
@@ -742,7 +743,7 @@ fn the_copy_slices_take_places_of_the_processs_bound() {
 /// in a child that is refused every thread.
 #[test]
 fn a_parallel_stage_copy_where_no_thread_can_start_copies_in_turn() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_parallel_stage_copy_where_no_thread_can_start_copies_in_turn",
         || {
@@ -758,7 +759,7 @@ fn a_parallel_stage_copy_where_no_thread_can_start_copies_in_turn() {
                 )
                 .expect("file");
             }
-            let entries = crate::worktree_copy_manifest::collect_entry_manifest(
+            let entries = crate::worktree_copying::worktree_copy_manifest::collect_entry_manifest(
                 source.as_path(),
                 &[b"many".to_vec()],
                 &[],

@@ -46,7 +46,7 @@ use super::process_wide_fact_readers_tests::{
     Requirement,
     findings_in_text,
 };
-use crate::source_scan_tests::source_root;
+use crate::source_guard::source_scan_tests::source_root;
 
 /// What:
 ///  `FIXTURE_WRITES` is each call a control of this module reaches its fixture Git's write descriptor by,

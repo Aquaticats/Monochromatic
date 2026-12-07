@@ -172,7 +172,7 @@ pub(crate) fn runtime_directory() -> Option<PathBuf> {
 /// ```
 #[cfg(test)]
 pub(crate) fn runtime_directory() -> Option<PathBuf> {
-    // What:     `crate::test_only_switches::value` is the one read of a `CLI_GIT_TEST_ONLY_*` variable, and it
+    // What:     `crate::foundation::test_only_switches::value` is the one read of a `CLI_GIT_TEST_ONLY_*` variable, and it
     //           answers nothing in a build made without the `test-only-switches` feature.
     // Why:      A build made for tests without that feature reads no switch, so its route answers no runtime
     //           directory either, which is the safe answer for a test process.
@@ -181,7 +181,8 @@ pub(crate) fn runtime_directory() -> Option<PathBuf> {
     // ```ts
     // const named = testOnlySwitchValue(RUNTIME_DIRECTORY_SWITCH);
     // ```
-    let named: Option<OsString> = crate::test_only_switches::value(RUNTIME_DIRECTORY_SWITCH);
+    let named: Option<OsString> =
+        crate::foundation::test_only_switches::value(RUNTIME_DIRECTORY_SWITCH);
     return named_directory(named);
 }
 
@@ -227,7 +228,7 @@ pub(crate) fn bus_address() -> Option<String> {
 /// ```
 #[cfg(test)]
 pub(crate) fn bus_address() -> Option<String> {
-    return crate::test_only_switches::text(BUS_ADDRESS_SWITCH);
+    return crate::foundation::test_only_switches::text(BUS_ADDRESS_SWITCH);
 }
 
 /// Controls for the two answers:

@@ -29,19 +29,21 @@
 
 /// Which operation is being ended,
 /// whose remaining steps bound the budget.
-use crate::merge_second_pass_finish_stops::Operation;
+use crate::merge::merge_second_pass_finish_stops::Operation;
 use std::path::Path;
 
 /// The commands of a todo file:
 /// its lines that are neither blank nor comments.
 ///  The file is read as a plain one and to a bound
-///  (`crate::plain_file::SMALL_FILE_LIMIT`,
+///  (`crate::foundation::plain_file::SMALL_FILE_LIMIT`,
 /// one line per commit,
 /// so a list past it is more than 13,000 commits),
 /// because a named pipe at a todo file holds the finish for ever otherwise.
 fn todo_commands(path: &Path) -> usize {
-    let Ok(text) = crate::plain_file::read_plain_text_at(path, crate::plain_file::SMALL_FILE_LIMIT)
-    else {
+    let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
+        path,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+    ) else {
         return 0;
     };
     let mut commands: usize = 0;

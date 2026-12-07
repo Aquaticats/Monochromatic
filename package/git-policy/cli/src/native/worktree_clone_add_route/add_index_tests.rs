@@ -12,12 +12,12 @@ use super::{
     the_publication_ran,
     write_the_private_index,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
 };
-use crate::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean::stored_stats;
 use std::path::PathBuf;
 
 /// A repository with two files and one commit.
@@ -94,9 +94,9 @@ fn the_fill_index_keeps_every_entry_and_its_facts() {
     let index: Vec<u8> = std::fs::read(root.join(".git").join("index")).expect("the index");
     let normalized: Vec<u8> =
         index_for_the_fill(index.as_slice(), 20).expect("the index is normalized");
-    let before: Vec<crate::worktree_clean_stat_verdicts::StatEntry> =
+    let before: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
         stored_stats(index.as_slice(), 20).expect("the entries");
-    let after: Vec<crate::worktree_clean_stat_verdicts::StatEntry> =
+    let after: Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry> =
         stored_stats(normalized.as_slice(), 20).expect("the entries");
     assert_eq!(before.len(), after.len());
     for (one, other) in before.iter().zip(after.iter()) {
@@ -110,7 +110,7 @@ fn the_fill_index_keeps_every_entry_and_its_facts() {
     let body: &[u8] = &normalized[..normalized.len() - 20];
     assert_eq!(
         &normalized[normalized.len() - 20..],
-        crate::subvolume_sha::sha1(body).as_slice(),
+        crate::subvolume::subvolume_sha::sha1(body).as_slice(),
         "the checksum is remade over the whole file"
     );
     remove(root.as_path());

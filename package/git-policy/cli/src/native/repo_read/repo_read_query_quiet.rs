@@ -28,34 +28,34 @@
 //! const code: 0 | 1 | undefined = diffIndexQuiet({ commit, paths }); // undefined: start Git
 //! ```
 
-use crate::repo_read_diff::PathFilter;
-use crate::repo_read_index::{
+use crate::repo_read::repo_read_diff::PathFilter;
+use crate::repo_read::repo_read_index::{
     INTENT_TO_ADD,
     IndexEntry,
     ParsedIndex,
 };
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
 };
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_query_request_answer_and_context::{
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Context,
     Parsed,
     flags_are,
 };
-use crate::repo_read_refs::{
+use crate::repo_read::repo_read_refs::{
     RefValue,
     Refs,
 };
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
     flatten_tree_shared,
     parse_commit,
 };
-use crate::repo_read_tree_cached::{
+use crate::repo_read::repo_read_tree_cached::{
     UnequalParts,
     outside,
     unequal_parts,

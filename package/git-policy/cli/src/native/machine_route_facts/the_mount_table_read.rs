@@ -8,7 +8,7 @@
 //!  its optional fields say whether the mount is private,
 //!  and every other row under the checkout path says what a later mount may
 //!  have hidden
-//!  (`crate::doctor_zfs_route::mount_checks`;
+//!  (`crate::health::doctor_zfs_route::mount_checks`;
 //!  `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "One-time move and checkout boot protection").
 //!  The kernel's line grammar is read by the crate's own parser
@@ -29,21 +29,21 @@
 use super::the_route_places::TheRoutePlaces;
 /// The unknown a read that failed answers.
 use super::the_unknown_a_failed_read_answers::the_unknowns_of;
-/// One check's stable name,
-/// and the report line a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
-    Check,
-    CheckReport,
-};
-/// The rows the mount checks read,
-/// the checkout's path and the dataset that should be mounted there.
-use crate::doctor_zfs_route::mount_checks::MountCheckFacts;
 /// The read of one plain file,
 /// with the bound a mount table is read under.
 use crate::foundation::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_file,
 };
+/// One check's stable name,
+/// and the report line a failed read answers.
+use crate::health::doctor_zfs_route::check_outcome::{
+    Check,
+    CheckReport,
+};
+/// The rows the mount checks read,
+/// the checkout's path and the dataset that should be mounted there.
+use crate::health::doctor_zfs_route::mount_checks::MountCheckFacts;
 /// The kernel's mountinfo grammar and one parsed row.
 use crate::subvolume::fs_mount_options::{
     MountFacts,

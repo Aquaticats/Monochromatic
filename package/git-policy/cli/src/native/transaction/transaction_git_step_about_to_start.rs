@@ -28,41 +28,41 @@
 //! const step = stepAboutToStart({ context, request, terms }); // { command, subject, ledgerStep, bound, ... }
 //! ```
 
-/// The kind of step a request's subcommand names,
-/// for the sentence that names the step.
-use crate::child_class::class_of;
-/// The bound of one step,
-/// and the terms of the watch that holds the step to it.
-use crate::child_watch::{
-    StepBound,
-    WatchTerms,
-};
 /// The guard a step that is never ended keeps for the clients that queue behind it.
-use crate::current_step_record::StepGuard;
+use crate::foundation::current_step_record::StepGuard;
+/// Private exclusive files for standard input.
+use crate::foundation::private_storage::write_exclusive_scratch;
+/// Unique temporary names.
+use crate::foundation::random_id::random_uuid;
+/// The repository scratch directory the input file is made in.
+use crate::foundation::scratch_location::prepare_repository_scratch;
 /// Building a Git child from an argument array and an overlay.
-use crate::forwarding::git_command;
+use crate::invocation::forwarding::git_command;
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::hooks_off::StartOwner;
-/// Private exclusive files for standard input.
-use crate::private_storage::write_exclusive_scratch;
-/// Unique temporary names.
-use crate::random_id::random_uuid;
-/// The repository scratch directory the input file is made in.
-use crate::scratch_location::prepare_repository_scratch;
+use crate::invocation::hooks_off::StartOwner;
+/// The kind of step a request's subcommand names,
+/// for the sentence that names the step.
+use crate::push::child_class::class_of;
+/// The bound of one step,
+/// and the terms of the watch that holds the step to it.
+use crate::push::child_watch::{
+    StepBound,
+    WatchTerms,
+};
 /// The Git child's request and answer,
 /// and the text of a command line.
-use crate::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
     command_text,
 };
 /// How long the step is waited for and what happens at the bound.
-use crate::transaction_git_step_bounds::step_bound;
+use crate::transaction::transaction_git_step_bounds::step_bound;
 /// Whether the step may be re-run and whether a stop lets it finish.
-use crate::transaction_git_step_rerun_and_end_rules::{
+use crate::transaction::transaction_git_step_rerun_and_end_rules::{
     is_branch_write,
     may_be_rerun,
 };
@@ -201,7 +201,8 @@ pub(crate) fn step_about_to_start(
     // ```ts
     // const ledgerStep = gitStepLabel(request.arguments);
     // ```
-    let ledger_step: String = crate::add_timing::git_step_label(request.arguments.as_slice());
+    let ledger_step: String =
+        crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
     // What:     `step_bound(request)` is what ends the step: a ceiling, a stop, or nothing.
     // Why:      Both faces pass the same bound, so a step cannot be waited for longer on one of them.
     //
@@ -455,7 +456,7 @@ pub(crate) fn step_finished(
     // ```ts
     // noteStepAsked(ledgerStep, request.arguments, began, now() - began);
     // ```
-    crate::transaction_step_durations::note_step_asked(
+    crate::transaction::transaction_step_durations::note_step_asked(
         ledger_step,
         request.arguments.as_slice(),
         began,

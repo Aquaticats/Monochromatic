@@ -16,20 +16,20 @@
 //! const sizes = sizesOfTheCommitWhereNothingIsFetched(context, root, commit, child); // throws a failed read's sentence
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::worktree_clone_conversion_git_reads::{
+use crate::worktree::worktree_clone_conversion_git_reads::{
     BlobSizes,
     a_git_run_that_did_not_answer,
     parse_sizes,
     unreadable_sizes,
 };
 #[cfg(test)]
-use crate::worktree_clone_conversion_size_read_seams::{
+use crate::worktree::worktree_clone_conversion_size_read_seams::{
     die_where_a_control_asked,
     hold_the_read_where_a_control_asked,
     hold_the_sizes_after_the_wait_where_a_control_asked,

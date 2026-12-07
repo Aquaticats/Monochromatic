@@ -38,7 +38,7 @@ use super::support::{
     stderr_of,
     wrapper_first_path,
 };
-use git_policy_cli::lock_holder_records::{
+use git_policy_cli::lock::lock_holder_records::{
     folder_of,
     identity_of_process,
     record_text,
@@ -592,7 +592,7 @@ fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() 
         &["status", "--porcelain=v1"],
         "index.lock",
         &[(
-            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            git_policy_cli::lock::lock_birth_times::BIRTH_TIME_VARIABLE,
             "1000",
         )],
     );
@@ -874,7 +874,7 @@ fn a_lock_whose_record_names_a_live_process_is_kept() {
 fn a_forwarded_commands_own_record_is_swept_so_the_folder_does_not_grow() {
     let (fixture, repo): (Fixture, PathBuf) = staged_fixture("record-folder-growth");
     let folder: PathBuf =
-        git_policy_cli::lock_holder_records::folder_of(repo.join(".git").as_path());
+        git_policy_cli::lock::lock_holder_records::folder_of(repo.join(".git").as_path());
     for _ in 0..8 {
         let observed: Observed =
             run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
@@ -1054,7 +1054,7 @@ fn a_lock_below_the_walks_depth_stays_and_the_record_of_its_gone_holder_is_swept
         stderr_of(&observed)
     );
     let folder: PathBuf =
-        git_policy_cli::lock_holder_records::folder_of(repo.join(".git").as_path());
+        git_policy_cli::lock::lock_holder_records::folder_of(repo.join(".git").as_path());
     let kept: bool = std::fs::read_dir(folder.as_path())
         .map(|entries| {
             return entries.flatten().any(|entry| {
@@ -1376,7 +1376,7 @@ fn a_live_commits_editor_phase_lock_is_kept_when_its_record_names_it_alive() {
         &["status", "--porcelain=v1"],
         "index.lock",
         &[(
-            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            git_policy_cli::lock::lock_birth_times::BIRTH_TIME_VARIABLE,
             "1000",
         )],
     );
@@ -1434,7 +1434,7 @@ fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() 
         &["status", "--porcelain=v1"],
         "index.lock",
         &[(
-            git_policy_cli::lock_birth_times::BIRTH_TIME_VARIABLE,
+            git_policy_cli::lock::lock_birth_times::BIRTH_TIME_VARIABLE,
             "1000",
         )],
     );

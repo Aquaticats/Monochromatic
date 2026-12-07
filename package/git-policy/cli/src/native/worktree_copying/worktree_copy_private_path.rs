@@ -16,8 +16,8 @@
 //! await assertPrivateWorktreeCopyPath({ path, role });
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,

@@ -12,8 +12,12 @@
 //! with the reason.
 
 use super::*;
-use crate::merge_second_pass_verdicts::LARGEST_BLOB_BYTES;
-use crate::test_support::{
+use crate::merge::merge_second_pass_verdicts::LARGEST_BLOB_BYTES;
+use crate::merge::word_merge::{
+    LineSpan,
+    MergedPart,
+};
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -21,11 +25,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
-use crate::word_merge::{
-    LineSpan,
-    MergedPart,
-};
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -207,7 +207,8 @@ pub(crate) fn merge_tree_of(world: &World) -> (String, Vec<Conflict>) {
 ///   Every start of the pass is awaited,
 /// so a task of the runtime is the caller these controls must prove the folder serves.
 pub(crate) fn await_it<Output>(work: impl std::future::Future<Output = Output>) -> Output {
-    return crate::lazy_runtime::run_on_runtime(work).expect("the runtime runs the work");
+    return crate::foundation::lazy_runtime::run_on_runtime(work)
+        .expect("the runtime runs the work");
 }
 
 /// The one merged file of a world's verdicts,
@@ -1249,7 +1250,7 @@ fn the_journal_entry_names_the_file_the_operation_and_the_parts() {
         ]
     );
     assert!(fields.iter().all(|(name, _)| {
-        return crate::journald_native::valid_field_name(name);
+        return crate::service::journald_native::valid_field_name(name);
     }));
 }
 

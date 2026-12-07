@@ -47,7 +47,7 @@
 //! const claims = SlotClaimDirectory.live(); const claim = claims.claim('one');
 //! ```
 
-use crate::single_owner_claim::{
+use crate::lock::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
     take_claim,
@@ -309,7 +309,7 @@ impl SlotClaimDirectory {
                 slot: String::from(slot),
             }),
             ClaimOutcome::Busy(owner) => {
-                crate::diagnostic_log::debug(
+                crate::foundation::diagnostic_log::debug(
                     TAG,
                     format!(
                         "refused slot `{slot}`: process {} holds it in {}",
@@ -442,7 +442,7 @@ impl HeldSlotClaim {
     /// Give the claim up now rather than when the value is dropped.
     pub fn release(mut self) {
         if let Err(error) = self.claim.release() {
-            crate::diagnostic_log::warn(
+            crate::foundation::diagnostic_log::warn(
                 TAG,
                 format!(
                     "slot `{}` keeps a claim that names this process: {error}",

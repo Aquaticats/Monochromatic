@@ -16,7 +16,7 @@
 //! ```
 
 /// Import the positive-seconds reading the variable is read with.
-use crate::push_deadline_and_patience_settings::positive_seconds;
+use crate::push::push_deadline_and_patience_settings::positive_seconds;
 /// Import the measured duration the pauses are counted in.
 use std::time::Duration;
 

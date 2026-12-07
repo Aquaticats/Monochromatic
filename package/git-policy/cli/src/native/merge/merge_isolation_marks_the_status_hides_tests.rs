@@ -1,7 +1,7 @@
 //! Controls for reading the index marks that hide a person's edit from `git status`.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,

@@ -13,23 +13,15 @@
 //! // const action = planManagement(managementArgs, gitGlobalArgs, controls, environment, inputs);
 //! ```
 
-use crate::action::{
-    Action,
-    action_of_a_finished_command,
-    failure,
-    with_leading_notice,
-};
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-use crate::child_environment::{
-    child_environment_overlay,
-    environment_home,
-    environment_value,
-};
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
+/// The process's one runtime,
+/// which the doctor's report is built on.
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`,
 /// and the words of a report that could not be started.
-use crate::doctor::{
+use crate::health::doctor::{
     CheckoutViewpoint,
     doctor_failure,
 };
@@ -41,49 +33,59 @@ use crate::health::doctor::{
     no_filesystem_section,
     no_route_section,
 };
-/// The listing of the references the wrapper keeps commits on,
-/// and one pruning of them.
-use crate::kept_reference_command::plan_kept_references;
-/// The process's one runtime,
-/// which the doctor's report is built on.
-use crate::lazy_runtime::run_on_runtime;
+use crate::invocation::action::{
+    Action,
+    action_of_a_finished_command,
+    failure,
+    with_leading_notice,
+};
+use crate::invocation::child_environment::{
+    child_environment_overlay,
+    environment_home,
+    environment_value,
+};
 /// The notes the doctor's action gains on standard error at its end.
-pub use crate::management_action_notes::{
+pub use crate::invocation::management_action_notes::{
     with_earlier_batches_note,
     with_units_note,
 };
-use crate::management_arguments::{
+use crate::invocation::management_arguments::{
     MANAGEMENT_HELP,
     ManagementAction,
     RetiredCommand,
     parse_management_arguments,
 };
 /// Import the sibling modules the decision combines.
-use crate::management_direct_commands::{
+use crate::invocation::management_direct_commands::{
     direct_config_failure,
     plan_direct,
     refusal,
 };
 /// The refusal of a `--policy` selection that is off.
-use crate::management_selection::selected_policies;
-use crate::management_service_repository_selection::{
+use crate::invocation::management_selection::selected_policies;
+use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::management_service_settle_earlier_batches::plan_settle_earlier_batches;
-use crate::management_service_stop::plan_service_stop;
-use crate::management_service_stop_units_of_removed_worktrees::plan_stop_units_of_removed_worktrees;
-use crate::policy_registry::PolicyId;
-use crate::real_git::{
+use crate::invocation::management_service_settle_earlier_batches::plan_settle_earlier_batches;
+use crate::invocation::management_service_stop::plan_service_stop;
+use crate::invocation::management_service_stop_units_of_removed_worktrees::plan_stop_units_of_removed_worktrees;
+use crate::invocation::real_git::{
     ResolutionInputs,
     ResolvedGit,
     resolve_real_git,
 };
-use crate::service_route::service_status;
-use crate::subvolume_arguments::MigrateArguments;
+use crate::invocation::wrapper_controls::Controls;
+/// The listing of the references the wrapper keeps commits on,
+/// and one pruning of them.
+use crate::kept_references::kept_reference_command::plan_kept_references;
+use crate::landing::service_route::service_status;
+use crate::policy::policy_registry::PolicyId;
+use crate::subvolume::subvolume_arguments::MigrateArguments;
 #[cfg(target_os = "linux")]
-use crate::subvolume_command::migrate_action;
-use crate::transaction_git::GitContext;
+use crate::subvolume::subvolume_command::migrate_action;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_convert_arguments::ConvertArguments;
 /// The two ZFS route words the grammar admits,
 /// and the answer each prints.
 use crate::worktree_clone_cancel_and_settle_commands::a_cancel_command_answered::a_cancel_command_answered;
@@ -92,8 +94,6 @@ use crate::worktree_clone_cancel_and_settle_commands::the_answer_one_word_prints
 use crate::worktree_clone_cancel_and_settle_commands::the_place_the_two_commands_run_in::TheRoute;
 use crate::worktree_clone_cancel_and_settle_commands::the_settling_commands_word::SETTLE_COMMAND_WORD;
 use crate::worktree_clone_removal_cancel::cancel_arguments::CANCEL_COMMAND_WORD;
-use crate::worktree_convert_arguments::ConvertArguments;
-use crate::wrapper_controls::Controls;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -301,7 +301,7 @@ fn plan_service_with(
 /// ```
 fn plan_migrate(
     parsed: Result<MigrateArguments, String>,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     let arguments: MigrateArguments = match parsed {
         Ok(found) => found,
@@ -353,13 +353,14 @@ fn plan_convert(
     global_arguments: &[OsString],
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     let arguments: ConvertArguments = match parsed {
         Ok(found) => ConvertArguments {
-            command_line_attributes: crate::worktree_convert_arguments::selects_attribute_source(
-                global_arguments,
-            ),
+            command_line_attributes:
+                crate::worktree::worktree_convert_arguments::selects_attribute_source(
+                    global_arguments,
+                ),
             ..found
         },
         Err(reason) => {
@@ -394,12 +395,14 @@ fn run_convert(
     environment: &[(OsString, OsString)],
     real_git: Option<&Path>,
 ) -> Action {
-    return action_of_a_finished_command(crate::worktree_convert_command::convert_action(
-        arguments,
-        cwd,
-        environment,
-        real_git,
-    ));
+    return action_of_a_finished_command(
+        crate::worktree::worktree_convert_command::convert_action(
+            arguments,
+            cwd,
+            environment,
+            real_git,
+        ),
+    );
 }
 
 /// Other platforms have no btrfs subvolumes,
@@ -437,7 +440,7 @@ pub fn host_filesystem_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     // What: whether this checkout is where the ZFS clone route can serve an add.
     // Why: the group drop's report says every managed ZFS add goes ahead, so it is a sentence about such a host.
     let the_route_applies: bool =
-        crate::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
+        crate::health::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
     return host_section_with(
         viewpoint,
         &crate::group_drop_report::group_drop_report_line::group_drop_report,
@@ -482,13 +485,15 @@ pub fn host_section_with(
 #[cfg(target_os = "linux")]
 pub fn filesystem_section_with_link_line(viewpoint: &CheckoutViewpoint<'_>) -> String {
     let facts: String = match viewpoint.checkout {
-        Some(checkout) => crate::doctor_filesystem::checkout_section(checkout, viewpoint.layout),
+        Some(checkout) => {
+            crate::health::doctor_filesystem::checkout_section(checkout, viewpoint.layout)
+        }
         None => String::new(),
     };
     return format!(
         "{}{}",
         facts,
-        crate::repository_link_doctor_line::doctor_link_line(viewpoint.home)
+        crate::repository_link_check::repository_link_doctor_line::doctor_link_line(viewpoint.home)
     );
 }
 
@@ -535,7 +540,7 @@ fn plan_doctor(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     sections: TheDoctorsSections<'_>,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     let resolved: ResolvedGit = match resolve_real_git(inputs) {
         Ok(found) => found,
@@ -674,7 +679,7 @@ pub fn plan_management(
     controls: &Controls,
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     // What:     the two host sections a caller that supplies none prints, which are both empty.
     // Why:      This face stands for a caller that wants the report of hooks and notes and no host facts.
@@ -715,7 +720,7 @@ pub fn plan_management_with_section(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     // What:     the filesystem section this caller supplied, and no route section, which that caller prints none of.
     // Why:      One body decides every command, so this face hands the report the section it was given and an empty route.
@@ -754,7 +759,7 @@ pub(crate) fn plan_management_with_sections(
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
     sections: TheDoctorsSections<'_>,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Action {
     // What: `match` on the parse `Result`: keep the action or return the refusal.
     // Why:  Nothing else may run for an invocation the grammar rejects.

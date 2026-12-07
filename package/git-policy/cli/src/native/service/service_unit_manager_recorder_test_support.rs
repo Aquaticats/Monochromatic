@@ -1,8 +1,8 @@
 //! A manager for controls that records the stops it is asked for and can refuse one,
 //! and holds no unit.
 
-use crate::systemd_dbus::CallError;
-use crate::systemd_dbus_the_calls_a_stop_asks::Manager;
+use crate::service::systemd_dbus::CallError;
+use crate::service::systemd_dbus_the_calls_a_stop_asks::Manager;
 use std::cell::RefCell;
 use std::rc::Rc;
 

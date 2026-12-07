@@ -17,7 +17,7 @@
 //! ```
 
 /// A reference name as the bytes Git printed it.
-use crate::ref_name::RefName;
+use crate::foundation::ref_name::RefName;
 /// One command line is made of operating-system strings.
 use std::ffi::OsString;
 

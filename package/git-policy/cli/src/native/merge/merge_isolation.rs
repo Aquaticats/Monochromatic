@@ -37,21 +37,21 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// One round of an isolated merge,
 /// which this loop makes again when the branch moved under it.
-use crate::merge_isolation_round::attempt_round;
+use crate::merge::merge_isolation_round::attempt_round;
 /// The ending every early stop of a merge takes,
 /// how many rounds one merge may take,
 /// and the tag this file's log lines carry.
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_run_types::{
     Bail,
     MAX_ROUNDS,
     TAG,
     refused,
 };
 /// Owned operating-system text.
-pub use crate::merge_isolation_run_types::{
+pub use crate::merge::merge_isolation_run_types::{
     IsolatedMerge,
     IsolatedMergeInput,
 };

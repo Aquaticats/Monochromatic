@@ -1,8 +1,8 @@
 //! Controls for the Git directories a restarted service looks at by itself.
 
 use super::*;
-use crate::service_instance::instance_of;
-use crate::service_timing::capture::Captured;
+use crate::service::service_instance::instance_of;
+use crate::service::service_timing::capture::Captured;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -60,7 +60,7 @@ fn restored_within(store: &Path) -> Option<(ClaimWatch, Vec<Captured>)> {
     let asked: PathBuf = store.to_path_buf();
     return answered_within(PATIENCE, move || {
         let mut held: Option<ClaimWatch> = None;
-        let entries: Vec<Captured> = crate::service_timing::capture::entries_of(|| {
+        let entries: Vec<Captured> = crate::service::service_timing::capture::entries_of(|| {
             held = Some(ClaimWatch::restored(asked.as_path(), None));
         });
         return (held.expect("the read answered"), entries);
@@ -76,7 +76,7 @@ fn warnings_about(
     return entries
         .iter()
         .filter(|entry| {
-            return entry.priority == crate::journald_native::Priority::Warning
+            return entry.priority == crate::service::journald_native::Priority::Warning
                 && entry.message.contains(named.as_str());
         })
         .map(|entry| {
@@ -91,14 +91,14 @@ fn warnings_about(
 /// Why:
 ///  The fixture root is the directory this suite's other test files keep their own under,
 ///  and it is the one a run moves with `CLI_GIT_TEST_ROOT`
-///  (`crate::test_support::FIXTURE_ROOT_VARIABLE`).
+///  (`crate::testing::test_support::FIXTURE_ROOT_VARIABLE`).
 ///  A directory under the package's own `target/` stayed on the build filesystem,
 ///  which a ZFS dataset with `utf8only=on` makes refuse a name that is not UTF-8,
 ///  so the control that keeps such a name never reached the product
 ///  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 ///  cause A2).
 fn scratch(name: &str) -> PathBuf {
-    let directory: PathBuf = crate::test_support::fixture_root()
+    let directory: PathBuf = crate::testing::test_support::fixture_root()
         .join("claim-watch-tests")
         .join(name);
     let _cleared = std::fs::remove_dir_all(&directory);
@@ -519,7 +519,7 @@ fn a_note_that_is_a_named_pipe_is_answered_at_once_and_left_where_it_is() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let stalled: PathBuf = store.join(format!("stalled.{WATCH_EXTENSION}"));
-    crate::subvolume_sync_attrs::make_fifo(stalled.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(stalled.as_path(), 0o600)
         .expect("a named pipe at a note's name");
     let Some((watch, entries)): Option<(ClaimWatch, Vec<Captured>)> =
         restored_within(store.as_path())
@@ -686,7 +686,7 @@ fn a_note_written_where_a_named_pipe_holds_the_first_name_answers_at_once() {
     let store: PathBuf = root.join("journal").join(WATCH_DIRECTORY);
     std::fs::create_dir_all(store.as_path()).expect("the store");
     let taken: PathBuf = store.join(watch_name(git_dir.as_path(), 0));
-    crate::subvolume_sync_attrs::make_fifo(taken.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(taken.as_path(), 0o600)
         .expect("a named pipe at the note's first name");
     let (asked_store, asked_git_dir): (PathBuf, PathBuf) = (store.clone(), git_dir.clone());
     let answered: Option<()> = answered_within(PATIENCE, move || {
@@ -809,7 +809,7 @@ fn the_look_names_a_repository_holding_a_record_and_no_other() {
         {
             let done: PathBuf = state_directory(
                 work_directory(git_dir.as_path()).as_path(),
-                crate::work_item::DONE,
+                crate::landing::work_item::DONE,
             );
             std::fs::create_dir_all(done.as_path()).expect("the finished directory");
             done.join("push-a-record")
@@ -818,13 +818,13 @@ fn the_look_names_a_repository_holding_a_record_and_no_other() {
     .expect("the record is settled");
     std::fs::create_dir_all(state_directory(
         work_directory(other.as_path()).as_path(),
-        crate::work_item::DONE,
+        crate::landing::work_item::DONE,
     ))
     .expect("the finished directory");
     std::fs::write(
         state_directory(
             work_directory(other.as_path()).as_path(),
-            crate::work_item::DONE,
+            crate::landing::work_item::DONE,
         )
         .join("push-a-record"),
         b"{}",

@@ -23,6 +23,10 @@
 //! //   => { decision: { kind: 'needs-effective-target', command: 'reset-hard' }, args: ['reset','--hard'] }
 //! ```
 
+use crate::command::rule_linked_worktree::{
+    LinkedWorktreeDecision,
+    decide_guarded_word,
+};
 /// What:
 ///  Bring the resolver,
 ///  its route and the guard's own reading into this file.
@@ -37,16 +41,16 @@
 /// import { decideGuardedWord } from '../command/rule_linked_worktree.ts';
 /// ```
 /// The Git directory Git gives the Git inside a `!` alias's shell.
-use crate::external_git_command_the_git_dir_the_shell_reads::the_git_dir_the_alias_shell_reads;
-use crate::forwarded_command::{
+use crate::invocation::external_git_command_the_git_dir_the_shell_reads::the_git_dir_the_alias_shell_reads;
+use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
     resolve_forwarded_command,
     shell_run_directory,
     the_command_git_runs,
 };
-use crate::git_builtins::is_git_builtin;
-use crate::global_arguments::{
+use crate::invocation::git_builtins::is_git_builtin;
+use crate::invocation::global_arguments::{
     GlobalLayout,
     command_tokens,
     global_layout,
@@ -54,12 +58,8 @@ use crate::global_arguments::{
     option_tokens,
     without_directory_changes,
 };
-use crate::rule_linked_worktree::{
-    LinkedWorktreeDecision,
-    decide_guarded_word,
-};
 /// The transaction Git context the resolver asks for an alias.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::{
     OsStr,

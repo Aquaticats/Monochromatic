@@ -29,8 +29,10 @@ use super::probe_arms::{
     ProbeStep,
 };
 use super::probe_errno_names::ErrnoWord;
-use super::probe_status_line::StepAnswer;
-use super::probe_status_line::StepLine;
+use super::probe_status_line::{
+    StepAnswer,
+    StepLine,
+};
 
 /// What:
 ///  How a child's pipe ended instead of carrying its next line.

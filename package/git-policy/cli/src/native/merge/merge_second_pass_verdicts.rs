@@ -19,11 +19,11 @@
 //! const why = unfit(bytes); // 'too-large' | 'binary' | undefined
 //! ```
 
-use crate::merge_second_pass_conflicts::{
+use crate::merge::merge_second_pass_conflicts::{
     Conflict,
     Stage,
 };
-use crate::word_merge::MergedPart;
+use crate::merge::word_merge::MergedPart;
 /// The number of leading bytes in which Git looks for a NUL byte to call a file binary:
 /// `FIRST_FEW_BYTES` in Git 2.56.0's
 ///  `xdiff-interface.c` line 197,

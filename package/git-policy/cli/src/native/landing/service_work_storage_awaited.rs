@@ -39,8 +39,22 @@
 //! and the steps that touch the queue's own records in `service_work_storage_claims_awaited.rs`:
 //! this file serves both.
 
-use crate::claim_time::ClaimTime;
-use crate::push_failure_notice::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
+    MAX_TRIES,
+    SkipNotice,
+};
+use crate::landing::service_work_storage_step_awaited::{
+    a_storage_step_awaited_no_longer_than,
+    refused,
+    the_claim_steps_ceiling,
+};
+use crate::landing::work_item_recovery::{
+    Recovered,
+    next_claim_expiry,
+    requeue_expired_reporting_telling,
+};
+use crate::push::push_failure_notice::{
     PushOutcome,
     clear_push_failures_before,
     record_no_remote_at_the_address,
@@ -48,21 +62,7 @@ use crate::push_failure_notice::{
     record_push_report,
     record_push_skip,
 };
-use crate::service_work_handlers_replanning_and_acceptance::{
-    MAX_TRIES,
-    SkipNotice,
-};
-use crate::service_work_storage_step_awaited::{
-    a_storage_step_awaited_no_longer_than,
-    refused,
-    the_claim_steps_ceiling,
-};
-use crate::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
-use crate::work_item_recovery::{
-    Recovered,
-    next_claim_expiry,
-    requeue_expired_reporting_telling,
-};
+use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use std::path::{
     Path,
     PathBuf,
@@ -71,12 +71,12 @@ use std::time::Duration;
 
 /// A control states the ceiling its own claim step takes.
 #[cfg(test)]
-pub(crate) use crate::service_work_storage_claims_awaited::claim_all_within_awaiting;
+pub(crate) use crate::landing::service_work_storage_claims_awaited::claim_all_within_awaiting;
 /// What:
 ///  The steps that touch the queue's own records,
 /// declared beside this file and served by it,
 /// so the paths its callers name stay the ones they named.
-pub(crate) use crate::service_work_storage_claims_awaited::{
+pub(crate) use crate::landing::service_work_storage_claims_awaited::{
     acceptable_awaiting,
     claim_all_awaiting,
     settle_all_awaiting,
@@ -84,7 +84,7 @@ pub(crate) use crate::service_work_storage_claims_awaited::{
 };
 /// A control states the ceiling the claim steps of this process take.
 #[cfg(test)]
-pub(crate) use crate::service_work_storage_step_awaited::hold_the_claim_steps_to;
+pub(crate) use crate::landing::service_work_storage_step_awaited::hold_the_claim_steps_to;
 
 /// What:
 ///  Forget this branch's push failures written before `since`,
@@ -148,7 +148,7 @@ pub(crate) async fn record_push_failure_awaiting(
     let branch: String = String::from(branch_ref);
     let oid: String = String::from(commit);
     let words: String = String::from(said);
-    let for_the_journal: String = crate::push_failure_notice::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of a push that did not land",
@@ -206,7 +206,7 @@ pub(crate) async fn record_no_remote_at_the_address_awaiting(
     let oid: String = String::from(commit);
     let destination: String = String::from(address);
     let words: String = String::from(said);
-    let for_the_journal: String = crate::push_failure_notice::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of a push whose address holds no repository",
@@ -263,7 +263,7 @@ pub(crate) async fn record_push_report_awaiting(
     let words: String = String::from(said);
     // What the refusal says, for a person who can read the journal: the words are the only copy of what a server said about a push
     //  the remote accepted, and a notice this storage refused is the one place they would have been kept.
-    let for_the_journal: String = crate::push_failure_notice::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of what a push that landed said",
@@ -313,7 +313,7 @@ pub(crate) async fn record_push_skip_awaiting(
     let branch: String = String::from(branch_ref);
     let oid: String = String::from(commit);
     let words: String = String::from(said);
-    let for_the_journal: String = crate::push_failure_notice::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of a push that was skipped",
@@ -446,14 +446,14 @@ pub(crate) async fn requeue_expired_awaiting(
 /// ```
 pub(crate) async fn instance_of_awaiting(
     git_dir: &Path
-) -> Result<String, crate::service_instance::GitDirUnreachable> {
+) -> Result<String, crate::service::service_instance::GitDirUnreachable> {
     let directory: PathBuf = git_dir.to_path_buf();
     return match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the look for this directory's instance record",
         "it is not read",
         move || {
-            return crate::service_instance::try_instance_of(directory.as_path());
+            return crate::service::service_instance::try_instance_of(directory.as_path());
         },
     )
     .await
@@ -461,7 +461,7 @@ pub(crate) async fn instance_of_awaiting(
         Ok(answer) => answer,
         Err(said) => {
             refused(said.as_str());
-            Err(crate::service_instance::GitDirUnreachable {
+            Err(crate::service::service_instance::GitDirUnreachable {
                 path: git_dir.to_path_buf(),
                 reason: said,
             })

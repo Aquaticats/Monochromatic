@@ -17,19 +17,19 @@
 //! export class ReadWorkspaceJob { ... }
 //! ```
 
-use crate::package_repair_cargo_clean_arguments::PROGRAM;
-use crate::package_repair_cargo_concurrent::ConcurrentAwaitingWork;
-use crate::package_repair_cargo_one_workspace::{
+use crate::repair::package_repair_cargo_clean_arguments::PROGRAM;
+use crate::repair::package_repair_cargo_concurrent::ConcurrentAwaitingWork;
+use crate::repair::package_repair_cargo_one_workspace::{
     CargoTool,
     Done,
     repair_workspace_awaiting,
     timed_read_workspace_awaiting,
 };
-use crate::package_repair_cargo_workspaces::Workspace;
-use crate::package_repair_command::find_program;
+use crate::repair::package_repair_cargo_workspaces::Workspace;
+use crate::repair::package_repair_command::find_program;
 /// Import the steps one repair measures,
 /// so each job writes its own step's time into the repair's one list.
-use crate::package_repair_step_times::StepTimesMeasured;
+use crate::repair::package_repair_step_times::StepTimesMeasured;
 use std::ffi::OsString;
 use std::future::Future;
 use std::path::PathBuf;
@@ -142,7 +142,7 @@ impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
 type ThePreparation = (
     Option<OsString>,
     PathBuf,
-    crate::start_directory::StartDirectory,
+    crate::foundation::start_directory::StartDirectory,
 );
 
 /// What:

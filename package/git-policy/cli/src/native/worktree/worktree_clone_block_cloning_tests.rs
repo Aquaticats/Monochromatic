@@ -3,12 +3,12 @@
 //! a switch that reads 1 or cannot be read declines nothing,
 //! and the kernel's own switch is read without changing it.
 
-use crate::fs_kind::FilesystemKind;
-use crate::test_support::{
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_clone_block_cloning::{
+use crate::worktree::worktree_clone_block_cloning::{
     block_cloning_refusal,
     block_cloning_refusal_at,
     switch_at,
@@ -141,7 +141,7 @@ fn a_switch_reading_one_or_no_switch_at_all_declines_nothing() {
 #[test]
 fn this_hosts_switch_reads_as_one_of_the_two_values() {
     let host: Option<bool> = switch_at(Path::new(
-        crate::worktree_clone_block_cloning::ZFS_BLOCK_CLONING_SWITCH,
+        crate::worktree::worktree_clone_block_cloning::ZFS_BLOCK_CLONING_SWITCH,
     ));
     assert!(
         matches!(host, None | Some(true) | Some(false)),

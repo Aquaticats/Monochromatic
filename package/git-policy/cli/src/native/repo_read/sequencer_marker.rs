@@ -19,11 +19,11 @@
 
 /// The path of a name Git printed,
 /// read as a path this process can hand to the file system.
-use crate::git_metadata::path_from_git_bytes;
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// Where one worktree's ref files live and what format they are in.
-use crate::ref_files::RefFilesLayout;
+use crate::repo_read::ref_files::RefFilesLayout;
 /// The ref storage backend.
-use crate::transaction_journal::RefFormat;
+use crate::transaction::transaction_journal::RefFormat;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,

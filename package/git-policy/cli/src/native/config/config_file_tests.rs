@@ -19,8 +19,8 @@ use super::{
     ignored_legacy_notice,
     load_repository_config,
 };
-use crate::config_schema::CliGitConfig;
-use crate::policy_registry::{
+use crate::config::config_schema::CliGitConfig;
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
@@ -32,7 +32,7 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::test_support::fixture_with_prefix("native-config-file", name);
+    return crate::testing::test_support::fixture_with_prefix("native-config-file", name);
 }
 
 /// Remove only the fixture directory this test created.

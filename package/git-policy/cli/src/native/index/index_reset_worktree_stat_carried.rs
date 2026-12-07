@@ -89,12 +89,12 @@ use super::index_reset_worktree_stat_proofs::{
 use super::index_reset_worktree_stat_source::WorktreeStatSource;
 /// The stat fields an index entry records,
 /// and the date of the index file being written.
-use crate::index_stat::{
+use crate::index::index_stat::{
     IndexStamp,
     StatData,
 };
 /// The object hash the staged index is read in.
-use crate::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// A path's bytes,
 /// which the index spells `/` separated.
 use std::os::unix::ffi::OsStrExt;

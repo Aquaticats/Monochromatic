@@ -19,14 +19,14 @@
 //! ```
 
 /// Import the layer's failure type and its causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// Import the validated object name a tree source is named by.
-use crate::candidate_object::ObjectId;
+use crate::candidate::candidate_object::ObjectId;
 /// Import the captured-query runner and the byte helpers.
-use crate::git_metadata::{
+use crate::repo_read::git_metadata::{
     MetadataOutput,
     path_from_git_bytes,
     read_stopped_text,
@@ -63,7 +63,8 @@ use std::path::PathBuf;
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 ///  open to the owner's veto.
-pub const ATTRIBUTE_CHUNK_SIZE: usize = crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
+pub const ATTRIBUTE_CHUNK_SIZE: usize =
+    crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
 
 /// What:
 ///  Where the attributes of the candidates are read from.
@@ -261,7 +262,7 @@ impl CandidateAttributes {
             self.real_git.as_path(),
             arguments.as_slice(),
             self.overlay.as_slice(),
-            crate::conflict_side_modes::MODE_VARIABLES,
+            crate::conflict::conflict_side_modes::MODE_VARIABLES,
         ) {
             Ok(captured) => captured,
             Err(error) => {

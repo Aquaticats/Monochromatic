@@ -6,23 +6,23 @@
 //! which no assertion over a string alone answers.
 
 use super::*;
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::{
     Conflict,
     INPUTS_HINT,
     Stage,
 };
-use crate::merge_second_pass_finish::without_conflicts_hint;
-use crate::path_bytes::os_from_path_bytes;
-use crate::test_support::{
+use crate::merge::merge_second_pass_finish::without_conflicts_hint;
+use crate::merge::word_merge::{
+    LineSpan,
+    MergedPart,
+};
+use crate::policy::path_bytes::os_from_path_bytes;
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
     git_text,
     remove,
-};
-use crate::word_merge::{
-    LineSpan,
-    MergedPart,
 };
 use std::path::{
     Path,

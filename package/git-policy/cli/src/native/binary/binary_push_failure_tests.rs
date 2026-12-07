@@ -39,30 +39,30 @@ use super::support::{
 /// The bounded wait for a command whose standard error goes nowhere,
 /// which the shared reading cannot make because it captures both streams.
 use super::support_a_full_standard_error::wait_bounded;
-use git_policy_cli::claim_time::ClaimTime;
-use git_policy_cli::iso_time::now_iso;
-use git_policy_cli::push_failure_notice::{
-    ORPHAN_NOTICE_DIRECTORY,
-    notice_directory,
-};
-use git_policy_cli::service_client::{
-    Activation,
-    ClientConfig,
-    wake,
-};
-use git_policy_cli::service_instance::socket_for;
-use git_policy_cli::service_server::Bind;
-use git_policy_cli::service_work::{
+use git_policy_cli::foundation::iso_time::now_iso;
+use git_policy_cli::landing::claim_time::ClaimTime;
+use git_policy_cli::landing::service_work::{
     CLAIM_LEASE,
     work_directory,
 };
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::work_item::{
     WorkItem,
     WorkKind,
     claim_file_name,
     enqueue,
 };
-use git_policy_cli::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
+use git_policy_cli::push::push_failure_notice::{
+    ORPHAN_NOTICE_DIRECTORY,
+    notice_directory,
+};
+use git_policy_cli::service::service_client::{
+    Activation,
+    ClientConfig,
+    wake,
+};
+use git_policy_cli::service::service_instance::socket_for;
+use git_policy_cli::service::service_server::Bind;
+use git_policy_cli::worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -466,10 +466,10 @@ fn wake_service(setup: &Setup) {
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::wait_ceilings::START_CEILING,
+        answer_ceiling: git_policy_cli::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: git_policy_cli::service::wait_ceilings::WITHDRAW_CEILING,
+        extra_wait: git_policy_cli::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: git_policy_cli::service::wait_ceilings::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
     wake(
@@ -852,7 +852,7 @@ fn a_deadline_notice_names_a_remedy_that_reaches_the_service() {
         "no service manager command reaches a person: {text}"
     );
     assert!(
-        text.contains(git_policy_cli::service_messages::STOP_THE_SERVICE_COMMAND),
+        text.contains(git_policy_cli::landing::service_messages::STOP_THE_SERVICE_COMMAND),
         "{text}"
     );
     assert!(

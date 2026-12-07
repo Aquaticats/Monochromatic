@@ -39,17 +39,17 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
-use crate::add_timing_steps::TAG;
-use crate::add_timing_steps::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::foundation::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
+use crate::process::quiet_ledger::drain;
+use crate::worktree::add_timing_steps::TAG;
+use crate::worktree::add_timing_steps::{
     ACTIVE,
     NOTICE,
     WORK,
 };
-use crate::diagnostic_log::debug;
-use crate::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::log_lines_appended_without_a_lock::append_line;
-use crate::quiet_ledger::drain;
-use crate::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
 use std::path::PathBuf;
 use std::time::{
     Duration,
@@ -57,18 +57,18 @@ use std::time::{
 };
 
 /// The accounting and the JSON line that is written for it.
-pub use crate::add_timing_record::{
+pub use crate::worktree::add_timing_record::{
     ADD_TIMING_SCHEMA_VERSION,
     Recorder,
 };
 /// Whether a global Git option is followed by its value,
 /// which the step name of a Git run reads.
-pub(crate) use crate::add_timing_steps::option_takes_value;
+pub(crate) use crate::worktree::add_timing_steps::option_takes_value;
 /// The recording of one thread,
 /// the steps it publishes,
 /// the note of one fact,
 /// and the name of one Git run.
-pub use crate::add_timing_steps::{
+pub use crate::worktree::add_timing_steps::{
     begin,
     begin_on_route,
     begin_step,
@@ -172,7 +172,7 @@ pub fn finish(exit_code: i32) {
     }
     recorder.quiet = drain();
     // No step is published once the add answered, so a notice that arrives after the answer cannot name one.
-    crate::add_standing_notice::the_add_ended();
+    crate::worktree::add_standing_notice::the_add_ended();
     let target: PathBuf = recorder.common_dir().join(ADD_TIMING_FILE);
     let line: String = recorder.line(began.elapsed(), exit_code);
     if let Err(error) = append_line(target.as_path(), line.as_bytes(), &UNPINNED_LOG) {

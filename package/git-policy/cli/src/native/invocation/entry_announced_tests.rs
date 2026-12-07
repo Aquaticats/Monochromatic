@@ -24,9 +24,9 @@ use super::tests::{
     inputs,
     text,
 };
-use crate::action::Action;
-use crate::real_git::ResolutionInputs;
-use crate::test_support::{
+use crate::invocation::action::Action;
+use crate::invocation::real_git::ResolutionInputs;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     remove,

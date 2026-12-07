@@ -1652,13 +1652,19 @@ fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_direc
 /// The state the merge of `3a64bf384c` named and no recorded run has met:
 /// a directory of a person's under a shard of the base whose `CACHEDIR.TAG` is a symbolic link to a file that begins with the
 /// Cache Directory Tagging specification's header.
-/// The tag is read through `read_small_bytes`,
-/// which opens the path with the follow flag on
-/// (`open_regular(path, true)` at `src/lean_text.rs:193`,
-/// whose own doc says "a link at the path is followed" at `:177`,
-/// and whose `OFlags::NOFOLLOW` is added only when its caller asks,
-/// at `:216`),
-/// so the bytes of the file the link names answered for a file the directory does not hold at that name.
+/// The tag is asked about in two steps,
+/// and both of them refuse a link:
+/// the entry's own record is read with `fs::symlink_metadata`,
+/// which answers a link as no tag,
+/// and the bytes are then read through `read_unlinked_small_bytes`,
+/// whose open carries `O_NOFOLLOW` (`open_regular(path, false)` in `src/lean_text.rs`)
+/// and so answers a link as an error rather than the bytes the link names.
+/// The second of the two is what keeps a regular tag file swapped for a link between them no tag
+/// (`the_read_of_a_tags_first_bytes_answers_an_error_for_a_link_rather_than_the_bytes_it_names`),
+/// and this control covers the other state of the two:
+/// a link standing at that name when both questions are asked.
+/// The bytes of the file the link names would answer for a file the directory does not hold at that name,
+/// which is what the reader that followed a link did here before either refusal existed.
 /// At version 0.6 of `https://bford.info/cachedir/`,
 /// the specification requires the tag to be "an ordinary file",
 /// and not a symbolic link,

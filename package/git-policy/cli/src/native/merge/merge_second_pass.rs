@@ -42,17 +42,17 @@
 //! const verdicts = await secondPass(runner, conflicts); // [{ merged: { path, mode, bytes, parts } } | { left: { path, why } }]
 //! ```
 
-use crate::merge::merge_second_pass_git_lines::merge_with_git_lines;
-pub use crate::merge_second_pass_conflicts::{
+pub use crate::merge::merge_second_pass_conflicts::{
     Conflict,
     Stage,
     conflicts_of_merge_tree,
 };
-use crate::merge_second_pass_conflicts::{
+use crate::merge::merge_second_pass_conflicts::{
     is_nul_byte,
     split_once,
 };
-pub use crate::merge_second_pass_git_runner::{
+use crate::merge::merge_second_pass_git_lines::merge_with_git_lines;
+pub use crate::merge::merge_second_pass_git_runner::{
     ContextRunner,
     GitReply,
     GitRunner,
@@ -60,14 +60,14 @@ pub use crate::merge_second_pass_git_runner::{
 };
 /// The objects a pass over a merge from objects makes live in a file of their own;
 /// named here so every `merge_second_pass::name` path stays the same.
-pub use crate::merge_second_pass_objects::{
+pub use crate::merge::merge_second_pass_objects::{
     resolved_record,
     tree_with_files,
     write_blob,
 };
 /// The report words and the journal entry live in a file of their own;
 /// named here so every `merge_second_pass::name` path stays the same.
-pub use crate::merge_second_pass_report::{
+pub use crate::merge::merge_second_pass_report::{
     BLOBS_FIELD,
     EXCERPT_CHARACTERS,
     FILE_FIELD,
@@ -80,14 +80,14 @@ pub use crate::merge_second_pass_report::{
     part_text,
     report_lines,
 };
-use crate::merge_second_pass_verdicts::shared_plain_mode;
+use crate::merge::merge_second_pass_verdicts::shared_plain_mode;
 /// Whether a stage is binary or too large stays the pass's own question,
 /// asked of the file that holds the limits;
 /// named here so `merge_isolation_carry_layers.rs` keeps its import path.
-pub(crate) use crate::merge_second_pass_verdicts::unfit;
+pub(crate) use crate::merge::merge_second_pass_verdicts::unfit;
 /// What the pass accepts and what it leaves live in a file of their own;
 /// named here so every `merge_second_pass::name` path stays the same.
-pub use crate::merge_second_pass_verdicts::{
+pub use crate::merge::merge_second_pass_verdicts::{
     AttributeSource,
     LARGEST_STAGE_BYTES,
     Left,
@@ -95,8 +95,8 @@ pub use crate::merge_second_pass_verdicts::{
     Verdict,
     is_attributes_path,
 };
-use crate::path_bytes::path_message_text;
-use crate::word_merge::WordMerge;
+use crate::merge::word_merge::WordMerge;
+use crate::policy::path_bytes::path_message_text;
 use std::collections::BTreeMap;
 
 /// The values of the `merge` attribute that leave the text merge to Git's own algorithm:

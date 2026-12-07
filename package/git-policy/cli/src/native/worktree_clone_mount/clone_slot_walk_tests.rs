@@ -5,9 +5,9 @@
 //! and the second walk reads what the canonical slot holds now.
 
 use super::*;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -154,7 +154,7 @@ fn the_walk_holds_each_folder_and_compares_both_records() {
     let checkout: std::fs::Metadata = held.checkout.metadata().expect("checkout");
     let named: std::fs::Metadata = std::fs::metadata(&built.checkout).expect("named");
     assert_eq!((checkout.dev(), checkout.ino()), (named.dev(), named.ino()));
-    let target: crate::fs_beneath::ObjectId = identity_of(&held.target).expect("target");
+    let target: crate::subvolume::fs_beneath::ObjectId = identity_of(&held.target).expect("target");
     assert_eq!(
         target,
         identity_of(&held.slot).expect("slot"),
@@ -779,7 +779,8 @@ fn the_second_walk_reads_the_canonical_slot() {
     );
     assert_eq!(
         again.mount_id,
-        crate::fs_beneath_mount_facts::mount_id_of(&held.target).expect("the held target's mount"),
+        crate::subvolume::fs_beneath_mount_facts::mount_id_of(&held.target)
+            .expect("the held target's mount"),
         "the slot is on the mount the held target is on"
     );
     let elsewhere: PathBuf = built.checkout.parent().expect("root").join("elsewhere");

@@ -21,19 +21,19 @@ use super::{
     TransformResult,
     apply_fixed_transforms,
 };
-use crate::command_test_support::os_arguments;
-use crate::diagnostics::EngineFailureCode;
-use crate::policy_events::PolicyEvent;
-use crate::policy_test_support::{
-    ScriptedFacts,
-    scripted_facts,
-};
-use crate::rule_commit_index::IndexVsHead;
-use crate::rule_commit_only_message::{
+use crate::command::command_test_support::os_arguments;
+use crate::commit::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_only_message::{
     ALL_FLAG_MESSAGE,
     NO_PATHSPEC_MESSAGE,
 };
-use crate::rule_commit_sequencer::SequencerState;
+use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_test_support::{
+    ScriptedFacts,
+    scripted_facts,
+};
 
 /// Apply the transforms without the commit hatch and return the result with the facts asked for.
 fn transform(
@@ -216,7 +216,7 @@ fn pathless_commit_asks_for_the_sequencer_state() {
             arguments: os_arguments(&["commit", "-m", "x"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::CoreIncomplete,
-                hint: crate::policy_events::EngineFailureHint::OfCode,
+                hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                 message: String::from("no sequencer answer"),
                 trigger: None,
                 policy: None,

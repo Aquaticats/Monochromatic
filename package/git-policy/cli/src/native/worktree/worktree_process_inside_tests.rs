@@ -16,11 +16,11 @@ use super::{
     process_working_inside,
     started_before,
 };
-use crate::child_test_process::{
+use crate::testing::child_test_process::{
     ChildTest,
     started as start_the_test_binary,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     fixture,
     saying_its_program_is,

@@ -10,37 +10,37 @@
 //!       form that deletes nothing would be noise a reader has to filter.
 
 use super::record_audited;
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     audit_records,
     os_arguments,
 };
-use crate::policy_checks::{
-    ShippedChecks,
-    shipped_checks,
-};
-use crate::policy_engine::{
-    PolicyChecks,
-    PolicyOutcome,
-};
-use crate::policy_registry::PolicyId;
-use crate::policy_test_support::{
-    ScriptedFacts,
-    scripted_facts,
-};
-use crate::policy_trigger::Trigger;
-use crate::repository_location::RepositoryLocation;
-use crate::rule_linked_worktree::{
+use crate::command::rule_linked_worktree::{
     AuditedCommand,
     LinkedWorktreeDecision,
     decide_linked_worktree,
 };
-use crate::test_support::{
+use crate::policy::policy_checks::{
+    ShippedChecks,
+    shipped_checks,
+};
+use crate::policy::policy_engine::{
+    PolicyChecks,
+    PolicyOutcome,
+};
+use crate::policy::policy_registry::PolicyId;
+use crate::policy::policy_test_support::{
+    ScriptedFacts,
+    scripted_facts,
+};
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     repository,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::PathBuf;
 
 /// The decision for one invocation written as text.
@@ -101,13 +101,13 @@ fn an_audited_form_is_never_refused() {
     let mut checks: ShippedChecks<ScriptedFacts> = shipped_checks(
         scripted_facts(),
         os_arguments(&["worktree", "remove", "../topic"]),
-        crate::policy_content::LifecycleContent::None,
-        Vec::<crate::effective_target::ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        crate::policy::policy_content::LifecycleContent::None,
+        Vec::<crate::invocation::effective_target::ToolCacheDirectory>::new(),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         checks.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
-        PolicyOutcome::Findings(Vec::<crate::policy_engine::PolicyFinding>::new())
+        PolicyOutcome::Findings(Vec::<crate::policy::policy_engine::PolicyFinding>::new())
     );
     assert!(checks.facts.asked.contains(&String::from("location")));
 }

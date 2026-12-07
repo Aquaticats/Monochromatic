@@ -9,10 +9,10 @@
 //!  (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`).
 
 use super::*;
-use crate::held_push_release_wakes_the_service::WakeTheService;
-use crate::plain_file::take_reads;
-use crate::service_work::work_directory;
-use crate::test_support::{
+use crate::foundation::plain_file::take_reads;
+use crate::landing::held_push_release_wakes_the_service::WakeTheService;
+use crate::landing::service_work::work_directory;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -147,7 +147,7 @@ fn a_trash_record_read_accounts_for_the_trash_it_names() {
     let (root, git_dir, worktree, work) = a_queue_of_every_kind("trash-unaccounted-accounted");
     let oid: String = object_name(RECORDS_OF_OTHER_KINDS);
     assert!(
-        crate::worktree_trash::is_trash_name(oid.as_str()),
+        crate::worktree::worktree_trash::is_trash_name(oid.as_str()),
         "the control's trash name is one the scan looks for"
     );
     let trash: PathBuf = worktree.join(TRASH_PARENT).join(oid.as_str());

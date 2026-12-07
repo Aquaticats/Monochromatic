@@ -4,9 +4,9 @@
 //! ordinary trees and trees with directories the owner cannot write.
 
 use super::*;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -93,7 +93,7 @@ fn btrfs_a_nested_subvolume_stops_the_removal_before_anything_is_deleted() {
         b"second"
     );
     // Once the nested subvolume is gone the same tree is removed whole.
-    crate::fs_btrfs_ioctl::subvolume_destroy_at(tree.join("z-inner").as_path())
+    crate::subvolume::fs_btrfs_ioctl::subvolume_destroy_at(tree.join("z-inner").as_path())
         .or_else(|_refused| {
             return std::fs::remove_dir_all(tree.join("z-inner"));
         })

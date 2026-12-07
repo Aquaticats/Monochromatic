@@ -17,11 +17,11 @@
 //! const answer = await aStorageStep(ceiling, 'the settling of the records this round ran', 'no record is settled', job);
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_once_awaited_no_longer_than,
 };
-use crate::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
+use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use std::time::Duration;
 
 /// What:

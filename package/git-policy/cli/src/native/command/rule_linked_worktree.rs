@@ -39,13 +39,13 @@
 /// ```ts
 /// import { cleanChangesWorktree, parseCleanRegion } from './command_clean.ts';
 /// ```
-use crate::command_branch_delete::branch_deletions;
-use crate::command_clean::{
+use crate::command::command_branch_delete::branch_deletions;
+use crate::command::command_clean::{
     CleanRegion,
     clean_changes_worktree,
     parse_clean_region,
 };
-use crate::command_discard::{
+use crate::command::command_discard::{
     Discard,
     abort_discard,
     checkout_discard,
@@ -56,36 +56,36 @@ use crate::command_discard::{
     skip_discard,
     switch_discard,
 };
-use crate::command_options_types::OptionError;
-use crate::command_reset::{
+use crate::command::command_options_types::OptionError;
+use crate::command::command_reset::{
     ResetMode,
     ResetRegion,
     parse_reset_region,
 };
-use crate::command_stash::{
+use crate::command::command_stash::{
     StashSubcommand,
     parse_stash_region,
     stash_changes_state,
 };
-use crate::command_worktree::worktree_removal;
-use crate::effective_target::EffectiveTarget;
-use crate::global_arguments::command_tokens;
-pub(crate) use crate::rule_linked_worktree_entry_messages::{
+use crate::command::command_worktree::worktree_removal;
+pub(crate) use crate::command::rule_linked_worktree_entry_messages::{
     entry_in_the_way_message,
     untracked_file_message,
 };
-pub use crate::rule_linked_worktree_messages::{
+pub use crate::command::rule_linked_worktree_messages::{
     exemption_notice,
     ignored_file_message,
     main_worktree_message,
     outside_worktree_message,
     repository_stash_message,
 };
-use crate::rule_shared_remote::{
+use crate::command::rule_shared_remote::{
     SharedRemoteChange,
     shared_remote_write,
 };
-use crate::rule_worktree_dirty::DirtyScope;
+use crate::command::rule_worktree_dirty::DirtyScope;
+use crate::invocation::effective_target::EffectiveTarget;
+use crate::invocation::global_arguments::command_tokens;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -118,14 +118,14 @@ pub const LINKED_WORKTREE_REQUIRED_CODE: &str = "linked-worktree-required";
 ///  The forms the policy guards,
 ///  re-exported so a caller keeps naming them from the module that decides.
 /// Why:
-///   Every caller outside this folder spells `crate::rule_linked_worktree::GuardedCommand`,
+///   Every caller outside this folder spells `crate::command::rule_linked_worktree::GuardedCommand`,
 ///  and the set moved into `the_guarded_commands.rs` so the rejection texts could stop using this file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export type { GuardedCommand } from './the_guarded_commands.ts';
 /// ```
-pub use crate::the_guarded_commands::GuardedCommand;
+pub use crate::command::the_guarded_commands::GuardedCommand;
 
 /// What:
 ///  The forms the wrapper records and never refuses.
@@ -265,7 +265,7 @@ pub fn dirty_question(
     }
 }
 
-pub use crate::rule_linked_worktree_target_tree::{
+pub use crate::command::rule_linked_worktree_target_tree::{
     TargetTree,
     target_tree,
 };

@@ -14,15 +14,19 @@
 //! // forwardAction(realGit, args, overlay, stderr, env, copyBypassed, checks): Action
 //! ```
 
-use crate::action::{
+use crate::config::invocation_config::{
+    config_invalid_event,
+    load_identity_config,
+};
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+/// Import the sibling modules the decision combines.
+/// Where the landing a run serves writes the step it is inside.
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::invocation::action::{
     Action,
     failure_after,
 };
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-/// Import the sibling modules the decision combines.
-/// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::forwarded_command::{
+use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
     creates_worktrees,
@@ -31,22 +35,18 @@ use crate::forwarded_command::{
     the_directory_a_commands_operands_are_read_from,
     without_autocorrection,
 };
-use crate::index_writer_commands::is_index_writer;
-use crate::index_writer_forward::CoordinatedForward;
-use crate::invocation_config::{
-    config_invalid_event,
-    load_identity_config,
-};
+use crate::lock::index_writer_commands::is_index_writer;
+use crate::lock::index_writer_forward::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
-use crate::policy_checks::ShippedChecks;
-use crate::repository_facts::{
+use crate::policy::policy_checks::ShippedChecks;
+use crate::repo_read::repository_facts::{
     GitFacts,
     RepositoryFacts,
 };
-use crate::repository_location::RepositoryLocation;
-use crate::transaction_git::GitContext;
-use crate::worktree_add_plan::{
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_add_plan::{
     add_is_quiet,
     copy_start_directory,
     parse_add_plan,
@@ -55,21 +55,21 @@ use crate::worktree_add_plan::{
 };
 /// The facts a forward carries,
 /// and whether the copy applies to its words.
-use crate::worktree_command_facts::{
+use crate::worktree::worktree_command_facts::{
     AddPlan,
     CopyFacts,
     RemovePlan,
 };
-use crate::worktree_copy_forward::copy_applies_with;
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     common_directory,
 };
-use crate::worktree_remove_plan::{
+use crate::worktree::worktree_remove_plan::{
     count_of_the_force,
     parse_removal_target,
     parse_remove_plan,
 };
+use crate::worktree_copying::worktree_copy_forward::copy_applies_with;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
@@ -151,10 +151,11 @@ pub(crate) fn forward_action(
     if command.route == Route::ShellAlias
         && slot_start.is_none()
         && let Some(read) = slot_command.as_ref()
-        && let Some(ending) = crate::entry_zfs_slot_commands_the_unread_place::unplaced_refusal_of(
-            read,
-            stderr.as_str(),
-        )
+        && let Some(ending) =
+            crate::invocation::entry_zfs_slot_commands_the_unread_place::unplaced_refusal_of(
+                read,
+                stderr.as_str(),
+            )
     {
         return ending;
     }
@@ -171,9 +172,9 @@ pub(crate) fn forward_action(
     // A `git worktree remove` or `git worktree move` behind a global option this build does not read is refused in a
     //  repository that holds slot records, so it keeps the copy bypassed only when no record stands
     //  (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`).
-    let slot_command_the_global_hides: bool = slot_command
-        .as_ref()
-        .is_some_and(crate::entry_zfs_slot_commands::is_a_slot_command_behind_an_unread_global);
+    let slot_command_the_global_hides: bool = slot_command.as_ref().is_some_and(
+        crate::invocation::entry_zfs_slot_commands::is_a_slot_command_behind_an_unread_global,
+    );
     if !writes_index && copy_bypassed && !slot_command_the_global_hides {
         return Action::Forward {
             real_git,
@@ -196,7 +197,7 @@ pub(crate) fn forward_action(
     };
     #[cfg(target_os = "linux")]
     if let Some(read) = slot_command.as_ref()
-        && let Some(ending) = crate::entry_zfs_slot_commands::unread_global_refusal_of(
+        && let Some(ending) = crate::invocation::entry_zfs_slot_commands::unread_global_refusal_of(
             read,
             common_dir.as_deref(),
             stderr.as_str(),
@@ -211,7 +212,7 @@ pub(crate) fn forward_action(
         #[cfg(target_os = "linux")]
         if let Some(read) = slot_command.as_ref()
             && let Some(common) = common_dir.as_deref()
-            && let Some(ending) = crate::entry_zfs_slot_commands::the_slot_endings(
+            && let Some(ending) = crate::invocation::entry_zfs_slot_commands::the_slot_endings(
                 read,
                 common,
                 &mut stderr,
@@ -261,7 +262,7 @@ pub(crate) fn forward_action(
     #[cfg(target_os = "linux")]
     if let Some(common) = common_directory(&location.identity)
         && let Some(read) = slot_command.as_ref()
-        && let Some(ending) = crate::entry_zfs_slot_commands::the_slot_endings(
+        && let Some(ending) = crate::invocation::entry_zfs_slot_commands::the_slot_endings(
             read,
             common,
             &mut stderr,
@@ -336,7 +337,7 @@ pub(crate) fn forward_action(
         && let Some(target) = removal_target.as_deref()
         && let Some(common) = common_dir.as_deref()
         && let Some(refusal) =
-            crate::worktree_removal_git_work_it_would_destroy::a_typed_removal_of_git_work_refused(
+            crate::worktree::worktree_removal_git_work_it_would_destroy::a_typed_removal_of_git_work_refused(
                 real_git.as_path(),
                 overlay.as_slice(),
                 common,
@@ -344,7 +345,7 @@ pub(crate) fn forward_action(
             )
     {
         return Action::Exit {
-            code: crate::subvolume_command::REFUSED_EXIT_CODE,
+            code: crate::subvolume::subvolume_command::REFUSED_EXIT_CODE,
             stdout: String::new(),
             stderr: format!("{stderr}{refusal}\n"),
         };

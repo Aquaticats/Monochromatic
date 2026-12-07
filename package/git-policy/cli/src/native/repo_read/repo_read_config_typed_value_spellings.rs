@@ -17,7 +17,7 @@
 //! const accepted: boolean = isAccepted(kindOf(key), value);
 //! ```
 
-use crate::repo_read_config_value_kinds::{
+use crate::repo_read::repo_read_config_value_kinds::{
     ATTRIBUTE_WORDS,
     BRIGHT_COLOR_WORDS,
     FALSE_WORDS,

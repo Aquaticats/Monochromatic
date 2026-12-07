@@ -55,37 +55,37 @@
 //!   clean what is already here.
 
 /// Import the runner that does a blocking job on the pool or in this thread.
-use crate::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// Import the process's runtime,
 /// which the synchronous face enters.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// Import the label of an item and the runner that does one job for every item.
-use crate::package_repair_cargo_concurrent::{
+use crate::repair::package_repair_cargo_concurrent::{
     ItemLabel,
     map_concurrent_awaiting,
 };
 /// Import the Cargo workspaces of a worktree,
 /// which the caller's manifest directories lead to.
-use crate::package_repair_cargo_workspaces::{
+use crate::repair::package_repair_cargo_workspaces::{
     Workspace,
     distinct_workspaces,
 };
 /// Import what the commit service is asked to fill.
-use crate::package_repair_prewarm::PrewarmEntry;
+use crate::repair::package_repair_prewarm::PrewarmEntry;
 /// Import what a repair reports and the line of a tool that is not there.
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Outcome,
     Tool,
     missing_tool,
 };
 /// Import what a repair reads and is asked.
-use crate::package_repair_request::RepairRequest;
+use crate::repair::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
-use crate::package_repair_step_times::StepTimesMeasured;
+use crate::repair::package_repair_step_times::StepTimesMeasured;
 /// Import the jobs of one workspace and what their runs take,
 /// kept in a file of their own to stay under the file-size limit.
 #[path = "package_repair_cargo_jobs.rs"]
@@ -101,25 +101,25 @@ use self::jobs::{
 mod hand_over;
 use self::hand_over::hand_the_filling_over;
 /// Import the plan of what a workspace's build state needs.
-pub use crate::package_repair_cargo_build_state_plan::{
+pub use crate::repair::package_repair_cargo_build_state_plan::{
     BuildStatePlan,
     StateFacts,
     plan_build_state,
 };
 /// Import the program the person's environment resolves.
-use crate::package_repair_cargo_clean_arguments::PROGRAM;
+use crate::repair::package_repair_cargo_clean_arguments::PROGRAM;
 /// Import the clean's arguments and the command a person runs instead,
 /// so the paths their callers already name are unchanged.
-pub use crate::package_repair_cargo_clean_arguments::{
+pub use crate::repair::package_repair_cargo_clean_arguments::{
     clean_arguments,
     locked_clean_arguments,
     manual_command,
 };
 /// Import the tag every line of this repair's diagnostic log carries.
-use crate::package_repair_cargo_one_workspace::TAG;
+use crate::repair::package_repair_cargo_one_workspace::TAG;
 /// Import the repair of one workspace and what it came to,
 /// so the paths this file already names are unchanged.
-pub(super) use crate::package_repair_cargo_one_workspace::{
+pub(super) use crate::repair::package_repair_cargo_one_workspace::{
     CargoTool,
     Done,
 };

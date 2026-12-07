@@ -3,14 +3,14 @@
 //! and the order and gating of the two mpm-shadow runs.
 
 use super::*;
-use crate::package_repair_report::{
+use crate::repair::package_repair_report::{
     Finding,
     Outcome,
     Tool,
 };
-use crate::package_repair_request::RepairEnvironment;
-use crate::test_support::executable;
-use crate::test_support::{
+use crate::repair::package_repair_request::RepairEnvironment;
+use crate::testing::test_support::executable;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -58,7 +58,7 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
         quiet_window: Duration::from_secs(60),
         ceiling: Duration::from_secs(600),
         workers: 1,
-        start_directory: crate::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
     };
     return (root, destination, bin, environment);
 }
@@ -380,8 +380,8 @@ fn a_record_replaced_by_a_named_pipe_as_it_is_read_is_left_alone() {
     // The other command: make the pipe first, then put it at the record's name in one step, which is what a rename is.
     make_pipe(replacing.as_path());
     let answered: Option<Option<Finding>> =
-        crate::test_support::finished_within_at(PATIENCE, move || {
-            crate::package_repair_toolchain::WHEN_THE_RECORD_IS_OPENED.with(
+        crate::testing::test_support::finished_within_at(PATIENCE, move || {
+            crate::repair::package_repair_toolchain::WHEN_THE_RECORD_IS_OPENED.with(
                 |cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
                     *cell.borrow_mut() = Some(Box::new(move || {
                         std::fs::rename(replacing.as_path(), record_path.as_path())
@@ -462,13 +462,13 @@ fn a_record_larger_than_the_bound_is_left_alone() {
 ///  and then the bound this control states changes nothing (issue 6477).
 #[test]
 fn the_launcher_records_are_read_as_a_job_of_the_pool() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_launcher_records_are_read_as_a_job_of_the_pool",
         || {
-            crate::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
+            crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
             assert_eq!(
-                crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 1,
                 "this control is the first to ask for the process's places, so the bound is the one it states"
             );
@@ -478,8 +478,9 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
                 "foreign",
                 root.join("source/toolchain.lock.json").as_path(),
             );
-            let (_given_back, finished) = crate::parallel_test_support::hold_the_only_place();
-            let repair = crate::lazy_runtime::spawn_on_runtime(async move {
+            let (_given_back, finished) =
+                crate::testing::parallel_test_support::hold_the_only_place();
+            let repair = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 return repair_toolchain_awaiting(destination.as_path(), &environment).await;
             });
             assert!(
@@ -487,7 +488,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
                 "this process's runtime has a worker of its own"
             );
             let asked: bool = finished
-                .recv_timeout(crate::parallel_test_support::PATIENCE)
+                .recv_timeout(crate::testing::parallel_test_support::PATIENCE)
                 .expect("the control that holds the only place answered");
             remove(&root);
             assert!(
@@ -853,7 +854,7 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
     let installer_launchers: PathBuf = launchers.clone();
     // The concurrent update and install: the lock now declares the name, and the record and launcher for it name this
     //  worktree. `ensure_launcher` writes the record first and then the launcher, so the window holds both.
-    crate::package_repair_toolchain::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
+    crate::repair::package_repair_toolchain::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
         *cell.borrow_mut() = Some(Box::new(move || {
             let tools: String = format!(
                 "{{\"schemaVersion\":1,\"tools\":{{\"cargo:own\":{{\"bins\":[\"own\"]}},\"cargo:renamed\":{{\"bins\":[\"renamed\"]}}}}}}",
@@ -889,7 +890,7 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
 fn dead_process_number() -> u32 {
     loop {
         let child: std::process::Child =
-            crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
+            crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
                 .expect("a short-lived process");
         let pid: u32 = child.id();
         let _waited = child.wait_with_output();
@@ -935,7 +936,7 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
     //  name this worktree, as `mpm-shadow` writes them (the record first).
     let installer_lock: PathBuf = own_lock.clone();
     let installer_launchers: PathBuf = launchers.clone();
-    crate::package_repair_toolchain::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
+    crate::repair::package_repair_toolchain::WHEN_THE_REMOVAL_BEGINS.with(|cell: &std::cell::RefCell<Option<Box<dyn FnOnce()>>>| {
         *cell.borrow_mut() = Some(Box::new(move || {
             let tools: String = String::from("{\"schemaVersion\":1,\"tools\":{\"cargo:own\":{\"bins\":[\"own\"]},\"cargo:zzz\":{\"bins\":[\"zzz\"]}}}");
             std::fs::write(installer_lock.as_path(), tools).expect("the installer's lock");
@@ -944,10 +945,10 @@ fn a_record_a_killed_pass_took_aside_is_put_back_by_the_next_pass() {
             std::fs::write(installer_launchers.join("zzz"), b"#!/bin/sh\n# the installer's launcher\nexit 0\n").expect("the installer's launcher");
         }));
     });
-    crate::package_repair_toolchain::KILLED_AFTER_THE_RECORD_IS_ASIDE
+    crate::repair::package_repair_toolchain::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(true));
     let _killed_pass: Option<Finding> = repair_toolchain(destination.as_path(), &environment);
-    crate::package_repair_toolchain::KILLED_AFTER_THE_RECORD_IS_ASIDE
+    crate::repair::package_repair_toolchain::KILLED_AFTER_THE_RECORD_IS_ASIDE
         .with(|killed: &std::cell::Cell<bool>| killed.set(false));
     // The pass that took a record aside is gone: what it left carries the name of a dead process, which is how the next
     //  pass tells a finished pass from one still running.
@@ -1102,8 +1103,9 @@ fn a_record_a_killed_pass_left_where_its_name_is_taken_is_kept_and_named_for_the
         kept,
         "the kept record is not the one that was left"
     );
-    let told: Vec<String> =
-        crate::package_repair_relink_notice::take_notices(destination.join(".git").as_path());
+    let told: Vec<String> = crate::repair::package_repair_relink_notice::take_notices(
+        destination.join(".git").as_path(),
+    );
     assert_eq!(
         told.len(),
         1,

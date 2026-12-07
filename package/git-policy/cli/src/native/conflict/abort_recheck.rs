@@ -21,14 +21,14 @@
 //! const refusal = recheckBeforeTheCommand(); // a line for stderr, or nothing
 //! ```
 
-use crate::discard_audit::{
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::conflict::discard_audit::{
     AuditOutcome,
     record_audit,
 };
-use crate::repository_facts::git_facts;
-use crate::rule_linked_worktree::GuardedCommand;
-use crate::transaction_git::GitContext;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::repo_read::repository_facts::git_facts;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::sync::Mutex;
 
@@ -157,8 +157,8 @@ pub fn recheck_before_the_command() -> Option<String> {
         plan.context.global_prefix.as_slice(),
         plan.context.overlay.as_slice(),
     );
-    let crate::abort_discard_guard::AbortVerdict::Refused(text) =
-        crate::abort_discard_guard::judge_abort_discard(&mut facts, plan.command)
+    let crate::conflict::abort_discard_guard::AbortVerdict::Refused(text) =
+        crate::conflict::abort_discard_guard::judge_abort_discard(&mut facts, plan.command)
     else {
         return None;
     };

@@ -15,7 +15,7 @@
 
 /// The removal under control.
 use super::start;
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };
@@ -111,9 +111,11 @@ fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_draw
     // ```ts
     // const tree = join(drawnRootFor(worktree, join(worktree, '.git')), 'monochromatic-git-policy-cli-shadow-0a1b');
     // ```
-    let tree: PathBuf =
-        crate::shadow_drawn::drawn_root_for(worktree.as_path(), worktree.join(".git").as_path())
-            .join("monochromatic-git-policy-cli-shadow-0a1b2c3d");
+    let tree: PathBuf = crate::shadow::shadow_drawn::drawn_root_for(
+        worktree.as_path(),
+        worktree.join(".git").as_path(),
+    )
+    .join("monochromatic-git-policy-cli-shadow-0a1b2c3d");
     // What: the line the release builds for that tree at the removal's own ceiling.
     // Why:  this is the state the finding names: a removal that passed its ceiling and left something behind.
     //
@@ -123,7 +125,7 @@ fn the_line_of_a_removal_that_did_not_finish_names_the_sweep_that_reaches_a_draw
     // ```
     let line: String = super::the_line_of_a_removal_that_did_not_finish(
         tree.display().to_string().as_str(),
-        crate::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
+        crate::foundation::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
     );
     assert!(
         line.contains(tree.display().to_string().as_str()),

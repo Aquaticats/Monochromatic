@@ -22,19 +22,19 @@
 //! const recorded = theRecordedStats(made, split, entries, written);
 //! ```
 
-use crate::repo_read_index::parse_index;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_index::parse_index;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
 };
-use crate::subvolume_index::StatFields;
-use crate::worktree_clean::stored_stats;
-use crate::worktree_clone_conversion_fence::Fence;
-use crate::worktree_clone_partial_index::fields_the_source_recorded;
-use crate::worktree_clone_partial_split::Split;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clone_conversion_fence::Fence;
+use crate::worktree::worktree_clone_partial_index::fields_the_source_recorded;
+use crate::worktree::worktree_clone_partial_split::Split;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::{
     HashMap,
     HashSet,
@@ -61,10 +61,10 @@ const MODE_TYPE: u32 = 0o170_000;
 /// ```
 pub(crate) struct Tracked {
     /// The index's entries with their recorded stat data.
-    pub entries: Vec<crate::worktree_clean::StatEntry>,
+    pub entries: Vec<crate::worktree::worktree_clean::StatEntry>,
     /// The same entries as the plain index reader gives them,
     /// with their stage and extended flags.
-    pub indexed: Vec<crate::repo_read_index::IndexEntry>,
+    pub indexed: Vec<crate::repo_read::repo_read_index::IndexEntry>,
     /// The flattened tree of the source's `HEAD`.
     pub tree: Vec<FlatEntry>,
 }
@@ -94,7 +94,7 @@ pub(crate) struct Tracked {
 /// ```
 pub(crate) fn read_tracked(
     source: &SnapshotSource,
-    known: Option<Vec<crate::worktree_clean::StatEntry>>,
+    known: Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
 ) -> Result<Tracked, String> {
     let hash_length: usize = source.clean.hash_length;
     let format: ObjectFormat = if hash_length == 32 {
@@ -190,7 +190,7 @@ pub(crate) fn the_written_paths(
 pub(crate) fn the_recorded_stats(
     made: HashMap<Vec<u8>, StatFields>,
     split: &Split,
-    entries: &[crate::worktree_clean::StatEntry],
+    entries: &[crate::worktree::worktree_clean::StatEntry],
     written: &HashSet<Vec<u8>>,
 ) -> HashMap<Vec<u8>, StatFields> {
     let mut stats: HashMap<Vec<u8>, StatFields> = made;

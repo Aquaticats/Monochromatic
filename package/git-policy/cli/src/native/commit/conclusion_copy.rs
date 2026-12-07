@@ -15,7 +15,7 @@
 //! ```
 
 /// Names and helpers the landing side already uses.
-use crate::conclusion_cleanup::{
+use crate::commit::conclusion_cleanup::{
     CONCLUSION_COPY_DIRECTORY,
     CONCLUSION_STATE_FILES,
     SEQUENCER_DIRECTORY,
@@ -25,33 +25,33 @@ use crate::conclusion_cleanup::{
     store_names_conclusions,
 };
 /// JSON object writer for the store-held record.
-use crate::json_record::ObjectWriter;
+use crate::foundation::json_record::ObjectWriter;
 /// Private file writes and directory creation.
 ///  A conclusion copy is written without a flush:
 /// nothing recovers it from this directory.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory,
     write_private_file,
     write_private_file_unsynced,
 };
+/// The shadow ref helper and the process context.
+use crate::shadow::shadow_git::shadow_request;
 /// The error of a recovery-file read,
 /// whose text becomes a Git failure.
-use crate::recovery_error::RecoveryError;
+use crate::transaction::recovery_error::RecoveryError;
 /// Optional reads that treat a missing entry as absent.
-use crate::recovery_files::{
+use crate::transaction::recovery_files::{
     path_present,
     read_optional,
 };
-/// The shadow ref helper and the process context.
-use crate::shadow_git::shadow_request;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitRequest,
     run_git_checked,
 };
 /// Ref storage backend.
-use crate::transaction_journal::RefFormat;
+use crate::transaction::transaction_journal::RefFormat;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
@@ -152,8 +152,10 @@ fn owning_pseudoref(
     let mut request: GitRequest = GitRequest::new(cwd, &["rev-parse", "--verify", "--quiet", name]);
     request.without_prefix = true;
     // The value is read in the caller's repository, which a Git directory beside its work tree only names.
-    request.repository_selection =
-        crate::repository_selection::from_global_options(cwd, context.global_prefix.as_slice());
+    request.repository_selection = crate::invocation::repository_selection::from_global_options(
+        cwd,
+        context.global_prefix.as_slice(),
+    );
     return resolve_pseudoref(context, request);
 }
 
@@ -370,16 +372,16 @@ pub fn the_state_of_a_conclusion(
     cwd: &Path,
     git_dir: &Path,
     ref_format: RefFormat,
-    conclusion: crate::transaction_journal::Conclusion,
+    conclusion: crate::transaction::transaction_journal::Conclusion,
 ) -> Result<Option<String>, GitFailure> {
     return match conclusion {
-        crate::transaction_journal::Conclusion::Merge
-        | crate::transaction_journal::Conclusion::CherryPick
-        | crate::transaction_journal::Conclusion::Revert => Ok(Some(conclusion_state_text(
-            context, cwd, git_dir, ref_format,
-        )?)),
-        crate::transaction_journal::Conclusion::None
-        | crate::transaction_journal::Conclusion::Amend => Ok(None),
+        crate::transaction::transaction_journal::Conclusion::Merge
+        | crate::transaction::transaction_journal::Conclusion::CherryPick
+        | crate::transaction::transaction_journal::Conclusion::Revert => Ok(Some(
+            conclusion_state_text(context, cwd, git_dir, ref_format)?,
+        )),
+        crate::transaction::transaction_journal::Conclusion::None
+        | crate::transaction::transaction_journal::Conclusion::Amend => Ok(None),
     };
 }
 

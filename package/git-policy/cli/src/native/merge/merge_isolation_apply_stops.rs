@@ -23,14 +23,10 @@
 //! const ending = theEndOfAFailedStep({ session, plan, intent, record, reference, detail, lockTaken, code, gitStderr });
 //! ```
 
-use crate::diagnostics::{
-    EngineFailureCode,
-    render_engine_failure_with_hint,
-};
 /// The merge another command left open in this checkout,
 /// which a save that found one names instead of a lock.
-use crate::merge_isolation_a_merge_that_is_open::AnOpenMerge;
-use crate::merge_isolation_apply_findings::{
+use crate::merge::merge_isolation_a_merge_that_is_open::AnOpenMerge;
+use crate::merge::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
     WhyTheMergeIsSaved,
     a_merge_in_the_branch_whose_carry_waits,
@@ -38,29 +34,33 @@ use crate::merge_isolation_apply_findings::{
     a_merge_the_branch_moved_under,
     failure_text,
 };
-use crate::merge_isolation_apply_save::{
+use crate::merge::merge_isolation_apply_save::{
     WhatHeldTheCheckout,
     save_for_a_later_finish,
 };
-use crate::merge_isolation_carry_apply::CarryFailure;
-use crate::merge_isolation_git_reads::Session;
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_carry_apply::CarryFailure;
+use crate::merge::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The reading of that merge,
 /// which says which of the two holds the checkout.
-use crate::merge_isolation_open_merge::an_open_merge;
-use crate::merge_isolation_recovery::{
+use crate::merge::merge_isolation_open_merge::an_open_merge;
+use crate::merge::merge_isolation_recovery::{
     MergeRecoveryAction,
     RecoveryPlace,
     settle_failed_merge,
 };
-use crate::merge_isolation_recovery_record::IndexHeldAt;
-use crate::merge_isolation_report::not_applied_finding;
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_recovery_record::IndexHeldAt;
+use crate::merge::merge_isolation_report::not_applied_finding;
+use crate::merge::merge_isolation_run_types::{
     BRANCH_MOVED_EXIT_CODE,
     Bail,
     IsolatedMerge,
     Plan,
     refused,
+};
+use crate::policy::diagnostics::{
+    EngineFailureCode,
+    render_engine_failure_with_hint,
 };
 use std::path::{
     Path,

@@ -32,22 +32,22 @@
 //! await removeStageMadeObject(claim);
 //! ```
 
-use crate::fs_beneath::ObjectId;
-use crate::path_bytes_in_records::{
+use crate::foundation::path_bytes_in_records::{
     bytes_of_hex,
     hex_of_bytes,
     hex_of_path,
     path_of_hex,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::{
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
     write_atomic_unsynced,
 };
-use crate::worktree_copy_journal_removal::remove_file_if_present;
-use crate::worktree_copy_selection::STAGE_PREFIX;
-use crate::worktree_copy_stage_snapshot_origin::SnapshotOrigin;
+use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
+use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
+use crate::worktree_copying::worktree_copy_stage_snapshot_origin::SnapshotOrigin;
 use std::path::{
     Path,
     PathBuf,
@@ -488,5 +488,5 @@ pub fn is_the_recorded_object(
     let Some(recorded) = made.object else {
         return false;
     };
-    return crate::worktree_add_binding::path_identity(container) == Some(recorded);
+    return crate::worktree::worktree_add_binding::path_identity(container) == Some(recorded);
 }

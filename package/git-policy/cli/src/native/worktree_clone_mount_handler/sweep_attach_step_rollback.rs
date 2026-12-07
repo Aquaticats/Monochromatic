@@ -20,7 +20,7 @@ use super::sweep_attach_step_answers::{
     TAG,
 };
 use super::sweep_attach_step_calls::RollbackCalls;
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
@@ -106,14 +106,14 @@ pub fn roll_back_a_mount<Calls: RollbackCalls>(
                     said: format!(
                         "{why} The unmount answered success and the slot {} is still on mount {mount_id}, so the rollback is not reported as done. Nothing else was tried. Ways forward: an administrator reads `{}` for the slot's mount and takes mount {mount_id} down through the descriptor route.",
                         plan.canonical_slot.display(),
-                        crate::fs_mount_options::MOUNTINFO_PATH
+                        crate::subvolume::fs_mount_options::MOUNTINFO_PATH
                     ),
                 },
                 Err(refusal) => AttachStepOutcome::Retained {
                     said: format!(
                         "{why} The unmount answered success and the slot {} could not be read back ({refusal}), so nothing proves the mount left. Nothing else was tried. Ways forward: an administrator reads `{}` for the slot's mount and takes it down through the descriptor route.",
                         plan.canonical_slot.display(),
-                        crate::fs_mount_options::MOUNTINFO_PATH
+                        crate::subvolume::fs_mount_options::MOUNTINFO_PATH
                     ),
                 },
             };

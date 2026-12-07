@@ -26,11 +26,11 @@ use super::{
     git_step_label,
     note,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;

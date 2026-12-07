@@ -27,7 +27,7 @@
 //! const reasons = theReasonsTheWeighingGave(weighed);   // one value, or nothing
 //! ```
 
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

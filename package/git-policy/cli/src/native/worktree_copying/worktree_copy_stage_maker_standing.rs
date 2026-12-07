@@ -34,25 +34,25 @@
 //! const standing = await makerStanding(claim); // gone | running(pid) | unjudged(reason)
 //! ```
 
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     ReaderView,
     current_reader_view,
     split_identity,
 };
-use crate::process_identity::{
+use crate::process::process_identity::{
     ProcessIdentityError,
     process_birth_identity,
 };
-use crate::what_a_reader_makes_of_a_holders_identity::{
+use crate::process::what_a_reader_makes_of_a_holders_identity::{
     HolderState,
     WhyUnknown,
     holder_state_in,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_owner::CopyOwner;
-use crate::worktree_copy_stage_claim_record::read_claim;
-use crate::worktree_copy_stage_maker_record::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_owner::CopyOwner;
+use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
+use crate::worktree_copying::worktree_copy_stage_maker_record::{
     MakerRecord,
     StageMaker,
     maker_record_beside,
@@ -309,10 +309,9 @@ pub(crate) fn maker_standing_in(
     let claim_scope: Option<String> = match parts.scope {
         Some(_) => None,
         None => named.as_ref().and_then(|named_owner| {
-            return named_owner
-                .pid_namespace
-                .as_deref()
-                .and_then(crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link);
+            return named_owner.pid_namespace.as_deref().and_then(
+                crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link,
+            );
         }),
     };
     let recorded: HolderParts<'_> = match (parts.scope, claim_scope.as_deref()) {

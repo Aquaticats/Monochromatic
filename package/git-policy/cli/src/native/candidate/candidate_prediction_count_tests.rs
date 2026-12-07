@@ -21,22 +21,22 @@ use super::{
 };
 /// Import the object name a recorded base is handed to the store as,
 ///  and its parser.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
+use crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
 /// Import the candidate a version holds,
 ///  whose bytes the reader answers.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// Import the request the commit transaction asks its candidates with.
-use crate::commit_transaction::staged_at_base;
+use crate::commit::commit_transaction::staged_at_base;
 /// Import the conversion of a repository path to the operating system's own text.
-use crate::path_bytes::os_from_path_bytes;
-use crate::test_support::{
+use crate::policy::path_bytes::os_from_path_bytes;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
@@ -228,7 +228,7 @@ fn prepare_and_read(
     let mut prepared: PreparedCandidates = prepare_candidates(
         program,
         &[OsString::from("-C"), repo.as_os_str().to_os_string()],
-        &crate::repo_read_hook::switch_off(),
+        &crate::repo_read::repo_read_hook::switch_off(),
         request,
     )
     .expect("candidates");
@@ -294,7 +294,7 @@ fn read_every_candidate(
     let mut prepared: PreparedCandidates = prepare_candidates(
         program,
         &[OsString::from("-C"), repo.as_os_str().to_os_string()],
-        &crate::repo_read_hook::switch_off(),
+        &crate::repo_read::repo_read_hook::switch_off(),
         request,
     )
     .expect("candidates");
@@ -402,7 +402,7 @@ fn a_second_baseline_listing_starts_after_two_thousand_and_forty_eight_paths() {
     let prepared: PreparedCandidates = prepare_candidates(
         program.as_path(),
         &[OsString::from("-C"), repo.as_os_str().to_os_string()],
-        &crate::repo_read_hook::switch_off(),
+        &crate::repo_read::repo_read_hook::switch_off(),
         &CandidateRequest::Add(vec![OsString::from("new")]),
     )
     .expect("candidates");
@@ -410,7 +410,7 @@ fn a_second_baseline_listing_starts_after_two_thousand_and_forty_eight_paths() {
     for candidate in prepared.version.candidates() {
         assert_eq!(
             candidate.change,
-            crate::candidate_record::CandidateChange::Added,
+            crate::candidate::candidate_record::CandidateChange::Added,
             "every path of both listings is classified"
         );
     }
@@ -434,7 +434,7 @@ fn a_per_file_reader_through_the_stand_in_grows_with_the_files() {
         let prepared: PreparedCandidates = prepare_candidates(
             Path::new(REAL_GIT),
             &[OsString::from("-C"), repo.as_os_str().to_os_string()],
-            &crate::repo_read_hook::switch_off(),
+            &crate::repo_read::repo_read_hook::switch_off(),
             &CandidateRequest::Add(vec![OsString::from("new")]),
         )
         .expect("candidates");

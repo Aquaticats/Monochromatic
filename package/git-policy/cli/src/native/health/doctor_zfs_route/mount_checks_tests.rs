@@ -19,13 +19,13 @@ use super::{
     check_nested_reachability,
     nested_mounts,
 };
-use crate::fs_mount_options::parse_mount_table;
 use crate::health::doctor_zfs_route::route_test_facts::{
     CHECKOUT,
     CHECKOUT_DATASET,
     healthy_mounts,
     mount_row,
 };
+use crate::subvolume::fs_mount_options::parse_mount_table;
 use std::path::PathBuf;
 
 /// The facts of one table a control wrote.

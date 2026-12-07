@@ -24,34 +24,34 @@
 //! const state = installIndex({ source, stage, admin, ownIndex, environment }); // 'agrees' | 'changed-under-copy'
 //! ```
 
-use crate::add_timing::{
-    begin_step,
-    end_step,
-};
-use crate::fs_beneath::{
+use crate::repo_read::repo_read_index::parse_index;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_file_at,
     open_root,
 };
-use crate::repo_read_index::parse_index;
-use crate::repo_read_layout::ObjectFormat;
-use crate::subvolume_index::{
+use crate::subvolume::subvolume_index::{
     StatFields,
     StatLookup,
 };
-use crate::subvolume_index_files::{
+use crate::subvolume::subvolume_index_files::{
     install_index_in,
     with_zeroed_stat,
 };
-use crate::worktree_clean::{
+use crate::worktree::add_timing::{
+    begin_step,
+    end_step,
+};
+use crate::worktree::worktree_clean::{
     ContentTarget,
     StatEntry,
     stored_stats,
     tree_fields_by_content,
 };
-use crate::worktree_clean_content::ConversionEnvironment;
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs::File;
@@ -357,7 +357,7 @@ pub(crate) fn install_index(
     );
     end_step(install_index_file_entered);
     let report: String = install_index_file_outcome?;
-    crate::diagnostic_log::debug("takeSnapshot", report.as_str());
+    crate::foundation::diagnostic_log::debug("takeSnapshot", report.as_str());
     return Ok(state);
 }
 

@@ -25,10 +25,10 @@
 
 /// Real Git,
 /// on the runtime this process may already have entered.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// One object from the bytes of a path,
 /// and the index's own entries.
-use crate::merge_isolation_carry_objects::{
+use crate::merge::merge_isolation_carry_objects::{
     Entry,
     captured_index_of,
     entry_at,
@@ -36,23 +36,23 @@ use crate::merge_isolation_carry_objects::{
     staged_entries_awaiting,
 };
 /// The captured work.
-use crate::merge_isolation_carry_parts::{
+use crate::merge::merge_isolation_carry_parts::{
     Capture,
     CapturedFile,
     CapturedIndex,
     CapturedPath,
 };
 /// The worktree path of one path Git names.
-use crate::merge_isolation_changes::worktree_path;
+use crate::merge::merge_isolation_changes::worktree_path;
 /// Real Git.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
 /// What stands at one worktree path,
 /// as a merge reads it,
 /// in the file that reads it.
-pub(crate) use crate::merge_isolation_worktree_entry::{
+pub(crate) use crate::merge::merge_isolation_worktree_entry::{
     WorktreeEntry,
     not_one_edit_a_merge_can_carry,
     worktree_entry_at,
@@ -60,7 +60,7 @@ pub(crate) use crate::merge_isolation_worktree_entry::{
 
 /// The Git mode a symbolic link is recorded with,
 /// which a capture compares a path's mode with.
-use crate::merge_isolation_carry_place_write::SYMBOLIC_LINK_MODE;
+use crate::merge::merge_isolation_carry_place_write::SYMBOLIC_LINK_MODE;
 
 /// What:
 ///  The bytes the worktree holds at one path:
@@ -82,7 +82,7 @@ use crate::merge_isolation_carry_place_write::SYMBOLIC_LINK_MODE;
 ///  and opening a named pipe for reading waits for a writer that may never come,
 /// so everything but a plain file is refused from its type,
 ///  and the bytes of a plain file are read from a handle that can only be a plain file
-/// (`crate::plain_file`,
+/// (`crate::foundation::plain_file`,
 ///  owner's rule "nothing should ever wait forever or indefinitely").
 ///  A link carries no permission bits of a person's,
 /// so its own are not read.

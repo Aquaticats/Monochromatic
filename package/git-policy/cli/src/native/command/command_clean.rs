@@ -14,16 +14,16 @@
 
 /// The reading every `git clean --dry-run` answer gets,
 ///  which one function owns because both a deletion and a kept repository are read from one.
-use crate::command_clean_nested_repositories::dry_run_lines_from_answer;
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_clean_nested_repositories::dry_run_lines_from_answer;
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     WrapperFlags,
     is_enabled,
     positional_tokens,
     split_wrapper_flags,
     value_bytes,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     OptionError,
@@ -45,9 +45,9 @@ use crate::command_options_types::{
 /// import { Arity, DEFAULT_MODE, OptionError, OptionSpec, ParsedOptions, UNREAD, row } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The captured answer of a query Git ran.
-use crate::git_metadata::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

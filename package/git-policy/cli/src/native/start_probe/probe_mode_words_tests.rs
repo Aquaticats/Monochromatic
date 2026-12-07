@@ -22,7 +22,7 @@ use super::{
 };
 /// The writer every fixture of this crate hands its configuration to,
 /// so the mode comes from the fixture rather than from the shell's mask.
-use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 
 /// An empty report,
 /// which every verdict line reads without a step.
@@ -78,7 +78,8 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
     assert_eq!(refusal_word(&other), None);
     assert_eq!(refusal_word(&ProbeReport::new()), None);
 
-    let fixture: std::path::PathBuf = crate::test_support::fixture("probe-refusal-sentence");
+    let fixture: std::path::PathBuf =
+        crate::testing::test_support::fixture("probe-refusal-sentence");
     let missing: std::path::PathBuf = fixture.join("nothing.jsonc");
     let rows: Vec<String> = vec![
         crate::testing::mounted_dataset_table::row(

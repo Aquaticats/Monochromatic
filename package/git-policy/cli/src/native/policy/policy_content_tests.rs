@@ -26,32 +26,32 @@ use super::{
     candidate_failure,
     candidate_read_failure,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::CandidateMode;
-use crate::candidate_prediction::CandidateRequest;
-use crate::candidate_version::{
+use crate::candidate::candidate_object::CandidateMode;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
-use crate::diagnostics::EngineFailureCode;
-use crate::direct_fix_install::InstallChange;
-use crate::policy_engine::PolicyOutcome;
-use crate::policy_test_support::{
-    ScriptedFacts,
-    scripted_facts,
-};
-use crate::scanner_adapter::CandidateScanner;
-use crate::scanner_run::ScanRunError;
-use crate::scanner_selection::rules_source;
-use crate::scanner_test_support::{
+use crate::candidate::scanner_adapter::CandidateScanner;
+use crate::candidate::scanner_run::ScanRunError;
+use crate::candidate::scanner_selection::rules_source;
+use crate::candidate::scanner_test_support::{
     needle,
     rules_file,
     run_isolated,
 };
-use crate::test_support::{
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::direct_fix_install::InstallChange;
+use crate::policy::policy_engine::PolicyOutcome;
+use crate::policy::policy_test_support::{
+    ScriptedFacts,
+    scripted_facts,
+};
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,
@@ -185,13 +185,13 @@ fn candidates_are_prepared_once_and_shared() {
 #[test]
 fn a_candidate_too_large_to_read_is_a_skipped_check_that_names_the_file() {
     let candidate: Candidate = Candidate {
-        identity: crate::candidate_version::CandidateIdentity {
+        identity: crate::candidate::candidate_version::CandidateIdentity {
             generation: 0,
             index: 0,
         },
         path: b"big.bin".to_vec(),
-        mode: crate::candidate_object::CandidateMode::Regular,
-        change: crate::candidate_record::CandidateChange::Added,
+        mode: crate::candidate::candidate_object::CandidateMode::Regular,
+        change: crate::candidate::candidate_record::CandidateChange::Added,
         object: None,
     };
     let too_large: CandidateError =
@@ -200,7 +200,9 @@ fn a_candidate_too_large_to_read_is_a_skipped_check_that_names_the_file() {
         candidate_read_failure(&candidate, &too_large),
         PolicyOutcome::Skipped {
             message: String::from("it declares more bytes"),
-            path: Some(crate::event_path::EventPath::from_git_bytes(b"big.bin")),
+            path: Some(crate::policy::event_path::EventPath::from_git_bytes(
+                b"big.bin"
+            )),
         }
     );
     // A read the wrapper ended is a stopped check with its own hint, at the level of the listing and of one file.
@@ -214,7 +216,9 @@ fn a_candidate_too_large_to_read_is_a_skipped_check_that_names_the_file() {
         ),
         PolicyOutcome::Stopped {
             message: String::from("git ls-files showed no sign of work"),
-            path: Some(crate::event_path::EventPath::from_git_bytes(b"big.bin")),
+            path: Some(crate::policy::event_path::EventPath::from_git_bytes(
+                b"big.bin"
+            )),
         }
     );
     assert_eq!(
@@ -267,13 +271,13 @@ fn a_failed_preparation_is_remembered() {
     assert_eq!(facts.asked, vec![String::from("candidates")]);
     // Reading bytes after a failed preparation is a defect of the caller, not clean content.
     let version_less: Candidate = Candidate {
-        identity: crate::candidate_version::CandidateIdentity {
+        identity: crate::candidate::candidate_version::CandidateIdentity {
             generation: 0,
             index: 0,
         },
         path: b"a.txt".to_vec(),
-        mode: crate::candidate_object::CandidateMode::Regular,
-        change: crate::candidate_record::CandidateChange::Added,
+        mode: crate::candidate::candidate_object::CandidateMode::Regular,
+        change: crate::candidate::candidate_record::CandidateChange::Added,
         object: None,
     };
     assert_eq!(content.bytes(&version_less), Err(not_prepared()));

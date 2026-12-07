@@ -9,7 +9,7 @@
 //!  Every source answers the same question with a different pair of listings,
 //!  and each one is a Git run followed by one parse;
 //!  they live apart from the request and its preparation
-//!  (`crate::candidate_prediction`) so each file says one thing.
+//!  (`crate::candidate::candidate_prediction`) so each file says one thing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,21 +17,21 @@
 //! ```
 
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// The landed commit object name a pushed or landed listing names.
-use crate::candidate_object::ObjectId;
+use crate::candidate::candidate_object::ObjectId;
 /// The size of a pathspec chunk,
 /// kept in a file of its own so that sibling files share it without importing each other.
-use crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
+use crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
 /// Running Git for a prediction.
-use crate::candidate_prediction_git_runs::run_git;
+use crate::candidate::candidate_prediction_git_runs::run_git;
 /// Import the candidate record a version is built from.
-use crate::candidate_record::CandidateRecord;
+use crate::candidate::candidate_record::CandidateRecord;
 /// Import the stage-record comparison and the two ways of turning entries into candidates.
-use crate::candidate_stage::{
+use crate::candidate::candidate_stage::{
     ChangedPath,
     StageRecord,
     delta_candidates,
@@ -39,9 +39,9 @@ use crate::candidate_stage::{
     staged_delta,
 };
 /// Import the per-invocation owner of versions and bytes.
-use crate::candidate_store::CandidateStore;
+use crate::candidate::candidate_store::CandidateStore;
 /// Import the captured-query runner and its byte helpers.
-use crate::git_metadata::path_from_git_bytes;
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// Which pathspec names a pushed scope has already listed,
 ///  so each pathname answers with the commit or tree that listed it first.
 use std::collections::HashMap;
@@ -187,7 +187,7 @@ pub(crate) fn projected_scope(
         prefix,
         command.as_slice(),
         overlay,
-        crate::conflict_side_modes::MODE_VARIABLES,
+        crate::conflict::conflict_side_modes::MODE_VARIABLES,
         "read the selected worktree files",
     )?;
     return staged_scope(store, pathspecs);
@@ -263,5 +263,7 @@ pub(crate) fn note_listing(
 /// const magicEnabledPrefix = (prefix: string[]) => withoutPathspecModeOptions(prefix);
 /// ```
 pub(crate) fn magic_enabled_prefix(global_prefix: &[OsString]) -> Vec<OsString> {
-    return crate::global_arguments_pathspec_modes::without_pathspec_mode_options(global_prefix);
+    return crate::invocation::global_arguments_pathspec_modes::without_pathspec_mode_options(
+        global_prefix,
+    );
 }

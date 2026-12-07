@@ -8,7 +8,7 @@
 use super::*;
 /// Where a run of lines sits in one stage,
 /// which the controls count against the carried places.
-use crate::merge_second_pass_stage_line_places::{
+use crate::merge::merge_second_pass_stage_line_places::{
     lines_before,
     lines_between,
     offset_from_line,

@@ -12,7 +12,7 @@
 
 /// The tokenizer under comparison,
 ///  its queries and the real-Git fixture helpers.
-use crate::command_options::{
+use crate::command::command_options::{
     Arity,
     Boundary,
     OptionError,
@@ -23,11 +23,11 @@ use crate::command_options::{
     parse_options,
     row,
 };
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     positional_tokens,
     value_bytes,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     git_with_input,
     os_arguments,
 };

@@ -37,7 +37,7 @@
 //! recorder.record(claim, { kind: 'attached', mountId, flags, slot, clone, guid });
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
@@ -128,7 +128,7 @@ impl FirstAttachRecorder for LiveFirstAttach {
                 return None;
             }
         };
-        let time: String = crate::iso_time::now_iso();
+        let time: String = crate::foundation::iso_time::now_iso();
         return match self.place.claim(&fingerprint, time.as_str()) {
             Ok(claim) => {
                 debug(
@@ -154,7 +154,7 @@ impl FirstAttachRecorder for LiveFirstAttach {
         claim: &FirstAttachClaim,
         outcome: &FirstAttachOutcome,
     ) {
-        let time: String = crate::iso_time::now_iso();
+        let time: String = crate::foundation::iso_time::now_iso();
         let text: String = outcome_record(claim.fingerprint(), time.as_str(), outcome);
         if let Err(refusal) = self.place.record(claim, text.as_str()) {
             warn(TAG, refusal.message().as_str());

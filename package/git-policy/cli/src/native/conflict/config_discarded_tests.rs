@@ -14,8 +14,8 @@
 //! expect(parseConfig('{"discardedCopies":{"maxAgeDays":0}}')).toThrow(/discardedCopies.maxAgeDays/);
 //! ```
 
-use crate::config_parse::parse_config;
-use crate::discarded_prune::{
+use crate::config::config_parse::parse_config;
+use crate::conflict::discarded_prune::{
     DEFAULT_MAX_AGE_DAYS,
     DEFAULT_MAX_BYTES,
     Limits,

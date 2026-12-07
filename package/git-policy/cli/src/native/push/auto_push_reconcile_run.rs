@@ -18,9 +18,16 @@
 //! const next = await run.step();
 //! ```
 
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
+/// The files a word-level merge resolved,
+/// which the words of a published merge list,
+/// and the line that announces it.
+use crate::merge::merge_second_pass::Merged;
+use crate::merge::merge_second_pass_tree::announce;
 /// Where the merge is published,
 /// and the read that names it.
-use crate::auto_push_destination::Destination;
+use crate::push::auto_push_destination::Destination;
 /// What bounds the attempts,
 /// the tag the run's diagnostics carry,
 /// the fetch of the remote tip,
@@ -28,7 +35,7 @@ use crate::auto_push_destination::Destination;
 /// the journal's name for a merge,
 /// the words of a stop,
 /// and the reading of a refusal as stale.
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::{
     MAX_RECONCILE_ATTEMPTS,
     TAG,
     fetch_remote_tip_awaiting,
@@ -38,17 +45,17 @@ use crate::auto_push_reconcile_basics_and_limits::{
     was_rejected_as_stale,
 };
 /// The branch move a published merge makes.
-use crate::auto_push_reconcile_branch_advance::advance_local_branch_awaiting;
+use crate::push::auto_push_reconcile_branch_advance::advance_local_branch_awaiting;
 /// The merge commit of two tips,
 /// and what it merged.
-use crate::auto_push_reconcile_merge_commit::{
+use crate::push::auto_push_reconcile_merge_commit::{
     CommittedMerge,
     commit_merge_awaiting,
 };
 /// What one run integrates,
 /// how it ended,
 /// and the words it prints.
-use crate::auto_push_reconcile_plan::{
+use crate::push::auto_push_reconcile_plan::{
     Integrated,
     Reconcile,
     Wording,
@@ -57,20 +64,13 @@ use crate::auto_push_reconcile_plan::{
 /// The coordinator's Git,
 /// the attempt a push ended in,
 /// and its error type.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     PushGit,
     SingleFlightError,
 };
-/// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
-/// The files a word-level merge resolved,
-/// which the words of a published merge list,
-/// and the line that announces it.
-use crate::merge_second_pass::Merged;
-use crate::merge_second_pass_tree::announce;
 /// The phrase a conflicted merge is reported with.
-use crate::push_retry_failure::CONFLICT_PHRASE;
+use crate::push::push_retry_failure::CONFLICT_PHRASE;
 /// What a reconcile run answers with:
 /// its end,
 /// or the merge push it must have run before it can go on.
@@ -433,9 +433,10 @@ impl Reconciling {
                     format!(
                         "{branch} itself and the worktree are unchanged ({reason}); update {branch} with `git merge --ff-only -- {quoted_remote}/{quoted_short}` \
                          from a checkout of {branch}.",
-                        quoted_remote =
-                            crate::shell_quote::shell_quote(destination.remote.as_bytes()),
-                        quoted_short = crate::shell_quote::shell_quote(short.as_bytes())
+                        quoted_remote = crate::worktree::shell_quote::shell_quote(
+                            destination.remote.as_bytes()
+                        ),
+                        quoted_short = crate::worktree::shell_quote::shell_quote(short.as_bytes())
                     )
                 }
             };

@@ -108,9 +108,9 @@ fn read_only_commands_start_only_the_forwarded_command() {
     //  log leaves them out when nothing precedes them; a global option the wrapper adds itself precedes them.
     let mut hooks_off: String = format!(
         "-c core.hooksPath={} ",
-        git_policy_cli::hooks_off::NO_HOOKS_DIRECTORY
+        git_policy_cli::invocation::hooks_off::NO_HOOKS_DIRECTORY
     );
-    for event in git_policy_cli::hooks_off::switched_off_events() {
+    for event in git_policy_cli::invocation::hooks_off::switched_off_events() {
         hooks_off.push_str(format!("-c hook.{event}.enabled=false ").as_str());
     }
     let script: String = format!(

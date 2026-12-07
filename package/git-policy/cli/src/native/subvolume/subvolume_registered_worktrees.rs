@@ -21,7 +21,7 @@
 //! const { inside, leftOut } = scanLinkedWorktrees(root);
 //! ```
 
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };

@@ -63,14 +63,14 @@
 
 #[cfg(test)]
 pub(crate) use super::subvolume_sync_directory_visit::watch_entries;
-use crate::subvolume_error::{
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_platform::Platform;
-use crate::subvolume_sync_attrs::preserve_on_descriptor;
-use crate::subvolume_sync_pass_state_and_checks::*;
-pub use crate::subvolume_sync_pass_state_and_checks::{
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_sync_attrs::preserve_on_descriptor;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::*;
+pub use crate::subvolume::subvolume_sync_pass_state_and_checks::{
     SyncOptions,
     SyncStats,
 };

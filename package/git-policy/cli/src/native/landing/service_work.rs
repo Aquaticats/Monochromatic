@@ -40,16 +40,16 @@
 /// The real handlers of the service's work,
 /// whose settings and review are `service_work_git_handlers.rs`.
 pub use super::service_work_git_handlers::GitHandlers;
-use crate::claim_time::ClaimTime;
-use crate::parallel_budget::TheHostOfABatch;
-use crate::push_retry::Retrying;
-use crate::service_claim_renewal_running::Renewal;
-use crate::service_work_drains_awaiting::{
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_claim_renewal_running::Renewal;
+use crate::landing::service_work_drains_awaiting::{
     drain_common_records_planned_awaiting,
     drain_planned_with_awaiting,
 };
-pub use crate::service_work_handlers_replanning_and_acceptance::*;
-use crate::work_item::WorkItem;
+pub use crate::landing::service_work_handlers_replanning_and_acceptance::*;
+use crate::landing::work_item::WorkItem;
+use crate::push::push_retry::Retrying;
 use std::path::Path;
 use std::time::Duration;
 
@@ -197,7 +197,7 @@ pub fn drain_planned_with(
     renewal: Renewal<'_>,
     retrying: &Retrying,
 ) -> Drained {
-    return match crate::lazy_runtime::run_on_runtime(drain_planned_with_awaiting(
+    return match crate::foundation::lazy_runtime::run_on_runtime(drain_planned_with_awaiting(
         git_dir,
         handlers,
         now,
@@ -209,7 +209,7 @@ pub fn drain_planned_with(
     )) {
         Ok(drained) => drained,
         Err(refusal) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "drainPlanned",
                 format!("the drain of {} was not run: {refusal}", git_dir.display()).as_str(),
             );
@@ -290,18 +290,20 @@ pub fn drain_common_records_planned(
     lease: Duration,
     retrying: &Retrying,
 ) -> Drained {
-    return match crate::lazy_runtime::run_on_runtime(drain_common_records_planned_awaiting(
-        git_dir,
-        handlers,
-        now,
-        lease,
-        retrying,
-        SERVICE_KINDS,
-        TheHostOfABatch::TheMachinesOwn,
-    )) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(
+        drain_common_records_planned_awaiting(
+            git_dir,
+            handlers,
+            now,
+            lease,
+            retrying,
+            SERVICE_KINDS,
+            TheHostOfABatch::TheMachinesOwn,
+        ),
+    ) {
         Ok(drained) => drained,
         Err(refusal) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "drainCommonRecords",
                 format!(
                     "the drain of the common records of {} was not run: {refusal}",

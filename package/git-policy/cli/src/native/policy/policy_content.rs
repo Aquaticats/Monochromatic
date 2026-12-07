@@ -22,52 +22,52 @@
 //! ```
 
 /// Import the layer's failure type and its causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// Import the lookup of content that a parent commit's tree already holds.
-use crate::candidate_known_content::{
+use crate::candidate::candidate_known_content::{
     ContentBasis,
     KnownContent,
     find_known_content,
 };
 /// Import the candidate's mode,
 ///  which a correction keeps.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// Import what a lifecycle asks for and what preparing it yields.
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PreparedCandidates,
 };
 /// Import the store the overlay reads through.
-use crate::candidate_store::CandidateStore;
+use crate::candidate::candidate_store::CandidateStore;
 /// Import the candidate and the immutable version type.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
-/// Import the change a converged fix installs,
-///  which also records a corrected file.
-use crate::direct_fix_install::InstallChange;
-/// Import the event form of a pathname,
-///  which a skipped check names.
-use crate::event_path::EventPath;
-/// Import the outcome a check returns.
-use crate::policy_engine::PolicyOutcome;
-/// Import the facts interface that prepares candidates.
-use crate::repository_facts::RepositoryFacts;
 /// Import the scanner adapter.
-use crate::scanner_adapter::CandidateScanner;
+use crate::candidate::scanner_adapter::CandidateScanner;
 /// Import the code of each candidate failure.
-use crate::scanner_failure_code::candidate_failure_code;
+use crate::candidate::scanner_failure_code::candidate_failure_code;
 /// Import the scan pass,
 ///  its byte reader and its failure.
-use crate::scanner_run::{
+use crate::candidate::scanner_run::{
     CandidateBytes,
     ScanRunError,
     scan_version_skipping,
 };
+/// Import the change a converged fix installs,
+///  which also records a corrected file.
+use crate::policy::direct_fix_install::InstallChange;
+/// Import the event form of a pathname,
+///  which a skipped check names.
+use crate::policy::event_path::EventPath;
+/// Import the outcome a check returns.
+use crate::policy::policy_engine::PolicyOutcome;
+/// Import the facts interface that prepares candidates.
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The scanner library's per-candidate result.
 use forbidden_strings::CandidateScan;
 /// What:
@@ -393,8 +393,8 @@ impl ContentState {
             // first, which the timing record would otherwise blame by name (`prepare_work_spans.rs`).
             let began: std::time::Instant = std::time::Instant::now();
             let prepared: Result<PreparedCandidates, CandidateError> = facts.candidates(request);
-            crate::prepare_work_spans::note_span(
-                crate::prepare_work_spans::CANDIDATES_PREPARED,
+            crate::commit::prepare_work_spans::note_span(
+                crate::commit::prepare_work_spans::CANDIDATES_PREPARED,
                 began.elapsed(),
             );
             // `Some(...)` stores the one attempt's result, success or failure.

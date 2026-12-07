@@ -17,7 +17,15 @@
 //! const looked = lookAtHolder(platform, index, waited, first, ceiling); // {proved, line, who, wayOut}
 //! ```
 
-use crate::index_lock_evidence::{
+/// A name another program chose,
+/// shown so no byte of it can act on the line it lands in,
+/// and the parentheses that line puts around it.
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
+use crate::landing::service_index_found::open_by_text;
+use crate::lock::index_lock_evidence::{
     HoldersWalk,
     Verdict,
     classify_index_lock,
@@ -28,20 +36,12 @@ use crate::index_lock_evidence::{
 };
 /// The sentences a holder look reports the evidence in,
 /// and the two ends a line names.
-use crate::index_lock_evidence_words::{
+use crate::lock::index_lock_evidence_words::{
     WaitEnd,
     blocker_words,
     proven_holder_line,
     proven_holder_progress_line,
     unproven_wait_line,
-};
-use crate::service_index_found::open_by_text;
-/// A name another program chose,
-/// shown so no byte of it can act on the line it lands in,
-/// and the parentheses that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
 };
 use std::path::Path;
 use std::time::Duration;
@@ -144,7 +144,7 @@ pub(crate) struct Looked {
 /// so no removal ever rests on a walk of an earlier instant than its own,
 /// and a walk of another file's identity is never used for this lock's line.
 pub(crate) fn look_at_holder(
-    scan: fn(&Path, u64, u64) -> crate::index_lock_holders::HolderEvidence,
+    scan: fn(&Path, u64, u64) -> crate::lock::index_lock_holders::HolderEvidence,
     walked: Option<&HoldersWalk>,
     index: &Path,
     lock: &Path,

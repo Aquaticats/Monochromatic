@@ -28,8 +28,10 @@ use crate::worktree_clone_binding_record::binding_inventory::{
     InventoryKind,
     InventoryRecord,
 };
-use crate::worktree_clone_binding_record::record_publication::read_binding;
-use crate::worktree_clone_binding_record::record_publication::read_inventory;
+use crate::worktree_clone_binding_record::record_publication::{
+    read_binding,
+    read_inventory,
+};
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
@@ -281,12 +283,13 @@ pub fn prove_the_adds_registration(
             reason: error.to_string(),
         };
     })?;
-    let identity: ObjectId = crate::fs_beneath::identity_of(&folder).map_err(|error| {
-        return RemovalStop::DoesNotAnswer {
-            object: registration.display().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
+    let identity: ObjectId =
+        crate::subvolume::fs_beneath::identity_of(&folder).map_err(|error| {
+            return RemovalStop::DoesNotAnswer {
+                object: registration.display().to_string(),
+                reason: error.to_string(),
+            };
+        })?;
     let recorded_birth: Option<(i64, u32)> = recorded.registration_identity.birth();
     if identity.inode != recorded.registration_identity.inode() || identity.birth != recorded_birth
     {

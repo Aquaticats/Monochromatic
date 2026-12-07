@@ -27,12 +27,12 @@
 //! const patch = git('show', '--format=', '--patch', sha); const blobs = catFileBatchNul(codeFiles.map((name) => concat(sha, ':', name.bytes, 0)));
 //! ```
 
-use crate::standards_review_input::{
+use crate::standards_review::standards_review_input::{
     ChangedPath,
     LandedCommit,
     MAX_EXCERPT_FILES,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

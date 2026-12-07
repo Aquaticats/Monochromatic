@@ -2,8 +2,8 @@
 //! against repositories built by real Git.
 
 use super::*;
-use crate::repo_read_object::from_hex;
-use crate::test_support::{
+use crate::repo_read::repo_read_object::from_hex;
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
@@ -233,7 +233,7 @@ fn dated(
     arguments: &[&str],
     date: &str,
 ) {
-    let output = std::process::Command::new(crate::test_support::REAL_GIT)
+    let output = std::process::Command::new(crate::testing::test_support::REAL_GIT)
         .current_dir(repo)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")

@@ -28,18 +28,18 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The process's one runtime,
 /// entered once by each synchronous face.
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// Running real Git for a blob hash,
 /// on either face.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -487,7 +487,7 @@ pub fn the_repository_records_file_modes(
         Ok(found) => found,
         // A read the runtime refused proves nothing, so the strict answer is kept.
         Err(refusal) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "theRepositoryRecordsFileModes",
                 format!("core.filemode could not be read, so it counts as recorded: {refusal}")
                     .as_str(),

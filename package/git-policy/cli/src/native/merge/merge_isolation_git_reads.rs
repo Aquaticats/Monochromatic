@@ -14,17 +14,17 @@
 //! const config = readConfig(session); const unsaved = unsavedPaths(session);
 //! ```
 
-/// Names and sets of unsaved work.
-use crate::auto_push_dirty_paths::status_paths;
 /// The merge messages.
-use crate::merge_isolation_message::fetch_head_merge_heads;
+use crate::merge::merge_isolation_message::fetch_head_merge_heads;
 /// Owned operating-system text.
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_run_types::{
     Bail,
     MergeConfig,
 };
+/// Names and sets of unsaved work.
+use crate::push::auto_push_dirty_paths::status_paths;
 /// Real Git.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -317,9 +317,9 @@ pub fn unsaved_paths(session: &Session) -> Result<Vec<Vec<u8>>, Bail> {
 /// ```
 pub fn read_fetch_head(git_dir: &Path) -> Result<(String, String), Bail> {
     // A missing, unreadable or over-long file is native Git's to report.
-    let Ok(text) = crate::plain_file::read_plain_text_at(
+    let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
         git_dir.join("FETCH_HEAD").as_path(),
-        crate::plain_file::SMALL_FILE_LIMIT,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return Err(Bail::Forward(None));
     };

@@ -4,14 +4,14 @@
 //! which must answer at once.
 //! Why:
 //!  A pull or a merge that reads `FETCH_HEAD` with a call that waits is held for ever by a pipe at that name,
-//!  after `git fetch` has already written it (`crate::plain_file`;
+//!  after `git fetch` has already written it (`crate::foundation::plain_file`;
 //! issue 6415 for the same shape elsewhere).
 
 /// The rule under test.
 use super::read_fetch_head;
 /// Fixture folders,
 /// their removal and a bound on the wait.
-use crate::test_support::{
+use crate::testing::test_support::{
     finished_within,
     fixture,
     remove,
@@ -61,7 +61,7 @@ fn several_merge_heads_are_left_to_native_git() {
 #[test]
 fn a_fetched_head_that_is_a_named_pipe_goes_to_native_git_at_once() {
     let root: PathBuf = fixture("isolation-fetch-head-named-pipe");
-    crate::subvolume_sync_attrs::make_fifo(root.join("FETCH_HEAD").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(root.join("FETCH_HEAD").as_path(), 0o600)
         .expect("a named pipe where a fetched head goes");
     let inside: PathBuf = root.clone();
     let read = finished_within(move || return read_fetch_head(inside.as_path()));

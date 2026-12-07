@@ -32,17 +32,17 @@
 //! `subvolume_preflight_migration_refusals` the conditions of a fresh or resumed migration,
 //! and `subvolume_preflight_rollback_refusals` the rollback and the deletion of the old tree.
 
-pub use crate::subvolume_preflight_git_state_refusals::IN_PROGRESS_NAMES;
-pub use crate::subvolume_preflight_migration_refusals::migrate_refusals;
-pub use crate::subvolume_preflight_paths::{
+pub use crate::subvolume::subvolume_preflight_git_state_refusals::IN_PROGRESS_NAMES;
+pub use crate::subvolume::subvolume_preflight_migration_refusals::migrate_refusals;
+pub use crate::subvolume::subvolume_preflight_paths::{
     Layout,
     METADATA_BYTES_PER_ENTRY,
     METADATA_COPIES,
     layout_of,
     required_free_bytes,
 };
-pub use crate::subvolume_preflight_refusal::Refusal;
-pub use crate::subvolume_preflight_rollback_refusals::{
+pub use crate::subvolume::subvolume_preflight_refusal::Refusal;
+pub use crate::subvolume::subvolume_preflight_rollback_refusals::{
     INSTALLED_ROOT,
     installed_identity,
     remove_old_refusals,

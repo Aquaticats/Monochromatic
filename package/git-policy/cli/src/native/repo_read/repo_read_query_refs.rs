@@ -25,29 +25,29 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_config_list::ListedEntry;
-use crate::repo_read_object::{
+use crate::repo_read::repo_read_config_list::ListedEntry;
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
 };
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_query_request_answer_and_context::{
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Context,
     Parsed,
     flags_are,
 };
-use crate::repo_read_refs::{
+use crate::repo_read::repo_read_refs::{
     Lookup,
     RefValue,
     Refs,
     is_listable_ref_name,
 };
-pub(crate) use crate::the_configuration_listing_and_a_remote_address::{
+pub(crate) use crate::repo_read::the_configuration_listing_and_a_remote_address::{
     config_list,
     remote_url,
 };
-use crate::the_configuration_listing_and_a_remote_address::{
+use crate::repo_read::the_configuration_listing_and_a_remote_address::{
     listing,
     messages_are_english,
 };
@@ -138,7 +138,11 @@ fn peel_to_commit(
     for _ in 0..PEEL_LIMIT {
         let object = database.read(current.as_slice())?;
         match object.kind {
-            ObjectKind::Commit => return Some(crate::repo_read_object::to_hex(current.as_slice())),
+            ObjectKind::Commit => {
+                return Some(crate::repo_read::repo_read_object::to_hex(
+                    current.as_slice(),
+                ));
+            }
             ObjectKind::Tag => {
                 let first: &[u8] = object.bytes.split(is_newline).next()?;
                 current = from_hex(

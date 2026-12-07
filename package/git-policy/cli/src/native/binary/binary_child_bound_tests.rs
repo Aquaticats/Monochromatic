@@ -33,7 +33,7 @@ use super::support::{
     Fixture,
     fixture,
 };
-use git_policy_cli::child_class::{
+use git_policy_cli::push::child_class::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
     class_of,

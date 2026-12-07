@@ -79,7 +79,7 @@ use super::support::{
     service_runtime,
     wrapper_first_path,
 };
-use git_policy_cli::fs_kind::may_clone;
+use git_policy_cli::subvolume::fs_kind::may_clone;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{
@@ -1671,7 +1671,9 @@ fn visit_ignored(
             "file:{:o}:{}:{}",
             held.mode() & 0o7777,
             bytes.len(),
-            git_policy_cli::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes.as_slice())
+            git_policy_cli::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+                bytes.as_slice()
+            )
         ),
     );
 }
@@ -1937,18 +1939,19 @@ fn half_checked_out_worktree_setup(fixture: &Fixture) -> PathBuf {
         std::fs::canonicalize(fixture.root.join("one")).expect("canonical worktree");
     std::fs::write(destination.join("a.txt"), b"").expect("the file the killed clone left empty");
     let source: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical source");
-    let owed: git_policy_cli::worktree_add_binding::OwedCopy =
-        git_policy_cli::worktree_add_binding::OwedCopy {
+    let owed: git_policy_cli::worktree::worktree_add_binding::OwedCopy =
+        git_policy_cli::worktree::worktree_add_binding::OwedCopy {
             source,
-            selection: git_policy_cli::worktree_add_binding::OwedSelection::MainCheckout,
+            selection: git_policy_cli::worktree::worktree_add_binding::OwedSelection::MainCheckout,
         };
-    let claim = git_policy_cli::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
-        repo.join(".git").as_path(),
-        destination.as_path(),
-        &super::support::dead_copy_owner(),
-        Some(&owed),
-    )
-    .expect("the claim an interrupted add leaves");
+    let claim =
+        git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
+            repo.join(".git").as_path(),
+            destination.as_path(),
+            &super::support::dead_copy_owner(),
+            Some(&owed),
+        )
+        .expect("the claim an interrupted add leaves");
     // The add's process died here, so neither record is released nor dropped cleanly.
     std::mem::forget(claim);
     return destination;

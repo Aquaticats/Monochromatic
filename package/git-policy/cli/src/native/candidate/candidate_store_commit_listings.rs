@@ -17,33 +17,33 @@
 //! ```
 
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// The validated object name and its parser.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
 /// The size of a pathspec chunk,
 /// shared with the prediction and the attribute query.
-use crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
+use crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE;
 /// The record a diff listing prints,
 /// and its parser.
-use crate::candidate_record::{
+use crate::candidate::candidate_record::{
     CandidateRecord,
     parse_raw_records,
 };
 /// The store these operations belong to,
 /// and the failure of a listing command.
-use crate::candidate_store::{
+use crate::candidate::candidate_store::{
     CandidateStore,
     listing_failure,
 };
 /// The record a tree listing prints,
 /// and its parser.
-use crate::candidate_tree::{
+use crate::candidate::candidate_tree::{
     TreeRecord,
     parse_tree_records,
 };
@@ -330,7 +330,7 @@ fn added_raw_from_ls_tree(output: &[u8]) -> Result<Vec<u8>, CandidateError> {
         }
         let Some(tab) = record.iter().position(is_tab_byte) else {
             return Err(CandidateError::new(
-                crate::candidate_error::CandidateFailure::ListingMalformed,
+                crate::candidate::candidate_error::CandidateFailure::ListingMalformed,
                 "monochromatic-git-policy-cli could not list the pushed tree: an entry lacks its path separator.",
             ));
         };
@@ -340,7 +340,7 @@ fn added_raw_from_ls_tree(output: &[u8]) -> Result<Vec<u8>, CandidateError> {
         let fields: Vec<&str> = metadata.split(' ').collect();
         if fields.len() != 3 {
             return Err(CandidateError::new(
-                crate::candidate_error::CandidateFailure::ListingMalformed,
+                crate::candidate::candidate_error::CandidateFailure::ListingMalformed,
                 "monochromatic-git-policy-cli could not list the pushed tree: an entry lacks its mode, type or object name.",
             ));
         }

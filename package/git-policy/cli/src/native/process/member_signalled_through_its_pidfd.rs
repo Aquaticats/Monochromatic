@@ -23,10 +23,10 @@
 
 /// The member's number and start time,
 /// and the tree it was read from.
-use crate::process_tree::TreeMember;
+use crate::process::process_tree::TreeMember;
 /// The member's record,
 /// read so that a record that could not be read is not mistaken for a gone process.
-use crate::process_tree::{
+use crate::process::process_tree::{
     MemberRead,
     member_read,
 };

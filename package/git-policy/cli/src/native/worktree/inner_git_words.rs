@@ -23,22 +23,22 @@
 //! const words = [stdout, stderr].filter((text) => text.trim() !== '').join('\n'); if (words) journal.info(`git ${command} said: ${words}`);
 //! ```
 
+/// Masks the userinfo of any URL in Git's words,
+/// as every journal entry of the service is masked.
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The entry from a wrapper a person ran,
 /// which only Linux writes.
 #[cfg(target_os = "linux")]
-use crate::client_journal::record_entry;
+use crate::service::client_journal::record_entry;
 /// The priority an entry carries,
 /// and the service's way to write one.
-use crate::journald_native::Priority;
-/// Masks the userinfo of any URL in Git's words,
-/// as every journal entry of the service is masked.
-use crate::lfs_output_mask::mask_url_secrets_text;
-use crate::service_timing::{
+use crate::service::journald_native::Priority;
+use crate::service::service_timing::{
     in_service,
     log_entry,
 };
 /// The captured output of one Git start.
-use crate::transaction_git::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 
 /// The field a reader filters the journal on to find the entries of this module.
 pub const COMMAND_FIELD: &str = "CLI_GIT_INNER_COMMAND";

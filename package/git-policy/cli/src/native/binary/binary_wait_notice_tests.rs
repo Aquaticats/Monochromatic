@@ -26,7 +26,7 @@ use super::support::{
     repository,
     spawn_owned,
 };
-use git_policy_cli::wait_ceilings::{
+use git_policy_cli::service::wait_ceilings::{
     LANDING_LOCK_CEILING,
     WAITING_NOTICE_VARIABLE,
 };

@@ -20,60 +20,60 @@
 
 /// The builder of the clean's own dry run,
 ///  and the parsed facts that decide whether the question applies.
-use crate::command_clean::{
+use crate::command::command_clean::{
     UNREADABLE_CLEAN_DELETION,
     clean_dry_run_arguments,
     parse_clean_region,
 };
 /// Which nested Git repositories that answer says the clean would delete.
-use crate::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
-/// The bound on the folder of saved copies applied after a save.
-use crate::conflict_sides::{
-    SavedCopy,
-    prune_after_save,
-};
-/// The record of every decision.
-use crate::discard_audit::{
-    AuditOutcome,
-    record_audit,
-    record_audit_with_copies,
-};
-/// The move of a nested repository the clean would delete.
-use crate::discarded_nested_repository::set_nested_repositories_aside;
-/// The limits of the folder of saved copies.
-use crate::discarded_prune::Limits;
-/// The engine's findings and outcomes.
-use crate::policy_engine::PolicyOutcome;
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
-/// Where the command runs inside its worktree,
-///  which is the directory Git prints a clean's names from.
-use crate::repository_location::{
-    RepositoryLocation,
-    effective_directory,
-};
+use crate::command::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
 /// The linked-worktree rule core.
-use crate::rule_linked_worktree::{
+use crate::command::rule_linked_worktree::{
     GuardedCommand,
     LINKED_WORKTREE_REQUIRED_CODE,
 };
 /// The notice that names where a saved nested repository went,
 ///  and the rejection when it could not be moved there.
-use crate::rule_linked_worktree_nested_repository_messages::{
+use crate::command::rule_linked_worktree_nested_repository_messages::{
     NotSaved,
     nested_repository_not_saved_message,
     saved_nested_repository_notice,
 };
+/// The bound on the folder of saved copies applied after a save.
+use crate::conflict::conflict_sides::{
+    SavedCopy,
+    prune_after_save,
+};
+/// The record of every decision.
+use crate::conflict::discard_audit::{
+    AuditOutcome,
+    record_audit,
+    record_audit_with_copies,
+};
+/// The move of a nested repository the clean would delete.
+use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
+/// The limits of the folder of saved copies.
+use crate::conflict::discarded_prune::Limits;
+/// The place saved copies live.
+use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+/// The engine's findings and outcomes.
+use crate::policy::policy_engine::PolicyOutcome;
 /// Two of the three endings every check shares.
-use crate::the_answers_a_policy_gives::{
+use crate::policy::the_answers_a_policy_gives::{
     clean,
     rejected,
 };
-/// The place saved copies live.
-use crate::where_discarded_copies_live::SAVED_DIRECTORY;
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
+/// Where the command runs inside its worktree,
+///  which is the directory Git prints a clean's names from.
+use crate::repo_read::repository_location::{
+    RepositoryLocation,
+    effective_directory,
+};
 /// The Git directories of an identity,
 ///  for naming the place saved copies live and the worktree the paths are below.
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     common_directory,
     worktree_root,
 };

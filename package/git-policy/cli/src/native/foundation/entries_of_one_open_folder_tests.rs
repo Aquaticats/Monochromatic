@@ -5,8 +5,8 @@
 //! and a missing folder or a link at the folder's own name is refused.
 
 use super::*;
-use crate::publishing_entries_in_one_open_folder::create_new_entry;
-use crate::test_support::{
+use crate::foundation::publishing_entries_in_one_open_folder::create_new_entry;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

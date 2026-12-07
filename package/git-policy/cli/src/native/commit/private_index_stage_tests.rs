@@ -4,12 +4,12 @@
 
 use super::*;
 /// The Git context whose starts a control counts.
-use crate::recording_git::{
+use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
 /// The fixtures and the repository makers.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -54,7 +54,7 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
     // The context whose Git logs every start and then runs the real Git, and which names a scratch place for the
     // bytes a request feeds its child, because the fixture's own Git starts before any repository is known.
     let (mut recording, log): (GitContext, PathBuf) = recording_context(root.as_path());
-    recording.common_dir = Some(crate::test_support::fixture_root());
+    recording.common_dir = Some(crate::testing::test_support::fixture_root());
     let stage: PrivateStage<'_> = PrivateStage {
         context: &recording,
         cwd: repo.as_path(),
@@ -98,7 +98,7 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
         assert_eq!(mode, "100644");
         assert_eq!(
             oid,
-            crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+            crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
                 repo.as_path(),
                 // The scratch file this one name is read from, per path so no read races another.
                 root.join(format!("corrected-{name}")).as_path(),
@@ -154,7 +154,7 @@ fn a_correction_path_holding_a_newline_still_reaches_the_private_index() {
     assert_eq!(mode, "100644");
     assert_eq!(
         oid,
-        crate::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
+        crate::testing::a_blob_name_the_host_git_gives::blob_name_the_host_git_gives(
             repo.as_path(),
             root.join("corrected-newline.txt").as_path(),
             b"told twice\n",
@@ -176,6 +176,6 @@ fn settled_correction_entry(
     path: &[u8],
 ) -> Option<(String, String)> {
     // The reader takes the context the stage runs in, so both read the same repository.
-    return crate::commit_worktree_records::settled_entry(stage.context, cwd, index, path)
+    return crate::commit::commit_worktree_records::settled_entry(stage.context, cwd, index, path)
         .expect("the private index is listed");
 }

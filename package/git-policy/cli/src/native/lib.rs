@@ -13,7 +13,8 @@
 //! Layout:
 //!  Every folder below is one subsystem,
 //!  and its `mod.rs` declares the modules inside it.
-//!  A glob re-export beside each folder keeps the old flat paths (`crate::module_name`) working.
+//!  A file names the folder and the module it reaches (`crate::<folder>::<module>`),
+//!  and this root re-exports nothing.
 //!  `README.md` ("Source layout") says where a new file belongs.
 
 //region What one command and its policies do
@@ -25,38 +26,14 @@
 ///  startup and management words.
 pub mod invocation;
 
-/// What:
-///  `pub use invocation::*;` also names every module declared in `invocation/mod.rs` directly under the crate root,
-///  with the visibility each module was declared with.
-/// Why:
-///  The modules moved into folders but keep their paths,
-///  `crate::name` and `git_policy_cli::name`,
-///  so no caller,
-///  fuzz target or test changes and the move stays mechanical.
-/// Gotcha:
-///  A glob re-export is shadowed by a same-named item written in this file,
-///  so no folder may share a name with a module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './invocation';
-/// ```
-pub use invocation::*;
-
 /// Reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration one invocation is judged by.
 pub mod config;
-
-/// The same re-export for `config`.
-pub use config::*;
 
 /// Per-command handling:
 ///  the option grammar of each Git command the wrapper understands,
 ///  and the rules that rewrite,
 ///  refuse or hint at a command.
 pub mod command;
-
-/// The same re-export for `command`.
-pub use command::*;
 
 /// The policy engine:
 ///  the registry,
@@ -65,22 +42,13 @@ pub use command::*;
 ///  the passes over candidates and direct fixes.
 pub mod policy;
 
-/// The same re-export for `policy`.
-pub use policy::*;
-
 /// The `markdown/autofix` policy and its in-process linter.
 pub mod markdown;
-
-/// The same re-export for `markdown`.
-pub use markdown::*;
 
 /// The dependent-version policy:
 ///  manifest and import facts,
 ///  the release plan and the policy over them.
 pub mod dependent_version;
-
-/// The same re-export for `dependent_version`.
-pub use dependent_version::*;
 
 /// The standards-review shadow run:
 ///  its request,
@@ -88,17 +56,11 @@ pub use dependent_version::*;
 ///  its one HTTPS call and the result it appends.
 pub mod standards_review;
 
-/// The same re-export for `standards_review`.
-pub use standards_review::*;
-
 /// Candidate content:
 ///  what a commit or push would add,
 ///  read from the index or objects,
 ///  and the scanner run over it.
 pub mod candidate;
-
-/// The same re-export for `candidate`.
-pub use candidate::*;
 
 //endregion
 
@@ -111,14 +73,8 @@ pub use candidate::*;
 ///  conclusion and timing.
 pub mod commit;
 
-/// The same re-export for `commit`.
-pub use commit::*;
-
 /// The shadow repository and the replay of captured changes onto it.
 pub mod shadow;
-
-/// The same re-export for `shadow`.
-pub use shadow::*;
 
 /// Durable transaction state:
 ///  owner records,
@@ -126,18 +82,12 @@ pub use shadow::*;
 ///  phases and recovery.
 pub mod transaction;
 
-/// The same re-export for `transaction`.
-pub use transaction::*;
-
 /// What the commit service does to land a commit:
 ///  the serialized step,
 ///  the index lock hold,
 ///  preparation,
 ///  replay and after-commit work.
 pub mod landing;
-
-/// The same re-export for `landing`.
-pub use landing::*;
 
 /// The resident commit service:
 ///  protocol,
@@ -147,15 +97,9 @@ pub use landing::*;
 ///  provisioning and logging.
 pub mod service;
 
-/// The same re-export for `service`.
-pub use service::*;
-
 /// The references the wrapper keeps commits on,
 ///  and the pruning that bounds them by age and by size.
 pub mod kept_references;
-
-/// The same re-export for `kept_references`.
-pub use kept_references::*;
 
 //endregion
 
@@ -168,32 +112,20 @@ pub use kept_references::*;
 ///  retries and progress watching.
 pub mod push;
 
-/// The same re-export for `push`.
-pub use push::*;
-
 /// Git LFS support:
 ///  pre-push planning,
 ///  pointer scanning and bounded uploads.
 pub mod lfs;
-
-/// The same re-export for `lfs`.
-pub use lfs::*;
 
 /// Merges:
 ///  the word-level second pass,
 ///  isolated merges and pull handling.
 pub mod merge;
 
-/// The same re-export for `merge`.
-pub use merge::*;
-
 /// Conflict handling around commits and checkouts:
 ///  side flags,
 ///  the folder a saved copy goes into and leftover markers.
 pub mod conflict;
-
-/// The same re-export for `conflict`.
-pub use conflict::*;
 
 //endregion
 
@@ -208,16 +140,10 @@ pub use conflict::*;
 ///  snapshots and the placement ladder.
 pub mod worktree;
 
-/// The same re-export for `worktree`.
-pub use worktree::*;
-
 /// Copying the ignored state of a linked worktree into a new one,
 ///  with staging,
 ///  journal and recovery.
 pub mod worktree_copying;
-
-/// The same re-export for `worktree_copying`.
-pub use worktree_copying::*;
 
 /// The descriptor attach of a ZFS worktree clone's mount:
 ///  the walk,
@@ -230,10 +156,6 @@ pub use worktree_copying::*;
 /// `flock` and `/proc/self/fdinfo` are the kernel's own.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_mount;
-
-/// The same re-export for `worktree_clone_mount`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_mount::*;
 
 /// The protocol between the account's wrapper and the root-run clone-mount
 /// handler:
@@ -248,10 +170,6 @@ pub use worktree_clone_mount::*;
 ///  like the directory-relative calls its receipts use.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_mount_protocol;
-
-/// The same re-export for `worktree_clone_mount_protocol`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_mount_protocol::*;
 
 /// The clone-mount route's event filter,
 /// which plan step 19 builds ahead of the dispatch that calls it:
@@ -289,10 +207,6 @@ pub mod worktree_clone_mount_sweep_merge;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_unmount;
 
-/// The same re-export for `worktree_clone_unmount`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_unmount::*;
-
 /// The snapshot half of a ZFS worktree clone's removal:
 ///  the verified set submitted as one `ZFS_IOC_DESTROY_SNAPS` request that
 ///  names no `defer` key,
@@ -306,10 +220,6 @@ pub use worktree_clone_unmount::*;
 /// (`removal_command_path.rs`).
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_snapshot_batch;
-
-/// The same re-export for `worktree_clone_snapshot_batch`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_snapshot_batch::*;
 
 /// The registration half of the ZFS add route:
 ///  the add's claim and durable binding record,
@@ -338,10 +248,6 @@ pub mod worktree_clone_binding_record;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_add_route;
 
-/// The same re-export for `worktree_clone_add_route`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_add_route::*;
-
 /// The account companion the ZFS add route's preflight runs before its first write:
 ///  a small user-namespace check that repeats the probe's syscall sequence over
 ///  a tmpfs of its own,
@@ -360,10 +266,6 @@ pub mod account_companion;
 #[cfg(target_os = "linux")]
 pub mod group_drop_report;
 
-/// The same re-export for `worktree_clone_binding_record`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_binding_record::*;
-
 /// The deferred-origin checks of a ZFS worktree clone's removal:
 ///  the one verdict function a removal calls before the first snapshot request and
 ///  again before the head destroy,
@@ -377,10 +279,6 @@ pub use worktree_clone_binding_record::*;
 #[cfg(target_os = "linux")]
 pub mod worktree_removal_deferred_origin_check;
 
-/// The same re-export for `worktree_removal_deferred_origin_check`.
-#[cfg(target_os = "linux")]
-pub use worktree_removal_deferred_origin_check::*;
-
 /// The managed Git lock's life after the add wrote it:
 ///  the states `doctor` and the removal tell apart,
 ///  the write that puts a lost lock back,
@@ -392,10 +290,6 @@ pub use worktree_removal_deferred_origin_check::*;
 ///  like the descriptor-relative release it makes.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_managed_lock;
-
-/// The same re-export for `worktree_clone_managed_lock`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_managed_lock::*;
 
 /// The removal-side half of the ZFS worktree route:
 ///  the lineage proof a removal makes before its first delete,
@@ -411,10 +305,6 @@ pub use worktree_clone_managed_lock::*;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_removal_proof_and_plan;
 
-/// The same re-export for `worktree_clone_removal_proof_and_plan`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_removal_proof_and_plan::*;
-
 /// Plan step 17's piece,
 /// reached two ways in this release:
 /// the management grammar's `cancel-worktree-removal` word,
@@ -424,10 +314,6 @@ pub use worktree_clone_removal_proof_and_plan::*;
 /// like the mount table and the claim it reads.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_removal_cancel;
-
-/// The same re-export for `worktree_clone_removal_cancel`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_removal_cancel::*;
 
 /// The management grammar's two ZFS route words,
 /// `cancel-worktree-removal <slot>` and `settle-worktree-clone-record`,
@@ -462,10 +348,6 @@ pub(crate) mod worktree_clone_cancel_and_settle_commands;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_origin_cleanup;
 
-/// The same re-export for `worktree_clone_origin_cleanup`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_origin_cleanup::*;
-
 /// The finish pass that removes a destruction plan whose head is `gone`,
 ///  settles the Git registration it names,
 ///  removes the binding's files and then the plan,
@@ -478,10 +360,6 @@ pub use worktree_clone_origin_cleanup::*;
 /// the pool reads and the folder modes it checks.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_removal_finish_pass;
-
-/// The same re-export for `worktree_clone_removal_finish_pass`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_removal_finish_pass::*;
 
 /// The boot and shutdown units of the ZFS route,
 /// as the setup writes them:
@@ -501,10 +379,6 @@ pub use worktree_clone_removal_finish_pass::*;
 /// like the modes those lines run.
 #[cfg(target_os = "linux")]
 pub mod checkout_boot_units;
-
-/// The same re-export for `checkout_boot_units`.
-#[cfg(target_os = "linux")]
-pub use checkout_boot_units::*;
 
 /// What one root run does about the checkout's mount propagation:
 ///  the check that the mount passes no mounts on,
@@ -537,10 +411,6 @@ pub mod checkout_propagation;
 #[cfg(target_os = "linux")]
 pub mod checkout_underlay_entry;
 
-/// The same re-export for `checkout_underlay_entry`.
-#[cfg(target_os = "linux")]
-pub use checkout_underlay_entry::*;
-
 /// The settling command a state a resume meets names,
 /// which this release's management grammar admits:
 ///  its grammar and the two values a person confirms,
@@ -553,10 +423,6 @@ pub use checkout_underlay_entry::*;
 /// like the record modes and the pool reads it makes.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_record_settling;
-
-/// The same re-export for `worktree_clone_record_settling`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_record_settling::*;
 
 /// What one worktree-clone slot is,
 ///  read without changing anything:
@@ -576,10 +442,6 @@ pub use worktree_clone_record_settling::*;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_slot_state;
 
-/// The same re-export for `worktree_clone_slot_state`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_slot_state::*;
-
 /// The refusal of `git worktree move` for a slot a managed clone is bound to,
 ///  mounted or not,
 ///  and the sentence that says why the slot is fixed.
@@ -590,10 +452,6 @@ pub use worktree_clone_slot_state::*;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_move_refusal;
 
-/// The same re-export for `worktree_clone_move_refusal`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_move_refusal::*;
-
 /// The underlay pointer the add keeps for `git worktree prune`,
 ///  independent of the clone's own pointer:
 ///  what it says against the bytes the record holds,
@@ -603,10 +461,6 @@ pub use worktree_clone_move_refusal::*;
 ///  like the record and the mount table it reads.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_prune_pointer;
-
-/// The same re-export for `worktree_clone_prune_pointer`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_prune_pointer::*;
 
 /// The watches a clone's mount leaves blind:
 ///  whether the slot still names the directory its registration recorded,
@@ -619,10 +473,6 @@ pub use worktree_clone_prune_pointer::*;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_watch_rebinding;
 
-/// The same re-export for `worktree_clone_watch_rebinding`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_watch_rebinding::*;
-
 /// The report of a damaged link between a worktree and its Git registration:
 ///  what was found,
 ///  what is kept,
@@ -633,10 +483,6 @@ pub use worktree_clone_watch_rebinding::*;
 ///  like the record and the mount table it reads.
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_link_repair;
-
-/// The same re-export for `worktree_clone_link_repair`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_link_repair::*;
 
 /// The ZFS datasets this process's own mount table shows mounted,
 ///  and the design names the route finds the checkout,
@@ -728,10 +574,6 @@ pub mod clone_holder_scan;
 #[cfg(target_os = "linux")]
 pub mod worktree_clone_forced_removal;
 
-/// The same re-export for `worktree_clone_forced_removal`.
-#[cfg(target_os = "linux")]
-pub use worktree_clone_forced_removal::*;
-
 /// The mount-namespace read two of the wrapper's scans share:
 ///  every live task grouped by the kernel's own namespace identity,
 ///  one mount table read per namespace,
@@ -770,21 +612,12 @@ pub mod zfs_compatibility_gate;
 /// Btrfs subvolume worktrees and the filesystem primitives under them.
 pub mod subvolume;
 
-/// The same re-export for `subvolume`.
-pub use subvolume::*;
-
 /// Whether the repository path is a usable link to the 860 drive,
 /// and the gate that asks it before a command touches the repository.
 pub mod repository_link_check;
 
-/// The same re-export for `repository_link_check`.
-pub use repository_link_check::*;
-
 /// Package-manager and toolchain repair after a worktree is created.
 pub mod repair;
-
-/// The same re-export for `repair`.
-pub use repair::*;
 
 /// The `doctor` report and the checks of hooks and configuration it runs.
 pub mod health;
@@ -803,9 +636,6 @@ pub mod health;
 #[cfg(target_os = "linux")]
 pub mod machine_route_facts;
 
-/// The same re-export for `health`.
-pub use health::*;
-
 //endregion
 
 //region Reading and locking the repository, processes and shared building blocks
@@ -817,14 +647,8 @@ pub use health::*;
 ///  layout and configuration without starting Git.
 pub mod repo_read;
 
-/// The same re-export for `repo_read`.
-pub use repo_read::*;
-
 /// In-process reading and writing of the Git index file and its extensions.
 pub mod index;
-
-/// The same re-export for `index`.
-pub use index::*;
 
 /// Locks and their owners:
 ///  the index lock,
@@ -832,18 +656,12 @@ pub use index::*;
 ///  and the claims that let one command work on a worktree.
 pub mod lock;
 
-/// The same re-export for `lock`.
-pub use lock::*;
-
 /// Processes:
 ///  identities,
 ///  trees,
 ///  sockets,
 ///  signals and quiet-time ledgers.
 pub mod process;
-
-/// The same re-export for `process`.
-pub use process::*;
 
 /// Small shared building blocks:
 ///  private files,
@@ -853,9 +671,6 @@ pub use process::*;
 ///  random ids,
 ///  paths and bounded parallelism.
 pub mod foundation;
-
-/// The same re-export for `foundation`.
-pub use foundation::*;
 
 //endregion
 
@@ -870,16 +685,8 @@ pub mod room_for_blocking_jobs_in_a_control;
 #[cfg(test)]
 pub mod testing;
 
-/// The same re-export for `testing`.
-#[cfg(test)]
-pub(crate) use testing::*;
-
 /// Controls that read the crate's own source text.
 #[cfg(test)]
 pub mod source_guard;
-
-/// The same re-export for `source_guard`.
-#[cfg(test)]
-pub(crate) use source_guard::*;
 
 //endregion

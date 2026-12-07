@@ -6,14 +6,14 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::test_support::{
     executable,
     fixture,
     git_context,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -99,7 +99,7 @@ fn fake_git(
     );
     let context: GitContext = GitContext {
         real_git: path.clone(),
-        overlay: crate::test_support::isolated_overlay(),
+        overlay: crate::testing::test_support::isolated_overlay(),
         global_prefix: Vec::new(),
         common_dir: None,
         step_record: CurrentStepRecord::nothing(),

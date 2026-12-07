@@ -8,14 +8,14 @@
 //! either makes the readers decline or leaves them equal to Git on all eleven query shapes.
 
 use super::*;
-use crate::repo_read_layout::read_layout_with;
-use crate::repo_read_query::tests::scope;
-use crate::repo_read_query::{
+use crate::repo_read::repo_read_layout::read_layout_with;
+use crate::repo_read::repo_read_query::tests::scope;
+use crate::repo_read::repo_read_query::{
     Answer,
     Query,
     answer_with,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     PIPE_GRACE,
     QueryAnswer,

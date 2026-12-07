@@ -21,29 +21,29 @@ use super::{
     one,
 };
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::held_commit_record::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::landing::held_commit_record::{
     Held,
     Holding,
     hold,
     path_of,
 };
-use crate::held_commit_settle_move::kept_reference;
-use crate::service_journal::{
+use crate::landing::held_commit_settle_move::kept_reference;
+use crate::landing::service_land_start::witness_of;
+use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,
     batch_path,
     write_intent,
     write_start,
 };
-use crate::service_land_start::witness_of;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -143,7 +143,7 @@ fn held_batch(
         seq: 1,
         repository: repo.to_path_buf(),
         common_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: base.clone(),
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],
@@ -518,7 +518,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         seq: 1,
         repository: work_tree.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: base.clone(),
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],
@@ -614,7 +614,7 @@ fn a_second_settlement_of_one_record_lands_the_change_once() {
     let inside: GitContext = context.clone();
     let record: Held = held.clone();
     let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         POINT,
         std::rc::Rc::new(move || {
             // Once: the settlement this one starts reaches the same instant, and settling that record again is what the
@@ -627,7 +627,7 @@ fn a_second_settlement_of_one_record_lands_the_change_once() {
         }),
     );
     let settled: Settled = one(&context, &held, Clearing::Never);
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     assert_eq!(
         subjects(repo.as_path(), 3),
         format!("{HELD_SUBJECT}\n{OTHER_SUBJECT}\nbase"),
@@ -676,13 +676,13 @@ fn a_record_left_by_a_kill_after_its_replayed_landing_is_recognized_and_removed(
         &["commit", "--quiet", "--message", OTHER_SUBJECT],
     );
     let base_of_the_replay: String = head_of(repo.as_path());
-    let replayed = crate::held_commit_replay::onto(
+    let replayed = crate::landing::held_commit_replay::onto(
         &context,
         &held,
         base_of_the_replay.as_str(),
         repo.join(".git").as_path(),
     );
-    let crate::held_commit_replay::Replay::Replayed {
+    let crate::landing::held_commit_replay::Replay::Replayed {
         commits,
     } = replayed
     else {
@@ -691,7 +691,7 @@ fn a_record_left_by_a_kill_after_its_replayed_landing_is_recognized_and_removed(
     let landed: String = commits.last().cloned().expect("the replayed commit");
     let journal: &Path = held.journal.as_path();
     let open: std::path::PathBuf = batch_path(journal, 1, OPEN_EXTENSION);
-    let mut written: Intent = crate::service_journal::parse_intent(
+    let mut written: Intent = crate::service::service_journal::parse_intent(
         std::fs::read_to_string(open.as_path())
             .expect("the record the landing wrote")
             .as_str(),
@@ -715,7 +715,7 @@ fn a_record_left_by_a_kill_after_its_replayed_landing_is_recognized_and_removed(
         repo.as_path(),
         &["update-ref", "-d", "--no-deref", kept_reference(1).as_str()],
     );
-    crate::service_journal::mark_done(journal, 1).expect("the finished record");
+    crate::service::service_journal::mark_done(journal, 1).expect("the finished record");
     assert!(
         path_of(held.git_dir.as_path(), 1).exists(),
         "the kill left the record of the hold"
@@ -763,11 +763,11 @@ fn the_line_about_a_settled_hold_names_its_repository_and_says_the_commit_is_kep
     let intent_text: String =
         std::fs::read_to_string(batch_path(held.journal.as_path(), 1, OPEN_EXTENSION).as_path())
             .expect("the batch's intent");
-    let intent: Intent = crate::service_journal::parse_intent(intent_text.as_str())
+    let intent: Intent = crate::service::service_journal::parse_intent(intent_text.as_str())
         .expect("the intent this control wrote");
-    let mut report: Option<crate::service_land_finish::RecoveryReport> = None;
-    let entries = crate::service_timing::capture::entries_of(|| {
-        report = crate::service_land_finish::settle_a_recorded_hold(
+    let mut report: Option<crate::landing::service_land_finish::RecoveryReport> = None;
+    let entries = crate::service::service_timing::capture::entries_of(|| {
+        report = crate::landing::service_land_finish::settle_a_recorded_hold(
             &context,
             held.journal.as_path(),
             &intent,
@@ -867,7 +867,8 @@ fn the_line_about_a_held_commit_names_only_the_locks_that_stand_now() {
     let Settled::WaitsForLocks(named) = &settled else {
         panic!("the branch's own lock holds this settlement: {settled:?}")
     };
-    let logged: String = crate::held_commit_settle_outcomes::settled_words(1, &held, &settled);
+    let logged: String =
+        crate::landing::held_commit_settle_outcomes::settled_words(1, &held, &settled);
     remove(root.as_path());
     assert_eq!(
         named,

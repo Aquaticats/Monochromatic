@@ -25,7 +25,7 @@
 
 /// Why a step's ceiling stood aside for it,
 /// which the words say when it did.
-use crate::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor;
+use crate::commit::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor;
 /// Time spans,
 /// for the two figures the words name.
 use std::time::Duration;

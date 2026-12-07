@@ -58,7 +58,7 @@ use super::route_checks::CloneFacts;
 use super::route_test_facts::healthy_clone;
 use super::zfs_checks::Reading;
 /// This process's mount rows.
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 /// The binding words a record without a clone is written at,
 /// and what one inventory entry is.
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;

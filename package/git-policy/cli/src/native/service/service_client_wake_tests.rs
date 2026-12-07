@@ -14,13 +14,13 @@
 //! ```
 
 use super::forget_programs;
-use crate::service_client_settings_and_watches::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
     ManagerAnswer,
     ManagerWatch,
 };
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
@@ -28,7 +28,7 @@ use crate::service_protocol::{
     decode_client,
     encode_service,
 };
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 use std::io::{
     BufRead,
     Write,
@@ -119,8 +119,8 @@ fn a_config(
         keep_fresh: None,
         answer_ceiling: Duration::from_millis(400),
         withdraw_ceiling: Duration::from_millis(400),
-        waiting_notice_after: crate::wait_ceilings::WAITING_NOTICE_AFTER,
-        extra_wait: crate::wait_ceilings::SHORT_EXTRA_WAIT,
+        waiting_notice_after: crate::service::wait_ceilings::WAITING_NOTICE_AFTER,
+        extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
         start_ceiling: Duration::from_millis(400),
     };
 }
@@ -159,7 +159,7 @@ fn a_record_settled_where_no_service_runs_starts_none_to_tell_it() {
     let config: ClientConfig =
         a_config(an_address("cold-service").as_str(), Some(watching(stopped)));
     let records: Vec<String> = vec![String::from("push-0123456789abcdef")];
-    let told: Result<(), crate::service_messages::ClientFailure> =
+    let told: Result<(), crate::landing::service_messages::ClientFailure> =
         forget_programs(&config, Path::new("/repository/.git"), records.as_slice());
     assert!(
         told.is_ok(),
@@ -212,7 +212,7 @@ fn a_running_service_is_told_which_records_can_no_longer_run() {
         String::from("push-0123456789abcdef"),
         String::from("push-456789abcdef0123"),
     ];
-    let told: Result<(), crate::service_messages::ClientFailure> =
+    let told: Result<(), crate::landing::service_messages::ClientFailure> =
         forget_programs(&config, Path::new("/repository/.git"), records.as_slice());
     assert!(told.is_ok(), "the service read the line: {told:?}");
     let line: String = receiver

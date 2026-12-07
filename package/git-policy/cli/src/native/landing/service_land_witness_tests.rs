@@ -11,13 +11,13 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_fault::hooks;
-use crate::service_journal::{
+use crate::service::service_fault::hooks;
+use crate::service::service_journal::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -319,7 +319,7 @@ fn a_changed_index_resets_no_path_of_the_batch() {
 ///  three stages of `c.txt`,
 /// and the copy of `MERGE_AUTOSTASH` names the stash.
 /// Returns the record of the commit's cleanup.
-fn conflicted_autostash(world: &World) -> crate::service_protocol::Cleanup {
+fn conflicted_autostash(world: &World) -> crate::service::service_protocol::Cleanup {
     use std::io::Write as _;
     let scratch: PathBuf = world.root.join("scratch");
     let shadow: PathBuf = scratch.join("shadow");
@@ -360,13 +360,13 @@ fn conflicted_autostash(world: &World) -> crate::service_protocol::Cleanup {
         );
         lines.push_str(format!("100644 {blob} {}\tc.txt\n", stage + 1).as_str());
     }
-    let mut command = std::process::Command::new(crate::test_support::REAL_GIT);
+    let mut command = std::process::Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .env("GIT_INDEX_FILE", scratch.join("commit.index"))
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("update-index");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("update-index");
     child
         .stdin
         .take()
@@ -374,7 +374,7 @@ fn conflicted_autostash(world: &World) -> crate::service_protocol::Cleanup {
         .write_all(lines.as_bytes())
         .expect("stages");
     assert!(child.wait().expect("update-index ends").success());
-    return crate::service_protocol::Cleanup {
+    return crate::service::service_protocol::Cleanup {
         git_dir: world.root.join("no-such-git-dir"),
         scratch,
         reftable: false,
@@ -438,16 +438,17 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
     let landed: CommitRequest = request(&world, "landed", "a.txt", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     // The killed service's lock, as it stays after a kill: its marker names a process that is gone.
-    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let mut child =
+        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let dead: u32 = child.id();
     child.wait().expect("reaped");
     std::fs::write(
         world.repo.join(".git/index.lock"),
         format!(
             "{}{}1 {dead} gone\n",
-            crate::service_index_lock::LOCK_MARKER,
-            crate::service_index_marker::MARKER_VERSION
+            crate::landing::service_index_lock::LOCK_MARKER,
+            crate::landing::service_index_marker::MARKER_VERSION
         ),
     )
     .expect("stale lock");

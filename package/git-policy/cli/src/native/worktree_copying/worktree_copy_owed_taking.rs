@@ -16,8 +16,8 @@
 //! const taking = await takeTheCopy(root, claim); // undefined when another command holds it
 //! ```
 
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
     token_owner_is_dead,
@@ -75,14 +75,18 @@ fn taking_marks_of(
     let listing = match std::fs::read_dir(root) {
         Ok(listing) => listing,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(crate::worktree_copy_error::raw_failure(&error)),
+        Err(error) => {
+            return Err(crate::worktree_copying::worktree_copy_error::raw_failure(
+                &error,
+            ));
+        }
     };
     let prefix: String = format!("{identifier}.");
     let mut marks: Vec<PathBuf> = Vec::new();
     let mut names: Vec<String> = Vec::new();
     for listed in listing {
         let name: String = listed
-            .map_err(crate::worktree_copy_error::raw_failure_of)?
+            .map_err(crate::worktree_copying::worktree_copy_error::raw_failure_of)?
             .file_name()
             .to_string_lossy()
             .into_owned();
@@ -110,7 +114,7 @@ fn by_mark_name(
     left: &str,
     right: &str,
 ) -> std::cmp::Ordering {
-    return crate::worktree_copy_selection::js_order(left, right);
+    return crate::worktree_copying::worktree_copy_selection::js_order(left, right);
 }
 
 /// What:
@@ -166,16 +170,18 @@ pub(crate) fn take_the_copy(
             use std::io::Write as _;
             written
                 .write_all(owner.token().as_bytes())
-                .map_err(crate::worktree_copy_error::raw_failure_of)?;
+                .map_err(crate::worktree_copying::worktree_copy_error::raw_failure_of)?;
             written
                 .sync_all()
-                .map_err(crate::worktree_copy_error::raw_failure_of)?;
+                .map_err(crate::worktree_copying::worktree_copy_error::raw_failure_of)?;
             Ok(Some(Taking {
                 path,
             }))
         }
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(None),
-        Err(error) => Err(crate::worktree_copy_error::raw_failure(&error)),
+        Err(error) => Err(crate::worktree_copying::worktree_copy_error::raw_failure(
+            &error,
+        )),
     };
 }
 
@@ -206,10 +212,11 @@ pub(crate) fn the_command_filling_the_stage(
     for mark in taking_marks_of(root, identifier.as_str())? {
         // A marker is a file this wrapper wrote, and it is read through the plain reader so a pipe at its name cannot
         // wait: the same reason the take above reads its own markers that way.
-        let token: Option<String> = match crate::plain_file::read_plain_text(mark.as_path()) {
-            Ok(text) => Some(text.trim().to_string()),
-            Err(_unreadable) => None,
-        };
+        let token: Option<String> =
+            match crate::foundation::plain_file::read_plain_text(mark.as_path()) {
+                Ok(text) => Some(text.trim().to_string()),
+                Err(_unreadable) => None,
+            };
         let from_name: Option<CopyOwner> = mark
             .file_name()
             .map(|name| return name.to_string_lossy().into_owned())
@@ -296,11 +303,15 @@ pub(crate) fn remove_dead_taking_marks(root: &Path) -> Result<(), WorktreeCopyEr
     let listing = match std::fs::read_dir(root) {
         Ok(listing) => listing,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(crate::worktree_copy_error::raw_failure(&error)),
+        Err(error) => {
+            return Err(crate::worktree_copying::worktree_copy_error::raw_failure(
+                &error,
+            ));
+        }
     };
     for listed in listing {
         let path: PathBuf = listed
-            .map_err(crate::worktree_copy_error::raw_failure_of)?
+            .map_err(crate::worktree_copying::worktree_copy_error::raw_failure_of)?
             .path();
         let name: String = path
             .file_name()

@@ -38,25 +38,25 @@ use super::the_route_places::TheRoutePlaces;
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
 /// One check's stable name,
 /// and the report line a failed read answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// What one look at a path answered,
 /// and the path a finding names beside it.
-use crate::doctor_zfs_route::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks::{
     PathFacts,
     PathState,
 };
 /// The handler's configuration file and whether its text parsed.
-use crate::doctor_zfs_route::handler_checks_configuration::HandlerConfigurationFacts;
+use crate::health::doctor_zfs_route::handler_checks_configuration::HandlerConfigurationFacts;
 /// The readiness and results folders.
-use crate::doctor_zfs_route::handler_checks_folder_modes::FolderFacts;
+use crate::health::doctor_zfs_route::handler_checks_folder_modes::FolderFacts;
 /// The handler's two installed files.
-use crate::doctor_zfs_route::handler_checks_installation::HandlerInstallationFacts;
+use crate::health::doctor_zfs_route::handler_checks_installation::HandlerInstallationFacts;
 /// ZED's unit,
 /// its enablement and the other zedlets an enablement runs.
-use crate::doctor_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts;
+use crate::health::doctor_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts;
 /// A borrowed path,
 /// and the owned one a fact keeps.
 use std::path::{

@@ -22,7 +22,7 @@
 //! const topmost = topmostAt(rows, slot);    // the mount an unmount there meets
 //! ```
 
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MountFacts,
     parse_mount_table,
 };
@@ -120,8 +120,8 @@ pub fn topmost_at(
 ///  not the handler's,
 ///  which is what makes the read-after a fact about the namespace it changed.
 pub(super) fn read_the_table() -> Result<String, std::io::Error> {
-    return crate::plain_file::read_plain_text_at(
+    return crate::foundation::plain_file::read_plain_text_at(
         Path::new(MOUNTINFO_PATH),
-        crate::plain_file::MOUNT_TABLE_LIMIT,
+        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
     );
 }

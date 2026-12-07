@@ -16,16 +16,16 @@
 //! const again = retryOfAPreparedTree(tree);  // the same, over a tree this command built
 //! ```
 
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::merge_second_pass::Merged as MergedFile;
-use crate::private_index_request::indexed_request;
-use crate::service_messages::NOTHING_CHANGED;
-use crate::service_prepare_ready_shapes::Ready;
-use crate::service_protocol::LandedCapture;
-use crate::transaction_git::{
+use crate::commit::private_index_request::indexed_request;
+use crate::landing::service_messages::NOTHING_CHANGED;
+use crate::landing::service_prepare_ready_shapes::Ready;
+use crate::merge::merge_second_pass::Merged as MergedFile;
+use crate::service::service_protocol::LandedCapture;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git_checked,
@@ -229,7 +229,7 @@ fn capture_of(
     //  is what that base holds, and the change captured against it is the whole root tree the person staged.
     let unborn: bool = matches!(
         ready.inputs.capture.base,
-        crate::transaction_journal::Base::Unborn
+        crate::transaction::transaction_journal::Base::Unborn
     );
     let base: String = if unborn {
         ready.inputs.capture.layout.empty_tree_oid.clone()
@@ -303,7 +303,7 @@ pub fn captured_tree(
     commit_index: &Path,
     object_directory: &Path,
 ) -> Result<String, TransactionStop> {
-    if !crate::commit_index_listings::the_private_index_is_there(commit_index) {
+    if !crate::commit::commit_index_listings::the_private_index_is_there(commit_index) {
         return Err(failed(format!(
             "The change this commit captured cannot be read back: the private index of the attempt that captured it, {}, is not there, \
              so this commit was not made. Run the commit again. {NOTHING_CHANGED}",

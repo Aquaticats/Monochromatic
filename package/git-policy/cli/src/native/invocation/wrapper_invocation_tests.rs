@@ -27,16 +27,16 @@ use super::{
     strip_wrapper_controls,
     the_answer_takes_no_lock,
 };
-use crate::command_options::OptionErrorKind;
-use crate::command_test_support::os_arguments;
-use crate::global_arguments::GlobalOutcome;
-use crate::policy_registry::PolicyId;
-use crate::wrapper_controls::{
+use crate::command::command_options::OptionErrorKind;
+use crate::command::command_test_support::os_arguments;
+use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::invocation::global_arguments::GlobalOutcome;
+use crate::invocation::wrapper_controls::{
     CONTROL_SPELLINGS,
     Controls,
     no_controls,
 };
-use crate::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::policy::policy_registry::PolicyId;
 use std::ffi::OsString;
 
 /// Strip one invocation written as text.

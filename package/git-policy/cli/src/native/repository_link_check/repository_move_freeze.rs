@@ -16,7 +16,7 @@
 //! const frozen = manifestRows(await readFile(join(stateFolder, 'freeze-manifest.tsv'))).some(({ path }) => isUnder(repository, path));
 //! ```
 
-use crate::repository_link_paths::resolve_as_far_as_it_exists;
+use crate::repository_link_check::repository_link_paths::resolve_as_far_as_it_exists;
 use std::path::{
     Path,
     PathBuf,
@@ -47,10 +47,10 @@ pub fn move_state_folder() -> Option<PathBuf> {
     //  another `HOME` reads that home's state folder. The one caller (`service_client.rs`, turning a read-only failure into the
     //  person's line) runs in the process of the command that asked, never in the serving process, so no manager's home is
     //  read in place of the caller's. A runner started under another `HOME` is why `MOVE_STATE_DIR` is read first, by both.
-    if let Some(folder) = crate::service_route::non_empty_path_variable("MOVE_STATE_DIR") {
+    if let Some(folder) = crate::landing::service_route::non_empty_path_variable("MOVE_STATE_DIR") {
         return Some(folder);
     }
-    return crate::service_route::non_empty_path_variable("HOME").map(path_below_home);
+    return crate::landing::service_route::non_empty_path_variable("HOME").map(path_below_home);
 }
 
 /// The default state folder below a home directory.

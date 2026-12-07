@@ -26,16 +26,16 @@
 //! const ended = endPlansOfGoneRepositories(journal); // ['refs/heads/main of 0123']
 //! ```
 
-use crate::push_retry::PLAN_DIRECTORY;
-use crate::push_retry_store::{
-    StoredPlan,
-    load,
-    remove,
-};
-use crate::unreachable_git_dir_proven_gone::{
+use crate::landing::unreachable_git_dir_proven_gone::{
     Proof,
     prove,
     the_mounts,
+};
+use crate::push::push_retry::PLAN_DIRECTORY;
+use crate::push::push_retry_store::{
+    StoredPlan,
+    load,
+    remove,
 };
 use std::path::{
     Path,

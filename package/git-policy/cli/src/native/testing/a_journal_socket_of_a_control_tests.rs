@@ -25,7 +25,7 @@ use super::{
     the_one_entry,
     the_socket_of_the_entry,
 };
-use crate::journald_native::{
+use crate::service::journald_native::{
     CLIENT_IDENTIFIER,
     Priority,
     TEST_SOCKET_VARIABLE,
@@ -86,7 +86,7 @@ fn an_entry_a_shipped_call_sends_reaches_the_socket_the_switch_names() {
             // ```ts
             // recordEntry('warning', A_LINE_A_CONTROL_SENDS, [THE_FIELD_A_CONTROL_SENDS]);
             // ```
-            let sent: bool = crate::client_journal::record_entry(
+            let sent: bool = crate::service::client_journal::record_entry(
                 Priority::Warning,
                 A_LINE_A_CONTROL_SENDS,
                 &[(

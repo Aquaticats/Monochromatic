@@ -36,19 +36,19 @@
 //! const reason = skipReasonForTheTargetTree(source, context, plan, theRungHandsGitAPath, first); // undefined: the rung runs
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::transaction_git::{
+use crate::foundation::diagnostic_log::debug;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::worktree_clone_conversion_fence::{
+use crate::worktree::worktree_clone_conversion_fence::{
     ChangeNotServed,
     WhyNotServed,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::{
     OsStr,
     OsString,

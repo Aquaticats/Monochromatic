@@ -15,10 +15,10 @@
 //! ```
 
 use super::*;
-use crate::fs_beneath::open_root;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -211,15 +211,17 @@ fn btrfs_a_volume_made_after_a_directory_was_listed_is_left_and_the_pass_goes_on
     std::fs::write(tree.join("a/file"), b"removed").expect("a file beside it");
     let planting: PathBuf = tree.join("a/late");
     let acted_on: PathBuf = tree.join("a");
-    crate::subvolume_remove_listing_test_support::act_after_each_listing(move |listed: &Path| {
-        if listed == acted_on.as_path() {
-            subvolume_create_at(planting.as_path())
-                .expect("a volume that appeared after the listing");
-        }
-    });
+    crate::subvolume::subvolume_remove_listing_test_support::act_after_each_listing(
+        move |listed: &Path| {
+            if listed == acted_on.as_path() {
+                subvolume_create_at(planting.as_path())
+                    .expect("a volume that appeared after the listing");
+            }
+        },
+    );
     let held: File = open_root(tree.as_path()).expect("open the top");
     let passed: std::io::Result<()> = empty_directory_around(&held, tree.as_path());
-    crate::subvolume_remove_listing_test_support::stop_acting();
+    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
     passed.expect("the pass leaves the volume and goes on");
     assert!(
         tree.join("a/late").is_dir(),
@@ -278,21 +280,23 @@ fn btrfs_a_volume_put_at_the_name_after_the_check_is_kept() {
     let swapped: File = held.try_clone().expect("a handle of the top");
     let at: PathBuf = tree.join("d");
     let once: std::cell::Cell<bool> = std::cell::Cell::new(false);
-    crate::subvolume_remove_listing_test_support::act_after_each_check(move |checked: &Path| {
-        if checked != at.as_path() || once.replace(true) {
-            return;
-        }
-        // The volume takes the name of the plain directory the pass has just judged, and the directory takes the volume's
-        //  name: the pass's next open of that name reaches the volume.
-        crate::fs_beneath::exchange_at(
-            &swapped,
-            std::ffi::OsStr::new("d"),
-            std::ffi::OsStr::new("racer"),
-        )
-        .expect("exchange the two");
-    });
+    crate::subvolume::subvolume_remove_listing_test_support::act_after_each_check(
+        move |checked: &Path| {
+            if checked != at.as_path() || once.replace(true) {
+                return;
+            }
+            // The volume takes the name of the plain directory the pass has just judged, and the directory takes the volume's
+            //  name: the pass's next open of that name reaches the volume.
+            crate::subvolume::fs_beneath::exchange_at(
+                &swapped,
+                std::ffi::OsStr::new("d"),
+                std::ffi::OsStr::new("racer"),
+            )
+            .expect("exchange the two");
+        },
+    );
     let passed: std::io::Result<()> = empty_directory_around(&held, tree.as_path());
-    crate::subvolume_remove_listing_test_support::stop_acting();
+    crate::subvolume::subvolume_remove_listing_test_support::stop_acting();
     passed.expect("the pass finishes");
     let survived: bool =
         tree.join("d/precious.txt").is_file() || tree.join("racer/precious.txt").is_file();

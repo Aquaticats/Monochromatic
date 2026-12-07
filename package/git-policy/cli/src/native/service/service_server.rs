@@ -24,57 +24,57 @@
 //! for await (const batch of queue.batches()) { const outcomes = await landBatch(batch); for (...) reply(outcome); }
 //! ```
 
-use crate::push_retry::{
-    PLAN_DIRECTORY,
-    PushRetries,
-};
-use crate::service_busy::LandingBoard;
-use crate::service_captures::CaptureMemory;
-use crate::service_claim_watch::{
+use crate::landing::service_captures::CaptureMemory;
+use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
 };
-use crate::service_index_lock::unsettled_locks;
-use crate::service_index_prestage::PrestageGuard;
-use crate::service_journal::{
+use crate::landing::service_index_lock::unsettled_locks;
+use crate::landing::service_index_prestage::PrestageGuard;
+use crate::landing::service_land::LandContext;
+use crate::landing::service_work::{
+    GitHandlers,
+    Wake,
+};
+use crate::process::stop_of_the_service_noticed_by_its_children::is_stopping;
+use crate::push::push_retry::{
+    PLAN_DIRECTORY,
+    PushRetries,
+};
+use crate::service::service_busy::LandingBoard;
+use crate::service::service_journal::{
     DONE_RETAINED,
     landed_commits,
     prune_done,
 };
-use crate::service_land::LandContext;
-use crate::service_queue_received_on_the_runtime::{
+use crate::service::service_queue_received_on_the_runtime::{
     Received,
     receive_for_at_most,
 };
-use crate::service_server_accept_connections_as_tasks::start_acceptor_or_exit;
-use crate::service_server_after_commit_work_start::start_the_after_commit_work_or_exit;
-use crate::service_server_batch_read::{
+use crate::service::service_server_accept_connections_as_tasks::start_acceptor_or_exit;
+use crate::service::service_server_after_commit_work_start::start_the_after_commit_work_or_exit;
+use crate::service::service_server_batch_read::{
     ReadBatch,
     answer_the_withdrawals,
     group_the_batch,
 };
-use crate::service_server_connection_handling::ConnectionShared;
-use crate::service_server_land_group::settle_open_batches;
-use crate::service_server_landing_one_group::{
+use crate::service::service_server_connection_handling::ConnectionShared;
+use crate::service::service_server_land_group::settle_open_batches;
+use crate::service::service_server_landing_one_group::{
     TheGroupLanding,
     land_the_group,
 };
-use crate::service_server_own_worktree_question::own_worktree_gone_now;
-use crate::service_server_queue_types_and_send::Job;
-use crate::service_timing::{
+use crate::service::service_server_own_worktree_question::own_worktree_gone_now;
+use crate::service::service_server_queue_types_and_send::Job;
+use crate::service::service_timing::{
     ExitReason,
     exit_line,
     log,
 };
-use crate::service_work::{
-    GitHandlers,
-    Wake,
-};
-use crate::stop_of_the_service_noticed_by_its_children::is_stopping;
 /// How a Git step is run:
 /// the real Git,
 /// its environment and the record of a landing's step.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::HashMap;
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
@@ -98,25 +98,25 @@ use tokio::sync::mpsc::{
 /// the batch whose cost still grows as its size does,
 /// the idle exit,
 /// and how often the worktree it serves is asked about.
-pub use crate::service_server_batch_and_idle_limits::{
+pub use crate::service::service_server_batch_and_idle_limits::{
     BATCH_COST_KNEE,
     IDLE_EXIT,
     MAX_BATCH,
     OWN_WORKTREE_CHECK,
 };
 /// What one service run is configured with.
-pub use crate::service_server_serve_settings::ServeSettings;
+pub use crate::service::service_server_serve_settings::ServeSettings;
 #[cfg(test)]
-use crate::service_server_socket_binding::ensure_socket_passed_in;
-pub use crate::service_server_socket_binding::{
+use crate::service::service_server_socket_binding::ensure_socket_passed_in;
+pub use crate::service::service_server_socket_binding::{
     Bind,
     INHERITED_DESCRIPTOR,
     address_text,
     bind,
     socket_passed_in,
 };
-pub use crate::service_server_work_loop::work_loop;
-pub use crate::service_server_work_loop_awaiting::work_loop_awaiting;
+pub use crate::service::service_server_work_loop::work_loop;
+pub use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 
 /// What:
 ///  Runs the service until it is told to retire.
@@ -145,7 +145,7 @@ pub fn serve(
 ) {
     // The loop is the one landing: what a landing remembers (its board, its queued syncs, its unsettled locks) belongs to this
     //  scope and ends with it, and no other thread of the service reads it (`landing_state_carried_by_its_task.rs`).
-    crate::landing_state_carried_by_its_task::in_a_landing_with(
+    crate::landing::landing_state_carried_by_its_task::in_a_landing_with(
         (listener, context, settings),
         serve_in_a_landing,
     );
@@ -162,7 +162,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // ```ts
     // step(context.journal, 'service/serve-entered');
     // ```
-    crate::service_step_instants::step(context.journal.as_path(), "service/serve-entered");
+    crate::service::service_step_instants::step(context.journal.as_path(), "service/serve-entered");
     // What:
     //  The note that names this process is written now that the address is bound,
     //  and it is removed whichever way this run ends.
@@ -177,11 +177,11 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // using note = keep(TheNoteOfThisRun.written(listener, settings.instance));
     // ```
     let _note_of_this_run =
-        crate::service_server_pid_note_of_an_instance::TheNoteOfThisRun::written(
+        crate::service::service_server_pid_note_of_an_instance::TheNoteOfThisRun::written(
             &listener,
             settings.instance.as_deref(),
         )
-        .map(crate::service_server_pid_note_of_an_instance::kept_until_the_service_ends);
+        .map(crate::service::service_server_pid_note_of_an_instance::kept_until_the_service_ends);
     let serving_since: Instant = Instant::now();
     let idle: Duration = settings.idle;
     // The identities of the requests their clients withdrew; a request with one of these is never landed.
@@ -199,8 +199,8 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     let worker_busy: Arc<AtomicUsize> = Arc::clone(&busy);
     // The finished shadows this service drew ahead of the commits that ask for one, and the answers that take them: memory of
     //  this run only, so a restarted service hands out nothing it did not draw (`service_shadow_draw.rs`).
-    let drawn: Arc<crate::service_shadow_draw::DrawnShadows> =
-        crate::service_shadow_draw::DrawnShadows::none_yet();
+    let drawn: Arc<crate::service::service_shadow_draw::DrawnShadows> =
+        crate::service::service_shadow_draw::DrawnShadows::none_yet();
     // What this landing thread is inside, for the threads that talk to clients (`service_busy.rs`).
     let board: Arc<LandingBoard> = LandingBoard::new(context.journal.clone(), settings.stuck_after);
     // What: The landing's own records folder is there and this service has taken it.
@@ -211,7 +211,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // ```ts
     // step(context.journal, 'service/board-made');
     // ```
-    crate::service_step_instants::step(context.journal.as_path(), "service/board-made");
+    crate::service::service_step_instants::step(context.journal.as_path(), "service/board-made");
     // What:
     //  The same context, with the record of the step a landing is inside set to this landing's board folder.
     // Why:
@@ -225,9 +225,10 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // ```
     let in_the_landing: LandContext = LandContext {
         git: GitContext {
-            step_record: crate::current_step_record::CurrentStepRecord::in_the_landing_at(
-                board.directory.clone(),
-            ),
+            step_record:
+                crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
+                    board.directory.clone(),
+                ),
             ..context.git.clone()
         },
         journal: context.journal.clone(),
@@ -286,11 +287,14 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // ```ts
     // step(context.journal, 'service/acceptor-started');
     // ```
-    crate::service_step_instants::step(context.journal.as_path(), "service/acceptor-started");
+    crate::service::service_step_instants::step(
+        context.journal.as_path(),
+        "service/acceptor-started",
+    );
     // The plan and the watch are read here, after the acceptor started and before the task that runs the loop starts, so the
     //  loop's task begins with what a service that stopped last left and neither reading delays a client's greeting.
     let (started_retries, mut started_watch): (PushRetries, ClaimWatch) =
-        crate::service_journal_restored_at_start::restored_within(
+        crate::service::service_journal_restored_at_start::restored_within(
             settings.journal_restore_ceiling,
             plan_directory,
             watch_directory,
@@ -316,7 +320,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     let pruned: usize = prune_done(
         in_the_landing.journal.as_path(),
         DONE_RETAINED,
-        &crate::claim_time::ClaimTime::read(),
+        &crate::landing::claim_time::ClaimTime::read(),
     );
     if pruned > 0 {
         crate::service_log!(
@@ -328,21 +332,21 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // What the earlier release's helper of this worktree finished counts as landed too: a client it never answered asks again.
     if let Some(instance) = settings.instance.as_deref() {
         landed.extend(
-            crate::earlier_service_journal_adopted::earlier_commits_landed(
+            crate::landing::earlier_service_journal_adopted::earlier_commits_landed(
                 in_the_landing.journal.as_path(),
                 instance,
             ),
         );
     }
     // The service's own shutdown: a stop is recorded by the handler and ended here, after the Gits the service waits on are ended.
-    crate::service_server_shutdown_after_a_stop::start_shutdown_after_a_stop_or_exit();
+    crate::service::service_server_shutdown_after_a_stop::start_shutdown_after_a_stop_or_exit();
     // Microseconds, so that instances started at different times count from different numbers; the number each batch takes is
     //  still claimed in the journal (`claim_batch`), because equal readings and counts that overtake another's are possible.
     let clock_seed: u64 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         Ok(elapsed) => u64::try_from(elapsed.as_micros()).unwrap_or(1),
         Err(_before_the_epoch) => 1,
     };
-    let mut seq: u64 = crate::service_fault::pinned_first_batch().unwrap_or(clock_seed);
+    let mut seq: u64 = crate::service::service_fault::pinned_first_batch().unwrap_or(clock_seed);
     // The marker made ahead is removed whichever way this loop ends.
     let _prestaged = PrestageGuard;
     let mut retiring: bool = false;
@@ -451,7 +455,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     if served == 0
         && let Some(instance) = settings.instance.as_deref()
     {
-        let _stopped: bool = crate::service_own_socket_of_a_retire_that_served_nothing::stop_own_socket_before_serving_anything(instance);
+        let _stopped: bool = crate::service::service_own_socket_of_a_retire_that_served_nothing::stop_own_socket_before_serving_anything(instance);
     }
     // Leaving: every way out says its one line here, and none of them waits for the syncs of the landings it answered.
     leave(ExitReason::Retire, serving_since);

@@ -20,13 +20,13 @@ use super::support::{
     stat_of_file,
 };
 use super::*;
-use crate::commit_index_stat_staleness::{
+use crate::commit::commit_index_stat_staleness::{
     StaleStatData,
     WorktreeStaging,
     stale_stat_data,
 };
-use crate::index_stat::StatData;
-use crate::test_support::{
+use crate::index::index_stat::StatData;
+use crate::testing::test_support::{
     age,
     git_context,
     git_output,
@@ -225,7 +225,7 @@ fn attributes_only_in_the_index(
     attribute: &str,
 ) {
     std::fs::write(repo.join(".gitattributes"), format!("a {attribute}\n")).expect("attributes");
-    crate::test_support::git(repo, &["add", ".gitattributes"]);
+    crate::testing::test_support::git(repo, &["add", ".gitattributes"]);
     std::fs::remove_file(repo.join(".gitattributes")).expect("the worktree copy is gone");
 }
 
@@ -251,21 +251,21 @@ fn a_landing_with_an_indexed_root_attributes_file_records_a_nested_path() {
         },
     );
     std::fs::write(scene.repo.join(".gitattributes"), b"d/x -text\n").expect("attributes");
-    crate::test_support::git(scene.repo.as_path(), &["add", ".gitattributes"]);
+    crate::testing::test_support::git(scene.repo.as_path(), &["add", ".gitattributes"]);
     // The proof trusts an attributes file only when its change time is a whole timestamp granularity older than the
     // clock, and this fixture writes it a moment before the landing: the control states the instant.
     let changed: std::fs::Metadata =
         std::fs::symlink_metadata(scene.repo.join(".gitattributes")).expect("metadata");
-    let settled: crate::worktree_copy_stage_leaf_copying::ClockPin = {
+    let settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin = {
         use std::os::unix::fs::MetadataExt as _;
-        crate::worktree_copy_stage_leaf_copying::clock_reads(
-            crate::worktree_copy_stage_leaf_copying::stamp_nanos((
+        crate::worktree_copying::worktree_copy_stage_leaf_copying::clock_reads(
+            crate::worktree_copying::worktree_copy_stage_leaf_copying::stamp_nanos((
                 changed.ctime(),
                 changed.ctime_nsec(),
-            )) + crate::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
+            )) + crate::worktree_copying::worktree_copy_stage_leaf_copying::RECENT_CHANGE_NANOS,
         )
     };
-    let _settled: crate::worktree_copy_stage_leaf_copying::ClockPin = settled;
+    let _settled: crate::worktree_copying::worktree_copy_stage_leaf_copying::ClockPin = settled;
     std::fs::write(scene.repo.join("d/x"), b"x two\n").expect("d/x");
     age(scene.repo.join("d/x").as_path());
     assert!(

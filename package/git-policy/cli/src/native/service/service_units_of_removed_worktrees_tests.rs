@@ -8,31 +8,31 @@
 //! which an earlier release loaded.
 
 use super::*;
-use crate::service_instance::{
+use crate::service::service_instance::{
     digest_of_bytes,
     instance_of,
     socket_path,
     socket_unit_instance,
 };
-use crate::service_instance_fixture_test_support::{
+use crate::service::service_instance_fixture_test_support::{
     Machine,
     age_a_journal,
     machine,
 };
-use crate::service_own_worktree_gone_and_the_stop_of_its_socket::{
+use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::{
     own_worktree_gone,
     stop_own_socket_of_a_gone_worktree,
 };
-use crate::service_unit_manager_recorder_test_support::Recorder;
-use crate::test_support::{
+use crate::service::service_unit_manager_recorder_test_support::Recorder;
+use crate::service::the_earlier_releases_unit_files_and_their_markers::{
+    LOADED_TEXTS_ENDING,
+    runtime_unit_dir,
+};
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     git,
     remove,
     repository,
-};
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::the_earlier_releases_unit_files_and_their_markers::{
-    LOADED_TEXTS_ENDING,
-    runtime_unit_dir,
 };
 use std::path::{
     Path,
@@ -51,7 +51,7 @@ fn an_instance_whose_note_names_no_process_is_refused_with_its_reason() {
     let machine: Machine = machine("units-refused-no-note");
     let instance: &str = "0000000000000000000000000000000a";
     // The note of a service this program cannot prove: a number and an identity of another platform's spelling.
-    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+    let note: PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
         machine.runtime.join(SOCKET_DIRECTORY).as_path(),
         instance,
     );
@@ -83,7 +83,7 @@ fn an_instance_a_killed_service_left_is_ended_already() {
     machine.a_killed_services_socket_of(instance.as_str());
     // The note of a service killed at any instruction: its number with another birth identity, in this boot,
     // which is the shape this release writes and the one the sweep proves before it ends anything.
-    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+    let note: PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
         machine.runtime.join(SOCKET_DIRECTORY).as_path(),
         instance.as_str(),
     );
@@ -91,7 +91,7 @@ fn an_instance_a_killed_service_left_is_ended_already() {
         note.as_path(),
         format!(
             "1 {}\n",
-            crate::lock_holder_records::identity_of_birth("linux:000000")
+            crate::lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
     )
     .expect("a killed service's note");
@@ -111,7 +111,7 @@ fn the_state_directory_is_read_from_the_journal_the_unit_passes() {
     let state: PathBuf = PathBuf::from("/state");
     let instance: &str = "3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a";
     let journal: PathBuf = state
-        .join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current)
+        .join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current)
         .join("service")
         .join(instance);
     assert_eq!(
@@ -347,7 +347,7 @@ fn an_instance_is_mapped_by_the_bytes_in_its_journal_records() {
         .join("monochromatic-git-policy-cli/service")
         .join(instance.as_str());
     std::fs::create_dir_all(&journal).expect("journal");
-    let bytes: String = crate::path_bytes_in_records::hex_of_path(removed.as_path());
+    let bytes: String = crate::foundation::path_bytes_in_records::hex_of_path(removed.as_path());
     std::fs::write(
         journal.join("1.done"),
         format!("seq=1\ngitdirHex={bytes}\n"),
@@ -661,23 +661,26 @@ fn a_journal_with_a_plan(
     oid: &str,
 ) -> PathBuf {
     let journal: PathBuf = machine.settled_journal_of(instance);
-    let plan: crate::push_retry_store::StoredPlan = crate::push_retry_store::StoredPlan {
-        git_dir: git_dir.to_path_buf(),
-        item: crate::work_item::WorkItem {
-            kind: crate::work_item::WorkKind::Push,
-            repository: repository.to_path_buf(),
+    let plan: crate::push::push_retry_store::StoredPlan =
+        crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.to_path_buf(),
-            branch_ref: String::from("refs/heads/main"),
-            oid: String::from(oid),
-            parent: String::from("fedcba9876543210fedcba9876543210fedcba98"),
-            created: String::from("2026-11-11T08:55:00.000-05:00"),
-            tries: 148,
-            transport: false,
-        },
-        attempt: 149,
-    };
-    crate::push_retry_store::save(
-        journal.join(crate::push_retry::PLAN_DIRECTORY).as_path(),
+            item: crate::landing::work_item::WorkItem {
+                kind: crate::landing::work_item::WorkKind::Push,
+                repository: repository.to_path_buf(),
+                git_dir: git_dir.to_path_buf(),
+                branch_ref: String::from("refs/heads/main"),
+                oid: String::from(oid),
+                parent: String::from("fedcba9876543210fedcba9876543210fedcba98"),
+                created: String::from("2026-11-11T08:55:00.000-05:00"),
+                tries: 148,
+                transport: false,
+            },
+            attempt: 149,
+        };
+    crate::push::push_retry_store::save(
+        journal
+            .join(crate::push::push_retry::PLAN_DIRECTORY)
+            .as_path(),
         &plan,
     )
     .expect("the plan is kept");
@@ -739,8 +742,12 @@ fn a_service_of_a_gone_worktree_ends_the_plan_of_that_repository_and_keeps_the_j
             .expect("stopped");
     assert_eq!(gone, Some(git_dir.clone()));
     assert!(
-        crate::push_retry_store::load(journal.join(crate::push_retry::PLAN_DIRECTORY).as_path())
-            .is_empty(),
+        crate::push::push_retry_store::load(
+            journal
+                .join(crate::push::push_retry::PLAN_DIRECTORY)
+                .as_path()
+        )
+        .is_empty(),
         "the plan of the gone repository ended"
     );
     assert!(
@@ -799,23 +806,26 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         repository.as_path(),
         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     );
-    let kept_plan: crate::push_retry_store::StoredPlan = crate::push_retry_store::StoredPlan {
-        git_dir: alive_git_dir.clone(),
-        item: crate::work_item::WorkItem {
-            kind: crate::work_item::WorkKind::Push,
-            repository: alive_repository.clone(),
+    let kept_plan: crate::push::push_retry_store::StoredPlan =
+        crate::push::push_retry_store::StoredPlan {
             git_dir: alive_git_dir.clone(),
-            branch_ref: String::from("refs/heads/main"),
-            oid: String::from("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-            parent: String::new(),
-            created: String::from("2026-11-11T08:55:00.000-05:00"),
-            tries: 0,
-            transport: false,
-        },
-        attempt: 1,
-    };
-    crate::push_retry_store::save(
-        journal.join(crate::push_retry::PLAN_DIRECTORY).as_path(),
+            item: crate::landing::work_item::WorkItem {
+                kind: crate::landing::work_item::WorkKind::Push,
+                repository: alive_repository.clone(),
+                git_dir: alive_git_dir.clone(),
+                branch_ref: String::from("refs/heads/main"),
+                oid: String::from("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+                parent: String::new(),
+                created: String::from("2026-11-11T08:55:00.000-05:00"),
+                tries: 0,
+                transport: false,
+            },
+            attempt: 1,
+        };
+    crate::push::push_retry_store::save(
+        journal
+            .join(crate::push::push_retry::PLAN_DIRECTORY)
+            .as_path(),
         &kept_plan,
     )
     .expect("the plan of a repository that is there");
@@ -828,8 +838,11 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         journal.exists(),
         "the plan of a repository that is there keeps the journal"
     );
-    let plans: Vec<crate::push_retry_store::StoredPlan> =
-        crate::push_retry_store::load(journal.join(crate::push_retry::PLAN_DIRECTORY).as_path());
+    let plans: Vec<crate::push::push_retry_store::StoredPlan> = crate::push::push_retry_store::load(
+        journal
+            .join(crate::push::push_retry::PLAN_DIRECTORY)
+            .as_path(),
+    );
     assert_eq!(
         plans.len(),
         1,
@@ -962,9 +975,9 @@ fn a_note_that_is_a_named_pipe_names_nobody_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(machine.runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
         .expect("a named pipe where a note goes");
-    let answered = crate::test_support::finished_within({
+    let answered = crate::testing::test_support::finished_within({
         let runtime: PathBuf = machine.runtime.clone();
         let state: PathBuf = machine.state.clone();
         let named: String = String::from(instance);
@@ -1019,17 +1032,19 @@ fn the_stand_in_service_binds_its_address_and_says_nothing() {
     let folder: PathBuf = runtime.join(SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
     // The listener a service holds at this instance's address.
-    let listener = crate::service_instance_fixture_test_support::bind_the_address(
-        &crate::service_address_of_a_worktree::socket_address_of(
+    let listener = crate::service::service_instance_fixture_test_support::bind_the_address(
+        &crate::service::service_address_of_a_worktree::socket_address_of(
             runtime.as_path(),
             instance.as_str(),
         ),
     );
     // The note a service writes once it listens: this process and its birth identity.
-    let note: PathBuf =
-        crate::service_server_pid_note_of_an_instance::path(folder.as_path(), instance.as_str());
+    let note: PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
+        folder.as_path(),
+        instance.as_str(),
+    );
     let pid: i32 = i32::try_from(std::process::id()).expect("a process number");
-    crate::service_server_pid_note_of_an_instance::write(note.as_path(), pid)
+    crate::service::service_server_pid_note_of_an_instance::write(note.as_path(), pid)
         .expect("the note of this service");
     // What: Every connection this address takes, held open and never written to.
     // Why:  a service that takes connections and greets nothing is the state this control is about,
@@ -1057,7 +1072,7 @@ fn the_stand_in_service_binds_its_address_and_says_nothing() {
 /// and the address is what says whether it ended.
 #[test]
 fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
-    use crate::child_test_process::{
+    use crate::testing::child_test_process::{
         ChildTest,
         started,
     };
@@ -1078,7 +1093,7 @@ fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
         ..ChildTest::default()
     });
     // The note the stand-in writes once it listens.
-    let note: PathBuf = crate::service_server_pid_note_of_an_instance::path(
+    let note: PathBuf = crate::service::service_server_pid_note_of_an_instance::path(
         machine.runtime.join(SOCKET_DIRECTORY).as_path(),
         instance.as_str(),
     );
@@ -1092,8 +1107,10 @@ fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     assert_eq!(
-        crate::service_is_gone_after_a_stop::address_state(&machine.address_of(instance.as_str())),
-        crate::service_is_gone_after_a_stop::AddressState::Serves,
+        crate::service::service_is_gone_after_a_stop::address_state(
+            &machine.address_of(instance.as_str())
+        ),
+        crate::service::service_is_gone_after_a_stop::AddressState::Serves,
         "the premise: the stand-in takes connections"
     );
     let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
@@ -1117,7 +1134,7 @@ fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
     // waitWithin(child, 20_000).isOk()
     // ```
     let ended: Result<std::process::ExitStatus, std::io::Error> =
-        crate::child_waited_for_within_a_ceiling::wait_within(
+        crate::process::child_waited_for_within_a_ceiling::wait_within(
             child,
             std::time::Duration::from_secs(20),
         );

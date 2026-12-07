@@ -12,7 +12,7 @@
 //! const identityOf = (metadata) => [metadata.dev, metadata.ino];
 //! ```
 
-use crate::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::ffi::OsStr;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -76,7 +76,7 @@ pub(super) fn identity_beneath(
     _label: &str,
 ) -> Result<(u64, u64), String> {
     let examined: std::fs::Metadata =
-        crate::fs_beneath::entry_metadata_at(directory, OsStr::new(".gitattributes"))
+        crate::subvolume::fs_beneath::entry_metadata_at(directory, OsStr::new(".gitattributes"))
             .map_err(error_text)?;
     return Ok((examined.dev(), examined.ino()));
 }

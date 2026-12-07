@@ -35,10 +35,10 @@
 //! ```
 
 /// Escaping of a name inside a JSON string.
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
 /// The Git steps a stretch holds,
 /// whose time is recorded apart from the stretch.
-use crate::transaction_step_durations::step_time_between;
+use crate::transaction::transaction_step_durations::step_time_between;
 /// A lock around the shared list.
 use std::sync::Mutex;
 /// A moment and a span of time.

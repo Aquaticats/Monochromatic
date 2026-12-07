@@ -21,17 +21,17 @@
 
 #![cfg(unix)]
 
-use crate::index_byte_search::first_index_of_byte;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::{
+use crate::index::index_byte_search::first_index_of_byte;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::{
     ObjectKind,
     name_length,
 };
-use crate::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-pub use crate::the_fields_and_subject_of_a_commit::{
+pub use crate::repo_read::the_fields_and_subject_of_a_commit::{
     CommitFields,
     parse_commit,
     subject_of,

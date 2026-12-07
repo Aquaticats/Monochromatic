@@ -16,14 +16,14 @@
 //! const args = stateQueryArguments(prefix); const state = stateAnswer(output.stdout);
 //! ```
 
-use crate::git_metadata::MetadataOutput;
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::{
     OPERATION_STATE_NAMES,
     OperationState,
     RESTORED_REVISION_NAMES,
     SEQUENCER_DIRECTORY,
 };
-use crate::rule_worktree_dirty::nul_separated_paths;
+use crate::command::rule_worktree_dirty::nul_separated_paths;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{

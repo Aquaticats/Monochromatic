@@ -14,14 +14,14 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_fault::hooks;
-use crate::service_journal::{
+use crate::service::service_fault::hooks;
+use crate::service::service_journal::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
     parse_intent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -53,7 +53,7 @@ fn a_git_that_cannot_read_the_repository_is_no_answer_about_the_head() {
             root.as_path(),
             root.join("no-git-dir").as_path(),
             root.join("no-common").as_path(),
-            &crate::ref_name::RefName::from_text(reference),
+            &crate::foundation::ref_name::RefName::from_text(reference),
         );
         assert_eq!(asked, Err(FailureCode::Unavailable), "{reference}");
     }
@@ -62,7 +62,7 @@ fn a_git_that_cannot_read_the_repository_is_no_answer_about_the_head() {
         root.as_path(),
         root.join("no-git-dir").as_path(),
         root.join("no-common").as_path(),
-        &crate::ref_name::RefName::from_text("HEAD"),
+        &crate::foundation::ref_name::RefName::from_text("HEAD"),
         "0".repeat(40).as_str(),
     );
     assert_eq!(moved, Err(FailureCode::Unavailable));
@@ -81,7 +81,7 @@ fn a_head_attached_after_the_last_look_stays_attached() {
     git(world.repo.as_path(), &["checkout", "--quiet", "--detach"]);
     git(world.repo.as_path(), &["branch", "attached", base.as_str()]);
     let mut built: CommitRequest = built_request(&world, "loose", "loose.txt", &[base.as_str()]);
-    built.reference = crate::ref_name::RefName::from_text("HEAD");
+    built.reference = crate::foundation::ref_name::RefName::from_text("HEAD");
     let commit: String = built.commit.clone().unwrap_or_default();
     let repo: PathBuf = world.repo.clone();
     hooks::set(
@@ -175,16 +175,17 @@ fn a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending() {
     let world: World = world("service-head-late-cleanup");
     git(world.repo.as_path(), &["branch", "other"]);
     let scratch: PathBuf = world.root.join("scratch");
-    let copies: PathBuf = scratch.join(crate::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
+    let copies: PathBuf =
+        scratch.join(crate::commit::conclusion_cleanup::CONCLUSION_COPY_DIRECTORY);
     std::fs::create_dir_all(copies.as_path()).expect("a copy directory");
     // A record that is not JSON is damage in every backend, so this batch's cleanup cannot be done.
     std::fs::write(
-        copies.join(crate::conclusion_cleanup::STORE_RECORD_FILENAME),
+        copies.join(crate::commit::conclusion_cleanup::STORE_RECORD_FILENAME),
         b"{",
     )
     .expect("a torn record");
     let mut mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
-    mine.cleanup = Some(crate::service_protocol::Cleanup {
+    mine.cleanup = Some(crate::service::service_protocol::Cleanup {
         git_dir: world.root.join("no-such-git-dir"),
         scratch,
         reftable: false,
@@ -259,13 +260,13 @@ fn a_restart_that_cannot_read_the_head_leaves_the_batch_open() {
     intent.git_dir = world.root.join("no-git-dir");
     intent.index = intent.git_dir.join("index");
     intent.repository = world.root.clone();
-    let settled = crate::service_land_finish::settle(
+    let settled = crate::landing::service_land_finish::settle(
         &blind_context(world.root.as_path()),
         &intent,
         world.context.journal.as_path(),
     );
     assert!(
-        matches!(settled, crate::service_land_finish::Settled::Open),
+        matches!(settled, crate::landing::service_land_finish::Settled::Open),
         "the batch stays open"
     );
     assert!(

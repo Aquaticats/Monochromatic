@@ -6,8 +6,8 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
@@ -15,7 +15,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::ticker_beside_a_wait::with_a_ticker_beside;
+use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::PathBuf;
 
 /// Stand-in Git behavior for one test.
@@ -402,7 +402,7 @@ fn real_snapshot_decisions_equal_the_decisions_from_the_config_read() {
         )
         .expect("config");
         let snapshot: Option<ConfigSnapshot> =
-            crate::config_snapshot::read_config_snapshot(&context, repo.as_path());
+            crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path());
         let from_git = read_maintenance_config(&context, repo.as_path());
         let from_snapshot: Option<BTreeMap<String, String>> = snapshot
             .as_ref()
@@ -433,7 +433,7 @@ fn what_maintenance_says_is_kept_in_the_journal() {
         "#!/bin/sh\ncase \" $* \" in *\" maintenance \"*) printf '%s\\n' '{words}' >&2;; esac\nexit 0\n"
     );
     executable(path.as_path(), script.as_bytes());
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         let outcome = run_auto_maintenance(&stand_context(path.clone(), &[]), root.as_path())
             .expect("maintenance ran");
         assert_eq!(outcome, AutoMaintenanceOutcome::Exited(0));

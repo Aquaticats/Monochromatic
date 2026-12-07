@@ -13,30 +13,30 @@
 //! await Promise.all([writeUntilAnswered(socket, messages, stuckNotice), decide().then(queueOrRefuse)]);
 //! ```
 
-use crate::blocking_job::run_blocking_job;
-use crate::service_busy::{
+use crate::foundation::blocking_job::run_blocking_job;
+use crate::service::service_busy::{
     EarlyAnswer,
     LandingBoard,
 };
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     FailureCode,
     HEARTBEAT_EVERY,
     ServiceMessage,
 };
-use crate::service_reply::{
+use crate::service::service_reply::{
     Reply,
     write_until_answered_noting,
 };
-use crate::service_server_connection_handling_the_note_of_a_stuck_landing::{
+use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::{
     StuckNotice,
     stuck_notice,
 };
-use crate::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
-use crate::service_server_queue_types_and_send::{
+use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
+use crate::service::service_server_queue_types_and_send::{
     Job,
     send,
 };
-use crate::service_timing::Arrival;
+use crate::service::service_timing::Arrival;
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::net::unix::OwnedWriteHalf;
@@ -65,7 +65,7 @@ use tokio::sync::mpsc::UnboundedSender;
 /// const [beats, queued] = await Promise.all([writeUntilAnswered(socket, messages), decide().then(queueOrRefuse)]);
 /// ```
 pub(crate) async fn queue_a_commit<Decide>(
-    request: Box<crate::service_protocol::CommitRequest>,
+    request: Box<crate::service::service_protocol::CommitRequest>,
     write_half: &mut OwnedWriteHalf,
     shared: &ConnectionShared,
     accepted: Instant,
@@ -105,7 +105,7 @@ pub(crate) async fn queue_a_commit<Decide>(
             Some(false) => {
                 // The tree this request names is one the landing has still to read, however long the queue before it takes,
                 //  so a collection spares it until the service is done with the request (`service_scratch_trees_of_queued_requests.rs`).
-                crate::service_scratch_trees_of_queued_requests::note(
+                crate::service::service_scratch_trees_of_queued_requests::note(
                     request.id.as_str(),
                     request.scratch.as_path(),
                 );
@@ -117,7 +117,7 @@ pub(crate) async fn queue_a_commit<Decide>(
                         read: accepted.elapsed(),
                     },
                 ));
-                crate::service_fault::queued(id.as_str());
+                crate::service::service_fault::queued(id.as_str());
             }
         }
     };

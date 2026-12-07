@@ -20,11 +20,11 @@
 //! ```
 
 /// Import the two words a failed step is said in.
-use crate::package_repair_tree_clone_entries_and_places::say_where;
+use crate::repair::package_repair_tree_clone_entries_and_places::say_where;
 /// Import what a walk of the source finds at one path,
 /// the entry it records,
 /// and the order it records them in.
-use crate::package_repair_tree_clone_entries_and_places::{
+use crate::repair::package_repair_tree_clone_entries_and_places::{
     Entry,
     Kind,
     compare_by_relative_path,

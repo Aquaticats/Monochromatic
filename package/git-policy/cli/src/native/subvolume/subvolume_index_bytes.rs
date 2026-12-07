@@ -21,7 +21,7 @@
 //! const length = checksumKind(bytes, knownLength);          // 20 or 32, and whether the checksum is all zero
 //! ```
 
-use crate::subvolume_sha::{
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };

@@ -4,9 +4,9 @@
 //! and the greeting that says a service is there.
 
 use super::*;
-use crate::process_identity::process_birth_identity;
-use crate::service_server_pid_note_of_an_instance::path as pid_note;
-use crate::service_server_start_through_the_manager::SCOPE_START_EXTRA;
+use crate::process::process_identity::process_birth_identity;
+use crate::service::service_server_pid_note_of_an_instance::path as pid_note;
+use crate::service::service_server_start_through_the_manager::SCOPE_START_EXTRA;
 use std::process::Child;
 
 /// What:
@@ -28,7 +28,7 @@ fn folder(name: &str) -> PathBuf {
         .join(format!("ss-{}-{name}", std::process::id()));
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("a folder short enough for a socket path");
-    crate::test_support::track_for_this_thread(directory.as_path());
+    crate::testing::test_support::track_for_this_thread(directory.as_path());
     return directory;
 }
 
@@ -88,7 +88,7 @@ fn a_process_group_of_this_controls_own(name: &str) -> Child {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    return crate::test_support::spawn_owned(&mut command).unwrap_or_else(|error| {
+    return crate::testing::test_support::spawn_owned(&mut command).unwrap_or_else(|error| {
         panic!("{name} could not be started: {error}");
     });
 }
@@ -207,9 +207,9 @@ fn only_a_service_that_greets_answers() {
     );
     let line: String = format!(
         "{}\n",
-        crate::service_protocol_encode_messages_to_lines::encode_service(
-            &crate::service_protocol::ServiceMessage::Welcome {
-                version: crate::service_protocol::PROTOCOL_VERSION,
+        crate::service::service_protocol_encode_messages_to_lines::encode_service(
+            &crate::service::service_protocol::ServiceMessage::Welcome {
+                version: crate::service::service_protocol::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             }
         )
@@ -395,7 +395,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
     // ```ts
     // write(pidNote(root, '3f9a'), servicePid);
     // ```
-    crate::service_server_pid_note_of_an_instance::write(
+    crate::service::service_server_pid_note_of_an_instance::write(
         pid_note(root.as_path(), "3f9a").as_path(),
         service_pid,
     )
@@ -452,9 +452,9 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         };
         let line: String = format!(
             "{}\n",
-            crate::service_protocol_encode_messages_to_lines::encode_service(
-                &crate::service_protocol::ServiceMessage::Welcome {
-                    version: crate::service_protocol::PROTOCOL_VERSION,
+            crate::service::service_protocol_encode_messages_to_lines::encode_service(
+                &crate::service::service_protocol::ServiceMessage::Welcome {
+                    version: crate::service::service_protocol::PROTOCOL_VERSION,
                     release: Some(String::from("test")),
                 }
             )
@@ -468,7 +468,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         }
     });
     let server: ServerToStart = ServerToStart {
-        address: crate::service_server::Bind::Path(socket.clone()),
+        address: crate::service::service_server::Bind::Path(socket.clone()),
         directory: root.clone(),
         runtime_dir: root.clone(),
         instance: String::from("3f9a"),
@@ -513,7 +513,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         service_ended,
         "and the service this worktree's note proves is the one that was ended, so the address could be bound by what greets: {took:?}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -556,7 +556,7 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
     )
     .expect("the stand-in runs");
     let server: ServerToStart = ServerToStart {
-        address: crate::service_server::Bind::Path(socket.clone()),
+        address: crate::service::service_server::Bind::Path(socket.clone()),
         directory: root.clone(),
         runtime_dir: root.clone(),
         instance: String::from("3f9a"),
@@ -585,9 +585,9 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
                 };
                 let line: String = format!(
                     "{}\n",
-                    crate::service_protocol_encode_messages_to_lines::encode_service(
-                        &crate::service_protocol::ServiceMessage::Welcome {
-                            version: crate::service_protocol::PROTOCOL_VERSION,
+                    crate::service::service_protocol_encode_messages_to_lines::encode_service(
+                        &crate::service::service_protocol::ServiceMessage::Welcome {
+                            version: crate::service::service_protocol::PROTOCOL_VERSION,
                             release: Some(String::from("test")),
                         }
                     )
@@ -613,7 +613,7 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
         "the base's start is not held back by a scope that reported no number: {}",
         std::fs::read_to_string(base_started.as_path()).unwrap_or_default()
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:

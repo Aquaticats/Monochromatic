@@ -18,7 +18,7 @@
 //! ```
 
 use super::word_below_the_top;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

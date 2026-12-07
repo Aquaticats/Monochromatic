@@ -28,7 +28,7 @@
 //! const refs = branchesOfTheNestedRepository(context, target, entry);
 //! ```
 
-// What:     `use crate::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports
+// What:     `use crate::transaction::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports
 //           the real Git this crate starts every child through, the answer it gives, the request
 //           that names one start, and the call that makes it.
 // Why:      The nested repository's branches are read by the same Git the listing before them was
@@ -39,7 +39,7 @@
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -413,13 +413,13 @@ pub(crate) fn lines_for_the_nested_repository(
     entry: &str,
     refs: &NestedRefs,
 ) -> Vec<String> {
-    let spelled: String = crate::json_record::quote(entry);
+    let spelled: String = crate::foundation::json_record::quote(entry);
     return match refs {
         NestedRefs::Refs(held) => held
             .iter()
             .map(|(name, object): &(String, String)| {
-                let quoted_ref: String = crate::json_record::quote(name.as_str());
-                let quoted_object: String = crate::json_record::quote(object.as_str());
+                let quoted_ref: String = crate::foundation::json_record::quote(name.as_str());
+                let quoted_object: String = crate::foundation::json_record::quote(object.as_str());
                 // What:     the five fields of a reference's line, filled in one template, with the
                 //           newline this record ends every line with.
                 // Why:      `at`, `worktree` and `takes` are the record's own opening fields, and a
@@ -435,7 +435,7 @@ pub(crate) fn lines_for_the_nested_repository(
             })
             .collect(),
         NestedRefs::Unreadable(why) => {
-            let quoted_why: String = crate::json_record::quote(why.as_str());
+            let quoted_why: String = crate::foundation::json_record::quote(why.as_str());
             // What:     the one line that says the references could not be read, with Git's reason in
             //           its own field.
             // Why:      a reader must be able to tell this state from a repository that holds no

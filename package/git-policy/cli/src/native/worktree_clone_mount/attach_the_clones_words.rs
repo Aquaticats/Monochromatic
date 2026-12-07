@@ -27,7 +27,7 @@
 //! const refused = refusedFor(call, source, error);   // the sentence a person reads
 //! ```
 
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
 use std::ffi::c_uint;
 
 /// Module tag for diagnostics.

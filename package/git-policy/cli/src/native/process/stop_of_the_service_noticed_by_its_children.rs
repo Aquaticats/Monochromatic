@@ -69,8 +69,8 @@ use tokio::sync::{
 /// `DefaultTimeoutStopSec=` in `/etc/systemd/user.conf.d/timeout.conf`) is shorter than these bounds,
 /// which is why the process must end itself rather than be waited for.
 pub const SETTLE_CEILING: Duration =
-    crate::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
-        .saturating_add(crate::child_watch_clock_marks_and_stopping::STOP_GRACE)
+    crate::process::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
+        .saturating_add(crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE)
         .saturating_add(Duration::from_secs(1));
 
 /// The seconds after the stop at which the kernel ends the process whatever the runtime is doing:
@@ -80,7 +80,7 @@ pub const SETTLE_CEILING: Duration =
 /// and it is armed by the handler with `alarm`,
 /// which `signal-safety(7)` lists.
 pub const LAST_RESORT: Duration =
-    SETTLE_CEILING.saturating_add(crate::child_watch_clock_marks_and_stopping::STOP_GRACE);
+    SETTLE_CEILING.saturating_add(crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE);
 
 /// The signal that began the stop,
 /// or zero while none has.

@@ -23,38 +23,38 @@
 /// The paths one `git checkout-index` region writes,
 ///  and the one a `git mv` region writes,
 ///  and the reading that turns their top into the bytes an absolute word is judged against.
-use crate::command_discard::{
+use crate::command::command_discard::{
     checkout_index_written_paths,
     move_written_paths,
 };
 /// The top level's own bytes that an absolute path word is compared with.
-use crate::command_discard_written_paths_from_the_top::worktree_top_bytes;
-/// The captured-query runner's output type.
-use crate::git_metadata::MetadataOutput;
-/// The provider whose Git,
-///  global options and environment answer the queries.
-use crate::repository_facts_git_provider::GitFacts;
-/// The tree reading the three questions share.
-use crate::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
-/// The answer the location query gives,
-///  which holds the worktree's identity beside its prefix.
-use crate::repository_location::RepositoryLocation;
+use crate::command::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The guarded form being judged.
-use crate::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_linked_worktree::GuardedCommand;
 /// The two queries over a list of paths and the reading of one answer.
-use crate::rule_worktree_dirty::{
+use crate::command::rule_worktree_dirty::{
     ignored_paths_queries,
     nul_separated_paths,
     replaced_answers,
     untracked_paths_queries,
     with_ancestors,
 };
+/// The captured-query runner's output type.
+use crate::repo_read::git_metadata::MetadataOutput;
+/// The provider whose Git,
+///  global options and environment answer the queries.
+use crate::repo_read::repository_facts_git_provider::GitFacts;
+/// The tree reading the three questions share.
+use crate::repo_read::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The answer the location query gives,
+///  which holds the worktree's identity beside its prefix.
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The facts interface,
 ///  whose location answer names the directory the command runs in and the worktree's top.
-use crate::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The worktree top level an identity holds,
 /// which an absolute word is judged against.
-use crate::worktree_identity::worktree_root;
+use crate::worktree::worktree_identity::worktree_root;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -185,9 +185,8 @@ fn entries_at(
     }
     for query in ignored_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {
         let output: MetadataOutput = facts.query(query, "the ignored files")?;
-        let answer: Vec<Vec<u8>> = stripped(crate::rule_worktree_dirty::ignored_paths_from_answer(
-            &output,
-        )?);
+        let answer: Vec<Vec<u8>> =
+            stripped(crate::command::rule_worktree_dirty::ignored_paths_from_answer(&output)?);
         for path in replaced_answers(asked.as_slice(), paths, answer.as_slice()) {
             found.push(printed(path.as_slice()));
         }

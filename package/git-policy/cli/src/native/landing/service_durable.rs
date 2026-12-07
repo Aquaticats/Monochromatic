@@ -53,29 +53,29 @@
 //! landing.settle(published); // true: hand the queue to the background task; false: sync it now
 //! ```
 
-use crate::landing_state_carried_by_its_task::{
+use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,
 };
-use crate::service_durable_syncs::SyncFigure;
+use crate::landing::service_durable_syncs::SyncFigure;
 use std::fs::File;
 use std::time::{
     Duration,
     Instant,
 };
 
-pub(crate) use crate::service_durable_the_background_sync_thread::Pending;
+pub(crate) use crate::landing::service_durable_the_background_sync_thread::Pending;
 /// The handle a landing queues,
 /// the background task that makes those syncs after the landing answered,
 /// and the wait a control makes for the queue,
 /// are declared beside this file
 /// (`service_durable_the_background_sync_thread.rs`),
 /// because the deferral that hands it the batches is at its line bound.
-pub use crate::service_durable_the_background_sync_thread::{
+pub use crate::landing::service_durable_the_background_sync_thread::{
     BACKGROUND_SYNCED,
     drain,
 };
-use crate::service_durable_the_background_sync_thread::{
+use crate::landing::service_durable_the_background_sync_thread::{
     hand_to_the_background,
     sync_all_at_once,
 };
@@ -177,7 +177,7 @@ fn stop_deferring(
 /// and names each as waited for.
 fn force(batch: Vec<Pending>) {
     for pending in &batch {
-        crate::service_fault::note(format!("sync-waited:{}", pending.what).as_str());
+        crate::service::service_fault::note(format!("sync-waited:{}", pending.what).as_str());
     }
     let figures: Vec<(&'static str, Duration)> = sync_all_at_once(batch.as_slice(), false);
     for (what, took) in figures {
@@ -306,7 +306,7 @@ fn defer_file_with(
         waited: false,
         took: Duration::ZERO,
     });
-    crate::service_fault::note(format!("sync-queued:{what}").as_str());
+    crate::service::service_fault::note(format!("sync-queued:{what}").as_str());
     if hand(vec![Pending {
         handle,
         what,
@@ -334,7 +334,7 @@ pub fn flush_file(
     what: &'static str,
 ) -> std::io::Result<()> {
     if on_the_landing_state((), is_deferring) {
-        crate::service_fault::note(format!("sync-queued:{what}").as_str());
+        crate::service::service_fault::note(format!("sync-queued:{what}").as_str());
         note_a_sync(SyncFigure {
             what,
             waited: false,
@@ -357,7 +357,7 @@ pub fn flush_file(
         waited: true,
         took: began.elapsed(),
     });
-    crate::service_fault::note(format!("sync-waited:{what}").as_str());
+    crate::service::service_fault::note(format!("sync-waited:{what}").as_str());
     return synced;
 }
 
@@ -401,7 +401,7 @@ pub fn flush_index(
             waited: true,
             took: began.elapsed(),
         });
-        crate::service_fault::note(format!("sync-waited:{what}").as_str());
+        crate::service::service_fault::note(format!("sync-waited:{what}").as_str());
         return synced;
     }
     return Ok(());
