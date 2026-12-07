@@ -87,6 +87,23 @@ pub enum PlanRefusalCause {
     NotARegularFile,
     /// A plan file that could not be read.
     Unreadable,
+    /// What:
+    ///  A folder or a plan file this removal could not write,
+    ///  because the filesystem refused it.
+    /// Why:
+    ///  A refused write and a refused read send a person to different work:
+    ///  the read waits for a later release's grammar or for the file's owner,
+    ///  and the write waits for the space,
+    ///  the mode or the permission the operating system named,
+    ///  so the two causes are read apart
+    ///  (finding L2 of the second-pass read of `0.6.1-alpha.67`,
+    ///  of 2026-12-07).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Cause = 'unreadable' | 'unwritable';
+    /// ```
+    Unwritable,
     /// A folder whose mode is not `0700`.
     FolderMode,
     /// A folder or record owned by another account than the common directory.
@@ -103,6 +120,54 @@ pub enum PlanRefusalCause {
 }
 
 impl PlanRefusalCause {
+    /// What:
+    ///  Whether this cause is a write this removal could not make stand,
+    ///  and not a read of a record this build refused.
+    /// Why:
+    ///  The grammar a later release knows is what reads a record this build refuses,
+    ///  so a sentence about a refused write that promised that clause sent a person looking for a release
+    ///  instead of at the space or the permission the operating system named
+    ///  (finding L2 of the second-pass read of `0.6.1-alpha.67`,
+    ///  of 2026-12-07).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const itIsAWrite = (cause) => ['foreign-name', 'field-too-wide', 'writer-would-not-read-it-back', 'unwritable'].includes(cause);
+    /// ```
+    fn it_is_a_write(self) -> bool {
+        return match self {
+            PlanRefusalCause::ForeignName
+            | PlanRefusalCause::FieldTooWide
+            | PlanRefusalCause::WriterWouldNotReadItBack
+            | PlanRefusalCause::Unwritable => true,
+            PlanRefusalCause::NotThisRecord
+            | PlanRefusalCause::UnknownVersion
+            | PlanRefusalCause::EndsEarly
+            | PlanRefusalCause::MissingAttemptLines
+            | PlanRefusalCause::UnknownKey
+            | PlanRefusalCause::OutOfOrderKey
+            | PlanRefusalCause::RepeatedKey
+            | PlanRefusalCause::MissingKey
+            | PlanRefusalCause::NotCanonical
+            | PlanRefusalCause::CountDisagrees
+            | PlanRefusalCause::WrongAttemptKind
+            | PlanRefusalCause::UnknownOutcome
+            | PlanRefusalCause::UnknownHead
+            | PlanRefusalCause::DuplicateAttempt
+            | PlanRefusalCause::AttemptsOutOfOrder
+            | PlanRefusalCause::DestroyedHistoryReopened
+            | PlanRefusalCause::LineTooWide
+            | PlanRefusalCause::Oversized
+            | PlanRefusalCause::NameDisagreesWithTheRecord
+            | PlanRefusalCause::NotARegularFile
+            | PlanRefusalCause::Unreadable
+            | PlanRefusalCause::FolderMode
+            | PlanRefusalCause::WrongOwner
+            | PlanRefusalCause::MissingErrno
+            | PlanRefusalCause::ErrnoOnAnotherLine => false,
+        };
+    }
+
     /// The clause a message prints before the field and the value.
     fn clause(self) -> &'static str {
         return match self {
@@ -150,6 +215,7 @@ impl PlanRefusalCause {
             }
             PlanRefusalCause::NotARegularFile => "is not a regular file",
             PlanRefusalCause::Unreadable => "could not be read",
+            PlanRefusalCause::Unwritable => "could not be written",
             PlanRefusalCause::FolderMode => "sits in a folder whose mode is not `0700`",
             PlanRefusalCause::WrongOwner => {
                 "is not owned by the account that owns the common Git directory"
@@ -220,8 +286,10 @@ impl PlanRefusal {
     /// Why:
     ///  Every refusal says the same three things:
     ///  the file,
-    ///  what was read,
+    ///  what was read or could not be written,
     ///  and that this refusal destroyed nothing and waits for a person.
+    ///  The promise a later release reads the file with its newer grammar is said of a read alone:
+    ///  nothing a later release knows decides whether this filesystem takes a write now.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -235,8 +303,22 @@ impl PlanRefusal {
             Some(field) => format!("at `{field}`"),
             None => String::from("in its bytes"),
         };
+        // What: the clause a refused read ends on and the one a refused write ends on.
+        // Why:  the two send a person to different work, so one sentence never offers the other's promise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ways = itIsAWrite(cause) ? '... mend what the system named ...' : '... a later release ... reads it ...';
+        // ```
+        let after_the_read: &str = "Nothing was destroyed by this refusal, and this plan is neither moved nor deleted. Ways forward: read the file and leave it in place; a removal that meets this refuses before its first delete, and a later release that knows a newer grammar reads it without changing anything.";
+        let after_the_write: &str = "Nothing was destroyed by this refusal, and nothing at that name was changed. Ways forward: mend what the operating system named, whether that is the space, the mode or the permission of the folder the plan is filed in, and run the removal again, which writes the plan afresh; a later release's grammar does not decide a write the filesystem refused.";
+        let the_end: &str = if self.cause.it_is_a_write() {
+            after_the_write
+        } else {
+            after_the_read
+        };
         return format!(
-            "the destruction plan at {} {} {where_}, where it holds `{}`. Nothing was destroyed by this refusal, and this plan is neither moved nor deleted. Ways forward: read the file and leave it in place; a removal that meets this refuses before its first delete, and a later release that knows a newer grammar reads it without changing anything.",
+            "the destruction plan at {} {} {where_}, where it holds `{}`. {the_end}",
             plan.display(),
             self.cause.clause(),
             self.found
