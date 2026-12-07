@@ -15,14 +15,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const links = await handTheLinksOver(request); // { pnpm: Finding[]; toolchain: Finding[] }
+//! const links = await handTheLinksOver(request, steps); // { pnpm: Finding[]; toolchain: Finding[] }
 //! ```
 
-/// Import the timing record the hand-over and each tool's run are kept in.
-use crate::add_timing::{
-    begin_work,
-    end_work,
-};
 /// Import the refusal a job of the blocking pool answers with.
 use crate::blocking_job::BlockingJobError;
 /// Import the runner that does a blocking job on the pool or in this thread.
@@ -54,6 +49,9 @@ use crate::package_repair_report::{
 };
 /// Import what a repair reads and is asked.
 use crate::package_repair_request::RepairRequest;
+/// Import the steps one repair measures,
+/// which its caller records in the add's timing record.
+use crate::package_repair_step_times::StepTimesMeasured;
 /// Import what the toolchain repair needs,
 /// the repair itself,
 /// and the command a person runs instead.
@@ -205,8 +203,9 @@ enum Told {
 async fn hand_over_the_record(
     request: &RepairRequest<'_>,
     entry: &RelinkEntry,
+    steps: &StepTimesMeasured,
 ) -> Told {
-    let began: Instant = begin_work();
+    let began: Instant = Instant::now();
     // The common Git directory, which this repair asks its caller's value for here, once a tool is needed: a record is
     //  written beside it. It is the same value the Cargo lane asks, so a repair that reads it in both places pays one Git.
     let common_dir: Result<PathBuf, String> = request.common_directory.named().await;
@@ -226,7 +225,7 @@ async fn hand_over_the_record(
             queued: None,
         })),
     };
-    end_work("relinkHandOver", began);
+    steps.note("relinkHandOver", began.elapsed());
     let millis: u128 = began.elapsed().as_millis();
     return match told {
         Ok(Ok(record)) => Told::Taken {
@@ -260,23 +259,24 @@ async fn hand_over_the_record(
 async fn relink_here(
     request: &RepairRequest<'_>,
     tools: &[RelinkTool],
+    steps: &StepTimesMeasured,
 ) -> LinksHandedOver {
     let mut pnpm: Vec<Finding> = Vec::new();
     let mut toolchain: Vec<Finding> = Vec::new();
     for tool in tools {
         match tool {
             RelinkTool::Pnpm => {
-                let began: Instant = begin_work();
+                let began: Instant = Instant::now();
                 let found: Option<Finding> =
                     repair_pnpm_awaiting(request.destination, request.environment).await;
-                end_work("repairPnpm", began);
+                steps.note("repairPnpm", began.elapsed());
                 pnpm.extend(found);
             }
             RelinkTool::Toolchain => {
-                let began: Instant = begin_work();
+                let began: Instant = Instant::now();
                 let found: Option<Finding> =
                     repair_toolchain_awaiting(request.destination, request.environment).await;
-                end_work("repairToolchain", began);
+                steps.note("repairToolchain", began.elapsed());
                 toolchain.extend(found);
             }
         }
@@ -300,9 +300,12 @@ async fn relink_here(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function handTheLinksOver(request): Promise<LinksHandedOver>
+/// async function handTheLinksOver(request, steps: StepTimesMeasured): Promise<LinksHandedOver>
 /// ```
-pub(super) async fn hand_the_links_over(request: &RepairRequest<'_>) -> LinksHandedOver {
+pub(super) async fn hand_the_links_over(
+    request: &RepairRequest<'_>,
+    steps: &StepTimesMeasured,
+) -> LinksHandedOver {
     let mut findings: LinksHandedOver = LinksHandedOver {
         pnpm: Vec::new(),
         toolchain: Vec::new(),
@@ -346,7 +349,7 @@ pub(super) async fn hand_the_links_over(request: &RepairRequest<'_>) -> LinksHan
         search_path,
         tools: tools.clone(),
     };
-    let told: Told = hand_over_the_record(request, &entry).await;
+    let told: Told = hand_over_the_record(request, &entry, steps).await;
     match told {
         Told::Taken {
             millis,
@@ -372,7 +375,7 @@ pub(super) async fn hand_the_links_over(request: &RepairRequest<'_>) -> LinksHan
                 )
                 .as_str(),
             );
-            let here: LinksHandedOver = relink_here(request, tools.as_slice()).await;
+            let here: LinksHandedOver = relink_here(request, tools.as_slice(), steps).await;
             // The record goes only now: a kill before this run finished leaves it queued, and a service then relinks the
             //  worktree this record names rather than nothing at all.
             if let Some(still_queued) = queued {

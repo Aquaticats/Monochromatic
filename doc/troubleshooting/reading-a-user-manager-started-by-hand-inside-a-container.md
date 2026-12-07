@@ -5,6 +5,14 @@ met in one container and worth one page:
 the journal of its units is found by other selectors than the ones a session's manager answers to,
 and its answers about unit files are not read-only.
 
+The unit name in this page's example is the pair an earlier release wrote,
+`mpm-shadow-prune.service`.
+Since 2026-12-07T05:51:43-05:00 the pair is named for its store,
+`mpm-shadow-prune-repo.service` for a checkout's and `mpm-shadow-prune-global.service` for the machine-wide one
+(`package/mpm-shadow/cli/README.md`,
+"Commands"),
+and the example's own text is left as it was written.
+
 ## Symptom
 
 A unit is started by a user manager inside a container and its output runs:

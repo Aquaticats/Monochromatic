@@ -83,6 +83,9 @@ use crate::package_repair_report::{
 };
 /// Import what a repair reads and is asked.
 use crate::package_repair_request::RepairRequest;
+/// Import the steps one repair measures,
+/// which its caller records in the add's timing record.
+use crate::package_repair_step_times::StepTimesMeasured;
 /// Import the jobs of one workspace and what their runs take,
 /// kept in a file of their own to stay under the file-size limit.
 #[path = "package_repair_cargo_jobs.rs"]
@@ -173,9 +176,12 @@ impl ItemLabel<Workspace> for RepairLabel {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairCargoAwaiting(request: RepairRequest): Promise<Finding[]>;
+/// async function repairCargoAwaiting(request: RepairRequest, steps: StepTimesMeasured): Promise<Finding[]>;
 /// ```
-pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> {
+pub async fn repair_cargo_awaiting(
+    request: &RepairRequest<'_>,
+    steps: &StepTimesMeasured,
+) -> Vec<Finding> {
     let started: Instant = Instant::now();
     let directories: &[PathBuf] = match request.manifest_directories {
         Some(Ok(found)) => found,
@@ -249,6 +255,14 @@ pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> 
         Arc::new(ReadingLabel),
         Arc::new(ReadWorkspaceJob {
             tool: tool.clone(),
+            // What: the lane's own share of the one list, so a step it measures is the repair's step.
+            // Why:  the job runs on a worker of the pool, which cannot borrow this frame.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // new ReadWorkspaceJob(tool, steps);
+            // ```
+            steps: steps.clone(),
         }),
     )
     .await
@@ -286,6 +300,8 @@ pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> 
         destination_root,
         source: request.source.to_path_buf(),
         kept_in: common_dir.clone(),
+        // A lane's own share of the one list, for the same reason as the read's.
+        steps: steps.clone(),
     };
     let repaired: Vec<Result<Done, String>> = map_concurrent_awaiting(
         Arc::clone(&workspaces),
@@ -343,7 +359,13 @@ pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> 
     }
     if !handed_over.is_empty() {
         findings.push(
-            hand_the_filling_over(request, handed_over.as_slice(), common_dir.as_deref()).await,
+            hand_the_filling_over(
+                request,
+                handed_over.as_slice(),
+                common_dir.as_deref(),
+                steps,
+            )
+            .await,
         );
     }
     return findings;
@@ -361,10 +383,13 @@ pub async fn repair_cargo_awaiting(request: &RepairRequest<'_>) -> Vec<Finding> 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function repairCargo(request: RepairRequest): Finding[];
+/// function repairCargo(request: RepairRequest, steps: StepTimesMeasured): Finding[];
 /// ```
-pub fn repair_cargo(request: &RepairRequest<'_>) -> Vec<Finding> {
-    return match run_on_runtime(repair_cargo_awaiting(request)) {
+pub fn repair_cargo(
+    request: &RepairRequest<'_>,
+    steps: &StepTimesMeasured,
+) -> Vec<Finding> {
+    return match run_on_runtime(repair_cargo_awaiting(request, steps)) {
         Ok(findings) => findings,
         // The tracked manifests cannot be listed without the runtime, and the repair says so in the log alone, as it did.
         Err(refusal) => {

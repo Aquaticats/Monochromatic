@@ -5346,3 +5346,86 @@ L6 of the read of `0.2.7-alpha.37`,
 the last assertion of the relative-record control,
 is still open
 (that read's L5).
+
+## The rounds `0.2.7-alpha.39` carries: each store has its own cleanup unit pair, and the README says what the pass keeps (written 2026-12-07T06:30:23-05:00)
+
+First shipped:
+`0.2.7-alpha.39`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.38` is the release before it,
+whose release commit is `fa2784e302`,
+read in `doc/second-pass-read-of-0.2.7-alpha.38-of-2026-12-06.md`.
+
+Status:
+**unapproved and non-final**.
+The round below was read by a merge owner of the coordinating session,
+one Claude Sonnet reader,
+the same vendor as the session,
+so no review here is independent.
+
+### Each store gets its own cleanup unit pair
+
+Merged as `752738da4a` at 2026-12-07T06:28:01-05:00
+(ten files,
+450 lines added and 71 removed outside the test file).
+The owner chose "One pair per store (Recommended)" on 2026-12-07
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "`mpm-shadow`'s cleanup unit is one pair per store").
+The units are named `mpm-shadow-prune-repo` and `mpm-shadow-prune-global`,
+a service and a path unit each,
+with the store word taken from `ScopeKind::store_word` in `src/toolchain/scope.rs`;
+an install retires an earlier release's pair whose name carries no store.
+The README's number order sentence now says the pass never deletes the newer of two names it cannot tell apart,
+and names `v2.0.0` against `v1.9.0` and `r-b1001` against `r-b999` as still ordered wrongly;
+its hidden-process rule is the session's reading of the owner's answer "Age rule,
+gap accepted (Recommended)",
+quoted,
+and no longer attributed to the owner's answer of 2026-11-29.
+The control `each_store_gets_a_pair_and_a_second_install_replaces_only_its_own` failed by name before the change,
+and the whole suite passed 1511 of 1511,
+with 8 skipped.
+Named and not held:
+only the pair control has a red log,
+and the retirement and refusal controls have none;
+the help text of `service-install` types both service names,
+while every written name is derived;
+the retirement removes the earlier pair whichever store installs first,
+so the other store's pass starts only at its own install;
+`repo` and `global` are the round's pick,
+and the owner's veto stays open.
+
+### What `0.2.7-alpha.39` did on this machine when its units went in (2026-12-07)
+
+Released by crate-release run 47811153759,
+its lock row moved alone in `774b8b39d4`,
+and installed here at 2026-12-07T06:37:49-05:00;
+`mpm-shadow --version` printed `mpm-shadow 0.2.7-alpha.39`.
+The coordinating session then installed one unit pair per store,
+as it determined that morning,
+veto open,
+taking one dry listing of each store first.
+
+The checkout's store's dry listing named its install marker and one download,
+`downloads/android-sdk-24.0-commandlinetools-linux-17093898_latest.zip`.
+`mpm-shadow service-install` wrote and enabled `mpm-shadow-prune-repo.path` and `mpm-shadow-prune-repo.service`,
+and the pass the path unit started deleted exactly those two
+(the service's journal,
+`Result=success`).
+
+The machine-wide store's dry listing named its marker,
+`cargo/md-viewer/0.3.19`,
+and the llama.cpp builds `b1392` and `b1398`.
+`mpm-shadow service-install --global` first refused with exit 1:
+the store's exposure farm held no `mpm-shadow` link,
+so the unit would have run nothing,
+and the refusal named `mpm-shadow install` as the way on.
+`mpm-shadow install --global --frozen-lockfile` then installed nothing
+(0 installed,
+60 unchanged)
+and gave the farm its link to the installed `0.2.7-alpha.39`,
+as "The farm also carries the running `mpm-shadow`" in the README says a sync does.
+The second `service-install --global` wrote and enabled `mpm-shadow-prune-global.path` and `mpm-shadow-prune-global.service`,
+and its pass deleted exactly the four entries its listing named
+(`Result=success`).
+No earlier pair with no store in its name stood on this machine to retire.

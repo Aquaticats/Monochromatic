@@ -12,6 +12,16 @@ it built nothing,
 and no line of `package/mpm-shadow/cli/src`,
 of `package/mpm-shadow/cli/README.md` or of any test of the crate changed.
 
+The unit names this record quotes are the pair an earlier release wrote,
+`mpm-shadow-prune.path` and `mpm-shadow-prune.service`,
+whose names carried no store word.
+Since 2026-12-07T05:51:43-05:00 the pair is named for its store:
+`mpm-shadow-prune-repo.path` and `mpm-shadow-prune-repo.service` for a checkout's,
+`mpm-shadow-prune-global.path` and `mpm-shadow-prune-global.service` for the machine-wide one
+(`package/mpm-shadow/cli/README.md`,
+"Commands").
+The quotations themselves are left as they were captured.
+
 Work rests on `main` at `e2ad528e7792ddc8f48b99d95b099e544229e4cb`
 (committed 2026-12-04T23:16:55-05:00).
 The last of the six merges that made the pass apply the package's rules is `7b4ba49998`

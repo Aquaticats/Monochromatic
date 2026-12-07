@@ -984,18 +984,22 @@ naming the program and every argument it was started with:
   and `bins` as JSON for the IDE launcher.
   It reads only the plan and the file system.
 - `mpm-shadow service-install [--global] [--no-enable] [--unit-directory <folder>]`:
-  writes the two systemd user units that start the cleanup pass when an install leaves the marker in the store,
+  writes the two systemd user units that start one store's cleanup pass when an install leaves the marker in that
+  store,
   and enables the path unit that watches that file
   (see "Cleanup" for what the marker is and what the pass does with it).
   The record that decided this behaviour,
   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   calls the names proposals and leaves the command's own name open (lines 8308 and 8344 to 8345),
   so the verb name `service-install`,
-  the option names and the two unit names are proposals the owner may veto.
-  It writes `mpm-shadow-prune.path`,
-  which holds `[Path]` with `PathExists=<store>/an-install-finished` and `[Install]` with `WantedBy=default.target`,
-  and `mpm-shadow-prune.service`,
-  which holds `[Service]` with `Type=oneshot` and the pass the record names,
+  the option names and the unit names are proposals the owner may veto.
+  It writes one pair per store,
+  and each file's name carries the store's own word:
+  `mpm-shadow-prune-repo.path` and `mpm-shadow-prune-repo.service` for a checkout's store,
+  `mpm-shadow-prune-global.path` and `mpm-shadow-prune-global.service` for the machine-wide one.
+  The path unit holds `[Path]` with `PathExists=<store>/an-install-finished` and `[Install]` with
+  `WantedBy=default.target`,
+  and the service holds `[Service]` with `Type=oneshot` and the store's own pass,
   `ExecStart=<mpm-shadow> prune --toolchain` (line 8311).
   A checkout's service also carries `WorkingDirectory=<that checkout>`,
   and `--global` writes a pair whose command is `prune --global --toolchain` and which carries no `WorkingDirectory=`,
@@ -1015,13 +1019,36 @@ naming the program and every argument it was started with:
   or into the folder `--unit-directory` names;
   a manager reads only its own folder,
   so a copy written elsewhere is for a person to move or to paste.
-  The two files a scope gets are one pair per account and not one per scope:
-  their names carry no scope word,
-  so a machine that uses both scopes installs the pair twice and the second run replaces the first,
-  and only one store is cleaned by the unit then
-  (the other scope's store is cleaned by a person running `mpm-shadow prune --toolchain`,
-  or with `--global`,
-  by hand).
+  The four files are one pair per store,
+  named for that store,
+  so a machine that installs the checkout's pair and then the machine-wide one has both,
+  and each store's install starts its own store's pass.
+  The owner chose that on 2026-12-07,
+  "One pair per store (Recommended)",
+  amending the 2026-12-04 answer's "two unit files per account"
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  the section "`mpm-shadow`'s cleanup unit is one pair per store").
+  The store's word is read from the scope's own kind,
+  `repo` for a checkout and `global` for the machine,
+  and never from the store folder's name
+  (`src/toolchain/scope.rs`,
+  `ScopeKind::store_word`).
+  An install of one store's pair also retires the pair an earlier release wrote
+  at `mpm-shadow-prune.path` and `mpm-shadow-prune.service`,
+  whose names carried no store word:
+  after it writes its own store's pair it removes those two files,
+  and the link `systemctl --user enable` made for the earlier path unit under `default.target.wants/`,
+  and says one line for each path it removed.
+  The pair is written before the earlier one goes,
+  so a removal that fails leaves two pairs rather than none,
+  and the install says which path stayed and ends 1.
+  No reload of the manager is asked for by any of this,
+  which is the 2026-12-04 answer's own shape of the enable call:
+  a manager that is already running keeps the units it loaded until it next reloads,
+  and `systemctl --user daemon-reload` makes it read the folder again
+  (`systemctl(1)`,
+  "Reload the systemd manager configuration"),
+  as the next login does.
   A path that a unit file cannot carry,
   because it holds a line break or another control character,
   a space at either end,
@@ -3125,8 +3152,8 @@ which makes `b1399` newer than `b1398`,
 and `b1398` newer than `b1392`.
 A name goes for being outside the two newest only when two names that stay are provably newer than it,
 so a name this still cannot place is kept rather than deleted,
-because deleting it could delete the newer of two builds,
-and the pass says one line naming the tool and those names,
+because the pass never deletes the newer of two names it cannot tell apart,
+and it says one line naming the tool and those names,
 as it says one line about a copy it keeps for want of a completion marker:
 they stay until a person removes a directory by hand,
 once no lock of theirs wants it.
@@ -3180,23 +3207,32 @@ from `/proc/<pid>/stat`,
 and when the version directory was born,
 from `statx(2)`'s birth time,
 placed on one clock by the boot moment `/proc/stat` records as `btime`.
-A version born after such a process started may go,
-which is the gap the owner accepted;
-a version that process may have opened after its own start stays,
+A version that process may have opened after its own start stays,
 a version whose birth cannot be read stays,
 and a process whose start cannot be read keeps every version it might hold.
-Both facts are the owner's answer of 2026-11-29:
-"a version a running process holds stays",
-and "a process that hides what it runs keeps a version unless that process started before the version existed,
-a comparison of two times the machine records and no figure"
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-lines 8219 to 8225),
-and the gap is the answer the owner gave on 2026-11-15 to a question about keeping every version for the hidden
+So the pass keeps every version that existed before such a process started,
+and every version born in the whole second it started in;
+a version born after that second may go,
+which is the gap the owner's answer names.
+Both halves of the rule stand in one bullet of the 2026-11-29 record,
+"No age floor",
+at `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+lines 8219 to 8226.
+The second half there is the session's reading and not the owner's words:
+the session took it under the instruction for that day,
+and the record says so in its section of 2026-12-07
+("The session's determinations of 2026-12-07T05:16:33-05:00 from the same gate read (veto open)"),
+which marks that reading unapproved and the owner's veto open.
+The owner's own words it reads are the answer of 2026-11-15 to a question about keeping every version for the hidden
 processes or something narrower:
 "Age rule,
 gap accepted (Recommended)",
 at `doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md`,
-lines 18 to 20.
+lines 18 to 20,
+and that answer names a gap and no figure.
+The bullet's other half,
+that a version a running process holds stays,
+is the rule the pass takes as it stands.
 A version kept for a running process is judged again by the next pass:
 nothing marks it as kept,
 so it goes once no process holds it and no other rule keeps it.
@@ -3304,9 +3340,11 @@ and ends 1,
 as a run that cannot record its lock's line does,
 because a miss in silence would hide that no pass will run on that account.
 `mpm-shadow service-install` writes the two user units that watch that file and run this pass,
+for the store the run named,
 and enables the path unit (see "Commands").
 Where a user manager runs,
-one pass then runs in the journal as `mpm-shadow-prune.service`,
+one pass then runs in the journal as `mpm-shadow-prune-repo.service` or `mpm-shadow-prune-global.service`,
+named for the store it cleans,
 with its final status.
 Where no user manager runs nothing cleans up,
 which is the owner's answer of 2026-12-02 (lines 7186 and 7187 of the same record),
@@ -3332,7 +3370,9 @@ the manager's defaults are five starts in ten seconds,
 and nothing in either unit file types them.
 The service then answers `Result=start-limit-hit` and the path unit `Result=unit-start-limit-hit` in the state
 `failed`,
-which `systemctl --user status mpm-shadow-prune.service mpm-shadow-prune.path` shows in one command.
+which `systemctl --user status mpm-shadow-prune-repo.service mpm-shadow-prune-repo.path` shows for a checkout's pair
+in one command,
+and the same two names with `global` in place of `repo` for the machine's pair.
 A container run of 2026-12-05 measured that with this release's own `mpm-shadow`,
 and it also measured what this pass does to a wheel another install has finished downloading and not yet opened:
 the pass removes the wheel at its last step,

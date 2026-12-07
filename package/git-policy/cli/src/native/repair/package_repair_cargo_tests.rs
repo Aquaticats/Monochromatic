@@ -13,6 +13,7 @@ use crate::package_repair_cargo_workspaces::{
     read_workspace,
 };
 use crate::package_repair_command::ToolLimits;
+use crate::package_repair_step_times::StepTimesMeasured;
 use crate::test_support::{
     fixture,
     git_context,
@@ -395,12 +396,14 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         target_directory: package.join("target"),
         members: vec![String::from("tiny")],
     };
+    let steps: StepTimesMeasured = StepTimesMeasured::default();
     let done: Done = crate::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),
         source.as_path(),
         None,
+        &steps,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
@@ -478,12 +481,14 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     // The repository's Git directory of this fixture, whose exclude file names the staging patterns.
     let git_directory: PathBuf = root.join("git-directory");
     std::fs::create_dir_all(git_directory.as_path()).expect("the fixture's Git directory");
+    let steps: StepTimesMeasured = StepTimesMeasured::default();
     let done: Done = crate::lazy_runtime::run_on_runtime(repair_workspace_awaiting(
         &tool,
         &workspace,
         worktree.as_path(),
         source.as_path(),
         Some(git_directory.as_path()),
+        &steps,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();

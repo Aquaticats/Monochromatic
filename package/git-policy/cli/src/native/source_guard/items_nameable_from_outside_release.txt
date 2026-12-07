@@ -6743,11 +6743,17 @@ repair::package_repair_report enum Outcome
 repair::package_repair_report enum Tool
 repair::package_repair_report field Finding::outcome
 repair::package_repair_report field Finding::tool
+# The steps one repair measured travel back to the program in this value, which records each of them in the add
+#  timing record; the repair that measures them names no part of that record (the plan's "The repair reports its
+#  step times").
+repair::package_repair_report field WhatTheRepairDid::findings
+repair::package_repair_report field WhatTheRepairDid::steps
 repair::package_repair_report fn ceiling_reason
 repair::package_repair_report fn finding_from
 repair::package_repair_report fn missing_tool
 repair::package_repair_report fn render
 repair::package_repair_report struct Finding
+repair::package_repair_report struct WhatTheRepairDid
 repair::package_repair_request field RepairEnvironment::ceiling
 repair::package_repair_request field RepairEnvironment::quiet_window
 repair::package_repair_request field RepairEnvironment::search_path
@@ -6771,6 +6777,9 @@ repair::package_repair_request fn workers_for
 repair::package_repair_request struct RepairEnvironment
 repair::package_repair_request struct RepairRequest
 repair::package_repair_request struct RepairSwitch
+# The one list the lanes of a repair measure their steps into; the program reads it from the report the repair
+#  answers with, so a step measured on a worker thread reaches the add's record.
+repair::package_repair_step_times struct StepTimesMeasured
 repair::package_repair_touches_only_its_own_worktree fn is_inside_the_worktree
 repair::package_repair_tree_clone fn clone_tree
 repair::package_repair_tree_clone_entries_and_places field Cloned::left_out

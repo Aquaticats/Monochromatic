@@ -40,11 +40,6 @@
 //!   the hand-over of a worktree's relink to the commit service,
 //!   and the relink the add does when no service takes it.
 
-/// Import the timing record of each repair's run.
-use crate::add_timing::{
-    begin_work,
-    end_work,
-};
 /// Import the call that turns a panicked task into a value.
 use crate::call_catching_panics_awaiting::call_catching_panics_awaiting;
 /// Import the one diagnostic log this crate writes.
@@ -69,9 +64,11 @@ use crate::package_repair_relink_hand_over::{
     TAG,
     hand_the_links_over,
 };
-/// Import what a repair reports and the words it prints.
+/// Import what a repair reports and the words it prints,
+/// and the report value it answers its caller with.
 use crate::package_repair_report::{
     Finding,
+    WhatTheRepairDid,
     render,
 };
 /// The repository's common Git directory as the value a repair asks for itself,
@@ -89,6 +86,9 @@ pub use crate::package_repair_request::{
     RepairSwitch,
     workers_for,
 };
+/// Import the steps one repair measures,
+/// which travel back in the report the repair answers with.
+use crate::package_repair_step_times::StepTimesMeasured;
 /// Import the toolchain repair,
 /// both faces of it.
 use crate::package_repair_toolchain::repair_toolchain;
@@ -188,16 +188,21 @@ impl<'a> OwnedRequest<'a> {
 /// as a scoped thread's panic did before
 ///  the move;
 /// the panic is turned into a value so it cannot end the task that runs every repair.
+/// The step is named as the add's timing record knew it,
+/// and its time is measured here so no file of the repair keeps the record itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairCargoOne(request: RepairRequest): Promise<Finding[]>;
+/// async function repairCargoOne(request: RepairRequest, steps: StepTimesMeasured): Promise<Finding[]>;
 /// ```
-async fn repair_cargo_one(request: RepairRequest<'_>) -> Vec<Finding> {
-    let began: Instant = begin_work();
+async fn repair_cargo_one(
+    request: RepairRequest<'_>,
+    steps: &StepTimesMeasured,
+) -> Vec<Finding> {
+    let began: Instant = Instant::now();
     let repaired: Result<Vec<Finding>, String> =
-        call_catching_panics_awaiting(repair_cargo_awaiting(&request)).await;
-    end_work("repairCargo", began);
+        call_catching_panics_awaiting(repair_cargo_awaiting(&request, steps)).await;
+    steps.note("repairCargo", began.elapsed());
     return match repaired {
         Ok(findings) => findings,
         Err(_words) => {
@@ -265,12 +270,12 @@ fn report(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await repairWorktreeAwaiting(request, stderr);
+/// await repairCopiedFolderAwaiting(request, stderr);
 /// ```
 pub(crate) async fn repair_copied_folder_awaiting(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
-) -> Vec<Finding> {
+) -> WhatTheRepairDid {
     if request.switch.no_checkout {
         debug(
             TAG,
@@ -280,17 +285,21 @@ pub(crate) async fn repair_copied_folder_awaiting(
             )
             .as_str(),
         );
-        return Vec::new();
+        return WhatTheRepairDid {
+            findings: Vec::new(),
+            steps: Vec::new(),
+        };
     }
     let started: Instant = Instant::now();
+    let steps: StepTimesMeasured = StepTimesMeasured::default();
     let owned: OwnedRequest<'_> = OwnedRequest::of_the_caller(request);
     // One wait for Cargo's repair and one for the relink, driven together on this task: both suspend rather than hold
     //  a thread, so they overlap without a task of their own.
     let links_request: RepairRequest<'_> = owned.lent();
     let cargo_request: RepairRequest<'_> = owned.lent();
     let (links, cargo): (LinksHandedOver, Vec<Finding>) = tokio::join!(
-        hand_the_links_over(&links_request),
-        repair_cargo_one(cargo_request)
+        hand_the_links_over(&links_request, &steps),
+        repair_cargo_one(cargo_request, &steps)
     );
     // The report's order has always been pnpm's findings, then Cargo's, then the toolchain's.
     let findings: Vec<Finding> = links
@@ -299,13 +308,17 @@ pub(crate) async fn repair_copied_folder_awaiting(
         .chain(cargo)
         .chain(links.toolchain)
         .collect();
-    return report(
+    let reported: Vec<Finding> = report(
         request.destination,
         findings,
         request.switch.quiet,
         notices,
         started,
     );
+    return WhatTheRepairDid {
+        findings: reported,
+        steps: steps.taken(),
+    };
 }
 
 /// What:
@@ -325,19 +338,24 @@ pub(crate) async fn repair_copied_folder_awaiting(
 fn repair_without_the_runtime(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
-) -> Vec<Finding> {
+) -> WhatTheRepairDid {
     let started: Instant = Instant::now();
+    let steps: StepTimesMeasured = StepTimesMeasured::default();
     let pnpm: Option<Finding> = repair_pnpm(request.destination, request.environment);
     let toolchain: Option<Finding> = repair_toolchain(request.destination, request.environment);
-    let cargo: Vec<Finding> = repair_cargo(request);
+    let cargo: Vec<Finding> = repair_cargo(request, &steps);
     let findings: Vec<Finding> = pnpm.into_iter().chain(cargo).chain(toolchain).collect();
-    return report(
+    let reported: Vec<Finding> = report(
         request.destination,
         findings,
         request.switch.quiet,
         notices,
         started,
     );
+    return WhatTheRepairDid {
+        findings: reported,
+        steps: steps.taken(),
+    };
 }
 
 /// What:
@@ -354,12 +372,12 @@ fn repair_without_the_runtime(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const findings = repairWorktree(request, stderr);
+/// const report = repairCopiedFolder(request, stderr);
 /// ```
 pub fn repair_copied_folder(
     request: &RepairRequest<'_>,
     notices: &mut dyn Write,
-) -> Vec<Finding> {
+) -> WhatTheRepairDid {
     if request.switch.no_checkout {
         debug(
             TAG,
@@ -369,10 +387,13 @@ pub fn repair_copied_folder(
             )
             .as_str(),
         );
-        return Vec::new();
+        return WhatTheRepairDid {
+            findings: Vec::new(),
+            steps: Vec::new(),
+        };
     }
     return match run_on_runtime(repair_copied_folder_awaiting(request, notices)) {
-        Ok(findings) => findings,
+        Ok(did) => did,
         // No runtime could be built, so the tools run in turn and each says in its own words that it could not run.
         Err(refusal) => {
             debug(

@@ -3,7 +3,11 @@
 //! one line when the repairs worked,
 //! and one plain line per repair that could not
 //!  finish,
-//! each naming the command that finishes it.
+//! each naming the command that finishes it;
+//! and what it answers its caller:
+//! those findings,
+//! and the steps it measured,
+//! which the add records in its own timing record.
 //! Why:
 //!  A repair never fails the add.
 //! The person must still learn that a worktree needs one more command,
@@ -22,6 +26,9 @@ use crate::package_repair_command::{
     ToolRun,
 };
 use std::path::Path;
+/// Import the length of a stretch of work,
+/// in whole nanoseconds and seconds.
+use std::time::Duration;
 
 /// What:
 ///  The tool a finding is about.
@@ -91,6 +98,34 @@ pub struct Finding {
 }
 
 /// What:
+///  What one repair of a worktree answers its caller:
+/// the findings it rendered,
+/// and the steps it measured,
+/// each a name and how long it took.
+/// Why:
+///   The repair measures its own steps and the program records them in the add's timing record,
+/// so the durations travel back in the value the repair already hands its caller,
+/// and no file of the repair names the recorder
+/// (`doc/planning/cli-git-source-layout-target-tree.md`,
+/// "The repair reports its step times").
+///  A lane that measured steps and found nothing is a real case,
+/// so the steps travel beside the findings rather than inside them:
+/// a finding is what the person is told,
+/// and a step is what the record keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheRepairDid = { findings: Finding[]; steps: [name: string, spent: number][] };
+/// ```
+pub struct WhatTheRepairDid {
+    /// The findings the repair rendered for the person.
+    pub findings: Vec<Finding>,
+    /// The steps the repair measured,
+    /// each the name the add's timing record keeps and the time that step took.
+    pub steps: Vec<(String, Duration)>,
+}
+
+/// What:
 ///  The finding for one tool run:
 /// a success worded by the caller,
 /// or a failure whose reason is the run's own.
@@ -154,7 +189,7 @@ pub fn finding_from(
 /// ```
 pub fn ceiling_reason(
     tool: Tool,
-    ceiling: std::time::Duration,
+    ceiling: Duration,
 ) -> String {
     let doing: &str = match tool {
         Tool::Pnpm => "pnpm, relinking node_modules",
