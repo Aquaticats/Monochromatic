@@ -22867,15 +22867,15 @@ and the command answers that no note stands beside the address,
 naming the address and the path the note would have had,
 and it changes nothing else.
 A note that carries no boot identity this host can match is the other state it cannot end,
-which is what a note an earlier release wrote and what a note of a host that cannot read its own boot
-identity look like,
+which is what a note an earlier release wrote and what a note of a host that cannot read its own boot identity look like,
 and the command names that cause rather than calling the file unprovable.
 A note of this boot can refuse the ending too,
 and the command names which fact refused it:
 a start time its identity does not spell as the kernel writes one,
 a descriptor the kernel would not make for the process,
 or a signal the kernel refused through that descriptor.
-The ending carries that cause, so each state prints its own sentence.
+The ending carries that cause,
+so each state prints its own sentence.
 Such a service is still not silent about itself:
 `git monochromatic-git-policy-cli service status` says whether it answers,
 and a commit whose service is frozen starts a fresh one in its place.

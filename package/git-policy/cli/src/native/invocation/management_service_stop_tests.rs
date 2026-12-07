@@ -1198,20 +1198,29 @@ fn a_service_at_an_abstract_name_is_told_that_no_note_names_it() {
 }
 
 /// What:
-///  A note of this host's own boot, whose process the kernel refuses a descriptor for,
+///  A note of this host's own boot,
+///  whose process the kernel refuses a descriptor for,
 ///  is told the cause it met:
-///  the handle, and never the boot the note does carry.
+///  the handle,
+///  and never the boot the note does carry.
 /// Why:
-///  Every note the ending could not prove used to print one clause, "because it carries no boot identity this host
-///  can match", and that is false for a note whose boot part is this host's and whose descriptor the kernel refused
+///  Every note the ending could not prove used to print one clause:
+///  "because it carries no boot identity this host can match",
+///  and that is false for a note whose boot part is this host's and whose descriptor the kernel refused
 ///  (`service_ended_through_a_pinned_handle.rs`,
-///  `the_process_could_not_be_held`).
-///  The kernel's refusal is injected, as the door's own control does:
+///  `process_could_not_be_held`).
+///  The kernel's refusal is injected,
+///  as the door's own control does:
 ///  a sandbox that denies `pidfd_open` and permits the `/proc` reads cannot be built on demand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const service = aSilentServiceInAChild(socket); writeFileSync(note, noteTextOfThisBoot(service.pid)); refuseTheNextDescriptors(1); const stopped = stopAtTheAddress(address, folder, '3f9a'); expect(stderrOf(stopped)).toContain('the kernel refused a handle for it'); expect(stderrOf(stopped)).not.toContain('carries no boot identity');
+/// const service = aSilentServiceInAChild(socket);
+/// writeFileSync(note, noteTextOfThisBoot(service.pid));
+/// refuseTheNextDescriptors(1);
+/// const stopped = stopAtTheAddress(address, folder, '3f9a');
+/// expect(stderrOf(stopped)).toContain('the kernel refused a handle for it');
+/// expect(stderrOf(stopped)).not.toContain('carries no boot identity');
 /// ```
 #[test]
 #[cfg(target_os = "linux")]

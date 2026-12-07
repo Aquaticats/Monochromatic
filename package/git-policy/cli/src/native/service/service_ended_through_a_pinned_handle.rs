@@ -151,9 +151,10 @@ pub(crate) enum Ended {
     /// the kernel refused a handle,
     /// the kernel refused the signal,
     /// or the platform has no handle to give.
-    /// The cause travels with the answer,
-    /// because a sentence that named one of them for all of them would be false in the others
-    /// (the second-pass read of `0.6.1-alpha.63`'s finding L8, and its hold of 2026-12-06).
+    /// The cause travels with the answer:
+    /// a sentence that named one of them for all of them would be false in the others
+    /// (the second-pass read of `0.6.1-alpha.63`'s finding L8,
+    /// and its hold of 2026-12-06).
     Unproven {
         /// Which of them this ending met.
         cause: CauseOfAnUnprovenNote,

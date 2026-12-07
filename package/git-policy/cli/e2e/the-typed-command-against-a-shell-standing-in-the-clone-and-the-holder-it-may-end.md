@@ -26,11 +26,10 @@ and three arms added to the driver:
 `7e` is a task of this account in a unit of its own,
 and `7f` is a slot nothing holds.
 
-The command's clause below each refusal
-is the one this release prints,
-replaced on 2026-12-06 (round
-`fix/git-policy-cli-the-removal-and-service-sentences-the-alpha-63-read-named-say-what-the-code-does`)
-where the run's own wording said the worktree stood mounted at its slot,
+The command's clause below each refusal is the one this release prints,
+and it replaced the run's own wording on 2026-12-06,
+in round `fix/git-policy-cli-the-removal-and-service-sentences-the-alpha-63-read-named-say-what-the-code-does`,
+where that wording said the worktree stood mounted at its slot,
 which the removal never reads.
 
 ## What was built and what ran
