@@ -1003,7 +1003,8 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         .entries
         .iter()
         .filter(|entry| {
-            return entry.kind == git_policy_cli::worktree_clone_binding_record::EntryKind::Snapshot;
+            return entry.kind
+                == git_policy_cli::worktree_clone_binding_record::EntryKind::Snapshot;
         })
         .map(|entry| return entry.name.clone())
         .collect();

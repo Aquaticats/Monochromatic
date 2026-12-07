@@ -73,18 +73,17 @@ pub(super) fn finish_the_add(
         //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
         //  where the repair will read them. The common directory is the ask below, which starts no process until a
         //  reader of the repair reads it, so an ordinary add whose repair reads none pays no Git process at all.
-        let manifest_directories: Option<Result<Vec<std::path::PathBuf>, String>> = if switch
-            .no_checkout
-        {
-            None
-        } else {
-            Some(
+        let manifest_directories: Option<Result<Vec<std::path::PathBuf>, String>> =
+            if switch.no_checkout {
+                None
+            } else {
+                Some(
                 crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories(
                     steps.context,
                     steps.route.destination.as_path(),
                 ),
             )
-        };
+            };
         // What: the one ask the repair makes for the repository's common Git directory,
         //       written here because this folder is where the Git call belongs and the repair runs none.
         // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
