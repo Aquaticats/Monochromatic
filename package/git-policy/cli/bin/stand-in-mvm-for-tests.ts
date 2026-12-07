@@ -55,6 +55,7 @@ const MVM_VERBS: readonly string[] = [
   'exec',
   'create',
   'destroy',
+  'pull',
 ];
 
 /**
@@ -71,6 +72,16 @@ export const standInMvmCallsVariable = 'MVM_STAND_IN_CALLS';
  Environment variable naming the file the stand-in `node` records the recipe step's words in.
  */
 export const standInRecipeCallsVariable = 'MVM_STAND_IN_RECIPE_CALLS';
+
+/**
+ Environment variable naming the folder that stands in for the machine's own files.
+
+ A folder named here answers the two ways a call reads a file off the machine, by the file's own base name: `mvm pull`
+ copies it to the host path the call named, and `mvm exec -- cat <path>` prints it. A read of a file the folder holds none
+ of is the refusal the real `mvm` gives, so a case that forgets a file sees a read that failed rather than an empty one
+ that passed.
+ */
+export const standInMachineFilesVariable = 'MVM_STAND_IN_MACHINE_FILES';
 
 /**
  One answer the stand-in `mvm` gives to a verb: what it writes on each stream and the status it ends with.
@@ -105,20 +116,65 @@ const args = process.argv.slice(2)
 const verb = args.find((word) => verbs.includes(word)) ?? ''
 const answersPath = process.env.${standInMvmAnswersVariable}
 const callsPath = process.env.${standInMvmCallsVariable}
+const filesFolder = process.env.${standInMachineFilesVariable} ?? ''
 
 const calls = fs.existsSync(callsPath)
   ? fs.readFileSync(callsPath, 'utf8').split(String.fromCharCode(10)).filter((line) => line !== '')
   : []
 fs.appendFileSync(callsPath, JSON.stringify({ verb, args }) + String.fromCharCode(10))
 
-const answers = JSON.parse(fs.readFileSync(answersPath, 'utf8'))
-const queue = answers[verb] ?? []
-const earlier = calls.filter((line) => JSON.parse(line).verb === verb).length
-const answer = queue[Math.min(earlier, queue.length - 1)] ?? { status: 0 }
-
-if (typeof answer.stdout === 'string') process.stdout.write(answer.stdout)
-if (typeof answer.stderr === 'string') process.stderr.write(answer.stderr)
-process.exitCode = answer.status ?? 0
+// The machine's own files, when the fixture names a folder for them: a read is answered by the file's base name, and a
+// file the folder holds none of is refused the way the real machine refuses it.
+const path = require('node:path')
+function machineFile(name) {
+  const asked = path.join(filesFolder, path.basename(name))
+  return filesFolder !== '' && fs.existsSync(asked) ? fs.readFileSync(asked, 'utf8') : undefined
+}
+// The page a follower asks for, which is the machine's own \`tail --lines=+<n> <log>\` and the marker mvm's drivers end a
+// page with. A log the folder holds none of answers the line a script that ended zero writes, because the preparations
+// before a call's own step are not what a case measures; a log it holds is read from the line asked for, as the machine
+// reads it.
+const pageOf = (word) => word.match(/^tail --lines=\\+(\\d+) '([^']*)'/)
+const pageTextOf = (match) => {
+  const content = machineFile(match[2])
+  if (content === undefined) return 'DONE=0' + String.fromCharCode(10)
+  const lines = content.split(String.fromCharCode(10))
+  return lines.slice(Number(match[1]) - 1).join(String.fromCharCode(10))
+}
+if (verb === 'pull') {
+  const content = machineFile(args[args.length - 2] ?? '')
+  if (content === undefined) {
+    process.stderr.write('cat: no such file' + String.fromCharCode(10))
+    process.exitCode = 1
+  } else {
+    fs.writeFileSync(args[args.length - 1], content)
+    process.exitCode = 0
+  }
+} else {
+  const afterDash = args.slice(args.indexOf('--') + 1)
+  const printed = verb === 'exec' && afterDash[0] === 'cat'
+    ? machineFile(afterDash[1] ?? '')
+    : undefined
+  const page = verb === 'exec' && afterDash[0] !== undefined ? pageOf(afterDash[0]) : null
+  if (printed !== undefined) {
+    process.stdout.write(printed)
+    process.exitCode = 0
+  } else if (verb === 'exec' && afterDash[0] === 'cat') {
+    process.stderr.write('cat: no such file' + String.fromCharCode(10))
+    process.exitCode = 1
+  } else if (page !== null) {
+    process.stdout.write(pageTextOf(page))
+    process.exitCode = 0
+  } else {
+    const answers = JSON.parse(fs.readFileSync(answersPath, 'utf8'))
+    const queue = answers[verb] ?? []
+    const earlier = calls.filter((line) => JSON.parse(line).verb === verb).length
+    const answer = queue[Math.min(earlier, queue.length - 1)] ?? { status: 0 }
+    if (typeof answer.stdout === 'string') process.stdout.write(answer.stdout)
+    if (typeof answer.stderr === 'string') process.stderr.write(answer.stderr)
+    process.exitCode = answer.status ?? 0
+  }
+}
 `;
 
 /**
@@ -155,6 +211,10 @@ export type MvmStandIn = AsyncDisposable & {
    */
   readonly recipeCallsPath: string;
   /**
+   The folder that stands in for the machine's own files, which this fixture makes unless a case names its own.
+   */
+  readonly machineFiles: string;
+  /**
    The environment a child driver runs with: no session place of this account, the stand-ins first on `PATH`, and
    `MVM_BACKEND` naming a backend so a driver that reads it instead of its words still names one.
    */
@@ -167,6 +227,9 @@ export type MvmStandIn = AsyncDisposable & {
  @param answers - one list of answers per `mvm` verb, read in the order that verb is called; a verb given no list
    answers status zero and nothing
 
+ @param machineFiles - a folder a case keeps the machine's own files in, whose base names are what the stand-in answers
+   a read with; absent, this fixture makes an empty one
+
  @returns the fixture; declare it with `await using`
 
  @example
@@ -176,8 +239,10 @@ export type MvmStandIn = AsyncDisposable & {
  */
 export async function createMvmStandIn({
   answers = {},
+  machineFiles,
 }: {
   readonly answers?: Readonly<Record<string, readonly StandInAnswer[]>>;
+  readonly machineFiles?: string;
 } = {},): Promise<MvmStandIn> {
   await mkdir(
     scratchParent,
@@ -233,12 +298,27 @@ export async function createMvmStandIn({
     directory,
     'recipe-calls.jsonl',
   );
+  /**
+   The folder that stands in for the machine's own files, which a case that named its own keeps.
+   */
+  const machineFilesPath = machineFiles ?? join(
+    directory,
+    'machine-files',
+  );
+  await mkdir(
+    machineFilesPath,
+    {
+      recursive: true,
+      mode: ownerOnlyMode,
+    },
+  );
   return {
     directory,
     programsDirectory: programs,
     answersPath,
     callsPath,
     recipeCallsPath,
+    machineFiles: machineFilesPath,
     environment: {
       ...environmentAFixtureChildMayInherit(),
       PATH: `${programs}:${searchPathOfThisProcess()}`,
@@ -246,6 +326,7 @@ export async function createMvmStandIn({
       [standInMvmAnswersVariable]: answersPath,
       [standInMvmCallsVariable]: callsPath,
       [standInRecipeCallsVariable]: recipeCallsPath,
+      [standInMachineFilesVariable]: machineFilesPath,
     } as Readonly<Record<string, string>>,
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(
