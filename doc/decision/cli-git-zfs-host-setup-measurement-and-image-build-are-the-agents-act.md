@@ -70,3 +70,23 @@ The plan's steps 19,
 20,
 22 and 23 said these were the owner's act;
 each now cites this record.
+
+## Two answers of 2026-12-07 (recorded 2026-12-07T11:19:39-05:00)
+
+Put through the question tool by the coordinating session,
+which works under the owner's rule "No sudo".
+
+The first asked which holds for the host-setup commands this record names,
+the agent running them with `sudo` or the owner running them from a runbook.
+The owner answered "Agent runs them (Recommended)".
+So the agent runs only the host-setup commands this record names,
+with `sudo --non-interactive`,
+each logged with its output and its undo;
+every other command stays without `sudo`.
+
+The second asked who stops every Claude Code and Pi session before the checkout migration,
+which this record's section "The moments everything stops" leaves unsaid.
+The owner answered "You stop them (Recommended)".
+So the agent says that everything is committed and pushed and lists what still runs;
+the owner closes each session;
+the agent confirms that no process holds the checkout and then runs the migration.
