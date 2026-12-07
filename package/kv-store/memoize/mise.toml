@@ -37,6 +37,9 @@ extends = "lint:types"
 # package, so both builds must exist before the type checker reads them.
 depends = ["build:js:node", "//package/kv-store/core:build:js:browser"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"
 # The suites import the built node artifact of this package and of the store

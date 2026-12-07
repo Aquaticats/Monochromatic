@@ -29,6 +29,9 @@ extends = "format:oxlint"
 extends = "lint:types"
 hide = true
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"
 

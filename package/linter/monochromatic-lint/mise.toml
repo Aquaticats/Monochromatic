@@ -18,6 +18,9 @@ run = "cargo check --locked"
 description = "Check Rust types and deny Clippy findings"
 run = ["cargo check --locked", "cargo clippy --locked --all-targets -- -D warnings"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:scripts:types"]
 description = "Type-check the verification scripts in bin (TypeScript)"
 extends = "lint:types"
