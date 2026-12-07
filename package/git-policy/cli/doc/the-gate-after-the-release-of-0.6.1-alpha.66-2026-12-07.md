@@ -81,7 +81,9 @@ nor a release build's behaviour on this workstation.
 
 ## The release reads
 
-This release's range holds three merges,
+Three of the range's merges change the crate
+(`adc0c8d16a`, `b2563ed7f3` and `251df3f209`,
+by `git log --merges --first-parent` over `package/git-policy/cli`),
 so its two release reads fold into the next release's,
 as those of `0.6.1-alpha.64` folded into `0.6.1-alpha.65`'s.
 
