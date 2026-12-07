@@ -41,6 +41,8 @@ use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
 use crate::subvolume::fs_mount_options::MOUNTINFO_PATH;
 /// Where the route keeps the identity records the design compares against.
 use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
+/// The one record that says which dataset is the checkout the boot gate serves.
+use crate::worktree_clone_mount_handler::handler_install_paths::CHECKOUT_RECORD_PATH;
 /// Where the handler's configuration file lives.
 use crate::worktree_clone_mount_handler::handler_install_paths::CONFIGURATION_PATH;
 /// The one file root's modes run as.
@@ -74,12 +76,15 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheRoutePlaces = { configuration; store; home; readiness; results; executable; zedlet; zedletsFolder; zedUnits; zedEnablements; systemUnitDirectory; device; mountTable; bootIdentity };
+/// type TheRoutePlaces = { configuration; checkoutRecord; store; home; readiness; results; executable; zedlet; zedletsFolder; zedUnits; zedEnablements; systemUnitDirectory; device; mountTable; bootIdentity };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TheRoutePlaces {
     /// The handler's configuration file.
     pub configuration: PathBuf,
+    /// The one record that says which dataset is the checkout,
+    /// which the boot gate's mode reads before it mounts anything.
+    pub checkout_record: PathBuf,
     /// The folder holding one identity record per slot and `.parent`.
     pub store: PathBuf,
     /// The managed account's home,
@@ -132,6 +137,7 @@ impl TheRoutePlaces {
     pub(crate) fn live() -> Self {
         return TheRoutePlaces {
             configuration: PathBuf::from(CONFIGURATION_PATH),
+            checkout_record: PathBuf::from(CHECKOUT_RECORD_PATH),
             store: PathBuf::from(SLOT_IDENTITY_STORE_PATH),
             home: home_named_by_the_environment(),
             readiness: PathBuf::from(READINESS_DIRECTORY),
@@ -177,6 +183,7 @@ impl TheRoutePlaces {
     pub(crate) fn under(root: &Path) -> Self {
         return TheRoutePlaces {
             configuration: below(root, Path::new(CONFIGURATION_PATH)),
+            checkout_record: below(root, Path::new(CHECKOUT_RECORD_PATH)),
             store: below(root, Path::new(SLOT_IDENTITY_STORE_PATH)),
             home: Some(below(root, Path::new(HOME_IN_A_FIXTURE))),
             readiness: below(root, Path::new(READINESS_DIRECTORY)),

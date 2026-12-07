@@ -1355,6 +1355,7 @@ fn the_helpers_route_facts(boot: &str) -> git_policy_cli::doctor_zfs_route::Rout
         staging: staging_facts(),
         boot_protection: the_machines_facts().route.boot_protection,
         boot_setup: the_machines_facts().route.boot_setup,
+        checkout_record: the_machines_facts().route.checkout_record,
         cancel_command: the_machines_facts().route.cancel_command,
         sanoid: the_machines_facts().route.sanoid,
     };

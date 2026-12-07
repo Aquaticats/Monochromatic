@@ -141,6 +141,7 @@ const theChecksTheMigratedCheckoutAnswers: readonly string[] = [
   'cancel-command',
   'boot-protection',
   'service-unit',
+  'checkout-record',
   'backup-coverage',
   'sanoid',
 ];

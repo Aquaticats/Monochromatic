@@ -5354,7 +5354,9 @@ First shipped:
 the release this section was written before,
 as the README's section "What a release note must hold" asks.
 `0.2.7-alpha.38` is the release before it,
-whose release commit is `fa2784e302`,
+whose release commit is `78b7acd896`
+(its tag points at the merge `fa2784e302`,
+whose second parent that commit is),
 read in `doc/second-pass-read-of-0.2.7-alpha.38-of-2026-12-06.md`.
 
 Status:

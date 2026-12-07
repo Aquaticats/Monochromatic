@@ -27,6 +27,19 @@ use crate::worktree_clone_mount_handler::handler_install_paths::{
 use crate::worktree_clone_mount_handler::root_mode_names::ZEDLET_START_NAME;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH;
 
+/// What:
+///  The word the mode that records which dataset is the checkout is started by.
+/// Why:
+///  `doctor` prints the whole command that records a missing checkout record,
+///  so the word it prints is this constant rather than a second spelling of the grammar's own word,
+///  and the parse matches on the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RECORD_CHECKOUT_WORD = 'record-checkout';
+/// ```
+pub const RECORD_CHECKOUT_WORD: &str = "record-checkout";
+
 /// The mode words this build accepts,
 /// in the order the help lists them.
 pub const MODE_WORDS: &[&str] = &[
@@ -35,7 +48,7 @@ pub const MODE_WORDS: &[&str] = &[
     "shutdown-unmount",
     "holder-scan",
     "adopt-worktree-parent",
-    "record-checkout",
+    RECORD_CHECKOUT_WORD,
     "mount-path-descendant",
     "write-boot-units",
 ];

@@ -60,6 +60,9 @@ use super::check_outcome::{
     CheckOutcome,
     CheckReport,
 };
+/// The checkout record the route's boot gate reads,
+/// and the read of it the gather made.
+use super::checkout_record_checks::CheckoutRecordFacts;
 use super::clone_origin_checks::{
     CloneOriginFacts,
     check_clone_origin,
@@ -253,6 +256,9 @@ pub struct RouteFacts {
     /// the files installed from it and the datasets measured under the
     /// checkout.
     pub boot_setup: BootSetupFacts,
+    /// The checkout record the route's boot gate reads,
+    /// as the gather read it at its own path.
+    pub checkout_record: CheckoutRecordFacts,
     /// The cancel command this build carries,
     /// as its own grammar states it.
     pub cancel_command: CancelCommandFacts,
@@ -373,6 +379,7 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
     reports.extend(later_checks_reports(&LaterCheckFacts {
         boot_protection: &facts.boot_protection,
         boot_setup: &facts.boot_setup,
+        checkout_record: &facts.checkout_record,
         cancel_command: &facts.cancel_command,
         sanoid: &facts.sanoid,
     }));
