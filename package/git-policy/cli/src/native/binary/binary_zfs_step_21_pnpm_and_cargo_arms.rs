@@ -33,6 +33,7 @@ use super::zfs_step_21_dependency_fixtures::{
     RESOLVED,
     VENDOR,
     the_cargo_workspace,
+    the_installation,
     the_node_project,
 };
 use super::zfs_step_21_guest_fixture::{
@@ -131,8 +132,9 @@ fn pnpm_in_a_control_folder(
         control.as_path(),
     );
     let elapsed: u128 = started.elapsed().as_millis();
+    let installation: String = the_installation(fixture, control.as_path());
     std::fs::remove_dir_all(control.as_path()).expect("the control folder goes");
-    println!("STEP21 pnpm control round={round} ms={elapsed}");
+    println!("STEP21 pnpm control round={round} ms={elapsed} {installation}");
     return elapsed;
 }
 
@@ -177,7 +179,8 @@ fn pnpm_after_an_add(
         answer.starts_with(slot.to_str().expect("a text path")),
         "the clone resolves {RESOLVED} outside its own tree: {answer}"
     );
-    println!("STEP21 pnpm arm round={round} ms={millis} resolves={answer}");
+    let installation: String = the_installation(fixture, slot.as_path());
+    println!("STEP21 pnpm arm round={round} ms={millis} {installation} resolves={answer}");
     fixture.clear(name.as_str());
     return (millis, added.elapsed.as_millis());
 }

@@ -78,6 +78,12 @@ pub(super) const VENDOR_PACKED: &str = "/root/step21-is-odd-local.tgz";
 /// so a relink that never ran is a failure and not a silence.
 pub(super) const RESOLVED: &str = "is-odd-local";
 
+/// The folder the design keeps the one pnpm store in,
+/// under the home every install of a round runs with
+/// (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+/// "Dependency repair and watchers": `${HOME}/.local/share/pnpm/store`).
+pub(super) const STORE_FROM_HOME: &str = ".local/share/pnpm/store";
+
 /// The workspace manifest the Cargo arm's fixture holds.
 const WORKSPACE_MANIFEST: &str =
     "[workspace]\nmembers = [\"crates/one\", \"crates/two\"]\nresolver = \"2\"\n";
@@ -114,6 +120,158 @@ pub(super) const LAUNCHER: &str = "own";
 /// line,
 /// which `package_repair_toolchain_tests.rs` copies from a real run.
 const MPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd -P)\" \"$MONOCHROMATIC_WORKTREE_ROOT\" >> /root/step21-mpm-start.log\necho 'toolchain install: 1 installed, 2 unchanged, 0 failed'\nprintf '{\"toolId\":\"step21:own\",\"lockFile\":\"%s/toolchain.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}\\n' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/toolchain-launchers/own.launch\"\nexit 0\n";
+
+/// What:
+///  The one store both arms of a round install from,
+///  named from the home the fixture's commands run with.
+/// Why:
+///  An offline install reads one store and nothing else,
+///  so which store answered is the arm's subject and never a detail of the
+///  machine it ran on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const store = join(fixture.homeFolder(), '.local/share/pnpm/store');
+/// ```
+pub(super) fn the_store(fixture: &Fixture) -> PathBuf {
+    return fixture.home_folder().join(STORE_FROM_HOME);
+}
+
+/// What:
+///  The specifier the committed lockfile gives one dependency,
+///  which names a registry range or a path the project carries.
+/// Why:
+///  `package.json` states the project's wish and the lockfile states what pnpm
+///  resolved,
+///  so the lockfile is the file that says whether the bytes came from a
+///  registry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = lockfile.split('\n').slice(after('importers:'), before(anything unindented));
+/// const at = block.findIndex((line) => line.trim() === `${dependency}:`);
+/// return block.slice(at, at + 4).find((line) => line.trim().startsWith('specifier:')).split(':')[1].trim();
+/// ```
+fn the_specifier_of(
+    lockfile: &str,
+    dependency: &str,
+) -> String {
+    let named: String = format!("{dependency}:");
+    let mut among_the_importers: bool = false;
+    let mut at_the_dependency: bool = false;
+    for line in lockfile.lines() {
+        if !among_the_importers {
+            among_the_importers = line.trim() == "importers:";
+            continue;
+        }
+        // The importer block ends at the first line a top-level key starts, and a dependency of the project is the only
+        // place this lockfile names one by that spelling alone.
+        if !line.starts_with(' ') {
+            break;
+        }
+        let trimmed: &str = line.trim();
+        if !at_the_dependency {
+            at_the_dependency = trimmed == named;
+            continue;
+        }
+        if let Some(specifier) = trimmed.strip_prefix("specifier:") {
+            return specifier.trim().to_string();
+        }
+    }
+    panic!("the lockfile gives no specifier for {dependency}: {lockfile}");
+}
+
+/// Whether what one specifier resolved to came from a package registry,
+/// which a path the project carries does not.
+/// Why:
+///  `file:`, `link:` and `workspace:` specs name bytes the repository already
+///  holds,
+///  so an arm that read one of those would show nothing about a registry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isRegistry = (specifier) => !['file:', 'link:', 'workspace:'].some((prefix) => specifier.startsWith(prefix));
+/// ```
+fn came_from_the_registry(specifier: &str) -> bool {
+    return !["file:", "link:", "workspace:"]
+        .iter()
+        .any(|prefix| return specifier.starts_with(*prefix));
+}
+
+/// What:
+///  The folder inside the store an installed dependency really sits in,
+///  read by following the link pnpm made for it.
+/// Why:
+///  An offline install leaves no network traffic to read,
+///  so the target of its own link is the file that says which store's bytes
+///  the install used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const modules = join(project, 'node_modules'); const target = readlinkSync(join(modules, dependency));
+/// return realpathSync(isAbsolute(target) ? target : join(modules, target));
+/// ```
+fn the_store_behind(
+    project: &Path,
+    dependency: &str,
+) -> PathBuf {
+    let modules: PathBuf = project.join("node_modules");
+    let entry: PathBuf = modules.join(dependency);
+    let target: PathBuf = std::fs::read_link(entry.as_path()).unwrap_or_else(|error| {
+        panic!(
+            "{} is no link of {}: {error}",
+            dependency,
+            project.display()
+        )
+    });
+    let absolute: PathBuf = if target.is_absolute() {
+        target
+    } else {
+        modules.join(target)
+    };
+    return std::fs::canonicalize(absolute.as_path())
+        .unwrap_or_else(|error| panic!("the store link {target:?} does not resolve: {error}"));
+}
+
+/// What:
+///  The words both arms print for what their install came to:
+///  the dependency the lockfile names and the store its bytes came from,
+///  after refusing a dependency no registry names and a store that is not the
+///  design's.
+/// Why:
+///  The plan's arm is one home store and one lockfile,
+///  and an arm that read a project's own store or a packed tarball would report
+///  a time for an install the shipped repair never makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const specifier = specifierOf(lockfile, RESOLVED); assert(isRegistry(specifier)); const store = storeBehind(project, RESOLVED);
+/// assert(store.startsWith(theStore())); return `dependency=${RESOLVED} specifier=${specifier} store=${theStore()}`;
+/// ```
+pub(super) fn the_installation(
+    fixture: &Fixture,
+    project: &Path,
+) -> String {
+    let lockfile: String = std::fs::read_to_string(fixture.root().join("pnpm-lock.yaml"))
+        .expect("the lockfile the node project committed");
+    let specifier: String = the_specifier_of(lockfile.as_str(), RESOLVED);
+    assert!(
+        came_from_the_registry(specifier.as_str()),
+        "the dependency this arm installed is not one a registry names: the lockfile's specifier for {RESOLVED} is {specifier}"
+    );
+    let answered: PathBuf = the_store_behind(project, RESOLVED);
+    let wanted: PathBuf = the_store(fixture);
+    assert!(
+        answered.starts_with(wanted.as_path()),
+        "the install read a store that is not the home store {}: {}",
+        wanted.display(),
+        answered.display()
+    );
+    return format!(
+        "dependency={RESOLVED} specifier={specifier} store={}",
+        wanted.display()
+    );
+}
 
 /// What:
 ///  The node project the pnpm and queued arms prepare:
