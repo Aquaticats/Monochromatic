@@ -16,6 +16,12 @@
  checks that command already makes are made here from the same evidence: a run whose unit still runs, whose own work still runs,
  or whose folder a process still works in keeps its folder whole.
 
+ A file the run's `keep/report.md` names by its path relative to the scratch folder is moved into `keep/` at that path before anything
+ beside it goes, and the line says each file it kept that way: the report is the record a reader of the run acts on, so the evidence it
+ cites is worth more than the folder it sits in. On 2026-12-07 a run's report cited two check logs under `logs/`, the clearing took the
+ folder with the rest, and its merge owner held the round for want of a check log the report promised
+ (`./the-paths-a-runs-report-names.ts`).
+
  An entry the operating system will not remove is tried once more after the owner bits of the folders inside it are given back: a
  container build was seen to leave a folder of mode `0o100`, which no removal can list, so the folder it left could be removed
  neither by this launcher nor by a person's `rm -r` (issue 6331).
@@ -45,8 +51,13 @@ import {
   detailOfTheLine,
   entriesOrTheAnswer,
   entriesTextOf,
+  keptClauseOf,
   removedClauseOf,
 } from './words-of-a-cleared-scratch-folder.ts';
+import {
+  type FilesTheReportNames,
+  keepTheFilesTheReportNames,
+} from './the-paths-a-runs-report-names.ts';
 import { folderSomeProcessWorksIn, } from './finished-worktrees.ts';
 import { attemptsOfARun, } from './newest-finished-run-of-a-name.ts';
 import { processesAtTheirFolders, } from './wake-a-run-whose-work-outlives-its-turn.ts';
@@ -79,6 +90,15 @@ export const AGENT_SCRATCH_FOLDER_PARTS: readonly string[] = [
  that is gone, and the making beside it to make one that is not there yet.
  */
 export const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ What a folder that keeps no `keep/` answers about a report: a folder with no kept folder holds no report to read, so nothing is
+ named and nothing is kept.
+ */
+const NO_FILES_KEPT: FilesTheReportNames = {
+  kept: 0,
+  sentences: [],
+};
 
 /**
  Names the scratch folder one run's agent writes in, or says why no folder may be named.
@@ -512,7 +532,8 @@ async function newerAttemptOfTheNameIsThere({
 /**
  Removes every entry of a run's scratch folder beside `keep/`, then the folder itself when no `keep/` is there.
 
- The entries are removed all at once because they are disjoint paths: one entry's removal waits on nothing another's does. An entry
+ The files the run's report names are moved into `keep/` first, so what it cites stands there when the folder no longer holds the entry
+ it stood in. The entries are removed all at once because they are disjoint paths: one entry's removal waits on nothing another's does. An entry
  the operating system refuses is tried once more after the owner bits of the folders inside it are given back, so a folder of mode
  `0o100` that a container build left goes instead of standing in the way of every later removal. The folder's own mode is given back
  the same bits first, so a folder the run left of mode `0o500` or `0o000` is cleared as well, and a person standing over what stays can
@@ -572,6 +593,24 @@ async function clearBesideTheKeptFolder({
    */
   const { entries, } = listed;
   /**
+   Whether the folder keeps its `keep/`, which is read before anything beside it is removed and not after.
+   */
+  const keepsItsKeptFolder = entries.includes(KEPT_FOLDER_NAME,);
+  /**
+   The files the run's report names, moved into `keep/` before anything beside it goes: the report is the one record a reader of the
+   run acts on, so the evidence it cites is worth more than the entry it sits in.
+   */
+  const reported = keepsItsKeptFolder
+    ? await keepTheFilesTheReportNames({
+      folder,
+      entries,
+      keptFolder: join(
+        folder,
+        KEPT_FOLDER_NAME,
+      ),
+    },)
+    : NO_FILES_KEPT;
+  /**
    The entries that go, which is every entry but the one named `keep`: a folder named `keepsake` is no `keep/`, and goes with the rest.
    */
   const going = entries.filter(function isNotTheKeptFolder(entry,) {
@@ -593,7 +632,7 @@ async function clearBesideTheKeptFolder({
     },);
   },));
   /**
-   How many entries went.
+   How many entries went, which is what the line counts.
    */
   const removed = removals
     .filter(function went(removal,) {
@@ -607,11 +646,13 @@ async function clearBesideTheKeptFolder({
     return removal.went ? [] : [removal,];
   },);
   /**
-   What the line carries after its count: the folder's own mode when it stands, and what was tried of each entry.
+   What the line carries after its count: the folder's own mode when it stands, what was tried of each entry, and what became of
+   every path the run's report names.
    */
   const detail = detailOfTheLine({
     ownModeStands,
     removals,
+    reportSentences: reported.sentences,
   },);
   if (stayed.length > 0) {
     return {
@@ -619,20 +660,14 @@ async function clearBesideTheKeptFolder({
       removed,
       stayed,
       reason: `${entriesTextOf({ count: stayed.length, })} could not be removed`,
-      line: `the scratch folder ${folder} is still there and cleared only in part: ${removedClauseOf({ count: removed, },)}, and ${
-        entriesTextOf({ count: stayed.length, })
-      } stayed${detail}`,
+      line: `the scratch folder ${folder} is still there and cleared only in part: ${removedClauseOf({ count: removed, },)}${keptClauseOf({ count: reported.kept, },)}, and ${entriesTextOf({ count: stayed.length, })} stayed${detail}`,
     };
   }
-  /**
-   Whether the folder keeps its `keep/`, which is read before the folder is removed and not after.
-   */
-  const keepsItsKeptFolder = entries.includes(KEPT_FOLDER_NAME,);
   if (keepsItsKeptFolder) {
     return {
       action: 'cleared',
       removed,
-      line: `the scratch folder ${folder} is cleared beside ${KEPT_FOLDER_NAME}/: ${removedClauseOf({ count: removed, },)}${detail}`,
+      line: `the scratch folder ${folder} is cleared beside ${KEPT_FOLDER_NAME}/: ${removedClauseOf({ count: removed, },)}${keptClauseOf({ count: reported.kept, },)}${detail}`,
     };
   }
   try {

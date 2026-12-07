@@ -2196,6 +2196,24 @@ and what stays:
   and so does a reader while the folder is still there.
 - An entry whose name merely starts with `keep` goes:
   only the entry named exactly `keep` is kept.
+- A file beside `keep/` that the run's `keep/report.md` names by its path relative to the scratch folder
+  is moved into `keep/` at that same path before anything beside it goes,
+  and the line counts the files it kept that way and says what became of every path the report names.
+  The report is the one file this step reads,
+  a bare file name is no path relative to the folder,
+  and neither is the worktree path a report also cites,
+  so neither is moved or named in the line.
+  The move is a rename inside the folder's own filesystem,
+  it never writes over the file `keep/` already holds at that path,
+  and a path that is a folder,
+  a symbolic link,
+  or not there is left as it is and said in one sentence of its own.
+  A link is never followed,
+  neither at the named path nor in a folder above it,
+  so nothing outside the run's own folder is ever moved.
+  On 2026-12-07 a run's `keep/report.md` cited two check logs under `logs/`,
+  the clearing took `logs/` with the rest,
+  and the round's merge owner held the round for want of a check log the report promised.
 - The folder itself goes when it holds no `keep/`,
   so a run that left nothing worth keeping leaves no folder behind at all.
 - An entry the operating system will not remove is tried once more
