@@ -197,9 +197,11 @@ the disposition of a signal belongs to the whole process,
 `cargo test --lib` runs a module's tests as threads of one process,
 and every thread a control leaves waiting in a read is a thread such a signal can reach.
 The write of a request already knew this:
-`write_within` in the same file looks at the clock again on `EINTR` in two places
+`write_within` looks at the clock again on `EINTR` in two places
 ("A signal that came first is not the end of the write,
-so the loop looks at the clock again").
+so the loop looks at the clock again"),
+in `service_client_listen_and_ask_to_retire_write_within.rs`,
+which is the writing half of the same connection and which this round split out of that file.
 The reading side was the one that did not.
 
 ## The mend
