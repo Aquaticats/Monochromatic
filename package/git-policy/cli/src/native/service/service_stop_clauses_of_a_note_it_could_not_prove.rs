@@ -6,8 +6,7 @@
 //!  and the fourth pass found one clause printed for four different states
 //!  (`doc/second-pass-read-of-0.6.1-alpha.63-of-2026-12-06-the-removal-and-what-ends-processes.md`'s finding L8,
 //!  and the round that held `f18f994941` on 2026-12-06):
-//!  the ending's step is the only place that can tell a note of another boot
-//!  from one of this boot whose start time,
+//!  the ending's step is the only place that can tell a note of another boot from one of this boot whose start time,
 //!  handle or signal refused it,
 //!  so it carries the cause and the sentence reads it.
 //!  They live beside `management_service_stop.rs` rather than in it,
@@ -71,8 +70,10 @@ pub(crate) const NO_NOTE: &str = "is not there or holds no note this command can
 ///  host's:
 ///  a start time the note does not spell,
 ///  and a descriptor or a signal the kernel refused.
-///  So the cause travels with the answer and each clause names the one it was given
-///  (the round that held `f18f994941`, 2026-12-06).
+///  So the cause travels with the answer,
+///  and each clause names the one it was given
+///  (the round that held `f18f994941`,
+///  2026-12-06).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
