@@ -13,6 +13,9 @@
  controls hold each sentence of that order: a later edit that drops it fails here rather than in a branch that disclosed a live
  machine's label.
 
+ Two of them hold the rule's own commands instead: the scan the rule names hands it a listing rather than asking a backend, because
+ no command a round may call makes the provider's listing, and the rule names no provider backend option at all.
+
  @module
  */
 
@@ -113,9 +116,9 @@ function paragraphOf({ rules, }: { readonly rules: string; },): string {
    (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:2621` to `:2622`, whose list holds "no record
    and no issue", and the scan reads "the lines the messages the branch commits" at `package/mvm/cli/README.md:1525`);
  - the label may be written once `mvm destroy` has answered done and a listing of the round's prefix names no machine
-   (the destroy rule at `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:210` to `:216`, the listing a round
-   reads its own machines with in the same rule, and "a label the listing still holds comes out before the merge" at that answer's
-   `:2637`);
+   (the destroy rule at `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:212` to `:218`, the rule that the
+   session reads that listing before it merges the branch at `:233` to `:236`, and "a label the listing still holds comes out before
+   the merge" at that answer's `:2637`);
  - while the machine stands, evidence and messages name the round's prefix and no label
    (the answer's first requirement, which no placeholder alters: the words that stand for a label are the round's choice);
  - a label the listing still holds comes out before the branch is merged (the answer's `:2631` to `:2637`);
@@ -130,11 +133,17 @@ function paragraphOf({ rules, }: { readonly rules: string; },): string {
    from, beside the answer's `:2636`);
  - a round that can reach no such listing says the live-label class is unverified, names the session's scan before the merge, and reads
    no clean line of its own (the division of the step in
-   `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:241` to `:242`, and the frames' prohibition of a provider
-   call, for example `package/pi-shared/subagent-driver/src/briefs/read-only-round-frame.ts:46`, which stops a round making one for
-   itself);
+   `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:241` to `:242` and `:255` to `:257`, and the frames'
+   prohibition of a provider call, for example `package/pi-shared/subagent-driver/src/briefs/read-only-round-frame.ts:46`, which stops
+   a round making one for itself);
+ - no command a round may call makes the provider's listing, because the scan makes one only by asking a backend's `list`, which the
+   frames of every brief forbid a round to call (`package/mvm/cli/src/branch-scan-live-listing.ts`, whose `namesFromTheBackend` is the
+   only reader that asks a backend, beside that frame line);
+ - the scan command the rule names hands the scan a listing instead of asking a backend, which is the mode that calls no provider
+   (`package/mvm/cli/src/branch-scan-main.ts`, whose `--live-listing` is that mode, and
+   `package/mvm/cli/README.md:1667` to `:1674`);
  - the scan reads the branch's whole tree, so a branch that already carries evidence naming a standing machine is named
-   (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:231` to `:233`);
+   (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:260` to `:262`);
  - every machine gets a name no round has used before, which stays in this rule
    (`package/pi-shared/subagent-driver/README.md:2824` to `:2825` point at it there).
  */
@@ -178,6 +187,14 @@ const SENTENCES_THE_ORDER_MUST_SAY: readonly Requirement[] = [
   {
     holds: 'says a round that can reach no such listing calls the live-label class unverified, names the session\'s scan before the merge, and reads no clean line of its own',
     sentence: 'A round that can reach no such listing says the live-label class is unverified, names the session\'s scan before the merge as the step that decides it, and reads no clean line of its own',
+  },
+  {
+    holds: 'says no command a round may call makes the provider\'s listing, which the frames forbid a round to call for',
+    sentence: 'No command a round may call makes that listing: the scan makes one only by asking a backend\'s own `list` of the provider, and the frames of every brief forbid a round that call',
+  },
+  {
+    holds: 'names the scan a round runs with a listing it hands, and not with a provider backend',
+    sentence: 'Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <a file holding no name>`',
   },
   {
     holds: 'keeps what the scan reads of a branch that already carries evidence naming a standing machine',
@@ -228,6 +245,17 @@ await describe({
              */
             const rules = await readFile(RULES_FILE, 'utf8',);
             expect(paragraphOf({ rules, },),).not.toContain('before every push',);
+          },
+        },),
+        it({
+          name: 'names no provider backend option, which a round may not call',
+          fn: async () => {
+            /**
+             The rule about a scanned branch, as words with no line break in them.
+             */
+            const paragraph = paragraphOf({ rules: await readFile(RULES_FILE, 'utf8',), },);
+            expect(paragraph,).not.toContain('--backend ovh',);
+            expect(paragraph,).not.toContain('--backend hetzner',);
           },
         },),
       ],
