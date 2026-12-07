@@ -5346,3 +5346,51 @@ L6 of the read of `0.2.7-alpha.37`,
 the last assertion of the relative-record control,
 is still open
 (that read's L5).
+
+## The rounds `0.2.7-alpha.39` carries: each store has its own cleanup unit pair, and the README says what the pass keeps (written 2026-12-07T06:30:23-05:00)
+
+First shipped:
+`0.2.7-alpha.39`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.38` is the release before it,
+whose release commit is `fa2784e302`,
+read in `doc/second-pass-read-of-0.2.7-alpha.38-of-2026-12-06.md`.
+
+Status:
+**unapproved and non-final**.
+The round below was read by a merge owner of the coordinating session,
+one Claude Sonnet reader,
+the same vendor as the session,
+so no review here is independent.
+
+### Each store gets its own cleanup unit pair
+
+Merged as `752738da4a` at 2026-12-07T06:28:01-05:00
+(ten files,
+450 lines added and 71 removed outside the test file).
+The owner chose "One pair per store (Recommended)" on 2026-12-07
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "`mpm-shadow`'s cleanup unit is one pair per store").
+The units are named `mpm-shadow-prune-repo` and `mpm-shadow-prune-global`,
+a service and a path unit each,
+with the store word taken from `ScopeKind::store_word` in `src/toolchain/scope.rs`;
+an install retires an earlier release's pair whose name carries no store.
+The README's number order sentence now says the pass never deletes the newer of two names it cannot tell apart,
+and names `v2.0.0` against `v1.9.0` and `r-b1001` against `r-b999` as still ordered wrongly;
+its hidden-process rule is the session's reading of the owner's answer "Age rule,
+gap accepted (Recommended)",
+quoted,
+and no longer attributed to the owner's answer of 2026-11-29.
+The control `each_store_gets_a_pair_and_a_second_install_replaces_only_its_own` failed by name before the change,
+and the whole suite passed 1511 of 1511,
+with 8 skipped.
+Named and not held:
+only the pair control has a red log,
+and the retirement and refusal controls have none;
+the help text of `service-install` types both service names,
+while every written name is derived;
+the retirement removes the earlier pair whichever store installs first,
+so the other store's pass starts only at its own install;
+`repo` and `global` are the round's pick,
+and the owner's veto stays open.

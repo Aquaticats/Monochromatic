@@ -100,6 +100,41 @@ async function runHandler(
   return readFile(logPath, 'utf8',);
 }
 
+/**
+ Sentinel a case reads when the writer wrote no log at all.
+ */
+const NOT_WRITTEN: unique symbol = Symbol('shadow log file absent',);
+
+/**
+ Reads a shadow log, or answers {@link NOT_WRITTEN} when the writer wrote no file.
+
+ A record is written only when a hit is new, so an event that dismisses nothing
+ leaves the log's folder empty rather than appending an empty record.
+
+ @param logPath - Shadow log the handler would write
+
+ @returns the log's text, or {@link NOT_WRITTEN} when it does not exist
+
+ @throws when the file exists and cannot be read with any other failure
+
+ @example
+ ```ts
+ await shadowLogOrNothing('/scratch/shadow-clean.jsonl');
+ ```
+ */
+async function shadowLogOrNothing(logPath: string,): Promise<string | typeof NOT_WRITTEN> {
+  try {
+    return await readFile(
+      logPath,
+      'utf8',
+    );
+  } catch (error) {
+    const { code, } = error as NodeJS.ErrnoException;
+    if (code === 'ENOENT') return NOT_WRITTEN;
+    throw error;
+  }
+}
+
 await describe({
   name: 'cost-dismissal shadow',
   children: [
@@ -142,18 +177,29 @@ await describe({
       },
     },),
     it({
-      name: 'records the event with zero hits when thinking dismisses nothing',
+      name: 'writes no record for an event whose thinking dismisses nothing',
       fn: async () => {
-        const raw = await runHandler({
-          id: 'clean',
-          lines: [thinkingLine('One linear pass over the rows.')],
+        const transcript = join(SCRATCH, 'transcript-clean.jsonl',);
+        await writeFile(
+          transcript,
+          `${thinkingLine('One linear pass over the rows.')}\n`,
+        );
+        const logPath = join(SCRATCH, 'shadow-clean.jsonl',);
+        const handler = createCostDismissalHandler({
+          env: { MONOCHROMATIC_COST_DISMISSAL_LOG: logPath, },
         },);
-        const record = JSON.parse(raw.trimEnd(),) as {
-          readonly textBlocks: number;
-          readonly hits: readonly unknown[];
-        };
-        verify(record.textBlocks,).toBe(1,);
-        verify(record.hits.length,).toBe(0,);
+        await handler({
+          hook_event_name: 'PreToolUse',
+          tool_name: 'Edit',
+          tool_input: {},
+          tool_use_id: 'tool-clean',
+          session_id: 'session-clean',
+          transcript_path: transcript,
+          cwd: SCRATCH,
+          permission_mode: 'default',
+        },);
+        verify(await shadowLogOrNothing(logPath,),)
+          .toBe(NOT_WRITTEN,);
       },
     },),
     it({
@@ -194,9 +240,8 @@ await describe({
           .map(function toRecord(line,) {
             return JSON.parse(line,) as { readonly hits: readonly unknown[], };
           },);
-        verify(records.length,).toBe(2,);
+        verify(records.length,).toBe(1,);
         verify(records[0]?.hits.length,).toBe(1,);
-        verify(records[1]?.hits.length,).toBe(0,);
       },
     },),
     it({

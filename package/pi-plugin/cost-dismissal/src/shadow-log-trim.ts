@@ -1,0 +1,340 @@
+/**
+ Keeps the shared shadow log to the newest whole records under a measured size
+ bound.
+
+ The owner's answer of 2026-12-07 keeps the log to hits only and trims it at a
+ size the session measures
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "The shadow log keeps only records with a new hit, under a size bound").
+
+ The trim rewrites the log through a temporary file and a rename, so a reader
+ either sees the old file or the kept records and never a half-written one. It
+ runs under the lock the appends take, and the Claude Code `cccd` handler of the
+ same log takes that same lock, so an append beside it is serialized rather than
+ dropped.
+
+ The two packages share no import, so this module repeats the Claude Code
+ handler's bound and its derivation
+ (`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts`);
+ the two must keep the same numbers, and that module names the measurement both
+ rest on.
+
+ @module
+ */
+
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { DEFAULT_LOG_MAX_AGE_DAYS, } from '@monochromatic-dev/logger-core/ts/sink/file-retention-policy.ts';
+import { randomUUID, } from 'node:crypto';
+import {
+  mkdir,
+  open,
+  rename,
+  writeFile,
+} from 'node:fs/promises';
+import { dirname, } from 'node:path';
+
+import { withShadowLogLock, } from './shadow-log-lock.ts';
+
+/**
+ Module logger for shadow-log trims.
+ */
+const loggerForTrim = tagged({ tag: 'pi-cost-dismissal-log-trim', },);
+
+/**
+ Bytes one day of hits-only records took in the log the growth was measured on.
+
+ Measured on 2026-12-07 by one pass over the set-aside log
+ (`~/.local/state/monochromatic/cost-dismissal/shadow.jsonl.set-aside-2026-12-02T22-00-because-its-whole-read-took-846-mib-per-hook`),
+ which holds 1,597,436 records written between 2026-11-17T18:15:57.487Z and
+ 2026-12-03T02:58:18.752Z, a span of 15.362746 days:
+ 5,417 of those records carry a hit and take 1,485,513 bytes,
+ 274.2 bytes each, 212 the smallest and 917 the largest, which is
+ 96,695.8 bytes a day, ceiled here so the bound leans towards keeping history.
+ */
+const MEASURED_HITS_ONLY_BYTES_PER_DAY: number = 96_696;
+
+/**
+ Whole days of hit records a trim leaves in place.
+
+ The same two weeks of history the shared logger keeps its own log trees for,
+ `DEFAULT_LOG_MAX_AGE_DAYS` of
+ `package/logger/core/src/sink/file-retention-policy.ts`.
+ */
+const SHADOW_LOG_KEPT_DAYS: number = DEFAULT_LOG_MAX_AGE_DAYS;
+
+/**
+ Bytes of the newest whole records a trim keeps: {@link SHADOW_LOG_KEPT_DAYS}
+ days of hit records at {@link MEASURED_HITS_ONLY_BYTES_PER_DAY}.
+ */
+const SHADOW_LOG_KEPT_BYTES: number = MEASURED_HITS_ONLY_BYTES_PER_DAY * SHADOW_LOG_KEPT_DAYS;
+
+/**
+ Bytes past which the log is trimmed.
+
+ One day of grown records above {@link SHADOW_LOG_KEPT_BYTES}, so a trim leaves
+ room for a day's hits before the next one: at the measured rate the log holds
+ 14 to 15 days of records and is rewritten once a day.
+ */
+const SHADOW_LOG_MAX_BYTES: number = MEASURED_HITS_ONLY_BYTES_PER_DAY * (SHADOW_LOG_KEPT_DAYS + 1);
+
+/**
+ Suffix of the temporary file one trim writes before it renames it over the log.
+ */
+const TRIM_TEMPORARY_SUFFIX = '.trim' as const;
+
+/**
+ What one trim did to the log.
+ */
+type ShadowLogTrim = {
+  /**
+   Bytes the log held before the trim.
+   */
+  readonly bytesBefore: number;
+
+  /**
+   Bytes the log holds after the trim.
+   */
+  readonly bytesAfter: number;
+
+  /**
+   Whether the file was rewritten, false when it was already inside the bound.
+   */
+  readonly trimmed: boolean;
+};
+
+/**
+ Keeps the newest whole records of a window, dropping a partial one at each end.
+
+ A window read from a byte offset starts mid-record, so its first partial line
+ goes. A line without its newline at the end is a write that never finished, so
+ it goes too: what the trim writes is whole records only.
+
+ @param window - Text of the window, oldest record first
+
+ @param start - Offset the window began at, zero only when it began at the file's first byte
+
+ @returns the kept records, empty when the window holds none whole
+
+ @example
+ ```ts
+ keptRecords({ window: 'a\nb\n', start: 0 }); // => 'a\nb\n'
+ ```
+ */
+function keptRecords(
+  {
+    window,
+    start,
+  }: {
+    readonly window: string;
+    readonly start: number;
+  },
+): string {
+  /**
+   Offset just past the partial record a window read mid-file starts with.
+   */
+  const afterPartialRecord = window.indexOf('\n',) + 1;
+  /**
+   Window text from its first whole record onward.
+   */
+  const fromFirstWhole = (start === 0) ? window : window.slice(afterPartialRecord,);
+  /**
+   Bytes of the window that end on a whole record, which drops a write that never
+   finished: a window with no newline left answers zero bytes.
+   */
+  const closesAt = Math.max(
+    0,
+    fromFirstWhole.lastIndexOf('\n',) + 1,
+  );
+  return fromFirstWhole.slice(
+    0,
+    closesAt,
+  );
+}
+
+/**
+ Trims an open log to its newest whole records.
+
+ @param logPath - Shadow log to trim
+
+ @returns what the trim did
+
+ @example
+ ```ts
+ await trimOpenedLog({ logPath: '/state/shadow.jsonl' });
+ ```
+ */
+async function trimOpenedLog(
+  {
+    logPath,
+  }: {
+    readonly logPath: string;
+  },
+): Promise<ShadowLogTrim> {
+  /**
+   Open log handle, closed by scope exit.
+   */
+  await using handle = await open(
+    logPath,
+    'r',
+  );
+  /**
+   Byte size of the log as it stands, before anything is written.
+   */
+  const { size: bytesBefore, } = await handle.stat();
+  if (bytesBefore <= SHADOW_LOG_MAX_BYTES) {
+    return {
+      bytesBefore,
+      bytesAfter: bytesBefore,
+      trimmed: false,
+    };
+  }
+  /**
+   Offset the kept window is read from, clamped so a log inside it reads whole.
+   */
+  const start = Math.max(
+    0,
+    bytesBefore - SHADOW_LOG_KEPT_BYTES,
+  );
+  /**
+   Buffer holding the window and nothing before it.
+   */
+  const buffer = Buffer.alloc(bytesBefore - start,);
+  await handle.read(
+    buffer,
+    0,
+    buffer.length,
+    start,
+  );
+  /**
+   The newest whole records the window holds.
+   */
+  const kept = keptRecords({
+    window: buffer.toString('utf8',),
+    start,
+  },);
+  if (kept === '') {
+    loggerForTrim.warn(
+      `the shadow log ${logPath} holds no whole record inside ${String(SHADOW_LOG_KEPT_BYTES,)} bytes; leaving it untrimmed`,
+    );
+    return {
+      bytesBefore,
+      bytesAfter: bytesBefore,
+      trimmed: false,
+    };
+  }
+  /**
+   Temporary file this trim writes, renamed over the log once it is whole.
+
+   A fresh identifier per call keeps two trims that met outside the lock from
+   writing one temporary file.
+   */
+  const temporaryPath = `${logPath}${TRIM_TEMPORARY_SUFFIX}-${randomUUID()}`;
+  await writeFile(
+    temporaryPath,
+    kept,
+    'utf8',
+  );
+  await rename(
+    temporaryPath,
+    logPath,
+  );
+  /**
+   Bytes the trimmed log holds.
+   */
+  const bytesAfter = Buffer.byteLength(
+    kept,
+    'utf8',
+  );
+  loggerForTrim.info(`trimmed the shadow log ${logPath} from ${String(bytesBefore,)} to ${String(bytesAfter,)} bytes`,);
+  return {
+    bytesBefore,
+    bytesAfter,
+    trimmed: true,
+  };
+}
+
+/**
+ Trims the shadow log to its newest whole records, under the caller's lock.
+
+ @param logPath - Shadow log to trim
+
+ @returns what the trim did, and no change when no log exists yet
+
+ @example
+ ```ts
+ await trimShadowLogUnderLock({ logPath: '/state/shadow.jsonl' });
+ ```
+ */
+async function trimShadowLogUnderLock(
+  {
+    logPath,
+  }: {
+    readonly logPath: string;
+  },
+): Promise<ShadowLogTrim> {
+  try {
+    return await trimOpenedLog({ logPath, },);
+  } catch (error) {
+    loggerForTrim.debug(`no shadow log to trim yet: ${String(error,)}`,);
+    return {
+      bytesBefore: 0,
+      bytesAfter: 0,
+      trimmed: false,
+    };
+  }
+}
+
+/**
+ Trims the shadow log to its newest whole records, under the log's lock.
+
+ The log's folder is made first, so a trim of a path nothing has written yet
+ takes the lock beside it in one step instead of waiting out a lock whose folder
+ does not exist.
+
+ @param logPath - Shadow log to trim
+
+ @returns what the trim did, and no change when it could not run
+
+ @example
+ ```ts
+ await trimShadowLog({ logPath: '/state/shadow.jsonl' });
+ ```
+ */
+async function trimShadowLog(
+  {
+    logPath,
+  }: {
+    readonly logPath: string;
+  },
+): Promise<ShadowLogTrim> {
+  try {
+    await mkdir(
+      dirname(logPath,),
+      { recursive: true, },
+    );
+    return await withShadowLogLock({
+      logPath,
+      work: async function trimUnderTheLogLock() {
+        return await trimShadowLogUnderLock({ logPath, },);
+      },
+    },);
+  } catch (error) {
+    loggerForTrim.warn(`shadow log ${logPath} left untrimmed: ${String(error,)}`,);
+    return {
+      bytesBefore: 0,
+      bytesAfter: 0,
+      trimmed: false,
+    };
+  }
+}
+
+export type { ShadowLogTrim, };
+
+export {
+  MEASURED_HITS_ONLY_BYTES_PER_DAY,
+  SHADOW_LOG_KEPT_BYTES,
+  SHADOW_LOG_KEPT_DAYS,
+  SHADOW_LOG_MAX_BYTES,
+  trimShadowLog,
+  trimShadowLogUnderLock,
+};

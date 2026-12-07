@@ -32,6 +32,7 @@ import type { CostDismissalHit, } from './detect.ts';
 
 import { NOT_PARSED, } from './jsonl.ts';
 import { withShadowLogLock, } from './log-lock.ts';
+import { trimShadowLogUnderLock, } from './shadow-log-trim.ts';
 
 /**
  Module logger for shadow-record reads and writes.
@@ -335,8 +336,14 @@ async function readRecordedKeys(logPath: string,): Promise<ReadonlySet<string>> 
  Appends one shadow record to the log,
  dropping hits an earlier record already carries.
 
- The read, deduplicate, and append steps run under the log's cross-process
- lock, so overlapping asynchronous hook invocations never record one hit twice.
+ Nothing is written when no hit is new: the record's own bytes are the only thing
+ a hit adds, and every other field is metadata about an event that a later record
+ overrides. A log over its size bound is trimmed on every call, so a run of
+ hits-free events still brings it back under the bound.
+
+ The read, deduplicate, append and trim steps run under the log's cross-process
+ lock, so overlapping asynchronous hook invocations never record one hit twice
+ and never lose an append to a trim.
 
  @param record - Record to append
 
@@ -362,38 +369,53 @@ async function appendShadowRecord(
   );
   await withShadowLogLock({
     logPath,
-    work: async function dedupeAndAppend() {
+    work: async function dedupeAppendAndTrim() {
       /**
-       Recorded keys, copied mutable so this run can extend them.
+       Hits this event's session carries.
        */
-      const recorded = new Set(await readRecordedKeys(logPath,),);
-      /**
-       Hits this record contributes, in block order.
-       */
-      const fresh: CostDismissalHit[] = [];
-      for (const hit of record.hits) {
+      const { hits, } = record;
+      if (hits.length > 0) {
         /**
-         Deduplication key of the hit under this event,
-         so one event's observation never repeats
-         while the other events keep their own view.
+         Recorded keys, copied mutable so this run can extend them.
          */
-        const key = `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`;
-        if (recorded.has(key)) continue;
-        recorded.add(key,);
-        fresh.push(hit,);
+        const recorded = new Set(
+          await readRecordedKeys(logPath,),
+        );
+        /**
+         Hits this record contributes, in block order.
+         */
+        const fresh: CostDismissalHit[] = [];
+        for (const hit of hits) {
+          /**
+           Deduplication key of the hit under this event,
+           so one event's observation never repeats
+           while the other events keep their own view.
+           */
+          const key = `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`;
+          if (recorded.has(key)) continue;
+          recorded.add(key,);
+          fresh.push(hit,);
+        }
+        /**
+         True when every hit this event observed is already on record.
+         */
+        const nothingNew = fresh.length === 0;
+        if (!nothingNew) {
+          /**
+           Record as written: the same metadata with only new hits.
+           */
+          const written: CostDismissalRecord = {
+            ...record,
+            hits: fresh,
+          };
+          await appendFile(
+            logPath,
+            `${JSON.stringify(written,)}\n`,
+            'utf8',
+          );
+        }
       }
-      /**
-       Record as written: the same metadata with only new hits.
-       */
-      const written: CostDismissalRecord = {
-        ...record,
-        hits: fresh,
-      };
-      await appendFile(
-        logPath,
-        `${JSON.stringify(written,)}\n`,
-        'utf8',
-      );
+      await trimShadowLogUnderLock({ logPath, },);
     },
   },);
 }
