@@ -10,14 +10,21 @@ not approved,
 not final.
 The five corrections are marked **Corrected 2026-11-27** beside the step they change,
 and each names what the guest did rather than what the page assumed.
-Nothing in this page has been applied to this machine,
-and no round applies it:
+Nothing in this page has been applied to this machine.
+Every act here is the agent's to run,
+on the owner's answers of two records:
+`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
+section "Who runs the checkout migration",
+where the owner's words are "You run it whenever you feel convenient.",
+and `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+sections "The host setup" and "Two answers of 2026-12-07".
+The acts:
 the migration,
-the units and the property changes are the owner's acts,
-on the owner's authorisation recorded in
-`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`
-("The root recording command choice 1's answer E",
-and the migration paragraph after it).
+each property change on an existing dataset,
+the immutable flag,
+and the units.
+The owner chooses the moment,
+and the reboot stays the owner's own to choose.
 
 The pieces this page installs are built in
 `package/git-policy/cli/src/native/checkout_boot_units/`
@@ -56,14 +63,32 @@ write `sanoid.conf`,
 set `zfs allow`,
 change any other dataset,
 or reboot.
-Those stay the owner's acts and plan steps 20 and 21 name them.
+Writing `sanoid.conf`,
+setting `zfs allow`,
+and changing a property on any other dataset are host-setup commands the agent runs,
+by the owner's answer "You apply,
+logged (Recommended)",
+with the command's output and its undo in that step's record,
+in `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+section "The host setup".
+Enabling ZED is a command that record does not name,
+so who runs it is still the owner's to say.
+A reboot is the owner's,
+who chooses the moment before one,
+by the same record's section "The moments everything stops".
 
 ## Before anything
 
 Run every step below as root,
 in one session,
 with no other session working in the checkout.
-Every Claude Code and Pi session works inside the checkout this page moves.
+Every Claude Code and Pi session works inside the checkout this page moves,
+and for that reason the owner closes each session,
+the agent confirms that no process holds the checkout,
+and runs it then;
+the host-setup commands run as `sudo --non-interactive`,
+each logged with its output and its undo,
+in the record's section "Two answers of 2026-12-07".
 
 1.  Confirm no process holds the checkout:
 
@@ -435,7 +460,11 @@ which runs the gate's stop pass and unmounts every
 attached clone.
 
 Each nested dataset also carries `canmount=noauto`,
-which is the owner's act on an existing dataset
+which the agent sets on an existing dataset,
+itself with sudo,
+at a time it chooses,
+by the record's section "Who runs the checkout migration",
+`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 and what keeps `zfs mount -a` from mounting it before the gate proved the checkout.
 The one this page was written for,
 `zpcachyos/nosnap/vm-builder-output`,
@@ -461,10 +490,15 @@ sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_
 Its `--print` answers the same texts and writes nothing,
 and it refuses a file another writer left unless `--replace` is passed.
 It loads nothing and enables nothing,
-so the two commands of this section stay your own acts
-(`package/git-policy/cli/README.md`,
+which is the README's own account of the mode,
+and so the two commands below are not its acts,
+and the host setup's record makes them the agent's too,
+because its list names the boot and shutdown units,
+in `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+section "The host setup",
+and in `package/git-policy/cli/README.md`,
 "The boot and shutdown units,
-and the one root mode that writes them").
+and the one root mode that writes them".
 
 Load the units and enable the gate:
 
@@ -501,7 +535,10 @@ Any other line is a finding.
 ## After the boot
 
 A reboot is the owner's act,
-never this page's.
+never this page's,
+because it ends every session and the desktop
+(`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
+"The moments everything stops").
 After one,
 read the order and the two records:
 
@@ -629,10 +666,10 @@ Still owed:
   concurrent zedlets,
   stale receipts and a pending unmount across a restart) belong to the
   lost-event rounds and run nowhere yet.
-- This page has not been run on the owner's machine:
-  the migration,
+- This page has not been run on this machine:
+  the owner chooses the moment,
+  and the migration,
   the property changes,
-  the flag and the units are the owner's
-  acts,
-  on the owner's authorisation,
-  at a moment the owner chooses.
+  the flag and the units wait on that moment,
+  then the agent runs them,
+  by the answers the Status section cites.
