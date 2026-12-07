@@ -305,7 +305,8 @@ after the last commit:
 
 - `package/pi-shared/extension-verification`:
   `test:unit` exit 0 (9 suites,
-  75 cases),
+  65 cases,
+  the new message-record case among them),
   `lint:types` exit 0,
   `lint` exit 0;
 - `package/pi-plugin/spawn`:
