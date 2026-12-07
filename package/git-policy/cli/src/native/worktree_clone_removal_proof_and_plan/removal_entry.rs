@@ -78,6 +78,7 @@
 
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::subvolume::fs_beneath::ObjectId;
+use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::bookmark_rule::{
     explanations_of,
@@ -119,6 +120,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::Remova
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
 };
 use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
     TheHoldersABriefReadSees,
@@ -592,12 +594,19 @@ fn the_preparation_after_the_locks_answer(
             read_an_existing_plan(entry.common_dir, recorded.clone_guid).map_err(|refusal| {
                 return RemovalStop::PlanUnreadable {
                     slot: String::from(entry.slot),
-                    path: crate::worktree_clone_binding_record::registration_home::plans_folder(
-                        entry.common_dir,
-                    )
-                    .join(recorded.clone_guid.file_name()),
+                    path: plans_folder(entry.common_dir).join(recorded.clone_guid.file_name()),
                     refusal,
                     what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
+                    // What: a plan file stands, and this run unmounted nothing, because the file is what refused.
+                    // Why:  the sentence of this kind sends a person to the settling command, and this fact names the
+                    //  state the two kinds of a plan this run could not write read.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // whatThisRunDidToTheClone: 'nothing-was-unmounted-and-its-plan-stands'
+                    // ```
+                    what_this_run_did_to_the_clone:
+                        WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
                 };
             })?
         }
@@ -608,10 +617,7 @@ fn the_preparation_after_the_locks_answer(
         refuse_a_plan_of_another_clone(plan, recorded)?;
         if what_the_plan_does == WhatTheEntryDoesWithAPlan::RefusesOneThatStands {
             let path: PathBuf =
-                crate::worktree_clone_binding_record::registration_home::plans_folder(
-                    entry.common_dir,
-                )
-                .join(recorded.clone_guid.file_name());
+                plans_folder(entry.common_dir).join(recorded.clone_guid.file_name());
             return Err(RemovalStop::APlanStands {
                 slot: String::from(entry.slot),
                 path,

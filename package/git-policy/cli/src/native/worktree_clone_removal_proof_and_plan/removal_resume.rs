@@ -83,6 +83,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
 };
 use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
     TheHoldersABriefReadSees,
@@ -170,6 +171,17 @@ pub fn start_the_removal_with_force(
                         path: plan_path,
                         refusal,
                         what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
+                        // What: a plan file stands, and this run unmounted nothing, because the file is what this
+                        //  read refused.
+                        // Why:  the sentence of this kind sends a person to the settling command, and this fact names
+                        //  the state the two kinds of a plan this run could not write read.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // whatThisRunDidToTheClone: 'nothing-was-unmounted-and-its-plan-stands'
+                        // ```
+                        what_this_run_did_to_the_clone:
+                            WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
                     });
                 }
                 return the_forced_start_past_a_plan(request, &recorded, plan_path.as_path());
