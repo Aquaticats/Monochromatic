@@ -24,7 +24,7 @@ use super::{
     BranchCreationRegion,
     parse_branch_creation_region,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     git,
     git_status,

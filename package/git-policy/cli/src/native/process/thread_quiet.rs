@@ -22,14 +22,14 @@
 //! ```
 
 /// The parsing of a `stat` line and the state letters that count as work.
-use crate::push_progress::{
+use crate::push::push_progress::{
     SAMPLE_INTERVAL,
     is_working,
     parse_activity,
 };
 /// The connected sockets of the machine,
 /// and those a process holds.
-use crate::tcp_sockets::{
+use crate::push::tcp_sockets::{
     ESTABLISHED,
     established_sockets,
     socket_inodes_of,
@@ -357,7 +357,7 @@ impl QuietMeasurement {
         if let Some(handle) = self.sampler
             && let Ok(gap) = handle.join()
         {
-            crate::quiet_ledger::note(self.step.as_str(), gap, false);
+            crate::process::quiet_ledger::note(self.step.as_str(), gap, false);
         }
     }
 }

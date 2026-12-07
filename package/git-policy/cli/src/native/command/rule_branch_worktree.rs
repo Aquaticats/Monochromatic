@@ -34,15 +34,15 @@
 /// ```ts
 /// import { parseBranchCreationRegion } from './command_branch_create.ts';
 /// ```
-use crate::command_branch_create::{
+use crate::command::command_branch_create::{
     BranchCreationCommand,
     BranchCreationRegion,
     branch_creation_command,
     parse_branch_creation_region,
 };
-use crate::command_options_types::OptionError;
-use crate::escape_hatch::BRANCH_WORKTREE_ESCAPE_HATCH;
-use crate::global_arguments::command_tokens;
+use crate::command::command_options_types::OptionError;
+use crate::invocation::escape_hatch::BRANCH_WORKTREE_ESCAPE_HATCH;
+use crate::invocation::global_arguments::command_tokens;
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 ///  Sibling

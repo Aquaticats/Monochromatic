@@ -54,7 +54,7 @@ fn the_stop_word_asks_the_worktrees_service_to_leave_and_then_finds_nothing() {
     // const instance = instanceOf(join(repo, '.git'));
     // ```
     let instance: String =
-        git_policy_cli::service_instance::instance_of(repo.join(".git").as_path());
+        git_policy_cli::service::service_instance::instance_of(repo.join(".git").as_path());
     // What: `run_wrapped` runs the built executable as `git monochromatic-git-policy-cli` inside the fixture, under
     //      the bound one fixture command is given, and the fixture starts its own commit service for that run.
     // Why:  A control that started the library's plan would pass on an executable that never reached it.

@@ -16,14 +16,14 @@
 //! const line = pruneLine(removed, copies, limits, folderBytes, nowMillis); // JSON text ended by a line feed
 //! ```
 
-use crate::discarded_prune_limits::Limits;
-use crate::discarded_prune_plan::Reason;
-use crate::iso_time::format_iso_milliseconds;
-use crate::json_record::{
+use crate::conflict::discarded_prune_limits::Limits;
+use crate::conflict::discarded_prune_plan::Reason;
+use crate::foundation::iso_time::format_iso_milliseconds;
+use crate::foundation::json_record::{
     quote,
     string_array,
 };
-use crate::service_protocol::RELEASE;
+use crate::service::service_protocol::RELEASE;
 use std::path::PathBuf;
 
 /// How many copy names one audit line lists;

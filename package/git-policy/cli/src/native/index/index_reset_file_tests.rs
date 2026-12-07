@@ -23,7 +23,7 @@ use super::support::{
     scene,
 };
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_context,
     git_text,
@@ -101,11 +101,11 @@ const BASE: &[(&str, &[u8], bool)] = &[
 /// ```ts
 /// const withoutStat = (bytes: Uint8Array) => { const index = parseFullIndex(bytes, 20); for (const entry of index.entries) entry.stat = zero; return index; };
 /// ```
-fn without_stat_data(bytes: &[u8]) -> crate::index_full::FullIndex {
-    let mut index: crate::index_full::FullIndex =
-        crate::index_full::parse_full_index(bytes, 20).expect("an index this reader takes");
+fn without_stat_data(bytes: &[u8]) -> crate::index::index_full::FullIndex {
+    let mut index: crate::index::index_full::FullIndex =
+        crate::index::index_full::parse_full_index(bytes, 20).expect("an index this reader takes");
     for entry in index.entries.iter_mut() {
-        entry.stat = crate::index_stat::StatData::default();
+        entry.stat = crate::index::index_stat::StatData::default();
     }
     return index;
 }
@@ -575,8 +575,8 @@ fn kept_extensions_equal_git() {
     git(scene.repo.as_path(), &["status", "--short"]);
     add_monitor_extension(scene.repo.as_path());
     let before: Vec<u8> = index_bytes(scene.repo.as_path());
-    let cache = crate::index_untracked_io::read_untracked(
-        &crate::index_reset_support_probe::extension_of(before.as_slice(), b"UNTR", 20)
+    let cache = crate::index::index_untracked_io::read_untracked(
+        &crate::index::index_reset_support_probe::extension_of(before.as_slice(), b"UNTR", 20)
             .expect("UNTR"),
         20,
     )
@@ -620,20 +620,21 @@ fn kept_extensions_equal_git() {
 pub(crate) fn add_monitor_extension(repo: &Path) {
     let path: PathBuf = repo.join(".git").join("index");
     let bytes: Vec<u8> = std::fs::read(&path).expect("index");
-    let mut index = crate::index_full::parse_full_index(bytes.as_slice(), 20).expect("parsed");
+    let mut index =
+        crate::index::index_full::parse_full_index(bytes.as_slice(), 20).expect("parsed");
     for (position, entry) in index.entries.iter_mut().enumerate() {
         entry.monitor_valid = position != 0;
     }
-    index.fsmonitor = Some(crate::index_fsmonitor::Fsmonitor {
+    index.fsmonitor = Some(crate::index::index_fsmonitor::Fsmonitor {
         token: b"builtin:fixture-token".to_vec(),
         dirty: vec![0],
     });
-    let written = crate::index_full_write::write_full_index(
+    let written = crate::index::index_full_write::write_full_index(
         &index,
         &|data: &[u8]| {
-            return crate::subvolume_sha::sha1(data).to_vec();
+            return crate::subvolume::subvolume_sha::sha1(data).to_vec();
         },
-        crate::index_full_write::Trailer::Hashed,
+        crate::index::index_full_write::Trailer::Hashed,
     )
     .expect("written");
     std::fs::write(path, written).expect("index written");
@@ -836,10 +837,11 @@ fn directories_of_different_name_lengths_equal_git() {
         },
     );
     let before: Vec<u8> = index_bytes(scene.repo.as_path());
-    let tree = crate::index_reset_support_probe::extension_of(before.as_slice(), b"TREE", 20)
-        .expect("the commit wrote a cache-tree");
+    let tree =
+        crate::index::index_reset_support_probe::extension_of(before.as_slice(), b"TREE", 20)
+            .expect("the commit wrote a cache-tree");
     assert!(
-        crate::index_cache_tree::CacheTree::read(tree.as_slice(), 20).is_some(),
+        crate::index::index_cache_tree::CacheTree::read(tree.as_slice(), 20).is_some(),
         "the reader takes Git's own order"
     );
     same_as_git(
@@ -878,9 +880,9 @@ fn an_intent_to_add_entry_equal_to_the_tree_is_left_as_git_leaves_it() {
     );
     git(scene.repo.as_path(), &["rm", "--quiet", "--cached", "e"]);
     git(scene.repo.as_path(), &["add", "--intent-to-add", "e"]);
-    let entry_e = |repo: &Path| -> crate::index_full::FullEntry {
-        let index =
-            crate::index_full::parse_full_index(index_bytes(repo).as_slice(), 20).expect("parsed");
+    let entry_e = |repo: &Path| -> crate::index::index_full::FullEntry {
+        let index = crate::index::index_full::parse_full_index(index_bytes(repo).as_slice(), 20)
+            .expect("parsed");
         return index
             .entries
             .into_iter()
@@ -891,13 +893,13 @@ fn an_intent_to_add_entry_equal_to_the_tree_is_left_as_git_leaves_it() {
     };
     let before = entry_e(scene.repo.as_path());
     assert!(
-        before.extended & crate::index_full::INTENT_TO_ADD != 0,
+        before.extended & crate::index::index_full::INTENT_TO_ADD != 0,
         "the entry carries the intent-to-add flag"
     );
     same_as_git(&scene, &named(&["e", "a"]), "empty intent-to-add");
     let after = entry_e(scene.repo.as_path());
     assert!(
-        after.extended & crate::index_full::INTENT_TO_ADD != 0,
+        after.extended & crate::index::index_full::INTENT_TO_ADD != 0,
         "Git's own result still carries the flag"
     );
     assert_eq!(
@@ -932,11 +934,11 @@ fn an_intent_to_add_entry_a_landing_does_not_name_is_left_as_it_is() {
     std::fs::write(scene.repo.join("later"), b"later\n").expect("the file the person marks");
     git(scene.repo.as_path(), &["add", "--intent-to-add", "later"]);
     let marked = |repo: &Path| -> bool {
-        let index =
-            crate::index_full::parse_full_index(index_bytes(repo).as_slice(), 20).expect("parsed");
+        let index = crate::index::index_full::parse_full_index(index_bytes(repo).as_slice(), 20)
+            .expect("parsed");
         return index.entries.into_iter().any(|entry| {
             return entry.path == b"later"
-                && entry.extended & crate::index_full::INTENT_TO_ADD != 0;
+                && entry.extended & crate::index::index_full::INTENT_TO_ADD != 0;
         });
     };
     assert!(
@@ -1014,7 +1016,7 @@ fn check_shared_modes(
 /// under a mask of 077 that narrows what the value widens.
 #[test]
 fn the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git() {
-    crate::umask_child_test_support::run_the_body_under_umask(
+    crate::testing::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git",
         0o077,
@@ -1039,7 +1041,7 @@ fn the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git() {
 /// and the bytes are never written before its mode is set.
 #[test]
 fn the_file_mode_with_a_shared_repository_under_the_usual_mask_equals_git() {
-    crate::umask_child_test_support::run_the_body_under_umask(
+    crate::testing::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_file_mode_with_a_shared_repository_under_the_usual_mask_equals_git",
         0o022,
@@ -1216,7 +1218,7 @@ fn set_default_acl(directory: &Path) -> std::io::Result<()> {
 /// (a mask-only calculation would give 0664 and let the world read it).
 #[test]
 fn the_file_mode_under_a_default_acl_equals_git() {
-    crate::umask_child_test_support::run_the_body_under_umask(
+    crate::testing::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_file_mode_under_a_default_acl_equals_git",
         0o022,
@@ -1356,7 +1358,8 @@ fn a_repository_with_manyfiles_and_a_kept_untracked_cache_equals_git() {
     );
     let before: Vec<u8> = index_bytes(scene.repo.as_path());
     assert!(
-        crate::index_reset_support_probe::extension_of(before.as_slice(), b"UNTR", 20).is_some(),
+        crate::index::index_reset_support_probe::extension_of(before.as_slice(), b"UNTR", 20)
+            .is_some(),
         "the scene starts with the cache, or a decline would prove nothing"
     );
     same_as_git(
@@ -1365,7 +1368,7 @@ fn a_repository_with_manyfiles_and_a_kept_untracked_cache_equals_git() {
         "feature.manyFiles with core.untrackedCache=keep",
     );
     assert!(
-        crate::index_reset_support_probe::extension_of(
+        crate::index::index_reset_support_probe::extension_of(
             index_bytes(scene.repo.as_path()).as_slice(),
             b"UNTR",
             20
@@ -1477,7 +1480,7 @@ fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
     );
     // What the walk of this thread had read before the landing, so what this landing reads can be told from another
     // control's reads.
-    let (reads_before, parsed_before): (u64, u64) = crate::index_reset_tree::walk_work();
+    let (reads_before, parsed_before): (u64, u64) = crate::index::index_reset_tree::walk_work();
     let copy: PathBuf = copy_of(&scene);
     git_reset(scene.repo.as_path(), scene.new.as_str(), names.as_slice());
     let done: bool = landing_reset(
@@ -1486,7 +1489,7 @@ fn one_landing_of_a_directorys_paths_reads_that_directorys_tree_once() {
         scene.new.as_str(),
         IndexPaths::Named(names.as_slice()),
     );
-    let (reads_after, parsed_after): (u64, u64) = crate::index_reset_tree::walk_work();
+    let (reads_after, parsed_after): (u64, u64) = crate::index::index_reset_tree::walk_work();
     assert!(done, "the in-process update declined");
     // The root tree and the two directories' trees: three reads for every name,
     // where a descent per name reads one tree per component of every name.

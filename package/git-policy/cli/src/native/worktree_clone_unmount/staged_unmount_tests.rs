@@ -18,16 +18,16 @@ use super::{
     SweepOutcome,
     finish_a_staged_unmount,
 };
-use crate::staged_folder_identity::StagedFolderIdentity;
-use crate::staged_folder_record::{
+use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
+use crate::worktree_clone_unmount::staged_folder_record::{
     StagedFolderRecord,
     write_record,
 };
-use crate::staging_calls::StagingCalls;
-use crate::staging_calls_control::RecordingCalls;
-use crate::staging_folder_name::staging_folder_name;
-use crate::user_cache_pin::UserCachePin;
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staging_calls::StagingCalls;
+use crate::worktree_clone_unmount::staging_calls_control::RecordingCalls;
+use crate::worktree_clone_unmount::staging_folder_name::staging_folder_name;
+use crate::worktree_clone_unmount::user_cache_pin::UserCachePin;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
@@ -96,7 +96,7 @@ fn an_absent_record_is_reported() {
     };
     let outcome: SweepOutcome = finish_a_staged_unmount(&sweep);
     assert_eq!(outcome.word(), "not-current");
-    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }
 
 /// A record from another boot is void and its handle is not opened.
@@ -104,11 +104,14 @@ fn an_absent_record_is_reported() {
 fn another_boots_record_is_void() {
     let (root, cache, pin) = fixture("sweep-other-boot");
     let mut record: StagedFolderRecord =
-        crate::staged_folder_record::read_record_text(&cache, guid())
+        crate::worktree_clone_unmount::staged_folder_record::read_record_text(&cache, guid())
             .expect("the record is read")
             .map(|text| {
-                return crate::staged_folder_record::record_from_text(text.as_str(), guid())
-                    .expect("the record parses");
+                return crate::worktree_clone_unmount::staged_folder_record::record_from_text(
+                    text.as_str(),
+                    guid(),
+                )
+                .expect("the record parses");
             })
             .expect("the record is there");
     record.boot = String::from("an-older-boot");
@@ -124,7 +127,7 @@ fn another_boots_record_is_void() {
     };
     let outcome: SweepOutcome = finish_a_staged_unmount(&sweep);
     assert_eq!(outcome.word(), "not-current");
-    assert!(!calls.ran(crate::staging_calls::StagingCall::OpenHandle));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::OpenHandle));
 }
 
 /// A current record is read,
@@ -148,7 +151,7 @@ fn a_current_record_reaches_the_pin_before_any_unmount() {
     };
     let outcome: SweepOutcome = finish_a_staged_unmount(&sweep);
     assert_eq!(outcome.word(), "empty", "{outcome:?}");
-    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }
 
 /// A current record whose folder path a mount row names is not empty,
@@ -162,7 +165,7 @@ fn a_current_record_with_a_row_is_not_empty() {
     let calls = RecordingCalls::default();
     *calls.open_handle.borrow_mut() = Some(Ok(folder));
     calls.mount_ids.borrow_mut().extend([7, 7]);
-    *calls.table.borrow_mut() = vec![crate::fs_mount_options::MountFacts {
+    *calls.table.borrow_mut() = vec![crate::subvolume::fs_mount_options::MountFacts {
         mount_id: 51,
         parent_id: 7,
         root: PathBuf::from("/"),
@@ -213,18 +216,18 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
     let cache: std::fs::File = std::fs::File::open(cache_path.as_path()).expect("the cache opens");
     let folder: std::fs::File =
         std::fs::File::open(staging.as_path()).expect("the staging folder opens");
-    let bind: std::fs::File = crate::staging_calls::LiveStagingCalls
+    let bind: std::fs::File = crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .bind_the_folder(
             &folder,
             &cache,
             std::ffi::OsStr::new(staging_folder_name(guid()).as_str()),
         )
         .expect("the folder binds");
-    crate::staging_calls::LiveStagingCalls
+    crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .make_private(&bind)
         .expect("the bind is private");
     let clone: std::fs::File = mount_a_tmpfs(clone_path.as_path());
-    crate::staging_calls::LiveStagingCalls
+    crate::worktree_clone_unmount::staging_calls::LiveStagingCalls
         .move_clone(&clone, &bind)
         .expect("the tmpfs moves onto the bind");
     // The descriptors on the moved mount and the bind would pin them, which is the EBUSY the design says to release first.
@@ -233,7 +236,7 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
     // `folder` was opened before the bind and is therefore on the cache mount, which is the held descriptor the design
     // gives the unmount; a fresh open of the path would land on the moved mount and pin it.
     let mut holder: std::process::Child =
-        crate::test_support::spawn_owned(std::process::Command::new("sh").args([
+        crate::testing::test_support::spawn_owned(std::process::Command::new("sh").args([
             "-c",
             format!("cd {} && exec sleep 60", staging.display()).as_str(),
         ]))
@@ -252,7 +255,7 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
         folder: &folder,
         name: staging_folder_name(guid()).as_str(),
         clone_source: "tmpfs",
-        calls: &crate::staging_calls::LiveStagingCalls,
+        calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
     });
     assert!(
         matches!(busy, super::HeldOutcome::Retained { ref step, errno: libc::EBUSY, .. } if step == "unmount"),
@@ -265,7 +268,7 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
         folder: &folder,
         name: staging_folder_name(guid()).as_str(),
         clone_source: "tmpfs",
-        calls: &crate::staging_calls::LiveStagingCalls,
+        calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
     });
     assert!(
         matches!(free, super::HeldOutcome::Unmounted { .. }),
@@ -313,10 +316,10 @@ fn in_a_mount_namespace(
     }
     // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, std::ffi::OsStr::new("1"))];
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
         exact_test: test,
         environment: environment.as_slice(),
-        running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+        running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
             program: "unshare",
             arguments_before_the_test_binary: &[
                 "--user",
@@ -326,7 +329,7 @@ fn in_a_mount_namespace(
                 "private",
             ],
         }),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     });
     return false;
 }
@@ -338,8 +341,8 @@ fn row(
     root: &std::path::Path,
     folder_path: &std::path::Path,
     source: &str,
-) -> crate::fs_mount_options::MountFacts {
-    return crate::fs_mount_options::MountFacts {
+) -> crate::subvolume::fs_mount_options::MountFacts {
+    return crate::subvolume::fs_mount_options::MountFacts {
         mount_id,
         parent_id: parent,
         root: root.to_path_buf(),
@@ -382,7 +385,8 @@ fn sweep_of<'a>(
 
 /// The pin the fixture's own cache reads.
 fn the_fixture_pin(cache: &std::fs::File) -> UserCachePin {
-    let facts = crate::user_cache_pin::cache_mount_facts(cache).expect("the cache row reads");
+    let facts = crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(cache)
+        .expect("the cache row reads");
     return UserCachePin {
         source: facts.source.clone(),
         root_inode: cache.metadata().expect("the cache metadata reads").ino(),
@@ -415,21 +419,22 @@ fn a_finished_state_is_finished_by_the_next_run() {
     calls.mount_ids.borrow_mut().extend([7, 7, 7]);
     calls.facts_by_id.borrow_mut().push((
         7,
-        crate::user_cache_pin::cache_mount_facts(&cache).expect("the cache row reads"),
+        crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache)
+            .expect("the cache row reads"),
     ));
-    let outcome = crate::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert_eq!(
         outcome,
-        crate::staged_unmount::RecoveryOutcome::Finished {
+        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Finished {
             mount_id: 41
         },
         "{outcome:?}"
     );
-    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }
 
 /// What:
@@ -455,7 +460,8 @@ fn a_foreign_mount_refuses_recovery() {
     calls.open_by_name.borrow_mut().push_back(Ok(at_the_name));
     // The cache's row, then the folder's own, whose mount is the foreign one.
     calls.mount_ids.borrow_mut().extend([7, 51, 7]);
-    let cache_row = crate::user_cache_pin::cache_mount_facts(&cache).expect("the cache row reads");
+    let cache_row = crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache)
+        .expect("the cache row reads");
     calls.facts_by_id.borrow_mut().push((7, cache_row));
     let folder_path: PathBuf = root.join(staging_folder_name(guid()));
     let mut foreign = row(
@@ -467,16 +473,16 @@ fn a_foreign_mount_refuses_recovery() {
     );
     foreign.filesystem_type = String::from("tmpfs");
     calls.facts_by_id.borrow_mut().push((51, foreign));
-    let outcome = crate::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert!(
-        matches!(outcome, crate::staged_unmount::RecoveryOutcome::Refused { ref step, .. } if step == "pre-call-check"),
+        matches!(outcome, crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Refused { ref step, .. } if step == "pre-call-check"),
         "{outcome:?}"
     );
-    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }
 
 /// What:
@@ -500,10 +506,11 @@ fn a_leftover_bind_is_unbound_and_finished() {
         .expect("the staged folder opens");
     *calls.open_handle.borrow_mut() = Some(Ok(held));
     let folder_path: PathBuf = root.join(staging_folder_name(guid()));
-    let source: String = crate::user_cache_pin::cache_mount_facts(&cache)
+    let source: String = crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache)
         .expect("the cache's row reads")
         .source;
-    let cache_row = crate::user_cache_pin::cache_mount_facts(&cache).expect("the cache row reads");
+    let cache_row = crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache)
+        .expect("the cache row reads");
     calls.facts_by_id.borrow_mut().push((7, cache_row));
     calls.facts_by_id.borrow_mut().push((
         52,
@@ -524,19 +531,19 @@ fn a_leftover_bind_is_unbound_and_finished() {
         .push_back(Ok(after_the_call));
     // The cache's row, the bind's own two reads, and then the transition check's two reads once the bind is gone.
     calls.mount_ids.borrow_mut().extend([7, 52, 7, 7, 7]);
-    let outcome = crate::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert_eq!(
         outcome,
-        crate::staged_unmount::RecoveryOutcome::Finished {
+        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Finished {
             mount_id: 41
         },
         "{outcome:?}"
     );
-    assert!(calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }
 
 /// What:
@@ -558,11 +565,14 @@ fn a_leftover_bind_is_unbound_and_finished() {
 fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
     let (root, cache, _pin) = fixture("recover-another-boot");
     let mut record: StagedFolderRecord =
-        crate::staged_folder_record::read_record_text(&cache, guid())
+        crate::worktree_clone_unmount::staged_folder_record::read_record_text(&cache, guid())
             .expect("the record is read")
             .map(|text| {
-                return crate::staged_folder_record::record_from_text(text.as_str(), guid())
-                    .expect("the record parses");
+                return crate::worktree_clone_unmount::staged_folder_record::record_from_text(
+                    text.as_str(),
+                    guid(),
+                )
+                .expect("the record parses");
             })
             .expect("the record is there");
     record.boot = String::from("an-older-boot");
@@ -575,7 +585,8 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
     calls.mount_ids.borrow_mut().extend([7, 51, 7]);
     calls.facts_by_id.borrow_mut().push((
         7,
-        crate::user_cache_pin::cache_mount_facts(&cache).expect("the cache row reads"),
+        crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache)
+            .expect("the cache row reads"),
     ));
     calls.facts_by_id.borrow_mut().push((
         51,
@@ -587,12 +598,12 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
             "pool/clones/one",
         ),
     ));
-    let outcome = crate::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         0,
     );
-    let crate::staged_unmount::RecoveryOutcome::Refused {
+    let crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Refused {
         step,
         said,
     } = outcome
@@ -604,7 +615,7 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
         said.contains("an-older-boot"),
         "the refusal says which boot the record names: {said}"
     );
-    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }
 
 /// What:
@@ -623,11 +634,14 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
 fn a_record_of_another_boot_with_nothing_standing_is_still_nothing_staged() {
     let (root, cache, _pin) = fixture("recover-another-boot-nothing-staged");
     let mut record: StagedFolderRecord =
-        crate::staged_folder_record::read_record_text(&cache, guid())
+        crate::worktree_clone_unmount::staged_folder_record::read_record_text(&cache, guid())
             .expect("the record is read")
             .map(|text| {
-                return crate::staged_folder_record::record_from_text(text.as_str(), guid())
-                    .expect("the record parses");
+                return crate::worktree_clone_unmount::staged_folder_record::record_from_text(
+                    text.as_str(),
+                    guid(),
+                )
+                .expect("the record parses");
             })
             .expect("the record is there");
     record.boot = String::from("an-older-boot");
@@ -637,17 +651,17 @@ fn a_record_of_another_boot_with_nothing_standing_is_still_nothing_staged() {
     let at_the_name = std::fs::File::open(root.as_path()).expect("the fixture cache opens");
     calls.open_by_name.borrow_mut().push_back(Ok(at_the_name));
     calls.mount_ids.borrow_mut().extend([7, 7]);
-    let outcome = crate::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         0,
     );
     assert_eq!(
         outcome,
-        crate::staged_unmount::RecoveryOutcome::NotStaged,
+        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::NotStaged,
         "{outcome:?}"
     );
-    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }
 
 /// What:
@@ -676,7 +690,8 @@ fn a_moved_clones_mount_is_taken_even_when_its_number_is_the_lower_one() {
     let folder_path: PathBuf = root.join(staging_folder_name(guid()));
     let held = std::fs::File::open(folder_path.as_path()).expect("the staged folder opens");
     *calls.open_handle.borrow_mut() = Some(Ok(held));
-    let cache_row = crate::user_cache_pin::cache_mount_facts(&cache).expect("the cache row reads");
+    let cache_row = crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache)
+        .expect("the cache row reads");
     let cache_source: String = cache_row.source.clone();
     calls.facts_by_id.borrow_mut().push((7, cache_row));
     // The two rows guest arm 1 printed: the clone stands on the bind, and the bind was made after the clone was
@@ -728,17 +743,17 @@ fn a_moved_clones_mount_is_taken_even_when_its_number_is_the_lower_one() {
         .mount_ids
         .borrow_mut()
         .extend([7, 310, 7, 310, 322, 7, 7, 7]);
-    let outcome = crate::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert_eq!(
         outcome,
-        crate::staged_unmount::RecoveryOutcome::Finished {
+        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Finished {
             mount_id: 310
         },
         "the clone's own mount number is the answer, not the slot's: {outcome:?}"
     );
-    assert!(calls.ran(crate::staging_calls::StagingCall::Unmount));
+    assert!(calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
 }

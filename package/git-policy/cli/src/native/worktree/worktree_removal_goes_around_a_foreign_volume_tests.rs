@@ -15,15 +15,10 @@
 //! ```
 
 use super::*;
-use crate::subvolume_remove_walk::{
+use crate::subvolume::subvolume_remove_walk::{
     A_MOUNT_POINT,
     ANOTHER_FILESYSTEM,
     Boundary,
-};
-use crate::test_support::{
-    fixture,
-    remove,
-    shown_notices,
 };
 use crate::testing::a_printed_command_and_its_words::{
     command_of,
@@ -31,7 +26,12 @@ use crate::testing::a_printed_command_and_its_words::{
     expect_words,
     path_of,
 };
-use crate::worktree_removal_only_deletions::Reported;
+use crate::testing::test_support::{
+    fixture,
+    remove,
+    shown_notices,
+};
+use crate::worktree::worktree_removal_only_deletions::Reported;
 use std::path::PathBuf;
 
 /// The two volumes a control works with:
@@ -464,7 +464,7 @@ fn a_record_of_a_removal_that_went_around_is_shown_once() {
     assert!(
         left_in_place_directory(common.as_path())
             .join(
-                crate::worktree_removal_goes_around_a_foreign_volume_records::record_name(
+                crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::record_name(
                     worktree.as_path(),
                 )
             )
@@ -661,13 +661,13 @@ fn a_left_in_place_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("left-in-place-named-pipe");
     let directory: PathBuf = left_in_place_directory(root.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the left-in-place folder");
-    crate::subvolume_sync_attrs::make_fifo(
+    crate::subvolume::subvolume_sync_attrs::make_fifo(
         directory.join("left-0123456789abcdef.txt").as_path(),
         0o600,
     )
     .expect("a named pipe where a record goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         return left_in_place_notices(inside.as_path()).len();
     });
     let Some(count) = answered else {
@@ -690,7 +690,7 @@ fn a_left_in_place_record_that_is_a_named_pipe_is_answered_at_once() {
 ///  so a line nobody could read is the only statement the path still taken has.
 #[test]
 fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command",
         || {
@@ -706,10 +706,11 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
                 left.as_slice(),
             )
             .expect("the record is written");
-            let notices: Vec<crate::push_failure_notice_shown_then_removed::Notice> =
+            let notices: Vec<crate::push::push_failure_notice_shown_then_removed::Notice> =
                 left_in_place_notices(common.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
-            let mut notes = crate::test_support::standard_error_whose_writer_refuses_every_line();
+            let mut notes =
+                crate::testing::test_support::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

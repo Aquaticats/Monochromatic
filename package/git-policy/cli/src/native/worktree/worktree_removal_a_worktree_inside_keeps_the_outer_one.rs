@@ -24,7 +24,7 @@
 //! const why = aWorktreeInsideKeepsTheOuterOne(commonDir, target); // the sentence, or undefined
 //! ```
 
-// What:     `use crate::worktree_landed_registrations::{RegisteredWorktree, registrations_a_removal_takes};`
+// What:     `use crate::worktree::worktree_landed_registrations::{RegisteredWorktree, registrations_a_removal_takes};`
 //           imports one registration of the repository and the reading of the registrations that name a worktree
 //           inside a directory.
 // Why:      the worktrees a removal takes are the repository's own registrations, so this file asks the reader the
@@ -34,11 +34,11 @@
 // ```ts
 // import { registrationsARemovalTakes, type RegisteredWorktree } from './worktree_landed_registrations';
 // ```
-use crate::worktree_landed_registrations::{
+use crate::worktree::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,
 };
-// What:     `use crate::worktree_removal_second_look::nested_worktree_reason_of_every_registration;` imports the
+// What:     `use crate::worktree::worktree_removal_second_look::nested_worktree_reason_of_every_registration;` imports the
 //           sentence a person reads about the worktrees found inside.
 // Why:      the sweep, the service and the person's own command answer a person in the same words, so the sentence is
 //           written once and this file only decides when to say it.
@@ -47,7 +47,7 @@ use crate::worktree_landed_registrations::{
 // ```ts
 // import { nestedWorktreeReasonOfEveryRegistration } from './worktree_removal_second_look';
 // ```
-use crate::worktree_removal_second_look::nested_worktree_reason_of_every_registration;
+use crate::worktree::worktree_removal_second_look::nested_worktree_reason_of_every_registration;
 // What:     `use std::path::Path;` imports the borrowed path type. Its owned sibling is `PathBuf`, which copies the path
 //           instead of lending it.
 // Why:      the common Git directory and the worktree the removal names are lent to this reading, never kept.

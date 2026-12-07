@@ -3,12 +3,12 @@
 //! and what that closure may do is what these controls pin.
 
 use super::remove_tree_split;
-use crate::no_threads_child_test_support::{
+use crate::testing::no_threads_child_test_support::{
     let_threads_start_again,
     refuse_threads_again,
     run_the_body_where_no_thread_can_start,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -31,8 +31,8 @@ fn a_walk_queued_before_its_start_was_refused_never_deletes_data_written_after_t
             // The runtime is built while threads are allowed, and the refusal that follows is this control's own.
             let_threads_start_again().expect("threads start again while the runtime is built");
             // One blocking place, so the one job that starts after the refusal has the queued walk to run.
-            crate::lazy_runtime::cap_workers(1);
-            crate::lazy_runtime::run_on_runtime(async {}).expect("the runtime builds");
+            crate::foundation::lazy_runtime::cap_workers(1);
+            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime builds");
             let root: PathBuf = fixture("journal-removal-queued-walk");
             let stage: PathBuf = root.join("stage");
             std::fs::create_dir_all(stage.as_path()).expect("stage");
@@ -49,8 +49,9 @@ fn a_walk_queued_before_its_start_was_refused_never_deletes_data_written_after_t
                 .expect("a later writer's file");
 
             let_threads_start_again().expect("a thread becomes free for the queued walk");
-            let drained =
-                crate::lazy_runtime::run_on_runtime(crate::blocking_job::run_blocking_job(|| ()));
+            let drained = crate::foundation::lazy_runtime::run_on_runtime(
+                crate::foundation::blocking_job::run_blocking_job(|| ()),
+            );
             assert!(
                 matches!(drained, Ok(Ok(()))),
                 "one blocking job ran after the refusal, so the queue was drained: {drained:?}"

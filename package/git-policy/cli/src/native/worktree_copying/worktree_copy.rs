@@ -17,14 +17,14 @@
 //! type Settlement = { git: GitStatus; copyFailure?: WorktreeCopyError };
 //! ```
 
-use crate::forwarding::ChildStarted;
-use crate::json_record::quote;
+use crate::foundation::json_record::quote;
+use crate::invocation::forwarding::ChildStarted;
 #[cfg(target_os = "linux")]
-use crate::package_repair::RepairSwitch;
-use crate::transaction_git::GitContext;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::repair::package_repair::RepairSwitch;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::path::{
     Path,
     PathBuf,

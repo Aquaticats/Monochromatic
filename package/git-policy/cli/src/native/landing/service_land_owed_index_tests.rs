@@ -11,17 +11,17 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_journal::{
+use crate::service::service_journal::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_text,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// The trait that gives a child's input and this process's standard error their `write_all`.
 use std::io::Write as _;
 use std::path::Path;
@@ -31,7 +31,7 @@ fn owed_of(
     world: &World,
     seq: u64,
 ) -> PathBuf {
-    return crate::owed_index_update::path_of(world.repo.join(".git").as_path(), seq);
+    return crate::landing::owed_index_update::path_of(world.repo.join(".git").as_path(), seq);
 }
 
 /// The file the index of the world's worktree names.
@@ -40,9 +40,9 @@ fn real_index_of(world: &World) -> PathBuf {
 }
 
 /// The one owed record the world's worktree holds.
-fn record_of(world: &World) -> crate::owed_index_update::Owed {
-    let records: Vec<crate::owed_index_update::Owed> =
-        crate::owed_index_update::records_of(world.repo.join(".git").as_path());
+fn record_of(world: &World) -> crate::landing::owed_index_update::Owed {
+    let records: Vec<crate::landing::owed_index_update::Owed> =
+        crate::landing::owed_index_update::records_of(world.repo.join(".git").as_path());
     assert_eq!(
         records.len(),
         1,
@@ -58,12 +58,13 @@ fn index_text(
     index: &Path,
     arguments: &[&str],
 ) -> String {
-    let output: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(world.repo.as_path())
-        .env("GIT_INDEX_FILE", index)
-        .args(arguments)
-        .output()
-        .expect("Git runs");
+    let output: std::process::Output =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
+            .current_dir(world.repo.as_path())
+            .env("GIT_INDEX_FILE", index)
+            .args(arguments)
+            .output()
+            .expect("Git runs");
     let text: String = String::from_utf8(output.stdout).expect("text");
     return String::from(text.trim_end());
 }
@@ -84,9 +85,9 @@ fn exclude(
     world: &World,
     commit_index: Option<&Path>,
 ) -> Vec<String> {
-    let captured: crate::service_land_start::IndexWitness =
-        crate::service_land_start::witness_of(real_index_of(world).as_path())
-            .unwrap_or(crate::service_land_start::IndexWitness::Absent);
+    let captured: crate::landing::service_land_start::IndexWitness =
+        crate::landing::service_land_start::witness_of(real_index_of(world).as_path())
+            .unwrap_or(crate::landing::service_land_start::IndexWitness::Absent);
     let copy: PathBuf = commit_index.map_or_else(
         || {
             return real_index_of(world);
@@ -95,7 +96,7 @@ fn exclude(
             return index.to_path_buf();
         },
     );
-    return crate::owed_index_update::exclude_what_a_landed_commit_left(
+    return crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
@@ -114,14 +115,14 @@ fn exclude_after_the_index_moved(
     commit_index: Option<&Path>,
     of_index: &Path,
 ) -> Vec<String> {
-    return crate::owed_index_update::exclude_what_a_landed_commit_left(
+    return crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         of_index,
         commit_index,
         commit_index,
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("the repair that has nothing to move");
 }
@@ -156,8 +157,8 @@ fn an_open_record_that_cannot_be_read_is_kept_and_its_owed_index_update_stays_in
     std::fs::write(&intent, "seq=1\nrepos")
         .expect("the record is replaced by text this build cannot read");
     let mut reports: Vec<RecoveryReport> = Vec::new();
-    let entries: Vec<crate::service_timing::capture::Captured> =
-        crate::service_timing::capture::entries_of(|| {
+    let entries: Vec<crate::service::service_timing::capture::Captured> =
+        crate::service::service_timing::capture::entries_of(|| {
             reports = recover(&world.context);
         });
     assert_eq!(
@@ -169,10 +170,10 @@ fn an_open_record_that_cannot_be_read_is_kept_and_its_owed_index_update_stays_in
         intent.exists(),
         "a record that cannot be read is not destroyed"
     );
-    let said: Vec<&crate::service_timing::capture::Captured> = entries
+    let said: Vec<&crate::service::service_timing::capture::Captured> = entries
         .iter()
         .filter(|entry| {
-            return entry.priority == crate::journald_native::Priority::Error;
+            return entry.priority == crate::service::journald_native::Priority::Error;
         })
         .collect();
     assert_eq!(said.len(), 1, "{entries:?}");
@@ -210,14 +211,14 @@ fn a_landing_killed_at_its_branch_move_leaves_what_it_owes() {
     let world: World = world("service-land-owed-killed-at-ref");
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "after-ref",
         std::rc::Rc::new(|| panic!("the service was killed at its branch move")),
     );
     let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return land_batch(&world.context, 1, std::slice::from_ref(&landed));
     }));
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     assert!(
         killed.is_err(),
         "the landing of the killed service never answered"
@@ -389,12 +390,12 @@ fn a_path_with_conflict_stages_is_left_alone() {
         zero = "0".repeat(40)
     );
     let mut command: std::process::Command =
-        std::process::Command::new(crate::test_support::REAL_GIT);
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("git starts");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
     {
         child
             .stdin
@@ -675,7 +676,7 @@ fn a_settled_record_is_forgotten_before_a_later_staging() {
     land_with_failed_index(&world, 1, &[landed]);
     // The installation the landing made is the last of its obligations: the index catches up, and the kill came before the record
     //  went. The person then stages a change of that path of their own.
-    crate::owed_index_update::settle(world.repo.join(".git").as_path(), 1);
+    crate::landing::owed_index_update::settle(world.repo.join(".git").as_path(), 1);
     git(world.repo.as_path(), &["add", "one.txt"]);
     std::fs::write(world.repo.join("one.txt"), "mine\n").expect("write");
     git(world.repo.as_path(), &["add", "one.txt"]);
@@ -709,7 +710,7 @@ fn a_record_of_a_detached_head_does_not_apply_after_attaching_to_a_branch() {
         &["checkout", "--quiet", "--detach", base.as_str()],
     );
     let mut landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    landed.reference = crate::ref_name::RefName::from_text("HEAD");
+    landed.reference = crate::foundation::ref_name::RefName::from_text("HEAD");
     land_with_failed_index(&world, 1, &[landed]);
     assert_eq!(
         record_of(&world).reference,
@@ -756,7 +757,7 @@ fn a_snapshot_older_than_the_live_index_is_left_out_after_another_command_remove
     // A commit copies the stale index here, and another command catches the live index up and settles the record.
     let commit_index: PathBuf = commit_index_of(&world);
     git(world.repo.as_path(), &["add", "one.txt"]);
-    crate::owed_index_update::settle(world.repo.join(".git").as_path(), 1);
+    crate::landing::owed_index_update::settle(world.repo.join(".git").as_path(), 1);
     keep_one_record(&world);
     assert_eq!(
         git_text(
@@ -831,7 +832,7 @@ fn an_alternate_indexes_obligation_survives_attaching_a_detached_head() {
         &["checkout", "--quiet", "--detach", base.as_str()],
     );
     let mut landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    landed.reference = crate::ref_name::RefName::from_text("HEAD");
+    landed.reference = crate::foundation::ref_name::RefName::from_text("HEAD");
     landed.index = world.root.join("alternate.index");
     std::fs::copy(real_index_of(&world), landed.index.as_path())
         .expect("the alternate index starts as the worktree's");
@@ -883,7 +884,7 @@ fn recovery_settles_the_record_of_an_installation_it_finds_recorded() {
         batch_path(
             world.context.journal.as_path(),
             1,
-            crate::service_journal::INDEXED_EXTENSION,
+            crate::service::service_journal::INDEXED_EXTENSION,
         ),
         format!("{installed}\n"),
     )
@@ -931,12 +932,13 @@ fn index_run(
     index: &Path,
     arguments: &[&str],
 ) {
-    let output: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(world.repo.as_path())
-        .env("GIT_INDEX_FILE", index)
-        .args(arguments)
-        .output()
-        .expect("Git runs");
+    let output: std::process::Output =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
+            .current_dir(world.repo.as_path())
+            .env("GIT_INDEX_FILE", index)
+            .args(arguments)
+            .output()
+            .expect("Git runs");
     assert!(
         output.status.success(),
         "git {arguments:?} failed: {}",
@@ -955,7 +957,13 @@ fn git_refusing(
     for subcommand in refusing {
         script.push_str(format!("  *\" {subcommand} \"*) exit 1;;\n").as_str());
     }
-    script.push_str(format!("esac\nexec '{}' \"$@\"\n", crate::test_support::REAL_GIT).as_str());
+    script.push_str(
+        format!(
+            "esac\nexec '{}' \"$@\"\n",
+            crate::testing::test_support::REAL_GIT
+        )
+        .as_str(),
+    );
     std::fs::write(program.as_path(), script).expect("script");
     std::fs::set_permissions(
         program.as_path(),
@@ -1049,7 +1057,7 @@ fn a_commit_all_keeps_the_content_it_staged() {
 #[test]
 fn the_notice_names_a_command_that_works_for_a_stale_addition() {
     let notice: String =
-        crate::owed_index_update::excluded_notice(&[String::from("p")]).expect("a notice");
+        crate::landing::owed_index_update::excluded_notice(&[String::from("p")]).expect("a notice");
     assert!(notice.contains("git add -- <paths>"), "{notice}");
     assert!(
         !notice.contains("git commit -- <paths>"),
@@ -1073,16 +1081,16 @@ fn a_refused_reset_still_sets_the_entry_to_the_head() {
     let landed: CommitRequest = request(&world, "landed", "tracked.txt", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset"]);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &context,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         real_index_of(&world).as_path(),
         Some(commit_index.as_path()),
         Some(commit_index.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("the repair that has nothing to move");
     assert_eq!(
@@ -1120,15 +1128,15 @@ fn a_repair_keeps_the_staged_entry_of_a_nested_path_under_a_caller_prefix() {
         "the commit's copy holds the staged entry"
     );
     // The caller wrote `-C <repository>/sub`, so every Git of this commit runs one directory down.
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context.global_prefix = vec![
         std::ffi::OsString::from("-C"),
         world.repo.join("sub").into_os_string(),
     ];
-    let captured: crate::service_land_start::IndexWitness =
-        crate::service_land_start::witness_of(real_index_of(&world).as_path())
-            .unwrap_or(crate::service_land_start::IndexWitness::Absent);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let captured: crate::landing::service_land_start::IndexWitness =
+        crate::landing::service_land_start::witness_of(real_index_of(&world).as_path())
+            .unwrap_or(crate::landing::service_land_start::IndexWitness::Absent);
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &context,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
@@ -1165,14 +1173,14 @@ fn a_repair_excludes_the_landed_path_under_the_callers_literal_option() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context
         .global_prefix
         .push(std::ffi::OsString::from("--literal-pathspecs"));
-    let captured: crate::service_land_start::IndexWitness =
-        crate::service_land_start::witness_of(real_index_of(&world).as_path())
-            .unwrap_or(crate::service_land_start::IndexWitness::Absent);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let captured: crate::landing::service_land_start::IndexWitness =
+        crate::landing::service_land_start::witness_of(real_index_of(&world).as_path())
+            .unwrap_or(crate::landing::service_land_start::IndexWitness::Absent);
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &context,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
@@ -1235,15 +1243,15 @@ fn a_repair_removes_no_staged_entry_of_a_case_twin() {
         "staged only",
         "the commit's copy holds the staged entry"
     );
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context.overlay.push((
         std::ffi::OsString::from("GIT_ICASE_PATHSPECS"),
         std::ffi::OsString::from("1"),
     ));
-    let captured: crate::service_land_start::IndexWitness =
-        crate::service_land_start::witness_of(real_index_of(&world).as_path())
-            .unwrap_or(crate::service_land_start::IndexWitness::Absent);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let captured: crate::landing::service_land_start::IndexWitness =
+        crate::landing::service_land_start::witness_of(real_index_of(&world).as_path())
+            .unwrap_or(crate::landing::service_land_start::IndexWitness::Absent);
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &context,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
@@ -1282,17 +1290,17 @@ fn a_refused_reset_and_write_leaves_the_index_as_it_was() {
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
     let before: String = index_text(&world, commit_index.as_path(), &["ls-files", "-s"]);
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let answered: Result<Vec<String>, String> =
-        crate::owed_index_update::exclude_what_a_landed_commit_left(
+        crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
             &context,
             world.repo.as_path(),
             world.repo.join(".git").as_path(),
             real_index_of(&world).as_path(),
             Some(commit_index.as_path()),
             Some(commit_index.as_path()),
-            &crate::service_land_start::IndexWitness::Absent,
+            &crate::landing::service_land_start::IndexWitness::Absent,
         );
     assert!(
         answered.is_err(),
@@ -1317,7 +1325,7 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
     git(world.repo.as_path(), &["add", "one.txt"]);
     // The record is settled, so the record's own comparison cannot be what leaves the path out: only the check that the copied index
     //  is older than the live one can.
-    crate::owed_index_update::settle(world.repo.join(".git").as_path(), 1);
+    crate::landing::owed_index_update::settle(world.repo.join(".git").as_path(), 1);
     keep_one_record(&world);
     // A path in conflict in the live index: `write-tree` refuses it, so the check falls back to the listings.
     let stage = |content: &str| -> String {
@@ -1336,12 +1344,12 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
         theirs = stage("theirs\n")
     );
     let mut command: std::process::Command =
-        std::process::Command::new(crate::test_support::REAL_GIT);
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::test_support::spawn_owned(&mut command).expect("git starts");
+    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
     {
         child
             .stdin
@@ -1387,7 +1395,7 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
 /// with no record it compares nothing.
 fn keep_one_record(world: &World) {
     let commit: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-    let owed: crate::owed_index_update::Owed = crate::owed_index_update::Owed {
+    let owed: crate::landing::owed_index_update::Owed = crate::landing::owed_index_update::Owed {
         seq: 99,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
@@ -1398,7 +1406,7 @@ fn keep_one_record(world: &World) {
         paths: vec![b"one.txt".to_vec()],
         derived: false,
     };
-    crate::owed_index_update::write(&owed).expect("an unrelated record");
+    crate::landing::owed_index_update::write(&owed).expect("an unrelated record");
 }
 
 /// A concurrent command that writes the index does not remove what `git commit --all` staged:
@@ -1423,14 +1431,14 @@ fn a_commit_all_keeps_its_edit_when_another_command_writes_the_index() {
     // Another command stages an unrelated file, replacing the live index.
     std::fs::write(world.repo.join("r"), "r\n").expect("write");
     git(world.repo.as_path(), &["add", "r"]);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         real_index_of(&world).as_path(),
         Some(commit_index.as_path()),
         Some(capture.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("the repair that has nothing to move");
     assert!(
@@ -1464,17 +1472,17 @@ fn a_repair_that_cannot_be_made_stops_the_commit() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let answered: Result<Vec<String>, String> =
-        crate::owed_index_update::exclude_what_a_landed_commit_left(
+        crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
             &context,
             world.repo.as_path(),
             world.repo.join(".git").as_path(),
             real_index_of(&world).as_path(),
             Some(commit_index.as_path()),
             Some(commit_index.as_path()),
-            &crate::service_land_start::IndexWitness::Absent,
+            &crate::landing::service_land_start::IndexWitness::Absent,
         );
     let reason: String = answered.expect_err("a repair that cannot be made stops the commit");
     assert!(
@@ -1488,7 +1496,7 @@ fn a_repair_that_cannot_be_made_stops_the_commit() {
 /// the Git questions are asked in the repository preparation already knows.
 #[test]
 fn a_separate_git_directory_is_repaired_in_the_worktree() {
-    let root: PathBuf = crate::test_support::fixture("service-land-owed-separate-git-dir");
+    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-separate-git-dir");
     let work: PathBuf = root.join("work");
     std::fs::create_dir_all(work.as_path()).expect("worktree");
     std::fs::create_dir_all(root.join("metadata").as_path()).expect("metadata");
@@ -1527,7 +1535,7 @@ fn a_separate_git_directory_is_repaired_in_the_worktree() {
     );
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(journal.as_path()).expect("journal");
-    let owed: crate::owed_index_update::Owed = crate::owed_index_update::Owed {
+    let owed: crate::landing::owed_index_update::Owed = crate::landing::owed_index_update::Owed {
         seq: 1,
         repository: work.clone(),
         git_dir: metadata.clone(),
@@ -1538,18 +1546,18 @@ fn a_separate_git_directory_is_repaired_in_the_worktree() {
         paths: vec![b"f".to_vec()],
         derived: false,
     };
-    crate::owed_index_update::write(&owed).expect("the record");
+    crate::landing::owed_index_update::write(&owed).expect("the record");
     let commit_index: PathBuf = root.join("commit.index");
     std::fs::copy(index.as_path(), commit_index.as_path())
         .expect("a commit of that index copies it");
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
-        &crate::test_support::git_context(),
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
+        &crate::testing::test_support::git_context(),
         work.as_path(),
         metadata.as_path(),
         index.as_path(),
         Some(commit_index.as_path()),
         Some(commit_index.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("the repair asks in the worktree");
     assert_eq!(left, vec![String::from("f")], "the stale entry is left out");
@@ -1571,12 +1579,13 @@ fn index_run_in(
     index: &Path,
     arguments: &[&str],
 ) {
-    let output: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(repository)
-        .env("GIT_INDEX_FILE", index)
-        .args(arguments)
-        .output()
-        .expect("Git runs");
+    let output: std::process::Output =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
+            .current_dir(repository)
+            .env("GIT_INDEX_FILE", index)
+            .args(arguments)
+            .output()
+            .expect("Git runs");
     assert!(
         output.status.success(),
         "git {arguments:?} failed: {}",
@@ -1590,12 +1599,13 @@ fn index_run_text(
     index: &Path,
     arguments: &[&str],
 ) -> String {
-    let output: std::process::Output = std::process::Command::new(crate::test_support::REAL_GIT)
-        .current_dir(repository)
-        .env("GIT_INDEX_FILE", index)
-        .args(arguments)
-        .output()
-        .expect("Git runs");
+    let output: std::process::Output =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT)
+            .current_dir(repository)
+            .env("GIT_INDEX_FILE", index)
+            .args(arguments)
+            .output()
+            .expect("Git runs");
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim_end()
         .to_string();
@@ -1657,14 +1667,14 @@ fn a_commit_with_no_owed_record_is_never_compared() {
     index_run(&world, commit_index.as_path(), &["add", "--", "f"]);
     // Another command puts that same content into the live index, and the copy is older than it.
     git(world.repo.as_path(), &["add", "f"]);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         real_index_of(&world).as_path(),
         Some(commit_index.as_path()),
         Some(capture.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("nothing is compared, so nothing fails");
     assert_eq!(
@@ -1703,7 +1713,7 @@ fn a_landed_mode_change_is_left_out() {
     )
     .expect("mode");
     let mut landed: CommitRequest = request(&world, "landed", "f", "X\n");
-    landed.changes = vec![crate::service_protocol::Change {
+    landed.changes = vec![crate::service::service_protocol::Change {
         path: std::path::PathBuf::from("f"),
         mode: 0o100755,
         blob: Some(git_text(
@@ -1784,11 +1794,11 @@ fn a_moved_worktree_is_repaired_where_it_now_stands() {
     let moved: PathBuf = world.root.join("moved");
     std::fs::create_dir_all(moved.as_path()).expect("moved");
     std::fs::copy(world.repo.join("one.txt"), moved.join("one.txt")).expect("the file");
-    let mut records: Vec<crate::owed_index_update::Owed> =
-        crate::owed_index_update::records_of(world.repo.join(".git").as_path());
+    let mut records: Vec<crate::landing::owed_index_update::Owed> =
+        crate::landing::owed_index_update::records_of(world.repo.join(".git").as_path());
     assert_eq!(records.len(), 1);
     records[0].repository = world.root.join("gone-away");
-    crate::owed_index_update::write(&records[0]).expect("the record");
+    crate::landing::owed_index_update::write(&records[0]).expect("the record");
     let commit_index: PathBuf = commit_index_of(&world);
     let left: Vec<String> = exclude(&world, Some(commit_index.as_path()));
     assert_eq!(
@@ -1814,13 +1824,13 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
-    let capture: crate::capture_invocation::InvocationCapture =
-        crate::capture_invocation::capture_invocation_base(
+    let capture: crate::commit::capture_invocation::InvocationCapture =
+        crate::commit::capture_invocation::capture_invocation_base(
             &world.context.git,
             world.repo.as_path(),
-            crate::capture_invocation::capture_invocation_layout(
+            crate::commit::capture_invocation::capture_invocation_layout(
                 &world.context.git,
                 world.repo.as_path(),
                 false,
@@ -1828,23 +1838,23 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
             .expect("layout"),
         )
         .expect("capture");
-    let indexes: crate::private_index_request::CaptureIndexes =
-        crate::private_index_request::CaptureIndexes {
+    let indexes: crate::commit::private_index_request::CaptureIndexes =
+        crate::commit::private_index_request::CaptureIndexes {
             captured_index: commit_index.clone(),
             commit_index: commit_index.clone(),
             object_directory: world.root.join("objects"),
         };
-    let stopped: crate::commit_transaction::TransactionStop =
-        crate::service_prepare_exclude_or_stop_for_test::exclude_or_stop_for_test(
+    let stopped: crate::commit::commit_transaction::TransactionStop =
+        crate::landing::service_prepare_exclude_or_stop_for_test::exclude_or_stop_for_test(
             &context,
             &capture,
             &indexes,
-            crate::transaction_journal::TransactionMode::Index,
-            &crate::service_land_start::IndexWitness::Absent,
+            crate::transaction::transaction_journal::TransactionMode::Index,
+            &crate::landing::service_land_start::IndexWitness::Absent,
         )
         .expect_err("a refused repair stops the command");
     let text: String = match stopped {
-        crate::commit_transaction::TransactionStop::Failed {
+        crate::commit::commit_transaction::TransactionStop::Failed {
             message,
             ..
         } => message,
@@ -1873,25 +1883,31 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
     let mut landed: CommitRequest = request(&world, "landed", "other.txt", "other\n");
     let target: String = git_text(world.repo.as_path(), &["hash-object", "-w", "--stdin"]);
     let _ = target;
-    landed.changes.push(crate::service_protocol::Change {
-        path: std::path::PathBuf::from("link"),
-        mode: 0o120000,
-        blob: Some(
-            crate::test_support::git_text(world.repo.as_path(), &["hash-object", "-w", "--stdin"])
+    landed
+        .changes
+        .push(crate::service::service_protocol::Change {
+            path: std::path::PathBuf::from("link"),
+            mode: 0o120000,
+            blob: Some(
+                crate::testing::test_support::git_text(
+                    world.repo.as_path(),
+                    &["hash-object", "-w", "--stdin"],
+                )
                 .clone(),
-        ),
-    });
+            ),
+        });
     let _ = &landed;
     // Land the link's target text as a blob of its own: the change is the link, not its referent.
     let blob: String = {
         let mut command: std::process::Command =
-            std::process::Command::new(crate::test_support::REAL_GIT);
+            std::process::Command::new(crate::testing::test_support::REAL_GIT);
         command
             .current_dir(world.repo.as_path())
             .args(["hash-object", "-w", "--stdin"])
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
-        let mut child = crate::test_support::spawn_owned(&mut command).expect("git starts");
+        let mut child =
+            crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
         child
             .stdin
             .as_mut()
@@ -1903,7 +1919,7 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
             .trim()
             .to_string()
     };
-    landed.changes = vec![crate::service_protocol::Change {
+    landed.changes = vec![crate::service::service_protocol::Change {
         path: std::path::PathBuf::from("link"),
         mode: 0o120000,
         blob: Some(blob),
@@ -1973,13 +1989,13 @@ fn a_derived_record_of_a_moved_worktree_does_not_fail_the_commit() {
     let world: World = world("service-land-owed-derived-moved");
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
     land_with_failed_index(&world, 1, &[landed]);
-    let mut records: Vec<crate::owed_index_update::Owed> =
-        crate::owed_index_update::records_of(world.repo.join(".git").as_path());
+    let mut records: Vec<crate::landing::owed_index_update::Owed> =
+        crate::landing::owed_index_update::records_of(world.repo.join(".git").as_path());
     assert_eq!(records.len(), 1);
     records[0].derived = true;
     records[0].paths = Vec::new();
     records[0].repository = world.root.join("gone-away");
-    crate::owed_index_update::write(&records[0]).expect("the record");
+    crate::landing::owed_index_update::write(&records[0]).expect("the record");
     let commit_index: PathBuf = commit_index_of(&world);
     let left: Vec<String> = exclude(&world, Some(commit_index.as_path()));
     assert_eq!(
@@ -2001,7 +2017,7 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
     ) {
         return;
     }
-    let root: PathBuf = crate::test_support::fixture("service-land-owed-non-utf8-record");
+    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-non-utf8-record");
     // A name whose bytes are not UTF-8: `0xFF` is no start byte of any text.
     let odd: std::ffi::OsString =
         <std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(b"work\xfftree".to_vec());
@@ -2011,7 +2027,7 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(&index).expect("the index's directory");
     std::fs::create_dir_all(journal.as_path()).expect("journal");
-    let owed: crate::owed_index_update::Owed = crate::owed_index_update::Owed {
+    let owed: crate::landing::owed_index_update::Owed = crate::landing::owed_index_update::Owed {
         seq: 3,
         repository: worktree.clone(),
         git_dir: git_dir.clone(),
@@ -2022,9 +2038,9 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
         paths: vec![b"caf\xe9.txt".to_vec()],
         derived: false,
     };
-    crate::owed_index_update::write(&owed).expect("the record");
-    let records: Vec<crate::owed_index_update::Owed> =
-        crate::owed_index_update::records_of(git_dir.as_path());
+    crate::landing::owed_index_update::write(&owed).expect("the record");
+    let records: Vec<crate::landing::owed_index_update::Owed> =
+        crate::landing::owed_index_update::records_of(git_dir.as_path());
     assert_eq!(records.len(), 1, "the record is read back");
     assert_eq!(
         records[0].repository.as_os_str().as_encoded_bytes(),
@@ -2063,7 +2079,7 @@ fn an_unrelated_record_never_changes_what_all_selected() {
     );
     // A record for a path of no interest, so the repair has work to do at all.
     let commit: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-    let owed: crate::owed_index_update::Owed = crate::owed_index_update::Owed {
+    let owed: crate::landing::owed_index_update::Owed = crate::landing::owed_index_update::Owed {
         seq: 7,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
@@ -2074,7 +2090,7 @@ fn an_unrelated_record_never_changes_what_all_selected() {
         paths: vec![b"h".to_vec()],
         derived: false,
     };
-    crate::owed_index_update::write(&owed).expect("an unrelated record");
+    crate::landing::owed_index_update::write(&owed).expect("an unrelated record");
     // `git commit --all`: the copy is taken first, then both edits are staged into the command's index.
     let capture: PathBuf = world.root.join("capture.index");
     std::fs::copy(real_index_of(&world), capture.as_path()).expect("the copy a commit makes");
@@ -2084,14 +2100,14 @@ fn an_unrelated_record_never_changes_what_all_selected() {
     index_run(&world, commit_index.as_path(), &["add", "--", "f", "g"]);
     // Another command stages the same content of f into the live index.
     git(world.repo.as_path(), &["add", "f"]);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         real_index_of(&world).as_path(),
         Some(commit_index.as_path()),
         Some(capture.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("the repair has nothing to say about a path no record names");
     assert!(
@@ -2116,7 +2132,7 @@ fn an_unrelated_record_never_changes_what_all_selected() {
 /// so nothing is owed there.
 #[test]
 fn an_unborn_branch_with_an_orphaned_record_still_commits() {
-    let root: PathBuf = crate::test_support::fixture("service-land-owed-unborn");
+    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-unborn");
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir_all(repo.as_path()).expect("repo");
     git(repo.as_path(), &["init", "--quiet", "-b", "main"]);
@@ -2124,7 +2140,7 @@ fn an_unborn_branch_with_an_orphaned_record_still_commits() {
     git(repo.as_path(), &["add", "first.txt"]);
     let git_dir: PathBuf = repo.join(".git");
     let index: PathBuf = git_dir.join("index");
-    let owed: crate::owed_index_update::Owed = crate::owed_index_update::Owed {
+    let owed: crate::landing::owed_index_update::Owed = crate::landing::owed_index_update::Owed {
         seq: 1,
         repository: repo.clone(),
         git_dir: git_dir.clone(),
@@ -2135,15 +2151,15 @@ fn an_unborn_branch_with_an_orphaned_record_still_commits() {
         paths: vec![b"first.txt".to_vec()],
         derived: false,
     };
-    crate::owed_index_update::write(&owed).expect("the record a kill left");
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
-        &crate::test_support::git_context(),
+    crate::landing::owed_index_update::write(&owed).expect("the record a kill left");
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
+        &crate::testing::test_support::git_context(),
         repo.as_path(),
         git_dir.as_path(),
         index.as_path(),
         None,
         None,
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("an unborn branch has no head, and the commit is not stopped for it");
     assert!(
@@ -2168,20 +2184,22 @@ fn an_unreadable_record_leaves_the_landed_deletion_out_and_says_why() {
         std::os::unix::fs::PermissionsExt::from_mode(0o000),
     )
     .expect("no read");
-    let (found, unreadable): (Vec<crate::owed_index_update::Owed>, usize) =
-        crate::owed_index_update::records_and_unreadable(world.repo.join(".git").as_path());
+    let (found, unreadable): (Vec<crate::landing::owed_index_update::Owed>, usize) =
+        crate::landing::owed_index_update::records_and_unreadable(
+            world.repo.join(".git").as_path(),
+        );
     assert!(found.is_empty(), "nothing can be read of it");
     assert_eq!(unreadable, 1, "and it counts as owed all the same");
     let commit_index: PathBuf = commit_index_of(&world);
     let mut note: Option<String> = None;
-    let left: Vec<String> = crate::owed_index_repair::exclude_with_note(
+    let left: Vec<String> = crate::landing::owed_index_repair::exclude_with_note(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         real_index_of(&world).as_path(),
         Some(commit_index.as_path()),
         Some(commit_index.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
         &mut note,
     )
     .expect("the commit goes on");
@@ -2210,7 +2228,7 @@ fn git_with_a_failing_head_probe(world: &World) -> PathBuf {
     let program: PathBuf = world.root.join("failing-head-git");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" rev-parse \"*) echo 'fatal: cannot read the head' >&2; exit 128;;\nesac\nexec '{}' \"$@\"\n",
-        crate::test_support::REAL_GIT
+        crate::testing::test_support::REAL_GIT
     );
     std::fs::write(program.as_path(), script).expect("script");
     std::fs::set_permissions(
@@ -2238,17 +2256,17 @@ fn a_failed_head_probe_is_not_an_unborn_branch() {
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
     let before: String = index_text(&world, commit_index.as_path(), &["ls-files", "-s"]);
-    let mut context: crate::transaction_git::GitContext = world.context.git.clone();
+    let mut context: crate::transaction::transaction_git::GitContext = world.context.git.clone();
     context.real_git = git_with_a_failing_head_probe(&world);
     let answered: Result<Vec<String>, String> =
-        crate::owed_index_update::exclude_what_a_landed_commit_left(
+        crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
             &context,
             world.repo.as_path(),
             world.repo.join(".git").as_path(),
             real_index_of(&world).as_path(),
             Some(commit_index.as_path()),
             Some(commit_index.as_path()),
-            &crate::service_land_start::IndexWitness::Absent,
+            &crate::landing::service_land_start::IndexWitness::Absent,
         );
     assert!(
         answered.is_err(),
@@ -2269,25 +2287,25 @@ fn a_record_of_another_index_names_no_path_of_this_one() {
     let world: World = world("service-land-owed-other-index-names");
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
     land_with_failed_index(&world, 1, &[landed]);
-    let mut records: Vec<crate::owed_index_update::Owed> =
-        crate::owed_index_update::records_of(world.repo.join(".git").as_path());
+    let mut records: Vec<crate::landing::owed_index_update::Owed> =
+        crate::landing::owed_index_update::records_of(world.repo.join(".git").as_path());
     assert_eq!(records.len(), 1);
     records[0].index = world.root.join("other.index");
-    crate::owed_index_update::write(&records[0]).expect("the record names another index");
+    crate::landing::owed_index_update::write(&records[0]).expect("the record names another index");
     // The live index moves without this commit: the moved comparison runs, and the record is the only one that names one.txt.
     let capture: PathBuf = world.root.join("capture.index");
     std::fs::copy(real_index_of(&world), capture.as_path()).expect("the copy a commit makes");
     let commit_index: PathBuf = commit_index_of(&world);
     // The live index catches up with the landing, so the moved comparison lists one.txt although no record of this index names it.
     git(world.repo.as_path(), &["add", "one.txt"]);
-    let left: Vec<String> = crate::owed_index_update::exclude_what_a_landed_commit_left(
+    let left: Vec<String> = crate::landing::owed_index_update::exclude_what_a_landed_commit_left(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         real_index_of(&world).as_path(),
         Some(commit_index.as_path()),
         Some(capture.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
     )
     .expect("the repair has nothing to say about another index's paths");
     assert!(
@@ -2314,14 +2332,14 @@ fn an_unreadable_obligation_keeps_a_landed_deletion_out() {
     .expect("no read");
     let commit_index: PathBuf = commit_index_of(&world);
     let mut note: Option<String> = None;
-    let left: Vec<String> = crate::owed_index_repair::exclude_with_note(
+    let left: Vec<String> = crate::landing::owed_index_repair::exclude_with_note(
         &world.context.git,
         world.repo.as_path(),
         world.repo.join(".git").as_path(),
         real_index_of(&world).as_path(),
         Some(commit_index.as_path()),
         Some(commit_index.as_path()),
-        &crate::service_land_start::IndexWitness::Absent,
+        &crate::landing::service_land_start::IndexWitness::Absent,
         &mut note,
     )
     .expect("the commit goes on");
@@ -2370,7 +2388,7 @@ fn a_notice_reaches_standard_error_while_its_shared_lock_is_held() {
     let (done, finished) = std::sync::mpsc::channel::<bool>();
     let held = std::io::stderr().lock();
     let worker = std::thread::spawn(move || {
-        let delivered: bool = crate::preparation_notice::deliver_notice_for_test(
+        let delivered: bool = crate::landing::preparation_notice::deliver_notice_for_test(
             "a notice holds no lock another writer needs\n",
         );
         let _sent = done.send(delivered);
@@ -2397,12 +2415,12 @@ const A_SHORT_CEILING: std::time::Duration = std::time::Duration::from_millis(50
 /// Why:
 ///   The wait for another program's `index.lock` is what these controls watch,
 /// and the notices are its only statement that it began.
-struct Told(std::sync::mpsc::Sender<crate::service_index_lock::Announce>);
+struct Told(std::sync::mpsc::Sender<crate::landing::service_index_lock::Announce>);
 
-impl crate::service_index_lock::Announcer for Told {
+impl crate::landing::service_index_lock::Announcer for Told {
     fn announce(
         &self,
-        note: crate::service_index_lock::Announce,
+        note: crate::landing::service_index_lock::Announce,
     ) {
         let _sent = self.0.send(note);
     }
@@ -2422,14 +2440,14 @@ fn hold_the_index(
 ) -> (PathBuf, std::process::Child) {
     let lock: PathBuf = world.repo.join(".git/index.lock");
     let script: PathBuf = world.root.join("hold-the-index.sh");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         script.as_path(),
         format!(
             "#!/bin/sh\nexec 9>\"$1\"\nwhile [ ! -e \"$2\" ]; do /usr/bin/sleep 0.02; done\nrm -f \"$1\"\n",
         )
         .as_bytes(),
     );
-    let holder: std::process::Child = crate::test_support::spawn_owned(
+    let holder: std::process::Child = crate::testing::test_support::spawn_owned(
         std::process::Command::new(script.as_path())
             .arg(lock.as_path())
             .arg(release),
@@ -2449,9 +2467,9 @@ fn hold_the_index(
 
 /// The number of push records the worktree holds where nothing runs them.
 fn held_push_records(world: &World) -> usize {
-    let directory: PathBuf = crate::work_item::state_directory(
-        crate::service_work::work_directory(world.repo.join(".git").as_path()).as_path(),
-        crate::work_item::HELD,
+    let directory: PathBuf = crate::landing::work_item::state_directory(
+        crate::landing::service_work::work_directory(world.repo.join(".git").as_path()).as_path(),
+        crate::landing::work_item::HELD,
     );
     return std::fs::read_dir(directory.as_path())
         .map(|entries| {
@@ -2516,19 +2534,22 @@ fn a_batch_that_waits_for_the_index_lock_owes_nothing_yet() {
     let (_lock, mut holder): (PathBuf, std::process::Child) =
         hold_the_index(&world, release.as_path());
     let (told, heard): (
-        std::sync::mpsc::Sender<crate::service_index_lock::Announce>,
-        std::sync::mpsc::Receiver<crate::service_index_lock::Announce>,
+        std::sync::mpsc::Sender<crate::landing::service_index_lock::Announce>,
+        std::sync::mpsc::Receiver<crate::landing::service_index_lock::Announce>,
     ) = std::sync::mpsc::channel();
     let context: LandContext = world.context.clone();
     let batch: Vec<CommitRequest> = vec![waited];
     let landing = std::thread::spawn(move || {
         return land_batch_announcing(&context, 1, &batch, &Told(told));
     });
-    let notice: crate::service_index_lock::Announce = heard
+    let notice: crate::landing::service_index_lock::Announce = heard
         .recv_timeout(A_NOTICE_WITHIN)
         .expect("the landing says what it waits for");
     assert!(
-        matches!(notice, crate::service_index_lock::Announce::Waiting(_)),
+        matches!(
+            notice,
+            crate::landing::service_index_lock::Announce::Waiting(_)
+        ),
         "{notice:?}"
     );
     assert_eq!(
@@ -2536,8 +2557,8 @@ fn a_batch_that_waits_for_the_index_lock_owes_nothing_yet() {
         base,
         "the batch has not landed while it waits"
     );
-    let owed: Vec<crate::owed_index_update::Owed> =
-        crate::owed_index_update::records_of(world.repo.join(".git").as_path());
+    let owed: Vec<crate::landing::owed_index_update::Owed> =
+        crate::landing::owed_index_update::records_of(world.repo.join(".git").as_path());
     assert!(
         owed.is_empty(),
         "a batch that has not landed owes nothing, so nothing of it is read: {owed:?}"
@@ -2577,14 +2598,14 @@ fn a_batch_that_waits_for_the_index_lock_owes_nothing_yet() {
 fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("owed-record-named-pipe");
     let git_dir: PathBuf = root.join(".git");
-    let directory: PathBuf = crate::owed_index_update::directory_of(git_dir.as_path());
+    let directory: PathBuf = crate::landing::owed_index_update::directory_of(git_dir.as_path());
     std::fs::create_dir_all(directory.as_path()).expect("the owed folder");
     let record: PathBuf = directory.join("1.owed");
-    crate::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where an owed record goes");
     let inside: PathBuf = git_dir.clone();
-    let answered = crate::test_support::finished_within(move || {
-        return crate::owed_index_update::records_and_unreadable(inside.as_path());
+    let answered = crate::testing::test_support::finished_within(move || {
+        return crate::landing::owed_index_update::records_and_unreadable(inside.as_path());
     });
     let Some((records, unreadable)) = answered else {
         panic!("an owed record that is a named pipe held the settlement")

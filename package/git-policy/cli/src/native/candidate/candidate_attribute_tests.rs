@@ -17,16 +17,16 @@ use super::{
     CandidateAttributes,
     parse_text_unset,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };
-use crate::git_metadata::strip_git_line;
-use crate::test_support::{
+use crate::repo_read::git_metadata::strip_git_line;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,

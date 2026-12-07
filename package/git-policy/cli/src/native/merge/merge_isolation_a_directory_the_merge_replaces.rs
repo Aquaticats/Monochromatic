@@ -37,20 +37,20 @@
 //! if (inTheWay) return refused(1, theLine(reference, inTheWay));
 //! ```
 
-use crate::auto_push_dirty_paths::listed;
-use crate::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// Whether the files below a directory standing where the merge puts a file are the branch's own.
-use crate::merge_isolation_a_directory_the_branch_explains::the_directory_holds_only_what_the_merge_deletes;
-use crate::merge_isolation_carry_reads::{
+use crate::merge::merge_isolation_a_directory_the_branch_explains::the_directory_holds_only_what_the_merge_deletes;
+use crate::merge::merge_isolation_carry_reads::{
     changes_between,
     path_argument,
     run_bytes_awaiting,
 };
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
 };
-use crate::transaction_git::{
+use crate::push::auto_push_dirty_paths::listed;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };
@@ -212,14 +212,14 @@ fn the_directory_holds_only_the_branchs_own_bytes(
     )) {
         Ok(Ok(found)) => found,
         Ok(Err(refusal)) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "theDirectoryHoldsOnlyTheBranchsOwnBytes",
                 format!("the difference could not be read, so the directory counts as changed: {refusal}").as_str(),
             );
             return false;
         }
         Err(refusal) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "theDirectoryHoldsOnlyTheBranchsOwnBytes",
                 format!(
                     "the runtime refused the read, so the directory counts as changed: {refusal}"

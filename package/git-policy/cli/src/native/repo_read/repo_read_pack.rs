@@ -21,7 +21,7 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_object::RawObject;
+use crate::repo_read::repo_read_object::RawObject;
 use std::fs::File;
 use std::os::unix::fs::FileExt;
 use std::path::Path;
@@ -94,7 +94,7 @@ pub(super) fn read_at(
     return Some(buffer);
 }
 
-pub use crate::applying_a_git_delta::{
+pub use crate::repo_read::applying_a_git_delta::{
     BaseByName,
     apply_delta,
 };

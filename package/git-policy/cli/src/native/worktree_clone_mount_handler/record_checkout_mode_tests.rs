@@ -23,7 +23,7 @@ use super::{
     RecordedCheckout,
     run_with,
 };
-use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
+use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::worktree_clone_mount_handler::handler_mode_arguments::RecordCheckoutRequest;
 use crate::worktree_clone_mount_handler::sweep_checkout_mount::{
     CheckoutMount,
@@ -243,7 +243,7 @@ impl Fixture {
     /// with a configuration naming the checkout and the container.
     fn new(name: &str) -> Fixture {
         let folder: PathBuf =
-            crate::test_support::fixture(format!("record-checkout-{name}").as_str());
+            crate::testing::test_support::fixture(format!("record-checkout-{name}").as_str());
         let _records: std::io::Result<()> = std::fs::create_dir_all(folder.join("records"));
         let _checkout: std::io::Result<()> = std::fs::create_dir_all(folder.join("checkout"));
         let fixture: Fixture = Fixture {

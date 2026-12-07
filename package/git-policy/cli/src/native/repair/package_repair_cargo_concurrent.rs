@@ -25,14 +25,14 @@
 
 /// The guarded await that turns a panic in one item's work into a result,
 /// and the words a panic said.
-use crate::call_catching_panics_awaiting::{
+use crate::foundation::call_catching_panics_awaiting::{
     call_catching_panics_awaiting,
     panic_words,
 };
 /// The line an unexpected stop is recorded on.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The guarded call that turns a panic of a plain call into a value.
-use crate::panic_notice::while_panics_are_expected;
+use crate::invocation::panic_notice::while_panics_are_expected;
 /// The future an item's job hands back.
 use std::future::Future;
 /// The boxed form a job takes it in.

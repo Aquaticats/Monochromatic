@@ -27,14 +27,14 @@ use super::{
     FixupKind,
     parse_commit_region,
 };
-use crate::command_options::{
+use crate::command::command_options::{
     OptionError,
     OptionErrorKind,
     OptionValue,
     WrapperOccurrence,
 };
-use crate::command_options_query::value_bytes;
-use crate::command_test_support::os_arguments;
+use crate::command::command_options_query::value_bytes;
+use crate::command::command_test_support::os_arguments;
 use std::ffi::OsString;
 
 /// Parse a region Git accepts,
@@ -342,7 +342,7 @@ fn refuses_regions_git_refuses() {
 #[cfg(unix)]
 #[test]
 fn keeps_empty_values_separators_and_non_utf8_bytes() {
-    use crate::command_test_support::byte_argument;
+    use crate::command::command_test_support::byte_argument;
     assert_eq!(region(&["-m", "", "--message=", "x"]).pathspecs, vec![3]);
     assert_eq!(region(&["--", "-a", "--amend"]).pathspecs, vec![1, 2]);
     assert!(!region(&["--", "-a"]).all);

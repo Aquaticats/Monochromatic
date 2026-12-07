@@ -16,7 +16,7 @@ use super::{
     AloneHere,
     ignored_entries_alone_here,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,

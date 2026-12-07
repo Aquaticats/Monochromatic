@@ -17,20 +17,20 @@
 
 /// The status a usage,
 /// configuration or wrapper failure ends with.
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The announced query's own answer,
 /// printed after Git answered.
-use crate::announced_query::printable_after;
-use crate::forwarding::{
+use crate::invocation::announced_query::printable_after;
+use crate::invocation::forwarding::{
     end_as_git_ended,
     exit_code,
     run_real_git,
 };
 /// Who a real-Git start runs for:
 /// the announced query is the command the person typed.
-use crate::hooks_off::StartOwner;
+use crate::invocation::hooks_off::StartOwner;
 /// A settled or plain run of the forwarded command.
-use crate::worktree_copy_forward::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward::ForwardedRun;
 /// `OsString` is owned operating-system text of raw OS bytes;
 ///  the announced query's arguments and overlay are passed through unchanged.
 use std::ffi::OsString;
@@ -71,7 +71,7 @@ pub(crate) fn run_announced(
                     "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
                      then reinstall Git or the wrapper; no Git command ran.\n",
                     real_git.display(),
-                    crate::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
+                    crate::worktree::shell_quote::shell_quote(real_git.as_os_str().as_encoded_bytes())
                 )
                 .as_str(),
             );

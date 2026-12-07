@@ -1,8 +1,8 @@
 //! Controls for the filesystem kind and the subvolume-root check.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -79,7 +79,8 @@ fn btrfs_a_created_subvolume_is_a_root_and_a_plain_directory_beside_it_is_not() 
     };
     assert_eq!(filesystem_kind(root.as_path()), Ok(FilesystemKind::Btrfs));
     let subvolume: PathBuf = root.join("sub");
-    crate::fs_btrfs_ioctl::subvolume_create_at(subvolume.as_path()).expect("subvolume create");
+    crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(subvolume.as_path())
+        .expect("subvolume create");
     assert_eq!(is_subvolume_root(subvolume.as_path()), Ok(true));
     let plain: PathBuf = root.join("plain");
     std::fs::create_dir(&plain).expect("plain directory");

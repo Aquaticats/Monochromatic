@@ -14,28 +14,28 @@
 //! // const scanner = unloadedScanner(); const loaded = scanner.load(rules, builtinRules, access);
 //! ```
 
-/// Import the validated options of this policy.
-use crate::config_schema::{
-    ForbiddenStringsOptions,
-    PolicyConfig,
-};
-/// Import the debug diagnostics on standard error.
-use crate::diagnostic_log::debug;
-/// Import the engine-failure codes.
-use crate::diagnostics::EngineFailureCode;
-/// Import the outcome type a load hands back on failure.
-use crate::policy_engine::PolicyOutcome;
-/// Import the failure outcome a load reports.
-use crate::policy_forbidden_strings_scan_outcomes::failed;
 /// Import the scanner adapter and its failure.
-use crate::scanner_adapter::{
+use crate::candidate::scanner_adapter::{
     CandidateScanner,
     RulesSource,
     ScannerError,
     compiled_rules_artifact_exists,
 };
 /// Import the code of each scanner failure.
-use crate::scanner_failure_code::scanner_failure_code;
+use crate::candidate::scanner_failure_code::scanner_failure_code;
+/// Import the validated options of this policy.
+use crate::config::config_schema::{
+    ForbiddenStringsOptions,
+    PolicyConfig,
+};
+/// Import the debug diagnostics on standard error.
+use crate::foundation::diagnostic_log::debug;
+/// Import the engine-failure codes.
+use crate::policy::diagnostics::EngineFailureCode;
+/// Import the outcome type a load hands back on failure.
+use crate::policy::policy_engine::PolicyOutcome;
+/// Import the failure outcome a load reports.
+use crate::policy::policy_forbidden_strings_scan_outcomes::failed;
 /// What a load may write into the shared compiled-rules cache.
 use forbidden_strings::CacheAccess;
 /// What:
@@ -189,7 +189,7 @@ impl CachePublisher<'_> {
         }
         return cache_access(
             false,
-            crate::service_warm_request::ask_running_service_to_warm(git_dir, repository),
+            crate::service::service_warm_request::ask_running_service_to_warm(git_dir, repository),
         );
     }
 }

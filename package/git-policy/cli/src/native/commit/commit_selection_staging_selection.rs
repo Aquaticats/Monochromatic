@@ -19,10 +19,10 @@
 
 /// The selection a commit names,
 ///  whose pathspec file and elements this reader takes.
-use crate::commit_index_selection::IndexSelection;
+use crate::commit::commit_index_selection::IndexSelection;
 /// The staged additions' pathspec-file reader,
 ///  which answers no element when the file cannot be read.
-use crate::commit_staged_additions::pathspecs_of_file;
+use crate::commit::commit_staged_additions::pathspecs_of_file;
 /// `OsString` owns a whole element.
 use std::ffi::OsString;
 
@@ -98,7 +98,8 @@ pub(crate) fn selection_elements(selection: &IndexSelection) -> Option<Vec<OsStr
     let Some(file) = selection.pathspec_file else {
         return Some(selection.pathspecs.to_vec());
     };
-    let bytes: Vec<u8> = crate::plain_file::read_plain_file(file, PATHSPEC_FILE_LIMIT).ok()?;
+    let bytes: Vec<u8> =
+        crate::foundation::plain_file::read_plain_file(file, PATHSPEC_FILE_LIMIT).ok()?;
     return pathspecs_of_file(bytes.as_slice(), selection.pathspec_file_nul);
 }
 
@@ -123,12 +124,13 @@ pub(crate) fn selection_items(selection: &IndexSelection) -> Selected {
         }
         return Selected::Items(selection.pathspecs.to_vec());
     };
-    let bytes: Vec<u8> = match crate::plain_file::read_plain_file(file, ITEMS_BYTES_LIMIT) {
-        Ok(read) => read,
-        // A file past the bound is handed to Git as a file; any other refusal is one this reader cannot take.
-        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => return Selected::File,
-        Err(_unreadable) => return Selected::Unreadable,
-    };
+    let bytes: Vec<u8> =
+        match crate::foundation::plain_file::read_plain_file(file, ITEMS_BYTES_LIMIT) {
+            Ok(read) => read,
+            // A file past the bound is handed to Git as a file; any other refusal is one this reader cannot take.
+            Err(error) if error.kind() == std::io::ErrorKind::InvalidData => return Selected::File,
+            Err(_unreadable) => return Selected::Unreadable,
+        };
     let Some(items) = pathspecs_of_file(bytes.as_slice(), selection.pathspec_file_nul) else {
         return Selected::Unreadable;
     };

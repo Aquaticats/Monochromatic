@@ -14,7 +14,7 @@
 //! if (namesPrivateStage(repositoryPath) || liesWithinAny(path, exclusions)) skip(path);
 //! ```
 
-use crate::worktree_copy_selection::{
+use crate::worktree_copying::worktree_copy_selection::{
     STAGE_PREFIX,
     is_separator_byte,
 };
@@ -84,7 +84,8 @@ pub(super) fn nested_under(
 /// ```
 pub(super) fn starts_private_stage(component: &[u8]) -> bool {
     return component.starts_with(STAGE_PREFIX.as_bytes())
-        || component.starts_with(crate::worktree_snapshot_ahead::AHEAD_PREFIX.as_bytes());
+        || component
+            .starts_with(crate::worktree::worktree_snapshot_ahead::AHEAD_PREFIX.as_bytes());
 }
 
 /// What:

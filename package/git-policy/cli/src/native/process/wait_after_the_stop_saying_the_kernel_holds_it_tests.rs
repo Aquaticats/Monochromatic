@@ -16,22 +16,22 @@
 #![cfg(target_os = "linux")]
 
 use super::*;
-use crate::child_awaited_through_a_pidfd::adopt;
-use crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
-    Ceilings,
-    WhatTheCeilingIsTold,
-    wait_until_it_exits_the_stop_or_the_ceiling,
-};
-use crate::forwarding::ChildOutcome;
-use crate::lazy_runtime::run_on_runtime;
-use crate::native_commit_waiting_notice::{
+use crate::commit::native_commit_waiting_notice::{
     NativeCommitNotice,
     NoticeStart,
     refuse_the_next_notice_thread,
 };
-use crate::scratch_step_look_below::the_controls_window as the_look_controls;
-use crate::test_support::SharedSink;
-use crate::wait_progress::Cadence;
+use crate::commit::scratch_step_look_below::the_controls_window as the_look_controls;
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::invocation::forwarding::ChildOutcome;
+use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
+    Ceilings,
+    WhatTheCeilingIsTold,
+    wait_until_it_exits_the_stop_or_the_ceiling,
+};
+use crate::push::wait_progress::Cadence;
+use crate::testing::test_support::SharedSink;
 use std::ffi::OsString;
 use std::io::Write;
 use std::sync::Arc;
@@ -51,8 +51,10 @@ fn words(text: &[&str]) -> Vec<OsString> {
 /// standing in for the one the commit runs in its scratch repository,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn sleeping_step() -> std::process::Child {
-    return crate::test_support::spawn_owned(std::process::Command::new("sleep").arg("120"))
-        .expect("a long-running child");
+    return crate::testing::test_support::spawn_owned(
+        std::process::Command::new("sleep").arg("120"),
+    )
+    .expect("a long-running child");
 }
 
 /// The number of a child.
@@ -114,7 +116,7 @@ fn says_while_the_wait_lasts(
     };
     let (outcome, a_stop): (
         ChildOutcome,
-        Option<crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
+        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop>,
     ) = run_on_runtime(wait_until_it_exits_the_stop_or_the_ceiling(
         adopt(step),
         None,
@@ -452,7 +454,7 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(std::process::Stdio::piped());
     let mut step: std::process::Child =
-        crate::test_support::spawn_owned(&mut command).expect("a step with a helper");
+        crate::testing::test_support::spawn_owned(&mut command).expect("a step with a helper");
     let helper_number: i32 = {
         use std::io::{
             BufRead,

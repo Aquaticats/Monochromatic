@@ -25,7 +25,7 @@
 //! const said: string = sentence(root, held);
 //! ```
 
-// What:     `use crate::worktree_removal_a_notes_merge_that_stopped::the_sentence_a_stopped_notes_merge_reads;`
+// What:     `use crate::worktree::worktree_removal_a_notes_merge_that_stopped::the_sentence_a_stopped_notes_merge_reads;`
 //           imports the words a stopped notes merge is kept by.
 // Why:      that state has a next step of its own, and the file that reads its records owns those words.
 //
@@ -33,7 +33,7 @@
 // ```ts
 // import { theSentenceAStoppedNotesMergeReads } from './worktree_removal_a_notes_merge_that_stopped';
 // ```
-use crate::worktree_removal_a_notes_merge_that_stopped::the_sentence_a_stopped_notes_merge_reads;
+use crate::worktree::worktree_removal_a_notes_merge_that_stopped::the_sentence_a_stopped_notes_merge_reads;
 // What:     `use std::path::Path;` imports the borrowed path type (its owned sibling is `PathBuf`).
 // Why:      the worktree the command runs in is lent to the sentence, never kept.
 //
@@ -101,11 +101,12 @@ pub(super) fn sentence(
     let short: &str = &held.object[..SHOWN_DIGITS.min(held.object.len())];
     // The path is quoted where it enters the command the person copies: a path with a space, a quote, a dollar sign
     // or a line break otherwise turns that command into another one.
-    let quoted: String = crate::shell_quote::shell_quote(root.as_os_str().as_encoded_bytes());
+    let quoted: String =
+        crate::worktree::shell_quote::shell_quote(root.as_os_str().as_encoded_bytes());
     // The word a person chooses is a value the command names, so it is built through the one helper that ends the
     // command's options before it: a name that begins with a dash otherwise becomes another option of `git branch`.
     let named: String =
-        crate::shell_quote::operand_after_the_end_of_options(b"<a name you choose>");
+        crate::worktree::shell_quote::operand_after_the_end_of_options(b"<a name you choose>");
     if held.kind == "commit" {
         if let Some(said) =
             the_sentence_a_stopped_notes_merge_reads(root, held.holder.as_str(), short)

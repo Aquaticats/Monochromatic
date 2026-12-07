@@ -11,18 +11,18 @@ use super::{
     EntriesInTheWay,
     refuse_entries_a_form_would_write_over,
 };
-use crate::policy_engine::PolicyOutcome;
-use crate::policy_test_support::{
+use crate::command::rule_linked_worktree::{
+    GuardedCommand,
+    TargetTree,
+};
+use crate::policy::policy_engine::PolicyOutcome;
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     linked_worktree,
     scripted_facts,
 };
-use crate::repository_location::RepositoryLocation;
-use crate::rule_linked_worktree::{
-    GuardedCommand,
-    TargetTree,
-};
-use crate::the_answers_a_policy_gives::fact_unavailable;
+use crate::policy::the_answers_a_policy_gives::fact_unavailable;
+use crate::repo_read::repository_location::RepositoryLocation;
 use std::ffi::OsString;
 
 /// What:

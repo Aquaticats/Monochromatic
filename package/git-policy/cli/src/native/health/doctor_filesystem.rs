@@ -34,22 +34,22 @@
 //! const section = renderSection(await gatherFacts(mainCheckoutRoot)); // '' when no checkout was found
 //! ```
 
-use crate::checkout_layout::{
+/// The job of such a read,
+/// run on a thread of its own.
+use crate::foundation::work_awaited_within_a_ceiling::work_within;
+use crate::health::checkout_layout::{
     CheckoutLayout,
     conversion_command,
 };
-use crate::fs_kind::{
+/// The ceiling of a read of the host's facts.
+use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::fs_mount_options::read_mount_facts;
-use crate::shell_quote::shell_quote;
-/// The ceiling of a read of the host's facts.
-use crate::wait_ceilings::REPORT_SCAN_CEILING;
-/// The job of such a read,
-/// run on a thread of its own.
-use crate::work_awaited_within_a_ceiling::work_within;
+use crate::subvolume::fs_mount_options::read_mount_facts;
+use crate::worktree::shell_quote::shell_quote;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

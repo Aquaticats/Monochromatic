@@ -15,11 +15,11 @@
 //! // doctor_hook_entries.ts: one hooks directory, listed and rendered.
 //! ```
 
-/// The ceiling a scan of the report runs under.
-use crate::wait_ceilings::REPORT_SCAN_CEILING;
 /// The job of such a read,
 /// run on a thread of its own.
-use crate::work_awaited_within_a_ceiling::work_within;
+use crate::foundation::work_awaited_within_a_ceiling::work_within;
+/// The ceiling a scan of the report runs under.
+use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
 /// A missing directory is not a failure;
 /// one that cannot be read is.
 use std::io::ErrorKind;

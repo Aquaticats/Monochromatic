@@ -29,14 +29,14 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
-use crate::add_timing::{
+use crate::invocation::forwarding::NoChildRecorded;
+use crate::worktree::add_timing::{
     begin_on_route as begin_timing_on_route,
     begin_step,
     end_step,
     finish as finish_timing,
 };
-use crate::forwarding::NoChildRecorded;
-use crate::worktree_copy::{
+use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
     GitStep,
@@ -46,17 +46,17 @@ use crate::worktree_copy::{
 };
 /// The hand-over of a snapshot's trash and the package repairs that follow the copy,
 /// re-exported so the lifecycle and its controls name one module for them.
-pub(crate) use crate::worktree_copy_after_lock::finish_trash_and_repair;
-use crate::worktree_copy_creation_settlement::settle_creation;
-use crate::worktree_copy_error::{
+pub(crate) use crate::worktree_copying::worktree_copy_after_lock::finish_trash_and_repair;
+use crate::worktree_copying::worktree_copy_creation_settlement::settle_creation;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     lifecycle_failure,
 };
-use crate::worktree_copy_recovery::{
+use crate::worktree_copying::worktree_copy_recovery::{
     RecoveryDestinations,
     recover_pending_worktree_copies,
 };
-use crate::worktree_copy_registry::{
+use crate::worktree_copying::worktree_copy_registry::{
     WorktreeCopyObservation,
     observe_copy_source,
 };
@@ -141,7 +141,7 @@ fn settle_invocation(
         // rung names its steps as it enters them.
         let plain: Option<String> = match &invocation.add_plan {
             Some(_served) => None,
-            None => Some(crate::worktree_add_plan::why_a_plain_add(
+            None => Some(crate::worktree::worktree_add_plan::why_a_plain_add(
                 invocation.destination.as_deref(),
             )),
         };
@@ -181,7 +181,7 @@ fn settle_observed(
     // A copy is finished only into the worktree this command runs in, so no command pays for another worktree's ignored
     // state ("Agents should never wait on each other on commits or merges").
     let destinations: RecoveryDestinations<'_> =
-        match crate::worktree_identity::worktree_root(&invocation.identity) {
+        match crate::worktree::worktree_identity::worktree_root(&invocation.identity) {
             Some(root) => RecoveryDestinations::OnlyThisWorktree(root),
             None => RecoveryDestinations::NoWorktree,
         };

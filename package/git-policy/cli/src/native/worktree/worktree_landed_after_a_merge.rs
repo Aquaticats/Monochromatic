@@ -23,24 +23,24 @@
 //! afterAMerge(context, identity, window, code);           // after it ended; prints one line per worktree
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::worktree_identity::WorktreeIdentity;
-use crate::worktree_landed_registrations::{
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_landed_registrations::{
     RegisteredBefore,
     registered_before,
 };
-use crate::worktree_landed_removal::{
+use crate::worktree::worktree_landed_removal::{
     LandedPlace,
     LandedSweep,
     sweep_landed_worktrees,
 };
-use crate::worktree_landed_sweep_notice::landed_sweep_lines;
-use crate::worktree_remove_hand_over::wake_the_service;
+use crate::worktree::worktree_landed_sweep_notice::landed_sweep_lines;
+use crate::worktree::worktree_remove_hand_over::wake_the_service;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{
@@ -315,14 +315,14 @@ pub fn after_a_merge(
     // shows them once. A record that cannot be written costs the person that second telling and never the merge.
     for removed in &sweep.removed_around {
         if let Err(reason) =
-            crate::worktree_removal_goes_around_a_foreign_volume::record_left_in_place(
+            crate::worktree::worktree_removal_goes_around_a_foreign_volume::record_left_in_place(
                 common_dir.as_path(),
                 removed.worktree.as_path(),
                 removed.branch.as_str(),
                 removed.left.as_slice(),
             )
         {
-            crate::diagnostic_log::warn("worktreeLandedAfterAMerge", reason.as_str());
+            crate::foundation::diagnostic_log::warn("worktreeLandedAfterAMerge", reason.as_str());
         }
     }
     return Some(sweep);

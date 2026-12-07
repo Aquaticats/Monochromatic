@@ -32,29 +32,29 @@
 //! const names = await headNames({ repository, index, commonDir, reference }) // false after a switch or a detach
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
 /// The one reader of a Git directory's `commondir` file.
-use crate::common_directory_of_a_git_directory::common_directory_named_by;
+use crate::foundation::common_directory_of_a_git_directory::common_directory_named_by;
 /// The reader that cannot wait on a named pipe,
 /// and the bound a `HEAD` file is read to.
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
 /// A reference name as the bytes Git printed it.
-use crate::ref_name::RefName;
-use crate::service_protocol::FailureCode;
-use crate::transaction_git::{
+use crate::foundation::ref_name::RefName;
+use crate::service::service_protocol::FailureCode;
+use crate::service::wait_ceilings::LANDING_STATE_CEILING;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
-use crate::wait_ceilings::LANDING_STATE_CEILING;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::{
     Path,
     PathBuf,

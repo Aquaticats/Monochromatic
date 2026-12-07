@@ -33,7 +33,7 @@ use super::{
     the_paths_the_descriptors_name,
     the_sockets_the_table_lists,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use std::path::{
     Path,
     PathBuf,

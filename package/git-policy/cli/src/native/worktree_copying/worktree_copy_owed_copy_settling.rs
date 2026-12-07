@@ -14,12 +14,12 @@
 //! const notice = await settleUnfilled(add, reason, answer);
 //! ```
 
-use crate::worktree_add_binding::path_identity;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_owed_copy_notices::not_finished_notice;
-use crate::worktree_copy_owed_copy_records::OwedAdd;
-use crate::worktree_copy_stage_claim::StageClaim;
-use crate::worktree_copy_unfilled_record::remember_unfilled_with_answer;
+use crate::worktree::worktree_add_binding::path_identity;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_owed_copy_notices::not_finished_notice;
+use crate::worktree_copying::worktree_copy_owed_copy_records::OwedAdd;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with_answer;
 use std::path::Path;
 
 /// What:
@@ -42,9 +42,11 @@ use std::path::Path;
 pub(super) fn the_answer_the_copy_left(
     common_dir: &Path,
     destination: &Path,
-) -> Result<crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt, WorktreeCopyError>
-{
-    use crate::worktree_copy_unfilled_record_second_attempts::{
+) -> Result<
+    crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt,
+    WorktreeCopyError,
+> {
+    use crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::{
         AnotherAttempt,
         SecondAttempt,
         second_attempt_of,
@@ -81,9 +83,10 @@ pub(super) fn the_answer_the_copy_left(
 pub(super) fn settle_unfilled(
     add: &OwedAdd,
     reason: &str,
-    another_attempt: crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt,
+    another_attempt: crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt,
 ) -> Result<Option<String>, WorktreeCopyError> {
-    let identity: Option<crate::fs_beneath::ObjectId> = path_identity(add.destination.as_path());
+    let identity: Option<crate::subvolume::fs_beneath::ObjectId> =
+        path_identity(add.destination.as_path());
     // The record comes before the claim is settled, so a command killed between the two leaves the record
     // and the claim that names it: every later command still names this worktree and the reason it is
     // unfilled. The other order left a kill between the two with nothing at all on disk, and no later
@@ -103,7 +106,7 @@ pub(super) fn settle_unfilled(
     // Why: the claim is what holds the selection and the registration the copy is made for, so settling it would leave
     // the record's promise of another attempt with nothing to make it; a copy nothing tries again settles it now.
     if another_attempt
-        == crate::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never
+        == crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt::Never
         && let Some(settle) = StageClaim::adopted(
             add.claim.as_path(),
             add.container.as_path(),

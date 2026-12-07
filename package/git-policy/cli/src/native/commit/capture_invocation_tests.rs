@@ -5,25 +5,26 @@
 //! the ref backend and the base.
 
 use super::*;
-use crate::capture_invocation_layout_report::LAYOUT_ANSWERS;
-/// The count of answers the one layout query prints,
-///  read by the control that hands the report reader its own answers.
-/// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::git_report_answers::{
+use crate::commit::capture_invocation_layout_report::LAYOUT_ANSWERS;
+use crate::commit::git_report_answers::{
     answers_of,
     required_answer,
 };
-#[cfg(unix)]
-use crate::recording_git::{
-    recorded_starts,
-    recording_context,
-};
-use crate::ref_files::tests::{
+/// The count of answers the one layout query prints,
+///  read by the control that hands the report reader its own answers.
+/// Where the landing a run serves writes the step it is inside.
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::repo_read::ref_files::tests::{
     Probe,
     probe,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+#[cfg(unix)]
+use crate::testing::recording_git::{
+    recorded_starts,
+    recording_context,
+};
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -31,7 +32,6 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 
 /// The conclusion kind of the repository at `repo`,
 /// with the layout Git reports for it.
@@ -64,7 +64,9 @@ fn branch_layout_names_the_branch_and_the_store() {
         capture_invocation_layout(&git_context(), repo.as_path(), false).expect("layout");
     assert_eq!(
         layout.symbolic_head,
-        SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main"))
+        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main"
+        ))
     );
     assert_eq!(layout.target_ref, RefName::from_text("refs/heads/main"));
     assert_eq!(layout.conclusion, Conclusion::None);
@@ -137,7 +139,9 @@ fn a_plain_head_starts_no_symbolic_ref() {
         capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
     assert_eq!(
         branch.symbolic_head,
-        SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main"))
+        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main"
+        ))
     );
     git(repo.as_path(), &["checkout", "--quiet", "--detach"]);
     let detached: InvocationLayout =
@@ -178,7 +182,9 @@ fn a_declined_head_falls_back_to_git() {
         capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
     assert_eq!(
         layout.symbolic_head,
-        SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/main"))
+        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/main"
+        ))
     );
     assert_eq!(
         recorded_starts(log.as_path())
@@ -206,7 +212,9 @@ fn a_declined_head_falls_back_to_git() {
     assert_eq!(reftable.ref_format, RefFormat::Reftable);
     assert_eq!(
         reftable.symbolic_head,
-        SymbolicHead::Branch(crate::ref_name::RefName::from_text("refs/heads/trunk"))
+        SymbolicHead::Branch(crate::foundation::ref_name::RefName::from_text(
+            "refs/heads/trunk"
+        ))
     );
     remove(root.as_path());
 }
@@ -239,9 +247,9 @@ fn a_head_rewritten_after_the_capture_is_seen_by_the_next_call() {
     std::fs::write(layout.git_dir.join("HEAD"), "ref: refs/heads/other\n").expect("fixture");
     assert_eq!(
         resolve_symbolic_head(&context, repo.as_path(), &ref_files),
-        Ok(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/other"
-        )))
+        Ok(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/other")
+        ))
     );
     remove(root.as_path());
 }
@@ -443,7 +451,7 @@ fn logging_stand_in(root: &Path) -> (GitContext, PathBuf) {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 99\n",
         log.display()
     );
-    crate::test_support::executable(path.as_path(), content.as_bytes());
+    crate::testing::test_support::executable(path.as_path(), content.as_bytes());
     return (
         GitContext {
             real_git: path,
@@ -647,7 +655,9 @@ fn the_report_git_prints_is_read_as_bytes() {
     let root: PathBuf = fixture("capture-invocation-not-utf8-from-git");
     let repo: PathBuf = repository_named(root.as_path(), b"na\xefve");
     let mut context: GitContext = git_context();
-    context.overlay.extend(crate::repo_read_hook::switch_off());
+    context
+        .overlay
+        .extend(crate::repo_read::repo_read_hook::switch_off());
     let layout: InvocationLayout = capture_invocation_layout(&context, repo.as_path(), false)
         .expect("the report Git printed for a repository whose name is not UTF-8");
     require_layout_inside(repo.as_path(), &layout);
@@ -667,7 +677,9 @@ fn a_pathname_holding_a_line_feed_is_asked_for_on_its_own() {
     let root: PathBuf = fixture("capture-invocation-line-feed-from-git");
     let repo: PathBuf = repository_named(root.as_path(), b"a\nb");
     let mut context: GitContext = git_context();
-    context.overlay.extend(crate::repo_read_hook::switch_off());
+    context
+        .overlay
+        .extend(crate::repo_read::repo_read_hook::switch_off());
     let layout: InvocationLayout = capture_invocation_layout(&context, repo.as_path(), false)
         .expect("the report Git printed for a repository whose name holds a line feed");
     require_layout_inside(repo.as_path(), &layout);

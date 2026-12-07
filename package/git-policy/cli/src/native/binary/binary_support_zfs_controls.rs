@@ -34,11 +34,11 @@ use super::support::{
     observe,
     wrapped,
 };
-use git_policy_cli::fs_kind::{
+use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use git_policy_cli::fs_mount_options::read_mount_facts;
+use git_policy_cli::subvolume::fs_mount_options::read_mount_facts;
 use std::path::{
     Path,
     PathBuf,

@@ -15,26 +15,26 @@
 //! ```
 
 /// The failure kinds the canonical failure classifies.
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     PlanError,
     WhatMakesAPolicyCheckIncomplete,
 };
 /// Canonical JSON writers shared with the fixture reader.
-use crate::dependent_version_fixture_json::{
+use crate::dependent_version::dependent_version_fixture_json::{
     array,
     object,
     quote,
     quote_hex,
 };
 /// The planned bump and the plan outcome.
-use crate::dependent_version_plan::{
+use crate::dependent_version::dependent_version_plan::{
     ManifestBump,
     PlanOutcome,
 };
 /// The policy's findings.
-use crate::dependent_version_policy::DependentFinding;
+use crate::dependent_version::dependent_version_policy::DependentFinding;
 /// The incumbent's message for an unsupported version.
-use crate::dependent_version_release::unsupported_message;
+use crate::dependent_version::dependent_version_release::unsupported_message;
 
 /// The canonical failure:
 /// its class and,

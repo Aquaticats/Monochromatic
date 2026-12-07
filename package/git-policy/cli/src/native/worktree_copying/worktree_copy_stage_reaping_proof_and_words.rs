@@ -23,12 +23,12 @@
 //! writeln(proved === 'proved' ? removedStageWords(container) : keptStageWords(container, proved.unproved));
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
 };
-use crate::worktree_copy_stage_made_object::{
+use crate::worktree_copying::worktree_copy_stage_made_object::{
     is_the_recorded_object,
     made_record_beside_claim,
     read_made,
@@ -101,7 +101,7 @@ fn unaccounted_entry(
     container: &Path,
     written: std::time::SystemTime,
 ) -> Option<String> {
-    return crate::worktree_copy_stage_entries_the_record_accounts_for::unaccounted_entry(
+    return crate::worktree_copying::worktree_copy_stage_entries_the_record_accounts_for::unaccounted_entry(
         container, written,
     );
 }
@@ -178,7 +178,7 @@ pub(crate) fn provenance_of(
                 "the record of the object its creation made names no object and no source the snapshot was taken from, so nothing proves which folder this is",
             )));
         };
-        return match crate::worktree_copy_stage_snapshot_origin::proved_created_after_the_record(
+        return match crate::worktree_copying::worktree_copy_stage_snapshot_origin::proved_created_after_the_record(
             container, origin,
         ) {
             Ok(()) => Ok(Provenance::Proved),
@@ -217,7 +217,7 @@ pub(crate) fn kept_stage_words(
     container: &Path,
     reason: &str,
 ) -> String {
-    let quoted: String = crate::stale_ref_lock_message::shell_quote(container);
+    let quoted: String = crate::lock::stale_ref_lock_message::shell_quote(container);
     return format!(
         "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; when no `git` command of this repository is finishing a copy into that worktree, make its directories writable and remove it yourself: `chmod -R u+w -- {quoted}` and then `rm -r -- {quoted}`, or `btrfs subvolume delete -- {quoted}` when it is a snapshot.",
         quote(container.to_string_lossy().as_ref())

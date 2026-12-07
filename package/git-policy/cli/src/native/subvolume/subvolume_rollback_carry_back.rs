@@ -18,15 +18,15 @@
 //! carryBackLeftOut(run); carryLateWrites(run); dropTheLooseRefsTheCheckoutPacked(root, oldTree);
 //! ```
 
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_preflight::Refusal;
-use crate::subvolume_rollback_identity::shown_left_out;
-use crate::subvolume_run::Run;
-use crate::subvolume_sync::SyncStats;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_preflight::Refusal;
+use crate::subvolume::subvolume_rollback_identity::shown_left_out;
+use crate::subvolume::subvolume_run::Run;
+use crate::subvolume::subvolume_sync::SyncStats;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
@@ -266,7 +266,7 @@ pub(super) fn what_the_rollback_puts_back(
 ) -> Vec<String> {
     let mut kept: Vec<&PathBuf> = Vec::new();
     for path in &carried.destination_only {
-        if !crate::subvolume_tree_proof::is_bookkeeping_of_this_program(path.as_path()) {
+        if !crate::subvolume::subvolume_tree_proof::is_bookkeeping_of_this_program(path.as_path()) {
             kept.push(path);
         }
     }

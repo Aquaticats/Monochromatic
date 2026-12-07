@@ -47,7 +47,7 @@ use crate::support_observation_bound::{
 };
 /// The five folders a record of the after-commit queue stands in,
 /// which the wait's control moves one record through.
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,
@@ -1127,7 +1127,7 @@ fn wait_with_moves(
     let repository: PathBuf = made.root.join("repo");
     let git_dir: PathBuf = repository.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
-    let work: PathBuf = git_policy_cli::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = git_policy_cli::landing::service_work::work_directory(git_dir.as_path());
     for state in [PENDING, RECOVERING, CLAIMED, DONE, FAILED] {
         std::fs::create_dir_all(work.join(state)).expect("a state folder");
     }

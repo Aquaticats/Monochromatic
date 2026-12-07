@@ -15,16 +15,16 @@
 //! publish(child); relayPending(); // and afterwards retire(child)
 //! ```
 
-use crate::child_awaited_through_a_pidfd::adopt;
-use crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
-use crate::forwarding::ChildOutcome;
-use crate::signal_relay_descriptor::{
+use crate::invocation::forwarding::ChildOutcome;
+use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
+use crate::process::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,
     pidfd_of,
     point_relay_at,
 };
-use crate::start_retry::spawn_retrying_without_blocking;
+use crate::push::start_retry::spawn_retrying_without_blocking;
 use std::ffi::c_int;
 use std::io;
 use std::process::Command;
@@ -153,11 +153,12 @@ fn send_to_published_child(signal: c_int) {
 /// ```
 pub struct CeilingDuty<'a> {
     /// The spot the step's number is published into the moment it starts.
-    pub told: &'a crate::child_number_told_at_start::ChildNumber,
+    pub told: &'a crate::process::child_number_told_at_start::ChildNumber,
     /// The two moments that end the step,
     /// both counted from its start;
     /// nothing when a message may be typed into an editor in it.
-    pub bound: Option<crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings>,
+    pub bound:
+        Option<crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::Ceilings>,
     /// The queue the command says through the writer thread it hands the step's lines to,
     /// and nothing when the command has no line to say.
     pub while_held: Option<&'a std::sync::mpsc::SyncSender<String>>,
@@ -165,7 +166,7 @@ pub struct CeilingDuty<'a> {
     /// so neither enforcer can end the step at the usual ceiling after the other has stood aside;
     /// nothing when no notice thread watches this step,
     /// and the wait then decides on its own.
-    pub stall: Option<&'a crate::scratch_step_stall_decided_once::TheStallDecidedOnce>,
+    pub stall: Option<&'a crate::commit::scratch_step_stall_decided_once::TheStallDecidedOnce>,
 }
 
 /// What:
@@ -231,7 +232,7 @@ pub(super) async fn run_relayed(
 ) -> io::Result<(ChildOutcome, Option<CeilingStop>)> {
     // In a service the shutdown waits for this child and ends it when the service is stopped; elsewhere there is no stop to wait for.
     let (_unfinished, stop) =
-        crate::child_awaited_until_it_exits_or_the_service_is_stopped::begin_an_awaited_child(
+        crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::begin_an_awaited_child(
             "a Git step of a commit",
         )?;
     let started: std::process::Child = spawn_retrying_without_blocking(command).await?;
@@ -247,16 +248,16 @@ pub(super) async fn run_relayed(
     //       The notice's own ceiling stays as the second enforcer of the same bound,
     //       and a stop is recorded once, by whichever of the two ended the step.
     let waited: (ChildOutcome, Option<CeilingStop>) = match duty.bound {
-        Some(ceilings) => crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::wait_until_it_exits_the_stop_or_the_ceiling(
+        Some(ceilings) => crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::wait_until_it_exits_the_stop_or_the_ceiling(
             owned,
             stop,
             ceilings,
             "a Git step of a commit",
-            crate::child_awaited_until_it_exits_the_stop_or_the_ceiling::WhatTheCeilingIsTold { stall: duty.stall, lines: duty.while_held },
+            crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::WhatTheCeilingIsTold { stall: duty.stall, lines: duty.while_held },
         )
         .await?,
         None => (
-            crate::forwarding::outcome_of(crate::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit").await?),
+            crate::invocation::forwarding::outcome_of(crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit").await?),
             None,
         ),
     };
@@ -279,7 +280,7 @@ pub(super) fn publish(child_id: u32) -> bool {
         .and_then(pidfd_of);
     if let Err(error) = ensure_relay_descriptor() {
         // The commit must go on: without the descriptor the child is not relayed to, and the log says so.
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "signalRelay",
             format!(
                 "no descriptor for the relay ({error}), so signals will not be relayed to the child"
@@ -289,14 +290,14 @@ pub(super) fn publish(child_id: u32) -> bool {
         return false;
     }
     let Some(pidfd) = opened else {
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "signalRelay",
             "the child could not be given a pidfd, so signals sent to this process will not be relayed to it",
         );
         return false;
     };
     if let Err(error) = point_relay_at(Some(&pidfd)) {
-        crate::diagnostic_log::warn("signalRelay", format!("the relay could not be pointed at the child ({error}), so signals will not be relayed to it").as_str());
+        crate::foundation::diagnostic_log::warn("signalRelay", format!("the relay could not be pointed at the child ({error}), so signals will not be relayed to it").as_str());
         return false;
     }
     CHILD_PUBLISHED.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -325,7 +326,7 @@ pub(super) fn retire(published: bool) {
     }
     CHILD_PUBLISHED.store(false, std::sync::atomic::Ordering::SeqCst);
     if let Err(error) = point_relay_at(None) {
-        crate::diagnostic_log::warn(
+        crate::foundation::diagnostic_log::warn(
             "signalRelay",
             format!("the relay could not be pointed away from the ended child: {error}").as_str(),
         );

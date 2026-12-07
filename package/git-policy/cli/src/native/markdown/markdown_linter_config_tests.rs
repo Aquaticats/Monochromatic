@@ -15,7 +15,7 @@ use super::{
     MARKDOWN_FILE_PATTERNS,
     one_rule_configuration,
 };
-use crate::config_schema::MarkdownRule;
+use crate::config::config_schema::MarkdownRule;
 use monochromatic_jsonc_edit::{
     JsoncValue,
     parse_jsonc,

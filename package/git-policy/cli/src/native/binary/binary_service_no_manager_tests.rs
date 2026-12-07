@@ -39,12 +39,12 @@ use super::support_a_full_standard_error::{
     started_on_a_full_pipe,
     wait_bounded,
 };
-use git_policy_cli::service_address_of_a_worktree::{
+use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use git_policy_cli::service_instance::instance_of;
-use git_policy_cli::service_server::Bind;
+use git_policy_cli::service::service_instance::instance_of;
+use git_policy_cli::service::service_server::Bind;
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;
@@ -154,7 +154,7 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
         "no lock is left behind"
     );
     // The service this command started is the control's to end, and it ends the way the product ends one.
-    git_policy_cli::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
+    git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
     let began = std::time::Instant::now();
     while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
         std::thread::sleep(std::time::Duration::from_millis(20));

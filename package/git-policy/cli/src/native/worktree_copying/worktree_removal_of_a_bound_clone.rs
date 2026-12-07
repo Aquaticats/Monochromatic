@@ -77,7 +77,7 @@
 //! const ending = theRemovalOfABoundClone({ target, commonDir, force, reads, cleanliness, sources }); // undefined leaves the removal to Git
 //! ```
 
-use crate::subvolume_command::REFUSED_EXIT_CODE;
+use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{
     TheRemovalAnswer,
@@ -420,9 +420,9 @@ pub fn the_removal_with(
             // ```ts
             // const notices = new StandardErrorOffTheCallingThread();
             // ```
-            let mut notices: crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
-                crate::standard_error_off_the_calling_thread::StandardErrorHand,
-            > = crate::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
+            let mut notices: crate::foundation::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
+                crate::foundation::standard_error_off_the_calling_thread::StandardErrorHand,
+            > = crate::foundation::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
             let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
                 said: stderr.as_str(),
                 said_to: &mut notices,

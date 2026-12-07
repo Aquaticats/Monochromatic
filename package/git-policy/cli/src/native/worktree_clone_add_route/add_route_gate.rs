@@ -38,11 +38,11 @@
 //! ```
 
 use super::add_slot_name_for_a_new_clone::slot_of_a_new_clone;
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 use crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::{
     the_checkout_dataset_at,

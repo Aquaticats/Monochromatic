@@ -158,7 +158,7 @@ pub fn identity_from_text(text: &str) -> Result<LinkIdentity, String> {
 ///  One `read` call is the whole cost when the file is absent:
 /// the gate runs on every Git command,
 /// so an absent file is a single failed open and nothing else.
-///  The file is read through `crate::plain_file`,
+///  The file is read through `crate::foundation::plain_file`,
 /// because opening a pipe for reading waits for a writer that may never come,
 /// and a pipe at this name would hold every command in every repository with nothing said:
 /// a pipe is then an identity this command cannot use,
@@ -175,9 +175,9 @@ pub fn identity_from_text(text: &str) -> Result<LinkIdentity, String> {
 /// ```
 pub fn read_identity(home: &Path) -> IdentityRead {
     let path: PathBuf = identity_path_in(home);
-    let bytes: Vec<u8> = match crate::plain_file::read_plain_file(
+    let bytes: Vec<u8> = match crate::foundation::plain_file::read_plain_file(
         path.as_path(),
-        crate::plain_file::SMALL_FILE_LIMIT,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
     ) {
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return IdentityRead::Absent,

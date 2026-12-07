@@ -35,44 +35,44 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::merge_isolation_carry_parts::Capture;
-use crate::merge_isolation_changes::{
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+/// The same rename as a job of the blocking pool,
+/// and what it came to.
+use crate::foundation::rename_that_never_replaces::{
+    TheAnswerOfARename,
+    rename_noreplace_on_the_blocking_pool,
+};
+use crate::merge::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_changes::{
     Change,
     FileIdentity,
     file_identity,
 };
 /// The copies a command decides all at once,
 /// of which this file's entrance puts back the ones a killed take left.
-use crate::merge_isolation_kept_copies_decisions_sweep::settle_the_asides_of_a_merge_awaiting;
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_kept_copies_decisions_sweep::settle_the_asides_of_a_merge_awaiting;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The private name a take leaves.
-use crate::merge_isolation_take_aside_names::aside_name;
+use crate::merge::merge_isolation_take_aside_names::aside_name;
 /// The proof that nothing can write into a file the take moved aside,
 /// asked the way a removal asks it.
-pub(crate) use crate::merge_isolation_take_asides_finish::may_remove_the_aside_awaiting;
+pub(crate) use crate::merge::merge_isolation_take_asides_finish::may_remove_the_aside_awaiting;
 /// What comes of the files one take moved aside,
 /// named here so a caller of the take keeps one path.
-pub use crate::merge_isolation_take_asides_finish::{
+pub use crate::merge::merge_isolation_take_asides_finish::{
     TakenOnDisk,
     finish_asides,
     finish_asides_awaiting,
     put_back_awaiting,
     restore_what_git_did_not_write_awaiting,
 };
-use crate::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
-use crate::merge_isolation_the_merges_paths_judged::Judged;
-use crate::recovery_error::{
+use crate::merge::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
+use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
-/// The same rename as a job of the blocking pool,
-/// and what it came to.
-use crate::rename_that_never_replaces::{
-    TheAnswerOfARename,
-    rename_noreplace_on_the_blocking_pool,
-};
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::io::Write;
 use std::path::{
     Path,

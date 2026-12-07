@@ -19,7 +19,7 @@
 //! const [write, note, target] = await planWorktreeAwaiting(places, change, entry);
 //! ```
 
-use crate::merge_isolation_carry_layers::{
+use crate::merge::merge_isolation_carry_layers::{
     Decision,
     Layer,
     MODIFY_DELETE,
@@ -28,23 +28,23 @@ use crate::merge_isolation_carry_layers::{
     decide,
     write_layer_bytes,
 };
-use crate::merge_isolation_carry_parts::{
+use crate::merge::merge_isolation_carry_parts::{
     CapturedFile,
     CapturedIndex,
     CapturedPath,
 };
-use crate::merge_isolation_carry_reads::{
+use crate::merge::merge_isolation_carry_reads::{
     file_form_awaiting,
     raw_bytes_awaiting,
 };
-use crate::merge_isolation_carry_write_failures::CarryFailure;
-use crate::merge_isolation_carry_write_forms::{
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_write_forms::{
     FileWrite,
     IndexWrite,
 };
-use crate::merge_isolation_changes::Change;
-use crate::merge_second_pass::GitRunner;
-use crate::transaction_git::GitContext;
+use crate::merge::merge_isolation_changes::Change;
+use crate::merge::merge_second_pass::GitRunner;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// The mode a plain file is written with when neither side names one.

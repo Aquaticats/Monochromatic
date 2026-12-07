@@ -35,18 +35,18 @@
 //! // measureRemoval({ context, target, force }) => [{ name: 'force', value: true }, ...]
 //! ```
 
-use crate::discard_audit_facts::AuditFact;
-use crate::git_metadata::{
+use crate::conflict::discard_audit_facts::AuditFact;
+use crate::health::hooks_path_values::{
+    path_answer,
+    without_trailing_newlines,
+};
+use crate::repo_read::git_metadata::{
     MetadataOutput,
     path_from_git_bytes,
     run_metadata_git,
     run_metadata_git_within,
 };
-use crate::hooks_path_values::{
-    path_answer,
-    without_trailing_newlines,
-};
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString`/`OsStr` are owned/borrowed operating-system text of raw bytes,
 ///  and `Path`/`PathBuf` owned/borrowed paths.
 use std::ffi::{

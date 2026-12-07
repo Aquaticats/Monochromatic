@@ -28,41 +28,41 @@
 //! const { exitCode, stdout, stderr } = await nanoSpawn(gitPath, args, { cwd, signal: quietFor(windowMs) }); // quiet, not slow
 //! ```
 
+/// The entry into the runtime a synchronous face makes.
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// The writer of a command's request,
 /// the steps a control holds it by,
 /// and the bound its own result is waited for under.
 #[cfg(test)]
-pub(crate) use crate::bounded_query_input::{
+pub(crate) use crate::push::bounded_query_input::{
     InputWriter,
     WRITER_SETTLE_CEILING,
     feed_standard_input,
 };
 /// One read-only command run to its end,
 /// which every face below names.
-use crate::bounded_query_run_of_one_command::run_bounded_git_held;
+use crate::push::bounded_query_run_of_one_command::run_bounded_git_held;
 /// The answer of one query,
 /// and the clock its wait runs under,
 /// which the controls of this module name.
-pub use crate::bounded_query_run_of_one_command::{
+pub use crate::push::bounded_query_run_of_one_command::{
     QueryOutput,
     query_clock,
 };
-/// The entry into the runtime a synchronous face makes.
-use crate::lazy_runtime::run_on_runtime;
 /// The failure type of the auto-push coordination.
-use crate::one_push_attempt_and_its_failure::SingleFlightError;
+use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// The deadline a push may show nothing for.
-use crate::push_deadline_and_patience_settings::push_deadline;
+use crate::push::push_deadline_and_patience_settings::push_deadline;
 /// The clock a wait is judged by,
 /// which a control of this module names.
 #[cfg(test)]
-pub(crate) use crate::push_progress::Clock;
+pub(crate) use crate::push::push_progress::Clock;
 /// The cap of the output a query keeps.
-use crate::push_wait_until_done::MAX_PUSH_OUTPUT;
+use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
 /// The stop a finished wait names,
 /// which a control of this module names.
 #[cfg(test)]
-pub(crate) use crate::stop_cause_and_words::StopCause;
+pub(crate) use crate::push::stop_cause_and_words::StopCause;
 /// Owned OS strings of the child environment.
 use std::ffi::OsString;
 /// `Command` describes the query.

@@ -8,7 +8,7 @@ use super::{
     printed_for_this_command,
     refusal_in,
 };
-use crate::typed_network_command_relay::a_target_the_sentence_may_name::Target;
+use crate::invocation::typed_network_command_relay::a_target_the_sentence_may_name::Target;
 
 /// What:
 ///  The host the proposal's fixture names,

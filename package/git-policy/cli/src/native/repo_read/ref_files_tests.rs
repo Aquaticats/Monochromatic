@@ -3,7 +3,7 @@
 //!  and every spelling it does not recognise is left to Git.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_output,
@@ -55,7 +55,7 @@ pub(crate) fn oracle(directory: &Path) -> Result<SymbolicHead, Option<i32>> {
     let output: Output = git_output(directory, &["symbolic-ref", "--quiet", "HEAD"]);
     return match output.status.code() {
         Some(0) => Ok(SymbolicHead::Branch(
-            crate::ref_name::RefName::from_git_output(output.stdout.as_slice()),
+            crate::foundation::ref_name::RefName::from_git_output(output.stdout.as_slice()),
         )),
         Some(1) => Ok(SymbolicHead::Detached),
         other => Err(other),
@@ -102,9 +102,9 @@ fn plain_spellings_are_answered_as_git_answers() {
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     assert_eq!(
         compared(repo.as_path(), &found, "born main"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        ))
     );
     for name in ["feature/deep/name", "release-1.2_x", "a.b", "HEAD", "-dash"] {
         let full: String = format!("refs/heads/{name}");
@@ -115,17 +115,17 @@ fn plain_spellings_are_answered_as_git_answers() {
         write_head(&found, format!("ref: {full}\n").as_bytes());
         assert_eq!(
             compared(repo.as_path(), &found, name),
-            Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-                full.as_str()
-            )))
+            Some(SymbolicHead::Branch(
+                crate::foundation::ref_name::RefName::from_text(full.as_str())
+            ))
         );
     }
     write_head(&found, b"ref: refs/heads/not-born-yet\n");
     assert_eq!(
         compared(repo.as_path(), &found, "unborn"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/not-born-yet"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/not-born-yet")
+        ))
     );
     write_head(&found, format!("{head}\n").as_bytes());
     assert_eq!(
@@ -150,9 +150,9 @@ fn a_packed_only_branch_is_answered() {
     );
     assert_eq!(
         compared(repo.as_path(), &found, "packed"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        ))
     );
     remove(root.as_path());
 }
@@ -222,9 +222,9 @@ fn a_symbolic_branch_is_left_to_git() {
     write_head(&found, b"ref: refs/heads/alias\n");
     assert_eq!(
         oracle(repo.as_path()),
-        Ok(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        ))),
+        Ok(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        )),
         "the oracle follows the chain"
     );
     assert_eq!(compared(repo.as_path(), &found, "alias"), None);
@@ -245,18 +245,18 @@ fn a_chain_ending_at_a_missing_branch_is_left_to_git() {
     write_head(&found, b"ref: refs/heads/alias\n");
     assert_eq!(
         oracle(repo.as_path()),
-        Ok(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/nowhere"
-        ))),
+        Ok(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/nowhere")
+        )),
         "the oracle prints the end of the chain, missing or not"
     );
     assert_eq!(compared(repo.as_path(), &found, "alias to nowhere"), None);
     write_head(&found, b"ref: refs/heads/main\n");
     assert_eq!(
         compared(repo.as_path(), &found, "plain main"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        ))),
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        )),
         "the same fixture is answered when nothing is symbolic"
     );
     remove(root.as_path());
@@ -326,15 +326,15 @@ fn a_linked_worktree_reads_its_own_head() {
     let linked_found: Probe = probe(linked.as_path());
     assert_eq!(
         compared(linked.as_path(), &linked_found, "linked"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/feature"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/feature")
+        ))
     );
     assert_eq!(
         compared(repo.as_path(), &found, "main"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        ))
     );
     git(linked.as_path(), &["checkout", "--quiet", "--detach"]);
     assert_eq!(
@@ -343,9 +343,9 @@ fn a_linked_worktree_reads_its_own_head() {
     );
     assert_eq!(
         compared(repo.as_path(), &found, "main still"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        ))
     );
     remove(root.as_path());
 }
@@ -374,9 +374,9 @@ fn a_sha256_repository_is_answered_with_its_own_name_length() {
     assert_eq!(head.len(), 64);
     assert_eq!(
         compared(repo.as_path(), &found, "sha256 branch"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        ))
     );
     write_head(&found, format!("{head}\n").as_bytes());
     assert_eq!(
@@ -418,9 +418,9 @@ fn a_reftable_repository_is_left_to_git() {
     assert_eq!(compared(repo.as_path(), &found, "reftable"), None);
     assert_eq!(
         oracle(repo.as_path()),
-        Ok(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/trunk"
-        )))
+        Ok(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/trunk")
+        ))
     );
     remove(root.as_path());
 }
@@ -475,16 +475,16 @@ fn every_call_reads_the_file_again() {
     );
     assert_eq!(
         compared(repo.as_path(), &found, "first"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/main"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+        ))
     );
     write_head(&found, b"ref: refs/heads/other\n");
     assert_eq!(
         compared(repo.as_path(), &found, "second"),
-        Some(SymbolicHead::Branch(crate::ref_name::RefName::from_text(
-            "refs/heads/other"
-        )))
+        Some(SymbolicHead::Branch(
+            crate::foundation::ref_name::RefName::from_text("refs/heads/other")
+        ))
     );
     write_head(&found, format!("{head}\n").as_bytes());
     assert_eq!(

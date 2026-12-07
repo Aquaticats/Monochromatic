@@ -15,33 +15,31 @@
 //! argumentsAfterSubcommand(args, index); standardInputFor(invocation); await embeddedCommit(invocation, parsed)
 //! ```
 
-use crate::commit_timing::CommitTiming;
-use crate::commit_transaction::{
+use crate::commit::commit_timing::CommitTiming;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     failed,
 };
-use crate::service_amend::{
+/// Standard error as a stream whose lines a thread of their own writes.
+use crate::foundation::standard_error_off_the_calling_thread::{
+    StandardErrorHand,
+    StandardErrorOffTheCallingThread,
+};
+use crate::landing::service_amend::{
     AmendSource,
     amended_author,
     read_amend_source,
 };
-use crate::service_client::{
-    Activation,
-    ClientConfig,
-    START_WAIT,
-};
-use crate::service_commit_args::ServiceCommitArgs;
+use crate::landing::service_commit_args::ServiceCommitArgs;
 /// Import the stop a commit gives when its worktree has no route to the service.
-use crate::service_commit_stop_without_a_route::refusal_without_route;
-use crate::service_host_of_a_worktree::ServiceHost;
-use crate::service_message::{
+use crate::landing::service_commit_stop_without_a_route::refusal_without_route;
+use crate::landing::service_message::{
     author_overrides,
     build_message,
     identity,
 };
-use crate::service_protocol::HEARTBEAT_SILENCE;
-use crate::service_route::{
+use crate::landing::service_route::{
     Route,
     RouteInputs,
     choose_route_or_reason,
@@ -49,14 +47,16 @@ use crate::service_route::{
     remembered_own_executable,
     worktree_git_dir,
 };
-use crate::service_server::Bind;
-use crate::service_server_start_what_a_start_needs::ServerToStart;
-/// Standard error as a stream whose lines a thread of their own writes.
-use crate::standard_error_off_the_calling_thread::{
-    StandardErrorHand,
-    StandardErrorOffTheCallingThread,
+use crate::service::service_client::{
+    Activation,
+    ClientConfig,
+    START_WAIT,
 };
-use crate::transaction_git::{
+use crate::service::service_host_of_a_worktree::ServiceHost;
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::service_server::Bind;
+use crate::service::service_server_start_what_a_start_needs::ServerToStart;
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git,
 };
@@ -96,7 +96,7 @@ pub(crate) fn arguments_after_subcommand(
 /// ```ts
 /// reference === 'HEAD' ? 'a detached head' : reference.replace(/^refs\/heads\//, '')
 /// ```
-pub(crate) fn switched_branch_name(reference: &crate::ref_name::RefName) -> String {
+pub(crate) fn switched_branch_name(reference: &crate::foundation::ref_name::RefName) -> String {
     return if reference.is_head() {
         String::from("a detached head")
     } else {
@@ -114,7 +114,7 @@ pub(crate) fn standard_input_for(
     let Some(value) = invocation.region.pathspec_from_file else {
         return Ok(None);
     };
-    if crate::command_options_query::value_bytes(after, value) != b"-" {
+    if crate::command::command_options_query::value_bytes(after, value) != b"-" {
         return Ok(None);
     }
     let mut bytes: Vec<u8> = Vec::new();
@@ -344,17 +344,19 @@ pub(crate) fn route_for_this_worktree(
     // const runtime = session.runtimeDirectory(); const bus = session.busAddress();
     // ```
     let named: Option<PathBuf> =
-        crate::session_runtime_directory_and_bus_address::runtime_directory();
+        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory();
     let config_home: Option<PathBuf> = non_empty_path_variable("XDG_CONFIG_HOME");
     let state_home: Option<PathBuf> = non_empty_path_variable("XDG_STATE_HOME");
     let home: Option<PathBuf> = non_empty_path_variable("HOME");
     // What: An account with no `XDG_RUNTIME_DIR` (a container, a service's own child, a cron job) keeps its sockets in a folder
     //       of its own under its home (`runtime_directory`), so a commit lands there as it does on a machine with a session.
     // Why:  Real Git commits on such a machine, so this wrapper must; a command that refused would fail where Git succeeds.
-    let runtime: Option<PathBuf> =
-        crate::service_host_of_a_worktree::runtime_directory(named.as_deref(), home.as_deref());
+    let runtime: Option<PathBuf> = crate::service::service_host_of_a_worktree::runtime_directory(
+        named.as_deref(),
+        home.as_deref(),
+    );
     let bus_address: Option<String> =
-        crate::session_runtime_directory_and_bus_address::bus_address();
+        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
     // The worktree's own Git directory names the service instance, so no route exists outside a repository.
     let Some(git_dir) = worktree_git_dir(invocation.context, invocation.cwd) else {
         return Err(repository_not_found(invocation));
@@ -428,11 +430,11 @@ pub(crate) fn managed_client_config(address: Bind) -> ClientConfig {
         heartbeat_silence: HEARTBEAT_SILENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: crate::wait_ceilings::ANSWER_CEILING,
-        withdraw_ceiling: crate::wait_ceilings::WITHDRAW_CEILING,
-        extra_wait: crate::wait_ceilings::SHORT_EXTRA_WAIT,
-        start_ceiling: crate::wait_ceilings::START_CEILING,
-        waiting_notice_after: crate::wait_ceilings::waiting_notice_after(),
+        answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
+        withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
+        extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
+        start_ceiling: crate::service::wait_ceilings::START_CEILING,
+        waiting_notice_after: crate::service::wait_ceilings::waiting_notice_after(),
     };
 }
 

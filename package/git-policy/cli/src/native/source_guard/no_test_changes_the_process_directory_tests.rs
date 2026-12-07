@@ -10,7 +10,7 @@
 
 use std::path::Path;
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -21,7 +21,7 @@ use crate::source_scan_tests::{
 
 /// The call whose presence is a finding.
 /// A control that wants the code under test to start in a fixture passes the fixture's path
-/// (`crate::start_directory::StartDirectory::at`),
+/// (`crate::foundation::start_directory::StartDirectory::at`),
 /// which changes nobody's directory.
 const CHANGING_THE_PROCESS_DIRECTORY: &str = "set_current_dir(";
 
@@ -102,7 +102,7 @@ fn no_source_changes_the_process_directory() {
     assert!(
         found.is_empty(),
         "the directory belongs to the whole process, and a crate's tests run as threads of it, so a control passes its \
-         fixture as an input (`crate::start_directory::StartDirectory::at`) and never moves the process:\n{}",
+         fixture as an input (`crate::foundation::start_directory::StartDirectory::at`) and never moves the process:\n{}",
         found.join("\n")
     );
 }
@@ -131,7 +131,8 @@ fn every_exempt_file_is_a_source_of_this_crate() {
 /// so a check that stopped reading would fail here rather than passing every tree.
 #[test]
 fn the_scan_finds_a_planted_call() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-process-directory");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-process-directory");
     write_tree(
         root.as_path(),
         &[
@@ -146,7 +147,9 @@ fn the_scan_finds_a_planted_call() {
     );
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("lib.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "lib.rs",
+        )],
     )
     .expect("the fixture sources");
     assert_eq!(
@@ -157,5 +160,5 @@ fn the_scan_finds_a_planted_call() {
         ],
         "the planted calls were not found"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

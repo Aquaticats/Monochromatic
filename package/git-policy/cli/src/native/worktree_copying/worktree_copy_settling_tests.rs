@@ -4,16 +4,16 @@
 //! and an entry that a neighbouring copy keeps rewriting.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_copy_ceiling::CopyCeiling;
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
+use crate::worktree_copying::worktree_copy_manifest::{
     LeftOut,
     collect_pruned_manifest,
 };
-use crate::worktree_copy_stage_leaf_copying::{
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
     CopiedManifest,
     copy_manifest_entries_with,
     try_clone,
@@ -724,7 +724,7 @@ fn the_copy_answered<T: Send + 'static>(
     // ```ts
     // const stoppedShowingWork = !waitUntil(() => answered.value || began.elapsed() >= COPY_CEILING);
     // ```
-    let stopped_showing_work: bool = !crate::test_support::wait_until(&|| {
+    let stopped_showing_work: bool = !crate::testing::test_support::wait_until(&|| {
         return answered.load(Ordering::Acquire) || began.elapsed() >= COPY_CEILING;
     });
     if answered.load(Ordering::Acquire) {
@@ -756,7 +756,7 @@ fn the_copy_answered<T: Send + 'static>(
     let held_by_a_reader: bool = writer.is_some();
     // The copy's answer after that release, which is the proof that the open was the wait.
     let freed: bool = held_by_a_reader
-        && crate::test_support::wait_until(&|| {
+        && crate::testing::test_support::wait_until(&|| {
             return answered.load(Ordering::Acquire);
         });
     drop(writer);
@@ -765,7 +765,7 @@ fn the_copy_answered<T: Send + 'static>(
     let ending: String = if stopped_showing_work {
         format!(
             "and the run showed no sign of work for the {} s window a control's wait allows",
-            crate::test_support::STILL_WORKING_WINDOW.as_secs()
+            crate::testing::test_support::STILL_WORKING_WINDOW.as_secs()
         )
     } else {
         format!(

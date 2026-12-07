@@ -26,7 +26,7 @@ use super::{
     SWEEPS_FOLDER_MODE,
     SweepsFolder,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use std::os::unix::fs::{
     MetadataExt,
     PermissionsExt,
@@ -68,7 +68,7 @@ fn a_folder_a_fresh_boot_lacks_is_made_at_its_mode() {
         folder.run_claim_file(3),
         folder.directory().join(format!("{RUN_CLAIM_PREFIX}.3"))
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A folder another account owns is refused in words,
@@ -98,5 +98,5 @@ fn a_folder_another_account_owns_is_refused_in_words() {
         0o755,
         "the refused folder keeps the mode it was made with"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

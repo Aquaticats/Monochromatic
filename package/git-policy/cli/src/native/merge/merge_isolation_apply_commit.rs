@@ -14,17 +14,17 @@
 //! ```
 
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The settings read for the merge.
-use crate::merge_isolation_run_types::MergeConfig;
+use crate::merge::merge_isolation_run_types::MergeConfig;
 /// The command-line reading,
 /// including how the commit is signed.
-use crate::merge_options::{
+use crate::merge::merge_options::{
     MergeShape,
     Signing,
 };
 /// One Git command's output.
-use crate::transaction_git::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 
 /// What:
 ///  Create the merge commit with its parents in Git's order,

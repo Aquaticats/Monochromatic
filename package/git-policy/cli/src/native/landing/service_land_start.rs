@@ -71,7 +71,7 @@ pub enum IndexWitness {
 /// The hexadecimal text of `bytes`,
 /// from the crate's one encoder of bytes as hexadecimal digits (`hexadecimal_of_bytes.rs`).
 fn hex(bytes: &[u8]) -> String {
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:

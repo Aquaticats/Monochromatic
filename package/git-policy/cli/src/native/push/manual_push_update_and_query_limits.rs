@@ -23,12 +23,12 @@
 /// The Git runner the batch query starts,
 /// the cause a failure names,
 /// and the start that rides out a short shortage of processes.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     git_command,
 };
-use crate::manual_push_cause::ManualPushCause;
-use crate::start_retry::RetryStart;
+use crate::push::manual_push_cause::ManualPushCause;
+use crate::push::start_retry::RetryStart;
 /// Owned OS strings for Git arguments and the stdin of batch queries.
 use std::ffi::OsString;
 /// The child a query starts,
@@ -178,7 +178,7 @@ pub(crate) fn range_error(
 /// (`src/native/service/wait_ceilings.rs`),
 /// because each of them reads the object store or the refs and answers at once.
 /// A query that is slower than that is reported rather than waited for longer.
-const RANGE_QUERY_CEILING: Duration = crate::wait_ceilings::PLUMBING_STEP_CEILING;
+const RANGE_QUERY_CEILING: Duration = crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  Run a Git query with stdin text and return its exact stdout bytes.
@@ -238,8 +238,8 @@ fn run_git_bytes_starting_with(
     //  nothing, and both streams are read by the runtime in one place that holds the cap-free read and the post-exit drain.
     // This is the reader `process/step_output_read_whole_through_pipes.rs` already uses for a step's streams
     // (the fourth review's findings about reader threads, their unbounded queues and their blocked reads).
-    let pipes: crate::step_output_read_whole_through_pipes::StepPipes =
-        match crate::step_output_read_whole_through_pipes::attach_pipes(&mut command) {
+    let pipes: crate::process::step_output_read_whole_through_pipes::StepPipes =
+        match crate::process::step_output_read_whole_through_pipes::attach_pipes(&mut command) {
             Ok(opened) => opened,
             Err(error) => {
                 return Err(range_error(
@@ -302,7 +302,7 @@ fn run_git_bytes_starting_with(
     let spawned = command.spawn_retrying();
     // The write ends of the answers are this process's until the command lets them go, and a pipe whose write end this process
     //  holds never reaches its end: the readers are given them back whether or not the start worked.
-    crate::step_output_read_whole_through_pipes::release_write_ends(&mut command);
+    crate::process::step_output_read_whole_through_pipes::release_write_ends(&mut command);
     let child: Child = match spawned {
         Ok(running) => running,
         Err(error) => {
@@ -315,10 +315,10 @@ fn run_git_bytes_starting_with(
     // The runtime reads both streams and waits for the child, and this wait carries the ceiling: one place holds the read, the
     //  post-exit drain and the end of the wait, so no reader thread and no queue stands between the query and its answer.
     let shown: String = words_of(arguments);
-    let carried: crate::step_output_read_whole_through_pipes::CarriedCeiling =
-        crate::step_output_read_whole_through_pipes::carried_by(
+    let carried: crate::process::step_output_read_whole_through_pipes::CarriedCeiling =
+        crate::process::step_output_read_whole_through_pipes::carried_by(
             RANGE_QUERY_CEILING,
-            crate::step_output_read_whole_through_pipes::CeilingWhy::TheQueryIsBounded,
+            crate::process::step_output_read_whole_through_pipes::CeilingWhy::TheQueryIsBounded,
         );
     let answered: std::process::Output = match pipes.read_until_the_child_ends(
         child,
@@ -329,7 +329,7 @@ fn run_git_bytes_starting_with(
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
             // A query the kernel would not release is reported as left running, not as ended (the fourth review's finding 9).
             let left_running: bool =
-                crate::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
+                crate::process::child_waited_for_within_a_ceiling::left_running_when_the_ceiling_was_reached(
                     &error,
                 );
             let ending: &str = if left_running {

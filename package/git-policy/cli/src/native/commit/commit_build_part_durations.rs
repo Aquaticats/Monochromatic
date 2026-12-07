@@ -38,13 +38,13 @@
 
 /// The object a record writes for the stretches,
 /// which is the preparation's writer.
-use crate::commit_prepare_part_durations::{
+use crate::commit::commit_prepare_part_durations::{
     PreparePart,
     prepare_parts_json,
 };
 /// The Git steps a stretch holds,
 /// whose time is recorded apart from the stretch.
-use crate::transaction_step_durations::step_time_between;
+use crate::transaction::transaction_step_durations::step_time_between;
 /// A lock around the shared list.
 use std::sync::Mutex;
 /// A moment and a span of time.

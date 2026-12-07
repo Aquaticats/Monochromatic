@@ -21,35 +21,35 @@
 
 /// The directory the commit itself runs in,
 ///  which the question is asked in.
-use crate::commit_command_directory::where_the_commit_runs;
+use crate::commit::commit_command_directory::where_the_commit_runs;
 /// What the command is handed,
 ///  and how it ends when Git refuses the form.
-use crate::commit_command_input::{
+use crate::commit::commit_command_input::{
     CommitCommand,
     CommitEnding,
 };
 /// The two hand-overs of standard error.
-use crate::commit_command_words::{
+use crate::commit::commit_command_words::{
     write_stderr,
     write_stderr_bytes,
 };
 /// The question Git is asked about a form,
 ///  and the three ways it can go unanswered.
-use crate::commit_form_refusal_from_git::{
+use crate::commit::commit_form_refusal_from_git::{
     Decision,
     Unanswered,
     ask_git,
     unavailable_words,
 };
-use crate::diagnostic_log::debug;
 /// Which forms of `git commit` real Git refuses.
-use crate::rule_commit_region_git_refuses::{
+use crate::commit::rule_commit_region_git_refuses::{
     GitRefusedForm,
     form_git_refuses,
 };
+use crate::foundation::diagnostic_log::debug;
 /// The transaction Git wrapper,
 ///  whose context the question runs in.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.

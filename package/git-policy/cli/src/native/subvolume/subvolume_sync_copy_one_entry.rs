@@ -16,16 +16,16 @@
 //! await pass.copyFile(directory, relative, listing, existing);
 //! ```
 
-use crate::fs_primitive_error::PrimitiveError;
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_sync_attrs::{
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_sync_attrs::{
     carried_attributes_equal,
     make_fifo,
     open_fifo,
     preserve_on_descriptor,
     preserve_on_link,
 };
-use crate::subvolume_sync_pass_state_and_checks::*;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::*;
 use std::fs::{
     File,
     Metadata,
@@ -217,7 +217,7 @@ impl Pass<'_> {
         // ```ts
         // const input = openWithoutBlocking(source); // O_NONBLOCK | O_NOFOLLOW
         // ```
-        let mut input: File = match crate::plain_file::open_without_blocking(&source) {
+        let mut input: File = match crate::foundation::plain_file::open_without_blocking(&source) {
             Ok(opened) => opened,
             Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
                 self.stats.unreadable.push(relative.to_path_buf());

@@ -34,89 +34,89 @@ use crate::control_tables::{
     TABLE_COMMANDS,
     VALUELESS_TOKENS,
 };
-use git_policy_cli::candidate_error::{
+use git_policy_cli::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use git_policy_cli::candidate_prediction::{
+use git_policy_cli::candidate::candidate_prediction::{
     CandidateRequest,
     PreparedCandidates,
 };
-use git_policy_cli::command_commit::parse_commit_region;
+use git_policy_cli::command::command_commit::parse_commit_region;
 /// The record of the step a run is inside,
 ///  which no fixture of this package is,
 ///  so it names no folder.
-use git_policy_cli::current_step_record::CurrentStepRecord;
+use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
 /// The record of one tool cache directory the policy may exempt,
 ///  which the shipped checks take as their allowed worktree directories.
-use git_policy_cli::effective_target::ToolCacheDirectory;
-use git_policy_cli::global_arguments::{
+use git_policy_cli::invocation::effective_target::ToolCacheDirectory;
+use git_policy_cli::invocation::global_arguments::{
     GlobalOutcome,
     global_layout,
 };
 /// The production conversion of raw bytes to an argument,
 /// so the generators feed the code under test the same way.
-use git_policy_cli::path_bytes::os_from_path_bytes as argument;
-use git_policy_cli::policy_checks::{
+use git_policy_cli::policy::path_bytes::os_from_path_bytes as argument;
+use git_policy_cli::policy::policy_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use git_policy_cli::policy_content::LifecycleContent;
-use git_policy_cli::policy_registry::{
+use git_policy_cli::policy::policy_content::LifecycleContent;
+use git_policy_cli::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
 };
-use git_policy_cli::repository_facts::RepositoryFacts;
+use git_policy_cli::repo_read::repository_facts::RepositoryFacts;
 /// Which index marks a form writes over,
 ///  which the question about the work no status names is asked with,
 ///  re-exported by the module that publishes that question so a provider outside the crate can name it.
-use git_policy_cli::repository_facts::MarksTheFormWritesOver;
+use git_policy_cli::repo_read::repository_facts::MarksTheFormWritesOver;
 /// What one abort form would discard besides the operation's own state.
-use git_policy_cli::repository_facts_abort_discard::{
+use git_policy_cli::repo_read::repository_facts_abort_discard::{
     AbortDiscard,
     DiscardBaseline,
 };
-use git_policy_cli::repository_location::RepositoryLocation;
+use git_policy_cli::repo_read::repository_location::RepositoryLocation;
 /// The operation a guarded form ends,
 /// and the commit a skip writes back.
-use git_policy_cli::rule_abort_operation::{
+use git_policy_cli::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
     SKIP_RESTORES,
     ended_operation,
 };
 /// The answer one `git add` selection question gives.
-use git_policy_cli::rule_add_explicit::StagedSelection;
-use git_policy_cli::rule_commit_index::IndexVsHead;
-use git_policy_cli::rule_commit_sequencer::SequencerState;
+use git_policy_cli::command::rule_add_explicit::StagedSelection;
+use git_policy_cli::commit::rule_commit_index::IndexVsHead;
+use git_policy_cli::commit::rule_commit_sequencer::SequencerState;
 /// The guarded form whose abort or skip the lifecycle judges.
-use git_policy_cli::rule_linked_worktree::GuardedCommand;
-use git_policy_cli::rule_worktree_dirty::DirtyScope;
+use git_policy_cli::command::rule_linked_worktree::GuardedCommand;
+use git_policy_cli::command::rule_worktree_dirty::DirtyScope;
 /// The subject's record of the directory a command was started in,
 ///  which its shipped checks take as its fifth argument.
-use git_policy_cli::start_directory::StartDirectory;
+use git_policy_cli::foundation::start_directory::StartDirectory;
 /// The two shapes the questions about the work no status names answer with.
-use git_policy_cli::the_facts_a_repository_reads::{
+use git_policy_cli::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,
     WorkNoStatusNames,
 };
-use git_policy_cli::transaction_git::GitContext;
-use git_policy_cli::worktree_identity::{
+use git_policy_cli::transaction::transaction_git::GitContext;
+use git_policy_cli::worktree::worktree_identity::{
     WorktreeIdentity,
     common_directory,
 };
-use git_policy_cli::wrapped_command::{
+use git_policy_cli::invocation::wrapped_command::{
     WrappedOutcome,
     run_wrapped_command,
 };
-use git_policy_cli::wrapper_controls::{
+use git_policy_cli::invocation::wrapper_controls::{
     ControlMeaning,
     Controls,
     control_meaning,
     is_escaped,
     no_controls,
 };
-use git_policy_cli::wrapper_invocation::{
+use git_policy_cli::invocation::wrapper_invocation::{
     StrippedInvocation,
     strip_wrapper_controls,
 };

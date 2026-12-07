@@ -8,7 +8,7 @@
 //!  `binary_word_merge_tests.rs`.
 
 use super::*;
-use crate::merge_second_pass::tests::{
+use crate::merge::merge_second_pass::tests::{
     Change,
     World,
     await_it,
@@ -16,7 +16,7 @@ use crate::merge_second_pass::tests::{
     runner,
     world,
 };
-use crate::merge_second_pass::{
+use crate::merge::merge_second_pass::{
     GitReply,
     GitRunner,
     Stage,
@@ -25,21 +25,21 @@ use crate::merge_second_pass::{
     second_pass,
     write_blob,
 };
-use crate::merge_second_pass_worktree_install::{
+use crate::merge::merge_second_pass_worktree_install::{
     install,
     restore_records,
 };
-use crate::merge_second_pass_worktree_unchanged::LARGEST_RECORDED_BYTES;
-use crate::merge_second_pass_worktree_unchanged::{
+use crate::merge::merge_second_pass_worktree_unchanged::LARGEST_RECORDED_BYTES;
+use crate::merge::merge_second_pass_worktree_unchanged::{
     Before,
     Kept,
     still_the_same,
 };
-use crate::repo_read_index::{
+use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_context,
     git_output,
@@ -214,7 +214,7 @@ fn the_closing_words_say_whether_a_conflict_remains() {
 /// finding 6).
 #[test]
 fn the_ending_command_is_the_one_the_state_files_name() {
-    let root: PathBuf = crate::test_support::fixture("second-pass-ending-command");
+    let root: PathBuf = crate::testing::test_support::fixture("second-pass-ending-command");
     let git_dir: PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.join("rebase-merge")).expect("the rebase state");
     assert_eq!(
@@ -394,7 +394,7 @@ fn entries_of(repo: &Path) -> Vec<IndexEntry> {
     let bytes: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the index");
     return parse_index(
         bytes.as_slice(),
-        crate::repo_read_layout::ObjectFormat::Sha1,
+        crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
     )
     .expect("an index the in-process reader takes");
 }
@@ -406,7 +406,7 @@ fn staged_text(
     path: &str,
 ) -> Option<String> {
     let shown: std::process::Output =
-        crate::test_support::git_output(repo, &["show", format!(":0:{path}").as_str()]);
+        crate::testing::test_support::git_output(repo, &["show", format!(":0:{path}").as_str()]);
     return if shown.status.code() == Some(0) {
         Some(String::from_utf8_lossy(&shown.stdout).into_owned())
     } else {

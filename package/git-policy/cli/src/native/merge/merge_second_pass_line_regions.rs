@@ -44,7 +44,7 @@
 
 /// Where a run of lines sits in one stage,
 /// and the byte that ends a line of it.
-use crate::merge_second_pass_stage_line_places::{
+use crate::merge::merge_second_pass_stage_line_places::{
     CARRIAGE_RETURN,
     LINE_END,
     is_line_end,

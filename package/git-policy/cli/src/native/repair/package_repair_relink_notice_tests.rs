@@ -16,19 +16,19 @@
 //! ```
 
 use super::*;
-use crate::package_repair_relink::{
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
+use crate::repair::package_repair_relink::{
     RELINK_REFERENCE,
     SearchPathOfTheAdd,
     item_of,
     object_name_of,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
-};
-use crate::work_item::{
-    WorkItem,
-    WorkKind,
 };
 
 /// An entry naming both tools of this release,
@@ -52,7 +52,7 @@ fn record_of(
         common_dir,
         worktree,
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
 }
@@ -278,7 +278,7 @@ fn a_relink_record_names_the_tools_it_asked_for() {
         root.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     let notice: String = notice_for_given_up(&item, 3).expect("the notice");
@@ -314,7 +314,7 @@ fn the_notice_quotes_the_reason_the_last_try_gave() {
     let root: PathBuf = fixture("relink-notice-reason");
     let worktree: PathBuf = root.join("the worktree");
     let item: WorkItem = record_of(worktree.as_path(), root.as_path());
-    crate::package_repair_relink_failure::remember(
+    crate::repair::package_repair_relink_failure::remember(
         item.git_dir.as_path(),
         item.id().as_str(),
         "pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE",
@@ -376,7 +376,7 @@ fn record_queued_at(
         common,
         worktree,
         &entry,
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     )
     .expect("the record");
     item.created = String::from(queued_at);
@@ -443,7 +443,7 @@ fn a_worktree_whose_registration_is_gone_is_told_where_a_command_reads_it() {
     );
     std::fs::remove_dir_all(admin.as_path()).expect("the registration is gone");
     assert!(
-        crate::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
+        crate::landing::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
             common.as_path(),
             std::slice::from_ref(&item)
         ),
@@ -489,10 +489,11 @@ fn a_worktree_whose_own_git_directory_refuses_the_words_is_told_in_the_drain_dir
     );
     std::fs::set_permissions(admin.as_path(), std::fs::Permissions::from_mode(0o555))
         .expect("the registration refuses writes");
-    let told: bool = crate::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
-        common.as_path(),
-        std::slice::from_ref(&item),
-    );
+    let told: bool =
+        crate::landing::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
+            common.as_path(),
+            std::slice::from_ref(&item),
+        );
     std::fs::set_permissions(admin.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("the registration takes writes again");
     assert!(
@@ -547,7 +548,7 @@ fn a_later_worktree_at_the_same_path_does_not_answer_for_an_earlier_records_noti
     );
     assert_eq!(later_worktree, worktree, "and at the same path");
     assert!(
-        crate::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
+        crate::landing::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
             common.as_path(),
             std::slice::from_ref(&item)
         ),
@@ -576,11 +577,12 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("relink-notice-named-pipe");
     let directory: PathBuf = root.join(NOTICE_DIRECTORY);
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
-    crate::subvolume_sync_attrs::make_fifo(directory.join("notice").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(directory.join("notice").as_path(), 0o600)
         .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered =
-        crate::test_support::finished_within(move || return take_notices(inside.as_path()).len());
+    let answered = crate::testing::test_support::finished_within(move || {
+        return take_notices(inside.as_path()).len();
+    });
     let Some(count) = answered else {
         panic!("a notice that is a named pipe held the command")
     };

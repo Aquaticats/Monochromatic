@@ -20,21 +20,21 @@
 //! type Prepared = Conflict | Ended | Ready; type Ready = { repository, reference, base, changes, events, inputs, scratch, ... }
 //! ```
 
-use crate::capture_invocation::InvocationCapture;
-use crate::commit_transaction::TransactionResult;
-use crate::lfs_pre_push::uses_lfs;
-use crate::policy_events::PolicyEvent;
-use crate::scratch_entry_removal::{
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::commit::commit_transaction::TransactionResult;
+use crate::foundation::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,
 };
-use crate::scratch_location::prepare_commit_scratch;
-use crate::service_protocol::{
+use crate::foundation::scratch_location::prepare_commit_scratch;
+use crate::lfs::lfs_pre_push::uses_lfs;
+use crate::policy::policy_events::PolicyEvent;
+use crate::service::service_protocol::{
     Change,
     Cleanup,
 };
-use crate::transaction_journal::{
+use crate::transaction::transaction_journal::{
     AddedPath,
     Conclusion,
     TransactionMode,
@@ -69,7 +69,7 @@ pub struct Scratch(
     pub bool,
     /// The renewal that keeps the tree from aging out while this command lives,
     /// and that stops when this value goes.
-    pub Option<crate::service_scratch_renewal::ScratchRenewal>,
+    pub Option<crate::landing::service_scratch_renewal::ScratchRenewal>,
 );
 
 impl Scratch {
@@ -94,8 +94,8 @@ impl Scratch {
     ) -> std::io::Result<Self> {
         let path: PathBuf =
             prepare_commit_scratch(common_dir, git_dir, name, SCRATCH_REMOVAL_CEILING)?;
-        let renewal: crate::service_scratch_renewal::ScratchRenewal =
-            crate::service_scratch_renewal::ScratchRenewal::of_a_commit(path.as_path());
+        let renewal: crate::landing::service_scratch_renewal::ScratchRenewal =
+            crate::landing::service_scratch_renewal::ScratchRenewal::of_a_commit(path.as_path());
         return Ok(Self(path, false, Some(renewal)));
     }
 
@@ -219,7 +219,7 @@ pub struct Ready {
     /// or `HEAD` for a detached head.
     /// The branch reference,
     /// by the bytes Git printed for its name.
-    pub reference: crate::ref_name::RefName,
+    pub reference: crate::foundation::ref_name::RefName,
     /// The commit prepared against;
     /// the all-zero name for a branch that does not exist yet.
     pub base: String,
@@ -327,7 +327,7 @@ pub(crate) struct ReadyShape {
     pub(crate) commit_index: PathBuf,
     /// The branch reference the preparation announced,
     /// by the bytes Git printed for its name.
-    pub(crate) reference: crate::ref_name::RefName,
+    pub(crate) reference: crate::foundation::ref_name::RefName,
     /// The base the preparation announced.
     pub(crate) announced_base: String,
     /// The conclusion state to remove after the landing.

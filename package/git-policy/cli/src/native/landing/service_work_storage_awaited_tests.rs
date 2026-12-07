@@ -8,7 +8,7 @@
 //! ```
 
 use super::*;
-use crate::parallel_test_support::PATIENCE;
+use crate::testing::parallel_test_support::PATIENCE;
 
 /// How long the control gives a step's place and then its job,
 /// short enough that the job cannot finish inside it while the control holds the job open.

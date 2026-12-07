@@ -28,24 +28,24 @@
 //! const oid = await amended.rebuiltOnto({ context, cwd, scratch, signing }, tree, parent);
 //! ```
 
-use crate::commit_index::write_private_tree;
-use crate::commit_transaction::{
+use crate::commit::commit_index::write_private_tree;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
     failed,
 };
-use crate::service_commit_input_notes_and_embedded_commit::Embedded;
-use crate::service_prepare_ready_shapes::{
+use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
+use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
-use crate::service_protocol::CommitRequest;
-use crate::service_pruned::reach_service_phase;
-use crate::transaction_git::{
+use crate::landing::service_pruned::reach_service_phase;
+use crate::service::service_protocol::CommitRequest;
+use crate::transaction::transaction_git::{
     GitRequest,
     run_git_checked,
 };
-use crate::transaction_phase::Phase;
+use crate::transaction::transaction_phase::Phase;
 
 /// What:
 ///  The request for a commit that Git built in the shadow,
@@ -91,7 +91,7 @@ pub(crate) fn request_for_git_built(
         captured: ready.captured_at,
         // The command that will run this commit's post-commit gate, named so the push record the service holds for the commit
         //  can be settled by a later command when this one is gone (`held_push_holder_and_verdict.rs`).
-        holder: crate::held_push_holder_and_verdict::this_command(),
+        holder: crate::landing::held_push_holder_and_verdict::this_command(),
         programs: None,
         // The private index the shadow's `git commit` staged this commit through, which the landing carries its stat data from
         //  (`index_reset_worktree_stat_carried.rs`).
@@ -105,10 +105,10 @@ pub(crate) fn request_for_git_built(
 /// are declared beside this file
 /// (`service_amend_replayed_the_commit_made_again.rs`),
 /// because the reading of the fields it carries is at its line bound.
-pub use crate::service_amend_replayed_the_commit_made_again::BuildSite;
+pub use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
 /// The `-S` option of a command line is read beside the commit it signs.
-pub(crate) use crate::service_amend_replayed_the_commit_made_again::signing_option;
-pub(crate) use crate::service_amend_replayed_the_commit_made_again::{
+pub(crate) use crate::landing::service_amend_replayed_the_commit_made_again::signing_option;
+pub(crate) use crate::landing::service_amend_replayed_the_commit_made_again::{
     AmendedCommit,
     rebuilt_onto,
 };
@@ -127,7 +127,9 @@ const SIGNATURE_HEADERS: &[&str] = &["gpgsig ", "gpgsig-sha256 "];
 /// ```ts
 /// const source = embedded?.source;
 /// ```
-fn source_of<'a>(embedded: Option<&'a Embedded>) -> Option<&'a crate::service_amend::AmendSource> {
+fn source_of<'a>(
+    embedded: Option<&'a Embedded>
+) -> Option<&'a crate::landing::service_amend::AmendSource> {
     let made: &'a Embedded = embedded?;
     return made.source.as_ref();
 }
@@ -142,8 +144,8 @@ fn source_of<'a>(embedded: Option<&'a Embedded>) -> Option<&'a crate::service_am
 /// const made = embedded?.source ? embedded : undefined;
 /// ```
 fn embedded_with_a_source<'a>(embedded: Option<&'a Embedded>) -> Option<&'a Embedded> {
-    let source: &crate::service_amend::AmendSource = source_of(embedded)?;
-    let _: &crate::service_amend::AmendSource = source;
+    let source: &crate::landing::service_amend::AmendSource = source_of(embedded)?;
+    let _: &crate::landing::service_amend::AmendSource = source;
     return embedded;
 }
 
@@ -435,7 +437,7 @@ pub(crate) fn the_amendment_lands_as_new(
     id: &str,
     arguments: &[std::ffi::OsString],
 ) -> Result<(CommitRequest, String, String), TransactionStop> {
-    let settled: String = crate::service_replay::captured_tree(
+    let settled: String = crate::landing::service_replay::captured_tree(
         invocation.context,
         invocation.cwd,
         native_inputs.commit_index.as_path(),

@@ -22,25 +22,26 @@ use super::{
     PreparedCandidates,
     prepare_candidates,
 };
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// Import the candidate modes,
 ///  the validated object name and its parser.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
 /// Import the literal top-level pathspec the wrapper writes for one path.
-use crate::candidate_prediction_listings::literal_pathspec;
-use crate::candidate_private_index::PRIVATE_INDEX_PREFIX;
-use crate::candidate_record::CandidateChange;
-use crate::candidate_version::Candidate;
+use crate::candidate::candidate_prediction_listings::literal_pathspec;
+use crate::candidate::candidate_private_index::PRIVATE_INDEX_PREFIX;
+use crate::candidate::candidate_record::CandidateChange;
+use crate::candidate::candidate_version::Candidate;
 /// Import the request the commit transaction asks its candidates with.
-use crate::commit_transaction::staged_at_base;
-use crate::test_support::{
+use crate::commit::commit_transaction::staged_at_base;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -49,7 +50,6 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::{
     OsStr,
     OsString,
@@ -670,8 +670,8 @@ fn staged_at_base_compares_with_the_recorded_base_and_not_the_moved_head() {
         live,
         vec![(String::from("fresh.txt"), CandidateChange::Modified)]
     );
-    let object =
-        crate::candidate_object::parse_object_id(recorded.as_bytes()).expect("object name");
+    let object = crate::candidate::candidate_object::parse_object_id(recorded.as_bytes())
+        .expect("object name");
     let at_base: Vec<(String, CandidateChange)> = listed(
         &prepare_with(
             repo.as_path(),
@@ -793,9 +793,9 @@ fn a_chunk_of_arguments_stays_under_half_the_argument_limit() {
     let limit: libc::c_long = unsafe { libc::sysconf(libc::_SC_ARG_MAX) };
     assert!(limit > 0, "the argument limit is known");
     let half: usize = usize::try_from(limit).expect("a positive limit") / 2;
-    let paths: usize = crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
-        * (crate::service_protocol::P99_CHANGED_PATH_CHARACTERS + 1);
-    let names: usize = crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
+    let paths: usize = crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
+        * (crate::service::service_protocol::P99_CHANGED_PATH_CHARACTERS + 1);
+    let names: usize = crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
         * (LONGEST_OBJECT_NAME_CHARACTERS + 1);
     assert!(
         paths <= half,
@@ -812,8 +812,8 @@ fn a_chunk_of_arguments_stays_under_half_the_argument_limit() {
 #[test]
 fn the_argument_chunk_sizes_are_one_value() {
     assert_eq!(
-        crate::candidate_attribute::ATTRIBUTE_CHUNK_SIZE,
-        crate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
+        crate::candidate::candidate_attribute::ATTRIBUTE_CHUNK_SIZE,
+        crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
     );
 }
 

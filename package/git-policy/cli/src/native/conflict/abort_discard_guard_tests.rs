@@ -21,19 +21,19 @@ use super::{
     AbortVerdict,
     judge_abort_discard,
 };
-use crate::policy_test_support::{
-    ScriptedFacts,
-    scripted_facts,
-};
-use crate::repository_facts_abort_discard::{
-    AbortDiscard,
-    DiscardBaseline,
-};
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
 };
-use crate::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::policy::policy_test_support::{
+    ScriptedFacts,
+    scripted_facts,
+};
+use crate::repo_read::repository_facts_abort_discard::{
+    AbortDiscard,
+    DiscardBaseline,
+};
 use std::ffi::OsString;
 
 /// A waiting abort whose restored tree is `HEAD`,
@@ -336,7 +336,7 @@ fn a_conflicted_path_the_reading_cannot_judge_is_refused() {
 /// A refusal names a bounded number of paths and counts the rest.
 #[test]
 fn every_path_beyond_the_bound_is_counted() {
-    let bound: usize = crate::rule_worktree_dirty::SHARED_PATHS_NAMED;
+    let bound: usize = crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
     let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     for number in 0..bound + 2 {
         paths.push(format!("p{number}.txt").into_bytes());

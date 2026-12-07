@@ -22,20 +22,20 @@
 //! ```
 #![cfg(unix)]
 
-use crate::auto_push_single_flight::{
+use crate::lfs::lfs_bounded_push::run_push;
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     PushGit,
 };
-use crate::bounded_push::{
+use crate::push::bounded_push::{
     PUSH_DEADLINE_VARIABLE,
     Patience,
     STOPPED_EXIT_CODE,
     WAIT_NOTE_PHRASE,
     run_bounded_push,
 };
-use crate::lfs_bounded_push::run_push;
-use crate::smart_http_support::SmartHttp;
-use crate::test_support::{
+use crate::testing::smart_http_support::SmartHttp;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,

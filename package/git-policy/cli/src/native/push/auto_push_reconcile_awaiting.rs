@@ -22,17 +22,21 @@
 //! const integrated = await integrateAndPushOnTheRuntime({ git, plan, rejected, pushMerge });
 //! ```
 
-use crate::auto_push_destination::{
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
+/// The awaited push of one merge.
+use crate::lfs::lfs_bounded_push::run_push_awaiting;
+use crate::push::auto_push_destination::{
     Destination,
     read_destination_awaiting,
 };
 /// The words of a push that says its update is stale,
 /// which decides whether a refused merge is tried again.
-use crate::auto_push_reconcile_basics_and_limits::was_rejected_as_stale;
+use crate::push::auto_push_reconcile_basics_and_limits::was_rejected_as_stale;
 /// The tag the awaiting file's diagnostics carry,
 /// the command builder of a push's arguments,
 /// and the words of a push that says its update is stale.
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::{
     TAG,
     argv,
 };
@@ -40,29 +44,25 @@ use crate::auto_push_reconcile_basics_and_limits::{
 /// how it ended,
 /// the plan it is built from,
 /// and how its answer becomes an attempt.
-use crate::auto_push_reconcile_plan::{
+use crate::push::auto_push_reconcile_plan::{
     Reconcile,
     attempt_of,
     auto_push_plan,
 };
 /// What a reconcile run answers with,
 /// and the run itself.
-pub(crate) use crate::auto_push_reconcile_run::{
+pub(crate) use crate::push::auto_push_reconcile_run::{
     ReconcileStep,
     Reconciling,
 };
 /// The attempt a push ended in.
-use crate::auto_push_single_flight::PushAttempt;
+use crate::push::auto_push_single_flight::PushAttempt;
 /// The coordinator's Git,
 /// and its error type.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     SingleFlightError,
 };
-/// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
-/// The awaited push of one merge.
-use crate::lfs_bounded_push::run_push_awaiting;
 use std::ffi::OsString;
 use std::future::Future;
 use std::pin::Pin;
@@ -153,7 +153,7 @@ pub(crate) fn enter_the_runtime<T>(
     // ```ts
     // try { return await runOnTheRuntime(step); } catch (refusal) { throw new SingleFlightStart(refusal); }
     // ```
-    return match crate::lazy_runtime::run_on_runtime(step) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(step) {
         Ok(answer) => answer,
         Err(refusal) => Err(SingleFlightError::Start(std::io::Error::other(
             refusal.to_string(),

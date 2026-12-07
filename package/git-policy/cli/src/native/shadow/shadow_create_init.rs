@@ -15,20 +15,18 @@
 //! // while (attempt < SHADOW_CREATION_ATTEMPTS) await runGit(init); rm(shadow, { recursive: true });
 //! ```
 
-/// Where Git's words go now that the `init` carries no `--quiet`.
-use crate::inner_git_words::record_words;
 /// The facts a start of `init` makes the shadow from.
-use crate::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The variables the real repository's redirects name,
 /// removed so the shadow's `init` cannot be sent elsewhere.
-use crate::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
+use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 /// The attempt one start of `init` is,
 /// counted for the controls and read by a control's Git stand-in.
-use crate::shadow_init_attempts::note_init_attempt;
+use crate::shadow::shadow_init_attempts::note_init_attempt;
 /// Process context,
 /// the required Git start,
 /// and the failure text of a step that did run.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -37,6 +35,8 @@ use crate::transaction_git::{
     refused_by_the_system,
     run_git,
 };
+/// Where Git's words go now that the `init` carries no `--quiet`.
+use crate::worktree::inner_git_words::record_words;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
@@ -104,8 +104,8 @@ pub(crate) fn init_with_git(
                 "the shadow's init was cut or refused (attempt {attempt} of {SHADOW_CREATION_ATTEMPTS}); its directory {} is discarded and the step starts again in a fresh one",
                 shadow.display()
             );
-            crate::client_journal::record_entry(
-                crate::journald_native::Priority::Warning,
+            crate::service::client_journal::record_entry(
+                crate::service::journald_native::Priority::Warning,
                 note.as_str(),
                 &[],
             );

@@ -18,29 +18,29 @@
 //! const end = theAnswer(wait, reader); // { answered } | 'wentSilent' | 'closed'
 //! ```
 
-use crate::commit_timing::{
+use crate::commit::commit_timing::{
     SubmitTrace,
     holder_kind_after,
 };
-use crate::service_client_interrupted::waking_the_read_of;
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client_interrupted::waking_the_read_of;
+use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
     a_message_is_already_here,
     listen,
 };
-use crate::service_client_scratch_renewal::renew_scratch;
-use crate::service_client_settings_and_watches::ClientConfig;
-use crate::service_client_the_failure_a_person_reads::failure_for;
-use crate::service_client_waiting_words::{
+use crate::service::service_client_scratch_renewal::renew_scratch;
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_the_failure_a_person_reads::failure_for;
+use crate::service::service_client_waiting_words::{
     place_number,
     say_the_write_it_is_inside,
     say_where_it_stands,
 };
-use crate::service_client_what_a_request_came_to::Submitted;
-use crate::service_client_why_withdrawn::WhyWithdrawn;
-use crate::service_client_withdraw_a_request::withdraw;
-use crate::service_messages::ClientFailure;
-use crate::service_protocol::{
+use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_client_why_withdrawn::WhyWithdrawn;
+use crate::service::service_client_withdraw_a_request::withdraw;
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
     ServiceMessage,
@@ -166,7 +166,7 @@ impl TheWaitForTheAnswer<'_> {
         // const scope = scopeOfAddress(self.config.address);
         // ```
         let scope: Option<&std::path::Path> =
-            crate::service_client_settings_and_watches::the_scope_of(self.config);
+            crate::service::service_client_settings_and_watches::the_scope_of(self.config);
         // What: The identity this wait's steps are recorded under.
         // Why:  Two clients of one fixture share the socket, so the identity is what keeps their steps apart.
         //
@@ -194,7 +194,7 @@ impl TheWaitForTheAnswer<'_> {
             //  The withdrawal is asked for and its answer is the command's end:
             //  a commit that landed before the signal came stays landed and says so,
             //  and one the service gives up was not made.
-            if let Some((signal, sender)) = crate::service_client_interrupted::stop() {
+            if let Some((signal, sender)) = crate::service::service_client_interrupted::stop() {
                 // What: A stop of this process was seen, so this command withdraws its request instead of waiting on.
                 // Why:  A control that found a request answered `unavailable` reads whether the client withdrew it first, which
                 //       is a different cause from a service that refused it.
@@ -203,7 +203,7 @@ impl TheWaitForTheAnswer<'_> {
                 // ```ts
                 // markOf(scope, 'client/saw-stop', id);
                 // ```
-                crate::service_step_instants::mark_of(scope, "client/saw-stop", id);
+                crate::service::service_step_instants::mark_of(scope, "client/saw-stop", id);
                 self.trace.answer_wait += self.written_at.elapsed();
                 return TheEndOfTheWait::DecidedByTheWait(withdraw(
                     self.config,
@@ -262,7 +262,11 @@ impl TheWaitForTheAnswer<'_> {
                 // ```ts
                 // markOf(scope, 'client/inside-write-said', id);
                 // ```
-                crate::service_step_instants::mark_of(scope, "client/inside-write-said", id);
+                crate::service::service_step_instants::mark_of(
+                    scope,
+                    "client/inside-write-said",
+                    id,
+                );
             }
             // The wait ends at the ceiling whatever the service sends: the request is withdrawn, and the answer to that is
             //  the command's end (landed after all, or the error).
@@ -290,7 +294,7 @@ impl TheWaitForTheAnswer<'_> {
                     // ```ts
                     // markOf(scope, 'client/ceiling', id);
                     // ```
-                    crate::service_step_instants::mark_of(scope, "client/ceiling", id);
+                    crate::service::service_step_instants::mark_of(scope, "client/ceiling", id);
                     return TheEndOfTheWait::DecidedByTheWait(withdraw(
                         self.config,
                         self.request.id.as_str(),
@@ -310,7 +314,11 @@ impl TheWaitForTheAnswer<'_> {
                     // ```ts
                     // markOf(scope, 'client/extra-wait-ended', id);
                     // ```
-                    crate::service_step_instants::mark_of(scope, "client/extra-wait-ended", id);
+                    crate::service::service_step_instants::mark_of(
+                        scope,
+                        "client/extra-wait-ended",
+                        id,
+                    );
                     return TheEndOfTheWait::DecidedByTheWait(Err(
                         ClientFailure::WithdrawalUnconfirmed {
                             blocker: self.last_blocker.take(),

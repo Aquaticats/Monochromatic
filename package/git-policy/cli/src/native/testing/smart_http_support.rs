@@ -21,7 +21,7 @@
 //! ```
 #![cfg(unix)]
 
-use crate::test_support::REAL_GIT;
+use crate::testing::test_support::REAL_GIT;
 use std::collections::HashMap;
 use std::io::{
     BufRead,

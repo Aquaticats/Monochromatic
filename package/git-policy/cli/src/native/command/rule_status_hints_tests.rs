@@ -18,13 +18,13 @@ use super::{
     has_explicit_status_hints_override,
     status_hints_off,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     git_output,
     os_arguments,
     remove,
     repository_with_tracked_file,
 };
-use crate::rule_argument_rewrite::ArgumentRewrite;
+use crate::command::rule_argument_rewrite::ArgumentRewrite;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::Output;

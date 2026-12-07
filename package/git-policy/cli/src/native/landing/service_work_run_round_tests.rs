@@ -9,8 +9,10 @@
 //! ```
 
 use super::*;
-use crate::work_item::WorkItem;
-use crate::work_item::WorkKind;
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
 
 /// A push item of `branch`.
 fn item(branch: &str) -> WorkItem {

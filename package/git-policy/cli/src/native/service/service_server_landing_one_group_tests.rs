@@ -28,21 +28,21 @@ use super::{
     TheGroupLanding,
     land_the_group,
 };
-use crate::journald_native::Priority;
-use crate::ref_name::RefName;
-use crate::service_busy::LandingBoard;
-use crate::service_captures::CaptureMemory;
-use crate::service_land::LandContext;
-use crate::service_protocol::{
+use crate::foundation::ref_name::RefName;
+use crate::landing::service_captures::CaptureMemory;
+use crate::landing::service_land::LandContext;
+use crate::service::journald_native::Priority;
+use crate::service::service_busy::LandingBoard;
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
     ServiceMessage,
 };
-use crate::service_reply::Reply;
-use crate::service_server_queue_types_and_send::Queued;
-use crate::service_shadow_draw::DrawnShadows;
-use crate::service_timing_records::Arrival;
-use crate::transaction_git::GitContext;
+use crate::service::service_reply::Reply;
+use crate::service::service_server_queue_types_and_send::Queued;
+use crate::service::service_shadow_draw::DrawnShadows;
+use crate::service::service_timing_records::Arrival;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -164,7 +164,7 @@ fn a_request() -> CommitRequest {
 /// ```ts
 /// const errorLines = (entries: Captured[]): string[] => entries.filter((e) => e.priority === 'err').map((e) => e.message);
 /// ```
-fn error_lines(entries: &[crate::service_timing::capture::Captured]) -> Vec<String> {
+fn error_lines(entries: &[crate::service::service_timing::capture::Captured]) -> Vec<String> {
     return entries
         .iter()
         .filter(|entry| return entry.priority == Priority::Error)
@@ -208,7 +208,8 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     // What: `fixture` makes a folder of this thread's own (its name carries the process number and a counter), so
     //       two controls never share one folder.
     // Why:  the journal and the records of one group are the control's own, and a second control's would collide.
-    let root: PathBuf = crate::test_support::fixture("landing-one-group-admission-refused");
+    let root: PathBuf =
+        crate::testing::test_support::fixture("landing-one-group-admission-refused");
     let journal: PathBuf = root.join("journal");
     // What: `&journal` lends the path to the call, which reads it and keeps nothing.
     // Why:  the folder has to exist before the board makes its `busy` folder inside it.
@@ -234,14 +235,14 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     let group: Vec<Queued> = vec![(request, reply, arrival)];
     // What: `GitContext` names the Git a landing runs and the place it records what that Git answered.
     // Why:  an empty group lands nothing, so this context is never used, but a landing group is handed one.
-    let git: GitContext = crate::test_support::git_context();
+    let git: GitContext = crate::testing::test_support::git_context();
     // What: `LandContext` is what a landing runs with: its Git, its journal and the ceiling of its lock.
     // Why:  the group's admission is decided in the journal the context names.
     let context: LandContext = LandContext {
         git,
         journal: journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
     // What: `DrawnShadows::none_yet` is the stock of a service that has drawn no shadow tree.
     // Why:  an empty group draws and hands out nothing.
@@ -279,7 +280,7 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     // ```ts
     // const entries = entriesOf(() => landTheGroup(context, group));
     // ```
-    let entries = crate::service_timing::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         // What: `&context` and `&drawn` lend what the landing only reads, and `&mut` lends what it changes.
         // Why:  the landing keeps its own copy of nothing it is handed.
         let ended: TheGroupLanding = land_the_group(
@@ -357,10 +358,12 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     };
     assert_eq!(
         cause,
-        Some(crate::service_busy::the_record_that_could_not_be_written(
-            board.directory.as_path(),
-            &met
-        )),
+        Some(
+            crate::service::service_busy::the_record_that_could_not_be_written(
+                board.directory.as_path(),
+                &met
+            )
+        ),
         "the client is told the folder and the answer the write met: {answer:?}"
     );
     assert!(
@@ -375,5 +378,5 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     // ```ts
     // remove(root);
     // ```
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

@@ -20,35 +20,35 @@
 /// the quiet ledger,
 /// the steps and the stop reason,
 /// each written as its own JSON field.
-use crate::commit_build_part_durations::build_parts_json;
-use crate::commit_index_builds::index_builds_json;
-use crate::commit_prepare_part_durations::prepare_parts_json;
-use crate::commit_stop_reason::stop_json;
+use crate::commit::commit_build_part_durations::build_parts_json;
+use crate::commit::commit_index_builds::index_builds_json;
+use crate::commit::commit_prepare_part_durations::prepare_parts_json;
+use crate::commit::commit_stop_reason::stop_json;
 /// The record this line is written from.
-use crate::commit_timing::{
+use crate::commit::commit_timing::{
     CommitTiming,
     TIMING_SCHEMA_VERSION,
 };
-use crate::commit_timing_json_words::{
+use crate::commit::commit_timing_json_words::{
     landing_json,
     null_word,
 };
-use crate::commit_timing_place::Place;
-use crate::iso_time::now_iso;
+use crate::commit::commit_timing_place::Place;
+use crate::commit::prepare_work_spans::spans_json;
+use crate::commit::scratch_commit_step::scratch_steps_json;
+use crate::foundation::iso_time::now_iso;
 /// The quote and the string-array word the line's names are written with.
-use crate::json_record::{
+use crate::foundation::json_record::{
     quote,
     string_array,
 };
-use crate::prepare_work_spans::spans_json;
-use crate::quiet_ledger::{
+use crate::process::quiet_ledger::{
     longest_healthy,
     object_json,
 };
-use crate::scratch_commit_step::scratch_steps_json;
 /// The release this record names.
-use crate::service_protocol::RELEASE;
-use crate::transaction_step_durations::steps_json;
+use crate::service::service_protocol::RELEASE;
+use crate::transaction::transaction_step_durations::steps_json;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
 

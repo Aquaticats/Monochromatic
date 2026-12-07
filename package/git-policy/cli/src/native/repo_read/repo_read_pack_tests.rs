@@ -52,7 +52,7 @@ fn a_bad_delta_is_refused() {
 /// An index with a bad magic or a short size is refused without panicking.
 #[test]
 fn a_bad_index_is_refused() {
-    let root = crate::test_support::fixture("repo-read-pack-bad");
+    let root = crate::testing::test_support::fixture("repo-read-pack-bad");
     let index = root.join("pack-x.idx");
     std::fs::write(&index, b"not an index").expect("write");
     std::fs::write(root.join("pack-x.pack"), b"PACK").expect("write");
@@ -65,14 +65,14 @@ fn a_bad_index_is_refused() {
         Pack::open(index.as_path(), 20).is_none(),
         "five objects claimed, none stored"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A repository of several hundred objects packed into one pack,
 /// as the pack's index path,
 /// and the names of its objects.
 fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>>) {
-    use crate::test_support::{
+    use crate::testing::test_support::{
         git,
         git_output,
     };
@@ -117,9 +117,9 @@ fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>
         .expect("UTF-8")
         .lines()
         .map(|line| {
-            return crate::repo_read_object::from_hex(
+            return crate::repo_read::repo_read_object::from_hex(
                 line.as_bytes(),
-                crate::repo_read_layout::ObjectFormat::Sha1,
+                crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
             )
             .expect("name");
         })
@@ -133,7 +133,7 @@ fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>
 /// so a name the pack does not hold costs one read.
 #[test]
 fn a_lookup_reads_the_index_a_few_times() {
-    let root = crate::test_support::fixture("repo-read-pack-reads");
+    let root = crate::testing::test_support::fixture("repo-read-pack-reads");
     let (index, names) = packed_repository(root.as_path());
     let pack = Pack::open(index.as_path(), 20).expect("pack");
     let opened = pack.index_reads();
@@ -175,7 +175,7 @@ fn a_lookup_reads_the_index_a_few_times() {
         0,
         "an absent name whose bucket was read costs no read of the index"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// Opening a pack reads its index twice at most,
@@ -188,7 +188,7 @@ fn a_lookup_reads_the_index_a_few_times() {
 /// and each open used to read the table in 256 pieces of four bytes.
 #[test]
 fn opening_a_pack_reads_its_index_a_few_times() {
-    let root = crate::test_support::fixture("repo-read-pack-open");
+    let root = crate::testing::test_support::fixture("repo-read-pack-open");
     let (index, _names) = packed_repository(root.as_path());
     let pack = Pack::open(index.as_path(), 20).expect("pack");
     // Positive control: the counter counts what the open read, so an open that read the table piece by piece is seen.
@@ -198,5 +198,5 @@ fn opening_a_pack_reads_its_index_a_few_times() {
         "opening a pack read its index {} times",
         pack.index_reads()
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

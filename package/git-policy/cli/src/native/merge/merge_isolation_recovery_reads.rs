@@ -20,19 +20,19 @@
 //! const checkedOut = await symbolicRef({ place, root }); const current = await resolveCommit({ place, root, reference });
 //! ```
 
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     Change,
     parse_raw_changes,
 };
-use crate::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge_isolation_recovery_record::MergeRefusal;
-use crate::merge_isolation_the_merges_paths_judged::{
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRefusal;
+use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };
-use crate::recovery_error::RecoveryError;
-use crate::transaction_git::GitRequest;
-use crate::transaction_git_awaiting::{
+use crate::transaction::recovery_error::RecoveryError;
+use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_awaiting::{
     run_git_awaiting,
     run_git_checked_awaiting,
 };
@@ -232,7 +232,7 @@ pub async fn the_paths_hold_only_the_persons_own_bytes_awaiting(
             return false;
         };
         for side in [change.old_oid.as_str(), change.new_oid.as_str()] {
-            if crate::merge_isolation_take_asides_proof::the_file_form_of_awaiting(
+            if crate::merge::merge_isolation_take_asides_proof::the_file_form_of_awaiting(
                 &place.git,
                 root,
                 change.path.as_slice(),
@@ -273,7 +273,7 @@ pub async fn the_paths_hold_only_the_persons_own_bytes_awaiting(
 /// const theCaptureHoldsThem = (intent, changes, judgements) => everyForeignPathHasContentAndModeIn(intent.carried);
 /// ```
 pub fn the_capture_holds_every_file_in_the_way(
-    intent: &crate::merge_isolation_journal::MergeIntent,
+    intent: &crate::merge::merge_isolation_journal::MergeIntent,
     changes: &[Change],
     judgements: &[Judged],
 ) -> bool {
@@ -285,7 +285,7 @@ pub fn the_capture_holds_every_file_in_the_way(
         if judged.standing != Standing::Foreign {
             continue;
         }
-        let mut named: Option<&crate::merge_isolation_carry_parts::CapturedPath> = None;
+        let mut named: Option<&crate::merge::merge_isolation_carry_parts::CapturedPath> = None;
         for candidate in &capture.paths {
             if candidate.path == change.path {
                 named = Some(candidate);

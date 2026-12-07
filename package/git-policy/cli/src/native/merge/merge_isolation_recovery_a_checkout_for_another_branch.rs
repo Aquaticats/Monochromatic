@@ -21,26 +21,26 @@
 //! const action = await aCheckoutForAnotherBranch({ place, record, intent, checkedOut, current, anyInIndex, anyInWorktree, began, out });
 //! ```
 
-use crate::merge_isolation_journal::MergeIntent;
+use crate::merge::merge_isolation_journal::MergeIntent;
 /// The person's own work a merge carries,
 /// and the dropping of the refs that kept it.
-use crate::merge_isolation_recovery_carry::{
+use crate::merge::merge_isolation_recovery_carry::{
     drop_the_records_refs_then_the_record_or_say,
     restore_the_capture_awaiting,
 };
 /// Which of a record's refs go when it is dropped.
-use crate::merge_isolation_recovery_cleanup::SideRef;
+use crate::merge::merge_isolation_recovery_cleanup::SideRef;
 /// Where recovery runs Git.
-use crate::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// What one recovery came to,
 /// and the refusal that carries whether the merge began.
-use crate::merge_isolation_recovery_record::{
+use crate::merge::merge_isolation_recovery_record::{
     IndexHeldAt,
     MergeRecoveryAction,
     MergeRefusal,
 };
 /// The fail-closed recovery failure.
-use crate::recovery_error::RecoveryError;
+use crate::transaction::recovery_error::RecoveryError;
 /// Writing the notices of what recovery did.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.

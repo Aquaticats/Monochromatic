@@ -4,14 +4,14 @@
 //! and nothing is created.
 #![cfg(unix)]
 
-use crate::action::Action;
-use crate::entry::plan_invocation;
-use crate::real_git::{
+use crate::invocation::action::Action;
+use crate::invocation::entry::plan_invocation;
+use crate::invocation::real_git::{
     Platform,
     ResolutionInputs,
 };
-use crate::repository_link_identity::IDENTITY_RELATIVE_PATH;
-use crate::test_support::{
+use crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH;
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,

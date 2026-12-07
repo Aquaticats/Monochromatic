@@ -14,18 +14,18 @@
 //! an entry that recorded no nanoseconds is settled by content and never trusted.
 
 use super::*;
-use crate::descriptor_limit_child_test_support::{
+use crate::subvolume::fs_beneath_directory_chain::MOST_DIRECTORIES_HELD;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::testing::descriptor_limit_child_test_support::{
     child_directory,
     started_this_test_in_a_child,
 };
-use crate::fs_beneath_directory_chain::MOST_DIRECTORIES_HELD;
-use crate::parallel_test_support::{
+use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     hold_the_only_place,
 };
-use crate::subvolume_index::StatFields;
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,
@@ -470,7 +470,7 @@ fn the_comparison_below_a_handle_refuses_a_link_in_place_of_a_directory() {
     let clean: CleanSource = check(repo.as_path()).expect("clean");
     let entries: Vec<StatEntry> =
         stored_stats(clean.index_bytes.as_slice(), clean.hash_length).expect("entries");
-    let held: std::fs::File = crate::fs_beneath::open_root(
+    let held: std::fs::File = crate::subvolume::fs_beneath::open_root(
         std::fs::canonicalize(repo.as_path())
             .expect("canonical")
             .as_path(),
@@ -649,16 +649,29 @@ staged
 
 /// The stat data and the parsed entries of the index `bytes`,
 /// with the stat data the walk compares files with.
-fn walk_inputs_of(bytes: &[u8]) -> (Vec<StatEntry>, Vec<crate::repo_read_index::IndexEntry>) {
+fn walk_inputs_of(
+    bytes: &[u8]
+) -> (
+    Vec<StatEntry>,
+    Vec<crate::repo_read::repo_read_index::IndexEntry>,
+) {
     let entries: Vec<StatEntry> = stored_stats(bytes, 20).expect("entries");
-    let indexed: Vec<crate::repo_read_index::IndexEntry> =
-        crate::repo_read_index::parse_index(bytes, crate::repo_read_layout::ObjectFormat::Sha1)
-            .expect("the index of the fixture is a plain one");
+    let indexed: Vec<crate::repo_read::repo_read_index::IndexEntry> =
+        crate::repo_read::repo_read_index::parse_index(
+            bytes,
+            crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
+        )
+        .expect("the index of the fixture is a plain one");
     return (entries, indexed);
 }
 
 /// The entries of a clean fixture and the index the walk compares them with.
-fn walk_inputs(clean: &CleanSource) -> (Vec<StatEntry>, Vec<crate::repo_read_index::IndexEntry>) {
+fn walk_inputs(
+    clean: &CleanSource
+) -> (
+    Vec<StatEntry>,
+    Vec<crate::repo_read::repo_read_index::IndexEntry>,
+) {
     return walk_inputs_of(clean.index_bytes.as_slice());
 }
 
@@ -667,14 +680,14 @@ fn walk_inputs(clean: &CleanSource) -> (Vec<StatEntry>, Vec<crate::repo_read_ind
 fn content_target<'a>(
     worktree: &'a Path,
     git_dir: &'a Path,
-    environment: &'a crate::worktree_clean_content::ConversionEnvironment,
+    environment: &'a crate::worktree::worktree_clean_content::ConversionEnvironment,
 ) -> ContentTarget<'a> {
     return ContentTarget {
         root: worktree,
         git_dir,
         common_dir: git_dir,
         environment,
-        format: crate::repo_read_layout::ObjectFormat::Sha1,
+        format: crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
     };
 }
 
@@ -688,7 +701,7 @@ fn one_walk_judges_the_files_and_returns_their_stat_fields() {
     let repo: PathBuf = aged_repository(root.as_path());
     let clean: CleanSource = check(repo.as_path()).expect("clean");
     let (entries, indexed) = walk_inputs(&clean);
-    let environment = crate::fixture_content_decision::content_environment();
+    let environment = crate::testing::fixture_content_decision::content_environment();
     let canonical: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical");
     let git_dir: PathBuf = canonical.join(".git");
     let fields: Vec<StatFields> = tree_fields_by_content(
@@ -698,7 +711,8 @@ fn one_walk_judges_the_files_and_returns_their_stat_fields() {
         clean.index_seconds,
     )
     .expect("every file agrees");
-    let held: std::fs::File = crate::fs_beneath::open_root(canonical.as_path()).expect("handle");
+    let held: std::fs::File =
+        crate::subvolume::fs_beneath::open_root(canonical.as_path()).expect("handle");
     assert_eq!(fields.len(), entries.len());
     for (entry, found) in entries.iter().zip(&fields) {
         assert_eq!(
@@ -722,7 +736,7 @@ fn one_walk_settles_a_stale_entry_by_content() {
     let repo: PathBuf = aged_repository(root.as_path());
     let clean: CleanSource = check(repo.as_path()).expect("clean");
     let (entries, indexed) = walk_inputs(&clean);
-    let environment = crate::fixture_content_decision::content_environment();
+    let environment = crate::testing::fixture_content_decision::content_environment();
     let canonical: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical");
     // The same bytes written again: the size and the content stand, the times the index recorded do not.
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("rewrite");
@@ -745,7 +759,7 @@ fn the_one_walk_refuses_a_changed_file() {
     let repo: PathBuf = aged_repository(root.as_path());
     let clean: CleanSource = check(repo.as_path()).expect("clean");
     let (entries, indexed) = walk_inputs(&clean);
-    let environment = crate::fixture_content_decision::content_environment();
+    let environment = crate::testing::fixture_content_decision::content_environment();
     let canonical: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical");
     std::fs::write(repo.join("a.txt"), b"alpha, changed and longer\n").expect("change");
     let git_dir: PathBuf = canonical.join(".git");
@@ -768,7 +782,7 @@ fn the_one_walk_refuses_a_link_in_place_of_a_directory() {
     let repo: PathBuf = aged_repository(root.as_path());
     let clean: CleanSource = check(repo.as_path()).expect("clean");
     let (entries, indexed) = walk_inputs(&clean);
-    let environment = crate::fixture_content_decision::content_environment();
+    let environment = crate::testing::fixture_content_decision::content_environment();
     let canonical: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical");
     std::fs::create_dir(root.join("copy")).expect("copy");
     std::fs::copy(repo.join("dir/b.txt"), root.join("copy/b.txt")).expect("copy of the file");
@@ -792,7 +806,7 @@ fn the_one_walk_refuses_a_link_in_place_of_a_directory() {
 fn the_cursor_answers_like_a_lookup_of_each_path_alone() {
     let root: PathBuf = fixture("clean-cursor");
     let repo: PathBuf = aged_repository(root.as_path());
-    let held: std::fs::File = crate::fs_beneath::open_root(
+    let held: std::fs::File = crate::subvolume::fs_beneath::open_root(
         std::fs::canonicalize(repo.as_path())
             .expect("canonical")
             .as_path(),
@@ -844,7 +858,7 @@ fn the_cursor_answers_like_a_lookup_of_each_path_alone() {
 /// ```
 #[test]
 fn the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool",
         || {
@@ -855,7 +869,7 @@ fn the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool() {
             // Why:      a process whose bound has more than one place cannot show that the work waited for one: the control
             //           holds one place of several, and the work under test takes another and starts at once.
             assert_eq!(
-                crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 ONE_PLACE,
                 "this control is the first to ask for this child's places, so its bound is the one place it holds; in a process where another test's jobs asked first the bound keeps that process's number of places, and the work under test then starts at once"
             );
@@ -884,22 +898,22 @@ fn the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool() {
 /// The body runs in a child process that is refused every thread it asks for.
 #[test]
 fn a_worktree_that_is_not_clean_is_still_refused_where_no_thread_can_start() {
-    crate::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_worktree_that_is_not_clean_is_still_refused_where_no_thread_can_start",
         || {
             // The fixture's Git runs are processes of their own, so the limit is lifted while the repository is made and put back
             //  for the part this control measures.
-            crate::no_threads_child_test_support::let_threads_start_again()
+            crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             let root: PathBuf = fixture("clean-no-thread");
             let repo: PathBuf = aged_repository(root.as_path());
             std::fs::write(repo.join("a.txt"), b"edited\n").expect("edit");
             git(repo.as_path(), &["add", "a.txt"]);
-            crate::no_threads_child_test_support::refuse_threads_again()
+            crate::testing::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let refused: Result<CleanSource, CleanRefusal> = check(repo.as_path());
-            crate::no_threads_child_test_support::let_threads_start_again()
+            crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises again");
             let why: CleanRefusal = refused.expect_err("a staged change is not clean");
             assert!(
@@ -942,7 +956,7 @@ fn an_entry_that_recorded_no_nanoseconds_is_never_taken_as_proof_of_its_files_by
         "the fixture is clean before the edit"
     );
     assert!(
-        crate::worktree_ladder_test_support::hide_an_edit(
+        crate::worktree::worktree_ladder_test_support::hide_an_edit(
             repo.as_path(),
             "a.txt",
             b"alpha\n",
@@ -963,7 +977,7 @@ fn an_entry_that_recorded_no_nanoseconds_is_never_taken_as_proof_of_its_files_by
         entry.stored.ctime_nanos = 0;
         entry.stored.mtime_nanos = 0;
     }
-    let environment = crate::fixture_content_decision::content_environment();
+    let environment = crate::testing::fixture_content_decision::content_environment();
     let canonical: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical");
     let git_dir: PathBuf = canonical.join(".git");
     let target: ContentTarget<'_> =

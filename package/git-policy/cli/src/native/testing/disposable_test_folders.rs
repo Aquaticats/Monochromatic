@@ -204,7 +204,8 @@ pub(crate) fn arm_watchdog() {
     // ```
     ARMED.call_once(|| {
         // A process that is given no thread (a control of a site that starts threads) runs without the watchdog; its parent has its own.
-        let _armed: Option<std::thread::JoinHandle<()>> = crate::run_progress::watch(QUIET_WINDOW);
+        let _armed: Option<std::thread::JoinHandle<()>> =
+            crate::testing::run_progress::watch(QUIET_WINDOW);
     });
 }
 

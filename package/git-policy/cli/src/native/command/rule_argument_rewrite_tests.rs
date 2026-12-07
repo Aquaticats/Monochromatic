@@ -10,7 +10,7 @@
 
 /// The builder under test and the shared argument builder.
 use super::insert_tokens;
-use crate::command_test_support::os_arguments;
+use crate::command::command_test_support::os_arguments;
 use std::ffi::OsString;
 
 /// Tokens land before the indexed argument,

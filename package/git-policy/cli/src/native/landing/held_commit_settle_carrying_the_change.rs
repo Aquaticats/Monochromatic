@@ -22,17 +22,17 @@
 //! const replayed = carry(git, held, intent, current); // { intent, commit } | settled
 //! ```
 
-use crate::held_commit_record::Held;
-use crate::held_commit_replay::{
+use crate::landing::held_commit_record::Held;
+use crate::landing::held_commit_replay::{
     Replay,
     onto,
 };
-use crate::held_commit_settle_outcomes::Settled;
-use crate::service_journal::{
+use crate::landing::held_commit_settle_outcomes::Settled;
+use crate::service::service_journal::{
     Intent,
     write_intent,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 
 /// What:
 ///  Carries the batch onto the branch as it is now,
@@ -55,7 +55,7 @@ pub(crate) fn carry(
     intent: &Intent,
     current: &str,
 ) -> Result<(Intent, String), Settled> {
-    if crate::service_protocol::is_zero_object(intent.old.as_str()) {
+    if crate::service::service_protocol::is_zero_object(intent.old.as_str()) {
         return Err(Settled::Cannot {
             commit: held.new.clone(),
             because: String::from(

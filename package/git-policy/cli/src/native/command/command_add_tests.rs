@@ -25,12 +25,12 @@ use super::{
     names_no_literal_character,
     parse_add_region,
 };
-use crate::command_options::OptionErrorKind;
-use crate::command_test_completion::{
+use crate::command::command_options::OptionErrorKind;
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     byte_argument,
     fixture,
@@ -43,7 +43,7 @@ use crate::command_test_support::{
     repository_with_tracked_file,
 };
 /// The argument lists the policy's own queries carry.
-use crate::rule_add_explicit::{
+use crate::command::rule_add_explicit::{
     selection_query_arguments,
     whole_worktree_query_arguments,
 };

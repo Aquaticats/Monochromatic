@@ -16,22 +16,22 @@
 
 /// The kind of step a command belongs to,
 /// and its bounded waits.
-use crate::child_class::{
+use crate::push::child_class::{
     ChildClass,
     class_of,
 };
-use crate::child_watch::StepBound;
-use crate::transaction_git_request_and_reply_types::{
+use crate::push::child_watch::StepBound;
+use crate::service::wait_ceilings::{
+    OBJECT_STEP_CEILING,
+    PLUMBING_STEP_CEILING,
+};
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
-use crate::transaction_git_step_rerun_and_end_rules::{
+use crate::transaction::transaction_git_step_rerun_and_end_rules::{
     is_side_ref_write,
     may_be_ended,
-};
-use crate::wait_ceilings::{
-    OBJECT_STEP_CEILING,
-    PLUMBING_STEP_CEILING,
 };
 /// A span of time,
 /// for the ceilings.
@@ -94,9 +94,9 @@ fn leave_running_bound(class_ceiling: Duration) -> StepBound {
     #[cfg(test)]
     let extra: Duration = EXTRA_WAIT_FOR_THIS_THREAD
         .with(std::cell::Cell::get)
-        .unwrap_or(crate::wait_ceilings::SHORT_EXTRA_WAIT);
+        .unwrap_or(crate::service::wait_ceilings::SHORT_EXTRA_WAIT);
     #[cfg(not(test))]
-    let extra: Duration = crate::wait_ceilings::SHORT_EXTRA_WAIT;
+    let extra: Duration = crate::service::wait_ceilings::SHORT_EXTRA_WAIT;
     return StepBound::LeaveRunning {
         after: class_ceiling,
         extra,

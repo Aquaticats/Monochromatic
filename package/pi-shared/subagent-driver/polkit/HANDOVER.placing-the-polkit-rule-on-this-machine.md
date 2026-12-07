@@ -4,7 +4,11 @@ Unapproved and non-final:
 written by the coordinating session on 2026-12-07 from the corrected steps of
 `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager-evidence/gate-read-of-2026-12-07-the-rule-and-its-placement-commands-on-this-machine.md`
 (section "The placement as it should be put to the owner");
-no step here has been run.
+run by the coordinating session on the owner's word on 2026-12-07 from 16:10:32 to 16:11:33 (-05:00):
+every step printed what it expects below,
+and the rule stays placed;
+the widening is logged in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+Step 4 is run again after the next normal boot.
 
 ## What this proves
 

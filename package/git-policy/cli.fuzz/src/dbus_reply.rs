@@ -12,7 +12,7 @@
 //! ```
 
 /// The reader under test.
-use git_policy_cli::systemd_dbus::{
+use git_policy_cli::service::systemd_dbus::{
     Reply,
     decode_reply,
 };

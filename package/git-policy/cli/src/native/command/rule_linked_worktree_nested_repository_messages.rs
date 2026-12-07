@@ -14,12 +14,12 @@
 //! // savedNestedRepositoryNotice([{ path: 'nested', savedTo: '/r/.git/.../discarded/2026-11-11T03-00-00/nested' }])
 //! ```
 
-use crate::conflict_sides::{
+/// The paths a message names before it counts the rest.
+use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::conflict::conflict_sides::{
     SaveFailure,
     SavedCopy,
 };
-/// The paths a message names before it counts the rest.
-use crate::rule_worktree_dirty::SHARED_PATHS_NAMED;
 use std::path::Path;
 
 /// The sentence the rejection ends with:

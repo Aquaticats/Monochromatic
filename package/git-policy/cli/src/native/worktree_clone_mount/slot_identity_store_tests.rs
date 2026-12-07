@@ -7,16 +7,16 @@
 //! the parent record is replaced by one rename,
 //! and the folder and every record answer the root-control terms.
 
-use crate::clone_folder_identity::CloneFolderIdentity;
-use crate::file_size_limit_child_test_support::{
+use crate::testing::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
-use crate::test_support::{
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store_publication::{
     BETWEEN_THE_BYTES_AND_THE_LINK,
     BETWEEN_THE_PARENT_BYTES_AND_THE_RENAME,
@@ -780,7 +780,7 @@ fn a_publisher_whose_walked_parent_differs_from_the_parent_record_publishes_noth
         publish_slot_identity(folder.as_path(), "one", &identity(392), &walked)
             .expect_err("the parent moved");
     assert!(
-        matches!(refused, StoreRefusal::ParentIdentity { ref fields, .. } if fields.contains(&crate::clone_folder_identity::CloneFolderField::Inode) && fields.contains(&crate::clone_folder_identity::CloneFolderField::Mode)),
+        matches!(refused, StoreRefusal::ParentIdentity { ref fields, .. } if fields.contains(&crate::worktree_clone_mount::clone_folder_identity::CloneFolderField::Inode) && fields.contains(&crate::worktree_clone_mount::clone_folder_identity::CloneFolderField::Mode)),
         "{refused:?}"
     );
     let message: String = refused.message();
@@ -1185,7 +1185,7 @@ fn a_second_setup_run_compares_the_live_parent_with_the_parent_record() {
     let refused: StoreRefusal = publish_parent_identity(folder.as_path(), &moved, &moved)
         .expect_err("the live folder is not the recorded one");
     assert!(
-        matches!(refused, StoreRefusal::ParentAlreadyRecorded { ref fields, .. } if fields.contains(&crate::clone_folder_identity::CloneFolderField::Inode)),
+        matches!(refused, StoreRefusal::ParentAlreadyRecorded { ref fields, .. } if fields.contains(&crate::worktree_clone_mount::clone_folder_identity::CloneFolderField::Inode)),
         "{refused:?}"
     );
     let message: String = refused.message();

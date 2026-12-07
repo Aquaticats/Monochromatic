@@ -6,9 +6,10 @@
 //! and each refusal.
 
 use super::*;
-use crate::config_snapshot::ConfigEntry;
-use crate::path_bytes::path_bytes_of;
-use crate::test_support::{
+use crate::config::config_snapshot::ConfigEntry;
+use crate::policy::path_bytes::path_bytes_of;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -16,18 +17,17 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     Bound,
     bind_registration,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     plan_to,
     tracked,
 };
-use crate::worktree_snapshot_source::{
+use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     common_source,
 };
@@ -114,36 +114,38 @@ fn an_older_commit_differs_and_the_step_names_both_commits() {
     assert!(target.differs);
     let seen: std::cell::RefCell<Vec<(Vec<String>, Vec<(String, String)>)>> =
         std::cell::RefCell::new(Vec::new());
-    let mut runner =
-        |step: &GitStep<'_>| -> Result<GitStatus, crate::worktree_copy_error::WorktreeCopyError> {
-            let GitStep::Other {
-                arguments,
-                environment,
-            } = step
-            else {
-                panic!("an own step is expected")
-            };
-            seen.borrow_mut().push((
-                arguments
-                    .iter()
-                    .map(|word: &OsString| {
-                        return word.to_string_lossy().into_owned();
-                    })
-                    .collect(),
-                environment
-                    .iter()
-                    .map(|(name, value): &(OsString, OsString)| {
-                        return (
-                            name.to_string_lossy().into_owned(),
-                            value.to_string_lossy().into_owned(),
-                        );
-                    })
-                    .collect(),
-            ));
-            return Ok(GitStatus {
-                code: Some(0),
-            });
+    let mut runner = |step: &GitStep<'_>| -> Result<
+        GitStatus,
+        crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+    > {
+        let GitStep::Other {
+            arguments,
+            environment,
+        } = step
+        else {
+            panic!("an own step is expected")
         };
+        seen.borrow_mut().push((
+            arguments
+                .iter()
+                .map(|word: &OsString| {
+                    return word.to_string_lossy().into_owned();
+                })
+                .collect(),
+            environment
+                .iter()
+                .map(|(name, value): &(OsString, OsString)| {
+                    return (
+                        name.to_string_lossy().into_owned(),
+                        value.to_string_lossy().into_owned(),
+                    );
+                })
+                .collect(),
+        ));
+        return Ok(GitStatus {
+            code: Some(0),
+        });
+    };
     apply_difference(&source, &target, destination.as_path(), &mut runner).expect("applied");
     let (arguments, environment) = seen.borrow()[0].clone();
     assert_eq!(
@@ -166,12 +168,14 @@ fn an_older_commit_differs_and_the_step_names_both_commits() {
             )
         ]
     );
-    let mut failing =
-        |_step: &GitStep<'_>| -> Result<GitStatus, crate::worktree_copy_error::WorktreeCopyError> {
-            return Ok(GitStatus {
-                code: Some(1),
-            });
-        };
+    let mut failing = |_step: &GitStep<'_>| -> Result<
+        GitStatus,
+        crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+    > {
+        return Ok(GitStatus {
+            code: Some(1),
+        });
+    };
     assert!(
         apply_difference(&source, &target, destination.as_path(), &mut failing)
             .expect_err("a failing step")
@@ -186,10 +190,12 @@ fn equal_trees_need_no_step() {
     let root: PathBuf = fixture("target-no-step");
     let (_repo, destination, source) = fixture_with_worktree(root.as_path(), false);
     let target: Target = prepare(&source, &plan_to(destination.clone())).expect("a target");
-    let mut never =
-        |_step: &GitStep<'_>| -> Result<GitStatus, crate::worktree_copy_error::WorktreeCopyError> {
-            panic!("no step is expected");
-        };
+    let mut never = |_step: &GitStep<'_>| -> Result<
+        GitStatus,
+        crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+    > {
+        panic!("no step is expected");
+    };
     apply_difference(&source, &target, destination.as_path(), &mut never)
         .expect("nothing to apply");
     remove(root.as_path());
@@ -731,10 +737,10 @@ fn the_target_reads_its_own_objects_under_each_variable_a_command_names() {
         // `passed` is the whole assertion: the child reads the target under the variable this arm names.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(THE_VARIABLE_CHILD, std::ffi::OsStr::new(variable))];
-        crate::child_test_process::passed(crate::child_test_process::ChildTest {
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
             exact_test: "worktree::worktree_ladder_target::tests::the_target_reads_its_own_objects_under_each_variable_a_command_names",
             environment: environment.as_slice(),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         });
     }
 }

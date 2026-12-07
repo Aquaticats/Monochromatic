@@ -28,14 +28,14 @@
 
 /// The processes below the push,
 /// and the identity of each.
-use crate::process_tree::{
+use crate::process::process_tree::{
     TreeMember,
     descendants_of,
     member_of,
 };
 /// What one look at one process found,
 /// and the identities a look at a tree's sockets works with.
-pub use crate::push_progress_signs::{
+pub use crate::push::push_progress_signs::{
     Signs,
     holds_no_socket,
     inodes_of,
@@ -43,7 +43,7 @@ pub use crate::push_progress_signs::{
 };
 /// The connected sockets of the machine with their byte counts,
 /// and the sockets a process holds.
-use crate::tcp_sockets::{
+use crate::push::tcp_sockets::{
     ESTABLISHED,
     established_sockets,
 };

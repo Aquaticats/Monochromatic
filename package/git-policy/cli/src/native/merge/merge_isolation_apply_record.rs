@@ -16,51 +16,51 @@
 //! const { transactionId, intent, record, notNow } = await writeTheRecordAndLookAtTheIndex({ session, plan });
 //! ```
 
+/// The clock the merge's owner is named with.
+use crate::foundation::iso_time::now_iso;
+/// A transaction identifier of the record.
+use crate::foundation::random_id::random_uuid;
+/// The platform whose unlink removes the lock.
+use crate::landing::service_index_placement::SYSTEM;
+/// Removing an index lock a gone process left,
+/// on the commit service's proof of disuse.
+use crate::landing::service_index_unheld_removal::{
+    Unheld,
+    remove_if_the_owner_is_gone,
+};
 /// Waiting for any program's hold on the index lock before the checkout changes,
 /// and what the wait proved.
-use crate::index_holder_wait::{
+use crate::lock::index_holder_wait::{
     IndexWait,
     look_at_the_index_before_a_merge,
 };
 /// Scanning every readable process for a descriptor on that lock.
-use crate::index_lock_holders::scan_platform_holders_bounded;
-/// The clock the merge's owner is named with.
-use crate::iso_time::now_iso;
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// Why a merge is saved for a later command instead of applied now.
-use crate::merge_isolation_apply_findings::WhyTheMergeIsSaved;
+use crate::merge::merge_isolation_apply_findings::WhyTheMergeIsSaved;
 /// The dropping of the ref that keeps the person's captured bytes.
-use crate::merge_isolation_carry_ref::drop_capture_ref;
+use crate::merge::merge_isolation_carry_ref::drop_capture_ref;
 /// The questions an isolated merge asks Git.
-use crate::merge_isolation_git_reads::Session;
+use crate::merge::merge_isolation_git_reads::Session;
 /// The intent record.
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
 /// The values an isolated merge passes between its steps,
 /// and the ending every early stop of one takes.
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_run_types::{
     Bail,
     Plan,
     refused,
 };
-/// A transaction identifier of the record.
-use crate::random_id::random_uuid;
-/// The platform whose unlink removes the lock.
-use crate::service_index_placement::SYSTEM;
-/// Removing an index lock a gone process left,
-/// on the commit service's proof of disuse.
-use crate::service_index_unheld_removal::{
-    Unheld,
-    remove_if_the_owner_is_gone,
-};
 /// One Git command's output.
-use crate::transaction_git::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 /// The owner of the intent record,
 /// and its identifier.
-use crate::transaction_owner::current_transaction_owner;
+use crate::transaction::transaction_owner::current_transaction_owner;
 /// Marker phases for the crash controls.
-use crate::transaction_phase::{
+use crate::transaction::transaction_phase::{
     Phase,
     reach_transaction_phase,
 };
@@ -150,10 +150,12 @@ pub(crate) fn write_the_record_and_look_at_the_index(
                     match capture.reference.as_deref() {
                         Some(kept) => format!(
                             ", and the keep of your edits is still on {quoted_kept}, which nothing removes: `git update-ref -d {operand_kept}` deletes it",
-                            quoted_kept = crate::shell_quote::shell_quote(kept.as_bytes()),
-                            operand_kept = crate::shell_quote::operand_after_the_end_of_options(
-                                kept.as_bytes()
-                            )
+                            quoted_kept =
+                                crate::worktree::shell_quote::shell_quote(kept.as_bytes()),
+                            operand_kept =
+                                crate::worktree::shell_quote::operand_after_the_end_of_options(
+                                    kept.as_bytes()
+                                )
                         ),
                         None => String::new(),
                     }

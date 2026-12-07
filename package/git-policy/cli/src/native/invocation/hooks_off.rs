@@ -38,7 +38,7 @@
 
 /// The global-option parser,
 /// to find the subcommand behind the caller's global options.
-use crate::global_arguments::{
+use crate::invocation::global_arguments::{
     GlobalOutcome,
     global_layout,
 };

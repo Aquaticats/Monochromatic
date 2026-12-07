@@ -25,24 +25,24 @@
 //! // submodulesHoldingChanges(facts) => [{ path: 'sub', changes: ['s.txt'] }]
 //! ```
 
+/// The split of a `-z` answer.
+use crate::command::rule_worktree_dirty::nul_separated_paths;
 /// The top of the worktree,
 ///  which is where each submodule's path is read from.
-use crate::repository_facts_abort_discard_worktree_entries::worktree_top;
+use crate::repo_read::repository_facts_abort_discard_worktree_entries::worktree_top;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
-use crate::repository_facts_git_provider::GitFacts;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
 /// The two byte helpers the marks reading beside this one shares:
 ///  one path as the operating system takes it,
 ///  and one path as a text prints it.
-use crate::repository_facts_the_marks_the_index_hides::{
+use crate::repo_read::repository_facts_the_marks_the_index_hides::{
     failed,
     native_path,
     text,
 };
-/// The split of a `-z` answer.
-use crate::rule_worktree_dirty::nul_separated_paths;
 /// The shapes one answer takes.
-use crate::the_facts_a_repository_reads::SubmoduleWork;
+use crate::repo_read::the_facts_a_repository_reads::SubmoduleWork;
 /// `OsString` is owned operating-system text of raw bytes (sibling `OsStr` is the borrowed one).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes.
@@ -143,7 +143,7 @@ fn tracked_changes_in(
     ] {
         arguments.push(OsString::from(token));
     }
-    let answer: crate::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::git_metadata::MetadataOutput =
         facts.query(arguments, "a submodule's own status")?;
     if !answer.success {
         return Err(format!(
@@ -190,7 +190,7 @@ pub(super) fn submodule_recursion_is_on(facts: &mut GitFacts) -> Result<bool, St
     ] {
         arguments.push(OsString::from(token));
     }
-    let answer: crate::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::git_metadata::MetadataOutput =
         facts.query(arguments, "the submodule recursion of the configuration")?;
     if answer.code == Some(1) {
         return Ok(false);

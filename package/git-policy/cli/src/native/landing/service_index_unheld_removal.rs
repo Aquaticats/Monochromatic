@@ -60,21 +60,21 @@
 //! removeIfUnheld(platform, index, scan) // open; empty and unmarked? no pid file? scan complete and empty; own descriptors == 1; same file; unlink
 //! ```
 
-use crate::index_lock_evidence::{
+use crate::landing::service_index_marker::marker_of_file;
+use crate::landing::service_index_placement::Platform;
+use crate::landing::service_index_reclaim::{
+    open_to_judge,
+    same_file,
+};
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::lock::index_lock_evidence::{
     LockMetadata,
     PidFile,
     host_pid_process,
     read_pid_file_evidence,
 };
-use crate::index_lock_holders::HolderEvidence;
-use crate::recovery_files::lock_pid_path;
-use crate::service_index_marker::marker_of_file;
-use crate::service_index_placement::Platform;
-use crate::service_index_reclaim::{
-    open_to_judge,
-    same_file,
-};
-use crate::the_names_of_the_index_lock::lock_path_of;
+use crate::lock::index_lock_holders::HolderEvidence;
+use crate::transaction::recovery_files::lock_pid_path;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -148,7 +148,7 @@ pub(crate) fn own_descriptors_of(
         let Ok(number) = entry.file_name().to_string_lossy().parse::<i32>() else {
             continue;
         };
-        match crate::open_file_of_a_descriptor::opened_file_of_our_own(number) {
+        match crate::process::open_file_of_a_descriptor::opened_file_of_our_own(number) {
             Ok(opened) if opened.device == device && opened.inode == inode => count += 1,
             Ok(_) => {}
             // A descriptor that ended while it was being counted names nothing any more.
@@ -322,7 +322,7 @@ fn remove_when(
         return Unheld::Kept;
     }
     // A control reaches here to act as another program would after the scan.
-    crate::service_fault::reach("unheld-scanned");
+    crate::service::service_fault::reach("unheld-scanned");
     // A Git that writes the index into this lock while the scan runs and closes its descriptor is the editor-phase holder the
     // module measured, and the scan sees no holder of it then: the file is judged again here, through the descriptor it was
     // opened with and as late as the removal can be decided, so the emptiness the removal rests on is the file's at the moment

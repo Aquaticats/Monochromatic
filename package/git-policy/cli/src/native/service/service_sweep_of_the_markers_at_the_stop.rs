@@ -160,7 +160,9 @@ impl TheSweepOfMarkersAtTheStop {
 /// const sweep = start_the_sweep_at_the_stop();
 /// ```
 pub(crate) fn start_the_sweep_at_the_stop() -> TheSweepOfMarkersAtTheStop {
-    return start_the_sweep_with(crate::service_index_prestage::remove_the_file_made_ahead);
+    return start_the_sweep_with(
+        crate::landing::service_index_prestage::remove_the_file_made_ahead,
+    );
 }
 
 /// `start_the_sweep_at_the_stop` with the removal given,

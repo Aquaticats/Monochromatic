@@ -32,7 +32,7 @@
 /// ```ts
 /// import { patchBumpVersion } from './dependent_version_release.ts';
 /// ```
-use crate::dependent_version_release::{
+use crate::dependent_version::dependent_version_release::{
     ReleaseBump,
     UnsupportedVersion,
     patch_bump_version,

@@ -29,7 +29,7 @@ use crate::source_guard::{
     lines_no_entry_excuses,
     release_sources_under,
 };
-use crate::standards_review_mock::{
+use crate::standards_review::standards_review_mock::{
     ANSWER_WINDOW,
     Answer,
     AnswerEnded,
@@ -436,7 +436,7 @@ fn run_openssl(
         .stderr(std::process::Stdio::null());
     // Owned, so a tool that never ends is ended with the test thread instead of at the runner's stop.
     let mut child: std::process::Child =
-        crate::test_support::spawn_owned(&mut command).expect("start openssl");
+        crate::testing::test_support::spawn_owned(&mut command).expect("start openssl");
     let began: Instant = Instant::now();
     loop {
         match child.try_wait().expect("ask how openssl ended") {
@@ -620,7 +620,7 @@ fn serve_tls(
 /// and the count is how the control knows it.
 #[test]
 fn a_tls_server_is_reached_only_through_a_trusted_authority() {
-    let root: std::path::PathBuf = crate::test_support::fixture("standards-review-tls");
+    let root: std::path::PathBuf = crate::testing::test_support::fixture("standards-review-tls");
     let (authority, certificate, key) = throwaway_authority_and_leaf(root.as_path());
     let (port, served) = serve_tls(certificate, key, TLS_CALLS);
     let url: String = format!("https://127.0.0.1:{port}/v1/decisions");
@@ -649,7 +649,7 @@ fn a_tls_server_is_reached_only_through_a_trusted_authority() {
         accepted, TLS_CALLS,
         "the call the embedded roots refuse never reached the server within {CONNECTION_DEADLINE:?}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -689,15 +689,17 @@ fn the_quiet_gap_kept_for_a_call_is_the_calls_own_and_not_the_idle_waiting_threa
     let (waiters, waiter_numbers) = std::sync::mpsc::channel::<i32>();
     let waiter: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         waiters
-            .send(crate::thread_quiet::current_thread_id().expect("Linux names the thread"))
+            .send(
+                crate::process::thread_quiet::current_thread_id().expect("Linux names the thread"),
+            )
             .expect("tell the control which thread waits");
         let _ = blocked.recv();
     });
     let waiter_tid: i32 = waiter_numbers.recv().expect("the waiting thread's number");
-    let mut counting_sockets: crate::thread_quiet::ThreadSigns =
-        crate::thread_quiet::ThreadSigns::new(waiter_tid, true);
-    let mut own_counters_only: crate::thread_quiet::ThreadSigns =
-        crate::thread_quiet::ThreadSigns::new(waiter_tid, false);
+    let mut counting_sockets: crate::process::thread_quiet::ThreadSigns =
+        crate::process::thread_quiet::ThreadSigns::new(waiter_tid, true);
+    let mut own_counters_only: crate::process::thread_quiet::ThreadSigns =
+        crate::process::thread_quiet::ThreadSigns::new(waiter_tid, false);
     // The first look of each has nothing to compare with, so it counts as work.
     assert!(counting_sockets.look() && own_counters_only.look());
     // The bytes reaching the process's socket are the event that the call is under way.
@@ -731,7 +733,7 @@ fn the_quiet_gap_kept_for_a_call_is_the_calls_own_and_not_the_idle_waiting_threa
     );
     drop(release);
     waiter.join().expect("the waiting thread ends");
-    let figures: Vec<(String, Duration)> = crate::quiet_ledger::drain();
+    let figures: Vec<(String, Duration)> = crate::process::quiet_ledger::drain();
     let kept: Duration = figures
         .iter()
         .find(|(step, _)| {

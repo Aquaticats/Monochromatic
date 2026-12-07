@@ -24,7 +24,7 @@ use super::{
 };
 /// The states a look answers,
 /// and the path facts it travels in.
-use crate::doctor_zfs_route::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks::{
     PathFacts,
     PathState,
 };

@@ -24,26 +24,26 @@
 //! for (const notice of leftInPlaceNotices(commonDir)) notice.show(stderr);
 //! ```
 
-use crate::kept_names_in_the_git_directories::path_for_reading;
-use crate::private_storage::{
+use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::push_failure_notice::fnv_hex;
-use crate::push_failure_notice_claimed_by_one_command::{
+use crate::push::push_failure_notice::fnv_hex;
+use crate::push::push_failure_notice_claimed_by_one_command::{
     ClaimToken,
     claim,
     claimed_by_a_live_command,
     record_of_claim,
     take_over,
 };
-use crate::push_failure_notice_shown_then_removed::Notice;
-use crate::subvolume_remove_walk::{
+use crate::push::push_failure_notice_shown_then_removed::Notice;
+use crate::subvolume::subvolume_remove_walk::{
     A_MOUNT_POINT,
     ANOTHER_FILESYSTEM,
     Boundary,
 };
-use crate::worktree_removal_goes_around_a_foreign_volume_reports::{
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,
     freeing_the_path,
     items,
@@ -346,7 +346,7 @@ pub fn left_in_place_notices(common_dir: &Path) -> Vec<Notice> {
         // The record is read before it is claimed, so a file this program did not write is neither shown nor moved:
         // renaming it first and finding it unreadable would take something of the person's out of its own name.
         // A name that holds a named pipe answers as unreadable at once rather than waiting for a writer.
-        let Some(record) = crate::plain_file::read_plain_text(path.as_path())
+        let Some(record) = crate::foundation::plain_file::read_plain_text(path.as_path())
             .ok()
             .and_then(|text| return parse_record(text.as_str()))
         else {
@@ -382,7 +382,7 @@ pub fn left_in_place_notices(common_dir: &Path) -> Vec<Notice> {
 /// const notice = noticeAt(claimed); // Notice | undefined
 /// ```
 fn notice_at(claimed: &Path) -> Option<Notice> {
-    let read: String = crate::plain_file::read_plain_text(claimed).ok()?;
+    let read: String = crate::foundation::plain_file::read_plain_text(claimed).ok()?;
     let record: LeftRecord = parse_record(read.as_str())?;
     let original: PathBuf = claimed.with_file_name(record_of_claim(
         claimed.file_name()?.to_string_lossy().as_ref(),

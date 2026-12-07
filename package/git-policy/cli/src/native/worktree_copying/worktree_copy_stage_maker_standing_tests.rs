@@ -1,22 +1,22 @@
 //! Controls of what the records of a stage say about the process that made it.
 
 use super::*;
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     BOOT_SEPARATOR,
     current_boot_id,
 };
-use crate::pid_namespace::current_pid_namespace;
-use crate::test_support::{
+use crate::process::pid_namespace::current_pid_namespace;
+use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
     remove,
 };
-use crate::worktree_copy_owner::current_copy_owner;
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
+use crate::worktree_copying::worktree_copy_stage_claim::{
     StageClaim,
     claim_stage_for_add_as,
 };
-use crate::worktree_copy_stage_maker_record::maker_record_beside_claim;
+use crate::worktree_copying::worktree_copy_stage_maker_record::maker_record_beside_claim;
 use std::path::{
     Path,
     PathBuf,
@@ -98,7 +98,7 @@ fn identity_with(
     boot: &str,
     scope: &str,
 ) -> String {
-    let birth: String = crate::process_identity::current_birth_identity().expect("birth");
+    let birth: String = crate::process::process_identity::current_birth_identity().expect("birth");
     return format!("{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{scope}");
 }
 
@@ -106,7 +106,8 @@ fn identity_with(
 #[test]
 fn the_process_a_record_names_and_that_runs_is_running() {
     let (root, common, destination) = scene("maker-standing-runs");
-    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
     let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
@@ -158,12 +159,15 @@ fn the_process_a_record_names_and_that_was_killed_is_gone() {
 /// const identity = aStartTickThisProcessDoesNotHave(); // 'linux:<its own tick + 1>'
 /// ```
 fn a_start_tick_this_process_does_not_have() -> String {
-    let birth: String = crate::process_identity::current_birth_identity().expect("birth");
+    let birth: String = crate::process::process_identity::current_birth_identity().expect("birth");
     let tick: &str = birth
-        .strip_prefix(crate::process_identity::LINUX_IDENTITY_PREFIX)
+        .strip_prefix(crate::process::process_identity::LINUX_IDENTITY_PREFIX)
         .expect("a Linux starting tick");
     let next: u64 = tick.parse::<u64>().expect("a number") + 1;
-    return format!("{}{next}", crate::process_identity::LINUX_IDENTITY_PREFIX);
+    return format!(
+        "{}{next}",
+        crate::process::process_identity::LINUX_IDENTITY_PREFIX
+    );
 }
 
 /// A maker whose number another live process carries is gone,
@@ -210,9 +214,12 @@ fn a_maker_whose_number_another_process_carries_is_gone_and_the_words_say_that()
 /// and the machine part is what makes that a proof rather than a guess about another machine.
 #[test]
 fn a_record_of_another_boot_of_this_machine_is_gone() {
-    crate::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(THIS_MACHINE);
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+        THIS_MACHINE,
+    );
     let (root, common, destination) = scene("maker-standing-other-boot");
-    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
     // A boot identifier is 32 lowercase hexadecimal digits with no dashes, as the kernel prints it without them; this one
@@ -238,7 +245,9 @@ fn a_record_of_another_boot_of_this_machine_is_gone() {
 /// because nothing says whether that boot is this machine's.
 #[test]
 fn a_record_of_another_boot_that_names_no_machine_is_not_judged() {
-    crate::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(THIS_MACHINE);
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+        THIS_MACHINE,
+    );
     let (root, claim) = claim_whose_record_names(
         "maker-standing-other-boot-no-machine",
         identity_with(ANOTHER_BOOT, this_scope().as_str()).as_str(),
@@ -264,7 +273,8 @@ fn a_record_of_another_boot_that_names_no_machine_is_not_judged() {
 #[test]
 fn a_record_of_another_namespace_is_not_judged() {
     let (root, common, destination) = scene("maker-standing-other-namespace");
-    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
     let boot: String = String::from(current_boot_id());
@@ -338,7 +348,8 @@ fn a_record_another_release_wrote_is_decided_by_the_number_and_the_start() {
 #[test]
 fn an_earlier_releases_claim_naming_a_live_process_is_running() {
     let (root, common, destination) = scene("maker-standing-earlier-release-live");
-    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
     // An earlier release wrote no record beside the claim, so the claim's own token is all a reader has.
@@ -367,8 +378,11 @@ fn a_claim_that_names_no_process_is_not_judged() {
         .next()
         .map(PathBuf::from)
         .expect("the container line");
-    crate::worktree_copy_stage_claim::rewrite_claim(claim.as_path(), container.as_path())
-        .expect("written again");
+    crate::worktree_copying::worktree_copy_stage_claim::rewrite_claim(
+        claim.as_path(),
+        container.as_path(),
+    )
+    .expect("written again");
     std::fs::remove_file(maker_record_beside_claim(claim.as_path()))
         .expect("a release that wrote no such record");
     let standing: MakerStanding = maker_standing(claim.as_path()).expect("judged");
@@ -394,7 +408,7 @@ fn a_claim_that_names_no_process_is_not_judged() {
 #[test]
 fn a_record_of_another_folder_is_not_judged() {
     let (root, claim) = claim_with_its_maker("maker-standing-another-folder");
-    let elsewhere: String = crate::path_bytes_in_records::hex_of_path(Path::new(
+    let elsewhere: String = crate::foundation::path_bytes_in_records::hex_of_path(Path::new(
         "/somewhere/.cli-git-worktree-copy-01234567-89ab-cdef-0123-456789abcdef",
     ));
     let text: String =
@@ -440,15 +454,16 @@ fn the_record_of_its_maker_names_the_process_its_start_its_boot_its_namespace_an
     let identity: String = identity_of(claim.path.as_path());
     let parts: Vec<&str> = identity.split(BOOT_SEPARATOR).collect();
     assert!(
-        crate::process_identity::is_birth_identity(parts[0]),
+        crate::process::process_identity::is_birth_identity(parts[0]),
         "the first part is the start: {identity}"
     );
     // A host that cannot name its machine writes the start, the boot and the namespace and no more, so the machine is asked
     // only of a host this build can read one from. The gate's container is such a host: this control failed there on
     // 2026-11-29 while it asked for four parts whatever the host named.
-    let machine: Option<&str> = crate::holder_identity_parts_and_the_readers_own_facts::non_empty(
-        crate::holder_identity_parts_and_the_readers_own_facts::current_machine_id(),
-    );
+    let machine: Option<&str> =
+        crate::process::holder_identity_parts_and_the_readers_own_facts::non_empty(
+            crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id(),
+        );
     let scope: String = this_scope();
     let after_the_start: Vec<&str> = [Some(current_boot_id()), Some(scope.as_str()), machine]
         .into_iter()
@@ -506,7 +521,7 @@ const ANOTHER_BOOT: &str = "1a2b3c4d5e6f708192a3b4c5d6e7f801";
 /// The namespace of this process in the spelling an identity carries it,
 /// which is the number inside the link's `pid:[...]`.
 fn this_scope() -> String {
-    return crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link(
+    return crate::process::holder_identity_parts_and_the_readers_own_facts::scope_of_link(
         current_pid_namespace().expect("a namespace").as_str(),
     )
     .expect("the link names a number");
@@ -527,7 +542,8 @@ fn claim_whose_record_names(
     identity: &str,
 ) -> (PathBuf, PathBuf) {
     let (root, common, destination) = scene(name);
-    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
     record_the_identity(claim.path.as_path(), identity);
@@ -541,7 +557,9 @@ fn claim_whose_record_names(
 /// because no boot of this host says anything about a process there.
 #[test]
 fn a_record_of_another_machine_is_not_judged() {
-    crate::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(THIS_MACHINE);
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+        THIS_MACHINE,
+    );
     let identity: String = format!(
         "{}{BOOT_SEPARATOR}{ANOTHER_MACHINE}",
         identity_with(this_boot_for_a_control().as_str(), this_scope().as_str())
@@ -566,7 +584,9 @@ fn a_record_of_another_machine_is_not_judged() {
 /// This host's boot identifier,
 /// which is what a record of this boot carries.
 fn this_boot_for_a_control() -> String {
-    return String::from(crate::holder_identity_parts_and_the_readers_own_facts::current_boot_id());
+    return String::from(
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
+    );
 }
 
 /// A boot part that is not the kind of text a boot ID is cannot be compared with this boot,
@@ -623,12 +643,13 @@ fn a_record_whose_namespace_is_not_the_kind_of_text_a_namespace_is_not_judged() 
 #[test]
 fn a_claim_that_names_no_namespace_is_not_judged() {
     let (root, common, destination) = scene("maker-standing-no-scope");
-    let dead: crate::worktree_copy_owner::CopyOwner = dead_copy_owner();
-    let owner: crate::worktree_copy_owner::CopyOwner = crate::worktree_copy_owner::CopyOwner {
-        pid: dead.pid,
-        birth_identity: dead.birth_identity,
-        pid_namespace: None,
-    };
+    let dead: crate::worktree_copying::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+            pid: dead.pid,
+            birth_identity: dead.birth_identity,
+            pid_namespace: None,
+        };
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
     // A writer that cannot name its namespace writes no record, so the claim's own token is all there is.
@@ -656,7 +677,8 @@ fn a_claim_that_names_no_namespace_is_not_judged() {
 /// so nothing is proved about the maker here.
 #[test]
 fn a_reader_whose_proc_does_not_agree_with_it_is_not_judged() {
-    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let owner: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        current_copy_owner().expect("owner");
     let (root, common, destination) = scene("maker-standing-procfs-disagrees");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");

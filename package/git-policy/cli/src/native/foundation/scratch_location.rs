@@ -35,35 +35,35 @@
 
 /// The tag this module's diagnostic lines carry,
 /// which the sweep's file defines.
-use crate::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
+use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
 /// The check that a folder is this account's private directory,
 /// which every preparation of a folder it did not make makes.
-pub(crate) use crate::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
+pub(crate) use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
 /// What any scratch folder must be and what a sweep takes out of it:
 /// how old an entry must be,
 /// and the sweep that removes the stale ones.
-pub use crate::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
+pub use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
     SCRATCH_STALE_AFTER,
     sweep_stale,
 };
-/// The environment lookup shared by the wrapper.
-use crate::child_environment::environment_value;
 /// Debug lines for problems that never fail a command.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
 /// The private creation primitives shared by every durable record.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory,
     create_private_directory_all,
 };
 /// Removing one scratch entry within its ceiling,
 /// and which commit scratch trees a later command takes for abandoned.
-use crate::scratch_entry_removal::{
+use crate::foundation::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,
 };
 /// The names the wrapper keeps on disk.
-use crate::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
+use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
+/// The environment lookup shared by the wrapper.
+use crate::invocation::child_environment::environment_value;
 /// OS strings,
 /// paths and time.
 use std::ffi::OsString;
@@ -105,12 +105,13 @@ pub const SCRATCH_REFRESH_EVERY: Duration =
 /// ```
 pub fn renew(path: &Path) {
     // The modification time is set only when the file opened; an open failure is the result as it was.
-    // The open is the non-blocking one (`crate::plain_file::open_without_blocking`): a scratch entry may be a directory, and a
+    // The open is the non-blocking one (`crate::foundation::plain_file::open_without_blocking`): a scratch entry may be a directory, and a
     //  name that holds a named pipe answers at once instead of waiting for a writer that may never come.
-    let renewed: std::io::Result<()> = match crate::plain_file::open_without_blocking(path) {
-        Ok(opened) => opened.set_modified(SystemTime::now()),
-        Err(error) => Err(error),
-    };
+    let renewed: std::io::Result<()> =
+        match crate::foundation::plain_file::open_without_blocking(path) {
+            Ok(opened) => opened.set_modified(SystemTime::now()),
+            Err(error) => Err(error),
+        };
     if let Err(error) = renewed {
         debug(
             TAG,
@@ -353,7 +354,7 @@ pub fn prepare_commit_scratch(
         //  attempt's name could empty the tree this attempt makes next. The aside's name is one no attempt ever makes.
         let aside: PathBuf = directory.join(format!(
             "{name}.removing-{}",
-            crate::random_id::random_uuid().unwrap_or_default()
+            crate::foundation::random_id::random_uuid().unwrap_or_default()
         ));
         match std::fs::rename(tree.as_path(), aside.as_path()) {
             Ok(()) => {
@@ -394,7 +395,7 @@ pub fn prepare_commit_scratch(
                 if !remove_within(tree.as_path(), ceiling).finished() {
                     let fresh: PathBuf = directory.join(format!(
                         "{name}-again-{}",
-                        crate::random_id::random_uuid().unwrap_or_default()
+                        crate::foundation::random_id::random_uuid().unwrap_or_default()
                     ));
                     debug(
                         TAG,

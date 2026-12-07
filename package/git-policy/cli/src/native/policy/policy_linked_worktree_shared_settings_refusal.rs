@@ -15,44 +15,44 @@
 //! // const outcome = refuseSharedRemoteSettings({ facts, change, shellDirectory, allowedDirs, start });
 //! ```
 
+/// Whether a `git remote` or `git config` command writes the settings every worktree shares.
+use crate::command::rule_shared_remote::{
+    SHARED_REMOTE_SETTINGS_CODE,
+    SharedRemoteChange,
+};
+/// The text that refusal prints.
+use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
 /// Which worktree a command targets,
 ///  and the tool caches the environment exempts,
 ///  for the rule that keeps a main checkout and a linked one apart.
-use crate::effective_target::{
+use crate::invocation::effective_target::{
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,
 };
 /// The engine's findings and outcomes.
-use crate::policy_engine::PolicyOutcome;
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
-/// The path with every link resolved as far as it exists,
-///  for comparing two spellings of one file,
-///  and the directory a command runs in,
-///  which `--work-tree` does not move.
-use crate::repository_link_paths::{
-    chain_directory,
-    resolve_as_far_as_it_exists,
-};
-/// Where a command runs.
-use crate::repository_location::RepositoryLocation;
-/// Whether a `git remote` or `git config` command writes the settings every worktree shares.
-use crate::rule_shared_remote::{
-    SHARED_REMOTE_SETTINGS_CODE,
-    SharedRemoteChange,
-};
-/// The text that refusal prints.
-use crate::rule_shared_remote_messages::shared_remote_settings_message;
+use crate::policy::policy_engine::PolicyOutcome;
 /// Two of the three endings every check shares.
-use crate::the_answers_a_policy_gives::{
+use crate::policy::the_answers_a_policy_gives::{
     clean,
     fact_unavailable,
     rejected,
 };
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
+/// Where a command runs.
+use crate::repo_read::repository_location::RepositoryLocation;
+/// The path with every link resolved as far as it exists,
+///  for comparing two spellings of one file,
+///  and the directory a command runs in,
+///  which `--work-tree` does not move.
+use crate::repository_link_check::repository_link_paths::{
+    chain_directory,
+    resolve_as_far_as_it_exists,
+};
 /// The common Git directory,
 ///  for naming the file every worktree shares.
-use crate::worktree_identity::common_directory;
+use crate::worktree::worktree_identity::common_directory;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw bytes.

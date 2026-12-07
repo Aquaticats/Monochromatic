@@ -17,30 +17,30 @@
 //! swapBack(run); // the seamed form lets a control act right before the exchange
 //! ```
 
-use crate::subvolume_error::MigrateError;
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_preflight::{
     INSTALLED_ROOT,
     Refusal,
 };
-use crate::subvolume_rollback_carry_back::{
+use crate::subvolume::subvolume_rollback_carry_back::{
     carry_back_left_out,
     drop_the_loose_refs_the_checkout_packed,
     what_the_rollback_puts_back,
 };
-use crate::subvolume_rollback_identity::{
+use crate::subvolume::subvolume_rollback_identity::{
     PairLook,
     object_form,
     pair_refusal,
     resumed_old_tree_refusal,
 };
-use crate::subvolume_rollback_refusals::{
+use crate::subvolume::subvolume_rollback_refusals::{
     old_tree_missing,
     trees_are_already_swapped_back,
 };
-use crate::subvolume_rollback_removal::nothing_at_all;
-use crate::subvolume_run::Run;
-use crate::subvolume_sync::SyncStats;
-use crate::subvolume_what_a_deletion_keeps::{
+use crate::subvolume::subvolume_rollback_removal::nothing_at_all;
+use crate::subvolume::subvolume_run::Run;
+use crate::subvolume::subvolume_sync::SyncStats;
+use crate::subvolume::subvolume_what_a_deletion_keeps::{
     keep_what_the_deletion_does_not_prove,
     refusal_of_entries_that_could_not_be_kept,
     what_was_kept,
@@ -214,7 +214,7 @@ pub(super) fn swap_back_seamed(
         let after: (Option<String>, Option<String>) =
             (object_form(root.as_path()), object_form(old_path.as_path()));
         if after.0 != before.1 || after.1 != before.0 {
-            let undone: Result<(), crate::fs_primitive_error::PrimitiveError> =
+            let undone: Result<(), crate::subvolume::fs_primitive_error::PrimitiveError> =
                 run.platform.exchange(root.as_path(), old_path.as_path());
             let note: &str = if undone.is_ok() {
                 "The exchange was undone"

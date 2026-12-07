@@ -15,22 +15,22 @@
 //! // index_lock_evidence_words.ts: one exported sentence per function below.
 //! ```
 
+/// A name another program chose,
+/// shown so no byte of it can act on the line it lands in,
+/// and the parentheses those lines put around it.
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+    TheWrappingAroundTheName,
+    shown_so_it_cannot_rewrite_the_line,
+};
 /// The evidence a verdict rests on and the verdict itself.
-use crate::index_lock_evidence::{
+use crate::lock::index_lock_evidence::{
     Evidence,
     PidFile,
     Verdict,
     classify_index_lock,
 };
 /// The summary of what a scan of open descriptors could not read.
-use crate::index_lock_holder_words::partial_summary;
-/// A name another program chose,
-/// shown so no byte of it can act on the line it lands in,
-/// and the parentheses those lines put around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
-    TheWrappingAroundTheName,
-    shown_so_it_cannot_rewrite_the_line,
-};
+use crate::lock::index_lock_holder_words::partial_summary;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 /// How long a span lasts.

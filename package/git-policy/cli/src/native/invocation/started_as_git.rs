@@ -45,21 +45,11 @@
 ///   The environment marker and the environment of the process above are both records a launcher can
 /// destroy;
 /// an open descriptor survives `exec` and every environment clearing.
-use crate::chain_starts_record::ChainRecord;
+use crate::invocation::chain_starts_record::ChainRecord;
 /// The one lookup of a named variable in an injected environment.
-use crate::child_environment::{
+use crate::invocation::child_environment::{
     FORWARD_TARGET_VARIABLE,
     environment_value,
-};
-/// What:
-///  The birth identity of a process,
-/// which changes when its number is reused.
-/// Why:
-///   A process number alone could name a later process after the first one ended;
-/// the identity cannot.
-use crate::process_identity::{
-    current_birth_identity,
-    process_birth_identity,
 };
 /// What:
 ///  The marker's own format and the one lookup of it in an environment,
@@ -68,7 +58,7 @@ use crate::process_identity::{
 /// Why:
 ///   A record a launcher cannot erase and the guard that reads it speak the same text,
 /// and neither may own it alone.
-pub use crate::start_marker::{
+pub use crate::invocation::start_marker::{
     FIELD_SEPARATOR,
     MOST_STARTS_IN_ONE_CHAIN,
     STARTED_AS_GIT_VARIABLE,
@@ -77,6 +67,16 @@ pub use crate::start_marker::{
     marker_of,
     marker_value,
     parse_marker,
+};
+/// What:
+///  The birth identity of a process,
+/// which changes when its number is reused.
+/// Why:
+///   A process number alone could name a later process after the first one ended;
+/// the identity cannot.
+use crate::process::process_identity::{
+    current_birth_identity,
+    process_birth_identity,
 };
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes (siblings `&str`/`String` must be UTF-8).
@@ -174,7 +174,7 @@ pub fn mark_real_git_start(
     let marker: OsString = marker_value(mode, std::process::id(), own_identity().as_str(), starts);
     // The record keeps what this start is, so a launcher that clears the environment of the wrapper it starts cannot
     //  hide it (`chain_starts_record.rs`).
-    crate::chain_starts_record::remember_marker(marker.as_os_str());
+    crate::invocation::chain_starts_record::remember_marker(marker.as_os_str());
     command.env(STARTED_AS_GIT_VARIABLE, marker);
 }
 
@@ -256,7 +256,7 @@ fn marker_of_borrowed_pair<'a>(found: (StartMarker, &'a [(OsString, OsString)]))
 /// function recordMarker(): StartMarker | undefined { const marker = parseMarker(record.marker); return continuesHere(marker) ? marker : undefined; }
 /// ```
 fn record_marker() -> Option<StartMarker> {
-    let record: &ChainRecord = crate::chain_starts_record::this_chain()?;
+    let record: &ChainRecord = crate::invocation::chain_starts_record::this_chain()?;
     let marker: StartMarker = parse_marker(OsStr::new(record.marker()?))?;
     if !continues_this_start(&marker) {
         return None;
@@ -398,7 +398,8 @@ fn chosen_file(record: &ChainRecord) -> Option<&str> {
 fn with_the_chosen_file(environment: &[(OsString, OsString)]) -> Vec<(OsString, OsString)> {
     // `mut` allows the chosen file to be added after the caller's variables.
     let mut said_in: Vec<(OsString, OsString)> = environment.to_vec();
-    let chosen: Option<&str> = crate::chain_starts_record::this_chain().and_then(chosen_file);
+    let chosen: Option<&str> =
+        crate::invocation::chain_starts_record::this_chain().and_then(chosen_file);
     if let Some(target) = chosen {
         said_in.push((
             OsString::from(FORWARD_TARGET_VARIABLE),

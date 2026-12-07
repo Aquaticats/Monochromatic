@@ -40,52 +40,52 @@
 /// The build's named stretches,
 /// which the fill names its own work under
 /// and the claim names a refusal in.
-use crate::commit_build_part_durations::{
+use crate::commit::commit_build_part_durations::{
     BuildPartClock,
     note_build_part,
 };
 /// Private directory creation,
 /// and the removal of a tree the wrapper made.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     remove_tree,
 };
 /// Random member names.
-use crate::random_id::random_uuid;
+use crate::foundation::random_id::random_uuid;
+/// What the pool's folder is called,
+/// beside the repository scratch directory.
+use crate::foundation::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 /// The facts a creation is made from.
-use crate::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The creation without a commit's own parts.
-use crate::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
 /// Whether a worktree's shadows can be taken from a pool at all.
-use crate::shadow_links::keeps_its_own_info;
+use crate::shadow::shadow_links::keeps_its_own_info;
 /// What a member must be for this invocation.
-use crate::shadow_pool_member::refusal;
-use crate::shadow_pool_sweeps::{
+use crate::shadow::shadow_pool_member::refusal;
+use crate::shadow::shadow_pool_sweeps::{
     FILLING_PREFIX,
     sweep_abandoned,
 };
 /// The age at which a half-made member is swept,
 /// and the sweep of a worktree's pool that Git no longer lists,
 /// re-exported under the paths they had in this file.
-pub use crate::shadow_pool_sweeps::{
+pub use crate::shadow::shadow_pool_sweeps::{
     FILLING_STALE_AFTER,
     sweep_gone_worktrees,
 };
 /// Where a worktree's pool folder is named from,
 /// and what proves a name on its path is this wrapper's own,
 /// re-exported under the paths they had in this file.
-pub(crate) use crate::shadow_pool_sweeps::{
+pub(crate) use crate::shadow::shadow_pool_sweeps::{
     pool_key,
     the_pool_path_is_the_wrappers_own,
 };
 /// One Git start.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
-/// What the pool's folder is called,
-/// beside the repository scratch directory.
-use crate::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 /// Paths and time.
 use std::path::{
     Path,
@@ -191,7 +191,7 @@ pub fn take(
     destination: &Path,
 ) -> bool {
     // A reftable repository's shadow is Git's own tables, which no member of this pool holds.
-    if template.ref_format == crate::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
         return false;
     }
     let root: PathBuf = pool_root(template);
@@ -252,7 +252,7 @@ fn remove_claim(path: &Path) {
         Err(error) => Err(error),
     };
     if let Err(error) = removed {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "shadowPool",
             format!(
                 "the refused claim {} cannot be removed: {error}",
@@ -286,7 +286,7 @@ fn note_refusal(
     reason: &str,
 ) {
     note_build_part(REFUSED_PART, Duration::ZERO, Duration::ZERO);
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "shadowPool",
         format!("refused the pooled shadow {name}: {reason}").as_str(),
     );
@@ -319,13 +319,13 @@ pub fn fill(
     context: &GitContext,
     template: &ShadowTemplate,
 ) -> Result<Option<PathBuf>, GitFailure> {
-    if template.ref_format == crate::transaction_journal::RefFormat::Reftable {
+    if template.ref_format == crate::transaction::transaction_journal::RefFormat::Reftable {
         return Ok(None);
     }
     match keeps_its_own_info(template.common_dir.as_path(), template.git_dir.as_path()) {
         Ok(false) => {}
         Ok(true) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "shadowPool",
                 format!("made no member for {}: the worktree keeps its own info directory, so its shadows are made where the commit is", template.common_dir.display()).as_str(),
             );
@@ -341,7 +341,7 @@ pub fn fill(
     // A link or a file anywhere on the pool's path is nobody's pool: a member made there would land in the tree the link
     // names, and the sweep below would remove that tree's own entries that look like a half-made member.
     if !the_pool_path_is_the_wrappers_own(root.as_path()) {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "shadowPool",
             format!(
                 "made no member at {}: it is not a folder this wrapper's pool can be",
@@ -370,7 +370,7 @@ pub fn fill(
     let mut clock: BuildPartClock = BuildPartClock::begin("shadow fill");
     let made: Result<(), GitFailure> =
         create_shadow_template(context, template, staging.as_path(), &mut clock);
-    let _parts = crate::commit_build_part_durations::drain_build_parts();
+    let _parts = crate::commit::commit_build_part_durations::drain_build_parts();
     if let Err(error) = made {
         let _removed: std::io::Result<()> = remove_tree(staging.as_path());
         return Err(error);
@@ -387,7 +387,7 @@ pub fn fill(
             staging.display()
         )));
     }
-    crate::diagnostic_log::debug(
+    crate::foundation::diagnostic_log::debug(
         "shadowPool",
         format!("filled the shadow pool with {}", member.display()).as_str(),
     );

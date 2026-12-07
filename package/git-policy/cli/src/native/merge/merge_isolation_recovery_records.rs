@@ -21,22 +21,9 @@
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
 /// "Blocking files,
 /// fsync and the runtime's own shutdown").
-use crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::diagnostic_log::debug;
-use crate::lazy_runtime::run_on_runtime;
-use crate::merge_isolation_journal::owner_liveness;
-use crate::merge_isolation_journal::{
-    MergeIntent,
-    list_merge_intents,
-    parse_merge_intent,
-};
-use crate::merge_isolation_kept_copies_decisions_sweep::sweep_kept_copies_awaiting;
-use crate::merge_isolation_recovery::settle_failed_merge_awaiting;
-use crate::merge_isolation_recovery_notice::recovery_notice;
-use crate::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge_isolation_recovery_record::MergeRecoveryAction;
-use crate::merge_isolation_recovery_record::MergeRecoveryOutcome;
-use crate::merge_isolation_take_aside_names::merge_key_of_a_record;
+use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::lazy_runtime::run_on_runtime;
 /// What:
 ///  The reader that opens a record as a plain file,
 ///  and the bound it reads to.
@@ -45,15 +32,30 @@ use crate::merge_isolation_take_aside_names::merge_key_of_a_record;
 ///  and this folder's first read runs on the start of every wrapped command,
 ///  so a pipe at a record's name would hold every command with nothing said (`SPEC.md`,
 ///  "Every file this wrapper reads from its own record folders is opened as a plain file").
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::recovery_error::{
+use crate::merge::merge_isolation_journal::owner_liveness;
+use crate::merge::merge_isolation_journal::{
+    MergeIntent,
+    list_merge_intents,
+    parse_merge_intent,
+};
+use crate::merge::merge_isolation_kept_copies_decisions_sweep::sweep_kept_copies_awaiting;
+use crate::merge::merge_isolation_recovery::settle_failed_merge_awaiting;
+use crate::merge::merge_isolation_recovery_notice::recovery_notice;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::{
+    MergeRecoveryAction,
+    MergeRecoveryOutcome,
+};
+use crate::merge::merge_isolation_take_aside_names::merge_key_of_a_record;
+use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
-use crate::transaction_owner::OwnerLiveness;
+use crate::transaction::transaction_owner::OwnerLiveness;
 use std::io::Write;
 use std::path::{
     Path,
@@ -193,7 +195,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     let records_of: PathBuf = git_dir.to_path_buf();
     let read: Result<
         Result<Vec<(PathBuf, Vec<u8>)>, RecoveryError>,
-        crate::blocking_job::BlockingJobError,
+        crate::foundation::blocking_job::BlockingJobError,
     > = run_blocking_job_within_the_budget(move || {
         let mut kept: Vec<(PathBuf, Vec<u8>)> = Vec::new();
         for record in list_merge_intents(records_of.as_path())? {
@@ -245,7 +247,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     }
     // A control reaches here to write the state a merge that started after this scan leaves, which is the one thing the sweep
     //  has to read the records again for.
-    crate::service_fault::reach("recovery-owners-planned");
+    crate::service::service_fault::reach("recovery-owners-planned");
     sweep_kept_copies_awaiting(place, running.as_slice(), out).await;
     for (record, intent, liveness) in planned {
         let action: MergeRecoveryAction = if liveness == OwnerLiveness::Alive {

@@ -36,18 +36,18 @@
 /// as the guard calls it.
 use super::index_reset_file_reset::reset_file_guarded;
 /// The line this update leaves for a person reading the wrapper's diagnostics.
-use crate::diagnostic_log::debug;
-/// The hook the update is guarded by,
-/// and the copy and lock it works on.
-use crate::repo_read_hook::guarded;
-use crate::service_index_lock::IndexLock;
-use crate::service_land_follow::{
+use crate::foundation::diagnostic_log::debug;
+use crate::landing::service_index_lock::IndexLock;
+use crate::landing::service_land_follow::{
     IndexPaths,
     PrivateCopy,
 };
+/// The hook the update is guarded by,
+/// and the copy and lock it works on.
+use crate::repo_read::repo_read_hook::guarded;
 /// The Git context the guard is read in,
 /// and the lock and copy only the landing's holder has.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// The repository and the private copy's path.
 use std::path::{
     Path,

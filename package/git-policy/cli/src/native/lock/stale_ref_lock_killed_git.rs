@@ -15,7 +15,7 @@
 //! ```
 #![cfg(unix)]
 
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     git,
 };
@@ -46,7 +46,7 @@ pub const HOLD_PATIENCE: Duration = Duration::from_secs(60);
 ///  the branch the remote loses,
 ///  and the two ways of building it,
 ///  re-exported so a control of this module names them here.
-pub use crate::stale_ref_lock_stage::{
+pub use crate::lock::stale_ref_lock_stage::{
     GONE_REF,
     Stage,
     reftable_stage,
@@ -123,7 +123,7 @@ fn wait_for(
 ///  so the Git leads a process group of its own that the test thread's fixtures kill when the thread ends,
 ///  and the hook or stand-in it leaves behind goes with it (issue 6474).
 fn git_command(stage: &Stage) -> Command {
-    let mut command: Command = Command::new(crate::test_support::REAL_GIT);
+    let mut command: Command = Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(stage.repo.as_path())
         .env_clear()
@@ -153,7 +153,8 @@ pub fn hold_fetch(stage: &Stage) -> Held {
     command
         .args(["fetch", "--prune", "--quiet", "origin"])
         .env("STALE_LOCK_READY", stage.ready.as_os_str());
-    let child: Child = crate::test_support::spawn_owned(&mut command).expect("start git fetch");
+    let child: Child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("start git fetch");
     let mut held: Held = Held {
         child,
         _input: None,
@@ -184,7 +185,7 @@ pub fn hold_transaction(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
     let mut child: Child =
-        crate::test_support::spawn_owned(&mut command).expect("start git update-ref");
+        crate::testing::test_support::spawn_owned(&mut command).expect("start git update-ref");
     let mut input: ChildStdin = child.stdin.take().expect("the input");
     let output = child.stdout.take().expect("the output");
     let script: String = format!("start\n{}\nprepare\n", commands.join("\n"));
@@ -219,7 +220,7 @@ pub fn idle_git(stage: &Stage) -> Held {
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped());
     let mut child: Child =
-        crate::test_support::spawn_owned(&mut command).expect("start git update-ref");
+        crate::testing::test_support::spawn_owned(&mut command).expect("start git update-ref");
     let input: ChildStdin = child.stdin.take().expect("the input");
     return Held {
         child,
@@ -266,12 +267,12 @@ impl Drop for Helper {
 /// (a non-dumpable process denies its descriptors to its own account);
 /// the veto keeps its own controls,
 /// which name the holder they plant.
-pub fn judge() -> crate::stale_ref_lock_judge::Judge {
-    return crate::stale_ref_lock_judge::Judge {
+pub fn judge() -> crate::lock::stale_ref_lock_judge::Judge {
+    return crate::lock::stale_ref_lock_judge::Judge {
         margin: Duration::ZERO,
         boot: None,
         scan_scope: Some(Vec::new()),
-        ..crate::stale_ref_lock_judge::Judge::here()
+        ..crate::lock::stale_ref_lock_judge::Judge::here()
     };
 }
 
@@ -293,7 +294,8 @@ pub fn hold_push(stage: &Stage) -> Held {
     command
         .args(["push", "--quiet", "origin", "main"])
         .env("STALE_LOCK_READY", stage.ready.as_os_str());
-    let child: Child = crate::test_support::spawn_owned(&mut command).expect("start git push");
+    let child: Child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("start git push");
     let mut held: Held = Held {
         child,
         _input: None,

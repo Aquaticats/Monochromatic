@@ -6,11 +6,11 @@
 //! and the host budget bounds the overlap.
 
 use super::*;
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     identity_at,
     open_root,
 };
-use crate::parallel_test_support::{
+use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     Rendezvous,
@@ -18,11 +18,11 @@ use crate::parallel_test_support::{
     hold_the_only_place,
     room_for,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_trash_remove::remove_tree_beneath;
+use crate::worktree::worktree_trash_remove::remove_tree_beneath;
 use std::path::PathBuf;
 use std::sync::atomic::{
     AtomicUsize,
@@ -52,7 +52,8 @@ const ONE_PLACE_FOR_A_CLIENT: usize = 1;
 /// because both are taken out of the one budget the removals share.
 fn a_place_over(n: usize) -> usize {
     return n.saturating_add(
-        ONE_PLACE_FOR_A_CLIENT.max(crate::blocking_jobs_within_the_budget::SLOW_WORK_RESERVE),
+        ONE_PLACE_FOR_A_CLIENT
+            .max(crate::foundation::blocking_jobs_within_the_budget::SLOW_WORK_RESERVE),
     );
 }
 
@@ -132,7 +133,7 @@ fn remove_with(
 ///  parallel work.
 #[test]
 fn the_entries_are_removed_side_by_side() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_entries_are_removed_side_by_side",
         || {
@@ -173,7 +174,7 @@ fn the_entries_are_removed_side_by_side() {
 /// and the others are removed.
 #[test]
 fn the_reasons_of_entries_that_stay_come_in_entry_order_and_the_others_go() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_reasons_of_entries_that_stay_come_in_entry_order_and_the_others_go",
         || {
@@ -227,7 +228,7 @@ fn the_reasons_of_entries_that_stay_come_in_entry_order_and_the_others_go() {
 /// The host's budget bounds the overlap.
 #[test]
 fn the_budget_of_the_host_bounds_the_overlap() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_budget_of_the_host_bounds_the_overlap",
         || {
@@ -327,14 +328,15 @@ fn the_removals_run_on_the_processs_runtime() {
 /// so the hold leaves a removal a place to start in (issue 6534).
 #[test]
 fn the_removals_take_places_of_the_processs_bound_on_blocking_jobs() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_removals_take_places_of_the_processs_bound_on_blocking_jobs",
         || {
             let (root, held, manifest) = trash_with_entries("trash-entries-a-place-of-the-bound");
             let (given_back, finished) = hold_the_only_place();
             // The hold reaches a bound only this process has yet to make, so the child is the process whose place it is.
-            let allowed: usize = crate::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
+            let allowed: usize =
+                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
             assert_eq!(
                 allowed, ONE_PLACE,
                 "this process's bound on blocking jobs has {allowed} places, and the control holds one of them, so a removal takes another and starts at once: the body needs a process of its own, whose bound is the one place it holds"
@@ -447,7 +449,7 @@ impl Gate {
 /// ```
 #[test]
 fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client",
         || {
@@ -464,7 +466,7 @@ fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
                 move |_label: &Path, _parent: &File, _name: &std::ffi::OsStr, _expected| {
                     entered_by_the_removal.fetch_add(1, Ordering::SeqCst);
                     gate_for_the_removal.wait();
-                    return Ok(crate::worktree_trash_remove::Removal::Removed);
+                    return Ok(crate::worktree::worktree_trash_remove::Removal::Removed);
                 },
             );
             let removal = request(root.as_path(), &held, &manifest, &LARGE_HOST, &one_removal);
@@ -473,18 +475,18 @@ fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
             });
             // A removal has started, so the round holds the places it is allowed to take.
             assert!(
-                crate::test_support::wait_until(&|| {
+                crate::testing::test_support::wait_until(&|| {
                     return entered.load(Ordering::SeqCst) > 0;
                 }),
                 "no removal of the trash started"
             );
             // The client's own step asks for a place with a plain blocking job, which takes no place of the round's bound.
             let asked = finished_within_at(PATIENCE, || {
-                return crate::lazy_runtime::run_on_runtime(crate::blocking_job::run_blocking_job(
-                    || {
+                return crate::foundation::lazy_runtime::run_on_runtime(
+                    crate::foundation::blocking_job::run_blocking_job(|| {
                         return 0;
-                    },
-                ));
+                    }),
+                );
             });
             gate.open();
             let left: Vec<String> = removing

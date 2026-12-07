@@ -43,10 +43,10 @@ use crate::checkout_underlay_entry::underlay_entry_read::{
 };
 /// What the checkout's covered entry answered,
 /// and the account the route requires it to belong to.
-use crate::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
+use crate::health::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
 /// One check's stable name,
 /// and the report line a failed read leaves in its place.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };

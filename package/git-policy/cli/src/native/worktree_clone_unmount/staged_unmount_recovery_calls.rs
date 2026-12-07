@@ -30,8 +30,8 @@ use super::staged_unmount_recovery_outcome::{
     StagedSweep,
 };
 use super::staged_unmount_recovery_reads::prove_nothing_stands;
-use crate::diagnostic_log::debug;
-use crate::fs_mount_options::MountFacts;
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::Path;
 
 /// Module tag for diagnostics,

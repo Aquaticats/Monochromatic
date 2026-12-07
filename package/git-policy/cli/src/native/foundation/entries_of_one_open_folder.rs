@@ -17,7 +17,7 @@
 //! const bytes = readEntry(folder, 'record', 262538); // at most that many bytes, or a refusal
 //! ```
 
-use crate::private_storage::ReadRefusal;
+use crate::foundation::private_storage::ReadRefusal;
 use std::ffi::{
     OsStr,
     OsString,

@@ -40,24 +40,24 @@
 //! takeClaim(platform, lock, staleFile, marked) // 'held' | 'busy' | { foreign: { file, marked } } | { unavailable: error }
 //! ```
 
-use crate::landing_state_carried_by_its_task::{
+use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,
 };
-use crate::service_index_claim_files::{
+use crate::landing::service_index_claim_files::{
     Slot,
     look_at,
     text_of,
 };
-use crate::service_index_marker::{
+use crate::landing::service_index_marker::{
     Marked,
     marker_text,
 };
-use crate::service_index_placement::{
+use crate::landing::service_index_placement::{
     Platform,
     place_marked,
 };
-use crate::service_index_staging::stage_marker;
+use crate::landing::service_index_staging::stage_marker;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -149,7 +149,7 @@ fn escaped_byte(byte: u8) -> String {
     return if matches!(byte, b'/' | 0 | b'%') {
         format!(
             "%{}",
-            crate::hexadecimal_of_bytes::hexadecimal_of_byte(byte)
+            crate::foundation::hexadecimal_of_bytes::hexadecimal_of_byte(byte)
         )
     } else {
         String::from(char::from(byte))
@@ -203,9 +203,10 @@ pub fn claim_path(
     };
     input.push(0);
     input.extend_from_slice(key.as_bytes());
-    let digest: [u8; 32] = crate::subvolume_sha::sha256(input.as_slice());
-    let hex: String =
-        crate::hexadecimal_of_bytes::hexadecimal_of_bytes(&digest[..CLAIM_DIGEST_BYTES]);
+    let digest: [u8; 32] = crate::subvolume::subvolume_sha::sha256(input.as_slice());
+    let hex: String = crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+        &digest[..CLAIM_DIGEST_BYTES],
+    );
     return lock.with_file_name(format!("{CLAIM_INFIX}{hex}-{slot}"));
 }
 
@@ -310,7 +311,7 @@ fn resolve_abandoned() {
 /// A number no other attempt has:
 /// 64 bits of the system's random source.
 fn attempt_token() -> std::io::Result<u64> {
-    let uuid: String = match crate::random_id::random_uuid() {
+    let uuid: String = match crate::foundation::random_id::random_uuid() {
         Ok(found) => found,
         Err(error) => return Err(std::io::Error::other(error.0)),
     };
@@ -408,7 +409,7 @@ pub fn take_claim(
             Ok(()) => true,
             Err(_) => {
                 // A control reaches here to make the claim unreadable at this moment.
-                crate::service_fault::reach("reclaim-claim-unread");
+                crate::service::service_fault::reach("reclaim-claim-unread");
                 match text_of(path.as_path()) {
                     Ok(found) => matches!(found, Some(text) if text == marker),
                     Err(error) => {
@@ -427,7 +428,7 @@ pub fn take_claim(
         };
         if ours {
             // A control reaches here to act as another reclaimer would between the placement and the look below.
-            crate::service_fault::reach("reclaim-claim-placed");
+            crate::service::service_fault::reach("reclaim-claim-placed");
             let hold = ClaimHold {
                 lock: lock.to_path_buf(),
                 key: key.clone(),

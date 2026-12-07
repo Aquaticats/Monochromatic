@@ -27,8 +27,8 @@
 //! expect(outcome.unmounted()).toBe(1);
 //! ```
 
-use crate::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
+use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store::SLOT_IDENTITY_STORE_PATH;

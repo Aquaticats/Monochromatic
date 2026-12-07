@@ -19,32 +19,32 @@
 //! await pushOnce({ gitPath, cwd }, branchRef, sentUpTo, blocked, undecided);
 //! ```
 
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
 /// The reconcile of a push that a moved remote branch rejected,
 /// and the lines it adds to the output.
-use crate::auto_push_reconcile::{
+use crate::push::auto_push_reconcile::{
     RECONCILE_FAILED_PREFIX,
     RECONCILE_LINE_PREFIX,
 };
 /// The service's Git,
 /// the failed attempt it reports and its error type.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     SingleFlightError,
 };
 /// The verdicts a post-commit gate kept,
 /// and where they make this push stop.
-use crate::blocked_commit_lines::{
+use crate::push::blocked_commit_lines::{
     branch_name,
     held_back_line,
     unanswered_line,
     undecided_line,
 };
-/// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
-use crate::push_held_back_by_a_blocked_commit::WhereThePushStops;
+use crate::push::push_held_back_by_a_blocked_commit::WhereThePushStops;
 /// The words a failed push that wrote nothing is reported with,
 /// and the making of a record's words.
-use crate::push_retry_failure::record_words;
+use crate::push::push_retry_failure::record_words;
 /// The blocked verdicts of the worktree the push is for.
 /// Owned OS text for Git arguments,
 /// which the controls below build their environments from.

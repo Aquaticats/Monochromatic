@@ -5,7 +5,7 @@
 //!  theirs.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -39,7 +39,8 @@ fn fixture_with_a_pooled_worktree(name: &str) -> Fixture {
         std::fs::canonicalize(main.join(".git")).expect("canonical common directory");
     let admin: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("the administrative directory");
-    let pool: PathBuf = crate::shadow_pool::pool_root_for(common.as_path(), admin.as_path());
+    let pool: PathBuf =
+        crate::shadow::shadow_pool::pool_root_for(common.as_path(), admin.as_path());
     let member: PathBuf = pool.join("member-finished-ahead");
     std::fs::create_dir_all(member.as_path()).expect("a finished member");
     return Fixture {
@@ -110,14 +111,17 @@ fn a_pool_folder_that_is_a_link_is_not_removed_through() {
 #[test]
 fn a_removal_takes_the_drawn_shadows_nothing_renewed_and_leaves_the_one_a_commit_holds() {
     let fixture: Fixture = fixture_with_a_pooled_worktree("removal-drawn-shadows");
-    let drawn_root: PathBuf =
-        crate::shadow_drawn::drawn_root_for(fixture.common.as_path(), fixture.admin.as_path());
+    let drawn_root: PathBuf = crate::shadow::shadow_drawn::drawn_root_for(
+        fixture.common.as_path(),
+        fixture.admin.as_path(),
+    );
     let held: PathBuf = drawn_root.join("drawn-a-tree-a-commit-holds");
     let stopped: PathBuf = drawn_root.join("drawn-a-tree-a-command-that-stopped");
     std::fs::create_dir_all(held.as_path()).expect("a tree a commit holds");
     std::fs::create_dir_all(stopped.as_path()).expect("a tree nothing renews");
     let abandoned: Duration =
-        crate::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER + Duration::from_secs(60);
+        crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
+            + Duration::from_secs(60);
     std::fs::File::open(stopped.as_path())
         .expect("the stopped tree")
         .set_modified(std::time::SystemTime::now() - abandoned)
@@ -158,7 +162,8 @@ fn the_pool_of_the_main_checkout_is_never_taken() {
     let main: PathBuf = repository(root.as_path(), "main");
     let common: PathBuf =
         std::fs::canonicalize(main.join(".git")).expect("canonical common directory");
-    let pool: PathBuf = crate::shadow_pool::pool_root_for(common.as_path(), common.as_path());
+    let pool: PathBuf =
+        crate::shadow::shadow_pool::pool_root_for(common.as_path(), common.as_path());
     let member: PathBuf = pool.join("member-finished-ahead");
     std::fs::create_dir_all(member.as_path()).expect("a finished member");
     clear_the_pool_of_a_removed_worktree(common.as_path(), common.as_path());

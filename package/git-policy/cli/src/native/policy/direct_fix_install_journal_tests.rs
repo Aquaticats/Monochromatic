@@ -19,7 +19,7 @@
 /// Import the record under test.
 use super::JournalRecord;
 /// One extended attribute the record carries.
-use crate::direct_fix_install_attributes::Attribute;
+use crate::policy::direct_fix_install_attributes::Attribute;
 /// `OsStringExt` builds OS text from raw bytes.
 use std::os::unix::ffi::OsStringExt;
 use std::path::PathBuf;

@@ -4,8 +4,8 @@
 //! and the tip decision on disposable repositories.
 
 use super::*;
-use crate::repo_read_layout::read_layout_in;
-use crate::test_support::{
+use crate::repo_read::repo_read_layout::read_layout_in;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -59,7 +59,7 @@ fn git_says_ancestor(
     ancestor: &str,
     descendant: &str,
 ) -> bool {
-    return crate::test_support::git_output(
+    return crate::testing::test_support::git_output(
         repo,
         &["merge-base", "--is-ancestor", ancestor, descendant],
     )
@@ -70,7 +70,7 @@ fn git_says_ancestor(
 /// A watch of the repository as the wrapper would start it,
 /// with the fixture's environment.
 fn watch(repo: &Path) -> TipWatch {
-    let overlay: Vec<(OsString, OsString)> = crate::test_support::isolated_overlay();
+    let overlay: Vec<(OsString, OsString)> = crate::testing::test_support::isolated_overlay();
     return watch_tip(repo, Path::new("/usr/bin/git"), overlay.as_slice(), &[])
         .expect("a branch with a tip");
 }
@@ -94,8 +94,11 @@ fn the_walk_agrees_with_git_about_ancestry() {
     );
     git(&repo, &["merge", "--quiet", "--no-ff", "--no-edit", "side"]);
     let merged = oid(&repo, "HEAD");
-    let layout =
-        read_layout_in(&repo, crate::test_support::isolated_overlay().as_slice()).expect("layout");
+    let layout = read_layout_in(
+        &repo,
+        crate::testing::test_support::isolated_overlay().as_slice(),
+    )
+    .expect("layout");
     let database = ObjectDatabase::open(layout.common_dir.as_path(), None, layout.object_format)
         .expect("database");
     for (from, target) in [
@@ -215,7 +218,7 @@ fn overlay_with(
 ) -> Vec<(OsString, OsString)> {
     std::fs::write(file, format!("{settings}[user]\n\tname = Someone\n"))
         .expect("global configuration");
-    let mut overlay: Vec<(OsString, OsString)> = crate::test_support::isolated_overlay()
+    let mut overlay: Vec<(OsString, OsString)> = crate::testing::test_support::isolated_overlay()
         .into_iter()
         .filter(|(name, _)| {
             return name != "GIT_CONFIG_GLOBAL";
@@ -354,7 +357,7 @@ fn every_decline_names_its_reason() {
     let declined = try_watch_tip(
         &empty,
         Path::new("/usr/bin/git"),
-        crate::test_support::isolated_overlay().as_slice(),
+        crate::testing::test_support::isolated_overlay().as_slice(),
         &[],
     )
     .expect_err("no repository");
@@ -367,7 +370,7 @@ fn every_decline_names_its_reason() {
 /// and text that needs escaping escaped.
 #[test]
 fn a_trigger_record_is_one_line_that_names_the_decision() {
-    use crate::push_trigger_log::{
+    use crate::push::push_trigger_log::{
         Decision,
         Outcome as Ending,
         trigger_line,
@@ -434,10 +437,10 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
         said.contains("was queued to be pushed"),
         "the words say what became of the push: {said}"
     );
-    let work: PathBuf = crate::service_work::work_directory(repo.join(".git").as_path());
-    let queued: Vec<String> = std::fs::read_dir(crate::work_item::state_directory(
+    let work: PathBuf = crate::landing::service_work::work_directory(repo.join(".git").as_path());
+    let queued: Vec<String> = std::fs::read_dir(crate::landing::work_item::state_directory(
         work.as_path(),
-        crate::work_item::PENDING,
+        crate::landing::work_item::PENDING,
     ))
     .map(|listing| {
         return listing
@@ -448,8 +451,8 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
             .collect();
     })
     .unwrap_or_default();
-    let wanted: String = crate::work_item::WorkItem {
-        kind: crate::work_item::WorkKind::Push,
+    let wanted: String = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: PathBuf::new(),
         git_dir: PathBuf::new(),
         branch_ref: String::from("refs/heads/main"),

@@ -8,19 +8,19 @@ use super::{
     DirectoryChain,
     MOST_DIRECTORIES_HELD,
 };
-use crate::descriptor_limit_child_test_support::{
-    child_directory,
-    started_this_test_in_a_child,
-};
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     device_of,
     identity_of,
     open_root,
 };
-use crate::fs_beneath_walk_chain::open_directory_beneath;
-use crate::fs_btrfs_ioctl::subvolume_create_at;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::test_support::{
+use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
+use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::descriptor_limit_child_test_support::{
+    child_directory,
+    started_this_test_in_a_child,
+};
+use crate::testing::test_support::{
     fixture,
     open_descriptors,
     remove,

@@ -13,7 +13,7 @@
 //! ```
 
 /// The one path of the host's Git that the binary tests share.
-use crate::test_support::REAL_GIT;
+use crate::testing::test_support::REAL_GIT;
 /// `OsStr` is borrowed operating-system text (siblings:
 /// `OsString`,
 /// which owns its bytes,

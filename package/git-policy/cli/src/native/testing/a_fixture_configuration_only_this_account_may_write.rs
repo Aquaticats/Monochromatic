@@ -3,7 +3,7 @@
 //!  so the mask a control's own shell carries decides nothing about it.
 //! Why:
 //!  The configuration names the datasets root acts on,
-//!  and `crate::file_only_root_may_write` refuses a file carrying a group or other write bit,
+//!  and `crate::foundation::file_only_root_may_write` refuses a file carrying a group or other write bit,
 //!  while `std::fs::write` takes a new file's mode from the process's umask:
 //!  a runner's shell carries 022,
 //!  a fresh shell on a rented machine carries 002,

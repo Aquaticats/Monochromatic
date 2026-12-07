@@ -123,9 +123,9 @@ pub(crate) use super::service_claim_watch_note_format::read_file;
 pub(crate) use super::service_claim_watch_writing_a_note::write_down;
 
 use super::service_claim_watch_reading_the_store::scan_the_store;
-use crate::service_claim_watch_whose_repository_it_is::refused_for_another_instance;
-use crate::service_work::work_directory;
-use crate::work_item::{
+use crate::landing::service_claim_watch_whose_repository_it_is::refused_for_another_instance;
+use crate::landing::service_work::work_directory;
+use crate::landing::work_item::{
     PENDING,
     state_directory,
 };
@@ -142,9 +142,9 @@ use std::os::unix::ffi::OsStringExt;
 // A control of this store names the work directory of a Git directory and reads a note's refusals,
 // which the reading of the store hands it through this module's glob import.
 #[cfg(test)]
-use crate::private_storage::ReadRefusal;
+use crate::foundation::private_storage::ReadRefusal;
 #[cfg(test)]
-use crate::work_item::WORK_DIRECTORY;
+use crate::landing::work_item::WORK_DIRECTORY;
 
 /// Directory,
 /// under the service instance's journal,
@@ -342,7 +342,7 @@ impl ClaimWatch {
         &self,
         first: Duration,
     ) -> Duration {
-        return crate::push_retry::pause_before(self.failures.max(1), first);
+        return crate::push::push_retry::pause_before(self.failures.max(1), first);
     }
 
     /// Writes `git_dir` down unless this process has done so.

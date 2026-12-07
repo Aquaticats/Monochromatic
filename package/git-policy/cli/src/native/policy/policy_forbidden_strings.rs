@@ -25,20 +25,38 @@
 //! ```
 
 /// Import the candidates whose content a parent commit's tree already holds.
-use crate::candidate_known_content::KnownContent;
+use crate::candidate::candidate_known_content::KnownContent;
 /// Import the immutable version type.
-use crate::candidate_version::CandidateVersion;
+use crate::candidate::candidate_version::CandidateVersion;
+/// Import the scanner adapter and its failure.
+use crate::candidate::scanner_adapter::{
+    CandidateScanner,
+    RulesSource,
+    ScannerFailure,
+};
+/// Import the code of each scan failure.
+use crate::candidate::scanner_failure_code::{
+    scan_run_failure_code,
+    scanner_failure_code,
+};
+/// Import the rules-file precedence and which candidates are scanned.
+use crate::candidate::scanner_selection::{
+    RULES_VARIABLE,
+    is_scannable,
+    rules_candidate_paths,
+    rules_source,
+};
 /// Import the warning diagnostics on standard error.
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
 /// Import the engine-failure codes.
-use crate::diagnostics::EngineFailureCode;
+use crate::policy::diagnostics::EngineFailureCode;
 /// Import the lifecycle's candidates.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
@@ -46,36 +64,18 @@ use crate::policy_engine::{
 ///  the failure outcome,
 ///  each match's finding,
 ///  and the record of a candidate a parent commit already holds.
-use crate::policy_forbidden_strings_scan_outcomes::{
+use crate::policy::policy_forbidden_strings_scan_outcomes::{
     failed,
     incomplete_scan,
     log_known_content,
     match_finding,
 };
 /// Import the facts interface for the repository's top level.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// Import the repository location answer.
-use crate::repository_location::RepositoryLocation;
-/// Import the scanner adapter and its failure.
-use crate::scanner_adapter::{
-    CandidateScanner,
-    RulesSource,
-    ScannerFailure,
-};
-/// Import the code of each scan failure.
-use crate::scanner_failure_code::{
-    scan_run_failure_code,
-    scanner_failure_code,
-};
-/// Import the rules-file precedence and which candidates are scanned.
-use crate::scanner_selection::{
-    RULES_VARIABLE,
-    is_scannable,
-    rules_candidate_paths,
-    rules_source,
-};
+use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the worktree's top level from Git's answer.
-use crate::worktree_identity::{
+use crate::worktree::worktree_identity::{
     git_directory,
     worktree_root,
 };
@@ -98,14 +98,14 @@ use std::rc::Rc;
 
 /// The codes and messages of a match and of an incomplete scan,
 ///  which the sibling file defines and every reader of this policy names.
-pub use crate::policy_forbidden_strings_scan_outcomes::{
+pub use crate::policy::policy_forbidden_strings_scan_outcomes::{
     ENGINE_ERROR_MESSAGE,
     FORBIDDEN_STRING_CODE,
     LINE_BREAK_MESSAGE,
 };
 /// The scanner's settings and state,
 ///  which the sibling file defines and the check hands on.
-pub use crate::policy_forbidden_strings_scanner::{
+pub use crate::policy::policy_forbidden_strings_scanner::{
     CachePublisher,
     ScannerSettings,
     ScannerState,

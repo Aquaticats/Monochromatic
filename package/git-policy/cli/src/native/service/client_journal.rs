@@ -21,8 +21,8 @@
 //! try { socket.send(`PRIORITY=4\nSYSLOG_IDENTIFIER=monochromatic-git-policy-cli\nMESSAGE=${message}\n`) } catch { /* nothing waits for the journal */ }
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::journald_native::{
+use crate::foundation::diagnostic_log::debug;
+use crate::service::journald_native::{
     CLIENT_IDENTIFIER,
     Priority,
     TEST_SOCKET_VARIABLE,
@@ -52,7 +52,7 @@ const TAG: &str = "clientJournal";
 /// const target = testOnly('CLI_GIT_TEST_ONLY_JOURNAL_SOCKET') ?? (isUnitTest ? undefined : '/run/systemd/journal/socket');
 /// ```
 pub(crate) fn target() -> Option<Target> {
-    return match crate::test_only_switches::text(TEST_SOCKET_VARIABLE) {
+    return match crate::foundation::test_only_switches::text(TEST_SOCKET_VARIABLE) {
         Some(text) => Some(Target::parse(text.as_str())),
         None if cfg!(test) => None,
         None => Some(Target::journal()),

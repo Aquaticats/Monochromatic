@@ -16,15 +16,15 @@
 //! const records = await removeRecordsNothingClaims(root);
 //! ```
 
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_journal_removal::remove_file_and_say;
-use crate::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
-use crate::worktree_copy_stage_made_object::MADE_SUFFIX;
-use crate::worktree_copy_stage_maker_record::MAKER_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_removal::remove_file_and_say;
+use crate::worktree_copying::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
+use crate::worktree_copying::worktree_copy_stage_made_object::MADE_SUFFIX;
+use crate::worktree_copying::worktree_copy_stage_maker_record::MAKER_SUFFIX;
 use std::path::{
     Path,
     PathBuf,

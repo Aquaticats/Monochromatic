@@ -51,14 +51,16 @@ fn action_of(signal: std::os::raw::c_int) -> libc::sigaction {
 #[test]
 fn the_first_signal_is_noted_and_the_command_goes_on() {
     if let Some(directory) =
-        crate::helper_process_test_support::helper_directory(FIRST_SIGNAL_CHILD)
+        crate::testing::helper_process_test_support::helper_directory(FIRST_SIGNAL_CHILD)
     {
-        std::process::exit(crate::helper_process_test_support::verdict_in_a_helper(
-            directory.as_path(),
-            the_first_signal_verdict(),
-        ));
+        std::process::exit(
+            crate::testing::helper_process_test_support::verdict_in_a_helper(
+                directory.as_path(),
+                the_first_signal_verdict(),
+            ),
+        );
     }
-    let failures: Vec<String> = crate::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
         FIRST_SIGNAL_CHILD,
         "service-interrupted-first-signal",
         "service::service_client_interrupted::tests::the_first_signal_is_noted_and_the_command_goes_on",
@@ -115,21 +117,24 @@ fn the_first_signal_verdict() -> Vec<String> {
 #[cfg(unix)]
 #[test]
 fn a_stop_wakes_the_read_the_wait_is_inside() {
-    if let Some(directory) = crate::helper_process_test_support::helper_directory(WAKING_READ_CHILD)
+    if let Some(directory) =
+        crate::testing::helper_process_test_support::helper_directory(WAKING_READ_CHILD)
     {
         // What: `exit` ends this helper with the verdict as its status, so the parent reads either the file or the status.
         // Why:  A helper that exited 0 without measuring would pass a parent that only read the status.
-        std::process::exit(crate::helper_process_test_support::verdict_in_a_helper(
-            directory.as_path(),
-            waking_read_verdict(directory.as_path()),
-        ));
+        std::process::exit(
+            crate::testing::helper_process_test_support::verdict_in_a_helper(
+                directory.as_path(),
+                waking_read_verdict(directory.as_path()),
+            ),
+        );
     }
-    let failures: Vec<String> = crate::helper_process_test_support::in_a_helper_then(
+    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper_then(
         WAKING_READ_CHILD,
         "service-interrupted-waking-read",
         "service::service_client_interrupted::tests::a_stop_wakes_the_read_the_wait_is_inside",
         |root, helper| {
-            crate::helper_process_test_support::wait_for_file_while_a_helper_runs(
+            crate::testing::helper_process_test_support::wait_for_file_while_a_helper_runs(
                 root.join(READING_MARKER).as_path(),
                 helper,
             );
@@ -305,13 +310,17 @@ fn a_stop_that_names_its_sender_is_kept() {
 #[cfg(unix)]
 #[test]
 fn the_wait_answers_a_hangup_and_a_quit_too() {
-    if let Some(directory) = crate::helper_process_test_support::helper_directory(HANGUP_CHILD) {
-        std::process::exit(crate::helper_process_test_support::verdict_in_a_helper(
-            directory.as_path(),
-            the_hangup_verdict(),
-        ));
+    if let Some(directory) =
+        crate::testing::helper_process_test_support::helper_directory(HANGUP_CHILD)
+    {
+        std::process::exit(
+            crate::testing::helper_process_test_support::verdict_in_a_helper(
+                directory.as_path(),
+                the_hangup_verdict(),
+            ),
+        );
     }
-    let failures: Vec<String> = crate::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
         HANGUP_CHILD,
         "service-interrupted-hangup",
         "service::service_client_interrupted::tests::the_wait_answers_a_hangup_and_a_quit_too",
@@ -379,10 +388,10 @@ fn a_second_signal_ends_the_process_by_it() {
     // The death by signal is the assertion, so this asks for the raw ending rather than for a passing test.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(SECOND_SIGNAL_CHILD, std::ffi::OsStr::new("1"))];
-    let output: std::process::Output = crate::child_test_process::finished(crate::child_test_process::ChildTest {
+    let output: std::process::Output = crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
         exact_test: "service::service_client_interrupted::tests::a_second_signal_ends_the_process_by_it",
         environment: environment.as_slice(),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     })
     .expect("the child ends within the deadline");
     assert_eq!(
@@ -410,14 +419,17 @@ fn a_second_signal_ends_the_process_by_it() {
 #[cfg(unix)]
 #[test]
 fn the_actions_in_place_come_back_when_the_watch_ends() {
-    if let Some(directory) = crate::helper_process_test_support::helper_directory(DISPOSITION_CHILD)
+    if let Some(directory) =
+        crate::testing::helper_process_test_support::helper_directory(DISPOSITION_CHILD)
     {
-        std::process::exit(crate::helper_process_test_support::verdict_in_a_helper(
-            directory.as_path(),
-            the_actions_come_back_verdict(),
-        ));
+        std::process::exit(
+            crate::testing::helper_process_test_support::verdict_in_a_helper(
+                directory.as_path(),
+                the_actions_come_back_verdict(),
+            ),
+        );
     }
-    let failures: Vec<String> = crate::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
         DISPOSITION_CHILD,
         "service-interrupted-disposition",
         "service::service_client_interrupted::tests::the_actions_in_place_come_back_when_the_watch_ends",
@@ -468,13 +480,17 @@ fn the_actions_come_back_verdict() -> Vec<String> {
 #[cfg(unix)]
 #[test]
 fn a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop() {
-    if let Some(directory) = crate::helper_process_test_support::helper_directory(IGNORE_CHILD) {
-        std::process::exit(crate::helper_process_test_support::verdict_in_a_helper(
-            directory.as_path(),
-            the_ignored_signal_verdict(),
-        ));
+    if let Some(directory) =
+        crate::testing::helper_process_test_support::helper_directory(IGNORE_CHILD)
+    {
+        std::process::exit(
+            crate::testing::helper_process_test_support::verdict_in_a_helper(
+                directory.as_path(),
+                the_ignored_signal_verdict(),
+            ),
+        );
     }
-    let failures: Vec<String> = crate::helper_process_test_support::in_a_helper(
+    let failures: Vec<String> = crate::testing::helper_process_test_support::in_a_helper(
         IGNORE_CHILD,
         "service-interrupted-ignored",
         "service::service_client_interrupted::tests::a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop",
@@ -487,7 +503,7 @@ fn a_signal_the_caller_ignored_stays_ignored_and_is_never_a_stop() {
 fn the_ignored_signal_verdict() -> Vec<String> {
     let mut failures: Vec<String> = Vec::new();
     // A stop another control of this process relayed is no stop of this one.
-    let _stale = crate::signal_relay_relayed_stop::take();
+    let _stale = crate::process::signal_relay_relayed_stop::take();
     let ignored: libc::sigaction = action_of(libc::SIGHUP);
     let quit: libc::sigaction = action_of(libc::SIGQUIT);
     // SAFETY: `signal` takes a number and a disposition that outlives this statement; both are the caller's own choice of
@@ -556,16 +572,16 @@ fn the_ignored_signal_verdict() -> Vec<String> {
 #[test]
 fn a_stop_relayed_during_the_preparation_keeps_the_sender_the_kernel_named() {
     let _stop_word: std::sync::MutexGuard<'_, ()> = hold_the_stop_word();
-    let _stale = crate::signal_relay_relayed_stop::take();
+    let _stale = crate::process::signal_relay_relayed_stop::take();
     stop_requested_for_test(0, None);
-    crate::signal_relay_relayed_stop::note(libc::SIGTERM, Some(4_242));
+    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, Some(4_242));
     assert_eq!(
         stop(),
         Some((libc::SIGTERM, Some(4_242))),
         "the wait learns the signal the relay kept, with the process the kernel named"
     );
     // A relayed stop with no sender is no sender, and never the one the last stop named.
-    crate::signal_relay_relayed_stop::note(libc::SIGTERM, None);
+    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, None);
     assert_eq!(
         stop(),
         Some((libc::SIGTERM, None)),
@@ -599,12 +615,12 @@ fn a_stop_relayed_during_the_preparation_keeps_the_sender_the_kernel_named() {
 #[test]
 fn a_stop_that_arrives_while_the_first_is_answered_never_renames_its_sender() {
     let _stop_word: std::sync::MutexGuard<'_, ()> = hold_the_stop_word();
-    let _stale = crate::signal_relay_relayed_stop::take();
+    let _stale = crate::process::signal_relay_relayed_stop::take();
     stop_requested_for_test(0, None);
     const FIRST_SENDER: i32 = 4_242;
     const SECOND_SENDER: i32 = 9_191;
     // A stop from the first process arrives during the preparation, as a relayed one.
-    crate::signal_relay_relayed_stop::note(libc::SIGTERM, Some(FIRST_SENDER));
+    crate::process::signal_relay_relayed_stop::note(libc::SIGTERM, Some(FIRST_SENDER));
     // The wait takes that stop, and the second process's interrupt arrives at the moment the sender used to be read.
     let taken: Option<(i32, Option<i32>)> = what_the_wait_took(|| {
         // The second process's interrupt, noted the way the handler notes one: the same words, in the same atomics.

@@ -18,18 +18,18 @@
 //! const bytes = await fileFormAwaiting(context, root, path, oid); const entry = await indexEntryAwaiting(context, root, path);
 //! ```
 
-use crate::lazy_runtime::run_on_runtime;
-use crate::merge_isolation_carry_objects::git_cwd;
-use crate::merge_isolation_changes::{
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::merge::merge_isolation_carry_objects::git_cwd;
+use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -261,5 +261,5 @@ pub async fn changes_between_awaiting(
     if !output.succeeded() {
         return Err(format!("git diff-tree failed: {}", output.error_text()));
     }
-    return crate::merge_isolation_changes::parse_raw_changes(output.stdout.as_slice());
+    return crate::merge::merge_isolation_changes::parse_raw_changes(output.stdout.as_slice());
 }

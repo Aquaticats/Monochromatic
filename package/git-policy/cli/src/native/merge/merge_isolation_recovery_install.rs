@@ -16,32 +16,32 @@
 //! const installed = await installEntries({ place, root, changes, judgements, stderr });
 //! ```
 
-use crate::inner_git_words::record_words;
-use crate::lazy_runtime::run_on_runtime;
-use crate::merge_isolation_changes::{
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
 };
-use crate::merge_isolation_recovery_place::RecoveryPlace;
-use crate::merge_isolation_recovery_record::{
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::{
     Installed,
     MergeRefusal,
 };
-use crate::merge_isolation_take_asides::TakenOnDisk;
-use crate::merge_isolation_take_asides::{
+use crate::merge::merge_isolation_take_asides::TakenOnDisk;
+use crate::merge::merge_isolation_take_asides::{
     Take,
     finish_asides_awaiting,
     put_back_awaiting,
     restore_what_git_did_not_write_awaiting,
     take_aside_awaiting,
 };
-use crate::merge_isolation_the_merges_paths_judged::{
+use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };
-use crate::recovery_error::RecoveryError;
-use crate::transaction_git::GitRequest;
-use crate::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::recovery_error::RecoveryError;
+use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::worktree::inner_git_words::record_words;
 use std::io::Write;
 use std::path::{
     Path,
@@ -140,7 +140,7 @@ pub async fn install_entries_awaiting<W: std::io::Write + ?Sized>(
     out: &mut W,
 ) -> Result<Installed, MergeRefusal> {
     // Whether the index may be written now, and why not: `merge_isolation_recovery_index_lock.rs`.
-    if !crate::merge_isolation_recovery_index_lock::may_write(
+    if !crate::merge::merge_isolation_recovery_index_lock::may_write(
         place.git_dir.as_path(),
         installed_before,
         out,

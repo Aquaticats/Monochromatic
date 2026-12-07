@@ -26,16 +26,16 @@ use super::{
     stands_in_the_way,
     walked,
 };
-use crate::lock_holder_records::{
+use crate::lock::lock_holder_records::{
     SELF_KIND,
     folder_of,
     identity_of_birth,
     identity_of_process,
     record_text,
 };
+use crate::lock::stale_ref_lock_names::pid_file_beside;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::stale_ref_lock_names::pid_file_beside;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,

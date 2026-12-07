@@ -35,56 +35,56 @@
 
 /// Import the candidate's mode,
 ///  which decides whether it is a file of text.
-use crate::candidate_object::CandidateMode;
+use crate::candidate::candidate_object::CandidateMode;
 /// Import the candidate's change kinds.
-use crate::candidate_record::CandidateChange;
+use crate::candidate::candidate_record::CandidateChange;
 /// Import the candidate and version types.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// Import the policy's validated options and the configuration spelling of a rule.
-use crate::config_schema::{
+use crate::config::config_schema::{
     MarkdownAutofixOptions,
     PolicyConfig,
     markdown_rule_name,
 };
-/// Import the engine-failure codes.
-use crate::diagnostics::EngineFailureCode;
-/// Import the event form of a pathname.
-use crate::event_path::EventPath;
-/// Import the conversion of Git's pathname bytes to a path.
-use crate::git_metadata::path_from_git_bytes;
 /// Import the compiled `exclude` patterns.
-use crate::markdown_exclude::{
+use crate::markdown::markdown_exclude::{
     ExcludeMatcher,
     compile_exclude,
 };
 /// Import what one usable linter run returns.
-use crate::markdown_linter_output::{
+use crate::markdown::markdown_linter_output::{
     LintRun,
     RemainingFinding,
 };
+/// Import the engine-failure codes.
+use crate::policy::diagnostics::EngineFailureCode;
+/// Import the event form of a pathname.
+use crate::policy::event_path::EventPath;
 /// Import the lifecycle's candidates and the correction a fix applies.
-use crate::policy_content::{
+use crate::policy::policy_content::{
     ContentState,
     Correction,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::policy_engine::{
+use crate::policy::policy_engine::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Import the lifecycle points;
 ///  a direct fix and a commit's patch-enabled pass correct.
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
+/// Import the conversion of Git's pathname bytes to a path.
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// Import the facts interface for the repository's top level.
-use crate::repository_facts::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// Import the repository location answer.
-use crate::repository_location::RepositoryLocation;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the worktree's top level from Git's answer.
-use crate::worktree_identity::worktree_root;
+use crate::worktree::worktree_identity::worktree_root;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

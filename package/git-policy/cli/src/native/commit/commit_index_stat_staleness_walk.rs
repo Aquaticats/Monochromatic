@@ -15,26 +15,26 @@
 //! const stale = walkInSlices(entries, worktreeRoot, restaged, workersFor(entries.length));
 //! ```
 
-use crate::commit_index_stat_staleness_left_to_git::{
+use crate::commit::commit_index_stat_staleness_left_to_git::{
     is_left_to_git,
     is_restaged,
 };
-use crate::commit_index_stat_staleness_worktree_file::{
+use crate::commit::commit_index_stat_staleness_worktree_file::{
     matches_recorded,
     worktree_file,
 };
-/// An entry of the whole index,
-///  and what one slice of the walk needs.
-use crate::index_full::FullEntry;
 /// The threads an independent set of items may use,
 ///  as the neighbouring file-tree jobs derive them.
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     SLICE_MEMORY,
     worker_budget,
 };
-use crate::side_by_side_threads::run_all_side_by_side;
+use crate::foundation::side_by_side_threads::run_all_side_by_side;
+/// An entry of the whole index,
+///  and what one slice of the walk needs.
+use crate::index::index_full::FullEntry;
 /// `OsStr` borrows operating-system text without copying it,
 /// and `OsStrExt` is the trait whose `from_bytes` names one index path.
 use std::ffi::OsStr;

@@ -23,28 +23,28 @@
 //! const source = state.intoSource(indexBytes);
 //! ```
 
-use crate::repo_read_index::{
+use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_odb::ObjectDatabase;
-use crate::repo_read_refs::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::repo_read::repo_read_refs::{
     RefValue,
     Refs,
 };
-use crate::repo_read_tree::{
+use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
     parse_commit,
 };
-use crate::subvolume_index::{
+use crate::subvolume::subvolume_index::{
     StoredStat,
     be32,
     walk_entries,
 };
-use crate::subvolume_index_files::repository_hash_length;
-use crate::worktree_clean_stat_verdicts::{
+use crate::subvolume::subvolume_index_files::repository_hash_length;
+use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     StatEntry,
 };
@@ -508,7 +508,7 @@ pub(crate) fn read_state(
         "the object database has a layout the reader does not know",
     )?;
     let commit_name: Vec<u8> = or_unreadable(
-        crate::repo_read_object::from_hex(commit.as_bytes(), format),
+        crate::repo_read::repo_read_object::from_hex(commit.as_bytes(), format),
         "HEAD names no object",
     )?;
     let commit_object = or_unreadable(

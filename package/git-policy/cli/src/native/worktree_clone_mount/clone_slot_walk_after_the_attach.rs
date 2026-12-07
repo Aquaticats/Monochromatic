@@ -33,12 +33,12 @@ use super::clone_slot_walk_refusals::{
     fields_refusal,
 };
 use super::clone_slot_walk_to_the_parent::walk_to_the_parent;
-use crate::fs_beneath_mount_facts::{
+use crate::subvolume::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
     unique_mount_number_of,
 };
-use crate::fs_beneath_walk_chain::open_directory_at_a_mount;
+use crate::subvolume::fs_beneath_walk_chain::open_directory_at_a_mount;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 

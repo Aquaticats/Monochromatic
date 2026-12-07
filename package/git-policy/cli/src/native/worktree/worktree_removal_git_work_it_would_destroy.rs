@@ -17,7 +17,7 @@
 //! const why = gitWorkItWouldDestroy(context, commonDir, target, admin); // the sentence, or undefined
 //! ```
 
-// What:     `use crate::current_step_record::CurrentStepRecord;` imports the record of the step a run is inside.
+// What:     `use crate::foundation::current_step_record::CurrentStepRecord;` imports the record of the step a run is inside.
 // Why:      A Git this question starts carries that record, so a step's bound and its announcement are read from the
 //           context every face of the removal is handed.
 //
@@ -25,16 +25,16 @@
 // ```ts
 // import { CurrentStepRecord } from '../current_step_record';
 // ```
-use crate::current_step_record::CurrentStepRecord;
-// What:     `use crate::transaction_git::GitContext;` imports how a Git is started.
+use crate::foundation::current_step_record::CurrentStepRecord;
+// What:     `use crate::transaction::transaction_git::GitContext;` imports how a Git is started.
 // Why:      Both readings start Git, so the caller's context travels into them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::transaction_git::GitContext;
-// What:     `use crate::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
+use crate::transaction::transaction_git::GitContext;
+// What:     `use crate::worktree::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
 //           mark hides from Git.
 // Why:      An edit no command of Git sees is Git work, and the destroy would delete its bytes.
 //
@@ -42,8 +42,8 @@ use crate::transaction_git::GitContext;
 // ```ts
 // import { hidden_edits_beneath } from './worktree_removal_hidden_edits';
 // ```
-use crate::worktree_removal_hidden_edits::hidden_edits_beneath;
-// What:     `use crate::worktree_removal_keeps_git_work::{Taken, git_work_a_removal_would_strand,
+use crate::worktree::worktree_removal_hidden_edits::hidden_edits_beneath;
+// What:     `use crate::worktree::worktree_removal_keeps_git_work::{Taken, git_work_a_removal_would_strand,
 //           the_worktrees_it_takes};` imports the reading of the objects only a dying name reaches, and the list of
 //           worktrees a removal takes.
 // Why:      A removal of an outer worktree takes the Git directories of the worktrees registered inside it.
@@ -52,7 +52,7 @@ use crate::worktree_removal_hidden_edits::hidden_edits_beneath;
 // ```ts
 // import { git_work_a_removal_would_strand, the_worktrees_it_takes, type Taken } from './worktree_removal_keeps_git_work';
 // ```
-use crate::worktree_removal_keeps_git_work::{
+use crate::worktree::worktree_removal_keeps_git_work::{
     Taken,
     git_work_a_removal_would_strand,
     the_worktrees_it_takes,
@@ -162,7 +162,8 @@ pub(crate) fn typed_refusal(
 ) -> String {
     // The path is quoted where it enters the command the person copies: a path with a space, a quote, a dollar sign
     // or a line break otherwise turns that command into another one.
-    let quoted: String = crate::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
+    let quoted: String =
+        crate::worktree::shell_quote::shell_quote(target.as_os_str().as_encoded_bytes());
     return format!(
         "{PREFIX}{} keeps Git work that a removal would destroy, so nothing was removed: {reason}. If it must go \
          anyway, `git worktree remove --force -- {quoted}` runs as real Git runs it and deletes all of it.",
@@ -195,7 +196,8 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
     common: &Path,
     target: &Path,
 ) -> Option<String> {
-    let registration = crate::worktree_remove_registry::registered_worktree(common, target).ok()?;
+    let registration =
+        crate::worktree::worktree_remove_registry::registered_worktree(common, target).ok()?;
     let context: GitContext = GitContext {
         real_git: real_git.to_path_buf(),
         overlay: overlay.to_vec(),
@@ -204,13 +206,16 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
         step_record: CurrentStepRecord::nothing(),
     };
     let reason: String =
-        crate::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+        crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
             &context,
             common,
             target,
             registration.admin.as_path(),
         )?;
     return Some(
-        crate::worktree_removal_git_work_it_would_destroy::typed_refusal(target, reason.as_str()),
+        crate::worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
+            target,
+            reason.as_str(),
+        ),
     );
 }

@@ -29,19 +29,19 @@ use super::support::{
     stderr_of,
     wrapped,
 };
-use git_policy_cli::current_step_record::CurrentStepRecord;
-use git_policy_cli::transaction_git::GitContext;
-use git_policy_cli::worktree_copy_journal::{
+use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
+use git_policy_cli::transaction::transaction_git::GitContext;
+use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     read_pending_journals,
 };
-use git_policy_cli::worktree_copy_selection::CopySelection;
-use git_policy_cli::worktree_copy_stage::{
+use git_policy_cli::worktree_copying::worktree_copy_selection::CopySelection;
+use git_policy_cli::worktree_copying::worktree_copy_stage::{
     StagedSnapshot,
     new_stage_container,
     stage_ignored_snapshot,
 };
-use git_policy_cli::worktree_copy_stage_claim::{
+use git_policy_cli::worktree_copying::worktree_copy_stage_claim::{
     claim_stage_for,
     stage_claims_exist,
 };

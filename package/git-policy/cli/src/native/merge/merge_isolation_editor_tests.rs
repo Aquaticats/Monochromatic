@@ -15,8 +15,8 @@
 //! ```
 
 use super::*;
-use crate::merge_isolation_editor_words::editor_words;
-use crate::test_support::{
+use crate::merge::merge_isolation_editor_words::editor_words;
+use crate::testing::test_support::{
     executable,
     fixture,
     git,
@@ -24,7 +24,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

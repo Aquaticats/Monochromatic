@@ -21,15 +21,15 @@
 //! const intent = intentOf(held); // { intent } | { absent: true } | { damaged: true }
 //! ```
 
-use crate::held_commit_record::Held;
-use crate::service_journal::{
+use crate::landing::held_commit_record::Held;
+use crate::service::service_journal::{
     DONE_EXTENSION,
     Intent,
     OPEN_EXTENSION,
     batch_path,
     parse_intent,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,

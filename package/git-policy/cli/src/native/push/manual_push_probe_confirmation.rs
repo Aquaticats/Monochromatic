@@ -16,38 +16,38 @@
 //! async function confirmGroup({ git, remoteLocation, remoteName, updates }): Promise<ConfirmedDestination>;
 //! ```
 
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
+/// Removes userinfo from text that may name a remote.
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The probe's Git runner,
 /// its bounded queries and its environment.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     run_query,
 };
-/// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
-/// Removes userinfo from text that may name a remote.
-use crate::lfs_output_mask::mask_url_secrets_text;
 /// Why a manual push's scope could not be established,
 /// as the cause its hint is chosen by.
-use crate::manual_push_cause::ManualPushCause;
+use crate::push::manual_push_cause::ManualPushCause;
 /// One update Git's own report printed for a destination,
 /// and the value the remote held before the push.
-use crate::manual_push_porcelain::{
+use crate::push::manual_push_porcelain::{
     PorcelainUpdate,
     RemoteBefore,
 };
 /// The probe's failure type,
 /// the cause a failed query carries,
 /// and the two ways a failure is built.
-use crate::manual_push_probe_error::{
+use crate::push::manual_push_probe_error::{
     ManualPushProbeError,
     cause_of_query,
     probe_error,
 };
 /// The parser of the ls-remote listing,
 /// beside the other listing parsers.
-use crate::manual_push_range_published_tips::oids_by_ref;
+use crate::push::manual_push_range_published_tips::oids_by_ref;
 /// The public update of one pushed reference.
-use crate::manual_push_update_and_query_limits::PushUpdate;
+use crate::push::manual_push_update_and_query_limits::PushUpdate;
 /// Maps each ref the remote listed to the object name it reported.
 use std::collections::HashMap;
 /// Owned OS strings for the probe's Git arguments.
@@ -131,7 +131,7 @@ pub fn confirm_group(
     let listed: HashMap<&str, &str> = oids_by_ref(listing.as_str());
     let mut confirmed: Vec<PushUpdate> = Vec::new();
     for (update, local) in updates {
-        crate::collected_elements_looked_at::note_looked_at(1);
+        crate::foundation::collected_elements_looked_at::note_looked_at(1);
         let authoritative: Option<String> =
             listed.get(update.to.as_str()).copied().map(str::to_owned);
         let changed: bool = match &update.before {

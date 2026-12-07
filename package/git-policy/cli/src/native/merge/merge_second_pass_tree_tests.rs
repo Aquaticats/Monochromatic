@@ -5,8 +5,8 @@
 //! with the other files of the tree untouched and no scratch index left.
 
 use super::*;
-use crate::merge_second_pass::ContextRunner;
-use crate::merge_second_pass::tests::{
+use crate::merge::merge_second_pass::ContextRunner;
+use crate::merge::merge_second_pass::tests::{
     Change,
     World,
     await_it,
@@ -15,13 +15,13 @@ use crate::merge_second_pass::tests::{
     runner,
     world,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_context,
     git_text,
     remove,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -219,8 +219,8 @@ fn a_git_that_cannot_start_returns_nothing() {
 /// A repository with one commit,
 /// for the attribute-tree precedence controls.
 fn probed_repository(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::test_support::fixture(name);
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     return (root, repo);
 }
 
@@ -266,7 +266,7 @@ fn the_tip_is_named_only_where_git_would_read_no_attribute_tree() {
     )];
     let none: Vec<(OsString, OsString)> = vec![(
         OsString::from("HOME"),
-        crate::test_support::fixture_root().into_os_string(),
+        crate::testing::test_support::fixture_root().into_os_string(),
     )];
     assert_eq!(
         tip_variables(repo.as_path(), &[], none.as_slice()),
@@ -515,8 +515,9 @@ impl GitRunner for Refusing {
         _index_file: Option<&'a Path>,
     ) -> std::pin::Pin<
         Box<
-            dyn std::future::Future<Output = Result<crate::merge_second_pass::GitReply, String>>
-                + Send
+            dyn std::future::Future<
+                    Output = Result<crate::merge::merge_second_pass::GitReply, String>,
+                > + Send
                 + 'a,
         >,
     > {
@@ -887,14 +888,17 @@ fn the_second_pass_answers_from_a_task_of_the_runtime() {
 /// and names the refusal a body that still called the synchronous face would swallow into `None`.
 #[test]
 fn the_synchronous_start_is_refused_from_a_task_of_the_runtime() {
-    let root: PathBuf = crate::test_support::fixture("second-pass-tree-sync-refused");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::test_support::fixture("second-pass-tree-sync-refused");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let request: crate::transaction_git::GitRequest =
-        crate::transaction_git::GitRequest::new(repo.as_path(), &["rev-parse", "--show-toplevel"]);
-    let refused: std::io::Result<crate::transaction_git::GitOutput> =
-        crate::lazy_runtime::run_on_runtime(async {
-            return crate::transaction_git::run_git(&context, &request);
+    let request: crate::transaction::transaction_git::GitRequest =
+        crate::transaction::transaction_git::GitRequest::new(
+            repo.as_path(),
+            &["rev-parse", "--show-toplevel"],
+        );
+    let refused: std::io::Result<crate::transaction::transaction_git::GitOutput> =
+        crate::foundation::lazy_runtime::run_on_runtime(async {
+            return crate::transaction::transaction_git::run_git(&context, &request);
         })
         .expect("the runtime");
     let error: std::io::Error = refused.expect_err(

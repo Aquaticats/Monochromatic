@@ -19,12 +19,12 @@ use super::support::{
     scene,
 };
 use super::*;
-use crate::recording_git::{
+use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::repo_read_hook::SWITCH_VARIABLE;
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     git_context,
     git_output,
@@ -104,9 +104,9 @@ fn follow_up_falls_back(
     context.common_dir = Some(scene.repo.join(".git"));
     let index: PathBuf = scene.repo.join(".git").join("index");
     let paths: Vec<Vec<u8>> = named(&["a"]);
-    let held =
-        crate::service_index_lock::try_acquire(index.as_path(), 7).expect("the lock is free");
-    let built = crate::service_land_follow::build_index(
+    let held = crate::landing::service_index_lock::try_acquire(index.as_path(), 7)
+        .expect("the lock is free");
+    let built = crate::landing::service_land_follow::build_index(
         &context,
         scene.repo.as_path(),
         scene.new.as_str(),
@@ -143,7 +143,7 @@ fn follow_up_falls_back(
 
 /// Whether an index file carries the untracked cache.
 fn has_untracked(bytes: &[u8]) -> bool {
-    return crate::index_reset_support_probe::extension_of(bytes, b"UNTR", 20).is_some();
+    return crate::index::index_reset_support_probe::extension_of(bytes, b"UNTR", 20).is_some();
 }
 
 /// A split index (`link` extension).
@@ -179,7 +179,7 @@ fn an_unknown_required_extension_is_left_to_git() {
     let (body, _) = bytes.split_at(bytes.len() - 20);
     let mut patched: Vec<u8> = body.to_vec();
     patched.extend_from_slice(b"xtra\0\0\0\0");
-    patched.extend_from_slice(crate::subvolume_sha::sha1(patched.as_slice()).as_slice());
+    patched.extend_from_slice(crate::subvolume::subvolume_sha::sha1(patched.as_slice()).as_slice());
     std::fs::write(path, patched).expect("write");
     declines(&scene, "required extension");
     finish(scene);
@@ -190,7 +190,7 @@ fn an_unknown_required_extension_is_left_to_git() {
 #[test]
 fn a_post_index_change_hook_is_left_to_git() {
     let scene: Scene = changed_a("index-fallback-hook");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         scene.repo.join(".git/hooks/post-index-change").as_path(),
         b"#!/bin/sh\nexit 0\n",
     );
@@ -381,8 +381,11 @@ fn another_runs_temporary_file_is_left_alone() {
         b"another run's partial file".to_vec()
     );
     assert!(
-        crate::index_full::parse_full_index(index_bytes(scene.repo.as_path()).as_slice(), 20)
-            .is_some()
+        crate::index::index_full::parse_full_index(
+            index_bytes(scene.repo.as_path()).as_slice(),
+            20
+        )
+        .is_some()
     );
     finish(scene);
 }

@@ -27,14 +27,14 @@
 //! keepWhatTheBranchDoesNotShow(intent) // write refs/cli-git/kept/<seq>, or say why it could not be written
 //! ```
 
-use crate::service_journal::Intent;
-use crate::service_land_side_reference_write::keep_the_batches_commit;
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_land_side_reference_write::keep_the_batches_commit;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     RefValue,
     kept_ref,
     value_of,
 };
-use crate::transaction_git::GitContext;
+use crate::service::service_journal::Intent;
+use crate::transaction::transaction_git::GitContext;
 
 /// What:
 ///  Keeps the commit of a batch that recovery drops on `refs/cli-git/kept/<number>`,
@@ -63,7 +63,7 @@ pub(crate) fn keep_what_the_branch_does_not_show(
 ) {
     let kept: String = kept_ref(intent.seq);
     let repository: String =
-        crate::service_timing::in_the_repository_at(intent.repository.as_path());
+        crate::service::service_timing::in_the_repository_at(intent.repository.as_path());
     match value_of(git, intent.repository.as_path(), kept.as_str()) {
         RefValue::Names(named) if named == intent.new => {
             crate::service_log!(

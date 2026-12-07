@@ -51,9 +51,16 @@
 //! const outcome = await waitForIndexRelease({ realIndex, command: 'merge', cadence, stderr });
 //! ```
 
+/// The place of the lock and the watch on its directory.
+use crate::landing::service_index_lock::{
+    Watch,
+    lock_path_of,
+};
+/// How long a wait without a watch sleeps between looks.
+use crate::landing::service_index_watch::POLL_PAUSE;
 /// The sentences a wait reports the evidence in,
 /// and the two ends a line names.
-use crate::index_lock_evidence_words::{
+use crate::lock::index_lock_evidence_words::{
     DEAD_OWNER_LOCK_LEFT,
     THE_ENDING_SAYS_IT,
     WaitEnd,
@@ -64,19 +71,12 @@ use crate::index_lock_evidence_words::{
     proven_holder_progress_line,
     unproven_wait_line,
 };
-/// The place of the lock and the watch on its directory.
-use crate::service_index_lock::{
-    Watch,
-    lock_path_of,
-};
-/// How long a wait without a watch sleeps between looks.
-use crate::service_index_watch::POLL_PAUSE;
-/// The longest a wait lasts.
-use crate::wait_ceilings::MERGE_LOCK_CEILING;
-use crate::wait_progress::{
+use crate::push::wait_progress::{
     Cadence,
     Ticker,
 };
+/// The longest a wait lasts.
+use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
 /// Writing the notices.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
@@ -89,13 +89,13 @@ use std::time::{
 
 /// What came of the wait,
 ///  re-exported so a caller of this module names it here.
-pub use crate::index_wait_outcome::IndexWait;
+pub use crate::lock::index_wait_outcome::IndexWait;
 
 /// The one look at `index.lock` and what it proved,
 ///  with the two looks a command makes without waiting,
 ///  and the sentence a dead owner's line ends on,
 ///  re-exported so a caller of this module names them here.
-pub use crate::index_lock_looks::{
+pub use crate::lock::index_lock_looks::{
     CLEARS_A_DEAD_OWNERS_LOCK,
     IndexLook,
     look_at_the_index_before_a_merge,
@@ -105,7 +105,7 @@ pub use crate::index_lock_looks::{
 ///  the host's reader of it,
 ///  and the writer both the looks and the wait report through,
 ///  named here because this file's wait reads the lock the same way.
-pub(crate) use crate::index_lock_looks::{
+pub(crate) use crate::lock::index_lock_looks::{
     Proof,
     gather_here,
     look_at,
@@ -282,7 +282,7 @@ pub fn wait_for_index_release_while_finishing_a_merge<W: Write + ?Sized>(
         CLEARS_A_DEAD_OWNERS_LOCK,
         recovery_ceiling(),
         Cadence::from_environment(
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),
         out,
         &Watch::on,
@@ -457,7 +457,7 @@ pub fn wait_for_index_release_here(
         real_index,
         command,
         Cadence::from_environment(
-            crate::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
+            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),
         &mut std::io::stderr(),
     );

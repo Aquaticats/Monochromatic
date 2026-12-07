@@ -288,7 +288,7 @@ fn the_scan_finds_a_control_that_asks_without_a_child_of_its_own() {
     let planted: &str = "\
 #[test]\n\
 fn asks_for_the_index_builds() {\n\
-    let taken = crate::commit_index_builds::drain_index_builds();\n\
+    let taken = crate::commit::commit_index_builds::drain_index_builds();\n\
 }\n\
 \n\
 #[test]\n\
@@ -315,7 +315,7 @@ fn asks_for_the_failed_step() {\n\
 fn asks_in_a_child_of_its_own() {\n\
     /// The doc comment names drain_build_parts( and it is no call.\n\
     run_the_body_in_a_child_of_its_own(module_path!(), \"asks_in_a_child_of_its_own\", || {\n\
-        let taken = crate::commit_build_part_durations::drain_build_parts();\n\
+        let taken = crate::commit::commit_build_part_durations::drain_build_parts();\n\
     });\n\
 }\n\
 \n\

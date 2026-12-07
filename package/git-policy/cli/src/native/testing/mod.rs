@@ -71,7 +71,7 @@ pub(crate) mod test_alive;
 ///  The rest of that half already stands in a file of its own beside this one,
 ///  and the module's top doc names each of those files.
 ///  `test_support.rs` names every helper of this module,
-///  so each `crate::test_support::name` path a control writes stays the same.
+///  so each `crate::testing::test_support::name` path a control writes stays the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

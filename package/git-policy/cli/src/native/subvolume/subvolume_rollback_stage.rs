@@ -17,8 +17,8 @@
 //! const refusal = stageRefusal(run); // undefined when the name holds the recorded subvolume
 //! ```
 
-use crate::subvolume_preflight::Refusal;
-use crate::subvolume_run::Run;
+use crate::subvolume::subvolume_preflight::Refusal;
+use crate::subvolume::subvolume_run::Run;
 use std::path::PathBuf;
 
 /// What:
@@ -97,10 +97,10 @@ pub(crate) fn stage_is_not_a_subvolume(run: &Run<'_>) -> Option<Refusal> {
             ),
         });
     };
-    let found: Option<crate::fs_beneath::ObjectId> =
-        crate::worktree_convert_phases::identity_of_path(stage.as_path());
+    let found: Option<crate::subvolume::fs_beneath::ObjectId> =
+        crate::worktree::worktree_convert_phases::identity_of_path(stage.as_path());
     if let Some(identity) = found
-        && crate::worktree_convert_journal::is_recorded_object(&recorded, &identity)
+        && crate::worktree::worktree_convert_journal::is_recorded_object(&recorded, &identity)
     {
         return None;
     }

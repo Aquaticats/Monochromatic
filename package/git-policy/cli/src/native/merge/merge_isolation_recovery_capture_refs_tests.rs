@@ -25,25 +25,25 @@ use super::fixtures::{
     world,
 };
 use super::readings::the_mode_git_checks_out;
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     intent_path,
     parse_merge_intent,
     write_merge_intent,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     git,
     git_text,
     remove,
 };
-use crate::transaction_owner::current_transaction_owner;
+use crate::transaction::transaction_owner::current_transaction_owner;
 use std::path::{
     Path,
     PathBuf,
 };
 
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// What:
 ///  A merge that wrote its record after the owners were read keeps its copy in the merge's own hands.
 /// Why:
@@ -67,7 +67,7 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
     let git_directory = world.git_dir.clone();
     let old_oid = world.old_oid.clone();
     let new_oid = world.new_oid.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "recovery-owners-planned",
         std::rc::Rc::new(move || {
             let owner =
@@ -84,10 +84,11 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
             };
             write_merge_intent(git_directory.as_path(), &intent).expect("the new live record");
             let location = repository.join("f.txt");
-            let aside = crate::merge_isolation_take_aside_names::aside_name(location.as_path(), id);
+            let aside =
+                crate::merge::merge_isolation_take_aside_names::aside_name(location.as_path(), id);
             std::fs::write(aside.as_path(), b"the live merge's copy\n")
                 .expect("the live merge's copy");
-            crate::merge_isolation_kept_copies::keep_the_copy(
+            crate::merge::merge_isolation_kept_copies::keep_the_copy(
                 git_directory.as_path(),
                 location.as_path(),
                 aside.as_path(),
@@ -97,7 +98,7 @@ fn a_merge_that_wrote_its_record_after_the_owners_were_read_keeps_its_copy() {
     );
     let attempted =
         recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut Vec::new());
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     attempted.expect("recovery");
     assert!(
         !world.repo.join("f.txt").exists(),
@@ -131,11 +132,11 @@ fn a_saved_merge_writes_the_mode_git_writes_over_a_permission_set_after_the_capt
     let side_ref: &str = "refs/cli-git/kept/62";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::test_support::git_context();
-    let capture = crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture = crate::merge::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),
-        &crate::merge_isolation_carry::capture_work(
+        &crate::merge::merge_isolation_carry::capture_work(
             &context,
             world.repo.as_path(),
             &[b"f.txt".to_vec()],
@@ -216,7 +217,7 @@ fn a_copy_with_a_special_permission_the_path_does_not_have_stays() {
         .expect("the location mode");
     std::fs::set_permissions(aside.as_path(), std::fs::Permissions::from_mode(0o4755))
         .expect("the copy's setuid mode");
-    crate::merge_isolation_kept_copies::keep_the_copy(
+    crate::merge::merge_isolation_kept_copies::keep_the_copy(
         world.git_dir.as_path(),
         location.as_path(),
         aside.as_path(),
@@ -261,11 +262,11 @@ fn a_capture_another_record_still_names_keeps_its_ref() {
     let saved_ref: &str = "refs/cli-git/kept/72";
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::test_support::git_context();
-    let capture = crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture = crate::merge::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),
-        &crate::merge_isolation_carry::capture_work(
+        &crate::merge::merge_isolation_carry::capture_work(
             &context,
             world.repo.as_path(),
             &[b"f.txt".to_vec()],
@@ -377,11 +378,11 @@ fn two_finished_records_of_one_capture_leave_no_ref_behind() {
     let world: World = world("merge-recovery-two-finished-records");
     std::fs::write(world.repo.join("f.txt"), b"f.txt base\nthe person's line\n")
         .expect("the person's edit");
-    let context = crate::test_support::git_context();
-    let capture = crate::merge_isolation_carry_ref::keep_capture(
+    let context = crate::testing::test_support::git_context();
+    let capture = crate::merge::merge_isolation_carry_ref::keep_capture(
         &context,
         world.repo.as_path(),
-        &crate::merge_isolation_carry::capture_work(
+        &crate::merge::merge_isolation_carry::capture_work(
             &context,
             world.repo.as_path(),
             &[b"f.txt".to_vec()],
@@ -417,7 +418,7 @@ fn two_finished_records_of_one_capture_leave_no_ref_behind() {
     }
     // The interleaving: both commands decide before either removes its record, so each drop is asked while both records are
     //  still there, which is the ordering the two commands can realise.
-    let first: bool = crate::merge_isolation_carry_ref::drop_capture_ref(
+    let first: bool = crate::merge::merge_isolation_carry_ref::drop_capture_ref(
         &context,
         world.git_dir.as_path(),
         world.repo.as_path(),
@@ -425,7 +426,7 @@ fn two_finished_records_of_one_capture_leave_no_ref_behind() {
         Some(records[0].as_path()),
     );
     assert!(first, "the first finish may go on");
-    let second: bool = crate::merge_isolation_carry_ref::drop_capture_ref(
+    let second: bool = crate::merge::merge_isolation_carry_ref::drop_capture_ref(
         &context,
         world.git_dir.as_path(),
         world.repo.as_path(),
@@ -445,7 +446,7 @@ fn two_finished_records_of_one_capture_leave_no_ref_behind() {
             &[
                 "for-each-ref",
                 "--format=%(refname)",
-                crate::merge_isolation_carry_ref::CARRIED_REF_PREFIX
+                crate::merge::merge_isolation_carry_ref::CARRIED_REF_PREFIX
             ]
         )
         .trim(),
@@ -497,7 +498,7 @@ fn git_that_locks_the_first_capture_deletion(parent: &Path) -> PathBuf {
 fn a_capture_ref_a_lock_blocked_is_deleted_by_the_next_call() {
     let world: World = world("merge-recovery-capture-ref-locked");
     let id: &str = "2b2b2b2b-0000-4000-8000-00000000002b";
-    let capture: crate::merge_isolation_carry_parts::Capture = half_carried(&world, id);
+    let capture: crate::merge::merge_isolation_carry_parts::Capture = half_carried(&world, id);
     let reference: String = capture.reference.clone().expect("the capture's ref");
     let record: PathBuf = intent_path(world.git_dir.as_path(), id);
     let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("the record");
@@ -506,13 +507,13 @@ fn a_capture_ref_a_lock_blocked_is_deleted_by_the_next_call() {
     let mut locked: RecoveryPlace = place(&world);
     locked.git.real_git = shim;
     let run_cleanup = |place: RecoveryPlace, kept_record: PathBuf, kept_intent: MergeIntent| {
-        return crate::lazy_runtime::run_on_runtime(async move {
-            return crate::merge_isolation_recovery_cleanup::drop_the_records_refs_then_the_record(
+        return crate::foundation::lazy_runtime::run_on_runtime(async move {
+            return crate::merge::merge_isolation_recovery_cleanup::drop_the_records_refs_then_the_record(
                 &place,
                 place.cwd.as_path(),
                 kept_record.as_path(),
                 &kept_intent,
-                crate::merge_isolation_recovery_cleanup::SideRef::Drop,
+                crate::merge::merge_isolation_recovery_cleanup::SideRef::Drop,
             )
             .await
             .expect("the cleanup");

@@ -21,36 +21,36 @@
 //! const history = { git }; const lines = heldBackLines(gitDir, context, cwd);
 //! ```
 
+/// The verdicts the post-commit gates kept.
+use crate::landing::work_item_holding::BlockedVerdict;
 /// The unchanged ancestry question a reconcile asks the same Git.
-use crate::auto_push_reconcile_basics_and_limits::{
+use crate::push::auto_push_reconcile_basics_and_limits::{
     argv,
     is_ancestor,
 };
 /// The Git of the queue and the error type its questions answer in.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushGit,
     run_query,
 };
 /// The decision the answers feed,
 /// and the lines a command prints from it.
-use crate::blocked_commit_lines::{
+use crate::push::blocked_commit_lines::{
     held_back_line,
     unanswered_line,
 };
-use crate::push_held_back_by_a_blocked_commit::{
+use crate::push::push_held_back_by_a_blocked_commit::{
     BranchHistory,
     WhereThePushStops,
     where_the_push_stops,
 };
 /// The repository-wide questions a command asks with its own Git context.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-/// The verdicts the post-commit gates kept.
-use crate::work_item_holding::BlockedVerdict;
 
 /// The questions the queue asks the synchronous Git it pushes with.
 pub struct QueueHistory<'a> {
@@ -312,8 +312,8 @@ pub fn held_back_lines(
     git_dir: &std::path::Path,
     history: &ContextHistory<'_>,
 ) -> Vec<String> {
-    let verdicts: Vec<BlockedVerdict> = crate::work_item_holding::blocked_verdicts(
-        crate::service_work::work_directory(git_dir).as_path(),
+    let verdicts: Vec<BlockedVerdict> = crate::landing::work_item_holding::blocked_verdicts(
+        crate::landing::service_work::work_directory(git_dir).as_path(),
     );
     if verdicts.is_empty() {
         return Vec::new();

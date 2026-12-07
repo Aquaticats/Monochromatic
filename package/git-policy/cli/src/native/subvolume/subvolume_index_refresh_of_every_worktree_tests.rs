@@ -3,12 +3,12 @@
 //! and one that took the claim first makes the report say its result is not known.
 
 use super::*;
-use crate::no_threads_child_test_support::{
+use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::testing::no_threads_child_test_support::{
     let_threads_start_again,
     refuse_threads_again,
     run_the_body_where_no_thread_can_start,
 };
-use crate::parallel_runner_on_the_runtime::LinesToTheConsumer;
 
 /// What:
 ///  A rewrite the report gave up on does not run afterwards,
@@ -43,7 +43,7 @@ fn an_index_rewrite_reported_as_never_started_does_not_run_afterwards() {
         || {
             // A runtime with workers of its own, built while a thread may start.
             let_threads_start_again().expect("the process limit rises");
-            crate::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
+            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
             // Every thread this process starts is refused now, so the rewrite is queued and cannot start.
             refuse_threads_again().expect("the process limit falls");
             let ran: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
@@ -68,9 +68,10 @@ fn an_index_rewrite_reported_as_never_started_does_not_run_afterwards() {
                 tree: PathBuf::from("/no/such/tree"),
                 references: Vec::new(),
             };
-            let (sender, _receiver) =
-                tokio::sync::mpsc::unbounded_channel::<crate::parallel_runner::Message<String>>();
-            let line: String = crate::lazy_runtime::run_on_runtime(async {
+            let (sender, _receiver) = tokio::sync::mpsc::unbounded_channel::<
+                crate::foundation::parallel_runner::Message<String>,
+            >();
+            let line: String = crate::foundation::lazy_runtime::run_on_runtime(async {
                 return item
                     .run(0, &target, LinesToTheConsumer::new(&sender, 0))
                     .await;
@@ -97,9 +98,9 @@ fn an_index_rewrite_reported_as_never_started_does_not_run_afterwards() {
             let_threads_start_again().expect("the process limit rises again");
             let after_the_queue: Result<
                 Result<(), BlockingJobError>,
-                crate::lazy_runtime::RuntimeError,
-            > = crate::lazy_runtime::run_on_runtime(async {
-                return crate::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                crate::foundation::lazy_runtime::RuntimeError,
+            > = crate::foundation::lazy_runtime::run_on_runtime(async {
+                return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     || (),
                 )
                 .await;

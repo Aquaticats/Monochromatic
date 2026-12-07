@@ -1,7 +1,7 @@
 //! Controls for the test-only transaction phase markers.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -66,7 +66,7 @@ fn kill_without_directory_parses() {
 /// A kill or pause marker with an absolute directory parses.
 #[test]
 fn kill_and_pause_with_absolute_directory_parse() {
-    let directory: PathBuf = crate::test_support::fixture_root();
+    let directory: PathBuf = crate::testing::test_support::fixture_root();
     let text: String = format!("merge-intent:kill:{}", directory.display());
     let signal = parse_phase_signal(&text).expect("valid kill");
     assert_eq!(signal.action, PhaseAction::Kill);
@@ -245,15 +245,16 @@ fn kill_marker_sigkills_the_process_after_writing_its_marker() {
     // The kill marker ends the child with `SIGKILL`, so this asks for the raw ending rather than for a passing test.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(PHASE_SIGNAL_VARIABLE, std::ffi::OsStr::new(value.as_str()))];
-    let status: std::process::ExitStatus =
-        crate::child_test_process::finished(crate::child_test_process::ChildTest {
+    let status: std::process::ExitStatus = crate::testing::child_test_process::finished(
+        crate::testing::child_test_process::ChildTest {
             exact_test: "transaction::transaction_phase::tests::child_reaches_service_staged",
             environment: environment.as_slice(),
             ignored: true,
-            ..crate::child_test_process::ChildTest::default()
-        })
-        .expect("the child ends within the deadline")
-        .status;
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    )
+    .expect("the child ends within the deadline")
+    .status;
     assert_eq!(status.signal(), Some(9));
     assert!(root.join("service-staged.reached").exists());
     remove(&root);

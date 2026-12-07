@@ -32,13 +32,13 @@
 //! ```
 
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// The record a copy writes of its owner,
 ///  and the proof that the owner is gone.
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_owner::{
     current_copy_owner,
     token_owner_is_dead,
 };

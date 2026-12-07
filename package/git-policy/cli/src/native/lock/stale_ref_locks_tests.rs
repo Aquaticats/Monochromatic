@@ -19,28 +19,28 @@
 //! ```
 #![cfg(unix)]
 
-use crate::wrapper_names_old_and_new::PROGRAM;
+use crate::foundation::wrapper_names_old_and_new::PROGRAM;
 
 /// The bytes of a command name that `/proc/<pid>/comm` keeps.
 const KERNEL_COMMAND_NAME_BYTES: usize = 15;
 use super::*;
-use crate::a_writer_a_nested_namespace_gives_its_number::{
-    AWriterInANamespaceOfItsOwn,
-    THE_NUMBER_THE_WRITER_IS_GIVEN,
-};
-use crate::pid_namespace_controls_that_ran_elsewhere::{
-    THE_WRITER_CONTROL,
-    the_run_states_this_control_ran_elsewhere,
-};
-use crate::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
-use crate::stale_ref_lock_killed_git as killed;
-use crate::stale_ref_lock_killed_git::{
+use crate::lock::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
+use crate::lock::stale_ref_lock_killed_git as killed;
+use crate::lock::stale_ref_lock_killed_git::{
     GONE_REF,
     Held,
     Helper,
     Stage,
 };
-use crate::test_support::remove;
+use crate::testing::a_writer_a_nested_namespace_gives_its_number::{
+    AWriterInANamespaceOfItsOwn,
+    THE_NUMBER_THE_WRITER_IS_GIVEN,
+};
+use crate::testing::pid_namespace_controls_that_ran_elsewhere::{
+    THE_WRITER_CONTROL,
+    the_run_states_this_control_ran_elsewhere,
+};
+use crate::testing::test_support::remove;
 use std::path::{
     Path,
     PathBuf,
@@ -89,7 +89,8 @@ fn judge_seeing(pid: i64) -> Judge {
 fn ended_pid() -> i64 {
     let mut command: Command = Command::new("true");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
-    let mut child: Child = crate::test_support::spawn_owned(&mut command).expect("start true");
+    let mut child: Child =
+        crate::testing::test_support::spawn_owned(&mut command).expect("start true");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reap true");
     return pid;
@@ -100,7 +101,7 @@ fn sleeper() -> Helper {
     let mut command: Command = Command::new("sleep");
     command.arg("120").stdin(Stdio::null());
     // Owned: the stand-in leads a group of its own, which the test thread's fixtures kill when the thread ends.
-    return Helper(crate::test_support::spawn_owned(&mut command).expect("start sleep"));
+    return Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start sleep"));
 }
 
 /// Write an empty lock and,
@@ -290,7 +291,7 @@ fn a_lock_that_a_process_holds_open_stays_though_its_pid_file_names_a_gone_proce
         .arg(lock.as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let holder: Helper =
-        Helper(crate::test_support::spawn_owned(&mut command).expect("start the holder"));
+        Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start the holder"));
     let holder_pid: i64 = holder.pid();
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{holder_pid}/fd"));
     let started: std::time::Instant = std::time::Instant::now();
@@ -438,7 +439,7 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
     command.arg("120").stdin(Stdio::null());
     // Owned, so this copy under the executable's name is ended with the test that started it.
     let other: Helper =
-        Helper(crate::test_support::spawn_owned(&mut command).expect("start the copy"));
+        Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start the copy"));
     let comm: String = std::fs::read_to_string(format!("/proc/{}/comm", other.pid()))
         .expect("comm")
         .trim()
@@ -730,11 +731,11 @@ fn a_lock_taken_again_after_the_judgement_is_put_back() {
     let stage: Stage = killed::stage("stale-refs-retaken", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
     std::fs::remove_file(lock.as_path()).expect("the stale lock is removed by another wrapper");
     killed::write_file(lock.as_path(), "live holder's content\n");
     let mut outcome: Outcome = Outcome::default();
-    let removed = crate::stale_ref_lock_retire::remove_if_unchanged(
+    let removed = crate::lock::stale_ref_lock_retire::remove_if_unchanged(
         stage.git_dir.as_path(),
         lock.as_path(),
         &judged,
@@ -758,11 +759,11 @@ fn a_lock_that_differs_from_the_judged_one_when_taken_is_put_back_whole() {
     let stage: Stage = killed::stage("stale-refs-taken-then-differs", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
     std::fs::remove_file(lock.as_path()).expect("the stale lock is removed by another wrapper");
     killed::write_file(lock.as_path(), "live holder's content\n");
     let mut outcome: Outcome = Outcome::default();
-    let removed = crate::stale_ref_lock_retire::take_and_check(
+    let removed = crate::lock::stale_ref_lock_retire::take_and_check(
         stage.git_dir.as_path(),
         lock.as_path(),
         &judged,
@@ -800,13 +801,13 @@ fn a_lock_that_kept_the_judged_device_and_inode_is_not_taken() {
     let stage: Stage = killed::stage("stale-refs-reused-inode", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged: crate::stale_ref_lock_judge::Identity =
-        crate::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged: crate::lock::stale_ref_lock_judge::Identity =
+        crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
     // An in-place rewrite keeps the device and the inode,
     //  which is what the allocator does when it hands a freed inode to the next file at the same path.
     killed::write_file(lock.as_path(), "live holder's content\n");
-    let now: crate::stale_ref_lock_judge::Identity =
-        crate::stale_ref_lock_judge::identity_of(lock.as_path()).expect("the live lock");
+    let now: crate::lock::stale_ref_lock_judge::Identity =
+        crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("the live lock");
     assert_eq!(
         (judged.device, judged.inode),
         (now.device, now.inode),
@@ -817,7 +818,7 @@ fn a_lock_that_kept_the_judged_device_and_inode_is_not_taken() {
         "the control's file differs from the judged one"
     );
     let mut outcome: Outcome = Outcome::default();
-    let removed = crate::stale_ref_lock_retire::remove_if_unchanged(
+    let removed = crate::lock::stale_ref_lock_retire::remove_if_unchanged(
         stage.git_dir.as_path(),
         lock.as_path(),
         &judged,
@@ -840,9 +841,9 @@ fn the_judged_lock_is_removed_when_taken() {
     let stage: Stage = killed::stage("stale-refs-taken-judged", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
     let mut outcome: Outcome = Outcome::default();
-    let removed = crate::stale_ref_lock_retire::take_and_check(
+    let removed = crate::lock::stale_ref_lock_retire::take_and_check(
         stage.git_dir.as_path(),
         lock.as_path(),
         &judged,
@@ -859,12 +860,13 @@ fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_th
     let stage: Stage = killed::stage("stale-refs-pid-file-replaced", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let pid_file: PathBuf = stage.pid_file_of(PLANTED_REF);
-    let judged = crate::stale_ref_lock_judge::identity_of(pid_file.as_path()).expect("identity");
+    let judged =
+        crate::lock::stale_ref_lock_judge::identity_of(pid_file.as_path()).expect("identity");
     std::fs::remove_file(pid_file.as_path())
         .expect("the dead holder's pid file is removed by another wrapper");
     killed::write_file(pid_file.as_path(), &format!("pid {}\n", std::process::id()));
     let mut outcome: Outcome = Outcome::default();
-    let removed = crate::stale_ref_lock_retire::remove_if_unchanged(
+    let removed = crate::lock::stale_ref_lock_retire::remove_if_unchanged(
         stage.git_dir.as_path(),
         pid_file.as_path(),
         &judged,
@@ -883,7 +885,7 @@ fn the_roots_of_a_command_are_found_without_git() {
     let mut command: Command = Command::new("git");
     command.current_dir(stage.repo.as_path());
     assert_eq!(
-        crate::git_directory_roots::roots_of_command(&command),
+        crate::repo_read::git_directory_roots::roots_of_command(&command),
         stage.roots()
     );
     stage.finish();
@@ -1170,7 +1172,7 @@ fn a_staging_file_that_a_process_holds_open_stays() {
         .arg(stage.packed_staging().as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let holder: Helper =
-        Helper(crate::test_support::spawn_owned(&mut command).expect("start the holder"));
+        Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start the holder"));
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{}/fd", holder.pid()));
     let staging: PathBuf = stage.packed_staging();
     let started: std::time::Instant = std::time::Instant::now();

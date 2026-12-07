@@ -20,8 +20,8 @@
 //!  and a name behind a feature gate is read as a name of the release surface.
 
 use super::nameable_items_of_a_source_tree_tests::surface_of;
-use crate::source_scan_tests::write_tree;
-use crate::test_support::fixture;
+use crate::source_guard::source_scan_tests::write_tree;
+use crate::testing::test_support::fixture;
 use std::path::Path;
 
 /// Every entry the reader answers for the fixture tree at `root`,
@@ -529,7 +529,7 @@ fn a_member_of_a_type_a_facade_publishes_is_read_at_the_facade_path() {
 }
 
 /// A facade may name its module through the glob the crate root re-exports,
-/// which is how `crate::the_guarded_commands` names `command::the_guarded_commands`.
+/// which is how `crate::command::the_guarded_commands` names `command::the_guarded_commands`.
 #[test]
 fn a_member_of_a_type_a_facade_reaches_through_the_roots_glob_is_read() {
     let root = fixture("surface-facade-through-the-roots-glob");

@@ -21,7 +21,7 @@ use super::fresh_the_record;
 use super::resume_the_record;
 use super::run_a_zfs_add;
 use super::run_the_route;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -34,7 +34,17 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     APlanAControlPlants,
     plant,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_command_facts::{
+    AddPlan,
+    CopyFacts,
+};
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_ladder_test_support::main_identity;
+use crate::worktree::worktree_snapshot_source::{
+    SnapshotSource,
+    common_source,
+};
 use crate::worktree_clone_add_route::add_preflight::Preflight;
 use crate::worktree_clone_add_route::add_route_decline::{
     Answered,
@@ -51,14 +61,6 @@ use crate::worktree_clone_binding_record::registration_home::{
 };
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_slot_state::slot_state_test_records::record_at;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_command_facts::CopyFacts;
-use crate::worktree_identity::WorktreeIdentity;
-use crate::worktree_ladder_test_support::main_identity;
-use crate::worktree_snapshot_source::{
-    SnapshotSource,
-    common_source,
-};
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::ffi::OsString;
 use std::path::PathBuf;

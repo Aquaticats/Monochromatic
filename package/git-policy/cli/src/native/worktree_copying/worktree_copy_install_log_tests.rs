@@ -4,12 +4,12 @@
 //! unfinished trailing appends and corruption.
 
 use super::*;
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     take_directory_syncs,
     take_file_syncs,
     write_private_file,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -118,7 +118,8 @@ fn the_install_log_flushes_nothing() {
         "the batch is published whole: {text}"
     );
     let control: PathBuf = root.join("durable-control");
-    crate::private_storage::write_private_file(control.as_path(), b"control").expect("control");
+    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+        .expect("control");
     assert!(
         !take_file_syncs().is_empty(),
         "the recorder sees a durable private file"

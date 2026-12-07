@@ -33,18 +33,18 @@
 //! const made: ASideRefWrite = keepOnTheScratchReference(git, repository, scratchRef(seq), tip);
 //! ```
 
-use crate::service_protocol::FailureCode;
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     RefValue,
     value_of,
     value_of_awaiting,
 };
-use crate::the_answer_of_one_git_step_of_a_side_reference::{
+use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
     StepAnswer,
     answering,
     answering_awaiting,
 };
-use crate::transaction_git::{
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,

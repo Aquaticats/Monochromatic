@@ -21,7 +21,7 @@
 //! const text = targetForTheNewPlace(readLink(sourceLink), sourceLink, sourceRoot); symlink(text, linkInTheCopy);
 //! ```
 
-use crate::lexical_path::normalized_path;
+use crate::foundation::lexical_path::normalized_path;
 use std::ffi::OsString;
 use std::path::{
     Component,

@@ -21,32 +21,32 @@
 //! const paths = pathsWhoseContentDiffers(target, entries, indexed, indexSeconds);
 //! ```
 
-use crate::fs_beneath::{
+use crate::repo_read::repo_read_index::IndexEntry;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_root,
     plain_components,
 };
-use crate::fs_beneath_directory_chain::DirectoryChain;
-use crate::repo_read_index::IndexEntry;
-use crate::repo_read_layout::ObjectFormat;
-use crate::subvolume_index::StatFields;
-use crate::subvolume_index_files::{
+use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_files::{
     fields_of,
     matches_stored_exactly,
 };
-use crate::worktree_clean_content::{
+use crate::worktree::worktree_clean_content::{
     ContentJudge,
     ConversionEnvironment,
     Place,
 };
-use crate::worktree_clean_stat_verdicts::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     StatEntry,
     StatVerdict,
     file_changed,
     metadata_verdict,
 };
-use crate::worktree_clean_tree_walk_held_paths::directory_of;
+use crate::worktree::worktree_clean_tree_walk_held_paths::directory_of;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;

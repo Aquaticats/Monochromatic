@@ -35,7 +35,7 @@
 /// import { DEFAULT_MODE, OptionError, OptionSpec, ParseMode, ParsedOptions, WrapperOccurrence } from './command_options_types.ts';
 /// import { parseOptions } from './command_options.ts';
 /// ```
-use crate::command_config_table::{
+use crate::command::command_config_table::{
     ADD,
     BLOB,
     CONFIG_STOP_MODE,
@@ -63,15 +63,15 @@ use crate::command_config_table::{
     UNSET_ROWS,
     WORKTREE,
 };
-use crate::command_options::parse_options;
-use crate::command_options_query::{
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
     is_enabled,
     is_stated,
     last_occurrence,
     positional_tokens,
     value_bytes,
 };
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     DEFAULT_MODE,
     OptionError,
     OptionSpec,
@@ -81,7 +81,7 @@ use crate::command_options_types::{
 };
 /// The reader that turns the bytes Git prints or receives into a path,
 ///  whose form differs per platform.
-use crate::git_metadata::path_from_git_bytes;
+use crate::repo_read::git_metadata::path_from_git_bytes;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path of the same bytes.

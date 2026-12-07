@@ -11,10 +11,10 @@
 //! class Hooked implements Platform { constructor(readonly inner: PlainPlatform, readonly onClone: (n: number) => void) {} }
 //! ```
 
-use crate::fs_kind::FilesystemKind;
-use crate::fs_primitive_error::PrimitiveError;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use std::fs::File;
 use std::path::Path;
 

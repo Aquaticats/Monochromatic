@@ -17,7 +17,7 @@
 //! ```
 
 /// Hunks and lines from `replay_patch`.
-use crate::replay_patch::{
+use crate::shadow::replay_patch::{
     PatchHunk,
     PatchLine,
     split_keeping_newlines,

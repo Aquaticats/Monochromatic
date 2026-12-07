@@ -24,33 +24,33 @@
 //! ```
 
 /// A command that stops without a result.
-use crate::commit_transaction::TransactionStop;
+use crate::commit::commit_transaction::TransactionStop;
 /// A request with the private index and object directory of a capture.
-use crate::private_index_request::indexed_request;
+use crate::commit::private_index_request::indexed_request;
 /// The words of a failure.
 /// The name of a reference as a message states it.
-use crate::service_commit_input_notes_and_embedded_commit::switched_branch_name;
+use crate::landing::service_commit_input_notes_and_embedded_commit::switched_branch_name;
 /// What the branch shows,
 /// and the failure that prints it.
-use crate::service_messages::{
+use crate::landing::service_messages::{
     ClientFailure,
     WhatTheBranchShows,
 };
 /// The prepared commit the service lands.
-use crate::service_prepare::Ready;
+use crate::landing::service_prepare::Ready;
 /// The context a Git read runs in.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Git,
 /// started once and answered without failing the command when Git says no.
-use crate::transaction_git::run_git;
+use crate::transaction::transaction_git::run_git;
 /// The output one bounded read of the branch gives.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitOutput,
     GitRequest,
 };
 /// The same run awaited on the runtime,
 /// for a caller that is a task.
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// A path on the filesystem.
 use std::path::Path;
 
@@ -69,7 +69,7 @@ use std::path::Path;
 fn branch_shows_request(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     prepared: &str,
 ) -> GitRequest {
     // Whether the branch holds the commit, which the tip itself does and so does every commit under it:
@@ -124,7 +124,7 @@ fn shows_answered_by(asked: std::io::Result<GitOutput>) -> WhatTheBranchShows {
 pub fn what_the_branch_shows(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     prepared: &str,
 ) -> WhatTheBranchShows {
     return shows_answered_by(run_git(
@@ -151,7 +151,7 @@ pub fn what_the_branch_shows(
 pub async fn what_the_branch_shows_awaiting(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     prepared: &str,
 ) -> WhatTheBranchShows {
     return shows_answered_by(
@@ -166,7 +166,7 @@ pub async fn what_the_branch_shows_awaiting(
 /// The plain failure of a branch that moved under a commit that cannot be made again on another tip.
 pub(crate) fn branch_moved(ready: &Ready) -> TransactionStop {
     let branch: String = ready.reference.short().spoken();
-    return crate::commit_transaction::client_stop(ClientFailure::BranchMoved {
+    return crate::commit::commit_transaction::client_stop(ClientFailure::BranchMoved {
         branch,
     });
 }
@@ -197,12 +197,12 @@ pub(crate) fn display_text(file: &Path) -> String {
 /// const stop = refusedWhenTheBranchSwitched(firstReference, reference, messageFile);
 /// ```
 pub(crate) fn refused_when_the_branch_switched(
-    first_reference: Option<&crate::ref_name::RefName>,
-    reference: &crate::ref_name::RefName,
+    first_reference: Option<&crate::foundation::ref_name::RefName>,
+    reference: &crate::foundation::ref_name::RefName,
     fixed_message: Option<&Path>,
 ) -> Option<TransactionStop> {
     // A commit whose first preparation found this same branch has not switched anywhere, and names are compared as bytes.
-    let first_branch: &crate::ref_name::RefName = match first_reference {
+    let first_branch: &crate::foundation::ref_name::RefName = match first_reference {
         Some(known) => known,
         None => reference,
     };
@@ -214,7 +214,7 @@ pub(crate) fn refused_when_the_branch_switched(
         now: switched_branch_name(reference),
         file: fixed_message.map(display_text),
     };
-    return Some(crate::commit_transaction::client_stop(failure));
+    return Some(crate::commit::commit_transaction::client_stop(failure));
 }
 
 /// What:
@@ -231,7 +231,7 @@ pub(crate) fn refused_when_the_branch_switched(
 pub fn the_silent_service_after_a_prepare(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     prepared: Option<&str>,
 ) -> Option<ClientFailure> {
     let shows: WhatTheBranchShows = match prepared {
@@ -259,7 +259,7 @@ pub fn the_silent_service_after_a_prepare(
 pub async fn the_silent_service_after_a_prepare_awaiting(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::ref_name::RefName,
+    reference: &crate::foundation::ref_name::RefName,
     prepared: Option<&str>,
 ) -> Option<ClientFailure> {
     let shows: WhatTheBranchShows = match prepared {

@@ -16,19 +16,19 @@
 //! const end = await withdraw(config, id, heardBlocker, answerDeadline, why); // 'landed' | 'withdrawn' | not known
 //! ```
 
-use crate::commit_timing::ReachTrace;
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::commit::commit_timing::ReachTrace;
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
     Wrote,
     listen,
     write_within,
 };
-use crate::service_client_reach_service::reach_current;
-use crate::service_client_settings_and_watches::ClientConfig;
-use crate::service_client_what_a_request_came_to::Submitted;
-use crate::service_client_why_withdrawn::WhyWithdrawn;
-use crate::service_messages::ClientFailure;
-use crate::service_protocol::{
+use crate::service::service_client_reach_service::reach_current;
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_client_why_withdrawn::WhyWithdrawn;
+use crate::service::service_protocol::{
     ClientMessage,
     ServiceMessage,
     encode_client,
@@ -76,7 +76,7 @@ pub(crate) fn withdraw(
     // const scope = scopeOfAddress(config.address);
     // ```
     let scope: Option<&std::path::Path> =
-        crate::service_client_settings_and_watches::the_scope_of(config);
+        crate::service::service_client_settings_and_watches::the_scope_of(config);
     // What: The step at which this command stopped waiting for an answer and asked for its request to be withdrawn.
     // Why:  A withdrawal writes the person's words to nothing, so a control that reads only the notices cannot see that the
     //        command took this path at all; this step says it did.
@@ -85,7 +85,7 @@ pub(crate) fn withdraw(
     // ```ts
     // markOf(scope, 'client/withdraw-began', id);
     // ```
-    crate::service_step_instants::mark_of(scope, "client/withdraw-began", id);
+    crate::service::service_step_instants::mark_of(scope, "client/withdraw-began", id);
     let Ok(mut reader) = reach_current(
         config,
         &mut std::io::sink(),
@@ -103,8 +103,8 @@ pub(crate) fn withdraw(
     let written: Wrote = write_within(
         reader.get_ref(),
         asking.as_bytes(),
-        crate::wait_ceilings::REQUEST_WRITE_SILENCE,
-        crate::wait_ceilings::REQUEST_WRITE_CEILING,
+        crate::service::wait_ceilings::REQUEST_WRITE_SILENCE,
+        crate::service::wait_ceilings::REQUEST_WRITE_CEILING,
     );
     if written != Wrote::All {
         return Err(why.not_known(blocker));
@@ -119,7 +119,8 @@ pub(crate) fn withdraw(
                 .min(config.heartbeat_silence),
         ));
         let heard: Heard = {
-            let _awake = crate::service_client_interrupted::waking_the_read_of(reader.get_ref());
+            let _awake =
+                crate::service::service_client_interrupted::waking_the_read_of(reader.get_ref());
             listen(&mut reader)
         };
         match heard {

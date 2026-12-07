@@ -18,8 +18,8 @@
 //! checkTheLivePin(cache, pin);
 //! ```
 
-use crate::fs_beneath_mount_facts::mount_id_of;
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount::mount_facts_of;
 use std::os::unix::fs::MetadataExt;
 
@@ -104,7 +104,7 @@ pub fn cache_mount_facts(cache: &std::fs::File) -> Result<MountFacts, PinRefusal
     })?;
     return mount_facts_of(mount_id).map_err(|refusal| {
         return PinRefusal::Unreadable {
-            path: String::from(crate::fs_mount_options::MOUNTINFO_PATH),
+            path: String::from(crate::subvolume::fs_mount_options::MOUNTINFO_PATH),
             reason: refusal.message(),
         };
     });

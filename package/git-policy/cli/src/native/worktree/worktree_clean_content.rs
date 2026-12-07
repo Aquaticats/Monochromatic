@@ -34,32 +34,32 @@
 //! judge.agrees({ directory, parents, name, entry, id, indexSeconds }); // throws the reason the file cannot be proven equal
 //! ```
 
-use crate::fs_beneath::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath::{
     entry_metadata_at,
     open_file_at,
     read_link_at,
 };
-use crate::repo_read_layout::ObjectFormat;
-use crate::subvolume_sha::{
+use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };
-use crate::worktree_clean_content_attribute_sources::{
+use crate::worktree::worktree_clean_content_attribute_sources::{
     AttributeFile,
     FixedSources,
 };
-pub use crate::worktree_clean_content_attribute_sources::{
+pub use crate::worktree::worktree_clean_content_attribute_sources::{
     ConversionEnvironment,
     SystemAttributes,
     for_context,
     system_attributes_from,
 };
-use crate::worktree_clean_stat_verdicts::{
+use crate::worktree::worktree_clean_stat_verdicts::{
     StatEntry,
     StatVerdict,
     metadata_verdict,
 };
-use crate::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::collections::HashMap;
 use std::ffi::{
     OsStr,

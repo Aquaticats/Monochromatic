@@ -35,11 +35,11 @@
 // ```ts
 // import { discover, source_text, source_root } from './source_scan_tests'
 // ```
+use crate::source_guard::source_scan_tests::walk::discover;
 use crate::source_guard::source_scan_tests::{
     source_root,
     source_text,
 };
-use crate::source_scan_tests::walk::discover;
 
 /// The sources this guard covers,
 /// by the start of the file name:

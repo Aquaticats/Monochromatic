@@ -19,15 +19,15 @@ use super::{
     duplicate_name,
     read_manifest_states,
 };
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     PlanError,
     TrackedMode,
     TrackedPath,
     WhatMakesAPolicyCheckIncomplete,
     WorkspaceContent,
 };
-use crate::dependent_version_manifest::shape;
-use crate::dependent_version_test_support::{
+use crate::dependent_version::dependent_version_manifest::shape;
+use crate::dependent_version::dependent_version_test_support::{
     MemoryWorkspace,
     Read,
     changed,

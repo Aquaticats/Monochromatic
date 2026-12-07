@@ -79,16 +79,16 @@
 //! clearThePoolsAheadOfAWorktree(admin); // throws the reason nothing was removed
 //! ```
 
-use crate::fs_kind::is_subvolume_root;
-use crate::private_storage::remove_tree;
-use crate::worktree_removal_clears_the_pool::{
+use crate::foundation::private_storage::remove_tree;
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::worktree::worktree_removal_clears_the_pool::{
     REMOVING_PREFIX,
     RemoveAPool,
     take_the_pool_out_of_its_name,
 };
-use crate::worktree_remove_hand_over::leave_a_subvolume_for_the_service;
-use crate::worktree_snapshot_ahead::POOL_FOLDER;
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::worktree::worktree_remove_hand_over::leave_a_subvolume_for_the_service;
+use crate::worktree::worktree_snapshot_ahead::POOL_FOLDER;
 use std::io::ErrorKind;
 use std::path::{
     Path,

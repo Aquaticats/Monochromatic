@@ -21,21 +21,21 @@
 //! const pending = await readPendingWorktreeCopyJournals(commonDir);
 //! ```
 
-use crate::json_record::quote;
-use crate::random_id::random_uuid;
-pub use crate::worktree_copy_atomic_write::{
+use crate::foundation::json_record::quote;
+use crate::foundation::random_id::random_uuid;
+pub use crate::worktree_copying::worktree_copy_atomic_write::{
     temporary_path,
     temporary_writer_token,
     write_atomic,
     write_atomic_unsynced,
 };
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     JOURNAL_PARENT_NAME,
     JOURNAL_SUFFIX,
     JOURNAL_VERSION_NAME,
@@ -46,18 +46,18 @@ use crate::worktree_copy_journal_encoding_and_validation::{
     encode_journal,
     parse_journal_reading,
 };
-use crate::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
-use crate::worktree_copy_owner::{
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
+use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
     token_owner_is_dead,
 };
-pub use crate::worktree_copy_private_path::{
+pub use crate::worktree_copying::worktree_copy_private_path::{
     Role,
     assert_private_path,
 };
-use crate::worktree_copy_selection::by_js_order;
-use crate::worktree_copy_stage_snapshot::StagedSnapshot;
+use crate::worktree_copying::worktree_copy_selection::by_js_order;
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::path::{
     Path,
     PathBuf,

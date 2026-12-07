@@ -25,43 +25,47 @@
 //! const retries = await drainDirectories({ directories, handlers, now, host });
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
-use crate::claim_time::ClaimTime;
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     TheHostOfABatch,
     worker_budget,
 };
-use crate::parallel_runner::Event;
-use crate::parallel_runner::OrderedEvents;
-use crate::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::parallel_runner_on_the_runtime::OrderedRunError;
-use crate::parallel_runner_on_the_runtime_awaiting::{
+use crate::foundation::parallel_runner::{
+    Event,
+    OrderedEvents,
+};
+use crate::foundation::parallel_runner_on_the_runtime::{
+    LinesToTheConsumer,
+    OrderedRunError,
+};
+use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
     OrderedAwaitingWork,
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::push_retry::{
-    RetryChange,
-    Retrying,
-};
-use crate::service_work::CLAIM_LEASE;
-use crate::service_work_common_directory::common_directory_of;
-use crate::service_work_drained_and_replanning::Drained;
-use crate::service_work_drains_awaiting::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::service_work::CLAIM_LEASE;
+use crate::landing::service_work_common_directory::common_directory_of;
+use crate::landing::service_work_drained_and_replanning::Drained;
+use crate::landing::service_work_drains_awaiting::{
     drain_common_records_planned_awaiting,
     drain_planned_awaiting,
 };
-use crate::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::service_work_kinds_and_a_wake::PUSH_KINDS;
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
+use crate::landing::service_work_kinds_and_a_wake::PUSH_KINDS;
 #[cfg(test)]
-use crate::the_memory_one_round_keeps::MEASURED_REPOSITORY_PEAK;
-use crate::the_memory_one_round_keeps::REPOSITORY_MEMORY;
-use crate::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
+use crate::landing::the_memory_one_round_keeps::MEASURED_REPOSITORY_PEAK;
+use crate::landing::the_memory_one_round_keeps::REPOSITORY_MEMORY;
+use crate::push::push_retry::{
+    RetryChange,
+    Retrying,
+};
+use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::{
@@ -502,7 +506,9 @@ pub async fn drain_directories_awaiting<H: WorkHandlers + Sync + Send + 'static>
 pub fn drain_directories<H: WorkHandlers + Sync + Send + 'static>(
     request: &RoundDrain<'_, H>
 ) -> RoundAnswer {
-    return match crate::lazy_runtime::run_on_runtime(drain_directories_awaiting(request)) {
+    return match crate::foundation::lazy_runtime::run_on_runtime(drain_directories_awaiting(
+        request,
+    )) {
         Ok((answer, stopped)) => {
             if let Some(reason) = stopped {
                 crate::service_warn!("the round of the service's work did not finish: {reason}");

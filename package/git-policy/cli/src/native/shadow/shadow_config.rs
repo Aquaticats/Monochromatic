@@ -20,16 +20,16 @@
 //! ```
 
 /// The one configuration read the commit shares.
-use crate::config_snapshot::ConfigSnapshot;
+use crate::config::config_snapshot::ConfigSnapshot;
 /// Every hook event,
 /// switched off in the shadow.
-use crate::hooks_off::HOOK_EVENTS;
+use crate::invocation::hooks_off::HOOK_EVENTS;
 /// The bytes of a path,
 /// for a file that names one.
-use crate::path_bytes::path_bytes_of;
+use crate::policy::path_bytes::path_bytes_of;
 /// One required Git start,
 /// and its failure text.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitRequest,

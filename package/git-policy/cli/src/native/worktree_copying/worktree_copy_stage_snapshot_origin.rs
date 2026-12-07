@@ -78,12 +78,13 @@ pub fn origin_of_the_source(
     source_root: &Path,
     common_dir: &Path,
 ) -> Option<SnapshotOrigin> {
-    let source: crate::fs_btrfs_ioctl::SubvolumeInfo =
-        crate::fs_btrfs_ioctl::subvolume_info(source_root).ok()?;
-    let journal: crate::fs_btrfs_ioctl::SubvolumeInfo = crate::fs_btrfs_ioctl::subvolume_info(
-        crate::worktree_copy_journal::journal_root(common_dir).as_path(),
-    )
-    .ok()?;
+    let source: crate::subvolume::fs_btrfs_ioctl::SubvolumeInfo =
+        crate::subvolume::fs_btrfs_ioctl::subvolume_info(source_root).ok()?;
+    let journal: crate::subvolume::fs_btrfs_ioctl::SubvolumeInfo =
+        crate::subvolume::fs_btrfs_ioctl::subvolume_info(
+            crate::worktree_copying::worktree_copy_journal::journal_root(common_dir).as_path(),
+        )
+        .ok()?;
     return Some(SnapshotOrigin {
         parent: source.uuid,
         after: journal.generation,
@@ -110,7 +111,9 @@ pub fn origin_of_the_source(
 /// ```ts
 /// const wordsForAnUnreadableSnapshot = (error) => `nothing shows when the snapshot there was made (${error})`;
 /// ```
-fn words_for_an_unreadable_snapshot(error: crate::fs_primitive_error::PrimitiveError) -> String {
+fn words_for_an_unreadable_snapshot(
+    error: crate::subvolume::fs_primitive_error::PrimitiveError
+) -> String {
     return format!("nothing shows when the snapshot there was made ({error})");
 }
 
@@ -139,13 +142,13 @@ pub fn proved_created_after_the_record(
     container: &Path,
     origin: &SnapshotOrigin,
 ) -> Result<(), String> {
-    if !crate::fs_kind::is_subvolume_root(container).unwrap_or(false) {
+    if !crate::subvolume::fs_kind::is_subvolume_root(container).unwrap_or(false) {
         return Err(String::from(
             "the folder there now is not a btrfs subvolume root, and the record of the object its creation made names no object",
         ));
     }
-    let made: crate::fs_btrfs_ioctl::SubvolumeInfo =
-        crate::fs_btrfs_ioctl::subvolume_info(container)
+    let made: crate::subvolume::fs_btrfs_ioctl::SubvolumeInfo =
+        crate::subvolume::fs_btrfs_ioctl::subvolume_info(container)
             .map_err(words_for_an_unreadable_snapshot)?;
     if made.parent_uuid != origin.parent {
         return Err(String::from(

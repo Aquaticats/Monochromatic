@@ -25,34 +25,34 @@
 
 /// The layer's failure type,
 /// whose message is reported as the reason.
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// The modes and object names of index and tree entries.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
 };
 /// The records a derived version is built from,
 /// and their change kinds.
-use crate::candidate_record::{
+use crate::candidate::candidate_record::{
     CandidateChange,
     CandidateRecord,
 };
 /// The store the candidates were prepared in.
-use crate::candidate_store::CandidateStore;
+use crate::candidate::candidate_store::CandidateStore;
 /// The versions whose entries the store reads bytes for.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// The planner's content seam and its failure.
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     ContentUnavailable,
     TrackedMode,
     TrackedPath,
     WorkspaceContent,
 };
 /// The corrected files of this invocation.
-use crate::direct_fix_install::InstallChange;
+use crate::policy::direct_fix_install::InstallChange;
 /// What:
 /// `BTreeMap<K, V>` is a map kept sorted by key.
 /// Why:

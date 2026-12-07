@@ -24,7 +24,7 @@ use super::transaction_git_step_words::{
     words_after,
 };
 /// The request whose command line is judged.
-use crate::transaction_git_request_and_reply_types::GitRequest;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 
 /// Commands whose second run after a refusal is harmless:
 /// they read,

@@ -111,7 +111,7 @@ fn pick_options_are_read() {
 /// a missing file is nothing.
 #[test]
 fn the_saved_options_of_a_sequence_are_read() {
-    let root: PathBuf = crate::test_support::fixture("finish-saved-opts");
+    let root: PathBuf = crate::testing::test_support::fixture("finish-saved-opts");
     std::fs::create_dir_all(root.join("sequencer")).expect("directory");
     assert_eq!(saved_pick_stops(root.as_path()), None);
     std::fs::write(
@@ -123,7 +123,7 @@ fn the_saved_options_of_a_sequence_are_read() {
     assert!(saved.no_commit);
     assert_eq!(saved.edit, Some(false));
     assert_eq!(saved.passed_on, words(&["--signoff"]));
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// The hint Git appends is cut with its blank line,
@@ -186,7 +186,7 @@ fn the_default_of_the_merge_editor_follows_git() {
 /// and not at the plain commands.
 #[test]
 fn a_todo_list_asks_for_an_editor_only_where_a_message_is_edited() {
-    let root: PathBuf = crate::test_support::fixture("finish-todo");
+    let root: PathBuf = crate::testing::test_support::fixture("finish-todo");
     std::fs::create_dir_all(root.join("rebase-merge")).expect("directory");
     let todo = |text: &str| -> bool {
         std::fs::write(root.join("rebase-merge/git-rebase-todo"), text).expect("the todo list");
@@ -204,7 +204,7 @@ fn a_todo_list_asks_for_an_editor_only_where_a_message_is_edited() {
         !todo_needs_editor(root.as_path()),
         "no todo list, no editor"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// `branch.<name>.mergeoptions` is split as Git splits it:
@@ -249,14 +249,15 @@ fn autostash_is_a_known_option_of_merge_and_pull() {
 /// which held the finish of every rebase in such a repository before the list was read as a plain file.
 #[test]
 fn a_todo_list_that_is_a_named_pipe_asks_for_no_editor_at_once() {
-    let root: PathBuf = crate::test_support::fixture("finish-todo-named-pipe");
+    let root: PathBuf = crate::testing::test_support::fixture("finish-todo-named-pipe");
     std::fs::create_dir_all(root.join("rebase-merge")).expect("directory");
     let list: PathBuf = root.join("rebase-merge/git-rebase-todo");
-    crate::subvolume_sync_attrs::make_fifo(list.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(list.as_path(), 0o600)
         .expect("a named pipe where a todo list goes");
     let inside: PathBuf = root.clone();
-    let asked =
-        crate::test_support::finished_within(move || return todo_needs_editor(inside.as_path()));
+    let asked = crate::testing::test_support::finished_within(move || {
+        return todo_needs_editor(inside.as_path());
+    });
     let Some(needs) = asked else {
         panic!("a todo list that is a named pipe held the finish")
     };
@@ -265,11 +266,12 @@ fn a_todo_list_that_is_a_named_pipe_asks_for_no_editor_at_once() {
         "a pipe is no list of commands, so no later step asks for an editor"
     );
     // The read this module made before, on the same fixture under the same bound, so the bound above is shown to see a wait.
-    let read =
-        crate::test_support::finished_within(move || return std::fs::read_to_string(list).ok());
+    let read = crate::testing::test_support::finished_within(move || {
+        return std::fs::read_to_string(list).ok();
+    });
     assert!(
         read.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

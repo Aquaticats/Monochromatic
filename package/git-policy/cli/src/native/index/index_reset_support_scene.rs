@@ -32,7 +32,7 @@ use super::scene_asked_for::{
 };
 /// The fixture folder,
 /// the Git starts and the aging a scene is built with.
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     fixture,
     git,

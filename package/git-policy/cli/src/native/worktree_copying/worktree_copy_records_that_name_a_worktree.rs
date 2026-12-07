@@ -19,24 +19,24 @@
 //! const notices = await settleRecordsWithoutAClaim(root);
 //! ```
 
-use crate::json_record::quote;
-use crate::worktree_add_binding::decode_record;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::worktree::worktree_add_binding::decode_record;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
 };
-use crate::worktree_copy_interrupted_add_settlement::settle_interrupted_add;
-use crate::worktree_copy_journal::journal_root;
-use crate::worktree_copy_journal_encoding_and_validation::parse_journal_reading;
-use crate::worktree_copy_journal_removal::remove_file_if_present;
-use crate::worktree_copy_stage_claim::DESTINATION_SUFFIX;
-use crate::worktree_copy_unfilled_record::{
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_interrupted_add;
+use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::parse_journal_reading;
+use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
+use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
+use crate::worktree_copying::worktree_copy_unfilled_record::{
     UnfilledFile,
     unfilled_file_reading,
     unfilled_names,
 };
-use crate::worktree_copy_unreadable_record_aside::move_aside;
-use crate::worktree_copy_unreadable_record_words::settled_notice;
+use crate::worktree_copying::worktree_copy_unreadable_record_aside::move_aside;
+use crate::worktree_copying::worktree_copy_unreadable_record_words::settled_notice;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -57,8 +57,10 @@ pub(super) fn destination_record_of(record: &Path) -> Option<PathBuf> {
     let text: String =
         std::fs::read_to_string(record.with_extension(&DESTINATION_SUFFIX[1..])).ok()?;
     return match decode_record(text.as_str())? {
-        crate::worktree_add_binding::Recorded::Planned(destination) => Some(destination),
-        crate::worktree_add_binding::Recorded::Registered(binding) => Some(binding.destination),
+        crate::worktree::worktree_add_binding::Recorded::Planned(destination) => Some(destination),
+        crate::worktree::worktree_add_binding::Recorded::Registered(binding) => {
+            Some(binding.destination)
+        }
     };
 }
 
@@ -160,7 +162,7 @@ fn destination_of_the_copy(
         }
     }
     journals.sort_by(|left, right| {
-        return crate::worktree_copy_selection::js_order(
+        return crate::worktree_copying::worktree_copy_selection::js_order(
             &left.to_string_lossy(),
             &right.to_string_lossy(),
         );
@@ -216,7 +218,9 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
         // A claim's own files end in `.stage`; everything a claim names keeps that name and changes only its suffix.
         let (identifier, marker): (&str, bool) = match name.strip_suffix(DESTINATION_SUFFIX) {
             Some(stem) => (stem, false),
-            None => match name.strip_suffix(crate::worktree_copy_stage_claim::COMPLETE_SUFFIX) {
+            None => match name
+                .strip_suffix(crate::worktree_copying::worktree_copy_stage_claim::COMPLETE_SUFFIX)
+            {
                 Some(stem) => (stem, true),
                 None => continue,
             },
@@ -233,13 +237,13 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
         }
     }
     markers.sort_by(|left, right| {
-        return crate::worktree_copy_selection::js_order(
+        return crate::worktree_copying::worktree_copy_selection::js_order(
             &left.to_string_lossy(),
             &right.to_string_lossy(),
         );
     });
     records.sort_by(|left, right| {
-        return crate::worktree_copy_selection::js_order(
+        return crate::worktree_copying::worktree_copy_selection::js_order(
             &left.to_string_lossy(),
             &right.to_string_lossy(),
         );
@@ -256,7 +260,9 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
         remove_file_if_present(record.as_path())?;
         remove_file_if_present(
             record
-                .with_extension(&crate::worktree_copy_stage_claim::COMPLETE_SUFFIX[1..])
+                .with_extension(
+                    &crate::worktree_copying::worktree_copy_stage_claim::COMPLETE_SUFFIX[1..],
+                )
                 .as_path(),
         )?;
     }

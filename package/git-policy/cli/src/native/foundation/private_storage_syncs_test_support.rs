@@ -43,7 +43,7 @@ static SYNCING_IS_FAITHFUL: std::sync::atomic::AtomicBool =
 ///  fails by which test ran first unless the switch is set in a child of the control's own;
 ///  that is why this refuses anywhere else (issue 6498).
 pub(crate) fn skip_the_durability_syncs_here() {
-    crate::process_wide_state_child_test_support::refuse_outside_the_child(
+    crate::testing::process_wide_state_child_test_support::refuse_outside_the_child(
         "the switch that skips this process's durability syncs",
     );
     SYNCING_IS_FAITHFUL.store(false, std::sync::atomic::Ordering::SeqCst);

@@ -21,13 +21,13 @@
 //! expect(await keepOnASideRef(git, repo, name, tip)).toBeUndefined()
 //! ```
 
-use crate::service_scratch_ref_of_a_dropped_batch::kept_ref;
-use crate::the_write_of_a_side_reference::{
+use crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref;
+use crate::landing::the_write_of_a_side_reference::{
     ASideRefWrite,
     write_until_the_reference_names,
     write_until_the_reference_names_awaiting,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:

@@ -33,7 +33,7 @@ use super::support::{
     git,
     without_wait_notices,
 };
-use git_policy_cli::service_journal::DONE_EXTENSION;
+use git_policy_cli::service::service_journal::DONE_EXTENSION;
 use std::path::{
     Path,
     PathBuf,

@@ -24,7 +24,7 @@
 
 /// The Git context,
 ///  whose global options and overlay decide whether a glob character is ordinary text.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsStr` borrows operating-system text without copying it,
 /// and `OsString` owns a whole element.
 use std::ffi::{
@@ -54,8 +54,8 @@ fn is_pattern_character(byte: &u8) -> bool {
 /// const literal = globCharactersAreLiteral(modesInEffect(globalPrefix, overlay));
 /// ```
 pub(crate) fn pattern_characters_are_literal(context: &GitContext) -> bool {
-    return crate::conflict_side_modes::glob_characters_are_literal(
-        crate::conflict_side_modes::modes_in_effect(
+    return crate::conflict::conflict_side_modes::glob_characters_are_literal(
+        crate::conflict::conflict_side_modes::modes_in_effect(
             context.global_prefix.as_slice(),
             context.overlay.as_slice(),
         )

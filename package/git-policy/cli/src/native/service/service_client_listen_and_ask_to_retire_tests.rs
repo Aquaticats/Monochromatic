@@ -22,7 +22,7 @@
 //! so the comparison is held at both answers and the read is proven to give this account's own id for a live connection.
 
 use super::*;
-use crate::service_protocol_encode_messages_to_lines::encode_service;
+use crate::service::service_protocol_encode_messages_to_lines::encode_service;
 
 /// How long a control waits for anything a healthy step does in microseconds,
 /// so a bound that is lost fails the control instead of holding it.
@@ -307,7 +307,7 @@ fn a_line_leaves_the_bound_the_connection_carries_as_it_was() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_read_a_signal_interrupts_is_read_again_and_is_not_a_close() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_read_a_signal_interrupts_is_read_again_and_is_not_a_close",
         || {
@@ -450,7 +450,7 @@ fn short_scratch(tag: &str) -> std::path::PathBuf {
             .join("temp/agent")
             .join(format!("cu{}-{tag}", std::process::id()));
     std::fs::create_dir_all(&directory).expect("the scratch directory");
-    crate::test_support::track_for_this_thread(directory.as_path());
+    crate::testing::test_support::track_for_this_thread(directory.as_path());
     return directory;
 }
 

@@ -68,7 +68,7 @@ pub const GITDIR_HEX_PREFIX: &str = "gitdirHex=";
 /// const pathBytesHex = (path: string) => Buffer.from(path).toString('hex');
 /// ```
 pub fn hex_of_path(path: &Path) -> String {
-    return hex_of_bytes(crate::path_bytes::path_bytes_of(path));
+    return hex_of_bytes(crate::policy::path_bytes::path_bytes_of(path));
 }
 
 /// What:
@@ -83,7 +83,7 @@ pub fn hex_of_path(path: &Path) -> String {
 /// ```
 pub fn hex_of_bytes(bytes: &[u8]) -> String {
     // What: the one encoder of bytes as hexadecimal digits answers here too (issue 1672).
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:
@@ -257,10 +257,10 @@ pub fn field_fragment(
     path: &[u8],
 ) -> String {
     return match std::str::from_utf8(path) {
-        Ok(text) => format!("\"{key}\":{}", crate::json_record::quote(text)),
+        Ok(text) => format!("\"{key}\":{}", crate::foundation::json_record::quote(text)),
         Err(_not_text) => format!(
             "\"{key}{HEX_SUFFIX}\":{}",
-            crate::json_record::quote(hex_of_bytes(path).as_str())
+            crate::foundation::json_record::quote(hex_of_bytes(path).as_str())
         ),
     };
 }
@@ -297,13 +297,15 @@ pub fn list_fragment(
     if !every_name_is_text {
         let mut hexes: Vec<String> = Vec::with_capacity(paths.len());
         for path in paths {
-            hexes.push(crate::json_record::quote(hex_of_bytes(path).as_str()));
+            hexes.push(crate::foundation::json_record::quote(
+                hex_of_bytes(path).as_str(),
+            ));
         }
         return format!("\"{key}{HEX_SUFFIX}\":[{}]", hexes.join(","));
     }
     let mut quoted: Vec<String> = Vec::with_capacity(all_text.len());
     for text in all_text {
-        quoted.push(crate::json_record::quote(text));
+        quoted.push(crate::foundation::json_record::quote(text));
     }
     return format!("\"{key}\":[{}]", quoted.join(","));
 }

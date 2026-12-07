@@ -19,7 +19,7 @@
 //! ```
 
 use super::support::Fixture;
-use git_policy_cli::fs_kind::{
+use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };

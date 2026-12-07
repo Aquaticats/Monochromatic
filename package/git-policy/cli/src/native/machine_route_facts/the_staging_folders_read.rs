@@ -35,12 +35,12 @@ use super::one_look_at_a_path::{
 /// The places the account's cache is named by.
 use super::the_route_places::TheRoutePlaces;
 /// One path and what the look at it answered.
-use crate::doctor_zfs_route::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks::{
     PathFacts,
     PathState,
 };
 /// One cache and the staging-shaped names under it.
-use crate::doctor_zfs_route::staging_folder_checks::{
+use crate::health::doctor_zfs_route::staging_folder_checks::{
     StagedFolder,
     StagingFolderFacts,
     is_derived_folder_name,

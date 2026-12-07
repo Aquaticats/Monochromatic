@@ -104,7 +104,7 @@ fn one_pipe_s_holding() -> usize {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_stream_nobody_drains_holds_no_caller() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_stream_nobody_drains_holds_no_caller",
         || {
@@ -170,7 +170,7 @@ fn a_stream_nobody_drains_holds_no_caller() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_handed_before_the_end_waits_and_reaches_the_stream() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_handed_before_the_end_waits_and_reaches_the_stream",
         || {
@@ -335,7 +335,7 @@ fn what_the_stream_gives_within(
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_a_stream_has_no_room_for_is_written_when_the_room_appears() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_a_stream_has_no_room_for_is_written_when_the_room_appears",
         || {
@@ -394,7 +394,7 @@ fn a_line_a_stream_has_no_room_for_is_written_when_the_room_appears() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_no_stream_will_take_is_not_reported_written() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_no_stream_will_take_is_not_reported_written",
         || {
@@ -445,7 +445,7 @@ fn a_line_no_stream_will_take_is_not_reported_written() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_stream_whose_reader_is_gone_is_answered_at_once() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_stream_whose_reader_is_gone_is_answered_at_once",
         || {
@@ -500,7 +500,7 @@ fn a_stream_whose_reader_is_gone_is_answered_at_once() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_line_longer_than_the_room_is_written_whole_before_the_next_begins() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_line_longer_than_the_room_is_written_whole_before_the_next_begins",
         || {

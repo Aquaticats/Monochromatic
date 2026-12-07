@@ -16,38 +16,38 @@
 //! const code = theEndOfTheRun(run, forward, watch, rulesMark);
 //! ```
 
+/// Changed rules text is compiled after a command that moves the worktree.
+use crate::invocation::entry_rules_text_change_warm::RulesTextMark;
+/// The command a forwarded action resolved to.
+use crate::invocation::forwarded_command::ResolvedCommand;
+/// Ending this process the way Git ended.
+use crate::invocation::forwarding::end_as_git_ended;
 /// The watch of a branch a command that adds commits may have moved,
 /// and the hand-over it makes.
 #[cfg(unix)]
-use crate::auto_push_trigger::{
+use crate::push::auto_push_trigger::{
     TipWatch,
     hand_over_if_ahead,
     try_watch_tip,
 };
-/// Changed rules text is compiled after a command that moves the worktree.
-use crate::entry_rules_text_change_warm::RulesTextMark;
-/// The command a forwarded action resolved to.
-use crate::forwarded_command::ResolvedCommand;
-/// Ending this process the way Git ended.
-use crate::forwarding::end_as_git_ended;
 
 /// What became of the command itself,
 /// and the forward the run was given.
-use crate::index_writer_forward::{
+use crate::lock::index_writer_forward::{
     CoordinatedForward,
     CoordinatedRun,
 };
 /// The record a decision about a hand-over leaves.
-use crate::push_trigger_log::{
+use crate::push::push_trigger_log::{
     Decision,
     Origin,
     Outcome,
     record_decision,
 };
-/// A settled or plain run of the forwarded command.
-use crate::worktree_copy_forward::run_forwarded_git;
 /// Where the worktree and its repository are.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
+/// A settled or plain run of the forwarded command.
+use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// Standard error as a writable stream,
 /// and native paths.
 use std::io::Write;

@@ -19,7 +19,7 @@
 
 use std::path::Path;
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -185,7 +185,8 @@ fn every_exempt_file_is_a_source_of_this_crate() {
 /// ```
 #[test]
 fn the_scan_finds_a_planted_read_of_the_marker() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-child-marker");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-child-marker");
     write_tree(
         root.as_path(),
         &[
@@ -199,7 +200,9 @@ fn the_scan_finds_a_planted_read_of_the_marker() {
     );
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("lib.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "lib.rs",
+        )],
     )
     .expect("the fixture sources");
     assert_eq!(
@@ -207,5 +210,5 @@ fn the_scan_finds_a_planted_read_of_the_marker() {
         vec![String::from("helper_tests.rs:3")],
         "the planted read of the marker was not the one finding"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

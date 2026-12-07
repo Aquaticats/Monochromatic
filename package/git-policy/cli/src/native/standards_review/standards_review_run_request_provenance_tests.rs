@@ -13,27 +13,28 @@
 //! const review = await reviewCommit({ root, sha, answer: json({ choice: 'no' }) }); expect(review.seen).not.toContain(marker);
 //! ```
 
-use crate::standards_review_entry::SHORT_SHA_LENGTH;
-use crate::standards_review_input::ChangedPath;
-use crate::standards_review_mock::{
+use crate::standards_review::standards_review_entry::SHORT_SHA_LENGTH;
+use crate::standards_review::standards_review_input::ChangedPath;
+use crate::standards_review::standards_review_mock::{
     ANSWER_WINDOW,
     Answer,
     CONTROL_CEILING,
     Mock,
     http_reply,
 };
-use crate::standards_review_run::{
+use crate::standards_review::standards_review_run::{
     ReviewOptions,
     ReviewOutcome,
     review_landed,
 };
-use crate::standards_review_source::{
+use crate::standards_review::standards_review_source::{
     read_landed_commit,
     read_message,
     read_names,
 };
-use crate::standards_review_text::commit_subject;
-use crate::test_support::{
+use crate::standards_review::standards_review_text::commit_subject;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -41,8 +42,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,

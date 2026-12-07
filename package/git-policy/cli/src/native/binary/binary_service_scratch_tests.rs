@@ -20,7 +20,7 @@ use super::support::{
     git,
     repository,
 };
-use git_policy_cli::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
+use git_policy_cli::foundation::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 use std::ffi::OsStr;
 use std::path::{
     Path,

@@ -2,8 +2,8 @@
 //!  every constant equals what real Git hashes in a repository of that object format.
 
 use super::*;
-use crate::capture_invocation::capture_invocation_layout;
-use crate::test_support::{
+use crate::commit::capture_invocation::capture_invocation_layout;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,

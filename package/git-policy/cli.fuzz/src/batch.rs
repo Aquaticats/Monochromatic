@@ -21,18 +21,18 @@
 /// Import the reply reader under test,
 ///  the ceiling a real check uses,
 ///  and the values it produces.
-use git_policy_cli::candidate_batch::{
+use git_policy_cli::candidate::candidate_batch::{
     BatchReply,
     CONTENT_CEILING,
     MAX_BATCH_HEADER_BYTES,
     ObjectKind,
     read_batch_reply_within,
 };
-use git_policy_cli::candidate_error::{
+use git_policy_cli::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use git_policy_cli::candidate_object::{
+use git_policy_cli::candidate::candidate_object::{
     ObjectId,
     parse_object_id,
 };

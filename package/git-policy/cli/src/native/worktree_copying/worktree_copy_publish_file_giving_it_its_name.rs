@@ -11,7 +11,7 @@
 //! await linkUnnamed(file, destination); // or renameNoReplace(temporary, destination)
 //! ```
 
-use crate::worktree_copy_publish_file_making_the_file::{
+use crate::worktree_copying::worktree_copy_publish_file_making_the_file::{
     RENAME_UNSUPPORTED_CODES,
     invalid_name,
     is_unsupported,

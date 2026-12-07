@@ -4,18 +4,18 @@
 //! and what it never replaces.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
 use std::path::PathBuf;
 
-use crate::package_repair_cargo::manual_command;
+use crate::repair::package_repair_cargo::manual_command;
 /// Import the program a filling runs and its bounds.
 /// Import the command a person runs instead of a clean Cargo refuses.
-use crate::package_repair_command::ToolLimits;
+use crate::repair::package_repair_command::ToolLimits;
 /// Import the two variables a clean is given and the staging suffix the add and this job share.
-use crate::package_repair_prewarm::{
+use crate::repair::package_repair_prewarm::{
     BUILD_DIRECTORY_VARIABLE,
     STAGING_SUFFIX,
     TARGET_DIRECTORY_VARIABLE,
@@ -318,7 +318,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         ..entry.clone()
     };
     let cargo: PathBuf = root.join("cargo");
-    crate::test_support::executable(cargo.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::executable(cargo.as_path(), b"#!/bin/sh\nexit 0\n");
     let fill: Fill = Fill {
         cargo,
         limits: ToolLimits {
@@ -714,14 +714,15 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         };
         // The record names a worktree this repository registers, as the add's own record does.
         register_the_worktree(root.as_path(), workspace.as_path(), "own-ws");
-        let item: WorkItem = crate::package_repair_prewarm::item_of(
+        let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
             root.as_path(),
             workspace.as_path(),
             std::slice::from_ref(&entry),
         )
         .expect("the record");
-        let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
-            .expect("the filling runs");
+        let verdict: Verdict =
+            crate::foundation::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
+                .expect("the filling runs");
         assert_eq!(
             verdict,
             Verdict::Done,
@@ -825,8 +826,12 @@ fn item_for(
     worktree: &Path,
     entry: &PrewarmEntry,
 ) -> WorkItem {
-    return crate::package_repair_prewarm::item_of(common, worktree, std::slice::from_ref(entry))
-        .expect("the record");
+    return crate::repair::package_repair_prewarm::item_of(
+        common,
+        worktree,
+        std::slice::from_ref(entry),
+    )
+    .expect("the record");
 }
 
 /// What:
@@ -868,8 +873,9 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
         // The record names a worktree this repository registers, as the add's own record does.
         register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
-        let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
-            .expect("the filling runs");
+        let verdict: Verdict =
+            crate::foundation::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
+                .expect("the filling runs");
         assert_eq!(
             verdict,
             Verdict::Done,
@@ -930,7 +936,7 @@ fn cargo_that_takes_the_persons_lock_as_it_runs(root: &Path) -> PathBuf {
         resolved = THE_RESOLUTIONS_LOCK,
         persons = THE_PERSONS_LOCK,
     );
-    crate::test_support::executable(program.as_path(), body.as_bytes());
+    crate::testing::test_support::executable(program.as_path(), body.as_bytes());
     return program;
 }
 
@@ -1068,7 +1074,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         "#!/bin/sh\necho \"$*\" >> '{record}'\nexit 0\n",
         record = record.display()
     );
-    crate::test_support::executable(program.as_path(), body.as_bytes());
+    crate::testing::test_support::executable(program.as_path(), body.as_bytes());
     let fill: Fill = Fill {
         cargo: program,
         limits: ToolLimits {
@@ -1101,7 +1107,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
 /// for a control that is not about the clean.
 fn cargo_that_succeeds(root: &Path) -> PathBuf {
     let program: PathBuf = root.join("cargo-that-succeeds");
-    crate::test_support::executable(program.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::executable(program.as_path(), b"#!/bin/sh\nexit 0\n");
     return program;
 }
 
@@ -1216,7 +1222,7 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
     .expect("the dependency");
     // A clean that makes the target directory it is given, as a real Cargo does.
     let program: PathBuf = root.join("cargo-that-cleans");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         program.as_path(),
         b"#!/bin/sh\nmkdir --parents \"$CARGO_TARGET_DIR/debug\"\necho cleaned > \"$CARGO_TARGET_DIR/debug/state\"\nexit 0\n",
     );
@@ -1334,7 +1340,9 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         quiet_window: std::time::Duration::from_millis(200),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
-        start_directory: crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        start_directory: crate::foundation::start_directory::StartDirectory::at(
+            std::path::Path::new("/"),
+        ),
     };
 }
 
@@ -1355,7 +1363,7 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     let own: PathBuf = worktree.join(".cache/toolchain-bin/cargo");
     std::fs::create_dir_all(own.parent().expect("the link has a directory"))
         .expect("the toolchain directory");
-    crate::test_support::executable(own.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::executable(own.as_path(), b"#!/bin/sh\nexit 0\n");
     let destination_build: PathBuf = root.join("worktree-build");
     // A build got there first, so nothing is cloned or cleaned and only the lookup is under test.
     std::fs::create_dir_all(destination_build.as_path()).expect("a build directory a build made");
@@ -1369,10 +1377,9 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     // The record names a worktree this repository registers, as the add's own record does.
     register_the_worktree(root.as_path(), worktree.as_path(), "nested");
     let item: WorkItem = item_for(root.as_path(), worktree.as_path(), &entry);
-    let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting_with(
-        &item,
-        &an_environment_with_no_programs(),
-    ))
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+        super::prewarm_awaiting_with(&item, &an_environment_with_no_programs()),
+    )
     .expect("the filling runs");
     assert_eq!(
         verdict,
@@ -1461,7 +1468,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
     named_pipe_at(marker.as_path());
     let covered: PathBuf = root.clone();
     let waiting: Option<Result<Filled, String>> =
-        crate::test_support::finished_within_at(FILLING_DEADLINE, move || {
+        crate::testing::test_support::finished_within_at(FILLING_DEADLINE, move || {
             let fill: Fill = Fill {
                 cargo: cargo_that_succeeds(root.as_path()),
                 limits: ToolLimits {
@@ -1508,7 +1515,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
     let staged: PathBuf = staging_of(entry.to.as_path());
     let marker: PathBuf = super::marker_of(staged.as_path());
     let planted: PathBuf = marker.clone();
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
             std::fs::write(planted.as_path(), ANOTHER_COMMANDS_FILE)?;
             return Ok(());
@@ -1524,7 +1531,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         kept_in: None,
     };
     let filled: Result<Filled, String> = super::fill_one_in_a_control(&fill, &entry);
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
     assert_eq!(
@@ -1630,8 +1637,9 @@ struct APrewarmedWorktree {
 /// ```
 fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     let root: PathBuf = fixture(name);
-    let repository: PathBuf = crate::test_support::repository(root.as_path(), "repository");
-    crate::test_support::git(
+    let repository: PathBuf =
+        crate::testing::test_support::repository(root.as_path(), "repository");
+    crate::testing::test_support::git(
         repository.as_path(),
         &["worktree", "add", "--quiet", "--detach", "../worktree"],
     );
@@ -1656,8 +1664,8 @@ fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     //  a program the service could not find.
     let bin: PathBuf = root.join("bin");
     std::fs::create_dir_all(bin.as_path()).expect("the service's own search path");
-    crate::test_support::executable(bin.join("cargo").as_path(), b"#!/bin/sh\nexit 0\n");
-    let item: WorkItem = crate::package_repair_prewarm::item_of(
+    crate::testing::test_support::executable(bin.join("cargo").as_path(), b"#!/bin/sh\nexit 0\n");
+    let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
         repository.join(".git").as_path(),
         worktree.as_path(),
         std::slice::from_ref(&entry),
@@ -1691,7 +1699,7 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         quiet_window: std::time::Duration::from_millis(200),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
-        start_directory: crate::start_directory::StartDirectory::at(root),
+        start_directory: crate::foundation::start_directory::StartDirectory::at(root),
     };
 }
 
@@ -1714,7 +1722,7 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
 fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-removed");
     let named: String = scene.worktree.display().to_string();
-    crate::test_support::git(
+    crate::testing::test_support::git(
         scene.repository.as_path(),
         &["worktree", "remove", "--force", named.as_str()],
     );
@@ -1722,10 +1730,9 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
         !scene.worktree.exists(),
         "the removal took the worktree and its build directory"
     );
-    let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting_with(
-        &scene.item,
-        &the_services_environment(scene.root.as_path()),
-    ))
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+        super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
+    )
     .expect("the job answers");
     assert!(
         !scene.entry.to.exists(),
@@ -1760,10 +1767,9 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
 #[test]
 fn a_prewarm_whose_worktree_still_stands_fills_it() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-standing");
-    let verdict: Verdict = crate::lazy_runtime::run_on_runtime(super::prewarm_awaiting_with(
-        &scene.item,
-        &the_services_environment(scene.root.as_path()),
-    ))
+    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+        super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
+    )
     .expect("the job answers");
     assert_eq!(
         verdict,

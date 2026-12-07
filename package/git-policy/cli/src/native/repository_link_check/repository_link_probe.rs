@@ -14,14 +14,14 @@
 //! ```
 
 #[cfg(target_os = "linux")]
-use crate::fs_mount_options::{
+use crate::subvolume::fs_mount_options::{
     MOUNTINFO_PATH,
     MountFacts,
     mount_holding,
     parse_mount_table,
 };
 #[cfg(target_os = "linux")]
-use crate::fs_uuid_of_source::{
+use crate::subvolume::fs_uuid_of_source::{
     BY_UUID_DIRECTORY,
     filesystem_uuid_of_source,
 };
@@ -183,10 +183,10 @@ impl RealLinkProbe {
             let text: Vec<u8> = match &self.table_text {
                 Some(given) => given.clone(),
                 // The table's length is the system's state: a container's namespace can hold tens of thousands of mounts,
-                //  and a table past the bound is not read (`crate::plain_file::MOUNT_TABLE_LIMIT`).
-                None => crate::plain_file::read_plain_file(
+                //  and a table past the bound is not read (`crate::foundation::plain_file::MOUNT_TABLE_LIMIT`).
+                None => crate::foundation::plain_file::read_plain_file(
                     Path::new(MOUNTINFO_PATH),
-                    crate::plain_file::MOUNT_TABLE_LIMIT,
+                    crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
                 )
                 .unwrap_or_default(),
             };

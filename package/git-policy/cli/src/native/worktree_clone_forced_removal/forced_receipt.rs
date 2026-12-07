@@ -33,9 +33,9 @@
 //! ```
 
 use crate::foundation::iso_time::now_iso;
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file;
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
-use crate::private_storage::create_private_directory_all;
-use crate::private_storage_replacing_a_record::replace_private_file;
 use crate::worktree_clone_forced_removal::forced_removal_words::{
     FAILED_STEP_MAXIMUM_BYTES,
     RefusalWord,
@@ -203,14 +203,15 @@ pub(crate) fn file_the_receipt(
     trace: TheForcedActsTrace<'_>,
     answer: &TheActsAnswer,
 ) -> Result<(), FilingRefusal> {
-    let boot: String = crate::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
-        .map(|text| return text.trim().to_string())
-        .map_err(|error| {
-            return FilingRefusal::Boot {
-                path: BOOT_ID_PATH,
-                said: error.to_string(),
-            };
-        })?;
+    let boot: String =
+        crate::foundation::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
+            .map(|text| return text.trim().to_string())
+            .map_err(|error| {
+                return FilingRefusal::Boot {
+                    path: BOOT_ID_PATH,
+                    said: error.to_string(),
+                };
+            })?;
     let receipt: CloneMountReceipt = receipt_of(answer, boot.as_str(), now_iso().as_str())?;
     // What: the answer's text published over the file the removal named, which the next command reads.
     // Why:  the account owns that folder, so no other account reads it, and a kill or a full disk between the

@@ -69,8 +69,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     RemovalEntry,
     enter_the_removal,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::an_object;
-use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::the_stats;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
@@ -83,14 +81,24 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     RemovalFixture,
     ScriptedPool,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
+    an_object,
+    the_stats,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
-use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_removal;
-use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_removal_with_force;
-use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStart;
-use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStartingRemoval;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::WhatThePlanCouldNotDo;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::WhatThisRunDidToTheClone;
+use crate::worktree_clone_removal_proof_and_plan::removal_resume::{
+    start_the_removal,
+    start_the_removal_with_force,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
+    TheStart,
+    TheStartingRemoval,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+    WhatThisRunDidToTheClone,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
     UnmountAnswer,
@@ -1458,7 +1466,7 @@ fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
 /// afterTheStagingFileIsWritten = () => { throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }); };
 /// ```
 fn a_publish_that_meets_a_full_disk() {
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(|| {
             return Err(std::io::Error::from_raw_os_error(libc::ENOSPC));
         }));
@@ -1477,7 +1485,7 @@ fn a_publish_that_meets_a_full_disk() {
 /// afterTheStagingFileIsWritten = undefined;
 /// ```
 fn no_publish_is_refused() {
-    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }
@@ -1647,7 +1655,7 @@ fn an_entry_past_a_plan_that_could_not_be_read_does_not_say_no_plan_was_written(
 ///  Its own working directory is the folder
 ///  so the read that shows it holding is the kernel's own.
 fn a_holder_the_scan_names(name: &str) -> (Child, HolderScan) {
-    let mount: PathBuf = crate::test_support::fixture(name).join("the-clone");
+    let mount: PathBuf = crate::testing::test_support::fixture(name).join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120");

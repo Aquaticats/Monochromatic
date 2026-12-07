@@ -33,7 +33,7 @@ use super::handler_checks::{
     PathFacts,
     PathState,
 };
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_unmount::staging_folder_name::{
     STAGING_FOLDER_PREFIX,
     guid_of_folder_name,

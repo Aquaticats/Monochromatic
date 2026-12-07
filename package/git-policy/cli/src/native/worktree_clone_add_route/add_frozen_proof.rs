@@ -45,9 +45,9 @@ use super::add_capture_tree::{
     FoundFacts,
     walk_paths,
 };
-use crate::fs_beneath::open_file_at;
-use crate::private_storage::read_regular_file;
-use crate::subvolume_sha::sha256;
+use crate::foundation::private_storage::read_regular_file;
+use crate::subvolume::fs_beneath::open_file_at;
+use crate::subvolume::subvolume_sha::sha256;
 use sha2::Digest as _;
 use std::ffi::OsStr;
 use std::io::Read as _;

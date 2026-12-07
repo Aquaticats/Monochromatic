@@ -18,7 +18,7 @@
 
 /// The argument bytes of one token,
 /// and the operating-system string they came from.
-use crate::path_bytes::{
+use crate::policy::path_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };

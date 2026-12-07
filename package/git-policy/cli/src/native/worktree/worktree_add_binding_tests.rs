@@ -6,15 +6,15 @@
 //! replaced or edited object stops the step.
 
 use super::*;
-use crate::fs_beneath::ObjectId;
-use crate::private_storage::take_file_syncs;
-use crate::test_support::{
+use crate::foundation::private_storage::take_file_syncs;
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
     repository,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     tracked,
 };
@@ -173,7 +173,8 @@ fn the_proof_of_who_made_a_registration_flushes_nothing() {
         "a second command reads the token the first one wrote"
     );
     let control: PathBuf = admin.join("durable-control");
-    crate::private_storage::write_private_file(control.as_path(), b"control").expect("control");
+    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+        .expect("control");
     assert!(
         !take_file_syncs().is_empty(),
         "a durable private file flushes (the control that the recorder sees it)"

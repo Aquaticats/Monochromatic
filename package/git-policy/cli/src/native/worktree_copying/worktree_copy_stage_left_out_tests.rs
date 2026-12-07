@@ -3,8 +3,8 @@
 //! and the two states of a stage that holds none of them.
 
 use super::*;
-use crate::path_bytes_in_records::hex_of_bytes;
-use crate::test_support::{
+use crate::foundation::path_bytes_in_records::hex_of_bytes;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

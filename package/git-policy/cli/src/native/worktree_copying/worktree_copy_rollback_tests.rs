@@ -3,11 +3,11 @@
 //! everything else is named and kept.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_copy_install_entry::capture_installed_path;
+use crate::worktree_copying::worktree_copy_install_entry::capture_installed_path;
 use std::path::PathBuf;
 
 /// A stage holding one file,

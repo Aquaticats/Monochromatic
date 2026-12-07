@@ -12,8 +12,8 @@
 //! const converting = entries.filter((entry) => !isLink(entry) && checkoutConverts(attributes.get(entry.path), rules)).length;
 //! ```
 
-use crate::worktree_clean::StatEntry;
-use crate::worktree_clone_conversion_rules::{
+use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clone_conversion_rules::{
     ConversionRules,
     PathAttributes,
     checkout_converts,

@@ -15,11 +15,11 @@
 //! removalOf(gitDir, snapshot) // 'done' | 'refused' | 'undecided'
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::path_bytes_in_records as path_bytes;
-use crate::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::process_identity::process_birth_identity;
-use crate::worktree_removal_snapshot_promotion::{
+use crate::foundation::diagnostic_log::warn;
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::process::process_identity::process_birth_identity;
+use crate::worktree::worktree_removal_snapshot_promotion::{
     files_of,
     name_of,
 };
@@ -90,8 +90,10 @@ fn attempt_file_may_be_running(path: &Path) -> bool {
     };
     // A plain file, so a name that holds a named pipe counts as a command that may still be running rather than a wait
     //  with no end.
-    let Ok(bytes) = crate::plain_file::read_plain_file(path, crate::plain_file::SMALL_FILE_LIMIT)
-    else {
+    let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
+        path,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+    ) else {
         return true;
     };
     let Ok(recorded) = String::from_utf8(bytes) else {
@@ -119,9 +121,9 @@ fn attempt_file_may_be_running(path: &Path) -> bool {
 /// nothing when the Git directory does not say.
 pub(super) fn checkout_present(git_dir: &Path) -> Option<bool> {
     // Git writes this file itself, as the bytes of the checkout's `.git`, so it is read as bytes and never as text.
-    let bytes: Vec<u8> = crate::plain_file::read_plain_file(
+    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         git_dir.join("gitdir").as_path(),
-        crate::plain_file::SMALL_FILE_LIMIT,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
     // Git ends the file with one line break, and a checkout's path may hold one of its own:
@@ -129,7 +131,7 @@ pub(super) fn checkout_present(git_dir: &Path) -> Option<bool> {
     let recorded: &[u8] = bytes
         .strip_suffix(b"\n".as_slice())
         .unwrap_or(bytes.as_slice());
-    let marker: PathBuf = PathBuf::from(crate::path_bytes::os_from_path_bytes(recorded));
+    let marker: PathBuf = PathBuf::from(crate::policy::path_bytes::os_from_path_bytes(recorded));
     if marker.as_os_str().is_empty() {
         return None;
     }
