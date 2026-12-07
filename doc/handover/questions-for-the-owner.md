@@ -3894,7 +3894,8 @@ which keeps the accepted design with pieces it already adopted:
 - Not taken:
   a third request kind for a scan the wrapper asks for (a grammar,
   a round trip and a stale window);
-  a read of only the namespaces the account could not read (a holder in the account's own namespaces after its read is missed);
+  a read of only the namespaces the account could not read
+  (a holder in the account's own namespaces after its read is missed);
   amending the design to the code's order (gives up the guarantee for holders only root can read).
 
 ### Six choices from the gate read of the open questions (taken 2026-12-07T05:16:33-05:00, veto open)
