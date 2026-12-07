@@ -384,6 +384,12 @@ pub(crate) fn remove_the_worktree_of(
         arguments.push(OsString::from("--force"));
     }
     arguments.push(target.clone().into_os_string());
+    // The last moment before Git deletes the worktree, which is where a removal spends its time when it is slow: a control
+    // that holds this point has the record claimed and every proof behind it, so the wait it measures is Git's own removal.
+    // A release build reads neither stall variable (`service_fault.rs`).
+    crate::service::service_fault::stall(
+        crate::service::service_fault::WORKTREE_REMOVAL_BEFORE_GIT,
+    );
     let output: GitOutput = match run_git(
         &context,
         &GitRequest::new(item.repository.as_path(), arguments.as_slice()),

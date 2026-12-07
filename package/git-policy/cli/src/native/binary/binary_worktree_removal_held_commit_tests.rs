@@ -1168,6 +1168,18 @@ fn a_forced_removal_stops_when_no_reference_can_hold_the_held_commit() {
 #[test]
 fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-landed-sweep");
+    // THIS ROUND'S RED ARM, and not part of the tree: the service's removal is held at the point before Git is started,
+    // far past both 60 s bounds, so a whole run of this control meets the slow step commonly (issue 6345).
+    super::support::give_service_environment(
+        &scene.fixture,
+        git_policy_cli::service::service_fault::STALL_VARIABLE,
+        git_policy_cli::service::service_fault::WORKTREE_REMOVAL_BEFORE_GIT,
+    );
+    super::support::give_service_environment(
+        &scene.fixture,
+        git_policy_cli::service::service_fault::STALL_MILLISECONDS_VARIABLE,
+        "65000",
+    );
     let branch_tip: String = git_said(
         &scene.fixture,
         &scene.repo,
