@@ -112,9 +112,12 @@ which is the state a machine's tree is in.
 ## Every stand-in program this package's tests wrote by hand
 
 The fixtures that wrote one wrote its shebang,
-its mode and its text themselves,
-and left the module type to the folder each program landed in.
-All of them are written by `writeStandInNodePrograms` now:
+its mode and its text themselves.
+Every one of them whose name carries no extension left the module type to the folder it landed in,
+which is the defect this round mends;
+a name ending `.cjs` states that type itself,
+so a `.cjs` program needs no folder file of its own.
+These are written by `writeStandInNodePrograms` now:
 
 - `bin/native-lock-check.unit.test.ts`:
   the stand-in `cargo`;
@@ -135,12 +138,10 @@ All of them are written by `writeStandInNodePrograms` now:
 - `bin/mvm-guest-command-line.unit.test.ts`:
   the stand-in `hostname`;
 - `bin/mvm-guest-detached-script.unit.test.ts`:
-  the stand-in `mvm`;
-- `e2e/hook-program-fixture.ts`:
-  the hook and the two editors.
+  the stand-in `mvm`.
 
-Four stand-ins stay hand-written,
-and each is no Node program `PATH` looks up:
+Five stand-ins stay hand-written,
+for one of the two reasons beside each:
 
 - `bin/native-planted-controls-sync.unit.test.ts`
   and `bin/native-build-fresh.unit.test.ts` write `#!/bin/sh` programs,
@@ -151,7 +152,36 @@ and each is no Node program `PATH` looks up:
   which is the program the kernel refuses to start,
   and its mode is the case's subject;
 - `e2e/wrapper-selection.unit.test.ts` writes a script `git` that no `PATH` lookup runs,
-  to prove the wrapper's selection refuses it.
+  to prove the wrapper's selection refuses it;
+- `e2e/hook-program-fixture.ts` keeps its own three `writeFile` calls:
+  the hook and the two editors end `.cjs`,
+  which states the CommonJS module type without a folder file,
+  and the file is mounted into the container suite,
+  so an import of it may reach nothing outside `e2e/` (the section below).
+
+## What the container's suite could not load
+
+The concurrent-commit container mounts two folders of this repository and nothing else:
+`e2e/` at `/fixture/e2e`,
+and `package/caught-value/core` at `/fixture/caught-value`,
+which its image links at `/node_modules/@monochromatic-dev/caught-value-core`
+(`e2e/concurrent-commits.Containerfile`).
+It starts `node /fixture/e2e/concurrent-e2e-consumer.ts`,
+so an import of anything else ends the suite there with `ERR_MODULE_NOT_FOUND`,
+while on this workstation the whole repository stands beside `e2e/` and the same import resolves.
+
+Run 1 of this round wrote `e2e/hook-program-fixture.ts` through `bin/stand-in-node-program-files-for-tests.ts`,
+one edge out of the mounted folder.
+It was needless too:
+the three programs that file writes end `.cjs`,
+so their extension already states their module type.
+Run 2 put that file back as `main` holds it.
+`e2e/the-container-suite-imports-nothing-it-does-not-mount.unit.test.ts` keeps the rule:
+it walks the consumer's import closure and refuses three shapes,
+which are an edge that reaches a file outside the two mounts,
+a specifier no file stands at,
+and a bare specifier that is neither a builtin nor a subpath of the caught-value package.
+Each finding names the file it stands in and the specifier it read.
 
 ## What this page does not hold
 

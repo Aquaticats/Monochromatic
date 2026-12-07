@@ -10,9 +10,12 @@
  @module
  */
 
+import {
+  chmod,
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
-
-import { writeStandInNodePrograms, } from '../bin/stand-in-node-program-files-for-tests.ts';
 
 //region Programs
 
@@ -23,7 +26,8 @@ import { writeStandInNodePrograms, } from '../bin/stand-in-node-program-files-fo
  then Git's hook arguments.
  `E2E_HOOK_MODE=lint-staged` adds lint-staged's backup-stash and hide-unstaged sequence to `pre-commit`.
  */
-export const HOOK_PROGRAM: string = String.raw`'use strict';
+export const HOOK_PROGRAM: string = String.raw`#!/usr/bin/env node
+'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -74,7 +78,8 @@ if (event === 'pre-commit' && process.env.E2E_HOOK_MODE === 'lint-staged') {
  Editor that holds the message file open until released,
  so a real-Git `commit` keeps `index.lock` for as long as the scenario needs.
  */
-export const HOLDING_EDITOR_PROGRAM: string = String.raw`'use strict';
+export const HOLDING_EDITOR_PROGRAM: string = String.raw`#!/usr/bin/env node
+'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const token = process.env.E2E_TOKEN || 'untokened';
@@ -96,7 +101,8 @@ fs.writeFileSync(process.argv[2], 'e2e editor commit [' + token + ']\n');
  At each point it blocks while `<token>.<point>.hold` exists, until `<token>.<point>.release` appears.
  `E2E_EDITOR_TRAILER=1` makes it append the trailer `E2E-Editor-Checked: yes` to the message.
  */
-export const SCRIPTED_EDITOR_PROGRAM: string = String.raw`'use strict';
+export const SCRIPTED_EDITOR_PROGRAM: string = String.raw`#!/usr/bin/env node
+'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const token = process.env.E2E_TOKEN || 'untokened';
@@ -129,6 +135,11 @@ point('editor-written');
 export type HookEvent = 'commit-msg' | 'post-commit' | 'pre-commit' | 'prepare-commit-msg';
 
 /**
+ Executable mode for installed programs.
+ */
+const EXECUTABLE_MODE = 0o755;
+
+/**
  Writes the shared programs into a tools directory.
 
  @param toolsDir - absolute directory
@@ -145,6 +156,10 @@ export async function installPrograms(toolsDir: string,): Promise<Readonly<{
   editor: string;
   scriptedEditor: string;
 }>> {
+  await mkdir(
+    toolsDir,
+    { recursive: true, },
+  );
   /**
    Shared hook program path.
    */
@@ -166,14 +181,33 @@ export async function installPrograms(toolsDir: string,): Promise<Readonly<{
     toolsDir,
     'scripted-editor.cjs',
   );
-  await writeStandInNodePrograms({
-    folder: toolsDir,
-    programs: {
-      'e2e-hook.cjs': HOOK_PROGRAM,
-      'holding-editor.cjs': HOLDING_EDITOR_PROGRAM,
-      'scripted-editor.cjs': SCRIPTED_EDITOR_PROGRAM,
-    },
-  },);
+  await writeFile(
+    scriptedEditor,
+    SCRIPTED_EDITOR_PROGRAM,
+    { mode: EXECUTABLE_MODE, },
+  );
+  await chmod(
+    scriptedEditor,
+    EXECUTABLE_MODE,
+  );
+  await writeFile(
+    hook,
+    HOOK_PROGRAM,
+    { mode: EXECUTABLE_MODE, },
+  );
+  await writeFile(
+    editor,
+    HOLDING_EDITOR_PROGRAM,
+    { mode: EXECUTABLE_MODE, },
+  );
+  await chmod(
+    hook,
+    EXECUTABLE_MODE,
+  );
+  await chmod(
+    editor,
+    EXECUTABLE_MODE,
+  );
   return {
     hook,
     editor,
