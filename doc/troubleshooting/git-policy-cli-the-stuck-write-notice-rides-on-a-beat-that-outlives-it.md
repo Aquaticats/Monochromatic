@@ -104,10 +104,10 @@ and a client ceiling nearer than two beats then ends the wait before the words c
 ## The mend
 
 `src/native/service/service_reply.rs`,
-`write_a_beat_and_its_note`:
-the beat is written,
-then its note's read is asked once and held,
-and the wait inside that beat watches three things at once,
+`write_the_interval`:
+each interval of a client's wait opens by asking for its note once and holding that read,
+ends with its beat,
+and watches three things at once while it runs,
 with a queued message first:
 
 ```rust
@@ -116,14 +116,29 @@ let met: WhatTheWaitMet = tokio::select! {
     biased;
     heard = messages.recv() => WhatTheWaitMet::Message(heard),
     words = &mut reading => WhatTheWaitMet::Note(words),
-    () = tokio::time::sleep(every) => WhatTheWaitMet::BeatDue,
+    () = tokio::time::sleep_until(ends_at) => WhatTheWaitMet::BeatDue,
 };
 ```
 
-So the words go the moment the read answers,
-a read that outlives many beats keeps the beats going (each `BeatDue` writes another heartbeat),
-and a message the landing queued is still written before any notice that stands after it in the queue.
-The read is asked once per beat and held until it answers,
+Three things follow,
+and each is one of the two halves of the cause:
+
+- the ask opens the interval,
+  so the read's turn ends inside the interval rather than one interval after the beat
+  (in the red above the ask came at the beat's instant,
+  3121.3 ms,
+  and its turn at 4167.5 ms,
+  which is one interval later and past the ceiling);
+- the words go the moment the read answers,
+  and are never held for the beat behind it;
+- the beat is written at its own instant whatever the read is doing,
+  because that instant is one arm of the same wait and never an `await` after the read,
+  so a read that outlives many intervals never takes the proof of life away.
+  A client whose read answers before its first beat hears those words first,
+  which is proof of life too.
+
+A message the landing queued is still written before any notice that stands after it in the queue,
+and the read is asked once per interval and held until it answers,
 which is what keeps a second read from queueing behind a storage that is already late:
 `StuckNotice` no longer keeps a read of its own for that
 (`src/native/service/service_server_connection_handling_the_note_of_a_stuck_landing.rs`,
@@ -134,25 +149,39 @@ Neither a longer ceiling nor a retry is the mend:
 a longer client ceiling spends a person's wait on our lateness,
 and a retry of the note's read queues a second read behind the one already out.
 
+What the mend does not do is shorten the read's turn:
+the pool is one thread wide in this shape
+(`the_build_of_the_process_runtime.rs`,
+`max_blocking_threads`),
+and a client whose ceiling is nearer than one turn plus the interval it was asked in would still end before its
+notice.
+Two intervals is what the controls ask for,
+and one turn is what the read costs.
+
 ## Verification
 
 The control is
-`service::service_reply::tests::a_note_that_answers_after_its_beat_reaches_the_client_before_the_beat_behind_it`
-(`src/native/service/service_reply_tests.rs`),
-which stages exactly that state with a note of the control's own:
-its read answers a quarter of a beat after the beat's wait gave up,
-and the control asserts the words reach the
-client within a beat and a half of that beat.
+`service::service_reply::tests::a_notice_whose_read_gets_its_turn_a_beat_late_reaches_the_client_before_its_ceiling`
+(`src/native/service/service_reply_tests.rs`).
+It stages the state in one process:
+a note of the control's own whose read answers one beat and a quarter after it is asked,
+which is what the pool's one shared place costs it in the queued control (1046.1 ms for a beat of 1000 ms),
+and a client that waits two beats for its notice,
+which is the queued control's own ceiling.
+The control asserts the notice comes inside those two beats.
 
-- Red by name before the mend,
-  on a rented machine of one round's own (prefix `et-`),
-  `native:rented:test` with the filter `service::service_reply::tests`:
-  `10 tests run: 9 passed, 1 failed`,
-  a panicked assertion at `service_reply_tests.rs:534`:
-  `the note's read answered 1.25s after the beat that asked for it, and its words had not come 1.5s after that beat`.
-  The log is the round's own kept page,
-  not this repository's.
-- Green after the mend in the same module and in the capped threaded run of `landing::service_land`.
+- Red by name with the pre-mend writer in place for one run
+  (`git show 936d42cf95:package/git-policy/cli/src/native/service/service_reply.rs`),
+  on a rented machine of the round's own (prefix `et-`),
+  `native:rented:test` filtered `service::service_reply::tests`:
+  `10 tests run: 8 passed, 2 failed`,
+  the control's own line being
+  `panicked at src/native/service/service_reply_tests.rs:567:13: the notice had not come 2s after the wait began,
+  though its read takes 1.25s and a turn of the pool is one beat`.
+  A failed assertion,
+  not a build.
+- Green after the mend in the same module,
+  in `service::` and in the capped threaded run of `landing::service_land`.
 
 ## What does not work, and why
 
@@ -170,8 +199,9 @@ client within a beat and a half of that beat.
   (`the_build_of_the_process_runtime.rs`),
   and raising it for a capped run raises the blocking work the whole process may run at once,
   which the budget exists to bound.
-- **Writing the note before its beat.**
-  That is the shape whose 27 to 32 s silence this service already measured
+- **Awaiting the note before writing the beat.**
+  A writer that waits for the read before it writes the beat is the shape whose 27 to 32 s silence this service
+  already measured
   (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 
 ## Upstream filing
