@@ -198,6 +198,61 @@ pub fn read_small_bytes(
 }
 
 /// What:
+/// `pub fn read_unlinked_small_bytes(path: &Path, limit: usize) -> std::io::Result<Vec<u8>>` is `read_small_bytes` with one
+/// difference:
+/// a symbolic link at the path fails instead of being followed.
+/// Why:
+/// One question here is asked of the entry a directory holds at a name,
+/// and a link at that name is not that entry:
+/// the Cache Directory Tagging specification requires the tag to be an ordinary file,
+/// and Cargo's own reader refuses a link before it opens anything.
+/// A reader that followed one would answer the bytes of a file the directory does not hold at that name,
+/// so a regular tag file replaced by a link between the entry's record and this read would be read through the link.
+/// The bound and the refusal of a pipe,
+/// a folder or a device are `read_small_bytes`'s own,
+/// and the one flag that differs between them is the open's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readUnlinkedSmallBytes = (path: string, limit: number): Buffer => readFileSync(path, { flag: 'r', noFollow: true }).subarray(0, limit);
+/// ```
+pub fn read_unlinked_small_bytes(
+    path: &Path,
+    limit: usize,
+) -> io::Result<Vec<u8>> {
+    // What: `open_regular(path, false)` opens the path with `O_NOFOLLOW` and answers a `File` only when what it reached is a
+    // regular file; `?` hands any other answer to the caller.
+    // Why: a link at the name must come back as the failure its question answers "no tag" for, never as the bytes behind it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = openRegular(path, false);
+    // ```
+    let file: fs::File = open_regular(path, false)?;
+    // What: `bytes` is an empty growable buffer of bytes, which the read below fills.
+    // Why: the bytes are returned as they are, even when the file is not text this build can decode.
+    let mut bytes: Vec<u8> = Vec::new();
+    // What: `file.take(u64::try_from(limit).unwrap_or(u64::MAX))` limits the read to at most `limit` bytes, and `read_to_end`
+    // reads that many into the buffer; `?` hands a failure to the caller.
+    // Why: the caller wants a prefix and not a file that may be megabytes long.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // file.readSync(bytes, 0, limit, 0)
+    // ```
+    file.take(u64::try_from(limit).unwrap_or(u64::MAX))
+        .read_to_end(&mut bytes)?;
+    // What: `Ok(bytes)` is the success variant of the result, holding the bytes the read answered.
+    // Why: the caller tells a link or a folder at the name from a file by the variant, and reads its prefix from this one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return bytes;
+    // ```
+    return Ok(bytes);
+}
+
+/// What:
 /// `fn open_regular(path: &Path, follow_links: bool) -> std::io::Result<fs::File>` is the open every reader here shares.
 /// Why:
 /// The readers differ in one flag and in how much they read,
