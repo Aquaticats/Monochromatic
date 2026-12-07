@@ -33,7 +33,7 @@ which the decision authorises:
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 section "Decision").
 The check made it at 2026-12-07T16:43:43Z,
-read its answer once at 2026-12-07T16:45:33-05:00,
+read its answer once at 2026-12-07T16:45:33Z,
 and destroyed it at 2026-12-07T16:45:54.062Z,
 after which the project's listing held nothing of it.
 The read was the only one this round made against a standing machine,
