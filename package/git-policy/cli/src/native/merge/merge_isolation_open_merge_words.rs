@@ -12,8 +12,9 @@
 //!  which paths it left unmerged,
 //!  and what becomes of the command at the bound.
 //!  The last of those has two answers,
-//!  because a merge this wrapper completes is saved beside the checkout and a command it passes to Git is saved
-//!  nowhere,
+//!  because a merge this wrapper completes is finished beside the checkout,
+//!  saved where a save comes,
+//!  and a command it passes to Git is saved nowhere,
 //!  so each line is built for its own answer and no line promises the person something that cannot happen.
 //!  Each sentence is built from those facts alone,
 //!  so the file that reads and waits stays inside the code-line limit,
@@ -180,7 +181,7 @@ pub(crate) fn waits_for_the_open_merge(
 ///  and merges the branch that was typed again on the head the open one concluded at,
 ///  keeping the saved merge on its side reference,
 ///  named,
-///  when what was typed would conflict there;
+///  wherever that merge cannot be made again;
 ///  the repeat says the same about the bound in one clause.
 /// Why:
 ///   This merge is one the wrapper made,
@@ -189,6 +190,13 @@ pub(crate) fn waits_for_the_open_merge(
 ///  and keeps it on its side reference,
 ///  named,
 ///  once the open merge is concluded instead.
+///  The make-again declines more than a conflict:
+///  a branch that names nothing any more,
+///  one already in the head,
+///  a fast-forward,
+///  the person's own bytes at a path the merge writes,
+///  and a saved commit that cannot be made again are endings too,
+///  so the line names the rule and the states it knows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,7 +224,10 @@ fn waits_for_the_open_merge_of_a_completed_merge(
          aborted, for at most {ceiling} seconds; after that, this merge is saved on a side reference and this command exits 0. \
          If that merge is aborted, the next git command here lands the saved merge and the side reference goes. If that merge \
          is concluded, the next git command here merges the branch you typed again on the head it made, and the side reference \
-         goes; if what you typed would conflict there, it keeps the saved merge on its side reference and names it.\n",
+         goes where that merge can be made again; where it cannot (what you typed would conflict there, names nothing any \
+         more, or is already in the head it made, would only fast-forward, your own bytes stand at a path it writes, the saved \
+         commit is signed or cannot be read, or another program holds the index; or another reason the command finds), it keeps \
+         the saved merge on its side reference and names it.\n",
         held = the_merge_that_is_open(open),
         ceiling = ceiling.as_secs()
     );
@@ -237,7 +248,8 @@ fn waits_for_the_open_merge_of_a_completed_merge(
 ///  Git runs the command on the checkout the open merge leaves when it ends inside the wait,
 ///  and it refuses the command on the checkout that merge still holds when it does not.
 ///  So the line stays true where Git refuses the whole command for a reason of its own,
-///  as it does for a commit word it cannot resolve.
+///  as it does for a commit word it cannot resolve or for an `--abort` typed after another word,
+///  and it leaves the reason and the remedy to the words Git prints.
 ///  Both sentences are built in the words a person who knows only `git merge` reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -265,8 +277,8 @@ fn waits_for_the_open_merge_of_a_forwarded_command(
         "monochromatic-git-policy-cli: {command} waits for {held}. This waits until that merge is concluded or aborted, for \
          at most {ceiling} seconds, and then this command is passed to Git exactly as it was typed, with nothing saved in \
          either ending. If that merge ends within that time, Git runs this command on the checkout that merge leaves. If it \
-         does not, this command reaches Git on the checkout the open merge still holds, where Git refuses it because a merge \
-         there has not concluded, and nothing here is changed: run this command again once that merge has ended.\n",
+         does not, this command reaches Git on the checkout the open merge still holds, where Git refuses it in its own words, \
+         and nothing here is changed: where those words name the open merge, run this command again once that merge has ended.\n",
         held = the_merge_that_is_open(open),
         ceiling = ceiling.as_secs()
     );
@@ -279,7 +291,8 @@ fn waits_for_the_open_merge_of_a_forwarded_command(
 ///  so the wait names the merge that is still open,
 ///  how long it was waited for,
 ///  and what becomes of this command;
-///  the merge this wrapper completed says its result is saved beside the checkout,
+///  the merge this wrapper completed says it is finished beside the checkout and that the lines after it say what
+///  stopped a save,
 ///  and the command it passed to Git says it goes there as typed and that nothing was saved.
 ///  That merge's own line follows either one,
 ///  so this line says only what the bound found and that the open merge was not touched.
@@ -306,11 +319,16 @@ pub(crate) fn the_open_merge_outlasted_the_wait(
 /// What:
 ///  The line that ends the wait in front of a merge this wrapper completes:
 ///  the open merge is still open,
-///  so that merge stops waiting and its result is saved beside the checkout.
+///  so that merge stops waiting and is finished beside the checkout,
+///  saved on a side reference where a save comes,
+///  and the lines after this one say what stopped it otherwise.
 /// Why:
 ///   The saved merge's own line follows this one,
 ///  which names the side reference,
 ///  so this line says only what the bound found and that the open merge was left exactly as it was.
+///  It may not promise the save alone:
+///  a merge whose paths the open merge holds unmerged is refused first,
+///  and a save that cannot be made says so in its own line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -322,8 +340,9 @@ fn the_open_merge_outlasted_a_completed_merges_wait(
 ) -> String {
     return format!(
         "monochromatic-git-policy-cli: the merge that is open in this checkout ({heads}; {paths}) is still open after \
-         {seconds} seconds, so this merge stops waiting and its result is saved beside the checkout; that merge was left \
-         exactly as it was.\n",
+         {seconds} seconds, so this merge stops waiting and is finished beside the checkout: it is saved on a side reference \
+         and this command exits 0; where it is not saved, or is refused instead, the lines after this one say why; that merge \
+         was left exactly as it was.\n",
         heads = the_heads_named(open),
         paths = the_unmerged_paths(open),
         seconds = waited.as_secs()
@@ -340,8 +359,9 @@ fn the_open_merge_outlasted_a_completed_merges_wait(
 ///   The wrapper never made this merge,
 ///  so nothing is saved and no side reference stands;
 ///  what follows is Git's own ending on a checkout that still holds the open merge,
-///  which is a refusal,
-///  and the person has to know that running the same command again after that merge ends is what lands it.
+///  and the reason is Git's own too:
+///  a merge typed with words Git reads as a usage error is refused for those words,
+///  so the person has to know that a second run lands it only where Git's words name that merge.
 ///  The line names the command as it was typed,
 ///  so it says which of several typed merges this is.
 ///
@@ -357,8 +377,8 @@ fn the_open_merge_outlasted_a_forwarded_commands_wait(
     return format!(
         "monochromatic-git-policy-cli: the merge that is open in this checkout ({heads}; {paths}) is still open after \
          {seconds} seconds, so {command} stops waiting and is passed to Git exactly as it was typed, with nothing saved; \
-         that merge was left exactly as it was. Git refuses a merge on a checkout that holds a merge that has not concluded, \
-         so this command ends as Git ends it: run this command again once that merge has ended.\n",
+         that merge was left exactly as it was. Git refuses this command on the checkout the open merge holds, in its own \
+         words, which follow; where those words name the open merge, run this command again once that merge has ended.\n",
         heads = the_heads_named(open),
         paths = the_unmerged_paths(open),
         seconds = waited.as_secs()

@@ -330,6 +330,22 @@ fn a_merge_whose_side_ref_cannot_be_kept_says_what_stands_and_the_next_command_p
         said.contains("not saved for a later command"),
         "the line says the merge is not saved: {said}"
     );
+    // What: the line says which part of the save did not come, and leaves the reason to those two parts.
+    // Why:  the record's identifier and the side reference can each be what failed, so naming only the side ref
+    //       told a person the wrong cause (the second-pass read of 0.6.1-alpha.63, finding K4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).toContain('no side reference keeps its commit and no record finishes it later');
+    // ```
+    assert!(
+        said.contains("no side reference keeps its commit and no record finishes it later"),
+        "the line says neither part of the save came: {said}"
+    );
+    assert!(
+        said.contains("another program holds this repository's index"),
+        "the line still names the lock that stood in the way here: {said}"
+    );
     assert!(
         said.contains("The branch has not moved and nothing of the merge is in the checkout"),
         "{said}"
