@@ -240,19 +240,21 @@ pub fn run_capped(
         Ok(checked) => checked,
         Err(refusal) => {
             // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the reason
-            // together, and `.line()` is the one text both start paths print.
+            // together, and `.parts()` is what both start paths print.
             // Why:      The capped run's failed start must read exactly as the same fault does on the plain path.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // console.error(line({ tool: name, program: real, fault: refusal }));
+            // console.error(parts({ tool: name, program: real, fault: refusal }));
             // ```
             let refused: RefusedStart = RefusedStart {
                 tool: name.to_string(),
                 program: real.to_path_buf(),
                 fault: StartFault::from(refusal),
             };
-            eprintln!("{}", refused.line());
+            // What:     `refused.say()` writes every part of the refused start to standard error, each on its own line.
+            // Why:      The plain path prints those same parts for the same fault.
+            refused.say();
             return EXEC_FAILED_EXIT_CODE;
         }
     };
@@ -304,12 +306,12 @@ pub fn run_capped(
         Ok(started) => started,
         Err(error) => {
             // What:     `StartFault::System { error }` is the system's own answer to the child start, and `RefusedStart`
-            // prints it in the same words as a failed replacement.
-            // Why:      One fault, one line, whichever of the two paths met it.
+            // prints it in the same parts as a failed replacement.
+            // Why:      One fault, one reading, whichever of the two paths met it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // console.error(line({ tool: name, program: real, fault: { kind: 'system', error } }));
+            // console.error(parts({ tool: name, program: real, fault: { kind: 'system', error } }));
             // ```
             let refused: RefusedStart = RefusedStart {
                 tool: name.to_string(),
@@ -318,7 +320,9 @@ pub fn run_capped(
                     error,
                 },
             };
-            eprintln!("{}", refused.line());
+            // What:     `refused.say()` writes every part of the refused start to standard error, each on its own line.
+            // Why:      A capped run and a plain run must read the same for one fault.
+            refused.say();
             return EXEC_FAILED_EXIT_CODE;
         }
     };
