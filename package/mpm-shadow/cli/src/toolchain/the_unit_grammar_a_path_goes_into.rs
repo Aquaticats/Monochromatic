@@ -174,6 +174,31 @@ pub(super) fn as_a_single_value(a_path: &Path) -> Result<String, ToolchainError>
 }
 
 /// What:
+/// `pub(super) fn the_path_a_single_value_spells(written: &str) -> String` reads the path back out of the text one
+/// single-value setting holds,
+/// where `%%` is its own way of spelling one percent sign.
+/// Why:
+/// A reader that has to name the folder an earlier release's unit watched would otherwise name a folder with a
+/// doubled sign in a line a person reads, and every percent sign the writer above met was doubled,
+/// so replacing each `%%` with `%` is its exact inverse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePathASingleValueSpells = (written: string): string => written.split('%%').join('%')
+/// ```
+pub(super) fn the_path_a_single_value_spells(written: &str) -> String {
+    // What: `written.replace("%%", "%")` rewrites every two percent signs as one, left to right.
+    // Why: a path holding one percent sign was written as two, so this reads back the path the writer was given,
+    //  and a path holding two was written as four and comes back as two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return written.replace(/%%/g, '%')
+    // ```
+    return written.replace("%%", "%");
+}
+
+/// What:
 /// `pub(super) fn as_a_command_word(a_path: &Path) -> Result<String, ToolchainError>` writes a path the way one word
 /// of `ExecStart=` is read.
 /// Why:

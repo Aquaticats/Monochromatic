@@ -175,23 +175,17 @@ const LISTED: &[ListedSite] = &[
         how_many: 2,
         why: "both sentences are about the machine-wide lock's own absence, reachable only from a repository scope\n              (`Scope::other_scope_lock` is `None` for the machine), so the machine's install with `--global` is that scope's own",
     },
-    // What: the four commands the round that built the cleanup pass's units prints, and the reason each spelling is
+    // What: the two commands the round that built the cleanup pass's units prints, and the reason each spelling is
     //  the right one for the run that prints it.
-    // Why: each is a repair or a note about this tool's own command, and each is printed where that spelling works:
-    //  the two in the unit files are what systemd runs, in the scope the command was asked for, and the two in the
-    //  command's sentences name the command without a scope word because they are the command a person runs where
-    //  the sentence is printed.
+    // Why: each is a note about this tool's own command, and each is printed where that spelling works:
+    //  the two in the unit files are what systemd runs, in the scope the command was asked for.
+    //  The refusal of a farm link that is not a file builds its command with `the_command`,
+    //  so it names no site here and follows the scope of the run that prints it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // listed.push({ file: 'toolchain/commands/the_service_install_verb.rs', command: 'mpm-shadow install', howMany: 1, why: '...' })
+    // listed.push({ file: 'toolchain/the_units_that_start_the_pass.rs', command: 'mpm-shadow service-install', howMany: 2, why: '...' })
     // ```
-    ListedSite {
-        file: "toolchain/commands/the_service_install_verb.rs",
-        command: "mpm-shadow install",
-        how_many: 1,
-        why: "the refusal of a farm link that is not a file tells a person to run the install of the scope this command\n              was asked for, which is the scope whose exposure folder the missing link is in",
-    },
     ListedSite {
         file: "toolchain/the_units_that_start_the_pass.rs",
         command: "mpm-shadow service-install",
@@ -314,6 +308,18 @@ struct ListedCall {
 /// so the run that removes it is a checkout's,
 /// which is the exception the README's "The scope word of a printed command" states.
 const CALLS: &[ListedCall] = &[
+    ListedCall {
+        file: "toolchain/commands/the_service_install_verb.rs",
+        call: "the_command(ScopeKind::Global, \"service-install\", \"\")",
+        how_many: 1,
+        why: "the retirement of a pair a checkout's install finds watched the machine-wide store, so the command that\n              starts that store's pass again is that store's own, which carries `-g` and works from anywhere",
+    },
+    ListedCall {
+        file: "toolchain/commands/the_service_install_verb.rs",
+        call: "the_command(ScopeKind::Repo, \"service-install\", \"\")",
+        how_many: 1,
+        why: "the retirement of a pair a machine-wide install finds watched a checkout's store, so the command that\n              starts that store's pass again is that checkout's own, and the words \"inside that checkout\" beside it\n              say where it runs",
+    },
     ListedCall {
         file: "toolchain/old_copies/why_the_copy_stays.rs",
         call: "the_command_in_a_checkout(\"update\", &asked)",
