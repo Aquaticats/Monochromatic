@@ -23,7 +23,6 @@ import {
   mkdir,
   mkdtemp,
   rm,
-  writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
@@ -32,6 +31,7 @@ import {
 } from 'node:path';
 
 import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 import {
   type SmokeCommandRunner,
   zedletStartName,
@@ -139,8 +139,7 @@ export const goodAnswers: StandInSmokeAnswers = {
 /**
  The stand-in program: it reads the words it was given and its own start name, and answers or refuses.
  */
-const standInProgram = `#!/usr/bin/env node
-// A stand-in for the wrapper's executable, and a stand-in only: it answers from the JSON its caller hands it, and no
+const standInProgram = `// A stand-in for the wrapper's executable, and a stand-in only: it answers from the JSON its caller hands it, and no
 // claim about a release's behaviour rests on it.
 const { basename } = require('node:path');
 const answers = JSON.parse(process.env.${answersVariable});
@@ -219,17 +218,16 @@ export async function createStandInWrapper({ answers, }: { readonly answers: Sta
     scratchParent,
     'git-policy-release-smoke-',
   ),);
+  await writeStandInNodePrograms({
+    folder: directory,
+    programs: { 'monochromatic-git-policy-cli': standInProgram },
+  });
   /**
    The stand-in executable's path.
    */
   const programPath = join(
     directory,
     'monochromatic-git-policy-cli',
-  );
-  await writeFile(
-    programPath,
-    standInProgram,
-    { mode: executableMode, },
   );
   /**
    The environment every route of this fixture runs with: this process's, without the two places that name this session,
