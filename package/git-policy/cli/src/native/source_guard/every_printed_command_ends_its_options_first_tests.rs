@@ -537,13 +537,18 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     ),
     (
         "worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs",
-        9,
-        "a-folder-the-layout-rule-closes",
+        4,
+        "the-program-refuses-the-mark",
+    ),
+    (
+        "worktree_clone_removal_proof_and_plan/removal_force_refusal_sentences.rs",
+        1,
+        "the-words-of-a-command",
     ),
     (
         "worktree_clone_removal_proof_and_plan/removal_stop_sentences.rs",
         4,
-        "a-folder-the-layout-rule-closes",
+        "the-program-refuses-the-mark",
     ),
     (
         "worktree_clone_slot_state/slot_state_next_actions.rs",
