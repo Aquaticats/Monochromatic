@@ -98,6 +98,15 @@ pub(super) fn land_the_group(
     board: &Arc<LandingBoard>,
 ) -> TheGroupLanding {
     let trees: Vec<(String, std::path::PathBuf)> = the_trees_a_group_names(queued_group.as_slice());
+    // What: The landing thread took this group of requests, which is the step every wait for an answer ends its queue in.
+    // Why:  A control reads the distance from a client's written request to this step as the wait in the queue, and the
+    //        distance from here to the answer as the landing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(board.directory, 'service/group-began');
+    // ```
+    crate::service_step_instants::step(board.directory.as_path(), "service/group-began");
     // The shutdown waits for this landing and refuses one that would begin after the stop.
     let Ok(_landing_in_flight) = begin_unfinished_work(false, "a landing") else {
         return TheGroupLanding::TheStopBegan;

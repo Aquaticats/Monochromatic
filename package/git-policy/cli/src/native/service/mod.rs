@@ -59,6 +59,9 @@
 //!   and the failure that says what became of the commit.
 //! - `service_fault.rs`:
 //!   test-only fault points of the commit service.
+//! - `service_step_instants.rs`:
+//!   the instants at which the named steps of one request were reached,
+//!   which a control reads for the scopes of its own fixture.
 //! - `service_journal_folder_of_an_instance.rs`:
 //!   the journal folder the unit gives an instance,
 //!   and the state folder that holds it.
@@ -564,6 +567,10 @@ pub mod service_journal_record_age;
 
 /// Test-only fault points of the commit service.
 pub mod service_fault;
+
+/// The instants at which the named steps of one request were reached,
+/// which a control reads for the scopes of its own fixture.
+pub(crate) mod service_step_instants;
 
 /// The bounds one native journal entry is held to.
 pub mod journald_native_the_bounds_of_one_entry;

@@ -103,6 +103,18 @@ pub(crate) async fn handle_connection(
     a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) {
     let accepted: Instant = Instant::now();
+    // What: The service took this connection, which is the first step of one request on the service's side.
+    // Why:  A control reads this beside the client's own connect, so a late greeting is told from a connection the acceptor did
+    //        not take.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(shared.board.directory, 'service/connection-taken');
+    // ```
+    crate::service_step_instants::step(
+        shared.board.directory.as_path(),
+        "service/connection-taken",
+    );
     let sender_user: Option<u32> = stream.peer_cred().ok().map(user_of);
     // What: Another account's process is told nothing at all, not even which release this service is.
     // Why:  A socket file is protected by the directory it stands in, and an abstract name has no file and no permission
@@ -121,6 +133,15 @@ pub(crate) async fn handle_connection(
         },
     )
     .await;
+    // What: The greeting of this service is on its way to the client.
+    // Why:  A client's wait for a greeting ends at this step, so a control that found the greeting late reads whether the
+    //        service had written it and the connection carried it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(shared.board.directory, 'service/welcome-sent');
+    // ```
+    crate::service_step_instants::step(shared.board.directory.as_path(), "service/welcome-sent");
     let limit: u64 = u64::try_from(MAX_LINE_BYTES).unwrap_or(u64::MAX) + 1;
     let mut line: String = String::new();
     let mut reader = BufReader::new(first_half.take(limit));
@@ -129,6 +150,18 @@ pub(crate) async fn handle_connection(
         // A line that is not text, a failed read or a request line that is too slow: the connection is dropped.
         Ok(Err(_)) | Err(_) => return,
     }
+    // What: One whole request line of this connection was read, with its framing newline still on it.
+    // Why:  The first step of a request that waits on the landing is this read, and a control measures the landing's wait from
+    //        it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(shared.board.directory, 'service/request-line-read');
+    // ```
+    crate::service_step_instants::step(
+        shared.board.directory.as_path(),
+        "service/request-line-read",
+    );
     if line.is_empty() {
         // A connection that only looked (a readiness probe) sends nothing and is not an error.
         return;

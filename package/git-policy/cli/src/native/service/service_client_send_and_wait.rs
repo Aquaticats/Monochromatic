@@ -137,6 +137,26 @@ fn submit_loop(
     trace: &mut SubmitTrace,
 ) -> Result<Submitted, ClientFailure> {
     let line: String = encode_client(&ClientMessage::Commit(Box::new(request.clone())));
+    // What: The scope this client's steps are recorded under: the path of the socket it reaches, and nothing for an address
+    //       that has no path of its own.
+    // Why:  A control of a fixture owns that socket and no other, so the steps of this client reach its answer alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = scopeOfAddress(config.address);
+    // ```
+    let scope: Option<&std::path::Path> =
+        crate::service_step_instants::scope_of_address(&config.address);
+    // What: The identity every step of this request is recorded under, which is what tells this client's steps from the
+    //        other clients of the same fixture.
+    // Why:   A fixture of a threaded control sends two and three requests to one socket, and a control reads one request's
+    //        steps by this text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const id = request.id;
+    // ```
+    let id: &str = request.id.as_str();
     let mut announced: bool = false;
     let mut breaks: usize = 0;
     // The place the person was last told.
@@ -261,6 +281,15 @@ fn submit_loop(
             }
         }
         trace.sends += 1;
+        // What: The whole request line is now on the wire, on a connection this try opened.
+        // Why:  A control reads this step beside the service's own reading of the line, and their distance is the wait the
+        //       request spent before the service could take it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // markOf(scope, 'client/request-written', id);
+        // ```
+        crate::service_step_instants::mark_of(scope, "client/request-written", id);
         if parked.is_none() {
             parked = Some(Instant::now());
         }
@@ -290,18 +319,53 @@ fn submit_loop(
         };
         match end {
             // The wait itself counted this wait's time in the trace before it ended the command.
-            TheEndOfTheWait::DecidedByTheWait(done) => return done,
+            TheEndOfTheWait::DecidedByTheWait(done) => {
+                // What: The wait ended the command itself, by a stop or by its ceiling.
+                // Why:  A control that found a failure of the request reads whether the command gave up before the service answered.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // markOf(scope, 'client/decided-by-the-wait', id);
+                // ```
+                crate::service_step_instants::mark_of(scope, "client/decided-by-the-wait", id);
+                return done;
+            }
             TheEndOfTheWait::Answered(done) => {
                 trace.answer_wait += written_at.elapsed();
+                // What: The service's answer to this request reached the client.
+                // Why:  This is the end of the wait, and a control measures the distance from the request's own steps to it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // markOf(scope, 'client/answered', id);
+                // ```
+                crate::service_step_instants::mark_of(scope, "client/answered", id);
                 return done;
             }
             TheEndOfTheWait::WentSilent => {
                 trace.answer_wait += written_at.elapsed();
                 last_break_was_silence = true;
+                // What: The connection said nothing for the whole silence bound.
+                // Why:  A control tells a service that stopped from one whose connection was closed by this step.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // markOf(scope, 'client/went-silent', id);
+                // ```
+                crate::service_step_instants::mark_of(scope, "client/went-silent", id);
             }
             TheEndOfTheWait::Closed => {
                 trace.answer_wait += written_at.elapsed();
                 last_break_was_silence = false;
+                // What: The service's side of this connection ended before it answered.
+                // Why:  The client sends the same request again after this step, so the count of these is the count of
+                //       sends a control sees, and the moment of each is what says whether the service closed at once.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // markOf(scope, 'client/closed', id);
+                // ```
+                crate::service_step_instants::mark_of(scope, "client/closed", id);
             }
         } // What:
         //  The service went silent or the connection broke before an answer,
@@ -322,6 +386,15 @@ fn submit_loop(
         // so sending it again costs nothing that was not already spent.
         breaks += 1;
         if breaks > RECONNECTS {
+            // What: The request was sent again as many times as a client may, and this command cannot say what became of it.
+            // Why:  A control of this control's red shape reads whether the giving up came from a hundred reconnects or from one
+            //       answer that never came.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // markOf(scope, 'client/gave-up', id);
+            // ```
+            crate::service_step_instants::mark_of(scope, "client/gave-up", id);
             return Err(if last_break_was_silence {
                 ClientFailure::ServiceSilent
             } else {
