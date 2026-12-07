@@ -1888,9 +1888,11 @@ fn a_merge_that_outlasts_the_wait_is_held_and_the_open_merge_stands_byte_for_byt
 /// Why:
 ///  The line a merge that is not saved prints named the index lock whatever held the checkout,
 ///  so beside an open merge it sent a person to remove a lock that is not there
-///  (the second-pass read of 0.6.1-alpha.63, finding K4).
+///  (the second-pass read of 0.6.1-alpha.63,
+///  finding K4).
 ///  The side ref is made to fail the way `binary_merge_lock_after_the_clear_tests.rs` makes it fail:
-///  `refs/cli-git/kept` is a regular file, so no `refs/cli-git/kept/<n>` can be created under it.
+///  `refs/cli-git/kept` is a regular file,
+///  so no `refs/cli-git/kept/<n>` can be created under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

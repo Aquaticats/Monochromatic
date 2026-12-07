@@ -189,7 +189,8 @@ pub(crate) fn waits_for_the_open_merge(
 ///  and keeps it on its side reference,
 ///  named,
 ///  once the open merge is concluded instead.
-///  The make-again declines more than a conflict: a branch that names nothing any more,
+///  The make-again declines more than a conflict:
+///  a branch that names nothing any more,
 ///  one already in the head,
 ///  a fast-forward,
 ///  the person's own bytes at a path the merge writes,
@@ -323,7 +324,8 @@ pub(crate) fn the_open_merge_outlasted_the_wait(
 ///   The saved merge's own line follows this one,
 ///  which names the side reference,
 ///  so this line says only what the bound found and that the open merge was left exactly as it was.
-///  It may not promise the save alone: a merge whose paths the open merge holds unmerged is refused first,
+///  It may not promise the save alone:
+///  a merge whose paths the open merge holds unmerged is refused first,
 ///  and a save that cannot be made says so in its own line.
 ///
 /// In TS you'd write (pseudocode):
@@ -355,7 +357,8 @@ fn the_open_merge_outlasted_a_completed_merges_wait(
 ///   The wrapper never made this merge,
 ///  so nothing is saved and no side reference stands;
 ///  what follows is Git's own ending on a checkout that still holds the open merge,
-///  and the reason is Git's own too: a merge typed with words Git reads as a usage error is refused for those words,
+///  and the reason is Git's own too:
+///  a merge typed with words Git reads as a usage error is refused for those words,
 ///  so the person has to know that a second run lands it only where Git's words name that merge.
 ///  The line names the command as it was typed,
 ///  so it says which of several typed merges this is.

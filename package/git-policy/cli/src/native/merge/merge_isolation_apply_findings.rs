@@ -164,8 +164,10 @@ pub(crate) fn a_deferred_save_finding(
 }
 
 /// What:
-///  The clause a line opens with, naming what stood in this checkout:
-///  a lock another program holds, or the merge another command left open.
+///  The clause a line opens with,
+///  naming what stood in this checkout:
+///  a lock another program holds,
+///  or the merge another command left open.
 /// Why:
 ///   The two are different things to end,
 ///  and a line that named the index lock for both sent a person to remove a lock that is not there.
@@ -198,7 +200,9 @@ fn what_stood_in_the_way(
 /// What:
 ///  The clause that says when the next command can put the person's own bytes back.
 /// Why:
-///  The bytes wait for whatever stood in the checkout: the lock's release, or the open merge's end.
+///  The bytes wait for whatever stood in the checkout:
+///  the lock's release,
+///  or the open merge's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
