@@ -336,17 +336,23 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
 fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
     let root: PathBuf = fixture("preflight-scan-fell-short");
     let proc: PathBuf = proc_with_one_holder(root.as_path());
-    // What: a thread whose namespace link is no link at all, which is one unfinished read of the scan.
-    // Why:  a link that has gone is a thread that ended and is skipped without a word, while a link this
-    //       process cannot read is exactly the unfinished read the owner's answer reports and refuses nothing for.
+    // What: a namespace whose own mount table is no file at all, which is one unfinished read of the scan.
+    // Why:  a thread whose namespace link has gone is a task that ended and is skipped without a word, and a
+    //       namespace whose table this process cannot read is exactly the unfinished read the owner's answer
+    //       reports and refuses nothing for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await fs.mkdir(`${proc}/5151/task/5151/ns`); await fs.writeFile(`${proc}/5151/task/5151/ns/mnt`, 'not a link');
+    // await fs.mkdir(`${proc}/5151/task/5151/ns`, { recursive: true });
+    // await fs.symlink('mnt:[9]', `${proc}/5151/task/5151/ns/mnt`);
+    // await fs.mkdir(`${proc}/5151/task/5151/mountinfo`);
     // ```
-    let refused: PathBuf = proc.join("5151").join("task").join("5151").join("ns");
-    std::fs::create_dir_all(refused.as_path()).expect("the fixture ns folder is made");
-    std::fs::write(refused.join("mnt"), b"not a link").expect("the fixture file is written");
+    let blind: PathBuf = proc.join("5151").join("task").join("5151");
+    std::fs::create_dir_all(blind.join("ns").as_path()).expect("the fixture ns folder is made");
+    std::os::unix::fs::symlink("mnt:[9]", blind.join("ns/mnt"))
+        .expect("the namespace link is made");
+    std::fs::create_dir_all(blind.join("mountinfo").as_path())
+        .expect("the fixture table is a folder, which no reader reads");
     let question: AQuestion = AQuestion::one();
     let scan_file: ScanFile = a_scan_folder(root.as_path());
     let holder: NamespaceHolder = NamespaceHolder {
