@@ -6070,7 +6070,16 @@ so a person who asks for a second merge in a checkout where their own merge is o
 and after the minute a second merge this wrapper completes is saved beside the checkout:
 it lands once they abort their own,
 and once they conclude it the next command merges the branch they typed again on the head their merge made,
-keeping the saved commit on its side ref and naming it only where what they typed would conflict there.
+keeping the saved commit on its side ref and naming it wherever that merge cannot be made again:
+a conflict,
+a branch that names nothing any more,
+is already in the head their merge made,
+or would only fast-forward,
+their own bytes at a path it writes,
+a save that kept no branch,
+a saved commit that is signed or cannot be read,
+a held index,
+or any other reason the command finds.
 A second merge the wrapper passes to Git is saved nowhere:
 it waits for at most the minute,
 and then Git ends the whole command as Git ends it.

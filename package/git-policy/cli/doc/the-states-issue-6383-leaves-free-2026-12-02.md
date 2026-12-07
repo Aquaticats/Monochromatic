@@ -64,9 +64,9 @@ each with one control committed red before its change.
 ## What is open
 
 R2,
-R6,
-R12 and the two states above are open,
-and each one's remaining work is named in the round's report.
+R6 and R12 were open when this page was written,
+and each one's remaining work is named in the round's report;
+the sections after this one name the rounds that mended them.
 No whole-library run and no container gate ran;
 the round ran the modules it touched on a rented machine,
 `1457 tests run: 1457 passed`,
@@ -147,19 +147,21 @@ and this page's own round measured neither.
   Control:
   `discard::a_recursive_form_never_replaces_a_submodules_own_tracked_edit`.
 
-The three states no round on this page mends stay open,
-each named by the survey's own words:
+The states this page's own round left open are named here by the survey's own words:
 R8,
 "Every `!` shell alias is forwarded as it is and judged by nothing";
 R9,
 "A forced clean deletes the nested repository and logs it,
 keeping no copy";
 and R12,
-"A mistyped word is never corrected into a discarding form".
+"A mistyped word is never corrected into a discarding form",
+which the round of 2026-12-03 mended:
+`33cf2f3438` forwards such a word with Git's autocorrection switched off,
+and that round's page is `doc/a-mistyped-word-never-runs-a-guessed-command-2026-12-03.md`.
 
 What the policy does with a repository a clean finds is unchanged:
 `main` moves it aside,
-which is state R9 above and not either of these two.
+which is state R9 and not R8 or R12.
 
 ## The six sentences
 

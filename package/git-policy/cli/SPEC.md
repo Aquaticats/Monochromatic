@@ -12234,10 +12234,17 @@ the session that started it and a person at the keyboard leave the same `MERGE_H
 So a person who asks for a second merge in a checkout where their own merge is open waits for that merge,
 and after the minute their merge is saved beside the checkout,
 ready to land once they abort their own,
-and made again on the head their conclusion makes when they conclude it,
-kept on its side ref,
-named,
-only where what they typed would conflict there.
+and made again on the head their conclusion makes when they conclude it;
+where that merge cannot be made again there it is kept on its side ref and named:
+a conflict,
+a branch that names nothing any more,
+already in the head their merge made,
+or one that would only fast-forward,
+their own bytes at a path it writes,
+a save that kept no branch,
+a saved commit that is signed or cannot be read,
+a held index,
+or any other reason the command finds.
 What that costs them is the whole of this:
 the minute of the wait,
 the record and the side reference that stand in the checkout until they finish their own merge,
@@ -22135,7 +22142,7 @@ tells the person to remove it).
 It may be a Git that is mid-write,
 so nothing here removes it:
 a wrapped `git add` meets it as Git does,
-a landing waits for it until `LANDING_LOCK_CEILING` and ends with `index_in_use`,
+a landing waits for it until `LANDING_LOCK_CEILING` and ends with `index-in-use`,
 and the words at the ceiling name the file and the command that clears it.
 A kill after the marker is written leaves the whole marker of a gone process,
 which the next landing removes where a claim file can be placed (any filesystem that offers a rename that does not replace or a hard link);
