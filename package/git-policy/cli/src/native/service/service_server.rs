@@ -154,6 +154,15 @@ pub fn serve(
 /// `serve`,
 /// inside the scope of the landing's state.
 fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext, &ServeSettings)) {
+    // What: The journal of this run is this service's scope in the step ledger, and this is its first step.
+    // Why:  A control of a fixture owns that journal, so the service's steps of this fixture reach its answer alone, and the
+    //        first step is what the rest are measured from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(context.journal, 'service/serve-entered');
+    // ```
+    crate::service_step_instants::step(context.journal.as_path(), "service/serve-entered");
     // What:
     //  The note that names this process is written now that the address is bound,
     //  and it is removed whichever way this run ends.
@@ -194,6 +203,15 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         crate::service_shadow_draw::DrawnShadows::none_yet();
     // What this landing thread is inside, for the threads that talk to clients (`service_busy.rs`).
     let board: Arc<LandingBoard> = LandingBoard::new(context.journal.clone(), settings.stuck_after);
+    // What: The landing's own records folder is there and this service has taken it.
+    // Why:  A request of this fixture waits on nothing of the board until this step, so a control measures a request's wait
+    //        from here and not from the fixture's own call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(context.journal, 'service/board-made');
+    // ```
+    crate::service_step_instants::step(context.journal.as_path(), "service/board-made");
     // What:
     //  The same context, with the record of the step a landing is inside set to this landing's board folder.
     // Why:
@@ -260,6 +278,15 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             own_git_dir: settings.own_git_dir.clone(),
         },
     );
+    // What: The acceptor is asked for, so a connection made from this step on is taken by the service.
+    // Why:  The difference between this step and the first connection the service takes is the wait the runtime's own build
+    //        and this service's start put in front of a client.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(context.journal, 'service/acceptor-started');
+    // ```
+    crate::service_step_instants::step(context.journal.as_path(), "service/acceptor-started");
     // The plan and the watch are read here, after the acceptor started and before the task that runs the loop starts, so the
     //  loop's task begins with what a service that stopped last left and neither reading delays a client's greeting.
     let (started_retries, mut started_watch): (PushRetries, ClaimWatch) =

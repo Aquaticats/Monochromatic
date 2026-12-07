@@ -117,6 +117,19 @@ fn note_from_the_board(
     request: Option<&str>,
     last: Option<String>,
 ) -> (Option<ServiceMessage>, Option<String>) {
+    // What: The moment the pool thread this read runs on began it, and the moment it ended it.
+    // Why:  The notice of a write that never ends reaches a waiting client only through this read,
+    //        so a control that found the notice late reads here whether the pool handed it a thread and when.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(board.directory, `service/note-read-began ${request ?? ''}`); ... step(..., 'service/note-read-ended');
+    // ```
+    crate::service_step_instants::step_of(
+        board.directory.as_path(),
+        "service/note-read-began",
+        request.unwrap_or_default(),
+    );
     // A control holds this read on whichever thread runs it, which is a pool thread and not the thread that set the hold.
     #[cfg(test)]
     {
@@ -133,6 +146,17 @@ fn note_from_the_board(
         if last.as_deref() == Some(key.as_str()) {
             return (None, last);
         }
+        // What: The read ended with the words that this request is inside a write that is not ending.
+        // Why:  These are the words a waiting client is told, and the moment they exist is the moment the notice could go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // step(board.directory, 'service/note-read-ended-inside-the-write');
+        // ```
+        crate::service_step_instants::step(
+            board.directory.as_path(),
+            "service/note-read-ended-inside-the-write",
+        );
         return (
             Some(ServiceMessage::InsideWrite {
                 text: words,
@@ -141,11 +165,44 @@ fn note_from_the_board(
         );
     }
     let Some(words) = board.describe() else {
+        // What: The read ended with nothing to say.
+        // Why:  A control tells a read that found no words from one that never ended.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // step(board.directory, 'service/note-read-ended-with-nothing');
+        // ```
+        crate::service_step_instants::step(
+            board.directory.as_path(),
+            "service/note-read-ended-with-nothing",
+        );
         return (None, last);
     };
     if last.as_deref() == Some(words.as_str()) {
+        // What: The read ended and its words were said already on an earlier beat.
+        // Why:  A control reads how long the read took even when it had nothing new to say.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // step(board.directory, 'service/note-read-ended-said-before');
+        // ```
+        crate::service_step_instants::step(
+            board.directory.as_path(),
+            "service/note-read-ended-said-before",
+        );
         return (None, last);
     }
+    // What: The read ended with words a client has not been told yet.
+    // Why:  This is the message a waiting client's beat writes next, so a control measures the notice from here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(board.directory, 'service/note-read-ended-with-words');
+    // ```
+    crate::service_step_instants::step(
+        board.directory.as_path(),
+        "service/note-read-ended-with-words",
+    );
     return (
         Some(ServiceMessage::Waiting {
             text: words.clone(),
@@ -166,6 +223,18 @@ impl NoteSource for StuckNotice {
                 return note_from_the_board(&board, request.as_deref(), last);
             })));
         }
+        // What: The beat that asked for this connection's note.
+        // Why:  A control reads whether the beat ran at all while a client waited, and when.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stepOf(self.board.directory, 'service/note-asked', self.request ?? '');
+        // ```
+        crate::service_step_instants::step_of(
+            self.board.directory.as_path(),
+            "service/note-asked",
+            self.request.as_deref().unwrap_or_default(),
+        );
         let running: &mut NoteRead = self
             .still_reading
             .as_mut()

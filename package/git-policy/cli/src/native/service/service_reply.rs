@@ -147,7 +147,22 @@ async fn write_line<Stream: AsyncWrite + Unpin>(
 ) -> bool {
     let mut line: String = encode_service(message);
     line.push('\n');
-    return stream.write_all(line.as_bytes()).await.is_ok();
+    // What: What the write of one line came to, and why it failed when it did.
+    // Why:  A write that fails ends this connection,
+    //        and the client on the other end reads that as the service having closed:
+    //        a control that found a request closed under it reads here which end gave up and why.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrote = await stream.writeAll(line); if (wrote.error) noteAClose(`service-write/${wrote.error.code}`); return !wrote.error;
+    // ```
+    let wrote: std::io::Result<()> = stream.write_all(line.as_bytes()).await;
+    if let Err(error) = &wrote {
+        crate::service_step_instants::note_a_close(
+            format!("service-write/{:?} {error}", error.kind()).as_str(),
+        );
+    }
+    return wrote.is_ok();
 }
 
 /// What:

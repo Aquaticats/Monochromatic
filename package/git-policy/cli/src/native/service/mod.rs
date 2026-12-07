@@ -59,6 +59,9 @@
 //!   and the failure that says what became of the commit.
 //! - `service_fault.rs`:
 //!   test-only fault points of the commit service.
+//! - `service_step_instants.rs`:
+//!   the instants at which the named steps of one request were reached,
+//!   which a control reads for the scopes of its own fixture.
 //! - `service_journal_folder_of_an_instance.rs`:
 //!   the journal folder the unit gives an instance,
 //!   and the state folder that holds it.
@@ -360,6 +363,9 @@
 //! - `service_release_order.rs`:
 //!   which of two release texts of this program is the newer one,
 //!   so a client keeps a service at least as new as its own.
+//! - `service_client_listen_and_ask_to_retire_write_within.rs`:
+//!   what became of writing one line into a connection,
+//!   and the write itself.
 //! - `service_client_listen_and_ask_to_retire.rs`:
 //!   connecting to the service,
 //!   reading one line from it,
@@ -564,6 +570,10 @@ pub mod service_journal_record_age;
 
 /// Test-only fault points of the commit service.
 pub mod service_fault;
+
+/// The instants at which the named steps of one request were reached,
+/// which a control reads for the scopes of its own fixture.
+pub(crate) mod service_step_instants;
 
 /// The bounds one native journal entry is held to.
 pub mod journald_native_the_bounds_of_one_entry;
@@ -882,6 +892,10 @@ pub mod service_client_why_withdrawn;
 
 /// Which of two release texts of this program is the newer one.
 pub mod service_release_order;
+
+/// What became of writing one line into a connection of the service,
+/// and the write itself.
+pub(crate) mod service_client_listen_and_ask_to_retire_write_within;
 
 /// Connecting to the service,
 /// reading one line from it,

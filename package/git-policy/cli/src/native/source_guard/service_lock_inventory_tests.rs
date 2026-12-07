@@ -155,6 +155,11 @@ const INVENTORY: &[&str] = &[
     //  touches a disk. The names are bounded and a set past its bound is emptied, so the memory it takes cannot grow
     //  with the commits a service process serves.
     "policy/policy_final_newline_canonical_objects.rs",
+    // The instant each named step of one test request was reached, in memory only:
+    //  a client's own thread, a service's connection task and its landing thread all record one under their fixture's
+    //  scope, and under the lock one entry is pushed or the oldest are dropped, while nothing of it touches a disk. The
+    //  list exists in a test build alone, and a release build calls a function that records nothing.
+    "service/service_step_instants_kept_while_the_process_runs.rs",
 ];
 
 /// Whether the file name of `path` starts with one of the covered prefixes.

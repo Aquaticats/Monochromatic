@@ -445,6 +445,122 @@ fn subjects_since(
     );
 }
 
+/// What:
+///  `steps_of(world, serving)` is the control's own reading of the instants its fixture's steps were reached:
+///  one line per step,
+///  each with the milliseconds since the first of them,
+///  and the scope each was recorded under cut to the part that names the fixture.
+/// Why:
+///   A control that fails in a run of many threads of one process has to say which step was late,
+///   and the words of a failure alone cannot say it:
+///   the steps are read here,
+///  from the monotonic clock the steps themselves recorded,
+///   and never from a line of the service's log
+///   (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
+///   The four scopes are the fixture's own:
+///  the socket its clients reach,
+///   the journal its service keeps,
+///   the board folder inside that journal,
+///   and the repository its requests name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stepsOf(world, serving) // '+0.000 fixture/first-sent\n+0.004 client/greeted\n...'
+/// ```
+fn steps_of(
+    world: &World,
+    serving: &Serving,
+) -> String {
+    // What: The folder the landing's board keeps its records in, which is the journal's `busy` folder.
+    // Why:  The service's connection tasks and its landing record their steps under it, and a control reads them and its
+    //       journal's own steps together.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const board = join(world.context.journal, 'busy');
+    // ```
+    let board: PathBuf = world.context.journal.join("busy");
+    // What: The scopes this fixture's steps are recorded under, in the order a reader meets them.
+    // Why:  A step of any other control's fixture is under a path this list does not hold, so it never reaches this answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scopes = [serving.socket, world.context.journal, board, world.repo, world.root];
+    // ```
+    // What: The five scopes of this fixture, and the one no fixture holds, which carries why a connection of this process
+    //       ended.
+    // Why:  A read that answered nothing knows no socket, so the reason it ended is kept under that scope; a reader of a red
+    //       has to see it beside this fixture's own steps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scopes = [serving.socket, journal, board, world.repo, world.root, 'no-fixture/a-connection-that-ended'];
+    // ```
+    let no_fixture: &Path = Path::new("no-fixture/a-connection-that-ended");
+    let scopes: [&Path; 6] = [
+        serving.socket.as_path(),
+        world.context.journal.as_path(),
+        board.as_path(),
+        world.repo.as_path(),
+        world.root.as_path(),
+        no_fixture,
+    ];
+    // What: The steps of those scopes, oldest first.
+    // Why:  The first of them is the instant every later one is printed as an offset from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const steps = stepsOfTheScopes(scopes);
+    // ```
+    let steps: Vec<(Instant, String, String)> =
+        crate::service_step_instants::steps_of_the_scopes(&scopes[..]);
+    // What: The first step of the fixture, or nothing when no step of it was recorded at all.
+    // Why:  A control that recorded no step says so rather than printing an empty timeline that reads like a fixture that
+    //       did nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = steps[0];
+    // if (first === undefined) return 'the fixture recorded no steps';
+    // ```
+    let Some(first) = steps.first() else {
+        return String::from("the fixture recorded no steps");
+    };
+    // What: The lines of the timeline, one per step, filled below.
+    // Why:  One string is what a failure message carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = [];
+    // ```
+    let mut lines: Vec<String> = Vec::with_capacity(steps.len());
+    for (at, scope, name) in &steps {
+        // What: The milliseconds from the fixture's first step to this one, as one decimal.
+        // Why:  The whole measurement is a difference of two of these, so the unit and its precision are stated here once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const offset = (at - first.at) / 1e3;
+        // ```
+        let offset: String = format!(
+            "{:.1}",
+            at.saturating_duration_since(first.0).as_secs_f64() * 1000.0
+        );
+        // What: The scope as the last part of its path, which is the folder that names this fixture.
+        // Why:  The whole path is the build folder's and says nothing a reader of the timeline needs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const place = scope.split('/').slice(-1)[0];
+        // ```
+        let place: String = Path::new(scope.as_str())
+            .file_name()
+            .map_or_else(String::new, |one| return one.to_string_lossy().to_string());
+        lines.push(format!("+{offset:>10}ms {place:<24} {name}"));
+    }
+    return lines.join("\n");
+}
+
 /// A commit queued behind a branch write that does not return is withdrawn at its own ceiling,
 /// in seconds and not after the
 /// withdrawal ceiling,
@@ -466,53 +582,70 @@ fn a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_it
         lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
+    // What: The steps this control's own fixture takes, recorded so a red reads what the test did beside what its request did.
+    // Why:  A panic at an assertion unwinds and removes the fixture, and a timeline that held only the client's and the
+    //       service's steps could not say whether the write was still held when the control ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // step(world.root, 'fixture/service-started');
+    // ```
+    crate::service_step_instants::step(world.root.as_path(), "fixture/service-started");
     let serving: Serving = serve_on_a_thread(context, "queued");
     let first = submit_on_a_thread(
         client(&serving, PATIENCE, PATIENCE),
         request(&world, "first", "first.txt", "first\n"),
     );
+    crate::service_step_instants::step(world.root.as_path(), "fixture/first-client-started");
     wait_for(entered.as_path());
+    crate::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     std::thread::sleep(STUCK_AFTER + Duration::from_secs(1));
     let began: Instant = Instant::now();
     let second = submit_on_a_thread(
         client(&serving, SECOND_CEILING, SECOND_WITHDRAWAL),
         request(&world, "second", "second.txt", "second\n"),
     );
+    crate::service_step_instants::step(world.root.as_path(), "fixture/second-client-started");
     let (second_answer, second_notices) = second.join().expect("second client");
+    crate::service_step_instants::step(world.root.as_path(), "fixture/second-client-joined");
+    let steps_so_far: String = steps_of(&world, &serving);
     let waited: Duration = began.elapsed();
     let Err(ClientFailure::StillWithService {
         blocker,
         ..
     }) = &second_answer
     else {
-        panic!("{second_answer:?} {second_notices}")
+        panic!("{second_answer:?} {second_notices}\n{steps_so_far}")
     };
     let words: &str = blocker
         .as_deref()
         .expect("the error names what the service was stuck in");
     assert!(
         words.contains("git update-ref --stdin") && words.contains("never ends a write"),
-        "{words}"
+        "{words}\n{steps_so_far}"
     );
     assert!(
         waited < SECOND_WITHDRAWAL / 2,
-        "withdrawn at its own ceiling, not at the withdrawal ceiling: {waited:?}"
+        "withdrawn at its own ceiling, not at the withdrawal ceiling: {waited:?}\n{steps_so_far}"
     );
     assert!(
         second_notices.contains("git update-ref --stdin"),
-        "the client was told while it waited: {second_notices}"
+        "the client was told while it waited: {second_notices}\n{steps_so_far}"
     );
     // The write is still held: nothing ended it, and nothing landed.
     assert_eq!(
         subjects_since(&world, base.as_str()),
         "",
-        "the held write has not landed anything"
+        "the held write has not landed anything\n{steps_so_far}"
     );
     std::fs::write(&release, b"").expect("let the write go");
+    crate::service_step_instants::step(world.root.as_path(), "fixture/write-released");
     let (first_answer, first_notices) = first.join().expect("first client");
+    crate::service_step_instants::step(world.root.as_path(), "fixture/first-client-joined");
     assert!(
         matches!(first_answer, Ok(Submitted::Landed { .. })),
-        "{first_answer:?} {first_notices}"
+        "{first_answer:?} {first_notices}\n{}",
+        steps_of(&world, &serving)
     );
     // A third commit lands after the second would have, so the second's absence is the withdrawal and not timing.
     let third = submit_on_a_thread(
@@ -711,6 +844,7 @@ fn the_commit_inside_a_branch_write_that_does_not_return_is_reported_as_not_know
         lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
+    crate::service_step_instants::step(world.root.as_path(), "fixture/service-started");
     let serving: Serving = serve_on_a_thread(context, "inside");
     // The withdrawal ceiling is far past the control: a client that was told its request is inside the write does not wait for it.
     let extra_wait: Duration = Duration::from_secs(2);
@@ -718,25 +852,30 @@ fn the_commit_inside_a_branch_write_that_does_not_return_is_reported_as_not_know
         client_with_extra_wait(&serving, INSIDE_CEILING, SECOND_WITHDRAWAL, extra_wait),
         request(&world, "only", "only.txt", "only\n"),
     );
+    crate::service_step_instants::step(world.root.as_path(), "fixture/client-started");
     wait_for(entered.as_path());
+    crate::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     let began: Instant = Instant::now();
     let (answer, notices) = only.join().expect("client");
+    crate::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
     let waited: Duration = began.elapsed();
     assert!(
         waited < SECOND_WITHDRAWAL / 3,
-        "returned at its own bound plus the extra wait, not at the withdrawal ceiling: {waited:?}"
+        "returned at its own bound plus the extra wait, not at the withdrawal ceiling: {waited:?}\n{}",
+        steps_of(&world, &serving)
     );
     let Err(ClientFailure::WithdrawalUnconfirmed {
         blocker,
     }) = &answer
     else {
-        panic!("{answer:?} {notices}")
+        panic!("{answer:?} {notices}\n{}", steps_of(&world, &serving))
     };
     let words: &str = blocker.as_deref().expect("the error names the write");
     assert!(
         words.contains("git update-ref --stdin")
             && words.contains("refs/worktree/cli-git-service/"),
-        "{words}"
+        "{words}\n{}",
+        steps_of(&world, &serving)
     );
     let text: String = crate::service_messages::render(&answer.clone().expect_err("an error"));
     assert!(
@@ -866,21 +1005,28 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
         told_once_the_wait_matters,
         request(&world, "told-at-start", "only.txt", "only\n"),
     );
+    crate::service_step_instants::step(world.root.as_path(), "fixture/client-started");
     wait_for(entered.as_path());
+    crate::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     // The notice while the wait is still on: said at the ceiling instead, this fails and prints what the client did
     // say.
     wait_until_told(&only.told, INSIDE_THE_WRITE, NOTICE_DUE_BY);
+    crate::service_step_instants::step(world.root.as_path(), "fixture/notice-seen");
     // The write returns, so the commit whose request was told lands and its client ends without its ceiling.
     std::fs::write(&release, b"").expect("let the write go");
+    crate::service_step_instants::step(world.root.as_path(), "fixture/write-released");
     let (answer, notices) = only.join().expect("client");
+    crate::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
     assert_eq!(
         notices.matches(INSIDE_THE_WRITE).count(),
         1,
-        "said once: {notices}"
+        "said once: {notices}\n{}",
+        steps_of(&world, &serving)
     );
     assert!(
         matches!(answer, Ok(Submitted::Landed { .. })),
-        "the commit whose write returned lands: {answer:?} {notices}"
+        "the commit whose write returned lands: {answer:?} {notices}\n{}",
+        steps_of(&world, &serving)
     );
     wait_until_settled(&world);
     remove(world.root.as_path());
@@ -916,24 +1062,29 @@ fn a_commit_inside_a_write_says_nothing_of_it_before_its_wait_has_mattered() {
         client_with_extra_wait(&serving, SECOND_CEILING, SECOND_WITHDRAWAL, extra_wait),
         request(&world, "only", "only.txt", "only\n"),
     );
+    crate::service_step_instants::step(world.root.as_path(), "fixture/client-started");
     wait_for(entered.as_path());
+    crate::service_step_instants::step(world.root.as_path(), "fixture/write-entered");
     let (answer, notices) = only.join().expect("client");
+    crate::service_step_instants::step(world.root.as_path(), "fixture/client-joined");
     let Err(ClientFailure::WithdrawalUnconfirmed {
         blocker,
     }) = &answer
     else {
-        panic!("{answer:?} {notices}")
+        panic!("{answer:?} {notices}\n{}", steps_of(&world, &serving))
     };
     assert!(
         blocker.as_deref().is_some_and(|words| {
             return words.contains("git update-ref --stdin");
         }),
-        "the client was told of the write: {answer:?}"
+        "the client was told of the write: {answer:?}\n{}",
+        steps_of(&world, &serving)
     );
     assert!(
         !notices.contains("inside a write of the commit service")
             && !notices.contains("has been inside a write"),
-        "nothing of it is said this early: {notices}"
+        "nothing of it is said this early: {notices}\n{}",
+        steps_of(&world, &serving)
     );
     std::fs::write(&release, b"").expect("let the write go");
     wait_until_settled(&world);

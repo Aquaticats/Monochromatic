@@ -68,6 +68,24 @@ pub(crate) fn withdraw(
     // What the service says it is stuck in on this connection replaces what it said on the first one: it is the newer.
     let mut blocker: Option<String> = heard_blocker;
     let mut announced: bool = true;
+    // What: The scope this withdrawal's steps are recorded under, which is the socket the client reaches.
+    // Why:  A control of the fixture reads whether the withdrawal was asked for and whether it was answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = scopeOfAddress(config.address);
+    // ```
+    let scope: Option<&std::path::Path> =
+        crate::service_client_settings_and_watches::the_scope_of(config);
+    // What: The step at which this command stopped waiting for an answer and asked for its request to be withdrawn.
+    // Why:  A withdrawal writes the person's words to nothing, so a control that reads only the notices cannot see that the
+    //        command took this path at all; this step says it did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // markOf(scope, 'client/withdraw-began', id);
+    // ```
+    crate::service_step_instants::mark_of(scope, "client/withdraw-began", id);
     let Ok(mut reader) = reach_current(
         config,
         &mut std::io::sink(),

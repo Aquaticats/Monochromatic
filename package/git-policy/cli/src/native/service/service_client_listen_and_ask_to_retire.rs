@@ -270,7 +270,18 @@ fn listen_within(
         // No read waits past the bound, so every chunk the operating system hands over costs one look at the clock.
         let _timeout = reader.get_ref().set_read_timeout(Some(left));
         let available: usize = match reader.fill_buf() {
-            Ok(bytes) if bytes.is_empty() => return Heard::Closed,
+            // What: The connection carried no byte, which is the service's end closed.
+            // Why:  A read that answers nothing is told apart from one that waits, and the words say which of the two a
+            //       control met.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (bytes.length === 0) { noteAClose('eof'); return 'closed'; }
+            // ```
+            Ok(bytes) if bytes.is_empty() => {
+                crate::service_step_instants::note_a_close("eof");
+                return Heard::Closed;
+            }
             Ok(bytes) => bytes.len(),
             Err(error)
                 if matches!(
@@ -280,7 +291,39 @@ fn listen_within(
             {
                 return Heard::Silent;
             }
-            Err(_) => return Heard::Closed,
+            // What: A read a signal interrupted took no byte and says nothing about the service: the loop looks at the
+            //       clock again and waits for the same line under the same bound.
+            // Why:  The kernel answers a signal delivered to the thread that waits in a read with `EINTR`, and this process
+            //       runs a crate's tests as threads of one process, so a client on a busy machine meets it:
+            //       on 2026-12-06 the capped threaded run of `landing::service_land` read
+            //       `Interrupted system call (os error 4)` as the service's close, sent one request four times, and ended a
+            //       withdrawal as "not known whether the commit was made" 1.3 ms after asking it
+            //       (`doc/troubleshooting/git-policy-cli-a-client-read-a-signal-as-the-services-close.md`).
+            //       The write of a request already looks at the clock again for the same answer (`write_within`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error.kind === 'interrupted') continue; // the same line, the same bound
+            // ```
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+                crate::service_step_instants::note_a_close(
+                    format!("interrupted-and-read-again/{error}").as_str(),
+                );
+                continue;
+            }
+            // What: The read failed for a reason that is neither a close by the other end, the silence bound nor a signal.
+            // Why:  A connection that answered an error nothing can read again is the service having closed its end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // noteAClose(`error/${error.code}`); return 'closed';
+            // ```
+            Err(error) => {
+                crate::service_step_instants::note_a_close(
+                    format!("error/{:?} {error}", error.kind()).as_str(),
+                );
+                return Heard::Closed;
+            }
         };
         let taken: usize = match reader
             .buffer()
@@ -293,15 +336,55 @@ fn listen_within(
         line.extend_from_slice(&reader.buffer()[..taken]);
         reader.consume(taken);
         if line.len() > MAX_LINE_BYTES {
+            // What: A line longer than the protocol allows is no message this client accepts.
+            // Why:  The bytes are dropped here rather than read for ever, and a control reads that this end is the one that
+            //       gave up.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // noteAClose('too-long'); return 'closed';
+            // ```
+            crate::service_step_instants::note_a_close("too-long");
             return Heard::Closed;
         }
         if line.last() != Some(&b'\n') {
             continue;
         }
         let Ok(text) = String::from_utf8(line) else {
+            crate::service_step_instants::note_a_close("not-text");
             return Heard::Closed;
         };
-        return decode_service(text.trim_end_matches('\n')).map_or(Heard::Closed, Heard::Message);
+        // What: What the line came to: a message, or bytes this build cannot read as one.
+        // Why:  A line that decodes to no message closes the connection as a close does, and a control reads which of the two
+        //       it met.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const message = decode(text); if (message === undefined) noteAClose('not-a-message'); return message ?? 'closed';
+        // ```
+        let decoded: Result<ServiceMessage, String> = decode_service(text.trim_end_matches('\n'));
+        // What: What a line that is text but no message of this build came to.
+        // Why:  The bytes are dropped as a close is, and the reason says that the service wrote something this build cannot
+        //       read rather than that it went away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (decoded.error) noteAClose(`not-a-message: ${decoded.error}`);
+        // ```
+        if let Err(reason) = &decoded {
+            crate::service_step_instants::note_a_close(format!("not-a-message: {reason}").as_str());
+        }
+        // What: The message, or the close a line this build cannot read is.
+        // Why:  A caller's `address_book_answers` reads one variant or the other and cannot see both.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return decoded.value !== undefined ? { message: decoded.value } : 'closed';
+        // ```
+        return match decoded {
+            Ok(message) => Heard::Message(message),
+            Err(_) => Heard::Closed,
+        };
     }
 }
 
@@ -319,140 +402,75 @@ fn listen_within(
 /// ```
 fn listen_one_line(reader: &mut BufReader<UnixStream>) -> Heard {
     let mut line: String = String::new();
-    return match reader.read_line(&mut line) {
-        Ok(read) if read > 0 => {
-            decode_service(line.trim_end_matches('\n')).map_or(Heard::Closed, Heard::Message)
-        }
-        Err(error)
-            if matches!(
-                error.kind(),
-                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-            ) =>
-        {
-            Heard::Silent
-        }
-        _ => Heard::Closed,
-    };
-}
-
-/// What became of writing one line into the connection:
-/// every byte went in,
-/// or the step gave up and why.
-/// Why:
-///   A write of a request waits for the service to read it,
-/// and a service that stopped reading never takes a byte,
-///  so the step that writes says which of the two ends it reached.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Wrote = 'all' | 'nothing-taken' | 'too-slow' | 'ended'
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Wrote {
-    /// Every byte went into the connection.
-    All,
-    /// The service took no byte for the whole silence window:
-    /// it stopped reading.
-    NothingTaken,
-    /// The service took bytes but the whole line did not go in within the ceiling.
-    TooSlow,
-    /// The connection ended before the whole line went in.
-    Ended,
-}
-
-/// What:
-///  Writes every byte of `bytes` into the connection,
-/// giving up when the service takes nothing for `silence` or when the whole write outlasts `ceiling`.
-/// Why:
-///   One `write_all` of a request waits in the kernel until the other end reads it,
-/// and a service that stopped
-///   reading never does:
-/// a request of one mebibyte fills both buffers of the connection (233,152 bytes measured here) and then
-///  waits with no end,
-/// so no bound of the client is ever looked at again
-/// (`wait_ceilings.rs`,
-///  `REQUEST_WRITE_SILENCE`).
-/// The wait is on progress,
-///  not on a clock:
-///  a service that takes bytes is reading,
-/// so the silence window starts
-///  again with every byte the kernel accepts,
-/// and only the whole write has a ceiling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// writeWithin(socket, bytes, 5_000, 10_000) // 'all' | 'nothing-taken' | 'too-slow' | 'ended'
-/// ```
-pub(crate) fn write_within(
-    stream: &UnixStream,
-    bytes: &[u8],
-    silence: Duration,
-    ceiling: Duration,
-) -> Wrote {
-    let began: Instant = Instant::now();
-    let mut written: usize = 0;
-    let mut took_a_byte: Instant = began;
-    while written < bytes.len() {
-        let whole_left: Duration = ceiling.saturating_sub(began.elapsed());
-        let silence_left: Duration = silence.saturating_sub(took_a_byte.elapsed());
-        if whole_left.is_zero() {
-            return Wrote::TooSlow;
-        }
-        if silence_left.is_zero() {
-            return Wrote::NothingTaken;
-        }
-        let mut waiting: libc::pollfd = libc::pollfd {
-            fd: stream.as_raw_fd(),
-            events: libc::POLLOUT,
-            revents: 0,
-        };
-        let millis: libc::c_int =
-            libc::c_int::try_from(whole_left.min(silence_left).as_millis().max(1))
-                .unwrap_or(libc::c_int::MAX);
-        // SAFETY: `waiting` is one valid `pollfd` for the call, which reads and writes only that.
-        let ready: libc::c_int = unsafe { libc::poll(&raw mut waiting, 1, millis) };
-        if ready < 0 {
-            // A signal that came first is not the end of the write, so the loop looks at the clock again.
-            if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+    loop {
+        match reader.read_line(&mut line) {
+            Ok(read) if read > 0 => {
+                // What: The line that came, as its message or as the close a line this build cannot read is.
+                // Why:  `decode_service` answers a `Result`, and a caller reads one variant or the other.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const decoded = decode(line); return decoded.value !== undefined ? { message: decoded.value } : 'closed';
+                // ```
+                return match decode_service(line.trim_end_matches('\n')) {
+                    Ok(message) => Heard::Message(message),
+                    Err(_) => Heard::Closed,
+                };
+            }
+            // What: Nothing came and the connection ended.
+            // Why:  A read of no byte is the other end's close.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'closed';
+            // ```
+            Ok(_) => return Heard::Closed,
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                return Heard::Silent;
+            }
+            // What: A read a signal interrupted is read again, as a bounded read is (`listen_within`).
+            // Why:  A connection no caller gave a bound is still read by a thread a signal may reach.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error.kind === 'interrupted') continue;
+            // ```
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+                crate::service_step_instants::note_a_close(
+                    format!("interrupted-and-read-again/{error}").as_str(),
+                );
                 continue;
             }
-            return Wrote::Ended;
+            // What: Any other failure of the read is the connection having closed.
+            // Why:  Nothing here can read such an error again.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'closed';
+            // ```
+            Err(_) => return Heard::Closed,
         }
-        // Nothing to write to a connection that reported a hang-up or an error; the send below would say the same.
-        if ready == 0 {
-            continue;
-        }
-        // One send at a time, and never waiting in the kernel: the room the poll just proved is what it takes, and a send
-        //  that would wait returns instead, so this loop keeps the clock it reads.
-        // SAFETY: the pointer and length are this function's own slice, and `MSG_DONTWAIT` and `MSG_NOSIGNAL` are flags the
-        //  kernel takes for a send on a connected socket.
-        let sent: isize = unsafe {
-            libc::send(
-                stream.as_raw_fd(),
-                bytes[written..].as_ptr().cast(),
-                bytes.len() - written,
-                libc::MSG_DONTWAIT | libc::MSG_NOSIGNAL,
-            )
-        };
-        if sent < 0 {
-            let failed: std::io::Error = std::io::Error::last_os_error();
-            if failed.kind() == std::io::ErrorKind::Interrupted {
-                continue;
-            }
-            if failed.kind() == std::io::ErrorKind::WouldBlock {
-                // The socket takes nothing yet: the loop waits for room again, under the two bounds.
-                continue;
-            }
-            return Wrote::Ended;
-        }
-        if sent == 0 {
-            return Wrote::Ended;
-        }
-        written += usize::try_from(sent).unwrap_or(usize::MAX);
-        took_a_byte = Instant::now();
     }
-    return Wrote::All;
 }
+
+/// What became of writing one line into the connection,
+/// and the write itself:
+/// the two names a caller that writes a request needs,
+/// lent through this door so every caller keeps one path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Wrote, writeWithin } from './service_client_listen_and_ask_to_retire_write_within';
+/// ```
+pub(crate) use crate::service_client_listen_and_ask_to_retire_write_within::{
+    Wrote,
+    write_within,
+};
 
 /// What:
 ///  Whether a line from the service has already arrived:
