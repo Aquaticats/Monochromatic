@@ -29,7 +29,6 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_head_present::publish_the_plan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::CloneAbsence;
@@ -51,6 +50,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,
 };
+use crate::worktree_clone_removal_proof_and_plan::the_snapshot_requests_of_the_head_present_path::publish_the_plan;
 use std::path::PathBuf;
 /// The head-gone path:
 /// the absent clone proved again,

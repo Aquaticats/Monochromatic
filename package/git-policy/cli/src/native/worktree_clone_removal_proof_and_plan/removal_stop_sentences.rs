@@ -24,11 +24,30 @@
 
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::removal_force_refusal_sentences::forced_refusal_sentence;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
-    RemovalStop,
-    WhatBecameOfTheClone,
-};
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop_sentences_for_the_holders::the_holders_sentence;
+/// Import the two sentences a head destroy's own refusal prints,
+///  which sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_head_destroy_stop_sentences::{
+    the_destroy_still_met_a_holder_sentence,
+    the_head_destroy_was_refused_sentence,
+};
+/// Import the two long sentences a stop after the unmount prints,
+///  which sit beside this file so this one walks every stop and no more.
+use crate::worktree_clone_removal_proof_and_plan::the_sentences_of_a_plan_write_and_the_unmount::{
+    the_arm_and_the_plan_write,
+    the_plan_write_that_failed_sentence,
+    the_unmount_clause,
+};
+/// Import the two sentences that name the settling command of a slot whose clone is gone,
+///  which sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_settling_command_sentences::{
+    the_settling_command_of_a_clone_already_gone,
+    the_settling_command_where_the_absence_is_unproved,
+};
+/// Import the two sentences about who holds a slot's claim,
+///  which sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_slot_claim_sentences::the_slot_claim_sentence;
 
 impl RemovalStop {
     /// What:
@@ -76,24 +95,12 @@ impl RemovalStop {
                 pid,
                 path,
                 forced_act_since,
-            } => match forced_act_since {
-                // What: the sentence a second command reads while a forced removal's detached child still acts.
-                // Why:  the wait is a forced act's and not another command's own removal, and a person who
-                //  reads only the words about a command would go looking for a command that has already gone.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return forcedActInFlight(slot, pid, path, since);
-                // ```
-                Some(since) => format!(
-                    "a forced act is in flight on the slot `{slot}` (process {pid}, claim file {}, since {since}), so this command took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that act to finish, and read the receipt it files for how it came out; the next command that reads this slot says that receipt's line once the act has answered, and a claim whose process has gone is taken over by the next command under the claim's own rule.",
-                    path.display()
-                ),
-                None => format!(
-                    "another command holds the claim on the slot `{slot}` (process {pid}, claim file {}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that command to end, or run the removal again once it has; a held slot is refused rather than queued, and a removal that was killed leaves a claim the next command takes over under the claim's own rule.",
-                    path.display()
-                ),
-            },
+            } => the_slot_claim_sentence(
+                slot.as_str(),
+                *pid,
+                path.as_path(),
+                forced_act_since.as_deref(),
+            ),
             RemovalStop::TheClaimCannotBeTaken {
                 slot,
                 said,
@@ -176,96 +183,39 @@ impl RemovalStop {
                 said,
                 what_became_of_the_clone,
             } => {
-                // What: the slot as the two parts of the sentence name it:
-                //       the clause that says the clone is out of it, and the cancellation command that puts the clone
-                //       back.
-                // Why:  every reachable write names a slot, and the two line builders that stand before a destroy
-                //       name none, so the sentence says the same thing without quoting a name it has not got.
-                //  A quoted slot keeps a space, a quote or a `;` one word, and the mark ends the command's options so
-                //       a slot that begins with a dash is read as a slot.
+                // What: the whole sentence of a plan write that refused, built where the words of it sit together.
+                // Why:  the state the site decided and the slot it names are what a person acts on, and the words of
+                //  the three states would double this file's length (finding L1 of the second-pass read of
+                //  `0.6.1-alpha.67`, of 2026-12-07).
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const [theSlot, cancelled] = slot === undefined ? ['', 'cancel-worktree-removal -- <slot>'] : [` \`${slot}\``, `cancel-worktree-removal -- ${shellQuote(slot)}`];
+                // return thePlanWriteThatFailedSentence(slot, path, said, whatBecameOfTheClone);
                 // ```
-                let (the_slot, cancelled): (String, String) = match slot {
-                    Some(named) => {
-                        let quoted_slot: String = crate::stale_ref_lock_message::shell_quote(
-                            std::path::Path::new(named.as_str()),
-                        );
-                        (
-                            format!(" `{named}`"),
-                            format!(
-                                "`git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}`"
-                            ),
-                        )
-                    }
-                    None => (
-                        String::new(),
-                        String::from(
-                            "`git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`",
-                        ),
-                    ),
-                };
-                // What: the sentence about the clone and the way back that its state allows, which the site of the
-                //       refused write decided.
-                // Why:  the writes stand before the destroy is asked, between a batch's answers and after the head's
-                //  proof, so a sentence that said the clone stands was false where the pool had proved it gone and
-                //  unproved where the destroy's effect was not read, and none of them said the clone had left its
-                //  slot (finding L1 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const [state, wayBack] = aboutTheCloneOf(whatBecameOfTheClone, cancelled);
-                // ```
-                let (the_state, the_way_back): (&str, String) = match what_became_of_the_clone {
-                    WhatBecameOfTheClone::Destroyed => (
-                        "The pool has proved the clone destroyed, so nothing of it stands.",
-                        format!(
-                            "run the removal again, which adopts the plan and finishes this removal's records without destroying anything twice; {cancelled} refuses a clone that is gone, because nothing puts one back."
-                        ),
-                    ),
-                    WhatBecameOfTheClone::Unproved => (
-                        "This removal asked the pool to destroy the clone and the pool has not proved whether it took it, so whether the clone stands is unproved.",
-                        format!(
-                            "run the removal again, which proves the clone's absence before it sends anything, or {cancelled}, which puts the clone back at its slot where the pool still answers it and refuses where the clone is gone."
-                        ),
-                    ),
-                    WhatBecameOfTheClone::Standing => (
-                        "The clone still stands on the pool.",
-                        format!(
-                            "{cancelled} puts the clone back at its slot while the plan records nothing destroyed, or run the removal again, which adopts the plan and finishes it."
-                        ),
-                    ),
-                };
-                format!(
-                    "the destruction plan at {} could not hold what this removal had to record ({said}). This removal had already unmounted the clone from its slot{the_slot} before it wrote, so the slot's own folder holds no clone any more. {the_state} No further request was sent, and the intent and the plan are kept. Ways forward: repair what refused the write, then {the_way_back} Read the plan's file in the wrapper's plan folder and the clone's own snapshots too; a name the plan calls `planned` may already be gone, and a later attempt settles such a name by a fresh read before anything is sent for it.",
-                    path.display()
+                the_plan_write_that_failed_sentence(
+                    slot.as_deref(),
+                    path.as_path(),
+                    said.as_str(),
+                    *what_became_of_the_clone,
                 )
             }
             RemovalStop::TheStopAndThePlanWriteThatFailed {
                 stop,
                 plan_write,
-            } => format!("{}\n{}", stop.message(), plan_write.message()),
+            } => the_arm_and_the_plan_write(stop.message().as_str(), plan_write.message().as_str()),
             RemovalStop::TheCloneIsUnmountedBeforeThisStop {
                 slot,
                 then,
             } => {
-                // What: the slot as one shell word, spelled by the crate's one quoter through the delegation
-                //       beside it.
-                // Why:  the cancellation command below names it, and a slot that begins with a dash reaches the
-                //  program as an option.
+                // What: the stop's own sentence, then the clause that says the clone left its slot and the way back.
+                // Why:  the clause stands where the removal knows the clone is unmounted, and the stop's own words
+                //  are the first thing a person reads (finding L3 of the second-pass read of `0.6.1-alpha.67`).
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const quotedSlot = shellQuote(slot);
+                // return theUnmountClause(slot, then.message());
                 // ```
-                let quoted_slot: String =
-                    crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot.as_str()));
-                format!(
-                    "{}\nThis removal had already unmounted the clone from its slot `{slot}` before this stop, so the folder the slot names holds no clone any more. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {quoted_slot}` puts the clone back at its slot where the plan records no destroy, and refuses where one stands recorded, or run the removal again once what this stop names is repaired.",
-                    then.message()
-                )
+                the_unmount_clause(slot.as_str(), then.message().as_str())
             }
             RemovalStop::APlanStands {
                 slot,
@@ -336,22 +286,11 @@ impl RemovalStop {
                 slot,
                 path,
                 head,
-            } => {
-                // What: the slot as one shell word, spelled by the crate's one quoter through the delegation this
-                //       folder already takes it through.
-                // Why:  the settling command below prints it twice, and a slot may hold a space, a quote or a `;`.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const quotedSlot = shellQuote(slot);
-                // ```
-                let quoted_slot: String =
-                    crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot.as_str()));
-                format!(
-                    "the clone of the slot `{slot}` is proved gone, and the plan at {} says `head={head}`, so this run cannot have destroyed it. Nothing was changed. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` is the command for a clone destroyed outside its removal; a removal never settles a head it did not request.",
-                    path.display()
-                )
-            }
+            } => the_settling_command_of_a_clone_already_gone(
+                slot.as_str(),
+                path.as_path(),
+                head.as_str(),
+            ),
             RemovalStop::NoLiveIntent {
                 clone,
             } => format!(
@@ -362,30 +301,12 @@ impl RemovalStop {
                 path,
                 head,
                 reason,
-            } => {
-                // What: the slot as one shell word, spelled by the crate's one quoter through the delegation beside it.
-                // Why:  the settling command the second way forward prints names it twice, and a slot may hold a `;`.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const quotedSlot = shellQuote(slot);
-                // ```
-                let quoted_slot: String =
-                    crate::stale_ref_lock_message::shell_quote(std::path::Path::new(slot.as_str()));
-                format!(
-                    "the destruction plan for the slot `{slot}` stands at {}, and the pool could not prove whether the clone it names is gone ({reason}), so this removal takes neither resume path and changes nothing. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: {} Read the plan's own file for the names it records as destroyed, and run the removal again once the pool answers; a removal never decides a path from a read that stopped.",
-                    path.display(),
-                    if head == "gone" {
-                        format!(
-                            "a plan whose head is `gone` is settled by the finish pass once the pool answers, and the settling command refuses it"
-                        )
-                    } else {
-                        format!(
-                            "run `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` for a clone destroyed outside its removal, or run the removal again and it resumes the plan"
-                        )
-                    }
-                )
-            }
+            } => the_settling_command_where_the_absence_is_unproved(
+                slot.as_str(),
+                path.as_path(),
+                head.as_str(),
+                reason.as_str(),
+            ),
             RemovalStop::ThePlanContradictsThePool {
                 head,
                 clone,
@@ -423,25 +344,17 @@ impl RemovalStop {
             RemovalStop::TheHeadDestroyWasRefused {
                 errno,
                 names,
-            } => format!(
-                "the head destroy of this clone did not take it (errno {}), and every name the pool still answers is:\n{}\nThe clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: release what holds the clone and run the removal again, which adopts the plan and destroys nothing twice.",
-                match errno {
-                    Some(held) => held.to_string(),
-                    None => String::from("none"),
-                },
-                if names.is_empty() {
-                    String::from("  no snapshot of this clone is left")
-                } else {
-                    names.join("\n")
-                }
-            ),
+            } => the_head_destroy_was_refused_sentence(*errno, names.as_slice()),
             RemovalStop::TheDestroyStillMetAHolder {
                 clone,
                 said,
                 asks,
                 waited_milliseconds,
-            } => format!(
-                "the destroy of the clone `{clone}` answered a holder each time this removal asked `holder-still-holds`: the pool said `{said}` to each of {asks} requests made within {waited_milliseconds} ms after the last holder left, and the clone still answers. The clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: run the wrapper's own holder scan to find what still holds the clone, release it, and run the removal again, which adopts the plan and destroys nothing twice; a mount's last reference can be released a moment after the task that held it goes, which is what the act's own bound is for."
+            } => the_destroy_still_met_a_holder_sentence(
+                clone.as_str(),
+                said.as_str(),
+                *asks,
+                *waited_milliseconds,
             ),
             RemovalStop::TheReAskBoundHasNoValue {
                 said,
