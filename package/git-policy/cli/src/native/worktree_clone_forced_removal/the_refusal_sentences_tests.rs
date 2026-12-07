@@ -583,7 +583,7 @@ fn a_component_that_holds_a_line_break_cannot_rewrite_the_sentence() {
 
 /// What:
 ///  The clause a refusal made at an entry that met a destruction plan an earlier run left:
-///  it says the clone stands mounted at its slot,
+///  it says this removal has unmounted nothing at the slot and read no mount there,
 ///  that the plan an earlier run left stands and that this removal did not rewrite it,
 ///  and it claims no change it did not make.
 /// Why:

@@ -29,9 +29,9 @@ const A_SLOT: &str = "/home/user/work/.claude/worktrees/a slot";
 ///  A two-force removal that lost no lock stands in the first state and one that deleted a lock in the second,
 ///  and a removal that ended a holder and then met a holder it could not end is in one of the two,
 ///  which is why both lose the claim and not the state of force alone.
-///  The claim about the clone,
-///  its snapshots and the Git registration stays:
-///  what a person acts on does not change.
+///  What each state keeps is the claim it can check:
+///  the clone, its snapshots and the Git registration for the state where nothing was changed,
+///  and the clone and its snapshots with the lines of what force did for the state after an act of force.
 #[test]
 fn the_clause_beside_the_endings_never_says_nothing_was_ended() {
     for changed in [
