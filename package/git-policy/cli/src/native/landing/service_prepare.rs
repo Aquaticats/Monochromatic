@@ -44,7 +44,10 @@ use crate::commit_index::{
     write_private_tree,
 };
 use crate::commit_index_named_worktree_entries::StagedNamedFiles;
-use crate::commit_index_staging::elements_at;
+use crate::commit_index_staging::{
+    elements_at,
+    stage_the_named_files,
+};
 use crate::commit_prepare_part_durations::PreparePartClock;
 use crate::commit_selection_staging::add_selected_paths;
 use crate::commit_transaction::{
@@ -177,21 +180,12 @@ pub fn prepare<F: RepositoryFacts>(
         }
     }
     part.next("index");
-    // What: the named files the preparation staged in process, which made them candidates before any `git add` ran.
-    // Why: the policies read them next, so the pass knows which of the paths the command names it corrects before
-    //  anything is staged; `git add` then stages only the paths it left alone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [wordMergeEvents, staged] = theCommitIndex(...);
-    // ```
-    let (word_merge_events, staged): (Option<PolicyEvent>, StagedNamedFiles) =
+    let word_merge_events: Option<PolicyEvent> =
         match the_commit_index(invocation, &setup, &index_selection, retry, inputs.first)? {
             IndexBuilt::Ended(prepared) => return Ok(prepared),
             IndexBuilt::Ready {
                 word_merge_events,
-                staged,
-            } => (word_merge_events, staged),
+            } => word_merge_events,
         };
     part.next("interactive");
     // The bytes are captured now; a retry keeps the stamp of the capture it replays.
@@ -238,6 +232,26 @@ pub fn prepare<F: RepositoryFacts>(
     let unmerged_files: Vec<Vec<u8>> =
         list_unmerged_index_paths(context, cwd, setup.indexes.commit_index.as_path())?;
     stage_the_unmerged_files(context, cwd, &setup.indexes, unmerged_files.as_slice())?;
+    // What: the selected worktree files this preparation writes into the private index in process, which makes each
+    //  one of them a candidate before any `git add` stages anything.
+    // Why:  a policy reads a candidate only as an entry of the private index against the recorded base, so without
+    //  this a commit that names its files knew no correction until `git add` had staged every one of them,
+    //  and each corrected file was read and hashed twice inside one commit (`SPEC.md`, "Explicit-path commit").
+    //  A retry rebuilds the index from the change it captured and stages nothing from the worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const staged = retry ? StagedNamedFiles.none() : await stageTheNamedFiles({...});
+    // ```
+    part.next("namedWorktree");
+    let staged: StagedNamedFiles = if retry.is_none() {
+        match stage_the_named_files(context, cwd, &setup, &index_selection) {
+            Ok(staged) => staged,
+            Err(stop) => return staging_ending(stop).map(Prepared::Ended),
+        }
+    } else {
+        StagedNamedFiles::none()
+    };
     part.next("changedPaths");
     // A test removes the private index here, between the staging's own question and the change list below.
     reach_service_phase(Phase::ServiceChangedPathsRead)?;

@@ -47,7 +47,6 @@ pub use crate::commit_index_listings::{
 };
 /// The staging of one selection into the private commit index,
 /// kept in a file of its own.
-use crate::commit_index_named_worktree_entries::StagedNamedFiles;
 /// The one start every private-index step makes,
 /// and the empty index a repository with no index file starts from.
 use crate::commit_index_private_git::{
@@ -140,7 +139,7 @@ pub fn initialize_commit_index(
     real_index: &Path,
     indexes: &CaptureIndexes,
     selection: &IndexSelection,
-) -> Result<StagedNamedFiles, SelectionStagingFailure> {
+) -> Result<(), SelectionStagingFailure> {
     // What:
     //  The index this preparation's copies are written from.
     // Why:
@@ -184,15 +183,7 @@ pub fn initialize_commit_index(
         TransactionMode::ExplicitPath => WorktreeStaging::Named(selection.pathspecs),
         TransactionMode::Index => WorktreeStaging::None,
     };
-    // What: the named files this staged in process, which made them candidates before any `git add` ran.
-    // Why: the caller stages the paths the policy pass left alone after the pass has read them, and reads each
-    //  candidate's bytes from this answer instead of starting `git cat-file`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const staged = await stageIntoThePrivateIndex({...});
-    // ```
-    let staged: StagedNamedFiles = stage_into_the_private_index(
+    stage_into_the_private_index(
         context,
         cwd,
         worktree_root,
@@ -230,7 +221,7 @@ pub fn initialize_commit_index(
     // ```
     let _outcome: StatRefresh =
         refresh_stat_data_when_stale(context, cwd, indexes.commit_index.as_path(), staging);
-    return Ok(staged);
+    return Ok(());
 }
 
 /// Private index controls stay out of the release executable.
