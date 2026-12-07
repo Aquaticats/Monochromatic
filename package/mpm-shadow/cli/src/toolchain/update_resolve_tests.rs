@@ -726,6 +726,73 @@ fn chosen(
     return picked;
 }
 
+/// What:
+/// The chooser asked about a release whose assets name no C library at all,
+/// the shape `caddy`'s,
+/// `cmake`'s and `opentofu`'s releases have in today's lock.
+/// Why:
+/// A musl platform must have no row rather than a row holding a glibc archive,
+/// because the archive it would be handed cannot start on that machine;
+/// leaving the key out is what makes `install` answer the sentence naming the platform.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(chosen(['tool-1.2.3-linux-x86_64.tar.gz', 'tool-1.2.3-linux-aarch64.tar.gz']))
+///   .toEqual(['tool-1.2.3-linux-aarch64.tar.gz', '-', 'tool-1.2.3-linux-x86_64.tar.gz', '-']);
+/// ```
+#[test]
+fn a_release_that_names_only_the_other_libraries_assets_leaves_both_musl_keys_empty() {
+    // The four keys in the order `LINUX_PLATFORMS` holds them: arm64, arm64-musl, x64, x64-musl.
+    let names = [
+        "tool-1.2.3-linux-x86_64.tar.gz",
+        "tool-1.2.3-linux-aarch64.tar.gz",
+    ];
+    // The gnu keys keep their assets and the two musl keys answer no asset.
+    assert_eq!(
+        chosen(&names, None),
+        vec![
+            "tool-1.2.3-linux-aarch64.tar.gz",
+            "-",
+            "tool-1.2.3-linux-x86_64.tar.gz",
+            "-"
+        ]
+    );
+}
+
+/// What:
+/// The chooser asked about a release that names a static musl build for one CPU and a glibc build for the other,
+/// which is `ripgrep`'s shape.
+/// Why:
+/// Each musl key must hold only a build named for musl,
+/// so the CPU the release ships no musl build for is left out of the lock and refuses at `install`,
+/// while the gnu key the release names no glibc build for still takes the musl build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(chosen(['tool-1.2.3-x86_64-unknown-linux-musl.tar.gz', 'tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz']))
+///   .toEqual(['tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz', '-', 'tool-1.2.3-x86_64-unknown-linux-musl.tar.gz',
+///     'tool-1.2.3-x86_64-unknown-linux-musl.tar.gz']);
+/// ```
+#[test]
+fn a_musl_build_for_one_cpu_fills_that_musl_key_and_leaves_the_other_cpus_musl_key_empty() {
+    // The same four keys in the same order.
+    let names = [
+        "tool-1.2.3-x86_64-unknown-linux-musl.tar.gz",
+        "tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz",
+    ];
+    // arm64 takes the glibc build and arm64-musl has none;
+    // x64 takes the musl build because the release names no glibc x64 build, and x64-musl takes it as its own.
+    assert_eq!(
+        chosen(&names, None),
+        vec![
+            "tool-1.2.3-aarch64-unknown-linux-gnu.tar.gz",
+            "-",
+            "tool-1.2.3-x86_64-unknown-linux-musl.tar.gz",
+            "tool-1.2.3-x86_64-unknown-linux-musl.tar.gz"
+        ]
+    );
+}
+
 #[test]
 fn the_chooser_reproduces_the_assets_of_todays_lock_from_the_usual_naming_conventions() {
     // ripgrep: only a musl build for x86_64, gnu for aarch64.
