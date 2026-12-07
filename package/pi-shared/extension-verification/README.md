@@ -107,7 +107,7 @@ and the thinking level a host reports before an extension sets one:
 
 - `thinkingLevel` is what `getThinkingLevel()` answers before an extension sets one.
   The shared default is `'off'`,
-  which all seventeen verifications that call this runner state on 2026-12-06
+  which all eighteen verifications that call this runner state on 2026-12-06
   (`policy.ts` says when a verification may state another value).
   `guardrail`,
   `neuralwatt`,
@@ -116,7 +116,7 @@ and the thinking level a host reports before an extension sets one:
   and each now states the default with a sentence beside it saying what its extension does with the level:
   none of the four reads it while it registers.
 - `unexpectedRegistrations` is what a verification does with a registration it did not expect:
-  `refused` in sixteen of the seventeen verifications that call this runner,
+  `refused` in seventeen of the eighteen verifications that call this runner,
   each of which names every registration its built extension makes,
   so a name nobody reviewed and a second handler on a listed event are both refused.
   `advisor` states `'accepted'`,
@@ -217,7 +217,7 @@ mise run //package/pi-shared/extension-verification:test:unit
   not a default.
   `'accepted'` still refuses a name the expectation states once and the extension registers twice,
   because the expectation states the count.
-- Sixteen of the seventeen verifications that call this runner today state `'refused'`
+- Seventeen of the eighteen verifications that call this runner today state `'refused'`
   and name every registration their built extension makes,
   so a registration nobody named and a repeated one are both refused.
   `advisor` states `'accepted'`,
@@ -297,8 +297,12 @@ with the slopo re-run that shows no cluster pairing two plugins' fake-host membe
   so neither has a built extension this runner could import;
   the unit case `registers the reload command and the two handlers, and starts no refresh of its own`
   compares the second one's two event names and its command name exactly.
-  One task runs no file the check walks:
-  `openai-fast`'s runs `host.unit.test.ts` against Pi's real SDK.
+  One task ran no file the check walks until 2026-12-06:
+  `openai-fast`'s ran `host.unit.test.ts` against Pi's real SDK,
+  and its verification calls this package now too,
+  stating the companion count Pi's own catalog gives and
+  `unexpectedRegistrations: 'refused'` for a registration its list does not name
+  (`package/pi-plugin/openai-fast/src/mise.verify-extension.ts`).
   `cost-dismissal`'s named `src/mise.verify-extension.ts` from `094f868e2b`
   (2026-10-29) until 2026-12-06,
   a file no round had written,
