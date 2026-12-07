@@ -8,7 +8,8 @@ and the command that produced each one is named beside it.
 
 ## What the gate after `0.6.1-alpha.64` met
 
-The gate after the release of `0.6.1-alpha.64` passed its suite (14038 of 14038),
+The gate after the release of `0.6.1-alpha.64` passed its suite,
+which printed `14038 tests run: 14038 passed`,
 Clippy,
 the four PID namespace controls,
 `lint:types` and `lint:oxlint`,
