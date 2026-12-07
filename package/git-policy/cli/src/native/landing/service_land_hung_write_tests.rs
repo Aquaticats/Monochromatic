@@ -534,6 +534,68 @@ fn a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_it
 }
 
 /// What:
+///  A commit whose record folder was taken away after its service started still lands,
+///  and the service's own folder is there again afterwards.
+/// Why:
+///  The folder `journal/busy` holds nothing but this service's own records,
+///  so a request that decided nothing is refused nothing:
+///  a run of this module as threads of one process on one processor answered a commit `unavailable`
+///  with `No such file or directory` and its client ended `MayNotHaveLanded`
+///  (`doc/troubleshooting/git-policy-cli-the-module-service-land-threaded-run-on-one-processor.md`).
+///  The project's rule is that a commit never fails,
+///  and the folder being absent is a state the service can mend instead of a reason to refuse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serve(); await waitFor(join(journal, 'busy')); rmSync(join(journal, 'busy'), { recursive: true });
+/// expect(await submit(request('first'))).toEqual(landed());
+/// ```
+#[test]
+fn a_commit_whose_record_folder_was_taken_away_after_the_service_started_still_lands() {
+    // What: the fixture of one control: a repository, a journal and the context a service is started with.
+    // Why:  the journal is this control's own, so the folder taken away below is the service's own and no other
+    //       control's.
+    let world: World = world("service-record-folder-taken-away");
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+    // What: the folder the landing board owns, which the service makes as it starts (`service_busy.rs`).
+    // Why:  the control names it before the service starts so it can take the very folder that service made.
+    let record: PathBuf = world.context.journal.join("busy");
+    let context: LandContext = LandContext {
+        git: crate::test_support::git_context(),
+        journal: world.context.journal.clone(),
+        on_objects_written: None,
+        lock_ceiling: crate::wait_ceilings::LANDING_LOCK_CEILING,
+    };
+    let serving: Serving = serve_on_a_thread(context, "record-folder");
+    // What: the control waits until the service has made its folder, so the removal below is the removal of a live
+    //       service's folder and never a race with its start.
+    // Why:  a removal before the service made it would stage nothing and could pass for the wrong reason.
+    wait_for(record.as_path());
+    std::fs::remove_dir_all(record.as_path()).expect("take the record's folder away");
+    let first = submit_on_a_thread(
+        client(&serving, PATIENCE, PATIENCE),
+        request(&world, "first", "first.txt", "first\n"),
+    );
+    let (first_answer, first_notices) = first.join().expect("first client");
+    assert!(
+        matches!(first_answer, Ok(Submitted::Landed { .. })),
+        "{first_answer:?} {first_notices}"
+    );
+    assert_eq!(
+        subjects_since(&world, base.as_str()),
+        "message of first",
+        "the commit the service admitted is on the branch"
+    );
+    assert!(
+        record.is_dir(),
+        "the folder the service owns is there again at {}",
+        record.display()
+    );
+    wait_until_settled(&world);
+    remove(world.root.as_path());
+}
+
+/// What:
 ///  A commit the service lands after a wait is told its place on the wire,
 /// and its client prints it:
 /// the whole path from the batch to the person.
