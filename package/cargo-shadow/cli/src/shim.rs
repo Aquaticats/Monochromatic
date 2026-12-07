@@ -111,19 +111,22 @@ use crate::real_binary::{
     own_real_path,
 };
 /// What:
-/// `use crate::refused_start::RefusedStart;` imports the one builder of the print a refused start gives:
-/// the cause,
-/// and what the exit status means.
+/// `use crate::refused_start::{refused_by_the_check, refused_by_the_system};` imports the one print a refused start gives:
+/// its cause and what the exit status means,
+/// and the status itself.
 /// Why:
 /// Four places of this file report a start that did not happen,
-/// and all four end with `EXEC_FAILED_EXIT_CODE`,
+/// and all four end with the same status,
 /// so no one of them may print a different text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RefusedStart } from 'crate/refused_start';
+/// import { refusedByTheCheck, refusedByTheSystem } from 'crate/refused_start';
 /// ```
-use crate::refused_start::RefusedStart;
+use crate::refused_start::{
+    refused_by_the_check,
+    refused_by_the_system,
+};
 /// Imports the notice that follows cargo's version and help.
 use crate::shadow_notice::{
     TopLevelRequest,
@@ -430,38 +433,11 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         let vetted: crate::real_binary::Vetted =
             match crate::real_binary::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
                 Ok(vetted) => vetted,
-                Err(reason) => {
-                    // What: `RefusedStart::RefusedByTheCheck` is the shape of a start the check refused, and `printed`
-                    // is the whole text every site prints for one.
-                    // Why:  The sentence the check answered and the line about the status are built together, so this
-                    // arm cannot print one without the other.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // console.error(RefusedStart.printed({ kind: 'the check refused', sentence: reason }));
-                    // ```
-                    eprintln!(
-                        "{}",
-                        RefusedStart::RefusedByTheCheck {
-                            sentence: &reason,
-                        }
-                        .printed()
-                    );
-                    return EXEC_FAILED_EXIT_CODE;
-                }
+                Err(reason) => return refused_by_the_check(&reason),
             };
         let mut command: Command = match vetted.command() {
             Ok(started) => started,
-            Err(reason) => {
-                eprintln!(
-                    "{}",
-                    RefusedStart::RefusedByTheCheck {
-                        sentence: &reason,
-                    }
-                    .printed()
-                );
-                return EXEC_FAILED_EXIT_CODE;
-            }
+            Err(reason) => return refused_by_the_check(&reason),
         };
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
         // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
@@ -476,24 +452,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             SHADOWED_NAME,
         );
         let error: std::io::Error = command.exec();
-        // What: `RefusedStart::RefusedByTheSystem` is the shape of a start the kernel refused: the program the lookup
-        // chose and the system's own answer.
-        // Why:  The system names no program, and the exit status this arm returns is explained by the line `printed`
-        // adds.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.error(RefusedStart.printed({ kind: 'the system refused', program, error }));
-        // ```
-        eprintln!(
-            "{}",
-            RefusedStart::RefusedByTheSystem {
-                program: &program,
-                error: &error,
-            }
-            .printed()
-        );
-        return EXEC_FAILED_EXIT_CODE;
+        return refused_by_the_system(&program, &error);
     }
 
     // A version or help request keeps the shadow alive until cargo finishes, because the notice follows cargo's text.
@@ -534,17 +493,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             }
             return code;
         }
-        Err(error) => {
-            eprintln!(
-                "{}",
-                RefusedStart::RefusedByTheSystem {
-                    program: &program,
-                    error: &error,
-                }
-                .printed()
-            );
-            return EXEC_FAILED_EXIT_CODE;
-        }
+        Err(error) => return refused_by_the_system(&program, &error),
     }
 }
 

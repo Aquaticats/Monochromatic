@@ -9,7 +9,10 @@
 //! so only a swap between that lookup and the check reaches that arm,
 //! and a fixture cannot hold that instant open
 //! (`package/pnpm-shadow/cli/doc/the-three-parts-of-a-refused-start-name-the-repair-and-the-status.md`,
-//! "a program that is, or leads to, a shadow: no fixture reaches it").
+//! "a program that is,
+//! or leads to,
+//! a shadow:
+//! no fixture reaches it").
 //! So the sentence is read from the check itself,
 //! on a program each shape is made of,
 //! and the print is read from the one function that builds it.
@@ -203,7 +206,8 @@ fn the_status_part_the_crate_prints() -> String {
 /// the copy is the shadow-shaped fixture,
 /// and copying it is what keeps the check from answering that the path names the running image itself.
 /// The folder comes back with the path because a scratch directory deletes itself when it goes:
-/// a path whose folder is already gone is the shape of a program that cannot be opened, not of a shadow.
+/// a path whose folder is already gone is the shape of a program that cannot be opened,
+/// not of a shadow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,7 +378,8 @@ fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_and_the
 /// `aRefusedStartOfAProgramThatCannotBeOpenedPrintsTheCauseAndTheExitStatus` reads the two lines printed for a path
 /// nothing stands at.
 /// Why:
-/// This is the third shape of the check's refusal: the file the lookup found a moment earlier is gone,
+/// This is the third shape of the check's refusal:
+/// the file the lookup found a moment earlier is gone,
 /// and the print has to keep the system's own words for it.
 #[test]
 fn a_refused_start_of_a_program_that_cannot_be_opened_prints_the_cause_and_the_exit_status() {
@@ -485,6 +490,43 @@ fn every_answer_of_the_system_prints_the_program_and_the_exit_status() {
             "the second line says what the exit status means: {printed}"
         );
     }
+}
+
+/// `theSiteCallPrintsTheTextAndAnswersTheStatusItExplains` reads the two calls the four sites make.
+/// Why:
+/// A site prints the text and returns the number as one decision,
+/// so a control that read the text alone would pass on a site that ended with another number,
+/// and a script would then act on a status nothing explained.
+#[test]
+fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
+    let sentence: String = String::from("a sentence the check answered");
+    // What:     `refused_by_the_check` prints the whole text for a start the check refused and answers its status.
+    // Why:      Two of the four sites call it, and both return what it answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(refusedByTheCheck(sentence), EXEC_FAILED_EXIT_CODE);
+    // ```
+    assert_eq!(
+        crate::refused_start::refused_by_the_check(&sentence),
+        EXEC_FAILED_EXIT_CODE,
+        "the check's arm answers the status its last line explains"
+    );
+    let folder: tempfile::TempDir = scratch();
+    let program: PathBuf = folder.path().join("cargo");
+    let error: Error = Error::from_raw_os_error(NO_SUCH_FILE);
+    // What:     `refused_by_the_system` prints the whole text for a start the kernel refused and answers its status.
+    // Why:      The other two sites call it, and the same number has to come back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(refusedByTheSystem(program, error), EXEC_FAILED_EXIT_CODE);
+    // ```
+    assert_eq!(
+        crate::refused_start::refused_by_the_system(&program, &error),
+        EXEC_FAILED_EXIT_CODE,
+        "the system's arm answers the status its last line explains"
+    );
 }
 
 /// `anAnswerNoArmOfThisCrateNamesStillPrintsTheExitStatus` reads the two lines printed for a fault this crate has no

@@ -1019,7 +1019,8 @@ in that order:
   and that nothing of cargo ran.
 
 The second part has `pnpm-shadow`'s words for the same event
-(`package/pnpm-shadow/cli/README.md`, section "The three parts of a refused start"),
+(`package/pnpm-shadow/cli/README.md`,
+section "The three parts of a refused start"),
 so a person meets the same sentence whichever shadow refuses.
 `126` is the shell's convention for a program that was found and could not be started,
 and every site of the shadow mode that reports a refused start returns it and prints that part,

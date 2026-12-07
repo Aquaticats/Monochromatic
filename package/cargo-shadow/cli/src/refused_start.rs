@@ -265,6 +265,90 @@ fn the_status_part() -> String {
 }
 
 /// What:
+/// `pub fn refused_by_the_check(sentence: &str) -> i32` prints the whole text for a start the check refused and answers the
+/// status that text explains.
+/// Why:
+/// The print and the status are one decision:
+/// a site that printed this text and ended with another number would make the last line false,
+/// and a site that returned this number without the text would leave a person reading `126` with no explanation.
+/// Both live here,
+/// so the six lines a site needs are one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusedByTheCheck(sentence: string): number { console.error(printed({ kind: 'the check refused', sentence })); return EXEC_FAILED_EXIT_CODE; }
+/// ```
+pub fn refused_by_the_check(sentence: &str) -> i32 {
+    // What:     `eprintln!` writes the whole text and its newline to standard error, and `RefusedStart::RefusedByTheCheck`
+    //           is the shape that carries the check's sentence.
+    // Why:      Cargo's standard output has already gone out, or never will, and the line about a start that did not
+    //           happen belongs beside the command's own diagnostics.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.error(printed({ kind: 'the check refused', sentence }));
+    // ```
+    eprintln!(
+        "{}",
+        RefusedStart::RefusedByTheCheck {
+            sentence,
+        }
+        .printed()
+    );
+    // What:     `EXEC_FAILED_EXIT_CODE` is the status the last printed line explains.
+    // Why:      The caller returns it, so the number a script reads and the sentence a person reads cannot disagree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return EXEC_FAILED_EXIT_CODE;
+    // ```
+    return EXEC_FAILED_EXIT_CODE;
+}
+
+/// What:
+/// `pub fn refused_by_the_system(program: &Path, error: &Error) -> i32` prints the whole text for a start the kernel
+/// refused and answers the status that text explains.
+/// Why:
+/// The same pair as the check's arm:
+/// the system's answer,
+/// the program the lookup chose,
+/// and the number both lines speak of are printed and returned together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusedByTheSystem(program: string, error: Error): number { console.error(printed({ kind: 'the system refused', program, error })); return EXEC_FAILED_EXIT_CODE; }
+/// ```
+pub fn refused_by_the_system(
+    program: &Path,
+    error: &Error,
+) -> i32 {
+    // What:     `eprintln!` writes the whole text, and `RefusedStart::RefusedByTheSystem` is the shape that carries the
+    //           path the lookup chose and the system's own answer.
+    // Why:      The system names no program, so this is the only place the path is added to its words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.error(printed({ kind: 'the system refused', program, error }));
+    // ```
+    eprintln!(
+        "{}",
+        RefusedStart::RefusedByTheSystem {
+            program,
+            error,
+        }
+        .printed()
+    );
+    // What:     `EXEC_FAILED_EXIT_CODE` is the status the last printed line explains.
+    // Why:      Both start sites of the system's refusal return it, and the print says what it means once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return EXEC_FAILED_EXIT_CODE;
+    // ```
+    return EXEC_FAILED_EXIT_CODE;
+}
+
+/// What:
 /// `#[cfg(test)] mod refused_start_tests;` declares the tests in `src/refused_start_tests.rs`;
 /// the attribute compiles it only for test builds (a TS test file that production code never imports).
 /// Why:

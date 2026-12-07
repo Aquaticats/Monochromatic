@@ -427,8 +427,10 @@ fn a_missing_real_cargo_is_reported_with_the_not_found_code() {
 /// Why:
 /// The state under test is a start that does not happen,
 /// so the file has to be one the kernel refuses and the shadow's own check accepts.
-/// It is made up for this control and copies no program's output:
-/// it is a fixture, not a stand-in for another program's words.
+/// It is made up for this control,
+/// and copies no program's output:
+/// it is a fixture,
+/// not a stand-in for another program's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
