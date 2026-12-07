@@ -178,7 +178,7 @@ impl ThePreflightBeforeTheBind for ThePreflightTheForcedArmMakes<'_> {
     fn before_the_first_mount_call(
         &self,
         at: &TheSlotTheBindIsAbout<'_>,
-    ) -> Result<(), UnmountOutcome> {
+    ) -> Option<UnmountOutcome> {
         return self.the_holders_before_the_first_mount_call(at);
     }
 }
@@ -194,14 +194,14 @@ impl ThePreflightTheForcedArmMakes<'_> {
     ///  found,
     ///  and a scan that fell short is reported and refuses nothing.
     ///
-    /// # Errors
-    /// The scan file could not be published,
+    /// Answers the turn's refusal where the scan file could not be published,
     /// a holder namespace could not be read or weighed,
-    /// or the decision refused the state the reads showed.
+    /// or the decision refused the state the reads showed,
+    /// and nothing where the removal may go on.
     fn the_holders_before_the_first_mount_call(
         &self,
         at: &TheSlotTheBindIsAbout<'_>,
-    ) -> Result<(), UnmountOutcome> {
+    ) -> Option<UnmountOutcome> {
         // What: this process's own mount namespace, which tells the scan's own mounts from another namespace's.
         // Why:  the request borrows the text for the length of the scan, so the value is named here rather than built
         //       inside the request.
@@ -221,7 +221,7 @@ impl ThePreflightTheForcedArmMakes<'_> {
             time: now_iso(),
         });
         if let Err(error) = self.scan_file.publish_the_scan_file(&scan) {
-            return Err(refused(
+            return Some(refused(
                 ForcedRefusal::Blind {
                     reads: vec![format!(
                         "the holder scan's own text could not be published beside the receipt: {error:?}"
@@ -255,16 +255,16 @@ impl ThePreflightTheForcedArmMakes<'_> {
     ///  nothing was bound,
     ///  moved or ended when it is printed.
     ///
-    /// # Errors
-    /// The handler's own table or one holder namespace's table could not be
-    /// read,
+    /// Answers the turn's refusal where the handler's own table or one holder
+    /// namespace's table could not be read,
     /// a namespace's tasks could not be weighed,
-    /// or the decision refused the state the readings showed.
+    /// or the decision refused the state the readings showed,
+    /// and nothing where the removal may go on.
     fn the_preflight_of(
         &self,
         scan: &HolderScan,
         at: &TheSlotTheBindIsAbout<'_>,
-    ) -> Result<(), UnmountOutcome> {
+    ) -> Option<UnmountOutcome> {
         // What: the handler's own table, read where this process stands, with the row the clone has at the slot.
         // Why:  the acting namespace needs no `setns` because the handler already stands in it, and its copy is the
         //       row every other namespace's table is compared with.
@@ -273,17 +273,22 @@ impl ThePreflightTheForcedArmMakes<'_> {
         // ```ts
         // const ownRows = rowsOf(readText('/proc/self/mountinfo')); const copy = rowOf(ownRows, slot.mountId) ?? theSlotStates;
         // ```
-        let own_table: String =
-            read_plain_text_at(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT).map_err(|error| {
-                return refused(
+        let own_table: String = match read_plain_text_at(
+            Path::new(MOUNTINFO_PATH),
+            MOUNT_TABLE_LIMIT,
+        ) {
+            Ok(table) => table,
+            Err(error) => {
+                return Some(refused(
                     ForcedRefusal::Blind {
                         reads: vec![format!(
                             "{MOUNTINFO_PATH} could not be read ({error}), so the clone's own mount namespace was not read"
                         )],
                     },
                     at.slot_path,
-                );
-            })?;
+                ));
+            }
+        };
         let own_rows: Vec<MountRow> = rows_of(own_table.as_str());
         let copy: MountRow = row_of(own_rows.as_slice(), at.mount_id)
             .unwrap_or_else(|| return the_copy_the_slot_states(at));
@@ -362,7 +367,7 @@ impl ThePreflightTheForcedArmMakes<'_> {
                     // ```ts
                     // return refused({ kind: 'unendable', because: cannotEnd.said }, slot.path);
                     // ```
-                    return Err(refused(
+                    return Some(refused(
                         ForcedRefusal::Unendable {
                             holder: 0,
                             because: cannot_end.said,
@@ -421,12 +426,12 @@ impl ThePreflightTheForcedArmMakes<'_> {
             no_destination: &[],
             handle_proved: false,
         }) {
-            Ok(_plan) => Ok(()),
+            Ok(_plan) => None,
             Err(ForcedRefusal::Locked {
                 namespace,
                 holder,
-            }) => Err(refused_by_a_locked_holder(&namespace, &holder, scan, at)),
-            Err(other) => Err(refused(other, at.slot_path)),
+            }) => Some(refused_by_a_locked_holder(&namespace, &holder, scan, at)),
+            Err(other) => Some(refused(other, at.slot_path)),
         };
     }
 }

@@ -91,15 +91,16 @@ pub(crate) trait ThePreflightBeforeTheBind {
     ///  publish the scan's own text beside the receipt,
     ///  and preflight every holder namespace the scan named.
     ///
-    /// # Errors
-    /// A holder namespace cannot be finished with, a read the preflight cannot
-    /// make, or the scan's own text cannot be published,
-    /// each as the turn's refusal,
-    /// which names the design's step word and prints its sentence.
+    /// Answers the turn's refusal where a holder namespace cannot be finished
+    /// with,
+    /// a read the preflight cannot make,
+    /// or the scan's own text cannot be published,
+    /// and nothing where the removal may go on:
+    /// a refusal names the design's step word and prints its sentence.
     fn before_the_first_mount_call(
         &self,
         at: &TheSlotTheBindIsAbout<'_>,
-    ) -> Result<(), super::unmount_turn_answers::UnmountOutcome>;
+    ) -> Option<super::unmount_turn_answers::UnmountOutcome>;
 }
 
 /// What:
@@ -120,9 +121,7 @@ pub(crate) trait ThePreflightBeforeTheBind {
 pub(super) fn the_preflight_before_the_first_mount_call(
     request: &super::unmount_turn_request::UnmountRequest<'_>
 ) -> Option<super::unmount_turn_answers::UnmountOutcome> {
-    let Some(preflight) = request.preflight else {
-        return None;
-    };
+    let preflight: &dyn ThePreflightBeforeTheBind = request.preflight?;
     // What: the force word the clone carries, which is the trigger of the whole read: a removal whose property is
     //       absent, or whose nonce is not this request's, asks nothing and behaves as it did before this read existed.
     // Why:  the property and the intent are one request's only when their nonces agree, so a stale property left on a
@@ -142,8 +141,5 @@ pub(super) fn the_preflight_before_the_first_mount_call(
         force: request.force?,
         mount_id: request.expected.mount_id,
     };
-    return match preflight.before_the_first_mount_call(&at) {
-        Ok(()) => None,
-        Err(refused) => Some(refused),
-    };
+    return preflight.before_the_first_mount_call(&at);
 }

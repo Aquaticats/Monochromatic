@@ -729,12 +729,9 @@ impl crate::unmount_turn_preflight::ThePreflightBeforeTheBind for AStatedPreflig
     fn before_the_first_mount_call(
         &self,
         _at: &crate::unmount_turn_preflight::TheSlotTheBindIsAbout<'_>,
-    ) -> Result<(), UnmountOutcome> {
+    ) -> Option<UnmountOutcome> {
         self.asked.set(self.asked.get() + 1);
-        return match &self.answer {
-            Some(refused) => Err(refused.clone()),
-            None => Ok(()),
-        };
+        return self.answer.clone();
     }
 }
 
@@ -863,15 +860,15 @@ fn a_removal_without_this_requests_force_word_asks_no_preflight() {
         "ffeeddccbbaa99887766554433221100",
     )
     .expect("the other fixture nonce parses");
-    let (outcome, _calls) = run_with_a_preflight(&fixture, Some(&another), &preflight);
+    let (foreign, _calls) = run_with_a_preflight(&fixture, Some(&another), &preflight);
     assert_eq!(
         preflight.asked.get(),
         0,
         "a force word another request wrote asks nothing"
     );
     assert!(
-        matches!(outcome, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
-        "the turn went on to its own checks, and answered {outcome:?}"
+        matches!(foreign, UnmountOutcome::Refused { ref step, .. } if step == "user-cache-pin"),
+        "the turn went on to its own checks, and answered {foreign:?}"
     );
 }
 

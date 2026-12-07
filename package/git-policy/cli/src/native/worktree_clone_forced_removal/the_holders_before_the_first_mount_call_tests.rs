@@ -89,9 +89,9 @@ fn thread(
     let folder: PathBuf = proc.join(pid).join("task").join(pid);
     std::fs::create_dir_all(folder.as_path()).expect("the fixture thread folder is made");
     std::os::unix::fs::symlink("/", folder.join("root")).expect("the fixture root link is made");
-    if let Some(namespace) = namespace {
+    if let Some(identity) = namespace {
         std::fs::create_dir_all(folder.join("ns")).expect("the fixture ns folder is made");
-        std::os::unix::fs::symlink(namespace, folder.join("ns/mnt"))
+        std::os::unix::fs::symlink(identity, folder.join("ns/mnt"))
             .expect("the namespace link is made");
     }
     if let Some(text) = table {
@@ -300,9 +300,12 @@ fn a_forced_removal_files_the_scan_file_its_wrappers_reader_accepts() {
             locked: false,
         }),
     };
-    preflight
-        .before_the_first_mount_call(&question.at())
-        .expect("a machine with no holder namespace refuses nothing");
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "a machine with no holder namespace refuses nothing"
+    );
     let reader: ScanFile = a_scan_folder(root.as_path());
     let scan = reader
         .read_the_scan_file(question.dataset, &question.force)
@@ -358,9 +361,12 @@ fn a_scan_that_fell_short_refuses_nothing_and_is_reported() {
         holder.namespace == A_NAMESPACE,
         "the fixture's holder is the stated namespace"
     );
-    preflight
-        .before_the_first_mount_call(&question.at())
-        .expect("a scan's own unfinished read refuses nothing");
+    assert!(
+        preflight
+            .before_the_first_mount_call(&question.at())
+            .is_none(),
+        "a scan's own unfinished read refuses nothing"
+    );
     let reader: ScanFile = a_scan_folder(root.as_path());
     let scan = reader
         .read_the_scan_file(question.dataset, &question.force)
@@ -404,7 +410,7 @@ fn a_turn_the_preflight_refused_still_files_the_scan() {
     };
     let refused: UnmountOutcome = preflight
         .before_the_first_mount_call(&question.at())
-        .expect_err("a namespace this build may not enter refuses the removal");
+        .expect("a namespace this build may not enter refuses the removal");
     let UnmountOutcome::Refused {
         step,
         said,
@@ -456,7 +462,7 @@ fn a_namespace_whose_tasks_could_not_be_weighed_refuses() {
     };
     let refused: UnmountOutcome = preflight
         .before_the_first_mount_call(&question.at())
-        .expect_err("a task this read cannot weigh refuses the removal");
+        .expect("a task this read cannot weigh refuses the removal");
     let UnmountOutcome::Refused {
         step,
         said,
@@ -503,7 +509,7 @@ fn a_locked_namespace_with_no_proved_task_refuses_with_the_fourth_sentence() {
     };
     let refused: UnmountOutcome = preflight
         .before_the_first_mount_call(&question.at())
-        .expect_err("a locked namespace with no task to end refuses the removal");
+        .expect("a locked namespace with no task to end refuses the removal");
     let UnmountOutcome::Refused {
         step,
         said,
