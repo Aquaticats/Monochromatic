@@ -26,7 +26,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
-/// The wait the caller's ask makes, and the box it travels in.
+/// The wait the caller's ask makes,
+/// and the box it travels in.
 use std::future::Future;
 /// A borrowed filesystem path,
 /// and the owned one the request's list travels as.
@@ -368,8 +369,10 @@ pub struct RepairRequest<'a> {
 /// and answered from that one answer every time after.
 /// Why:
 ///  A repair reads this fact in two places only:
-/// the Cargo lane, once the worktree has manifests and the `cargo` program is on the search path,
-/// and the relink hand-over, once a tool is needed.
+/// the Cargo lane,
+/// once the worktree has manifests and the `cargo` program is on the search path,
+/// and the relink hand-over,
+/// once a tool is needed.
 /// A caller that asked before the repair started cost every ordinary add one Git process in series that nothing read.
 /// The ask is a value rather than a function here,
 /// because the folder this file stands in may name no folder that runs Git,
@@ -381,15 +384,19 @@ pub struct RepairRequest<'a> {
 /// ```
 pub struct CommonDirectoryAskedAtMostOnce {
     /// What:
-    ///  The caller's ask, one wait that runs Git and answers the directory or the words that say why Git named none.
+    ///  The caller's ask,
+    /// one wait that runs Git and answers the directory or the words that say why Git named none.
     /// Why:
-    ///  The repair decides when to ask, and the Git call stays in the caller's own folder,
+    ///  The repair decides when to ask,
+    /// and the Git call stays in the caller's own folder,
     /// so no file of the repair runs Git.
     ask: Box<
         dyn Fn() -> Pin<Box<dyn Future<Output = Result<PathBuf, String>> + Send>> + Send + Sync,
     >,
     /// What:
-    ///  The one answer, or the words that say why Git named none, held in a cell two lanes of one repair may await.
+    ///  The one answer,
+    /// or the words that say why Git named none,
+    /// held in a cell two lanes of one repair may await.
     /// Why:
     ///  The Cargo lane and the relink hand-over run beside each other,
     /// so without a cell the second lane would start a second Git.
@@ -398,7 +405,8 @@ pub struct CommonDirectoryAskedAtMostOnce {
 
 impl CommonDirectoryAskedAtMostOnce {
     /// What:
-    ///  The value for one worktree, made from the caller's ask before anything is asked of Git.
+    ///  The value for one worktree,
+    /// made from the caller's ask before anything is asked of Git.
     /// Why:
     ///  The caller of a repair builds it where the add's other facts are gathered,
     /// and it starts no process until a reader asks.
