@@ -39,6 +39,9 @@ use crate::command::rule_require_root::{
 };
 /// The settings file name a control writes to turn the root rule down.
 use crate::config::config_file::CONFIG_FILE_NAME;
+/// The private mode the wrapper gives every file it creates alone,
+///  which is the mode the crate's own rule states for a binding record.
+use crate::foundation::private_storage::PRIVATE_FILE_MODE;
 use crate::invocation::action::Action;
 use crate::invocation::child_environment::invocation_overlay;
 use crate::invocation::forwarded_command::{
@@ -78,6 +81,8 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
+/// The control that runs one body in a child started under a chosen file creation mask.
+use crate::testing::umask_child_test_support::run_the_body_under_umask;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 /// The record's own name for a slot,
@@ -107,6 +112,9 @@ use crate::worktree_copying::worktree_removal_of_a_bound_clone::{
     the_removal_with,
 };
 use std::ffi::OsString;
+/// The permission bits a file's own record holds,
+///  which `permissions().mode()` answers and `& 0o7777` keeps to the twelve a person sets.
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -910,12 +918,65 @@ fn a_command_behind_a_global_option_this_build_does_not_read_is_git_s_own_withou
 ///  removal's advice (issue 6904).
 #[test]
 fn a_bound_slots_removal_with_a_record_that_cannot_be_read_is_refused() {
-    let bound: RegisteredSlot = a_registered_slot("entry-slot-removal-unreadable-record");
+    let answer: AnUnreadableRecordsRemoval =
+        the_removal_of_a_slot_behind_an_unreadable_record("entry-slot-removal-unreadable-record");
+    assert!(
+        answer.stderr.contains("one.binding"),
+        "the refusal names the record it could not read: {}",
+        answer.stderr
+    );
+}
+
+/// What:
+///  One unreadable record's removal as it answered:
+///  the permission bits the fixture's record carried while the removal read it,
+///  and the report a person reads.
+/// Why:
+///  A record's mode is the crate's rule,
+///  and it also chooses which refusal the removal quotes inside its one sentence,
+///  so an arm that judges the mode takes these steps in the process whose file
+///  creation mask it chose and reads the mode beside the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = theRemovalOfASlotBehindAnUnreadableRecord('entry-slot-removal-unreadable-record');
+/// expect(answer.recordMode).toBe(0o600);
+/// ```
+struct AnUnreadableRecordsRemoval {
+    /// The permission bits the fixture's record carried while the removal read it.
+    record_mode: u32,
+    /// The refusal's standard error, which is the sentence a person reads.
+    stderr: String,
+}
+
+/// What:
+///  One removal of a bound slot behind a record that cannot be read,
+///  asserted for the record it names,
+///  the removal's own advice,
+///  the slot that stays and the registration that stands,
+///  and answered with the record's mode and the sentence.
+/// Why:
+///  Two arms take this body:
+///  one in the run's own process and one in a child the umask helper starts,
+///  and the record's mode is what tells a record the crate's rule describes from
+///  one this process's file creation mask happened to write.
+/// Gotcha:
+///  A body handed to `run_the_body_under_umask` makes everything it needs inside
+///  it,
+///  because nothing before that call runs in the child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = theRemovalOfASlotBehindAnUnreadableRecord(name);
+/// ```
+fn the_removal_of_a_slot_behind_an_unreadable_record(name: &str) -> AnUnreadableRecordsRemoval {
+    let bound: RegisteredSlot = a_registered_slot(name);
     let home: PathBuf = crate::worktree_clone_binding_record::registration_home::home_folder(
         bound.common.as_path(),
     );
     std::fs::create_dir_all(home.as_path()).expect("the fixture home");
-    std::fs::write(home.join("one.binding"), b"not a record\n").expect("the foreign record writes");
+    let record: PathBuf = home.join("one.binding");
+    std::fs::write(record.as_path(), b"not a record\n").expect("the foreign record writes");
     let words: Vec<OsString> = started_in(
         bound.repository.as_path(),
         &["worktree", "remove", "-f", "-f", "one"],
@@ -926,6 +987,20 @@ fn a_bound_slots_removal_with_a_record_that_cannot_be_read_is_refused() {
         &inputs(bound.root.as_path()),
     ));
     let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
+    // What: `metadata` is the record's own record, `permissions` the `Permissions` value it holds, and
+    //  `mode` the permission bits inside it, which `& 0o7777` keeps to the twelve a person sets.
+    // Why: the reader refuses a record another account may write, so the arm that judges the mode states the
+    //  fixture's own rather than the mask its shell happened to carry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bits = statSync(record).mode & 0o7777;
+    // ```
+    let record_mode: u32 = std::fs::metadata(record.as_path())
+        .expect("the fixture record stands")
+        .permissions()
+        .mode()
+        & 0o7777;
     assert!(
         stderr.contains("one.binding"),
         "the refusal names the record it could not read: {stderr}"
@@ -938,6 +1013,45 @@ fn a_bound_slots_removal_with_a_record_that_cannot_be_read_is_refused() {
     assert!(bound.slot.is_dir(), "nothing was removed");
     assert!(bound.registration.is_dir(), "the registration stands");
     remove(bound.root.as_path());
+    return AnUnreadableRecordsRemoval {
+        record_mode,
+        stderr,
+    };
+}
+
+/// What:
+///  The record one unreadable fixture writes carries the mode the crate's rule
+///  states,
+///  and the removal still answers the removal's own advice,
+///  in a child started under a file creation mask of `002`.
+/// Why:
+///  A new file's mode is the process's file creation mask and nothing else,
+///  so one fixture wrote `0644` under a mask of `022` and `0664` under one of
+///  `002`,
+///  and the second of those takes the reader's group-writable refusal instead of
+///  the record's own (`worktree_clone_binding_record/record_publication.rs`).
+///  A record's mode is the crate's own rule,
+///  `0600` (`worktree_clone_binding_record/registration_home.rs`),
+///  so the fixture states it rather than leaving it to whichever mask the machine
+///  running the tests carries (issue 6904).
+#[test]
+fn the_unreadable_records_mode_is_the_one_the_crate_states_under_a_group_write_mask() {
+    run_the_body_under_umask(
+        module_path!(),
+        "the_unreadable_records_mode_is_the_one_the_crate_states_under_a_group_write_mask",
+        0o002,
+        || {
+            let answer: AnUnreadableRecordsRemoval =
+                the_removal_of_a_slot_behind_an_unreadable_record(
+                    "entry-slot-removal-unreadable-record-group-write-mask",
+                );
+            assert_eq!(
+                answer.record_mode, PRIVATE_FILE_MODE,
+                "the fixture's record carries the mode the crate's rule states, whatever mask the fixture runs under, and its mode is {:04o}: {}",
+                answer.record_mode, answer.stderr
+            );
+        },
+    );
 }
 
 /// What:
