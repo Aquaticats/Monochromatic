@@ -745,9 +745,8 @@ impl crate::worktree_clone_unmount::unmount_turn_preflight::ThePreflightBeforeTh
     }
 }
 
-/// One arm of the turn with a force word and a preflight of the control's own,
-/// which answers what an artifact of this fixture would reach when the read lets
-/// it.
+/// One arm of the turn with a force word and a preflight of the control's own.
+/// It answers what an artifact of this fixture would reach when the read lets it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -807,10 +806,9 @@ fn the_force_word() -> crate::worktree_clone_mount_protocol::RequestNonce {
 ///  A preflight that refuses stops the turn before the bind,
 ///  with the step word and the sentence the read answered.
 /// Why:
-///  A person's two forces are paid for the clone staying at its slot when a
-///  holder namespace cannot be finished with,
-///  and a turn that took the bind before asking would have moved the clone
-///  first, which is the departure this read closes.
+///  A person's two forces buy the clone staying at its slot when a holder namespace cannot be finished with,
+///  and a turn that took the bind before asking would have moved the clone first,
+///  which is the departure this read closes.
 #[test]
 fn a_preflight_that_refuses_stops_the_turn_before_the_bind() {
     let fixture = fixture("turn-preflight-refuses");
@@ -849,9 +847,8 @@ fn a_preflight_that_refuses_stops_the_turn_before_the_bind() {
 ///  A removal whose clone carries no force word asks no preflight,
 ///  and one whose force word is another request's asks none either.
 /// Why:
-///  The trigger is the clone's own force property under the intent's nonce:
-///  a stale property, or none at all, must leave the turn exactly as it was and
-///  put no scan, no scan file and no refusal behind an ordinary removal.
+///  The trigger is the clone's own force property under the intent's nonce.
+///  A stale property leaves the turn exactly as it was.
 #[test]
 fn a_removal_without_this_requests_force_word_asks_no_preflight() {
     let fixture = fixture("turn-preflight-trigger");
