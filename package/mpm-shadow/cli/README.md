@@ -458,9 +458,12 @@ or a Java major line such as `21`).
   builds;
   an `options.asset` glob that matches a GPU build's name lets that build through,
   and is the only way to ask for one.
-- It prefers the platform's libc (a `musl` name for a musl platform,
-  otherwise one without),
-  then `.tar.gz`,
+- A `musl` platform takes only an asset whose name says `musl`,
+  so a release that names none leaves that platform with no row:
+  a glibc archive there would be a program that cannot start.
+- A `gnu` platform prefers an asset whose name says no `musl`,
+  and takes a static `musl` build when the release names nothing else.
+- Both then prefer `.tar.gz`,
   `.tar.xz`,
   `.zip`,
   `.gz`,
@@ -582,8 +585,9 @@ and `rustup toolchain install` would install the stale channel.
 
 Requests for today's downloaded tools,
 each checked by a live `update` in a disposable home against the current lock
-(the four Linux platforms resolve to the same files,
-except where a musl platform now gets the musl build the release offers):
+(the four Linux platforms resolve to the same files
+except that a `musl` platform gets a row only where the release names a `musl` build,
+so a release naming none leaves both `musl` keys out):
 
 - `bin`:
   `github:marcosnils/bin@0.29.4` (pinned;

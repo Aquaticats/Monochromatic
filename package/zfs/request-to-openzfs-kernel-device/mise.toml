@@ -14,6 +14,9 @@ run = "cargo check"
 description = "Type-level gate for this crate and its two commands: cargo check, clippy with warnings denied, and tsc"
 run = ["mise run lint:types:crate", "mise run lint:types:tooling"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:types:crate"]
 description = "cargo check plus clippy with warnings denied"
 run = ["cargo check", "cargo clippy --release --all-targets -- -D warnings"]
