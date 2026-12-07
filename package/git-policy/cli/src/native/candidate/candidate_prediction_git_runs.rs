@@ -16,14 +16,14 @@
 //! ```
 
 /// Import the layer's failure type and its closed list of causes.
-use crate::candidate_error::{
+use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
 /// The captured output of a Git run,
 /// the run itself,
 /// and the helpers that read a printed path.
-use crate::git_metadata::{
+use crate::repo_read::git_metadata::{
     MetadataOutput,
     path_from_git_bytes,
     read_stopped_text,
@@ -31,10 +31,10 @@ use crate::git_metadata::{
     strip_git_line,
 };
 /// The real Git executable is put first in the child environment.
-use crate::git_system_config::with_real_git;
+use crate::repo_read::git_system_config::with_real_git;
 /// The in-process repository layout,
 /// tried before the `rev-parse --git-path` query.
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_layout::{
     git_path,
     read_layout,
 };

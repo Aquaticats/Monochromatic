@@ -19,7 +19,7 @@
 //! const verifyAssociation = (root, repository, gitDir) => { /* throws the reason the trash is left alone */ };
 //! ```
 
-use crate::fs_beneath::open_file_at;
+use crate::subvolume::fs_beneath::open_file_at;
 use std::fs::File;
 use std::path::{
     Path,
@@ -126,10 +126,12 @@ pub(crate) fn verify_association(
     }
     // Git's own rule for the pointer, so the directory this compares is the one Git names: the eight bytes `gitdir: `,
     //  then the rest with only the line ends at the file's end taken off (`git_directory_of_a_pointer_file`).
-    let Some(pointed): Option<PathBuf> = crate::git_directory_of_a_pointer_file::directory_named_by(
-        repository,
-        pointer_bytes.as_slice(),
-    ) else {
+    let Some(pointed): Option<PathBuf> =
+        crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+            repository,
+            pointer_bytes.as_slice(),
+        )
+    else {
         return Err(format!(
             "{}/.git does not point at an administrative directory, so its trash is left alone",
             repository.display()

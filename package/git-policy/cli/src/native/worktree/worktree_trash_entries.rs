@@ -23,34 +23,34 @@
 //! const left = await removeEntries({ inside, trash, manifest, host, remove }); // one reason per entry that stays
 //! ```
 
-use crate::blocking_jobs_within_the_budget::{
+use crate::foundation::blocking_jobs_within_the_budget::{
     places_a_round_may_take,
     run_a_slow_job_within_the_budget,
 };
-use crate::lazy_runtime::{
+use crate::foundation::lazy_runtime::{
     RuntimeError,
     run_on_runtime,
 };
-use crate::parallel_budget::{
+use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::parallel_runner::{
+use crate::foundation::parallel_runner::{
     Event,
     OrderedEvents,
 };
-use crate::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::parallel_runner_on_the_runtime_awaiting::{
+use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
     OrderedAwaitingWork,
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::worktree_trash_manifest::{
+use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };
-use crate::worktree_trash_remove::Removal;
+use crate::worktree::worktree_trash_remove::Removal;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::future::Future;
@@ -94,8 +94,8 @@ pub type RemoveOne = dyn Fn(
         &Path,
         &File,
         &OsStr,
-        Option<crate::fs_beneath::ObjectId>,
-    ) -> Result<crate::worktree_trash_remove::Removal, String>
+        Option<crate::subvolume::fs_beneath::ObjectId>,
+    ) -> Result<crate::worktree::worktree_trash_remove::Removal, String>
     + Send
     + Sync;
 
@@ -233,7 +233,7 @@ fn remove_one(
 ) -> Result<Removal, String> {
     // The reason the removal gives is the person's, word for word: the entry's name is in it already, and a prefix would say it
     //  twice.
-    return crate::idle_io_priority::with_idle_io_priority(
+    return crate::worktree::idle_io_priority::with_idle_io_priority(
         OneEntryRemoval {
             inside,
             trash,

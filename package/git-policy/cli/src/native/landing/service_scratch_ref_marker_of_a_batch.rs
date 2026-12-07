@@ -34,24 +34,24 @@
 //! await record(worktree, seq); /* the import moves the scratch ref */ await forget(seq); // and, at a restart: for (const record of records) await clearAfterDroppedBatch(record.repository, record.seq)
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::service_instance::instance_of;
-use crate::service_journal::{
-    OPEN_EXTENSION,
-    SCRATCH_EXTENSION,
-    batch_path,
-};
-use crate::service_land_context::LandContext;
-use crate::service_protocol::{
-    CommitRequest,
-    FailureCode,
-};
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     ScratchRefRemoval,
     clear_after_a_failed_landing,
     clear_after_dropped_batch,
 };
-use crate::transaction_git::GitContext;
+use crate::service::service_instance::instance_of;
+use crate::service::service_journal::{
+    OPEN_EXTENSION,
+    SCRATCH_EXTENSION,
+    batch_path,
+};
+use crate::service::service_protocol::{
+    CommitRequest,
+    FailureCode,
+};
+use crate::transaction::transaction_git::GitContext;
 use serde_json::{
     Map,
     Value,
@@ -157,7 +157,7 @@ pub(crate) fn record_scratch_ref(
     git_dir: &Path,
 ) {
     let path: PathBuf = record_path(journal, seq);
-    match crate::private_storage::write_private_file_unsynced(
+    match crate::foundation::private_storage::write_private_file_unsynced(
         path.as_path(),
         encode(repository, git_dir).as_bytes(),
     ) {
@@ -168,7 +168,7 @@ pub(crate) fn record_scratch_ref(
         Err(error) => crate::service_warn!(
             "batch {seq} {}: the record of its scratch reference could not be written to {} ({error}), so a kill before its intent would leave \
 that reference with nothing to find it by",
-            crate::service_timing::in_the_repository_at(repository),
+            crate::service::service_timing::in_the_repository_at(repository),
             path.display()
         ),
     }

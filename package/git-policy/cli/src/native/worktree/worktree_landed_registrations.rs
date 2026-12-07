@@ -27,7 +27,7 @@
 //! const before = registeredBefore(commonDir); // the names that existed before the merge
 //! ```
 
-use crate::worktree_registration_proof::read_record_here;
+use crate::worktree::worktree_registration_proof::read_record_here;
 use std::collections::HashSet;
 // What:     `use std::os::unix::ffi::OsStrExt as _;` imports the trait that turns the bytes of a
 //           path record into a path without a text conversion in between.

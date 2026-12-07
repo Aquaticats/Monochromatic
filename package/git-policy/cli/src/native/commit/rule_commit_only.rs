@@ -32,26 +32,26 @@
 /// import { parseCommitRegion } from '../parser/commit.ts';
 /// import { parseGlobalOptions } from '../parse-global-options.ts';
 /// ```
-use crate::command_commit::{
+use crate::command::command_commit::{
     CommitRegion,
     FixupKind,
     parse_commit_region,
 };
-use crate::command_options::OptionError;
-use crate::command_options_query::without_tokens;
-use crate::global_arguments::{
-    GlobalLayout,
-    GlobalOutcome,
-    global_layout,
-};
-use crate::rule_argument_rewrite::insert_tokens;
-use crate::rule_commit_index::IndexVsHead;
-use crate::rule_commit_only_message::{
+use crate::command::command_options::OptionError;
+use crate::command::command_options_query::without_tokens;
+use crate::command::rule_argument_rewrite::insert_tokens;
+use crate::commit::rule_commit_index::IndexVsHead;
+use crate::commit::rule_commit_only_message::{
     ALL_FLAG_MESSAGE,
     NO_PATHSPEC_MESSAGE,
     ignored_index_message,
 };
-use crate::rule_commit_sequencer::SequencerState;
+use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::invocation::global_arguments::{
+    GlobalLayout,
+    GlobalOutcome,
+    global_layout,
+};
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

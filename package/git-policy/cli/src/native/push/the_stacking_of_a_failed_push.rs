@@ -30,24 +30,28 @@
 //! }
 //! ```
 
+/// The table-driven read of a push's options.
+use crate::command::command_push::stackable_option_tokens;
 /// The command a step hands the top level to run next.
-use crate::a_command_to_run_next::NextCommand;
+use crate::foundation::a_command_to_run_next::NextCommand;
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
 /// The reconcile of an integrated push,
 /// the step it answers with,
 /// and the way into the runtime for one of its steps.
-use crate::auto_push_reconcile_awaiting::{
+use crate::push::auto_push_reconcile_awaiting::{
     ReconcileStep,
     Reconciling,
     enter_the_runtime,
 };
 /// What every line a run adds begins with,
 /// which the line about a push that sent nothing repeats.
-use crate::auto_push_reconcile_basics_and_limits::run_line_prefix;
+use crate::push::auto_push_reconcile_basics_and_limits::run_line_prefix;
 /// What one reconcile run integrates,
 /// how it ended,
 /// and the words it prints.
-pub(crate) use crate::auto_push_reconcile_plan::Integrated;
-use crate::auto_push_reconcile_plan::{
+pub(crate) use crate::push::auto_push_reconcile_plan::Integrated;
+use crate::push::auto_push_reconcile_plan::{
     Reconcile,
     wording_of,
 };
@@ -55,21 +59,17 @@ use crate::auto_push_reconcile_plan::{
 /// its read-only query runner,
 /// the attempt a push ended in,
 /// and its error type.
-use crate::auto_push_single_flight::{
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     SingleFlightError,
 };
-/// The table-driven read of a push's options.
-use crate::command_push::stackable_option_tokens;
-/// The diagnostic log of the wrapper.
-use crate::diagnostic_log::debug;
 /// The destination and object names the push would send.
-use crate::manual_push_probe::{
+use crate::push::manual_push_probe::{
     PushUpdate,
     probe_manual_push_updates,
 };
 /// The command that pushes the merge through this process's own gates.
-use crate::stacked_merge_push::gated_merge_push;
+use crate::push::stacked_merge_push::gated_merge_push;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.
@@ -99,7 +99,7 @@ mod tests;
 /// ```
 pub(crate) enum StackingState {
     /// The push the person typed has not run.
-    TheCommandItself(Box<crate::action::PushForward>),
+    TheCommandItself(Box<crate::invocation::action::PushForward>),
     /// It failed and its integration is running.
     Integrating(Box<Integrating>),
 }
@@ -158,7 +158,7 @@ pub(crate) enum StackingStep {
 /// How the push the person typed ended,
 /// what an integration of its failure needs,
 /// and the run of that push itself.
-use crate::push_stacking_the_command_itself::{
+use crate::push::push_stacking_the_command_itself::{
     PushOutcome,
     already_holds_its_object,
     the_push_itself,
@@ -266,7 +266,7 @@ fn before_the_integration(
     // ```
     let branch_ref: Option<String> = Some(update.remote_ref.clone());
     let plan = Reconcile {
-        destination: crate::auto_push_destination::Destination {
+        destination: crate::push::auto_push_destination::Destination {
             remote: update.remote_name.clone(),
             merge_ref: update.remote_ref.clone(),
         },

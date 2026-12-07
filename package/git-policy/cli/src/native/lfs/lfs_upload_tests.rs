@@ -1,12 +1,12 @@
 //! Controls for the parent's run of the Git LFS upload.
 
 use super::*;
-use crate::bounded_push::{
+use crate::lfs::lfs_pre_push::failed_message;
+use crate::push::bounded_push::{
     StopReport,
     StopWindow,
 };
-use crate::lfs_pre_push::failed_message;
-use crate::test_support::{
+use crate::testing::test_support::{
     executable,
     fixture,
     remove,
@@ -305,10 +305,11 @@ fn the_callers_pairs_survive_the_pair_the_wrapper_adds_for_itself() {
     configuration_stand_in(root.join("bin").as_path(), record.as_path());
     let (real_git, environment) = upload_environment(root.as_path(), &[]);
     // The overlay the invocation adds, computed from this environment as `plan_with_real_git` computes it.
-    let overlay: Vec<(OsString, OsString)> = crate::child_environment::child_environment_overlay(
-        environment.as_slice(),
-        real_git.as_path(),
-    );
+    let overlay: Vec<(OsString, OsString)> =
+        crate::invocation::child_environment::child_environment_overlay(
+            environment.as_slice(),
+            real_git.as_path(),
+        );
     let prefix: Vec<&str> = vec!["-c", "lfs.url=http://example.invalid/x"];
     let mut diagnostics: Vec<u8> = Vec::new();
     let code = run_upload_interactive(
@@ -603,7 +604,10 @@ fn helper_entry() {
     let state: String = root.join("state").to_string_lossy().into_owned();
     let mut variables: Vec<(&str, &str)> = vec![("XDG_STATE_HOME", state.as_str())];
     if mode.to_string_lossy() == "stall" {
-        variables.push((crate::bounded_push::PUSH_DEADLINE_VARIABLE, STALL_SECONDS));
+        variables.push((
+            crate::push::bounded_push::PUSH_DEADLINE_VARIABLE,
+            STALL_SECONDS,
+        ));
     }
     let (code, diagnostics) = run_with(
         root.as_path(),
@@ -629,13 +633,15 @@ fn spawn_upload_helper(
         (HELPER_MODE_VARIABLE, std::ffi::OsStr::new(mode)),
         (HELPER_ROOT_VARIABLE, root.as_os_str()),
     ];
-    return crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: HELPER_FILTER,
-        environment: environment.as_slice(),
-        standard_output: Stdio::null(),
-        standard_error: Stdio::null(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: HELPER_FILTER,
+            environment: environment.as_slice(),
+            standard_output: Stdio::null(),
+            standard_error: Stdio::null(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// Wait until `path` appears while the helper runs,
@@ -981,7 +987,7 @@ fn push_git_through_a_list_of(
             OsString::from("/nonexistent-global-config"),
         ),
     ];
-    environment.extend(crate::test_support::scratch_environment());
+    environment.extend(crate::testing::test_support::scratch_environment());
     return PushGit {
         real_git: root.join("real-git"),
         cwd: root.to_path_buf(),
@@ -1035,10 +1041,9 @@ fn the_awaited_upload_answers_what_the_synchronous_upload_answers() {
         let context: PushGit = push_git_through(bin.as_path(), root.as_path());
         let answer = run_upload_bounded(&context, &plan());
         let (awaited, ticks): (Result<Option<PushAttempt>, SingleFlightError>, u32) =
-            crate::ticker_beside_a_wait::with_a_ticker_beside(run_upload_bounded_awaiting(
-                &context,
-                &plan(),
-            ));
+            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(
+                run_upload_bounded_awaiting(&context, &plan()),
+            );
         assert_eq!(format!("{awaited:?}"), format!("{answer:?}"), "{status}");
         assert!(
             ticks > 0,
@@ -1062,7 +1067,7 @@ fn the_awaited_upload_answers_what_the_synchronous_upload_answers() {
 /// issue 6477).
 #[test]
 fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the_path() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the_path",
         || {
@@ -1073,7 +1078,7 @@ fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the
             let context: PushGit = push_git_through(bin.as_path(), root.as_path());
             let (given_back, finished) =
                 crate::testing::parallel_test_support::hold_the_only_place();
-            let started = crate::lazy_runtime::spawn_on_runtime(async move {
+            let started = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
                 return run_upload_bounded_awaiting(&context, &plan()).await;
             });
             assert!(
@@ -1091,7 +1096,7 @@ fn the_awaited_upload_asks_for_a_place_of_the_processs_bound_before_it_reads_the
             let answered = std::thread::scope(|scope| {
                 return scope
                     .spawn(|| {
-                        return crate::lazy_runtime::run_on_runtime(async move {
+                        return crate::foundation::lazy_runtime::run_on_runtime(async move {
                             return match started {
                                 Some(handle) => handle.await.expect("the upload ran"),
                                 None => panic!("the runtime has workers"),
@@ -1239,15 +1244,18 @@ fn an_upload_that_needed_a_login_names_the_server_and_how_to_give_one() {
     let variables = [("XDG_STATE_HOME", state.as_str())];
     // Every child is given the no-prompt rule, so the refusal's words must say that and never that a terminal decided it.
     let no_prompt: [(&str, &str); 4] = [
-        (crate::child_environment::ASKPASS_VARIABLE, ""),
-        (crate::child_environment::TERMINAL_PROMPT_VARIABLE, "0"),
+        (crate::invocation::child_environment::ASKPASS_VARIABLE, ""),
         (
-            crate::child_environment::SSH_ASKPASS_VARIABLE,
-            crate::child_environment::NO_ANSWER_PROGRAM,
+            crate::invocation::child_environment::TERMINAL_PROMPT_VARIABLE,
+            "0",
         ),
         (
-            crate::child_environment::ASKPASS_REQUIRE_VARIABLE,
-            crate::child_environment::ASKPASS_REQUIRE_FORCE,
+            crate::invocation::child_environment::SSH_ASKPASS_VARIABLE,
+            crate::invocation::child_environment::NO_ANSWER_PROGRAM,
+        ),
+        (
+            crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE,
+            crate::invocation::child_environment::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1268,7 +1276,7 @@ fn an_upload_that_needed_a_login_names_the_server_and_how_to_give_one() {
         "the reason nothing asked is stated: {diagnostics}"
     );
     assert!(
-        diagnostics.contains(crate::child_environment::ASKPASS_REQUIRE_VARIABLE),
+        diagnostics.contains(crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE),
         "the words name the rule OpenSSH reads: {diagnostics}"
     );
     assert!(
@@ -1319,15 +1327,18 @@ fn an_upload_that_needed_a_login_at_a_terminal_is_told_the_same_rule() {
     let variables = [("XDG_STATE_HOME", state.as_str())];
     // The overlay every command is given now, so the stand-in's terminal is the only difference from the case above.
     let no_prompt: [(&str, &str); 4] = [
-        (crate::child_environment::ASKPASS_VARIABLE, ""),
-        (crate::child_environment::TERMINAL_PROMPT_VARIABLE, "0"),
+        (crate::invocation::child_environment::ASKPASS_VARIABLE, ""),
         (
-            crate::child_environment::SSH_ASKPASS_VARIABLE,
-            crate::child_environment::NO_ANSWER_PROGRAM,
+            crate::invocation::child_environment::TERMINAL_PROMPT_VARIABLE,
+            "0",
         ),
         (
-            crate::child_environment::ASKPASS_REQUIRE_VARIABLE,
-            crate::child_environment::ASKPASS_REQUIRE_FORCE,
+            crate::invocation::child_environment::SSH_ASKPASS_VARIABLE,
+            crate::invocation::child_environment::NO_ANSWER_PROGRAM,
+        ),
+        (
+            crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE,
+            crate::invocation::child_environment::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1393,15 +1404,18 @@ fn an_upload_whose_ssh_key_no_agent_holds_says_how_to_start_an_agent_or_use_a_ke
     let state: String = root.join("state").to_string_lossy().into_owned();
     let variables = [("XDG_STATE_HOME", state.as_str())];
     let no_prompt: [(&str, &str); 4] = [
-        (crate::child_environment::ASKPASS_VARIABLE, ""),
-        (crate::child_environment::TERMINAL_PROMPT_VARIABLE, "0"),
+        (crate::invocation::child_environment::ASKPASS_VARIABLE, ""),
         (
-            crate::child_environment::SSH_ASKPASS_VARIABLE,
-            crate::child_environment::NO_ANSWER_PROGRAM,
+            crate::invocation::child_environment::TERMINAL_PROMPT_VARIABLE,
+            "0",
         ),
         (
-            crate::child_environment::ASKPASS_REQUIRE_VARIABLE,
-            crate::child_environment::ASKPASS_REQUIRE_FORCE,
+            crate::invocation::child_environment::SSH_ASKPASS_VARIABLE,
+            crate::invocation::child_environment::NO_ANSWER_PROGRAM,
+        ),
+        (
+            crate::invocation::child_environment::ASKPASS_REQUIRE_VARIABLE,
+            crate::invocation::child_environment::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1508,7 +1522,7 @@ fn an_upload_refused_for_an_unknown_host_key_says_how_to_add_it() {
 fn an_upload_refused_for_an_unknown_host_key_names_the_host_the_destination_gives() {
     let destination: &std::ffi::OsStr =
         std::ffi::OsStr::new("ssh://git@git.example.invalid/owner/repo.git");
-    let explanation: String = crate::lfs_upload_explanations::explanation_after_failure(
+    let explanation: String = crate::lfs::lfs_upload_explanations::explanation_after_failure(
         "exited with status 2",
         destination,
         b"Host key verification failed.\nfatal: Could not read from remote repository.",
@@ -1701,11 +1715,11 @@ fn an_upload_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
 fn connected_report(carried: u64) -> StopReport {
     return StopReport {
         window: StopWindow::Connected,
-        limit: crate::bounded_push::connected_window(&[]),
+        limit: crate::push::bounded_push::connected_window(&[]),
         moved: 0,
-        elapsed: crate::bounded_push::connected_window(&[]),
+        elapsed: crate::push::bounded_push::connected_window(&[]),
         carried,
-        minimum: crate::push_minimum_rate::DEFAULT_PUSH_MINIMUM_RATE_BYTES,
+        minimum: crate::push::push_minimum_rate::DEFAULT_PUSH_MINIMUM_RATE_BYTES,
     };
 }
 
@@ -1735,7 +1749,7 @@ fn a_connected_stop_names_the_server_and_offers_no_rate_setting_when_nothing_mov
         "the server that held the connection is named: {silent}"
     );
     assert!(
-        !silent.contains(crate::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
+        !silent.contains(crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
         "nothing moved, so no rate setting is offered: {silent}"
     );
     assert!(
@@ -1747,7 +1761,7 @@ fn a_connected_stop_names_the_server_and_offers_no_rate_setting_when_nothing_mov
         Some("lfs.example.invalid"),
     );
     assert!(
-        trickling.contains(crate::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
+        trickling.contains(crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE),
         "a connection that carried something is offered the floor: {trickling}"
     );
     for words in [silent, trickling] {
@@ -1984,7 +1998,7 @@ fn the_bounded_face_keeps_the_signal_that_ended_the_upload() {
     assert_eq!(attempt.signal, Some(libc::SIGKILL), "{}", attempt.output);
     assert_eq!(
         attempt.exit_code,
-        i64::from(crate::forwarding::SIGNAL_EXIT_BASE + libc::SIGKILL),
+        i64::from(crate::invocation::forwarding::SIGNAL_EXIT_BASE + libc::SIGKILL),
         "{}",
         attempt.output
     );

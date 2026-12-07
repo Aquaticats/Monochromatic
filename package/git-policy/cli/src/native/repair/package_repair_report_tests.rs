@@ -145,7 +145,7 @@ fn a_mix_says_the_success_is_partial() {
 /// every tool has such a sentence.
 #[test]
 fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_run() {
-    let ceiling: std::time::Duration = crate::package_repair_request::REPAIR_TOOL_CEILING;
+    let ceiling: std::time::Duration = crate::repair::package_repair_request::REPAIR_TOOL_CEILING;
     for (tool, name) in [
         (Tool::Pnpm, "pnpm"),
         (Tool::Cargo, "cargo"),
@@ -184,11 +184,11 @@ fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_ru
 /// or the window would never end anything.
 #[test]
 fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
-    let environment: crate::package_repair::RepairEnvironment =
-        crate::package_repair::RepairEnvironment::from_process();
+    let environment: crate::repair::package_repair::RepairEnvironment =
+        crate::repair::package_repair::RepairEnvironment::from_process();
     assert!(environment.ceiling > environment.quiet_window);
     assert_eq!(
         environment.ceiling,
-        crate::package_repair_request::REPAIR_TOOL_CEILING
+        crate::repair::package_repair_request::REPAIR_TOOL_CEILING
     );
 }

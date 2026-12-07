@@ -1,14 +1,14 @@
 //! Controls for shadow requests and removal.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitOutput,
     run_git_checked,
 };
@@ -89,7 +89,7 @@ fn shadow_commands_ignore_redirects() {
         ],
     );
     let shadow: PathBuf = shadow_parent.join(".git");
-    let mut context: crate::transaction_git::GitContext = git_context();
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.overlay.push((
         OsString::from("GIT_DIR"),
         real.join(".git").into_os_string(),

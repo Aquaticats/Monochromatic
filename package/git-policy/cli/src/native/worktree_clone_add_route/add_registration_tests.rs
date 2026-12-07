@@ -11,7 +11,7 @@ use super::{
     ScanOutcome,
     scan_and_settle,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

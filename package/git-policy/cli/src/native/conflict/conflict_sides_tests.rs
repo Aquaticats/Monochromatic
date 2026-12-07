@@ -19,8 +19,8 @@ use super::{
     operation_in_progress,
     stamp,
 };
-use crate::repo_read_index::IndexEntry;
-use crate::test_support::{
+use crate::repo_read::repo_read_index::IndexEntry;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

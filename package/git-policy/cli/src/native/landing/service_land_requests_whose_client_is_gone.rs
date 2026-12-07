@@ -16,9 +16,9 @@
 //! const wanted = placesStillWanted(landing, gone); const left = take(outcomes, gone, landing, announce, requests.length);
 //! ```
 
-use crate::service_index_lock::Announcer;
-use crate::service_land_outcomes::Outcome;
-use crate::service_protocol::CommitRequest;
+use crate::landing::service_index_lock::Announcer;
+use crate::landing::service_land_outcomes::Outcome;
+use crate::service::service_protocol::CommitRequest;
 
 /// What became of the places of a batch whose client went away.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

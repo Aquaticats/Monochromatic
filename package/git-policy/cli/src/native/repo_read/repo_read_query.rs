@@ -29,40 +29,40 @@
 
 #![cfg(unix)]
 
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read_layout::{
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     env_config_avoids,
     read_layout_with,
 };
-use crate::repo_read_object::name_length;
-use crate::repo_read_query_refs::{
+use crate::repo_read::repo_read_object::name_length;
+use crate::repo_read::repo_read_query_refs::{
     config_list,
     for_each_ref,
     remote_url,
     rev_parse,
     symbolic_ref,
 };
-pub use crate::repo_read_query_request_answer_and_context::{
+pub use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Query,
 };
-use crate::repo_read_query_request_answer_and_context::{
+use crate::repo_read::repo_read_query_request_answer_and_context::{
     Context,
     Parsed,
     parse,
 };
-use crate::the_answers_about_commits_trees_and_objects::{
+use crate::repo_read::the_answers_about_commits_trees_and_objects::{
     batch_objects,
     diff_tree,
     diff_tree_names,
     show_subject,
 };
-use crate::the_answers_about_the_index_and_the_working_tree::{
+use crate::repo_read::the_answers_about_the_index_and_the_working_tree::{
     diff_cached,
     list_files,
 };
-use crate::the_environment_and_config_a_content_answer_needs::{
+use crate::repo_read::the_environment_and_config_a_content_answer_needs::{
     content_config_is_plain,
     content_key_of_any_case,
     environment,
@@ -89,7 +89,7 @@ pub fn answer(query: &Query<'_>) -> Option<Answer> {
     base.extend(query.variables.iter().cloned());
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         base.as_slice(),
-        crate::git_system_config::system_default_for(base.as_slice()),
+        crate::repo_read::git_system_config::system_default_for(base.as_slice()),
     );
     return answer_with(query, std::env::vars_os().collect(), &scope);
 }

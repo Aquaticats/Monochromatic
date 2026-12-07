@@ -5,7 +5,7 @@
 //!  and a Git that cannot run is refused in the same words.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -81,7 +81,7 @@ fn both_readings(
     let synchronous: Result<Option<AmendSource>, TransactionStop> =
         read_amend_source(context, repo);
     let awaited: Result<Option<AmendSource>, TransactionStop> =
-        crate::lazy_runtime::run_on_runtime(read_amend_source_awaiting(context, repo))
+        crate::foundation::lazy_runtime::run_on_runtime(read_amend_source_awaiting(context, repo))
             .expect("the runtime");
     return (synchronous, awaited);
 }
@@ -155,8 +155,11 @@ fn a_git_that_cannot_run_is_refused_in_the_words_of_the_synchronous_face() {
     let synchronous: Result<Option<AmendSource>, TransactionStop> =
         read_amend_source(&context, repo.as_path());
     let awaited: Result<Option<AmendSource>, TransactionStop> =
-        crate::lazy_runtime::run_on_runtime(read_amend_source_awaiting(&context, repo.as_path()))
-            .expect("the runtime");
+        crate::foundation::lazy_runtime::run_on_runtime(read_amend_source_awaiting(
+            &context,
+            repo.as_path(),
+        ))
+        .expect("the runtime");
     assert!(
         synchronous.is_err(),
         "a Git that cannot be run covers no commit: {synchronous:?}"

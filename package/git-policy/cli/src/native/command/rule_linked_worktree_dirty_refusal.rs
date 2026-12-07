@@ -19,12 +19,12 @@
 ///  what it can destroy,
 ///  and the alternative that fits it,
 ///  which every text of this policy shares.
-use crate::rule_linked_worktree_messages::{
+use crate::command::rule_linked_worktree_messages::{
     HATCH_ADVICE,
     describe,
 };
 /// The guarded forms.
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use std::path::Path;
 
 /// What:

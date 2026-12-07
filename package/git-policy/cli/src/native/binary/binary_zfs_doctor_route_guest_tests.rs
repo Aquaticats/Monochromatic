@@ -38,7 +38,7 @@
 
 // The gate's install path, which the boot setup's finding names on a guest whose setup run never ran.
 use git_policy_cli::checkout_boot_units::boot_unit_names::BOOT_GATE_UNIT_PATH;
-use git_policy_cli::doctor_zfs_route::{
+use git_policy_cli::health::doctor_zfs_route::{
     AbiFacts,
     CheckOutcome,
     CheckReport,
@@ -74,11 +74,11 @@ use git_policy_cli::doctor_zfs_route::{
     snapdir_setting,
     staging_binds,
 };
-use git_policy_cli::fs_mount_options::parse_mount_table;
 use git_policy_cli::machine_route_facts::{
     MachineRouteFacts,
     gather_the_machine_route_facts,
 };
+use git_policy_cli::subvolume::fs_mount_options::parse_mount_table;
 use git_policy_cli::worktree_clone_mount::{
     CloneFolderIdentity,
     CloneSlotRefusal,
@@ -186,10 +186,10 @@ const POOL_IMAGE_SIZE: &str = "1G";
 const NONCE: &str = "0123456789abcdef0123456789abcdef";
 
 /// The install path the checks name as a placeholder for the one executable.
-const EXECUTABLE_PATH: &str = git_policy_cli::doctor_zfs_route::ROOT_MODE_EXECUTABLE_PATH;
+const EXECUTABLE_PATH: &str = git_policy_cli::health::doctor_zfs_route::ROOT_MODE_EXECUTABLE_PATH;
 
 /// The ZED event path the checks name as a placeholder.
-const ZEDLET_PATH: &str = git_policy_cli::doctor_zfs_route::ZEDLET_EVENT_PATH;
+const ZEDLET_PATH: &str = git_policy_cli::health::doctor_zfs_route::ZEDLET_EVENT_PATH;
 
 /// The stale name a readiness record from another boot is built with.
 const OTHER_BOOT: &str = "00000000-0000-0000-0000-000000000000";
@@ -696,7 +696,7 @@ fn reading(
                 errno: error.errno(),
             };
         });
-    return match git_policy_cli::doctor_zfs_route::reading_of(read) {
+    return match git_policy_cli::health::doctor_zfs_route::reading_of(read) {
         Reading::Read(held) => Reading::Read(facts_of(dataset, &held)),
         Reading::Missing {
             why,
@@ -762,7 +762,7 @@ fn abi_facts() -> AbiFacts {
 fn pool_facts() -> PoolFacts {
     let name: String = pool();
     let device: ZfsDevice = ZfsDevice::open().expect("the device opens in the guest");
-    let reading: Reading<u64> = match git_policy_cli::doctor_zfs_route::reading_of(
+    let reading: Reading<u64> = match git_policy_cli::health::doctor_zfs_route::reading_of(
         device.objset_stats(name.as_str()).map_err(|error| {
             return ReadFailure {
                 said: error.to_string(),
@@ -914,7 +914,7 @@ fn store_facts() -> StoreListingFacts {
     let store: SlotIdentityStore =
         SlotIdentityStore::open_under_root_control(Path::new(store_path()))
             .expect("the store opens under root control");
-    let mut entries: Vec<git_policy_cli::doctor_zfs_route::ListedEntry> = Vec::new();
+    let mut entries: Vec<git_policy_cli::health::doctor_zfs_route::ListedEntry> = Vec::new();
     let mut slots: Vec<SlotRecordFacts> = Vec::new();
     let mut parent: RecordFacts = RecordFacts::Absent;
     let now: std::time::SystemTime = std::time::SystemTime::now();
@@ -927,7 +927,7 @@ fn store_facts() -> StoreListingFacts {
             .and_then(|metadata| return metadata.modified().ok())
             .and_then(|modified| return now.duration_since(modified).ok())
             .map(|elapsed| return elapsed.as_secs());
-        entries.push(git_policy_cli::doctor_zfs_route::ListedEntry {
+        entries.push(git_policy_cli::health::doctor_zfs_route::ListedEntry {
             name: name.clone(),
             modified_seconds_ago: age,
         });
@@ -955,7 +955,7 @@ fn store_facts() -> StoreListingFacts {
 /// which carry their own ancestors' grants.
 fn delegation_facts() -> DelegationFacts {
     let device: ZfsDevice = ZfsDevice::open().expect("the device opens in the guest");
-    let mut grants: Vec<git_policy_cli::doctor_zfs_route::Grant> = Vec::new();
+    let mut grants: Vec<git_policy_cli::health::doctor_zfs_route::Grant> = Vec::new();
     for dataset in [checkout_dataset(), container_dataset()] {
         let reply = device
             .get_fsacl(dataset.as_str())
@@ -976,13 +976,13 @@ fn delegation_facts() -> DelegationFacts {
 /// folders,
 /// wiring and records.
 fn handler_facts() -> (
-    git_policy_cli::doctor_zfs_route::HandlerInstallationFacts,
-    git_policy_cli::doctor_zfs_route::HandlerConfigurationFacts,
-    git_policy_cli::doctor_zfs_route::FolderFacts,
-    git_policy_cli::doctor_zfs_route::HandlerWiringFacts,
+    git_policy_cli::health::doctor_zfs_route::HandlerInstallationFacts,
+    git_policy_cli::health::doctor_zfs_route::HandlerConfigurationFacts,
+    git_policy_cli::health::doctor_zfs_route::FolderFacts,
+    git_policy_cli::health::doctor_zfs_route::HandlerWiringFacts,
     ReadinessFacts,
 ) {
-    use git_policy_cli::doctor_zfs_route::{
+    use git_policy_cli::health::doctor_zfs_route::{
         FolderFacts,
         HandlerConfigurationFacts,
         HandlerInstallationFacts,
@@ -1122,12 +1122,14 @@ fn staging_facts() -> StagingFolderFacts {
         folders.push(StagedFolder {
             name: name.clone(),
             state,
-            derived: git_policy_cli::doctor_zfs_route::is_derived_folder_name(name.as_str()),
+            derived: git_policy_cli::health::doctor_zfs_route::is_derived_folder_name(
+                name.as_str(),
+            ),
             empty,
         });
     }
     return StagingFolderFacts {
-        cache: git_policy_cli::doctor_zfs_route::PathFacts {
+        cache: git_policy_cli::health::doctor_zfs_route::PathFacts {
             path: PathBuf::from(cache.as_str()),
             state: path_state(Path::new(cache.as_str())),
         },
@@ -1299,7 +1301,7 @@ fn the_releases_gatherer_answers_the_same_report() {
 /// expect(gathered.unread).toEqual([]);
 /// const route = { ...gathered.route, clones: [cloneFacts()] };
 /// ```
-fn route_facts() -> git_policy_cli::doctor_zfs_route::RouteFacts {
+fn route_facts() -> git_policy_cli::health::doctor_zfs_route::RouteFacts {
     let gathered: MachineRouteFacts =
         gather_the_machine_route_facts().expect("the machine's route facts");
     let unproved: Vec<String> = gathered
@@ -1311,7 +1313,7 @@ fn route_facts() -> git_policy_cli::doctor_zfs_route::RouteFacts {
         unproved.is_empty(),
         "the release's gatherer left checks unproved: {unproved:?}"
     );
-    let mut route: git_policy_cli::doctor_zfs_route::RouteFacts = gathered.route;
+    let mut route: git_policy_cli::health::doctor_zfs_route::RouteFacts = gathered.route;
     route.clones = vec![clone_facts(route.mounts.rows.as_slice())];
     return route;
 }
@@ -1329,11 +1331,11 @@ fn route_facts() -> git_policy_cli::doctor_zfs_route::RouteFacts {
 /// ```ts
 /// const route = { device: deviceFacts(), abi: abiFacts(), ... };
 /// ```
-fn the_helpers_route_facts(boot: &str) -> git_policy_cli::doctor_zfs_route::RouteFacts {
+fn the_helpers_route_facts(boot: &str) -> git_policy_cli::health::doctor_zfs_route::RouteFacts {
     let (installation, configuration, folders, wiring, readiness) = handler_facts();
     let mounts: MountCheckFacts = mount_facts();
     let cache: PathBuf = PathBuf::from(the_cache());
-    return git_policy_cli::doctor_zfs_route::RouteFacts {
+    return git_policy_cli::health::doctor_zfs_route::RouteFacts {
         device: device_facts(),
         abi: abi_facts(),
         pool: pool_facts(),
@@ -1390,9 +1392,9 @@ impl git_policy_cli::worktree_clone_managed_lock::DatasetGuidReads for ThisGuest
 /// The one managed clone of this arm's fixture,
 /// read through the route's own slot readings and pool replies.
 fn clone_facts(
-    rows: &[git_policy_cli::fs_mount_options::MountFacts]
-) -> git_policy_cli::doctor_zfs_route::CloneFacts {
-    use git_policy_cli::doctor_zfs_route::{
+    rows: &[git_policy_cli::subvolume::fs_mount_options::MountFacts]
+) -> git_policy_cli::health::doctor_zfs_route::CloneFacts {
+    use git_policy_cli::health::doctor_zfs_route::{
         AccountingFacts,
         BlockedRemovalFacts,
         CloneFacts,
@@ -1530,14 +1532,14 @@ fn clone_facts(
             readings,
             staging_binds: staging_binds(rows, cache.as_path()),
         },
-        registration: git_policy_cli::doctor_zfs_route::RegistrationFacts {
+        registration: git_policy_cli::health::doctor_zfs_route::RegistrationFacts {
             slot: String::from("one"),
             recorded: None,
             at_the_path: PathState::Absent,
             gitdir: None,
             slot_git: slot.join(".git"),
         },
-        lock: git_policy_cli::doctor_zfs_route::ManagedLockFacts {
+        lock: git_policy_cli::health::doctor_zfs_route::ManagedLockFacts {
             slot: String::from("one"),
             classification: git_policy_cli::worktree_clone_managed_lock::classify_the_managed_lock(
                 common.as_path(),
@@ -1554,7 +1556,7 @@ fn clone_facts(
         snapshots: CloneSnapshotFacts {
             clone: clone.clone(),
             clone_createtxg: identity(clone.as_str()).stats.dds_creation_txg,
-            live: git_policy_cli::doctor_zfs_route::Reading::Read(inventory),
+            live: git_policy_cli::health::doctor_zfs_route::Reading::Read(inventory),
             plan_stands: false,
             recorded: Vec::new(),
         },
@@ -1565,7 +1567,9 @@ fn clone_facts(
         },
         retention: CloneRetentionFacts {
             clone: clone.clone(),
-            dataset: git_policy_cli::doctor_zfs_route::Reading::Read(accounting(clone.as_str())),
+            dataset: git_policy_cli::health::doctor_zfs_route::Reading::Read(accounting(
+                clone.as_str(),
+            )),
             snapshots: own,
             inherited: Vec::new(),
             origin_snapshot: None,
@@ -1663,7 +1667,7 @@ fn breaks_container_canmount() {
         .iter()
         .find(|dataset| return dataset.name == container_dataset())
         .expect("the container is read");
-    let answer: CheckOutcome = git_policy_cli::doctor_zfs_route::check_dataset(container);
+    let answer: CheckOutcome = git_policy_cli::health::doctor_zfs_route::check_dataset(container);
     let CheckOutcome::Finding {
         field,
         ..
@@ -1763,7 +1767,8 @@ fn breaks_nested_row() {
     ]);
     zfs(&["mount", checkout_dataset().as_str()]);
     let mounts: MountCheckFacts = the_machines_facts().route.mounts;
-    let answer: CheckOutcome = git_policy_cli::doctor_zfs_route::check_nested_reachability(&mounts);
+    let answer: CheckOutcome =
+        git_policy_cli::health::doctor_zfs_route::check_nested_reachability(&mounts);
     let CheckOutcome::Finding {
         field,
         detail,
@@ -1785,7 +1790,8 @@ fn breaks_misfiled_record() {
     let misfiled: String = format!("{}/two", store_path());
     std::fs::copy(format!("{}/one", store_path()), misfiled.as_str()).expect("the misfiled copy");
     let store: StoreListingFacts = the_machines_facts().route.store;
-    let answer: CheckOutcome = git_policy_cli::doctor_zfs_route::check_store_entries(&store);
+    let answer: CheckOutcome =
+        git_policy_cli::health::doctor_zfs_route::check_store_entries(&store);
     let CheckOutcome::Finding {
         field,
         detail,
@@ -1819,7 +1825,8 @@ fn breaks_staging_forms() {
         .expect("a planted entry");
     }
     let store: StoreListingFacts = the_machines_facts().route.store;
-    let answer: CheckOutcome = git_policy_cli::doctor_zfs_route::check_staging_forms(&store);
+    let answer: CheckOutcome =
+        git_policy_cli::health::doctor_zfs_route::check_staging_forms(&store);
     let CheckOutcome::Finding {
         field,
         detail,
@@ -1910,7 +1917,7 @@ fn breaks_rename_grant() {
 fn breaks_readiness_boot() {
     let readiness: ReadinessFacts = the_machines_facts().route.readiness;
     let answer: CheckOutcome =
-        git_policy_cli::doctor_zfs_route::check_readiness(&readiness, OTHER_BOOT);
+        git_policy_cli::health::doctor_zfs_route::check_readiness(&readiness, OTHER_BOOT);
     let CheckOutcome::Finding {
         field,
         ..
@@ -1932,7 +1939,8 @@ fn breaks_missing_slot() {
         .iter()
         .find(|listed| return listed.slot == "one")
         .expect("the store still lists the slot whose folder moved");
-    let answer: CheckOutcome = git_policy_cli::doctor_zfs_route::check_slot_identity(missing);
+    let answer: CheckOutcome =
+        git_policy_cli::health::doctor_zfs_route::check_slot_identity(missing);
     let CheckOutcome::Finding {
         field,
         detail,
@@ -2050,7 +2058,7 @@ fn breaks_snapdir_default() {
 }
 
 /// One dataset's `snapdir` as the route's own dataset-stats reply reports it.
-fn snapdir_of(dataset: &str) -> git_policy_cli::doctor_zfs_route::SnapdirSetting {
+fn snapdir_of(dataset: &str) -> git_policy_cli::health::doctor_zfs_route::SnapdirSetting {
     let held: DatasetIdentity = identity(dataset);
     return snapdir_setting(&held.properties);
 }
@@ -2070,17 +2078,19 @@ fn snapdir_of(dataset: &str) -> git_policy_cli::doctor_zfs_route::SnapdirSetting
 fn snapdir_follows_the_container() {
     let probe: String = format!("{}/snapdir-probe", container_dataset());
     zfs(&["create", "-o", "mountpoint=legacy", probe.as_str()]);
-    let inherited: git_policy_cli::doctor_zfs_route::SnapdirSetting = snapdir_of(probe.as_str());
+    let inherited: git_policy_cli::health::doctor_zfs_route::SnapdirSetting =
+        snapdir_of(probe.as_str());
     assert_eq!(
         inherited,
-        git_policy_cli::doctor_zfs_route::SnapdirSetting::Word("disabled"),
+        git_policy_cli::health::doctor_zfs_route::SnapdirSetting::Word("disabled"),
         "a child below a disabled container inherits it: {inherited:?}"
     );
     zfs(&["set", "snapdir=visible", container_dataset().as_str()]);
-    let followed: git_policy_cli::doctor_zfs_route::SnapdirSetting = snapdir_of(probe.as_str());
+    let followed: git_policy_cli::health::doctor_zfs_route::SnapdirSetting =
+        snapdir_of(probe.as_str());
     assert_eq!(
         followed,
-        git_policy_cli::doctor_zfs_route::SnapdirSetting::Word("visible"),
+        git_policy_cli::health::doctor_zfs_route::SnapdirSetting::Word("visible"),
         "a child follows its parent's value: {followed:?}"
     );
     println!("DOCTOR-GUEST snapdir-follows-the-container");

@@ -10,14 +10,14 @@
 //! const commitLine = (request: CommitRequest) => JSON.stringify({ type: 'commit', version: PROTOCOL_VERSION, ...request });
 //! ```
 
-use crate::path_bytes_in_records as path_bytes;
-use crate::service_protocol_encode_the_fields_of_a_message::{
+use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::service::service_protocol_encode_the_fields_of_a_message::{
     change_json,
     cleanup_json,
     programs_json,
     put,
 };
-use crate::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     MAX_LINE_BYTES,
     PROTOCOL_VERSION,
@@ -134,7 +134,8 @@ pub fn commit_request_fits(request: &CommitRequest) -> bool {
     let mut delivered: CommitRequest = request.clone();
     // A request that already carries a list keeps it, so a caller that gave one is not overruled by this process's environment.
     if delivered.programs.is_none() {
-        delivered.programs = Some(crate::service_push_programs_held_in_memory::of_this_process());
+        delivered.programs =
+            Some(crate::service::service_push_programs_held_in_memory::of_this_process());
     }
     // The reader counts the line break it reads as part of the line, so the break is part of the budget here too.
     return commit_line(&delivered).len() + 1 <= MAX_LINE_BYTES;

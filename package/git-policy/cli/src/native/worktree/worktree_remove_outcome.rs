@@ -21,7 +21,7 @@
 //! type RemoveOutcome = { kind: 'left-to-git' } | { kind: 'removed' } | { kind: 'destroyed-in-place' } | ...;
 //! ```
 
-use crate::subvolume_remove_walk::Boundary;
+use crate::subvolume::subvolume_remove_walk::Boundary;
 
 /// What:
 ///  How one attempt to remove a worktree with a subvolume destroy ended.

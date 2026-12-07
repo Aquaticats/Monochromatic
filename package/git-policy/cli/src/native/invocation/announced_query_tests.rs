@@ -21,8 +21,8 @@ use super::{
     announcement,
     printable_after,
 };
-use crate::forwarding::ChildOutcome;
-use crate::global_arguments::global_layout;
+use crate::invocation::forwarding::ChildOutcome;
+use crate::invocation::global_arguments::global_layout;
 use std::ffi::OsString;
 use std::path::Path;
 

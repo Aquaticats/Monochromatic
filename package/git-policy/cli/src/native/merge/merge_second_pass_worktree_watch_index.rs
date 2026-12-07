@@ -36,10 +36,10 @@
 //! const holds: boolean = indexHoldsConflictStages('.git/index', ObjectFormat.Sha1, INDEX_LIMIT_BYTES);
 //! ```
 
-use crate::private_storage::open_regular_file;
-use crate::repo_read_index::INTENT_TO_ADD;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::name_length;
+use crate::foundation::private_storage::open_regular_file;
+use crate::repo_read::repo_read_index::INTENT_TO_ADD;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::name_length;
 use std::fs::File;
 use std::io::{
     BufRead,

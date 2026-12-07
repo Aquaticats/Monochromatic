@@ -25,13 +25,13 @@ use super::tests::{
     stopped,
     text,
 };
-use crate::action::{
+use crate::invocation::action::{
     Action,
     with_leading_notice,
 };
-use crate::push_stacking::STACKED_PUSH_MARKER;
-use crate::real_git::ResolutionInputs;
-use crate::test_support::{
+use crate::invocation::real_git::ResolutionInputs;
+use crate::push::push_stacking::STACKED_PUSH_MARKER;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     remove,
@@ -77,12 +77,15 @@ fn with_record(
     // mkdirSync(join(root, '.git'), { recursive: true });
     // ```
     std::fs::create_dir_all(root.join(".git")).expect("a worktree's Git directory");
-    let instance: String = crate::service_instance::instance_of(root.join(".git").as_path());
-    let folder: PathBuf = root.join(crate::service_instance::SOCKET_DIRECTORY);
+    let instance: String =
+        crate::service::service_instance::instance_of(root.join(".git").as_path());
+    let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path())
         .expect("the folder this worktree's service files sit in");
-    let record: PathBuf = crate::real_git_record::record_file(folder.as_path(), instance.as_str());
-    crate::real_git_record::write_recorded_git(record.as_path(), git).expect("the record");
+    let record: PathBuf =
+        crate::invocation::real_git_record::record_file(folder.as_path(), instance.as_str());
+    crate::invocation::real_git_record::write_recorded_git(record.as_path(), git)
+        .expect("the record");
     resolution.record_folder = Some(folder);
     return resolution;
 }

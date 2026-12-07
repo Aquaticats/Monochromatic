@@ -10,10 +10,6 @@
 //! // parseConfig(source) returns CliGitConfig or throws ConfigError naming the key.
 //! ```
 
-use crate::config_discarded::{
-    SECTION,
-    parse_discarded_copies,
-};
 /// What:
 ///  `use super::...` imports sibling modules of this crate.
 /// Why:
@@ -26,18 +22,22 @@ use crate::config_discarded::{
 /// ```ts
 /// import { ConfigError } from './config-error.ts';
 /// ```
-use crate::config_error::ConfigError;
-use crate::config_policies::parse_policies;
-use crate::config_schema::{
+use crate::config::config_error::ConfigError;
+use crate::config::config_policies::parse_policies;
+use crate::config::config_schema::{
     CliGitConfig,
     ConcurrencyConfig,
 };
-use crate::config_values::{
+use crate::config::config_values::{
     boolean,
     member_keys,
     member_path,
     safe_integer,
     wrong_kind,
+};
+use crate::conflict::config_discarded::{
+    SECTION,
+    parse_discarded_copies,
 };
 /// What:
 ///  Import the repository's JSONC parser and its value type.

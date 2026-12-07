@@ -41,32 +41,32 @@
 //! const settlement = settleSwappedAdd(claim, container);
 //! ```
 
-use crate::fs_beneath::{
+use crate::foundation::json_record::quote;
+use crate::foundation::plain_file::read_plain_file;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     open_directory_at,
     open_root,
     remove_at,
 };
-use crate::json_record::quote;
-use crate::plain_file::read_plain_file;
-use crate::shell_quote::shell_quote;
-use crate::worktree_add_binding::{
+use crate::worktree::shell_quote::shell_quote;
+use crate::worktree::worktree_add_binding::{
     Binding,
     Recorded,
     decode_record,
     path_identity,
 };
-use crate::worktree_convert_inspection::GIT_FILE_LIMIT;
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_stage_claim::{
+use crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT;
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_stage_claim::{
     DESTINATION_SUFFIX,
     StageClaim,
 };
-use crate::worktree_copy_stage_made_object::{
+use crate::worktree_copying::worktree_copy_stage_made_object::{
     MadeObject,
     read_made,
 };
-use crate::worktree_copy_stage_reaping_proof_and_words::still_there;
+use crate::worktree_copying::worktree_copy_stage_reaping_proof_and_words::still_there;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
@@ -400,7 +400,7 @@ fn clear_the_displaced_directory(
     let container: &Path = swapped.made.container.as_path();
     let destination: &Path = swapped.binding.destination.as_path();
     if swapped.at_the_destination == AtTheDestination::TheSnapshot {
-        let notes: Vec<String> = crate::worktree_snapshot::settle_displaced(
+        let notes: Vec<String> = crate::worktree::worktree_snapshot::settle_displaced(
             container,
             destination,
             swapped.binding.destination_id,

@@ -18,16 +18,16 @@
 //! const kept = keepOne(git, commonDir, held); // nothing, one line for the person, or the refusal
 //! ```
 
-use crate::held_commit_record::Held;
-use crate::service_land_side_reference_write::keep_on_a_side_ref;
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::held_commit_record::Held;
+use crate::landing::service_land_side_reference_write::keep_on_a_side_ref;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     RefValue,
     kept_ref,
     rescue_ref,
     value_of,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_removal_held_commits_words::{
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_removal_held_commits_words::{
     words_of_a_commit_kept,
     words_of_a_commit_kept_beside,
     words_of_a_commit_nothing_keeps,
@@ -114,12 +114,12 @@ pub(crate) fn remember_the_commit_of_a_worktree(
     commit: &str,
     worktree: &Path,
 ) {
-    crate::kept_reference_record::record_a_removals_kept_reference(
+    crate::kept_references::kept_reference_record::record_a_removals_kept_reference(
         common_dir,
         name,
         commit,
         worktree,
-        crate::kept_reference_pass_answers::now_ms(),
+        crate::kept_references::kept_reference_pass_answers::now_ms(),
     );
 }
 

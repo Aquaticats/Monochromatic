@@ -18,21 +18,21 @@
 
 /// Import the candidate layer's failure,
 ///  store and version.
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// Import the candidates whose content a parent already holds.
-use crate::candidate_known_content::KnownContent;
-use crate::candidate_store::CandidateStore;
-use crate::candidate_version::{
+use crate::candidate::candidate_known_content::KnownContent;
+use crate::candidate::candidate_store::CandidateStore;
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
 /// Import the loaded scanner and its failure.
-use crate::scanner_adapter::{
+use crate::candidate::scanner_adapter::{
     CandidateScanner,
     ScannerError,
 };
 /// Import the eligibility decision.
-use crate::scanner_selection::is_scannable;
+use crate::candidate::scanner_selection::is_scannable;
 /// The scanner library's per-candidate result,
 ///  returned unchanged.
 use forbidden_strings::CandidateScan;

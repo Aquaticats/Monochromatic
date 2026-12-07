@@ -5,7 +5,7 @@
 //! and which commands show it.
 
 use super::*;
-use crate::push_failure_notice_record_text::NO_REASON;
+use crate::push::push_failure_notice_record_text::NO_REASON;
 use std::ffi::OsString;
 
 /// A function-like value with the right shape is a namer in these controls:
@@ -19,8 +19,8 @@ impl<Name: Fn(&str) -> String> CommitNamer for Name {
     }
 }
 /// The line every failed-push notice ends with.
-use crate::auto_push::PUSH_FAILED_NOTE;
-use crate::test_support::{
+use crate::push::auto_push::PUSH_FAILED_NOTE;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -46,7 +46,7 @@ fn region(words: &[&str]) -> Vec<OsString> {
 /// shownNotices(pushFailures(directory))
 /// ```
 fn take_push_failures(directory: &Path) -> Vec<String> {
-    return crate::test_support::shown_notices(push_failures(directory));
+    return crate::testing::test_support::shown_notices(push_failures(directory));
 }
 
 /// `take_push_failures` for the records of one asking worktree.
@@ -55,7 +55,9 @@ fn take_push_failures_for(
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
 ) -> Vec<String> {
-    return crate::test_support::shown_notices(push_failures_for(directory, worktrees, abbreviate));
+    return crate::testing::test_support::shown_notices(push_failures_for(
+        directory, worktrees, abbreviate,
+    ));
 }
 
 /// `take_push_failures` for the records of removed worktrees.
@@ -63,7 +65,9 @@ fn take_orphaned_failures(
     directory: &Path,
     abbreviate: &dyn CommitNamer,
 ) -> Vec<String> {
-    return crate::test_support::shown_notices(orphaned_push_failures(directory, abbreviate));
+    return crate::testing::test_support::shown_notices(orphaned_push_failures(
+        directory, abbreviate,
+    ));
 }
 
 /// The text names the branch,
@@ -232,7 +236,7 @@ fn credentials_are_masked_and_the_lfs_endpoint_line_stays() {
 fn the_wrappers_own_lfs_failure_line_keeps_its_status() {
     let said: String = format!(
         "batch response: 401\n{}",
-        crate::lfs_pre_push::failed_message("exited with status 2")
+        crate::lfs::lfs_pre_push::failed_message("exited with status 2")
     );
     let text: String = push_failure_text(BRANCH, COMMIT, PushOutcome::Refused, said.as_str());
     assert!(text.contains("exited with status 2"), "{text}");
@@ -814,7 +818,7 @@ fn two_commands_that_read_a_record_show_it_once() {
         "the second finds it claimed and shows nothing"
     );
     assert_eq!(
-        crate::test_support::shown_notices(first),
+        crate::testing::test_support::shown_notices(first),
         vec![push_failure_text(
             BRANCH,
             COMMIT,
@@ -852,8 +856,8 @@ fn a_record_written_in_the_instant_before_removal_stays() {
     )
     .expect("record");
     let recording: PathBuf = root.to_path_buf();
-    let _played =
-        crate::push_failure_notice_shown_then_removed::before_removal_in_a_control(move || {
+    let _played = crate::push::push_failure_notice_shown_then_removed::before_removal_in_a_control(
+        move || {
             record_push_failure(
                 recording.as_path(),
                 BRANCH,
@@ -862,7 +866,8 @@ fn a_record_written_in_the_instant_before_removal_stays() {
                 "the remote wants a login",
             )
             .expect("the newer record");
-        });
+        },
+    );
     let shown: Vec<String> = take_push_failures(root.as_path());
     drop(_played);
     assert_eq!(
@@ -991,7 +996,7 @@ fn taking_over_an_abandoned_claim_keeps_the_record_it_claimed_first() {
         on_disk.contains("rejected for now"),
         "and the older one is held too: {on_disk}"
     );
-    let shown: Vec<String> = crate::test_support::shown_notices(notices);
+    let shown: Vec<String> = crate::testing::test_support::shown_notices(notices);
     assert_eq!(shown.len(), 2, "both statements are shown: {shown:?}");
     assert!(
         shown.contains(&push_failure_text(
@@ -1373,7 +1378,7 @@ fn the_record_keeps_what_the_push_came_to() {
 /// and the change this control guards replaced a record by removing it first.
 #[test]
 fn a_failure_record_whose_replacement_is_refused_keeps_the_record_it_replaces() {
-    use crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+    use crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
     const FIRST: &str = "the first refusal, which nobody has read";
     const SECOND: &str = "the second refusal, which could not be written";
     let root: PathBuf = fixture("notice-replacement-refused");
@@ -1418,7 +1423,7 @@ fn a_failure_record_whose_replacement_is_refused_keeps_the_record_it_replaces() 
 /// and nothing tries the skip again.
 #[test]
 fn a_skip_record_whose_replacement_is_refused_keeps_the_record_it_replaces() {
-    use crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+    use crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
     const FIRST: &str = "why nothing was pushed, which nobody has read";
     const SECOND: &str = "why nothing was pushed, which could not be written";
     let root: PathBuf = fixture("notice-skip-replacement-refused");
@@ -1461,11 +1466,12 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     let root: PathBuf = fixture("push-notice-named-pipe");
     let directory: PathBuf = root.join(NOTICE_DIRECTORY);
     std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
-    crate::subvolume_sync_attrs::make_fifo(directory.join("notice").as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(directory.join("notice").as_path(), 0o600)
         .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered =
-        crate::test_support::finished_within(move || return take_push_failures(inside.as_path()));
+    let answered = crate::testing::test_support::finished_within(move || {
+        return take_push_failures(inside.as_path());
+    });
     let Some(texts) = answered else {
         panic!("a notice that is a named pipe held the command")
     };
@@ -1485,7 +1491,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
 ///  which is what a reader that had gone cost before the answer was read.
 #[test]
 fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command",
         || {
@@ -1500,7 +1506,8 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             .expect("record");
             let notices: Vec<Notice> = push_failures(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
-            let mut notes = crate::test_support::standard_error_whose_writer_refuses_every_line();
+            let mut notes =
+                crate::testing::test_support::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),
@@ -1600,9 +1607,9 @@ fn the_address_is_read_back_from_the_kind_that_keeps_one() {
     let mut addresses: Vec<String> = Vec::new();
     for file in files {
         let text: String = std::fs::read_to_string(file.as_path()).expect("the record");
-        let parsed = crate::push_failure_notice_record_parsed::parse_record(
+        let parsed = crate::push::push_failure_notice_record_parsed::parse_record(
             text.as_str(),
-            crate::push_failure_notice_reports::REPORT_MAGIC,
+            crate::push::push_failure_notice_reports::REPORT_MAGIC,
         )
         .expect("a record this release wrote");
         addresses.push(parsed.address.to_owned());

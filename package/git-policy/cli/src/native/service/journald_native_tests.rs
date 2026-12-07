@@ -548,7 +548,7 @@ fn a_full_journal_stream_drops_the_line_instead_of_waiting() {
 fn a_stream_writer_on_a_file_writes_the_line() {
     use std::io::Write;
     use std::os::fd::AsRawFd;
-    let root = crate::command_test_support::fixture("journald-stream-file");
+    let root = crate::command::command_test_support::fixture("journald-stream-file");
     let path = root.join("stderr.log");
     let file = std::fs::OpenOptions::new()
         .create(true)
@@ -563,7 +563,7 @@ fn a_stream_writer_on_a_file_writes_the_line() {
         std::fs::read_to_string(&path).expect("file"),
         "<6>monochromatic-git-policy-cli-service: ready at_ms=1\n"
     );
-    crate::command_test_support::remove(root.as_path());
+    crate::command::command_test_support::remove(root.as_path());
 }
 
 /// One field of a native entry as journald reads it:

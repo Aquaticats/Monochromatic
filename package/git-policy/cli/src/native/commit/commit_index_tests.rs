@@ -4,24 +4,25 @@
 //! pathspec files and listings.
 
 use super::*;
-use crate::capture_invocation::{
+use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
 /// The bytes of the index a copy is written from,
 ///  the seed a reset to a tree follows,
 ///  and the addition-carrying step this file controls directly.
-use crate::commit_index_bytes::IndexBytes;
-use crate::commit_index_checks::carry_selected_staged_additions;
-use crate::commit_index_copying::{
+use crate::commit::commit_index_bytes::IndexBytes;
+use crate::commit::commit_index_checks::carry_selected_staged_additions;
+use crate::commit::commit_index_copying::{
     PrivateIndexSeed,
     seed_of_index_bytes,
 };
 /// The request builder and the starts the private-index steps are driven with.
-use crate::private_index_request::indexed_request;
+use crate::commit::private_index_request::indexed_request;
 /// The object-name length a SHA-256 repository's entries hold.
-use crate::repo_read_layout::ObjectFormat;
-use crate::test_support::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -29,12 +30,11 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitFailure,
     run_git_checked,
 };
-use crate::transaction_journal::RefFormat;
+use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;
 use std::fs::FileTimes;
 use std::os::unix::ffi::OsStringExt;
@@ -94,19 +94,20 @@ fn bounded_git_query(
     // ```ts
     // const answer = realGitWithin(REAL_GIT, { cwd: repo, env: environment, args: words, bound: FIXTURE_GIT_BOUND });
     // ```
-    let answer: crate::test_support::QueryAnswer = crate::test_support::real_git_within(
-        std::path::Path::new(crate::test_support::REAL_GIT),
-        Some(repo),
-        environment.as_slice(),
-        words,
-        None,
-        crate::test_support::FIXTURE_GIT_BOUND,
-    );
+    let answer: crate::testing::test_support::QueryAnswer =
+        crate::testing::test_support::real_git_within(
+            std::path::Path::new(crate::testing::test_support::REAL_GIT),
+            Some(repo),
+            environment.as_slice(),
+            words,
+            None,
+            crate::testing::test_support::FIXTURE_GIT_BOUND,
+        );
     // What:  the status that says the query ended on its own rather than at the bound.
     // Why:  a query the bound ended is this helper's answer and never a Git answer, so it is named here.
     assert_eq!(
         answer.ending,
-        crate::test_support::QueryEnding::Itself,
+        crate::testing::test_support::QueryEnding::Itself,
         "the Git query {words:?} did not answer within its bound"
     );
     return answer.output;
@@ -329,7 +330,7 @@ fn a_staging_that_lands_after_the_read_reaches_neither_private_copy() {
 /// ```
 #[test]
 fn every_selection_mode_states_its_one_read_and_its_seed_walk() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "every_selection_mode_states_its_one_read_and_its_seed_walk",
         || {
@@ -348,9 +349,9 @@ fn every_selection_mode_states_its_one_read_and_its_seed_walk() {
                 ),
             ];
             for (called, mode, pathspecs, seed_walks) in modes {
-                let _previous = crate::prepare_work_spans::drain_spans();
+                let _previous = crate::commit::prepare_work_spans::drain_spans();
                 initialize(&repo, &indexes, &selection(mode, pathspecs, &base));
-                let (spans, dropped) = crate::prepare_work_spans::drain_spans();
+                let (spans, dropped) = crate::commit::prepare_work_spans::drain_spans();
                 assert_eq!(dropped, 0, "{called}: every step name fits");
                 assert_eq!(
                     calls_of(spans.as_slice(), "index read"),
@@ -384,7 +385,7 @@ fn every_selection_mode_states_its_one_read_and_its_seed_walk() {
 /// const callsOf = (spans, name) => spans.find((span) => span.name === name)?.calls;
 /// ```
 fn calls_of(
-    spans: &[crate::prepare_work_spans::PrepareSpan],
+    spans: &[crate::commit::prepare_work_spans::PrepareSpan],
     name: &str,
 ) -> Option<usize> {
     // A name the ledger never noted answers nothing, which is what makes a missing step a failure of the control.
@@ -762,7 +763,8 @@ fn unmerged_paths_are_listed_once() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
     let info: String =
         format!("100644 {blob} 1\ta.txt\n100644 {blob} 2\ta.txt\n100644 {blob} 3\ta.txt\n");
-    let context: crate::transaction_git::GitContext = crate::test_support::git_context();
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,
         repo.as_path(),
@@ -796,7 +798,8 @@ fn unmerged_paths_of_a_nested_directory_are_named_from_the_top() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "sub/f"]);
     let info: String =
         format!("100644 {blob} 1\tsub/f\n100644 {blob} 2\tsub/f\n100644 {blob} 3\tsub/f\n");
-    let context: crate::transaction_git::GitContext = crate::test_support::git_context();
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,
         repo.as_path(),
@@ -827,7 +830,10 @@ fn selection_base_is_the_recorded_base() {
     let layout = capture_invocation_layout(&git_context(), repo.as_path(), false).expect("layout");
     let capture = capture_invocation_base(&git_context(), repo.as_path(), layout).expect("capture");
     assert_eq!(capture.layout.ref_format, RefFormat::Files);
-    assert_eq!(crate::capture_invocation::base_revision(&capture), base);
+    assert_eq!(
+        crate::commit::capture_invocation::base_revision(&capture),
+        base
+    );
     remove(root.as_path());
 }
 
@@ -1017,7 +1023,7 @@ fn pathspec_file_trees_match_the_incumbent() {
 /// ```
 #[test]
 fn interactive_selection_reports_a_failed_git_add() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "interactive_selection_reports_a_failed_git_add",
         || {
@@ -1065,7 +1071,7 @@ fn interactive_selection_reports_a_failed_git_add() {
 /// ```
 #[test]
 fn interactive_selection_succeeds_without_changes() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "interactive_selection_succeeds_without_changes",
         || {
@@ -1127,7 +1133,8 @@ fn names_that_are_not_utf8_stay_bytes_from_the_pathspec_to_the_listings() {
         vec![b"caf\xe9.txt".to_vec()]
     );
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::transaction_git::GitContext = crate::test_support::git_context();
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,
         repo.as_path(),
@@ -1160,7 +1167,7 @@ fn stat_lines(
     repo: &Path,
     index: &Path,
 ) -> String {
-    let shown = std::process::Command::new(crate::test_support::REAL_GIT)
+    let shown = std::process::Command::new(crate::testing::test_support::REAL_GIT)
         .current_dir(repo)
         .env("GIT_INDEX_FILE", index)
         .args(["ls-files", "--debug"])
@@ -1190,7 +1197,7 @@ fn a_retry_index_keeps_the_stat_data_of_the_entries_the_tree_shares_with_the_rea
     let (repo, indexes, _base) = committed_repository(root.as_path());
     let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
     let without: PathBuf = repo.join(".git").join("without.index");
-    let plain = std::process::Command::new(crate::test_support::REAL_GIT)
+    let plain = std::process::Command::new(crate::testing::test_support::REAL_GIT)
         .current_dir(&repo)
         .env("GIT_INDEX_FILE", &without)
         .args(["read-tree", tree.as_str()])
@@ -1250,7 +1257,7 @@ fn a_retry_index_is_exactly_the_tree_and_a_real_index_that_cannot_seed_it_is_not
         first.as_str(),
     )
     .expect("retry index");
-    let written = std::process::Command::new(crate::test_support::REAL_GIT)
+    let written = std::process::Command::new(crate::testing::test_support::REAL_GIT)
         .current_dir(&repo)
         .env("GIT_INDEX_FILE", &indexes.commit_index)
         .arg("write-tree")
@@ -1267,7 +1274,7 @@ fn a_retry_index_is_exactly_the_tree_and_a_real_index_that_cannot_seed_it_is_not
         first.as_str(),
     )
     .expect("retry index from the tree alone");
-    let again = std::process::Command::new(crate::test_support::REAL_GIT)
+    let again = std::process::Command::new(crate::testing::test_support::REAL_GIT)
         .current_dir(&repo)
         .env("GIT_INDEX_FILE", &indexes.commit_index)
         .arg("write-tree")
@@ -1411,14 +1418,14 @@ fn a_directory_of_a_worktree_the_variables_select_stages_no_untracked_file() {
 fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
     let root: PathBuf = fixture("commit-index-pathspec-named-pipe");
     let pipe: PathBuf = root.join("pathspec.fifo");
-    crate::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
     let indexes: CaptureIndexes = CaptureIndexes {
         captured_index: root.join("captured-index"),
         commit_index: root.join("commit-index"),
         object_directory: root.join("objects"),
     };
     let inside: PathBuf = root.clone();
-    let asked = crate::test_support::finished_within(move || {
+    let asked = crate::testing::test_support::finished_within(move || {
         let pathspecs: [OsString; 0] = [];
         let choice: IndexSelection = IndexSelection {
             mode: TransactionMode::ExplicitPath,
@@ -1561,10 +1568,11 @@ fn a_sha256_repository_carries_a_staged_addition_into_an_index_git_reads() {
     let written: Vec<u8> =
         std::fs::read(indexes.commit_index.as_path()).expect("the private index");
     let trailer_at: usize =
-        written.len() - crate::repo_read_object::name_length(ObjectFormat::Sha256);
+        written.len() - crate::repo_read::repo_read_object::name_length(ObjectFormat::Sha256);
     // What:  the digest the format's own arm computes over the bytes before the trailer.
     // Why:  naming it in a `Vec<u8>` of its own is what says both sides of the comparison are byte slices.
-    let expected: Vec<u8> = crate::subvolume_sha::sha256(written[..trailer_at].as_ref()).to_vec();
+    let expected: Vec<u8> =
+        crate::subvolume::subvolume_sha::sha256(written[..trailer_at].as_ref()).to_vec();
     assert_eq!(
         written[trailer_at..].to_vec(),
         expected,
@@ -1768,8 +1776,9 @@ fn a_sha256_repositorys_carried_index_ends_with_the_digest_of_its_own_format() {
     // const at = carried.length - 32; const expected = sha256(carried.subarray(0, at));
     // ```
     let trailer_at: usize =
-        carried.len() - crate::repo_read_object::name_length(ObjectFormat::Sha256);
-    let expected: Vec<u8> = crate::subvolume_sha::sha256(carried[..trailer_at].as_ref()).to_vec();
+        carried.len() - crate::repo_read::repo_read_object::name_length(ObjectFormat::Sha256);
+    let expected: Vec<u8> =
+        crate::subvolume::subvolume_sha::sha256(carried[..trailer_at].as_ref()).to_vec();
     assert_eq!(
         carried[trailer_at..].to_vec(),
         expected,

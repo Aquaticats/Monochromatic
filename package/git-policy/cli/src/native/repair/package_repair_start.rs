@@ -27,21 +27,21 @@
 //!   and the stop of the group it leads.
 
 /// Import the job of the blocking pool a start runs on.
-use crate::blocking_job::run_blocking_job;
+use crate::foundation::blocking_job::run_blocking_job;
+/// Import the thread that collects a child no wait of the run will reach.
+use crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon;
+/// Import the start that rides out a refused start of a child.
+use crate::push::start_retry::RetryStart;
 /// Import the gate the child waits at,
 /// the report that names it,
 /// the hold a control arms,
 /// and the stop of the group it leads.
-pub(crate) use crate::package_repair_start_gate::stop_group;
-pub(crate) use crate::package_repair_start_gate::{
+pub(crate) use crate::repair::package_repair_start_gate::stop_group;
+pub(crate) use crate::repair::package_repair_start_gate::{
     TheChildsStart,
     TheStartGate,
     TheStartsHolds,
 };
-/// Import the start that rides out a refused start of a child.
-use crate::start_retry::RetryStart;
-/// Import the thread that collects a child no wait of the run will reach.
-use crate::stuck_children_reaped_when_the_kernel_lets_go::reap_soon;
 /// Import the child process handle the standard library starts,
 /// and the command it is started from.
 use std::process::{

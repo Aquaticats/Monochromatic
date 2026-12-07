@@ -59,13 +59,13 @@
 //! const plan = planFinish({ command, environment, gitDir, configuredOptions, finishes }); // undefined: leave the operation stopped
 //! ```
 
-use crate::child_environment::environment_value;
-use crate::forwarded_command::ResolvedCommand;
-use crate::merge_isolation_git_reads::{
+use crate::invocation::child_environment::environment_value;
+use crate::invocation::forwarded_command::ResolvedCommand;
+use crate::merge::merge_isolation_git_reads::{
     editor_would_open,
     stdin_and_stdout_are_one_terminal,
 };
-use crate::merge_second_pass_finish_stops::{
+use crate::merge::merge_second_pass_finish_stops::{
     Operation,
     Stops,
     merge_stops,
@@ -78,10 +78,10 @@ use std::path::Path;
 
 /// How deep one finish may start the next,
 /// and the figures that bound it.
-use crate::merge_second_pass_finish_nesting::FinishingDepth;
+use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
 /// The words a finish reads live in a file of their own;
 /// named here so `merge_second_pass_worktree.rs` and the pass's own words keep their import path.
-pub use crate::merge_second_pass_finish_words::{
+pub use crate::merge::merge_second_pass_finish_words::{
     ending_command_of,
     split_cmdline,
     without_conflicts_hint,
@@ -168,9 +168,9 @@ pub struct Finish {
 fn todo_needs_editor(git_dir: &Path) -> bool {
     // The todo list is read as a plain file and to a bound, so a named pipe at its name answers as a list that asks for no
     //  editor rather than holding the finish (`merge_second_pass_finish_tests`).
-    let Ok(todo) = crate::plain_file::read_plain_text_at(
+    let Ok(todo) = crate::foundation::plain_file::read_plain_text_at(
         git_dir.join("rebase-merge/git-rebase-todo").as_path(),
-        crate::plain_file::SMALL_FILE_LIMIT,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return false;
     };

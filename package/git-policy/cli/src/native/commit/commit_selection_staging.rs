@@ -21,37 +21,37 @@
 
 /// The selection a commit names,
 ///  and the arguments one of its forms is staged with.
-use crate::commit_index_selection::{
+use crate::commit::commit_index_selection::{
     IndexSelection,
     selection_arguments,
 };
 /// The pathspec a caller named that Git refuses for matching nothing,
 ///  and the words Git's answer is read with.
-use crate::commit_pathspec_matching_nothing::{
+use crate::commit::commit_pathspec_matching_nothing::{
     WrittenPathspecs,
     pathspec_matching_nothing,
 };
 /// The words one pathspec element is read as,
 /// kept in a file of their own,
 /// re-exported where every reader already looks for them.
-pub(crate) use crate::commit_selection_staging_element_words::{
+pub(crate) use crate::commit::commit_selection_staging_element_words::{
     excludes_paths,
     names_one_file,
     pattern_characters_are_literal,
 };
-use crate::commit_selection_staging_element_words::{
+use crate::commit::commit_selection_staging_element_words::{
     names_a_path,
     subtracts_paths,
 };
 /// The failure class and the sentence a refusal keeps,
 /// kept in a file of their own,
 /// re-exported where every caller of it already looks.
-pub use crate::commit_selection_staging_failure::SelectionStagingFailure;
-use crate::commit_selection_staging_failure::explain_a_git_failure;
+pub use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
+use crate::commit::commit_selection_staging_failure::explain_a_git_failure;
 /// What one selection gives this staging step,
 /// kept in a file of its own,
 /// re-exported where every caller already looks for it.
-pub(crate) use crate::commit_selection_staging_selection::{
+pub(crate) use crate::commit::commit_selection_staging_selection::{
     ITEMS_BYTES_LIMIT,
     PATHSPEC_FILE_LIMIT,
     Selected,
@@ -60,11 +60,11 @@ pub(crate) use crate::commit_selection_staging_selection::{
 };
 /// The private index and object store a commit's preparation selects,
 ///  and the request builder of its Git starts.
-use crate::private_index_request::{
+use crate::commit::private_index_request::{
     CaptureIndexes,
     caller_pathspec_request,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,

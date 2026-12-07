@@ -14,6 +14,12 @@
 //! // const stagedSelection = async (facts, spellings) => ({ selected: (await listed(facts, spellings)).length, /* ... */ });
 //! ```
 
+use crate::command::rule_add_explicit::{
+    StagedSelection,
+    selection_query_arguments,
+    whole_worktree_query_arguments,
+};
+use crate::command::rule_worktree_dirty::nul_separated_paths;
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -27,15 +33,9 @@
 /// ```ts
 /// import { stagedSelection } from './repository_facts.ts';
 /// ```
-use crate::git_metadata::MetadataOutput;
-use crate::repository_facts_git_provider::GitFacts;
-use crate::rule_add_explicit::{
-    StagedSelection,
-    selection_query_arguments,
-    whole_worktree_query_arguments,
-};
-use crate::rule_worktree_dirty::nul_separated_paths;
-use crate::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::git_metadata::MetadataOutput;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 

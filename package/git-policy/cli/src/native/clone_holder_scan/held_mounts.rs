@@ -22,7 +22,7 @@
 //! const held = { mountId: 41, root: '/', mountPoint: '/home/user/Monochromatic/.claude/worktrees/one' };
 //! ```
 
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::path::{
     Path,
     PathBuf,

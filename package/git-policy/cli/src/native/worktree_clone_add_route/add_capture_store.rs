@@ -31,7 +31,7 @@ use super::add_capture_record::{
     encode_capture,
     parse_capture,
 };
-use crate::private_storage::read_regular_file;
+use crate::foundation::private_storage::read_regular_file;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Read as _;
@@ -190,7 +190,7 @@ pub fn marker_is_ours(
     let bytes: Vec<u8> =
         match read_regular_file(path.as_path(), marker_bytes(nonce).len() as u64 + 1) {
             Ok(found) => found,
-            Err(crate::private_storage::ReadRefusal::Missing) => return Ok(false),
+            Err(crate::foundation::private_storage::ReadRefusal::Missing) => return Ok(false),
             Err(refusal) => {
                 return Err(format!(
                     "the proof marker {} cannot be read ({refusal:?})",
@@ -300,7 +300,7 @@ fn publish_once(
         .open(staging_path.as_path())?;
     file.write_all(bytes)?;
     file.sync_all()?;
-    crate::fs_beneath::link_open_file_at(&file, home, OsStr::new(name))?;
+    crate::subvolume::fs_beneath::link_open_file_at(&file, home, OsStr::new(name))?;
     drop(file);
     std::fs::remove_file(staging_path.as_path())?;
     home.sync_all()?;
@@ -313,7 +313,7 @@ fn home_path(
     home: &std::fs::File,
     name: &str,
 ) -> std::io::Result<PathBuf> {
-    return Ok(crate::fs_beneath::handle_path(home).join(name));
+    return Ok(crate::subvolume::fs_beneath::handle_path(home).join(name));
 }
 
 /// The first bytes of a capture file,
@@ -323,16 +323,17 @@ fn read_prefix(
     name: &str,
 ) -> Result<Option<Vec<u8>>, String> {
     let path: PathBuf = home.join(name);
-    let file: std::fs::File = match crate::private_storage::open_regular_file(path.as_path()) {
-        Ok(opened) => opened,
-        Err(crate::private_storage::ReadRefusal::Missing) => return Ok(None),
-        Err(refusal) => {
-            return Err(format!(
-                "the capture {} cannot be read ({refusal:?})",
-                path.display()
-            ));
-        }
-    };
+    let file: std::fs::File =
+        match crate::foundation::private_storage::open_regular_file(path.as_path()) {
+            Ok(opened) => opened,
+            Err(crate::foundation::private_storage::ReadRefusal::Missing) => return Ok(None),
+            Err(refusal) => {
+                return Err(format!(
+                    "the capture {} cannot be read ({refusal:?})",
+                    path.display()
+                ));
+            }
+        };
     // The prefix is the first bytes of a record whose whole length is not yet known.
     // It is taken from the open file rather than read as a whole.
     // `read_regular_file` refuses anything longer than its limit.

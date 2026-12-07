@@ -49,22 +49,22 @@ use super::subvolume_migrate_words::{
     announce,
     closing,
 };
-use crate::subvolume_arguments::MIGRATE_RISK_NOTICE;
-use crate::subvolume_error::{
+use crate::subvolume::subvolume_arguments::MIGRATE_RISK_NOTICE;
+use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume_lock::{
+use crate::subvolume::subvolume_lock::{
     release_all,
     token_of,
 };
-use crate::subvolume_platform::Platform;
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_preflight::{
     Refusal,
     layout_of,
     migrate_refusals,
 };
-use crate::subvolume_run::Run;
+use crate::subvolume::subvolume_run::Run;
 use std::path::{
     Path,
     PathBuf,

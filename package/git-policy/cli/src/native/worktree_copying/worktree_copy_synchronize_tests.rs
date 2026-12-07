@@ -4,15 +4,15 @@
 //! and the registration it is bound to.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_copy_journal::read_pending_journals;
-use crate::worktree_copy_stage_claim::stage_claims_exist;
+use crate::worktree_copying::worktree_copy_journal::read_pending_journals;
+use crate::worktree_copying::worktree_copy_stage_claim::stage_claims_exist;
 
 /// A source repository whose ignored `cache` holds one nested file,
 /// and a destination directory beside it.
@@ -111,8 +111,8 @@ fn failed_staging_keeps_the_record_of_the_destination_it_did_not_fill() {
     )
     .expect_err("the stage parent is absent");
     assert!(!failure.0.is_empty());
-    let claims: Vec<String> = crate::worktree_copy_stage_claim::claim_names(
-        crate::worktree_copy_journal::journal_root(common.as_path()).as_path(),
+    let claims: Vec<String> = crate::worktree_copying::worktree_copy_stage_claim::claim_names(
+        crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path()).as_path(),
     )
     .expect("claims");
     assert_eq!(
@@ -120,11 +120,14 @@ fn failed_staging_keeps_the_record_of_the_destination_it_did_not_fill() {
         1,
         "the record of the destination that was not filled is kept: {claims:?}"
     );
-    let record: PathBuf = crate::worktree_copy_journal::journal_root(common.as_path())
-        .join(claims.first().expect("one").replace(".stage", ".add"));
+    let record: PathBuf =
+        crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path())
+            .join(claims.first().expect("one").replace(".stage", ".add"));
     assert!(
-        crate::worktree_copy_source_still_being_filled::claim_destination(record.as_path())
-            .is_some(),
+        crate::worktree_copying::worktree_copy_source_still_being_filled::claim_destination(
+            record.as_path()
+        )
+        .is_some(),
         "the record names the destination"
     );
     assert!(
@@ -133,9 +136,12 @@ fn failed_staging_keeps_the_record_of_the_destination_it_did_not_fill() {
             .is_empty()
     );
     // Cleaning up so the fixture can be removed.
-    crate::worktree_copy_journal_removal::remove_file_if_present(record.as_path()).expect("record");
-    crate::worktree_copy_journal_removal::remove_file_if_present(
-        crate::worktree_copy_journal::journal_root(common.as_path())
+    crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present(
+        record.as_path(),
+    )
+    .expect("record");
+    crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present(
+        crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path())
             .join(claims.first().expect("one"))
             .as_path(),
     )
@@ -149,7 +155,7 @@ fn failed_staging_keeps_the_record_of_the_destination_it_did_not_fill() {
 #[cfg(unix)]
 #[test]
 fn a_copy_into_a_replaced_registration_stops_before_the_first_entry() {
-    use crate::worktree_add_binding::bind_registration;
+    use crate::worktree::worktree_add_binding::bind_registration;
     let root: PathBuf = fixture("transaction-registration-replaced");
     let (source, destination) = ignored_source(root.as_path());
     git(
@@ -200,7 +206,7 @@ fn a_copy_into_a_replaced_registration_stops_before_the_first_entry() {
         &CopySelection::Ignored,
         None,
         Some(&binding),
-        &crate::worktree_copy_ceiling::CopyCeiling::unbounded(),
+        &crate::worktree_copying::worktree_copy_ceiling::CopyCeiling::unbounded(),
         &mut Vec::new(),
     )
     .expect_err("the registration the copy was made for is gone");
@@ -243,17 +249,20 @@ fn a_copy_with_no_record_before_real_git_still_records_its_destination() {
         .join("topic");
     let claim: StageClaim =
         claim_for_the_copy(None, common.as_path(), destination_canonical.as_path()).expect("claim");
-    let claim_path: PathBuf = crate::worktree_copy_stage_claim::claim_names(
-        crate::worktree_copy_journal::journal_root(common.as_path()).as_path(),
+    let claim_path: PathBuf = crate::worktree_copying::worktree_copy_stage_claim::claim_names(
+        crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path()).as_path(),
     )
     .expect("claims")
     .first()
     .map(|name| {
-        return crate::worktree_copy_journal::journal_root(common.as_path()).join(name.as_str());
+        return crate::worktree_copying::worktree_copy_journal::journal_root(common.as_path())
+            .join(name.as_str());
     })
     .expect("one claim");
     assert_eq!(
-        crate::worktree_copy_source_still_being_filled::claim_destination(claim_path.as_path()),
+        crate::worktree_copying::worktree_copy_source_still_being_filled::claim_destination(
+            claim_path.as_path()
+        ),
         Some(destination_canonical.clone()),
         "the claim names the worktree it is filling"
     );

@@ -19,18 +19,18 @@
 //! const refusals = migrateRefusals(platform, layout, journal); // empty means it may start
 //! ```
 
-use crate::fs_kind::FilesystemKind;
-use crate::subvolume_entry_count::count_entries;
-use crate::subvolume_journal::Journal;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_preflight_git_state_refusals::git_state_refusals;
-use crate::subvolume_preflight_paths::{
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::subvolume::subvolume_entry_count::count_entries;
+use crate::subvolume::subvolume_journal::Journal;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_preflight_git_state_refusals::git_state_refusals;
+use crate::subvolume::subvolume_preflight_paths::{
     Layout,
     METADATA_BYTES_PER_ENTRY,
     METADATA_COPIES,
     required_free_bytes,
 };
-use crate::subvolume_preflight_refusal::{
+use crate::subvolume::subvolume_preflight_refusal::{
     Refusal,
     refuse,
 };
@@ -217,11 +217,11 @@ fn stage_identity_refusal(
     journal: &Journal,
 ) -> Option<Refusal> {
     let new_path: &Path = layout.new_path.as_path();
-    let found: Option<crate::fs_beneath::ObjectId> =
-        crate::worktree_convert_phases::identity_of_path(new_path);
+    let found: Option<crate::subvolume::fs_beneath::ObjectId> =
+        crate::worktree::worktree_convert_phases::identity_of_path(new_path);
     return match (journal.stage_identity(), found) {
         (Some(recorded), Some(named))
-            if crate::worktree_convert_journal::is_recorded_object(&recorded, &named) =>
+            if crate::worktree::worktree_convert_journal::is_recorded_object(&recorded, &named) =>
         {
             None
         }

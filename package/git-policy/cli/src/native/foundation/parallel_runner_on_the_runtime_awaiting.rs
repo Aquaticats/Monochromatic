@@ -31,13 +31,13 @@
 //! await runOrderedAwaitingOnTheRuntime({ items, lanes, workers, work, onEvent });
 //! ```
 
-use crate::blocking_job::BlockingJobError;
-use crate::parallel_runner::{
+use crate::foundation::blocking_job::BlockingJobError;
+use crate::foundation::parallel_runner::{
     Message,
     OrderedEvents,
     refuse_lanes_that_do_not_cover_every_item,
 };
-use crate::parallel_runner_on_the_runtime::{
+use crate::foundation::parallel_runner_on_the_runtime::{
     CountedOut,
     LinesToTheConsumer,
     OrderedRunError,

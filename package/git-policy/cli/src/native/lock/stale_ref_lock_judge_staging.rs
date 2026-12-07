@@ -18,33 +18,33 @@
 //! const examined = judge.examineStaging(stagingPath);
 //! ```
 
-/// The process table's report of one file's users.
-use crate::process_use::UseScan;
 /// What the pid file beside the lock says,
 /// which a staging file never has.
-use crate::stale_ref_lock_found::PidFile;
+use crate::lock::stale_ref_lock_found::PidFile;
 /// What a judgement concluded and why a lock may be removed.
-use crate::stale_ref_lock_found::{
+use crate::lock::stale_ref_lock_found::{
     Proof,
     Verdict,
 };
 /// The file's identity,
 /// and the reader that takes it.
-use crate::stale_ref_lock_identity::{
+use crate::lock::stale_ref_lock_identity::{
     Identity,
     identity_of,
 };
 /// The judge,
 /// what one judgement found,
 /// and the results it is built from.
-use crate::stale_ref_lock_judge::{
+use crate::lock::stale_ref_lock_judge::{
     Examined,
     Judge,
     a_held_file_verdict,
     verdict_with,
 };
 /// The later of the two times a file carries.
-use crate::stale_ref_lock_judge_environment::newest_time;
+use crate::lock::stale_ref_lock_judge_environment::newest_time;
+/// The process table's report of one file's users.
+use crate::process::process_use::UseScan;
 /// `Path` is a borrowed filesystem path,
 /// and not the owned `PathBuf`.
 use std::path::Path;

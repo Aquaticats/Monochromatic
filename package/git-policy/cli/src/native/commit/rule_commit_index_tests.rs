@@ -18,7 +18,7 @@ use super::{
     index_query_arguments,
     index_state_from_exit,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     git,
     git_output,
     os_arguments,
@@ -119,17 +119,17 @@ fn real_git_exit_statuses_map_to_the_three_states() {
 /// index equal to `HEAD` and 1 for a staged change.
 #[test]
 fn the_index_check_starts_no_git() {
-    use crate::recording_git::{
+    use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
+    use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
     };
-    use crate::repo_read_hook::SWITCH_VARIABLE;
-    use crate::test_support::{
+    use crate::testing::test_support::{
         fixture,
         git_text,
         repository,
     };
-    use crate::transaction_git::{
+    use crate::transaction::transaction_git::{
         GitRequest,
         run_git,
     };

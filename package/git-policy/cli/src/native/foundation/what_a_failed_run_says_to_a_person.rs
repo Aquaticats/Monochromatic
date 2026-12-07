@@ -20,10 +20,10 @@
 
 /// The error a blocking job answers with,
 /// which is turned into the words below.
-use crate::blocking_job::BlockingJobError;
+use crate::foundation::blocking_job::BlockingJobError;
 /// Why the runtime could not run the jobs,
 /// carried by the variant that has no other reason.
-use crate::lazy_runtime::RuntimeError;
+use crate::foundation::lazy_runtime::RuntimeError;
 
 /// Why an ordered run on the runtime did not finish every item.
 #[derive(Debug)]

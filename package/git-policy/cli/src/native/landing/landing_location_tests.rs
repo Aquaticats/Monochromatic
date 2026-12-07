@@ -7,8 +7,9 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git_context,
@@ -16,7 +17,6 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 
 /// Each answer is one pathname with its own terminating line feed.
 #[test]
@@ -112,13 +112,14 @@ fn an_alternate_index_is_reported_apart_from_the_real_one() {
         OsString::from("GIT_INDEX_FILE"),
         repo.join("alternate").into_os_string(),
     ));
-    let context: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
-        real_git: PathBuf::from(REAL_GIT),
-        overlay,
-        global_prefix: Vec::new(),
-        common_dir: None,
-        step_record: CurrentStepRecord::nothing(),
-    };
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::transaction::transaction_git::GitContext {
+            real_git: PathBuf::from(REAL_GIT),
+            overlay,
+            global_prefix: Vec::new(),
+            common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
+        };
     let arguments: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
     let location: LandingLocation = resolve_landing_location(&context, arguments.as_slice())
         .expect("the query runs")
@@ -143,16 +144,17 @@ fn a_line_feed_in_the_repository_name_keeps_its_own_paths() {
     let root: PathBuf = fixture("landing-location-line-feed");
     let repo: PathBuf = root.join("a\nb");
     std::fs::create_dir_all(repo.as_path()).expect("repository root");
-    crate::test_support::git(repo.as_path(), &["init", "--quiet"]);
+    crate::testing::test_support::git(repo.as_path(), &["init", "--quiet"]);
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
-    overlay.extend(crate::repo_read_hook::switch_off());
-    let context: crate::transaction_git::GitContext = crate::transaction_git::GitContext {
-        real_git: PathBuf::from(REAL_GIT),
-        overlay,
-        global_prefix: Vec::new(),
-        common_dir: None,
-        step_record: CurrentStepRecord::nothing(),
-    };
+    overlay.extend(crate::repo_read::repo_read_hook::switch_off());
+    let context: crate::transaction::transaction_git::GitContext =
+        crate::transaction::transaction_git::GitContext {
+            real_git: PathBuf::from(REAL_GIT),
+            overlay,
+            global_prefix: Vec::new(),
+            common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
+        };
     let arguments: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
     let location: LandingLocation = resolve_landing_location(&context, arguments.as_slice())
         .expect("the query runs")
@@ -239,7 +241,7 @@ fn the_query_answers_for_a_repository_whose_name_is_not_utf8() {
     let named: std::ffi::OsString = std::ffi::OsString::from_vec(b"rep\xefo".to_vec());
     let repo: PathBuf = root.join(named);
     std::fs::create_dir_all(repo.as_path()).expect("repository root");
-    crate::test_support::git(repo.as_path(), &["init", "--quiet"]);
+    crate::testing::test_support::git(repo.as_path(), &["init", "--quiet"]);
     let arguments: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
     let location: LandingLocation = resolve_landing_location(&git_context(), arguments.as_slice())
         .expect("the query runs")

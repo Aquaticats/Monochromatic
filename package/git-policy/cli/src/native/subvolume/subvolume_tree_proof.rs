@@ -30,8 +30,8 @@
 //! const written = writtenAtOrAfter(stat, since);
 //! ```
 
-use crate::plain_file::open_plain_file;
-use crate::subvolume_sync_pass_state_and_checks::PARTIAL_NAME;
+use crate::foundation::plain_file::open_plain_file;
+use crate::subvolume::subvolume_sync_pass_state_and_checks::PARTIAL_NAME;
 use std::ffi::OsStr;
 use std::io::Read;
 use std::os::unix::fs::FileTypeExt;
@@ -73,7 +73,9 @@ pub(crate) fn is_bookkeeping_of_this_program(relative: &Path) -> bool {
         return true;
     }
     // The folder the writer itself names, so the folder this program leaves alone and the folder it fills cannot drift apart.
-    if relative.starts_with(crate::lock_holder_records::folder_of(Path::new(".git")).as_path()) {
+    if relative
+        .starts_with(crate::lock::lock_holder_records::folder_of(Path::new(".git")).as_path())
+    {
         return true;
     }
     let Some(last) = relative.file_name() else {

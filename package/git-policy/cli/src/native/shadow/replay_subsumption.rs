@@ -14,13 +14,13 @@
 //! ```
 
 /// Capture order's per-path decision.
-use crate::replay_capture_order::CaptureOrderDecision;
-use crate::replay_shadow::{
+use crate::shadow::replay_capture_order::CaptureOrderDecision;
+use crate::shadow::replay_shadow::{
     replay_base_index,
     run_shadow_checked,
 };
 /// Shared paths and their entries.
-use crate::replay_shared_paths::{
+use crate::shadow::replay_shared_paths::{
     SharedPath,
     SharedPathError,
     TreeEntry,
@@ -29,11 +29,11 @@ use crate::replay_shared_paths::{
     same_entry,
 };
 /// The text half of the check.
-use crate::replay_subsumption_text::{
+use crate::shadow::replay_subsumption_text::{
     TextSubsumptionError,
     subsumed_text_paths,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -415,7 +415,7 @@ pub fn subsume_landed_changes(
             }),
             CaptureOrderDecision::Unordered => {
                 let subsumed: bool = is_identical(entry) || {
-                    crate::collected_elements_looked_at::note_looked_at(1);
+                    crate::foundation::collected_elements_looked_at::note_looked_at(1);
                     text.contains(&entry.path)
                 };
                 if subsumed {

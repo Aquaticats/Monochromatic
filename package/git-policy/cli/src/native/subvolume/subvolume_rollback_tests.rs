@@ -7,27 +7,27 @@
 //! They run on the stand-in platform.
 
 use super::*;
-use crate::fs_kind::FilesystemKind;
-use crate::fs_primitive_error::PrimitiveError;
-use crate::subvolume_arguments::{
+use crate::subvolume::fs_kind::FilesystemKind;
+use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::subvolume::subvolume_arguments::{
     MigrateArguments,
     MigrateMode,
 };
-use crate::subvolume_error::Interrupt;
-use crate::subvolume_platform::Platform;
-use crate::subvolume_preflight::{
+use crate::subvolume::subvolume_error::Interrupt;
+use crate::subvolume::subvolume_platform::Platform;
+use crate::subvolume::subvolume_preflight::{
     Refusal,
     layout_of,
 };
-use crate::subvolume_rollback_subvolume_removal::remove_subvolume_tree;
-use crate::subvolume_test_support::{
+use crate::subvolume::subvolume_rollback_subvolume_removal::remove_subvolume_tree;
+use crate::subvolume::subvolume_test_support::{
     PlainPlatform,
     checkout_with_worktree,
     index_inode,
     migrate_arguments,
     run_command,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git_text,
     remove,
 };
@@ -1476,9 +1476,10 @@ fn the_lock_holder_record_of_the_migration_holds_no_deletion_back() {
     let platform: PlainPlatform = PlainPlatform::new();
     let (parent, root) = migrated("remove-old-lock-holder-record", &platform);
     let layout = layout_of(root.as_path()).expect("layout");
-    let folder: PathBuf = crate::lock_holder_records::folder_of(&layout.old_path.join(".git"));
+    let folder: PathBuf =
+        crate::lock::lock_holder_records::folder_of(&layout.old_path.join(".git"));
     std::fs::create_dir_all(folder.as_path()).expect("the record folder");
-    let identity: String = crate::lock_holder_records::identity_of_birth("linux:4242");
+    let identity: String = crate::lock::lock_holder_records::identity_of_birth("linux:4242");
     // The name the writer gives a record: its process number and a digest, which this control writes out
     //  rather than computing, because nothing reads it.
     let record: PathBuf = folder.join(format!(
@@ -1487,8 +1488,8 @@ fn the_lock_holder_record_of_the_migration_holds_no_deletion_back() {
     ));
     std::fs::write(
         record.as_path(),
-        crate::lock_holder_records::record_text(&[(
-            crate::lock_holder_records::SELF_KIND,
+        crate::lock::lock_holder_records::record_text(&[(
+            crate::lock::lock_holder_records::SELF_KIND,
             4242,
             identity,
         )]),
@@ -1606,8 +1607,8 @@ fn a_replacement_that_arrives_before_the_exchange_is_not_exchanged_and_deleted()
     let mut sink = |text: &str| {
         say.push(String::from(text));
     };
-    let mut run =
-        crate::subvolume_run::Run::open(&platform, &layout, &never, &mut sink).expect("run");
+    let mut run = crate::subvolume::subvolume_run::Run::open(&platform, &layout, &never, &mut sink)
+        .expect("run");
     let replace = &mut || {
         std::fs::rename(at.as_path(), kept.as_path()).expect("move the installed checkout aside");
         std::fs::create_dir_all(at.join("ignored")).expect("a directory at the checkout's path");
@@ -1657,8 +1658,8 @@ fn a_checkout_replaced_after_the_identity_check_never_receives_the_carry() {
     let (at, kept) = (root.clone(), installed.clone());
     let mut say = |_text: &str| {};
     let never: Interrupt = Interrupt::never();
-    let mut run =
-        crate::subvolume_run::Run::open(&platform, &layout, &never, &mut say).expect("run");
+    let mut run = crate::subvolume::subvolume_run::Run::open(&platform, &layout, &never, &mut say)
+        .expect("run");
     let swap = &mut || {
         std::fs::rename(at.as_path(), kept.as_path()).expect("move the installed checkout aside");
         std::fs::create_dir_all(at.join("src")).expect("a directory at the checkout's path");
@@ -1755,7 +1756,7 @@ fn a_deletion_that_fails_is_reported_and_keeps_the_journal() {
     // The old tree cannot be unlinked from a parent directory this user cannot write. The command writes its claim there
     // first, so the directory becomes unwritable when the command announces the deletion.
     let mut lines: Vec<String> = Vec::new();
-    let code: i32 = crate::subvolume_command::execute(
+    let code: i32 = crate::subvolume::subvolume_command::execute(
         &platform,
         &remove_old_arguments(false),
         root.as_path(),
@@ -1867,7 +1868,7 @@ fn a_rollback_empties_a_subvolume_that_holds_read_only_directories() {
 #[test]
 fn subvolumes_nested_several_levels_deep_are_destroyed_deepest_first() {
     let platform: Recording = recording(false);
-    let parent: PathBuf = crate::test_support::fixture("rollback-deep-nesting");
+    let parent: PathBuf = crate::testing::test_support::fixture("rollback-deep-nesting");
     let top: PathBuf = parent.join("top");
     platform.create_subvolume(top.as_path()).expect("top");
     platform
@@ -1886,8 +1887,8 @@ fn subvolumes_nested_several_levels_deep_are_destroyed_deepest_first() {
     let layout = layout_of(parent.join("checkout").as_path()).expect("layout");
     let mut say = |_text: &str| {};
     let never: Interrupt = Interrupt::never();
-    let mut run =
-        crate::subvolume_run::Run::open(&platform, &layout, &never, &mut say).expect("run");
+    let mut run = crate::subvolume::subvolume_run::Run::open(&platform, &layout, &never, &mut say)
+        .expect("run");
     remove_subvolume_tree(&mut run, top.as_path()).expect("removal");
     let destroyed: Vec<PathBuf> = platform.destroyed.borrow().clone();
     assert_eq!(destroyed.len(), 5, "{destroyed:?}");
@@ -2188,7 +2189,7 @@ fn forget_the_recorded_stage(journal: &Path) {
         .expect("the journal records values");
     assert!(
         values
-            .remove(crate::subvolume_journal::STAGE_ROOT)
+            .remove(crate::subvolume::subvolume_journal::STAGE_ROOT)
             .is_some(),
         "the control starts from a journal that records the stage"
     );

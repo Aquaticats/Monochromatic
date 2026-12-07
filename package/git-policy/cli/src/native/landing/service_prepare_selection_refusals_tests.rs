@@ -6,8 +6,8 @@
 //! and has its own controls (`commit_pathspec_matching_nothing_tests.rs`).
 
 use super::*;
-use crate::commit_index_selection::IndexSelection;
-use crate::test_support::{
+use crate::commit::commit_index_selection::IndexSelection;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -15,7 +15,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::transaction_journal::TransactionMode;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

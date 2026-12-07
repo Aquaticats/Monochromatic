@@ -20,25 +20,25 @@
 
 /// Import the bounded read of one plain file,
 /// which is how a registration is read.
-use crate::plain_file::read_plain_file;
-use crate::process_use::{
-    UseTarget,
-    processes_using,
-};
+use crate::foundation::plain_file::read_plain_file;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the parentheses that line puts around it.
-use crate::shown_so_it_cannot_rewrite_the_line::{
+use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::single_owner_claim::live_owner_of;
-use crate::subvolume_platform::Platform;
-use crate::worktree_clean::check_clean_tracked_by_content;
+use crate::lock::single_owner_claim::live_owner_of;
+use crate::process::process_use::{
+    UseTarget,
+    processes_using,
+};
+use crate::subvolume::subvolume_platform::Platform;
+use crate::worktree::worktree_clean::check_clean_tracked_by_content;
 /// Import the facts of the worktree this look is taken at,
 /// and hand them on under this module's own name,
 /// because every caller that reaches them here keeps that path.
-pub use crate::worktree_convert_candidate::{
+pub use crate::worktree::worktree_convert_candidate::{
     Candidate,
     GIT_FILE_LIMIT,
     inspect,
@@ -175,7 +175,7 @@ fn migration_of_main_checkout(common: &Path) -> Option<String> {
         return None;
     }
     let root: &Path = common.parent()?;
-    let layout = crate::subvolume_preflight::layout_of(root)?;
+    let layout = crate::subvolume::subvolume_preflight::layout_of(root)?;
     return match live_owner_of(layout.parent.as_path(), layout.claim_prefix.as_os_str()) {
         Ok(None) => None,
         Ok(Some(owner)) => Some(format!(
@@ -297,7 +297,7 @@ pub fn refusals(
         );
     }
     match platform.filesystem_facts(candidate.path.as_path()) {
-        Ok((kind, _device)) if kind == crate::fs_kind::FilesystemKind::Btrfs => {}
+        Ok((kind, _device)) if kind == crate::subvolume::fs_kind::FilesystemKind::Btrfs => {}
         Ok(_) => refuse(
             &mut reasons,
             RefusalKind::Filesystem,

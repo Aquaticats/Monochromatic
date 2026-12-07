@@ -23,50 +23,55 @@ use super::{
     WrappedOutcome,
     run_wrapped_command,
 };
-use crate::command_test_support::os_arguments;
-use crate::config_file::CONFIG_FILE_NAME;
-use crate::diagnostics::EngineFailureCode;
+use crate::command::command_test_support::os_arguments;
+use crate::command::rule_add_explicit::{
+    StagedSelection,
+    add_explicit_question,
+    decide_add_explicit,
+};
+use crate::config::config_file::CONFIG_FILE_NAME;
 /// The tool-cache exemption entry these checks are built with.
-use crate::effective_target::ToolCacheDirectory;
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::wrapper_invocation::{
+    StrippedInvocation,
+    strip_wrapper_controls,
+};
+use crate::policy::diagnostics::EngineFailureCode;
 /// The event form of a pathname.
-use crate::event_hints::CommitCorrection;
-use crate::event_path::EventPath;
-use crate::policy_checks::{
+use crate::policy::event_hints::CommitCorrection;
+use crate::policy::event_path::EventPath;
+use crate::policy::policy_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy_content::LifecycleContent;
-use crate::policy_events::{
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_events::{
     FindingEvent,
     PolicyEvent,
     render_policy_events,
 };
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     linked_worktree,
     main_worktree,
     outside_worktree,
     scripted_facts,
 };
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 /// Whether a command's output is read by a program,
 /// which is what the record's silence is about.
 use crate::push::push_failure_notice_machine_output::is_machine_read;
-use crate::repository_location::RepositoryLocation;
-use crate::rule_add_explicit::{
-    StagedSelection,
-    add_explicit_question,
-    decide_add_explicit,
-};
-use crate::test_support::{
+use crate::repo_read::repository_location::RepositoryLocation;
+use crate::testing::test_support::{
     fixture,
     remove,
     repository,
 };
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// The check a forwarded command makes in the repository's folder of unanswered requests,
 /// the count a control reads to prove it made one,
 /// and the writer a control plants an entry with.
@@ -83,11 +88,6 @@ use crate::worktree_clone_mount_protocol::unanswered_requests_folder::{
     REQUESTS_FOLDER_NAME,
     UnansweredRequests,
     this_account,
-};
-use crate::worktree_identity::WorktreeIdentity;
-use crate::wrapper_invocation::{
-    StrippedInvocation,
-    strip_wrapper_controls,
 };
 use std::ffi::OsString;
 /// `PermissionsExt` gives a folder the mode a control closes it with.
@@ -126,7 +126,7 @@ fn run(
         stripped.arguments.clone(),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let outcome: WrappedOutcome =
         run_wrapped_command(&stripped, environment.as_slice(), &mut checks);
@@ -201,7 +201,7 @@ fn not_at_root(
 fn unprepared_final_newline() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::policy_events::EngineFailureHint::OfCode,
+        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
         message: String::from("the scripted facts prepare no candidates"),
         trigger: Some(Trigger::PreForward),
         policy: Some(PolicyId::FinalNewline),
@@ -347,7 +347,7 @@ fn read_only_commands_skip_configuration_and_refusals() {
                     0,
                     &[PolicyEvent::EngineFailure {
                         code: EngineFailureCode::ContentUnavailable,
-                        hint: crate::policy_events::EngineFailureHint::OfCode,
+                        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                         message: String::from("no location answer"),
                         trigger: Some(Trigger::PreForward),
                         policy: Some(PolicyId::RequireRoot),
@@ -604,7 +604,7 @@ fn configuration_selects_the_policies_of_a_guarded_command() {
                     0,
                     &[PolicyEvent::EngineFailure {
                         code: EngineFailureCode::ContentUnavailable,
-                        hint: crate::policy_events::EngineFailureHint::OfCode,
+                        hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                         message: String::from("the scripted facts prepare no candidates"),
                         trigger: Some(Trigger::PreForward),
                         policy: Some(PolicyId::MarkdownAutofix),

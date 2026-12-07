@@ -6,20 +6,19 @@
 //! and a failed Git is settled quietly.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::fs_kind::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_copy_stage_claim::stage_claims_exist;
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     plan_to,
@@ -27,6 +26,7 @@ use crate::worktree_ladder_test_support::{
     tracked,
     tracked_sparse,
 };
+use crate::worktree_copying::worktree_copy_stage_claim::stage_claims_exist;
 
 /// A failed Git run,
 /// as the lifecycle reports it.
@@ -35,8 +35,12 @@ const FAILED: GitStatus = GitStatus {
 };
 
 /// A runner that must not be called.
-fn no_runner()
--> impl FnMut(&GitStep<'_>) -> Result<GitStatus, crate::worktree_copy_error::WorktreeCopyError> {
+fn no_runner() -> impl FnMut(
+    &GitStep<'_>,
+) -> Result<
+    GitStatus,
+    crate::worktree_copying::worktree_copy_error::WorktreeCopyError,
+> {
     return |_step| {
         panic!("no Git run is expected");
     };
@@ -55,7 +59,8 @@ fn can_clone_a_file(root: &Path) -> bool {
     );
     let cloned: bool = match opened {
         (Ok(source), Ok(destination)) => {
-            crate::fs_clone_exchange::clone_file(&source, &destination, to.as_path()).is_ok()
+            crate::subvolume::fs_clone_exchange::clone_file(&source, &destination, to.as_path())
+                .is_ok()
         }
         _unreadable => false,
     };
@@ -86,7 +91,8 @@ fn can_clone_a_file(root: &Path) -> bool {
 fn tracked_content_of(worktree: &Path) -> Vec<(String, Vec<u8>, bool)> {
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::PermissionsExt;
-    let listing: Vec<u8> = crate::test_support::git_output(worktree, &["ls-files", "-z"]).stdout;
+    let listing: Vec<u8> =
+        crate::testing::test_support::git_output(worktree, &["ls-files", "-z"]).stdout;
     let mut files: Vec<(String, Vec<u8>, bool)> = Vec::new();
     for name in listing
         .split(|byte: &u8| {
@@ -129,7 +135,7 @@ fn gits_own_worktree(
     name: &str,
     destination: &Path,
 ) -> PathBuf {
-    crate::test_support::git(
+    crate::testing::test_support::git(
         repo,
         &[
             "worktree",
@@ -193,7 +199,7 @@ fn btrfs_a_refused_source_gets_a_subvolume_that_a_failed_git_leaves_no_trace_of(
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "ordinary")).expect("canonical");
     let head: String = String::from_utf8_lossy(
-        &crate::test_support::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
+        &crate::testing::test_support::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
     )
     .trim()
     .to_string();
@@ -244,7 +250,7 @@ fn btrfs_a_clean_ordinary_source_gets_the_clone_rung_and_a_subvolume() {
     tracked_sparse(
         repo.as_path(),
         "bulk/kept.bin",
-        crate::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+        crate::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
             + 1_000,
     );
     commit_all(repo.as_path(), "a tree above the size limit");
@@ -370,7 +376,7 @@ fn btrfs_a_dirty_subvolume_source_is_snapshotted_and_a_merging_one_keeps_its_rea
         &mut std::io::sink(),
     );
     let head: String = String::from_utf8_lossy(
-        &crate::test_support::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
+        &crate::testing::test_support::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
     )
     .trim()
     .to_string();
@@ -405,13 +411,13 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
         return;
     };
     let base: PathBuf = std::fs::canonicalize(root.as_path()).expect("canonical");
-    let made = |name: &str| -> (PathBuf, crate::fs_beneath::ObjectId) {
+    let made = |name: &str| -> (PathBuf, crate::subvolume::fs_beneath::ObjectId) {
         let stage: PathBuf = base.join(name);
-        crate::fs_btrfs_ioctl::subvolume_create_at(stage.as_path()).expect("stage");
+        crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(stage.as_path()).expect("stage");
         std::fs::write(stage.join("file"), b"x").expect("content");
-        let parent = crate::fs_beneath::open_root(base.as_path()).expect("parent");
-        let id =
-            crate::fs_beneath::identity_at(&parent, std::ffi::OsStr::new(name)).expect("identity");
+        let parent = crate::subvolume::fs_beneath::open_root(base.as_path()).expect("parent");
+        let id = crate::subvolume::fs_beneath::identity_at(&parent, std::ffi::OsStr::new(name))
+            .expect("identity");
         return (stage, id);
     };
     let (stage, id) = made("stage-one");
@@ -449,16 +455,16 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
 /// ```
 #[test]
 fn a_converting_source_is_declined_before_anything_is_claimed_or_copied() {
-    let root: PathBuf = crate::test_support::fixture("run-decline-before-the-copy");
+    let root: PathBuf = crate::testing::test_support::fixture("run-decline-before-the-copy");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    crate::worktree_ladder_test_support::tracked(
+    crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),
         ".gitattributes",
         b"*.txt text eol=crlf\n",
     );
     // One path past the floor and more than a quarter of the tracked files.
-    for index in 0..=crate::worktree_clone_conversion_fence::DECLINE_PATHS_FLOOR {
-        crate::worktree_ladder_test_support::tracked(
+    for index in 0..=crate::worktree::worktree_clone_conversion_fence::DECLINE_PATHS_FLOOR {
+        crate::worktree::worktree_ladder_test_support::tracked(
             repo.as_path(),
             format!("file-{index}.txt").as_str(),
             b"line\n",
@@ -468,15 +474,16 @@ fn a_converting_source_is_declined_before_anything_is_claimed_or_copied() {
     tracked_sparse(
         repo.as_path(),
         "bulk/kept.bin",
-        crate::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+        crate::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
             + 1_000,
     );
-    crate::worktree_ladder_test_support::commit_all(repo.as_path(), "fixture");
+    crate::worktree::worktree_ladder_test_support::commit_all(repo.as_path(), "fixture");
     let plan = plan_to(root.join("topic"));
     let identity = main_identity(repo.as_path());
     // The fence is only reached where a fast rung applies: a destination whose filesystem cannot clone refuses the clone
     // rung before the fence runs, and the gate image's fixture root is a tmpfs, so this control names its own skip there.
-    if let Some(reason) = crate::worktree_snapshot_source::clone_refusal(&identity, &plan) {
+    if let Some(reason) = crate::worktree::worktree_snapshot_source::clone_refusal(&identity, &plan)
+    {
         eprintln!(
             "CLONE RUNG NOT RUN: a_converting_source_is_declined_before_anything_is_claimed_or_copied ({reason})"
         );
@@ -534,10 +541,10 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
     tracked_sparse(
         repo.as_path(),
         "bulk/kept.bin",
-        crate::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+        crate::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
             + 1_000,
     );
-    for index in 0..crate::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),
@@ -603,35 +610,43 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
 /// ```
 #[test]
 fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claimed_or_copied() {
-    let root: PathBuf = crate::test_support::fixture("run-target-tree-skip");
+    let root: PathBuf = crate::testing::test_support::fixture("run-target-tree-skip");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    crate::worktree_ladder_test_support::tracked(
+    crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),
         ".gitattributes",
         b"*.txt text eol=crlf\n",
     );
-    crate::worktree_ladder_test_support::tracked(repo.as_path(), "a.txt", b"line one\nline two\n");
-    crate::worktree_ladder_test_support::commit_all(repo.as_path(), "conversion");
-    crate::test_support::git(repo.as_path(), &["update-ref", "refs/heads/other", "HEAD"]);
+    crate::worktree::worktree_ladder_test_support::tracked(
+        repo.as_path(),
+        "a.txt",
+        b"line one\nline two\n",
+    );
+    crate::worktree::worktree_ladder_test_support::commit_all(repo.as_path(), "conversion");
+    crate::testing::test_support::git(repo.as_path(), &["update-ref", "refs/heads/other", "HEAD"]);
     // Above the clone rung's size limit: a tree of too few bytes is declined by the size before the skip is asked, and this
     //  control is about the skip the attributes decide.
     tracked_sparse(
         repo.as_path(),
         "bulk/kept.bin",
-        crate::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+        crate::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
             + 1_000,
     );
-    crate::worktree_ladder_test_support::tracked(
+    crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),
         "extra.txt",
         b"line one\nline two\n",
     );
-    crate::worktree_ladder_test_support::commit_all(repo.as_path(), "second");
-    let plan = crate::worktree_ladder_test_support::plan_to_at(root.join("topic"), Some("other"));
+    crate::worktree::worktree_ladder_test_support::commit_all(repo.as_path(), "second");
+    let plan = crate::worktree::worktree_ladder_test_support::plan_to_at(
+        root.join("topic"),
+        Some("other"),
+    );
     let identity = main_identity(repo.as_path());
     // A destination whose filesystem cannot clone refuses the clone rung before the fence runs, so this control names its
     // own skip there, as the decline control beside it does.
-    if let Some(reason) = crate::worktree_snapshot_source::clone_refusal(&identity, &plan) {
+    if let Some(reason) = crate::worktree::worktree_snapshot_source::clone_refusal(&identity, &plan)
+    {
         eprintln!(
             "CLONE RUNG NOT RUN: a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claimed_or_copied ({reason})"
         );
@@ -706,7 +721,7 @@ fn a_source_below_the_size_limit_gets_gits_own_checkout_and_its_bytes() {
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     let kind: FilesystemKind = filesystem_kind(repo.as_path()).expect("the fixture's filesystem");
-    if crate::worktree_clone_rung_limits::the_fewest_tracked_bytes_that_keep_the_clone_rung(kind)
+    if crate::worktree::worktree_clone_rung_limits::the_fewest_tracked_bytes_that_keep_the_clone_rung(kind)
         .is_none()
     {
         // A filesystem with no whole-tree rule clones this source, and
@@ -720,7 +735,7 @@ fn a_source_below_the_size_limit_gets_gits_own_checkout_and_its_bytes() {
     tracked(repo.as_path(), "kept.txt", b"the commit's bytes\n");
     tracked(repo.as_path(), "edited.txt", b"the commit's bytes\n");
     // Enough tracked paths that the changed-file cut does not take this one change, so the size is the reason.
-    for index in 0..crate::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),
@@ -751,7 +766,7 @@ fn a_source_below_the_size_limit_gets_gits_own_checkout_and_its_bytes() {
     );
     assert!(
         route.line().contains(
-            crate::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+            crate::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
                 .to_string()
                 .as_str()
         ),
@@ -784,7 +799,7 @@ fn a_source_below_the_size_limit_gets_gits_own_checkout_and_its_bytes() {
         "the person's change reaches no worktree"
     );
     assert_eq!(
-        crate::test_support::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
+        crate::testing::test_support::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
         "",
         "the first status of the worktree is clean"
     );
@@ -824,7 +839,7 @@ fn a_source_below_the_size_limit_is_cloned_where_the_filesystem_has_no_whole_tre
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     let kind: FilesystemKind = filesystem_kind(repo.as_path()).expect("the fixture's filesystem");
-    if crate::worktree_clone_rung_limits::the_fewest_tracked_bytes_that_keep_the_clone_rung(kind)
+    if crate::worktree::worktree_clone_rung_limits::the_fewest_tracked_bytes_that_keep_the_clone_rung(kind)
         .is_some()
     {
         // A filesystem with the whole-tree rule declines this source, and
@@ -838,7 +853,7 @@ fn a_source_below_the_size_limit_is_cloned_where_the_filesystem_has_no_whole_tre
     tracked(repo.as_path(), "kept.txt", b"the commit's bytes\n");
     tracked(repo.as_path(), "edited.txt", b"the commit's bytes\n");
     // Many more tracked paths than changed ones, so the changed-file cut takes none of this one change.
-    for index in 0..crate::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),
@@ -928,9 +943,10 @@ fn a_source_above_the_changed_file_cut_gets_gits_own_checkout_and_its_bytes() {
     // Tracked files, together just above the size limit, so the cut is the limit this shape reaches.
     // The cut has a floor of changed paths on every filesystem but ZFS, so the tree holds more paths than that floor.
     let kind: FilesystemKind = filesystem_kind(root.as_path()).unwrap_or(FilesystemKind::Other);
-    let files: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(0, kind) + 2;
+    let files: usize =
+        crate::worktree::worktree_clone_rung_limits::the_changed_file_cut(0, kind) + 2;
     let per_file: u64 =
-        crate::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
+        crate::worktree::worktree_clone_rung_limits::THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG
             / files as u64
             + 1_000;
     for index in 0..files {
@@ -941,7 +957,7 @@ fn a_source_above_the_changed_file_cut_gets_gits_own_checkout_and_its_bytes() {
         );
     }
     commit_all(repo.as_path(), "a tree above the size limit");
-    let cut: usize = crate::worktree_clone_rung_limits::the_changed_file_cut(files, kind);
+    let cut: usize = crate::worktree::worktree_clone_rung_limits::the_changed_file_cut(files, kind);
     // One path more than the cut takes, and the cut is the share of the tracked paths the fence declines at.
     for index in 0..=cut {
         let path: PathBuf = repo.join(format!("bulk/{index}.bin").as_str());
@@ -991,7 +1007,7 @@ fn a_source_above_the_changed_file_cut_gets_gits_own_checkout_and_its_bytes() {
         "the add's worktree is Git's own checkout"
     );
     assert_eq!(
-        crate::test_support::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
+        crate::testing::test_support::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
         "",
         "the first status of the worktree is clean"
     );

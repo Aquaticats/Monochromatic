@@ -21,7 +21,7 @@
 //!  so a fifth test that asks is never acknowledged and runs as it would anywhere else:
 //!  the statement cannot hide a control that was not written for it
 //!  (`testing/pid_namespace_controls_that_ran_elsewhere_tests.rs`).
-//!  The unit tests reach this file as `crate::pid_namespace_controls_that_ran_elsewhere`,
+//!  The unit tests reach this file as `crate::testing::pid_namespace_controls_that_ran_elsewhere`,
 //!  and the binary controls' own crate includes it by path
 //!  (`src/native/binary/binary_tests.rs`),
 //!  which cannot reach the library's test-only modules.

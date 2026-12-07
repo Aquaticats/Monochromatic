@@ -44,17 +44,6 @@
 //region Imports
 
 /// What:
-///  `output_of_within_bound` runs one command under a ceiling of this arm's own,
-///  and answers its status and both streams.
-/// Why:
-///  every wait of this arm has a bound,
-///  which is what the crate's own guard asks of a control.
-/// In TS you'd write (pseudocode):
-/// ```ts
-///  const answer = await execWithin(command, 120_000); // { status, stdout, stderr }
-/// ```
-use git_policy_cli::captured_child_run_to_its_end::output_of_within_bound;
-/// What:
 ///  `now_iso` is the release's own clock,
 ///  as ISO 8601 with an offset.
 /// Why:
@@ -65,6 +54,17 @@ use git_policy_cli::captured_child_run_to_its_end::output_of_within_bound;
 ///  const time = nowIso(); // '2026-12-05T04:11:07-05:00'
 /// ```
 use git_policy_cli::foundation::iso_time::now_iso;
+/// What:
+///  `output_of_within_bound` runs one command under a ceiling of this arm's own,
+///  and answers its status and both streams.
+/// Why:
+///  every wait of this arm has a bound,
+///  which is what the crate's own guard asks of a control.
+/// In TS you'd write (pseudocode):
+/// ```ts
+///  const answer = await execWithin(command, 120_000); // { status, stdout, stderr }
+/// ```
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
 ///  `CloneFolderIdentity` is a folder's device,
 ///  inode,

@@ -23,24 +23,24 @@ use super::{
     ScanRunError,
     scan_version,
 };
-use crate::candidate_error::CandidateFailure;
-use crate::candidate_object::parse_object_id;
-use crate::candidate_store::CandidateStore;
-use crate::candidate_version::{
+use crate::candidate::candidate_error::CandidateFailure;
+use crate::candidate::candidate_object::parse_object_id;
+use crate::candidate::candidate_store::CandidateStore;
+use crate::candidate::candidate_version::{
     CandidateSource,
     CandidateVersion,
 };
-use crate::scanner_adapter::{
+use crate::candidate::scanner_adapter::{
     CandidateScanner,
     ScannerFailure,
 };
-use crate::scanner_selection::rules_candidate_path;
-use crate::scanner_test_support::{
+use crate::candidate::scanner_selection::rules_candidate_path;
+use crate::candidate::scanner_test_support::{
     needle,
     rules_file,
     run_isolated,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     git,
     repository,
 };
@@ -166,12 +166,12 @@ fn failures_end_the_pass_body(directory: &Path) {
         ScanRunError::Scanner(_) => panic!("the candidate layer must be named as the cause"),
     }
     // A version holding a pathname the scanner cannot be given ends with the scanner's failure.
-    let unnamed: CandidateVersion = crate::candidate_version::build_version(
+    let unnamed: CandidateVersion = crate::candidate::candidate_version::build_version(
         1,
-        vec![crate::candidate_record::CandidateRecord {
+        vec![crate::candidate::candidate_record::CandidateRecord {
             path: Vec::new(),
-            mode: crate::candidate_object::CandidateMode::Regular,
-            change: crate::candidate_record::CandidateChange::Deleted,
+            mode: crate::candidate::candidate_object::CandidateMode::Regular,
+            change: crate::candidate::candidate_record::CandidateChange::Deleted,
             object: None,
         }],
     );
@@ -181,12 +181,12 @@ fn failures_end_the_pass_body(directory: &Path) {
             .expect("skipped")
             .is_empty()
     );
-    let gitlink: CandidateVersion = crate::candidate_version::build_version(
+    let gitlink: CandidateVersion = crate::candidate::candidate_version::build_version(
         1,
-        vec![crate::candidate_record::CandidateRecord {
+        vec![crate::candidate::candidate_record::CandidateRecord {
             path: Vec::new(),
-            mode: crate::candidate_object::CandidateMode::Gitlink,
-            change: crate::candidate_record::CandidateChange::Added,
+            mode: crate::candidate::candidate_object::CandidateMode::Gitlink,
+            change: crate::candidate::candidate_record::CandidateChange::Added,
             object: parse_object_id(&[b'a'; 40]),
         }],
     );

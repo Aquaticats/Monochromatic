@@ -18,13 +18,13 @@ use super::{
     DEFAULT_MODE,
     ParseMode,
 };
-use crate::command_test_parseopt::{
+use crate::command::command_test_parseopt::{
     Tally,
     compare,
     compare_singles_and_pairs,
     empty_tally,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     fixture,
     remove,
 };

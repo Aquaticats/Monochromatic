@@ -22,8 +22,8 @@ use super::{
     worktree_git_dir_above,
     write_recorded_git,
 };
-use crate::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
-use crate::test_support::{
+use crate::invocation::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
+use crate::testing::test_support::{
     fixture,
     remove,
 };

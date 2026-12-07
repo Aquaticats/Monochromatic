@@ -47,8 +47,8 @@ use super::sweep_attach_step_answers::{
     TAG,
     the_step_of_a_walk_refusal,
 };
-use crate::diagnostic_log::debug;
-use crate::fs_beneath_mount_facts::mount_id_of;
+use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::worktree_clone_mount::{
     AttachOutcome,
     AttachPostCheck,
@@ -282,7 +282,7 @@ fn check_place_the_mount<Calls: RollbackCalls>(
                 said: format!(
                     "the attach made mount {} and the mount the parent folder is on could not be read ({error}), so nothing proved where it landed and nothing else was tried. Ways forward: an administrator reads the mount's point from {} and takes mount {} down through the descriptor unmount route.",
                     attached_mount_id,
-                    crate::fs_mount_options::MOUNTINFO_PATH,
+                    crate::subvolume::fs_mount_options::MOUNTINFO_PATH,
                     attached_mount_id
                 ),
             };

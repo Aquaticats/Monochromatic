@@ -121,7 +121,10 @@ extern "C" fn note_the_stop(
     // if (stop.swap(pack(signal, senderOf(info))) === 0) { wake(); return }
     // ```
     if STOP.swap(
-        crate::stop_word::packed(signal, crate::signal_report::sender_in_report(info)),
+        crate::process::stop_word::packed(
+            signal,
+            crate::process::signal_report::sender_in_report(info),
+        ),
         Ordering::SeqCst,
     ) == 0
     {
@@ -170,10 +173,10 @@ pub(crate) fn stop() -> Option<(i32, Option<i32>)> {
     // What: One read of the wait's own word, and then the relayed one if the wait's is empty.
     // Why:  Each read carries a stop whole, so no delivery can rename the sender of the stop this answers; the word is not
     //       cleared here, because the handler tells a second signal from a first by it.
-    if let Some(stopped) = crate::stop_word::unpacked(STOP.load(Ordering::SeqCst)) {
+    if let Some(stopped) = crate::process::stop_word::unpacked(STOP.load(Ordering::SeqCst)) {
         return Some(stopped);
     }
-    return crate::signal_relay_relayed_stop::take();
+    return crate::process::signal_relay_relayed_stop::take();
 }
 
 /// What:
@@ -322,7 +325,10 @@ pub(crate) fn stop_requested_for_test(
     sender: Option<i32>,
 ) {
     // One word, as the handler writes it: the seam stands for a delivery and never for half of one.
-    STOP.store(crate::stop_word::packed(signal, sender), Ordering::SeqCst);
+    STOP.store(
+        crate::process::stop_word::packed(signal, sender),
+        Ordering::SeqCst,
+    );
 }
 
 /// The watch and its flag are controlled in the test module.

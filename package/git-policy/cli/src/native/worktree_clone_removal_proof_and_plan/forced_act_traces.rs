@@ -189,17 +189,19 @@ impl ForcedActTraces {
         // ```ts
         // const text = readOrUndefined(path);
         // ```
-        let text: String =
-            match crate::plain_file::read_plain_text_at(path.as_path(), RECEIPT_LIMIT) {
-                Ok(text) => text,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-                Err(error) => {
-                    return Err(format!(
-                        "the forced act's answer at {} could not be read ({error})",
-                        path.display()
-                    ));
-                }
-            };
+        let text: String = match crate::foundation::plain_file::read_plain_text_at(
+            path.as_path(),
+            RECEIPT_LIMIT,
+        ) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => {
+                return Err(format!(
+                    "the forced act's answer at {} could not be read ({error})",
+                    path.display()
+                ));
+            }
+        };
         return match parse_receipt(text.as_str()) {
             Ok(receipt) => Ok(Some(receipt)),
             Err(refusal) => Err(format!(
@@ -228,17 +230,17 @@ impl ForcedActTraces {
         dataset: DatasetGuid,
     ) -> Result<Option<Vec<String>>, String> {
         let path: PathBuf = self.lines_path(dataset);
-        let text: String = match crate::plain_file::read_plain_text_at(path.as_path(), LINES_LIMIT)
-        {
-            Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(error) => {
-                return Err(format!(
-                    "the forced act's lines at {} could not be read ({error})",
-                    path.display()
-                ));
-            }
-        };
+        let text: String =
+            match crate::foundation::plain_file::read_plain_text_at(path.as_path(), LINES_LIMIT) {
+                Ok(text) => text,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                Err(error) => {
+                    return Err(format!(
+                        "the forced act's lines at {} could not be read ({error})",
+                        path.display()
+                    ));
+                }
+            };
         // What: the lines the file holds, with the empty tail a trailing newline leaves taken away.
         // Why:  the writer ends every line with its own newline, so the split leaves one empty entry
         //  at the end that is no line the act made.

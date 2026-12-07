@@ -48,31 +48,31 @@
 //! const lane = SlowLane.start(handlers, busy); lane.ask(wake); // for await (const wake of inbox) await drainSlow(wake.gitDir)
 //! ```
 
-use crate::a_panic_that_ends_one_item::keep_a_panic_awaiting;
-use crate::claim_time::ClaimTime;
-use crate::housekeeping_of_one_round::{
+use crate::foundation::a_panic_that_ends_one_item::keep_a_panic_awaiting;
+use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::housekeeping_of_one_round::{
     HOUSEKEEPING_OF_ONE_ROUND,
     LOOK_AGAIN_AFTER_DEFERRING,
 };
-use crate::parallel_budget::TheHostOfABatch;
-use crate::service_claim_renewal_running::Renewal;
-use crate::service_review_key::ReviewKey;
-use crate::service_work::{
+use crate::landing::service_claim_renewal_running::Renewal;
+use crate::landing::service_work::{
     CLAIM_LEASE,
     GitHandlers,
 };
-use crate::service_work_common_directory::{
+use crate::landing::service_work_common_directory::{
     common_directory_of,
     is_bare_common_directory,
 };
-use crate::service_work_drain_pending_claims::drain_pending_awaiting;
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     Replanning,
     SLOW_KINDS,
     Wake,
     WorkHandlers,
     work_directory,
 };
+use crate::service::service_review_key::ReviewKey;
 use std::future::Future;
 use std::path::{
     Path,

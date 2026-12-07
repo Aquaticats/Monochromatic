@@ -4,8 +4,8 @@
 //! and that real Git reads every value from it as it went in.
 
 use super::*;
-use crate::argument_limit::one_argument_limit;
-use crate::test_support::{
+use crate::testing::argument_limit::one_argument_limit;
+use crate::testing::test_support::{
     fixture,
     git_output,
     remove,

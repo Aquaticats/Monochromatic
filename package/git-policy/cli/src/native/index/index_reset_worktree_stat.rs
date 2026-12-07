@@ -110,10 +110,10 @@ use super::index_reset_worktree_stat_request::{
     read_some,
 };
 /// The stat fields an entry records.
-use crate::index_stat::StatData;
+use crate::index::index_stat::StatData;
 /// The attributes Git would apply to one path,
 /// and the directories whose attributes the index holds.
-use crate::worktree_clean_tree_walk::ContentTarget;
+use crate::worktree::worktree_clean_tree_walk::ContentTarget;
 // The proof a control reads through `super::`, which a control build is the only build that has.
 #[cfg(test)]
 use super::index_reset_worktree_stat_proofs::stamp_proves_one_version;
@@ -134,7 +134,8 @@ pub fn recorded_stat_seamed(
     request: &WorktreeStatRequest<'_>,
     seams: &mut ProofSeams<'_>,
 ) -> Option<StatData> {
-    let root: std::fs::File = crate::fs_beneath::open_root(request.worktree_root).ok()?;
+    let root: std::fs::File =
+        crate::subvolume::fs_beneath::open_root(request.worktree_root).ok()?;
     let target: ContentTarget<'_> = ContentTarget {
         root: request.worktree_root,
         git_dir: request.git_dir,

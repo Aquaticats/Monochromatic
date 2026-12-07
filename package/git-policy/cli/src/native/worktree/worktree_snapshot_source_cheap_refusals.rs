@@ -14,24 +14,24 @@
 //! const cloneCheap = cloneRefusal(identity, plan);
 //! ```
 
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
     is_subvolume_root,
     may_clone,
 };
-use crate::fs_mount_options::read_mount_facts;
-use crate::worktree_clone_block_cloning::{
+use crate::subvolume::fs_mount_options::read_mount_facts;
+use crate::worktree::worktree_clone_block_cloning::{
     ZFS_BLOCK_CLONING_SWITCH,
     block_cloning_refusal_at,
 };
-use crate::worktree_clone_domain::{
+use crate::worktree::worktree_clone_domain::{
     clone_domain_refusal_of,
     clone_write_target,
     unclonable_filesystem_asked,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{
     Path,
     PathBuf,

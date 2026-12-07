@@ -9,7 +9,7 @@
 //! the destroy and the removal of the registration.
 
 use super::*;
-// What:     `use crate::worktree_command_facts::RemovePlan;` imports the record of the
+// What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the record of the
 //           one `git worktree remove` a control's request serves.
 // Why:      The control builds requests itself, so it names the plan's type rather
 //           than reading one the release code made.
@@ -18,13 +18,13 @@ use super::*;
 // ```ts
 // import type { RemovePlan } from '../worktree_command_facts';
 // ```
-use crate::fs_beneath::handle_path;
-use crate::push_failure_notice::{
+use crate::push::push_failure_notice::{
     orphaned_push_failures,
     record_push_failure,
 };
-use crate::push_failure_notice_words::PushOutcome;
-use crate::test_support::{
+use crate::push::push_failure_notice_words::PushOutcome;
+use crate::subvolume::fs_beneath::handle_path;
+use crate::testing::test_support::{
     age,
     fixture,
     git,
@@ -34,8 +34,8 @@ use crate::test_support::{
     repository,
     spawn_owned_quiet,
 };
-use crate::worktree_clean::check_clean;
-// What:     `use crate::worktree_clean_stat_verdicts::CleanRefusalKind;` imports the kinds a
+use crate::worktree::worktree_clean::check_clean;
+// What:     `use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;` imports the kinds a
 //           cleanliness refusal names the state by.
 // Why:      A control reads which state a proof refused by, so that a refusal for another
 //           reason is a failure of the control rather than a pass.
@@ -44,8 +44,8 @@ use crate::worktree_clean::check_clean;
 // ```ts
 // import type { CleanRefusalKind } from '../worktree_clean_stat_verdicts';
 // ```
-use crate::worktree_clean_stat_verdicts::CleanRefusalKind;
-// What:     `use crate::worktree_clean_a_removals_proof::{TheWorktreeToProve, check_clean_for_a_removal};`
+use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
+// What:     `use crate::worktree::worktree_clean_a_removals_proof::{TheWorktreeToProve, check_clean_for_a_removal};`
 //           imports the cleanliness proof a removal itself makes, and the three places it
 //           reads.
 // Why:      Every stand-in here answers for a removal, so its proof is the one the
@@ -57,14 +57,14 @@ use crate::worktree_clean_stat_verdicts::CleanRefusalKind;
 // ```ts
 // import { checkCleanForARemoval, type TheWorktreeToProve } from '../worktree_clean_a_removals_proof';
 // ```
-use crate::worktree_clean_a_removals_proof::{
+use crate::worktree::worktree_clean_a_removals_proof::{
     TheWorktreeToProve,
     check_clean_for_a_removal,
 };
-use crate::worktree_command_facts::RemovePlan;
-use crate::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
-use crate::worktree_removal_holds_the_worktree::lock_state;
-use crate::worktree_removal_interrupted_destroy::{
+use crate::worktree::worktree_command_facts::RemovePlan;
+use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
+use crate::worktree::worktree_removal_holds_the_worktree::lock_state;
+use crate::worktree::worktree_removal_interrupted_destroy::{
     record_destroy_with_owner,
     record_destroyed,
 };
@@ -814,7 +814,7 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
         "Git names the submodules it refuses: {}",
         String::from_utf8_lossy(stock.stderr.as_slice())
     );
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let plan: RemovePlan = plan_named(worktree.as_path(), "../wt");
     let request: RemoveRequest<'_> = RemoveRequest {
         context: &context,
@@ -942,17 +942,17 @@ fn a_resumed_pass_destroys_nothing_while_a_submodules_repository_stands() {
     );
     // The record a pass leaves before its first entry goes, and one entry missing from the tree, which is what the next
     // command reads as this program's own work.
-    let admin_identity = crate::fs_beneath::identity_of(
+    let admin_identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("the registration opens"),
     )
     .expect("the registration's identity");
-    let worktree_identity = crate::fs_beneath::identity_of(
+    let worktree_identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(worktree.as_path()).expect("the worktree opens"),
     )
     .expect("the worktree's identity");
-    crate::worktree_removal_around_begun::record_around_begun(
+    crate::worktree::worktree_removal_around_begun::record_around_begun(
         common.as_path(),
-        crate::worktree_removal_around_begun::WhichRemoval {
+        crate::worktree::worktree_removal_around_begun::WhichRemoval {
             id: std::ffi::OsStr::new("wt"),
             admin: admin_identity,
             worktree: worktree_identity,
@@ -1010,19 +1010,19 @@ fn a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force() {
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
     let submodule: PathBuf = admin.join("modules/lib");
     std::fs::create_dir_all(submodule.as_path()).expect("the modules folder");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         submodule.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
     std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
-    crate::test_support::git(submodule.as_path(), &["add", "unpushed.txt"]);
-    crate::test_support::git(
+    crate::testing::test_support::git(submodule.as_path(), &["add", "unpushed.txt"]);
+    crate::testing::test_support::git(
         submodule.as_path(),
         &["commit", "--quiet", "--message=unpushed work"],
     );
     // The state a forced removal leaves when a command killed it between the destroy and the registration: the destroy
     // recorded, the files gone, and the registration with the folder still standing.
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -1125,7 +1125,7 @@ fn a_removal_whose_snapshots_ahead_cannot_be_cleared_refuses_before_the_subvolum
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
     let data: PathBuf = admin.join("monochromatic-git-policy-cli");
-    let pool: PathBuf = crate::worktree_snapshot_ahead::pool_folder(admin.as_path());
+    let pool: PathBuf = crate::worktree::worktree_snapshot_ahead::pool_folder(admin.as_path());
     std::fs::create_dir_all(pool.as_path()).expect("the folder of the pool");
     // A folder this account may read and not write is the one shape in which the pool cannot be taken out of its name.
     std::fs::set_permissions(data.as_path(), std::fs::Permissions::from_mode(0o555))
@@ -1221,7 +1221,7 @@ fn a_removal_whose_files_are_gone_is_finished_by_the_next_command_and_keeps_its_
         "refused by test policy",
     )
     .expect("notice");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -1252,7 +1252,7 @@ fn a_removal_whose_files_are_gone_is_finished_by_the_next_command_and_keeps_its_
     let problems: Vec<String> = finish_interrupted_destroys(common.as_path());
     assert!(problems.is_empty(), "{problems:?}");
     assert!(!admin.exists(), "the registration the destroy left is gone");
-    let shown: Vec<String> = crate::test_support::shown_notices(orphaned_push_failures(
+    let shown: Vec<String> = crate::testing::test_support::shown_notices(orphaned_push_failures(
         common.as_path(),
         &|commit: &str| {
             return commit.to_string();
@@ -1316,7 +1316,7 @@ fn a_pathname_that_ends_with_the_finished_mark_is_not_proof_of_destruction() {
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let id: std::ffi::OsString = only_registration_id(common.as_path());
     let admin: PathBuf = common.join("worktrees").join(&id);
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -1359,7 +1359,7 @@ fn a_link_at_the_mark_writers_temporary_name_is_not_written_through() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -1372,7 +1372,7 @@ fn a_link_at_the_mark_writers_temporary_name_is_not_written_through() {
     )
     .expect("record");
     let record: PathBuf = common
-        .join(crate::worktree_removal_interrupted_destroy::RECORD_FOLDER)
+        .join(crate::worktree::worktree_removal_interrupted_destroy::RECORD_FOLDER)
         .join("wt");
     let notes: PathBuf = root.join("notes.txt");
     std::fs::write(notes.as_path(), b"a person's notes\n").expect("their file");
@@ -1424,7 +1424,7 @@ fn a_named_pipe_among_the_destroy_records_does_not_hold_the_command() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -1438,7 +1438,8 @@ fn a_named_pipe_among_the_destroy_records_does_not_hold_the_command() {
     .expect("record");
     record_destroyed(common.as_path(), std::ffi::OsStr::new("wt"));
     remove(worktree.as_path());
-    let folder: PathBuf = common.join(crate::worktree_removal_interrupted_destroy::RECORD_FOLDER);
+    let folder: PathBuf =
+        common.join(crate::worktree::worktree_removal_interrupted_destroy::RECORD_FOLDER);
     named_pipe(folder.join("pipe-not-a-record").as_path());
     let (sender, receiver) = std::sync::mpsc::channel();
     let scanned: PathBuf = common.clone();
@@ -1473,18 +1474,19 @@ fn a_worktree_with_a_leftover_conversion_stage_is_refused() {
     let root: PathBuf = fixture("remove-leftover-stage");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let converting: PathBuf = crate::worktree_convert::converting_path(worktree.as_path());
+    let converting: PathBuf =
+        crate::worktree::worktree_convert::converting_path(worktree.as_path());
     std::fs::create_dir_all(converting.join("d")).expect("a copy beside the worktree");
     std::fs::write(converting.join("d/copy"), b"a copy\n").expect("its file");
     // A record beside the worktree is what proves the copy is a conversion's; without one the removal is not refused.
-    let stage = crate::worktree_convert_leftover_stage_record::LeftoverStage {
-        original: crate::fs_beneath::identity_of(
+    let stage = crate::worktree::worktree_convert_leftover_stage_record::LeftoverStage {
+        original: crate::subvolume::fs_beneath::identity_of(
             &std::fs::File::open(converting.as_path()).expect("the copy"),
         )
         .expect("identity"),
         created: None,
     };
-    crate::worktree_convert_leftover_stage_record::record_leftover_stage(
+    crate::worktree::worktree_convert_leftover_stage_record::record_leftover_stage(
         worktree.as_path(),
         &stage,
     );
@@ -1533,17 +1535,18 @@ fn a_forced_removal_of_a_worktree_with_a_leftover_conversion_stage_is_refused() 
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     std::fs::write(worktree.join("tracked.txt"), b"unsaved work\n").expect("a change");
-    let converting: PathBuf = crate::worktree_convert::converting_path(worktree.as_path());
+    let converting: PathBuf =
+        crate::worktree::worktree_convert::converting_path(worktree.as_path());
     std::fs::create_dir_all(converting.join("d")).expect("a copy beside the worktree");
     std::fs::write(converting.join("d/copy"), b"a copy\n").expect("its file");
-    let stage = crate::worktree_convert_leftover_stage_record::LeftoverStage {
-        original: crate::fs_beneath::identity_of(
+    let stage = crate::worktree::worktree_convert_leftover_stage_record::LeftoverStage {
+        original: crate::subvolume::fs_beneath::identity_of(
             &std::fs::File::open(converting.as_path()).expect("the copy"),
         )
         .expect("identity"),
         created: None,
     };
-    crate::worktree_convert_leftover_stage_record::record_leftover_stage(
+    crate::worktree::worktree_convert_leftover_stage_record::record_leftover_stage(
         worktree.as_path(),
         &stage,
     );
@@ -1585,14 +1588,14 @@ fn a_stale_record_whose_stage_is_gone_does_not_stop_the_removal() {
     let root: PathBuf = fixture("remove-stale-record-no-stage");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let stage = crate::worktree_convert_leftover_stage_record::LeftoverStage {
-        original: crate::fs_beneath::identity_of(
+    let stage = crate::worktree::worktree_convert_leftover_stage_record::LeftoverStage {
+        original: crate::subvolume::fs_beneath::identity_of(
             &std::fs::File::open(worktree.as_path()).expect("the worktree"),
         )
         .expect("identity"),
         created: None,
     };
-    crate::worktree_convert_leftover_stage_record::record_leftover_stage(
+    crate::worktree::worktree_convert_leftover_stage_record::record_leftover_stage(
         worktree.as_path(),
         &stage,
     );
@@ -1619,17 +1622,17 @@ fn a_record_whose_stage_name_holds_another_object_does_not_stop_the_removal() {
     let root: PathBuf = fixture("remove-stale-record-other-object");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let sibling: PathBuf = crate::worktree_convert::converting_path(worktree.as_path());
+    let sibling: PathBuf = crate::worktree::worktree_convert::converting_path(worktree.as_path());
     std::fs::create_dir_all(sibling.join("d")).expect("a directory of the person's own");
     std::fs::write(sibling.join("d/theirs"), b"theirs\n").expect("its file");
-    let stage = crate::worktree_convert_leftover_stage_record::LeftoverStage {
-        original: crate::fs_beneath::identity_of(
+    let stage = crate::worktree::worktree_convert_leftover_stage_record::LeftoverStage {
+        original: crate::subvolume::fs_beneath::identity_of(
             &std::fs::File::open(worktree.as_path()).expect("the worktree"),
         )
         .expect("identity"),
         created: None,
     };
-    crate::worktree_convert_leftover_stage_record::record_leftover_stage(
+    crate::worktree::worktree_convert_leftover_stage_record::record_leftover_stage(
         worktree.as_path(),
         &stage,
     );
@@ -1662,7 +1665,7 @@ fn a_directory_beside_a_worktree_that_no_conversion_recorded_does_not_stop_its_r
     let root: PathBuf = fixture("remove-unrecorded-sibling");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let sibling: PathBuf = crate::worktree_convert::converting_path(worktree.as_path());
+    let sibling: PathBuf = crate::worktree::worktree_convert::converting_path(worktree.as_path());
     std::fs::create_dir_all(sibling.join("d"))
         .expect("a directory of the person's own beside the worktree");
     std::fs::write(sibling.join("d/theirs"), b"theirs\n").expect("its file");
@@ -1713,7 +1716,7 @@ fn a_removal_records_a_destroy_it_could_not_finish_and_no_other() {
         "the destroy happened and the registration stayed"
     );
     let record: PathBuf = common
-        .join(crate::worktree_removal_interrupted_destroy::RECORD_FOLDER)
+        .join(crate::worktree::worktree_removal_interrupted_destroy::RECORD_FOLDER)
         .join("wt");
     assert!(
         record.is_file(),
@@ -1758,24 +1761,25 @@ fn the_refusal_for_a_post_swap_stage_names_the_finishing_command() {
     let root: PathBuf = fixture("remove-leftover-stage-past-swap");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let platform: crate::subvolume_test_support::PlainPlatform =
-        crate::subvolume_test_support::PlainPlatform::new();
-    let options = crate::worktree_convert::ConvertOptions {
+    let platform: crate::subvolume::subvolume_test_support::PlainPlatform =
+        crate::subvolume::subvolume_test_support::PlainPlatform::new();
+    let options = crate::worktree::worktree_convert::ConvertOptions {
         dry_run: false,
         abandon: false,
         command_line_attributes: false,
     };
     // A conversion stopped right after its exchange: the original tree waits at the converting name, and the journal says
     // `Exchanged`, which is the state `--abandon` refuses.
-    let killed = crate::worktree_convert::convert_worktree(
+    let killed = crate::worktree::worktree_convert::convert_worktree(
         &platform,
         worktree.as_path(),
         options,
-        &crate::subvolume_error::Interrupt::at("exchanged", 0),
+        &crate::subvolume::subvolume_error::Interrupt::at("exchanged", 0),
         &mut |_text: &str| {},
     );
     assert!(killed.is_err(), "the conversion is stopped at its exchange");
-    let converting: PathBuf = crate::worktree_convert::converting_path(worktree.as_path());
+    let converting: PathBuf =
+        crate::worktree::worktree_convert::converting_path(worktree.as_path());
     assert!(
         std::fs::symlink_metadata(converting.as_path()).is_ok(),
         "the original tree is at the converting name"
@@ -1823,15 +1827,15 @@ fn another_commands_recovery_leaves_the_record_of_a_running_removal() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
     let record: PathBuf = common
-        .join(crate::worktree_removal_interrupted_destroy::RECORD_FOLDER)
+        .join(crate::worktree::worktree_removal_interrupted_destroy::RECORD_FOLDER)
         .join("wt");
     // A removal that is running: the record is this process's, and the worktree is still there until its kernel call.
-    crate::worktree_removal_interrupted_destroy::record_destroy(
+    crate::worktree::worktree_removal_interrupted_destroy::record_destroy(
         common.as_path(),
         std::ffi::OsStr::new("wt"),
         &identity,
@@ -1882,7 +1886,7 @@ fn a_registration_a_repair_pointed_at_a_restored_checkout_is_kept() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -1952,7 +1956,7 @@ fn a_registration_whose_gitdir_cannot_be_read_is_kept_and_named() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -2024,7 +2028,7 @@ fn a_worktree_moved_away_after_the_record_keeps_its_registration() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -2075,7 +2079,7 @@ fn a_recorded_destroy_whose_worktree_is_still_there_changes_nothing() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
-    let identity = crate::fs_beneath::identity_of(
+    let identity = crate::subvolume::fs_beneath::identity_of(
         &std::fs::File::open(admin.as_path()).expect("registration"),
     )
     .expect("identity");
@@ -2215,7 +2219,7 @@ fn a_removal_marks_its_record_before_it_calls_the_destroy() {
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let record: PathBuf = common_dir
-        .join(crate::worktree_removal_interrupted_destroy::RECORD_FOLDER)
+        .join(crate::worktree::worktree_removal_interrupted_destroy::RECORD_FOLDER)
         .join("wt");
     let marked: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
     let stand: Stand = Stand::new(vec![worktree.clone()]);
@@ -2644,7 +2648,7 @@ fn a_removal_names_each_ignored_entry_it_takes() {
     .expect("the file inside it");
     // The fixture is what a merge's sweep meets: a worktree whose proof of cleanliness holds, so the removal is served and
     //  not handed to Git. The refusal's own words say which state the fixture is in when it does not.
-    let proof: Result<(), crate::worktree_clean_stat_verdicts::CleanRefusal> =
+    let proof: Result<(), crate::worktree::worktree_clean_stat_verdicts::CleanRefusal> =
         check_clean_for_a_removal(
             &git_context(),
             &TheWorktreeToProve {
@@ -2860,7 +2864,7 @@ fn a_removal_of_a_worktree_with_no_nested_repository_writes_the_one_line_it_writ
     assert!(!at.is_empty(), "the line carries a time: {line}");
     let expected: String = format!(
         "{},\"takes\":\"build/\"}}",
-        crate::json_record::quote(worktree.to_string_lossy().as_ref())
+        crate::foundation::json_record::quote(worktree.to_string_lossy().as_ref())
     );
     assert_eq!(
         rest, expected,

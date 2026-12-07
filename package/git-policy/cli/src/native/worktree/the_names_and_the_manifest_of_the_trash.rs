@@ -19,7 +19,7 @@
 //! const MANIFEST_FILE_NAME = '.manifest';
 //! ```
 
-use crate::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
 use std::path::PathBuf;
 
 /// The directory,
@@ -67,7 +67,7 @@ pub struct OwnManifest {
     /// What the leave-out made and moved.
     pub manifest: TrashManifest,
     /// The object that held those bytes when they were read.
-    pub file: crate::fs_beneath::ObjectId,
+    pub file: crate::subvolume::fs_beneath::ObjectId,
 }
 
 /// What:

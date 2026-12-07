@@ -4,11 +4,11 @@
 //!  and a reading of the object store that gives no answer asks Git rather than the last resort.
 
 use super::*;
-use crate::blocking_jobs_within_the_budget::a_controls_answer::{
+use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -118,7 +118,7 @@ fn the_awaited_name_answers_what_the_synchronous_one_answers_inside_the_runtime(
             config,
             commit.as_str(),
         );
-        let awaited: String = crate::lazy_runtime::run_on_runtime(short_name_awaiting(
+        let awaited: String = crate::foundation::lazy_runtime::run_on_runtime(short_name_awaiting(
             &context,
             repo.as_path(),
             objects.as_path(),
@@ -169,7 +169,7 @@ fn a_reading_of_the_object_store_that_gives_no_answer_asks_git() {
         .trim()
         .to_string();
     let _stated = state_the_answer(AStatesAnswer::NoAnswer);
-    let awaited: String = crate::lazy_runtime::run_on_runtime(short_name_awaiting(
+    let awaited: String = crate::foundation::lazy_runtime::run_on_runtime(short_name_awaiting(
         &context,
         repo.as_path(),
         objects.as_path(),

@@ -19,14 +19,14 @@
 //! const entries = listConfig({ commonDir, gitDir, scope, variables }); // undefined: ask Git
 //! ```
 
-use crate::repo_read_config_scan::{
+use crate::repo_read::repo_read_config_scan::{
     ScopeEnvironment,
     include_target,
     is_include_key,
     last_variable,
     read_following,
 };
-use crate::repo_read_config_text::{
+use crate::repo_read::repo_read_config_text::{
     ConfigEntry,
     last_entry,
     parse_bool,
@@ -160,7 +160,8 @@ fn add_environment(
     let Some(count_text) = last_variable(variables, "GIT_CONFIG_COUNT") else {
         return Some(());
     };
-    let count: u64 = crate::child_environment::parse_config_count(count_text.as_os_str())?;
+    let count: u64 =
+        crate::invocation::child_environment::parse_config_count(count_text.as_os_str())?;
     if count > ENV_ENTRY_LIMIT {
         return None;
     }

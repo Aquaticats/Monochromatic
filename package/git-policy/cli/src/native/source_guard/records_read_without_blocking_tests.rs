@@ -28,7 +28,7 @@
 use std::path::Path;
 
 use super::release_sources_in;
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
@@ -46,7 +46,7 @@ use crate::source_scan_tests::{
 /// the merge record folder and the records listed and read in it,
 /// and the repository link identity file this program's cut-over step writes.
 ///  A pipe at one of these names holds every wrapped command,
-/// so each of them is read through `crate::plain_file`.
+/// so each of them is read through `crate::foundation::plain_file`.
 const RECORD_FOLDER_MARKERS: &[&str] = &[
     "state_directory(",
     "work_directory(",
@@ -154,7 +154,7 @@ fn no_release_file_reads_a_record_folder_with_a_call_that_can_wait() {
     assert!(
         found.is_empty(),
         "a named pipe at a record's name holds a plain read for ever, so every record folder is read through \
-         `crate::plain_file` (`read_plain_text`, `read_plain_file`, `open_plain_file`), which opens without blocking and \
+         `crate::foundation::plain_file` (`read_plain_text`, `read_plain_file`, `open_plain_file`), which opens without blocking and \
          refuses a handle that is not a plain file (issue 6415):\n{}",
         found.join("\n")
     );
@@ -185,28 +185,31 @@ fn every_exempt_file_is_a_source_of_this_crate() {
 /// so a check that stopped reading would fail here rather than passing every tree.
 #[test]
 fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
-    let root: std::path::PathBuf = crate::test_support::fixture("source-guard-record-folder-reads");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("source-guard-record-folder-reads");
     write_tree(
         root.as_path(),
         &[
             (
                 "queue.rs",
                 "pub fn read(work: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
+                 crate::landing::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
                  std::fs::read_to_string(path).ok();\n}\n",
             ),
             (
                 "plain.rs",
                 "pub fn read(work: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
-                 crate::plain_file::read_plain_text(path).ok();\n}\n",
+                 crate::landing::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
+                 crate::foundation::plain_file::read_plain_text(path).ok();\n}\n",
             ),
             ("lib.rs", "pub mod plain;\npub mod queue;\n"),
         ],
     );
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("lib.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "lib.rs",
+        )],
     )
     .expect("the fixture");
     assert_eq!(
@@ -218,7 +221,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
         found[0].starts_with("queue.rs:"),
         "the finding names the file that reads a record folder with a waiting call: {found:?}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// What:
@@ -238,33 +241,33 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
 #[test]
 fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::test_support::fixture("source-guard-merge-records-and-the-identity");
+        crate::testing::test_support::fixture("source-guard-merge-records-and-the-identity");
     write_tree(
         root.as_path(),
         &[
             (
                 "listed.rs",
                 "pub fn read(git_dir: &std::path::Path) -> Option<Vec<u8>> {\n    let record = \
-                 crate::merge_isolation_journal::list_merge_intents(git_dir).ok()?.pop()?;\n    return \
+                 crate::merge::merge_isolation_journal::list_merge_intents(git_dir).ok()?.pop()?;\n    return \
                  std::fs::read(record).ok();\n}\n",
             ),
             (
                 "landed.rs",
                 "pub fn read(git_dir: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::merge_isolation_journal::intent_directory(git_dir).join(id);\n    return \
+                 crate::merge::merge_isolation_journal::intent_directory(git_dir).join(id);\n    return \
                  std::fs::read_to_string(path).ok();\n}\n",
             ),
             (
                 "identity.rs",
                 "pub fn read(home: &std::path::Path) -> Option<Vec<u8>> {\n    let path = \
-                 home.join(crate::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
+                 home.join(crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
                  std::fs::read(path).ok();\n}\n",
             ),
             (
                 "plain.rs",
                 "pub fn read(home: &std::path::Path) -> Option<Vec<u8>> {\n    let path = \
-                 home.join(crate::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
-                 crate::plain_file::read_plain_file(path.as_path(), 4096).ok();\n}\n",
+                 home.join(crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH);\n    return \
+                 crate::foundation::plain_file::read_plain_file(path.as_path(), 4096).ok();\n}\n",
             ),
             (
                 "lib.rs",
@@ -274,7 +277,9 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
     );
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("lib.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "lib.rs",
+        )],
     )
     .expect("the fixture");
     assert_eq!(
@@ -296,7 +301,7 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
         ],
         "each finding names the file that reads one of the two names"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A file that names a record folder and reads a path that is not one,
@@ -306,19 +311,21 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
 #[test]
 fn a_file_that_reads_beside_a_marker_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::test_support::fixture("source-guard-record-folder-beside");
+        crate::testing::test_support::fixture("source-guard-record-folder-beside");
     write_tree(
         root.as_path(),
         &[(
             "beside.rs",
             "pub fn read() -> Option<String> {\n    let path = \
-             crate::work_item_state_directories_and_claim_names::state_directory(std::path::Path::new(\".\"), \"pending\");\n    \
+             crate::landing::work_item_state_directories_and_claim_names::state_directory(std::path::Path::new(\".\"), \"pending\");\n    \
              return std::fs::read_to_string(path.join(\"../config\")).ok();\n}\n",
         )],
     );
     let found: Vec<String> = findings_in(
         root.as_path(),
-        &[crate::source_scan_tests::release_root("beside.rs")],
+        &[crate::source_guard::source_scan_tests::release_root(
+            "beside.rs",
+        )],
     )
     .expect("the fixture");
     assert_eq!(
@@ -326,5 +333,5 @@ fn a_file_that_reads_beside_a_marker_is_a_finding() {
         1,
         "a waiting read in a file that names a record folder is reported: {found:?}"
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }

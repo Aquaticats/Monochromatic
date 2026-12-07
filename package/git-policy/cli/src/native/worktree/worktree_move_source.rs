@@ -23,7 +23,7 @@
 //! const source = parseMoveSource(['worktree', 'move', 'topic', '../elsewhere'], 0, cwd, commonDir);
 //! ```
 
-use crate::worktree_operands::operands_after_options;
+use crate::worktree::worktree_operands::operands_after_options;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -89,8 +89,10 @@ pub fn parse_move_source(
     }
     // Git matches the typed name against the registered paths first, and a name that matches one of them names that worktree.
     if let Some(common) = common_dir
-        && let Some(source) =
-            crate::worktree_remove_registry::path_git_picks_for_operand(common, operand.as_os_str())
+        && let Some(source) = crate::worktree::worktree_remove_registry::path_git_picks_for_operand(
+            common,
+            operand.as_os_str(),
+        )
     {
         return Some(MoveSource {
             source,

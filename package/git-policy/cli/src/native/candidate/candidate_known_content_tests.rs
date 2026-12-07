@@ -21,28 +21,28 @@ use super::{
     KnownEntry,
     find_known_content,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_prediction::{
+use crate::candidate::candidate_prediction::{
     CandidateRequest,
     PushedScope,
 };
-use crate::candidate_store::CandidateStore;
-use crate::candidate_version::CandidateVersion;
-use crate::policy_content::{
+use crate::candidate::candidate_store::CandidateStore;
+use crate::candidate::candidate_version::CandidateVersion;
+use crate::policy::policy_content::{
     ContentState,
     Correction,
     LifecycleContent,
 };
-use crate::policy_test_support::{
+use crate::policy::policy_test_support::{
     ScriptedFacts,
     main_worktree,
     scripted_facts,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -317,7 +317,8 @@ fn no_basis_means_nothing_is_known() {
         .expect("prepared")
         .expect("candidates");
     let mut subject: CandidateStore = store_in(repo.as_path());
-    let corrected: BTreeMap<Vec<u8>, crate::direct_fix_install::InstallChange> = BTreeMap::new();
+    let corrected: BTreeMap<Vec<u8>, crate::policy::direct_fix_install::InstallChange> =
+        BTreeMap::new();
     let found: KnownContent = find_known_content(
         &mut subject,
         &version,

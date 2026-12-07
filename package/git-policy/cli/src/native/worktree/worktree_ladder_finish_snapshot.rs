@@ -22,63 +22,63 @@
 //! const result = finishSnapshot(args); // falls back to Git's checkout
 //! ```
 
-use crate::add_timing::{
-    begin_step,
-    end_step,
-};
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath::ObjectId;
-use crate::the_names_and_the_manifest_of_the_trash::PendingTrash;
-use crate::transaction_git::GitContext;
-use crate::worktree_add_binding::{
+use crate::subvolume::fs_beneath::ObjectId;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::add_timing::{
+    begin_step,
+    end_step,
+};
+use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::worktree::worktree_add_binding::{
     Bound,
     verify_association,
 };
-use crate::worktree_clean_content::ConversionEnvironment;
-use crate::worktree_clone_conversion_fence::Fence;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy::{
-    GitRunner,
-    GitStatus,
-};
-use crate::worktree_copy_stage_claim::StageClaim;
-use crate::worktree_dirty_restore::{
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+use crate::worktree::worktree_clone_conversion_fence::Fence;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_dirty_restore::{
     changes_left_out,
     left_out_note,
     record_left_out,
     restore_dirty,
 };
-use crate::worktree_ladder_finish_binding::bind;
-use crate::worktree_ladder_finish_git_checkout::{
+use crate::worktree::worktree_ladder_finish_binding::bind;
+use crate::worktree::worktree_ladder_finish_git_checkout::{
     complete_like_git,
     report_incomplete,
 };
-use crate::worktree_ladder_finish_trash_record::record_before_the_rung_returns;
-use crate::worktree_ladder_run::{
+use crate::worktree::worktree_ladder_finish_trash_record::record_before_the_rung_returns;
+use crate::worktree::worktree_ladder_run::{
     LadderResult,
     discard_stage,
 };
-use crate::worktree_ladder_target::{
+use crate::worktree::worktree_ladder_target::{
     Target,
     apply_difference,
     prepare_target,
 };
-use crate::worktree_slow_route::{
+use crate::worktree::worktree_slow_route::{
     SlowRoute,
     explain_failure,
 };
-use crate::worktree_snapshot::{
+use crate::worktree::worktree_snapshot::{
     CopyState,
     PlaceError,
     put_in_place,
     settle_displaced,
     take_snapshot,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_trash_manifest::TrashManifest;
+use crate::worktree_copying::worktree_copy::{
+    GitRunner,
+    GitStatus,
+};
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 use std::io::Write;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -175,7 +175,7 @@ pub(crate) fn serve_snapshot(
     end_step(prepare_target_entered);
     let target: Target = prepare_target_outcome?;
     let environment: ConversionEnvironment =
-        crate::worktree_clean_content_attribute_sources::for_context(context);
+        crate::worktree::worktree_clean_content_attribute_sources::for_context(context);
     // The written paths are the fence's, so the snapshot's index names them without stat data and the checkout below
     // writes them: no step between that install and that write vouches for the source's bytes there.
     let written: std::collections::HashSet<Vec<u8>> = fence.git_writes.iter().cloned().collect();
@@ -236,13 +236,14 @@ pub(crate) fn serve_snapshot(
     // ```
     if !fence.git_writes.is_empty() {
         let write_entered: bool = begin_step("writeConversions");
-        let write_outcome = crate::worktree_clone_conversion_fence::checkout_index_through_git(
-            target.admin.as_path(),
-            stage,
-            context,
-            fence.git_writes.as_slice(),
-            source.clean.hash_length,
-        );
+        let write_outcome =
+            crate::worktree::worktree_clone_conversion_fence::checkout_index_through_git(
+                target.admin.as_path(),
+                stage,
+                context,
+                fence.git_writes.as_slice(),
+                source.clean.hash_length,
+            );
         end_step(write_entered);
         write_outcome?;
     }
@@ -269,7 +270,7 @@ pub(crate) fn serve_snapshot(
             quiet: plan.quiet,
         });
     }
-    crate::worktree_snapshot::record_made_of_the_stage(source, stage, *made);
+    crate::worktree::worktree_snapshot::record_made_of_the_stage(source, stage, *made);
     let exchange_entered: bool = begin_step("exchange");
     let exchange_outcome = put_in_place(
         stage,
@@ -359,7 +360,8 @@ pub(crate) fn finish_snapshot(
             let _written = out.write_all(served.line.as_bytes());
             // A snapshot of the main checkout prints no copy summary, so it says what it did, on the stream the command was given for its notes; `--quiet` stays silent.
             if source.git_dir == source.common_dir && !plan.quiet {
-                let _noted = note.write_all(crate::worktree_trash::MAIN_SNAPSHOT_NOTE.as_bytes());
+                let _noted =
+                    note.write_all(crate::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE.as_bytes());
                 if let Some(changed) = changes_left_out(source) {
                     let _left_out = note.write_all(left_out_note(changed).as_bytes());
                 }
@@ -387,7 +389,10 @@ pub(crate) fn finish_snapshot(
                 .as_str(),
             );
             // The record said a snapshot was chosen; Git's checkout is what publishes this worktree.
-            crate::add_timing::note("route", "Git's checkout after the snapshot rung ended");
+            crate::worktree::add_timing::note(
+                "route",
+                "Git's checkout after the snapshot rung ended",
+            );
             discard_stage(stage, made);
             *slow = Some(explain_failure(ended.reason.as_str()));
             LadderResult {

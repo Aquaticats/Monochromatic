@@ -42,24 +42,24 @@
 //! const report = aroundIncompleteReport({ target, admin, commonDir, left, reason });
 //! ```
 
-use crate::fs_beneath::open_root;
-use crate::subvolume_remove_around::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::subvolume_remove_around::{
     BoundaryLook,
     look_for_boundaries,
 };
-use crate::subvolume_remove_walk::{
+use crate::subvolume::subvolume_remove_walk::{
     Boundary,
     find_boundary_below_except,
 };
-use crate::worktree_removal_clears_the_ahead_pool::data_folders;
-use crate::worktree_removal_goes_around_a_foreign_volume_reports::{
+use crate::worktree::worktree_removal_clears_the_ahead_pool::data_folders;
+use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,
     items,
 };
-use crate::worktree_removal_holds_the_worktree::Held;
-use crate::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
-use crate::worktree_remove_registry::Registration;
-use crate::worktree_remove_reports::{
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
+use crate::worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
+use crate::worktree::worktree_remove_registry::Registration;
+use crate::worktree::worktree_remove_reports::{
     registration_volume_report,
     unwalkable_registration_report,
 };
@@ -70,7 +70,7 @@ use std::path::{
 
 /// The record a removal leaves for a later command,
 /// and the words that command shows for it.
-pub use crate::worktree_removal_goes_around_a_foreign_volume_records::{
+pub use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::{
     LEFT_IN_PLACE_NOTICE_DIRECTORY,
     left_in_place_directory,
     left_in_place_notices,
@@ -78,7 +78,7 @@ pub use crate::worktree_removal_goes_around_a_foreign_volume_records::{
 };
 /// The words a removal that went around a volume prints,
 /// and the line a later add adds to Git's own refusal.
-pub use crate::worktree_removal_goes_around_a_foreign_volume_reports::{
+pub use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
     BesideAVolume,
     add_beside_a_volume_line,
     around_removal_report,
@@ -149,7 +149,7 @@ pub fn around_incomplete_report(
     left: &[Boundary],
     reason: &str,
 ) -> String {
-    let prune: String = crate::worktree_remove_reports::prune_command(common_dir);
+    let prune: String = crate::worktree::worktree_remove_reports::prune_command(common_dir);
     return format!(
         "{PREFIX}the worktree {target} was emptied around what someone else put inside it, and every entry of the worktree \
          except these was removed, but its registration {admin} was not: {reason}\n{items}\nGit still lists the worktree, \

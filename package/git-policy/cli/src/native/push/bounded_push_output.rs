@@ -19,11 +19,11 @@
 //! ```
 
 /// The failure a run's own read is reported with.
-use crate::one_push_attempt_and_its_failure::SingleFlightError;
+use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// The removal of the one trailing line break a captured run leaves.
-use crate::push_deadline_and_patience_settings::strip_one_line_break;
+use crate::push::push_deadline_and_patience_settings::strip_one_line_break;
 /// The cap of the output a push keeps.
-use crate::push_wait_until_done::MAX_PUSH_OUTPUT;
+use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
 /// The anonymous output file the run's streams wrote.
 use std::fs::File;
 /// The reading of that file back from its start.

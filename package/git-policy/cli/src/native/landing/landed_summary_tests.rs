@@ -4,7 +4,7 @@
 //! and the name it carries.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -21,7 +21,7 @@ const NAME: &str = "30b2211a4c";
 fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     assert_eq!(
         summary_line(
-            &crate::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
             "abc",
             NAME,
             "subject"
@@ -30,7 +30,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     );
     assert_eq!(
         summary_line(
-            &crate::ref_name::RefName::from_text("refs/heads/feature/x"),
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/feature/x"),
             "abc",
             NAME,
             "s"
@@ -39,7 +39,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     );
     assert_eq!(
         summary_line(
-            &crate::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
             "",
             NAME,
             "s"
@@ -49,7 +49,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     let zero: String = "0".repeat(40);
     assert_eq!(
         summary_line(
-            &crate::ref_name::RefName::from_text("refs/heads/main"),
+            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
             zero.as_str(),
             NAME,
             "s"
@@ -58,7 +58,7 @@ fn the_line_words_the_branch_the_root_and_the_detached_head_as_git_does() {
     );
     assert_eq!(
         summary_line(
-            &crate::ref_name::RefName::from_text("HEAD"),
+            &crate::foundation::ref_name::RefName::from_text("HEAD"),
             "abc",
             NAME,
             "s"

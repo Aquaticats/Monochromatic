@@ -19,21 +19,21 @@
 //! keepTheCommitOfAnUnreadableRecord(git, commonDir, gitDir, record); // { kind, line }
 //! ```
 
-use crate::plain_file::{
+use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::service_land_side_reference_write::keep_on_a_side_ref;
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_land_side_reference_write::keep_on_a_side_ref;
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     RefValue,
     kept_ref,
     rescue_ref,
     scratch_ref,
     value_of,
 };
-use crate::transaction_git::GitContext;
-use crate::worktree_removal_held_commits_keeping::remember_the_commit_of_a_worktree;
-use crate::worktree_removal_held_commits_words::{
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_removal_held_commits_keeping::remember_the_commit_of_a_worktree;
+use crate::worktree::worktree_removal_held_commits_words::{
     words_of_a_commit_kept_from_an_unreadable_record,
     words_of_a_commit_nothing_keeps_behind_an_unreadable_record,
 };

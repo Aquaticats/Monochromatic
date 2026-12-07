@@ -23,17 +23,17 @@
 //! const copies = await setNestedRepositoriesAside({ commonDir, worktreeRoot, repositories, milliseconds });
 //! ```
 
-use crate::conflict_sides::{
+use crate::conflict::conflict_sides::{
     SaveFailure,
     SavedCopy,
     depth_deepest_first,
     fresh_saved_directory,
 };
-use crate::fs_beneath::plain_components;
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     sync_directory,
 };
+use crate::subvolume::fs_beneath::plain_components;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths,
 ///  and a set of them keeps every directory synced once.
 use std::collections::BTreeSet;

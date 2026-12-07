@@ -30,7 +30,7 @@ use super::record_checkout_mode_record::{
     WRITABLE_BY_OTHERS,
     WRITING_NAME,
 };
-use crate::file_only_root_may_write::{
+use crate::foundation::file_only_root_may_write::{
     FileControlRefusal,
     read_file_only_root_may_write,
 };

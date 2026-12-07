@@ -23,26 +23,26 @@
 //! ```
 
 /// Import the layer's failure type.
-use crate::candidate_error::CandidateError;
+use crate::candidate::candidate_error::CandidateError;
 /// Import the candidate modes and the validated object name.
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
 };
 /// Import what a lifecycle asks for.
-use crate::candidate_prediction::CandidateRequest;
+use crate::candidate::candidate_prediction::CandidateRequest;
 /// Import the store that lists commits and trees.
-use crate::candidate_store::CandidateStore;
+use crate::candidate::candidate_store::CandidateStore;
 /// Import the candidate and the immutable version type.
-use crate::candidate_version::{
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateVersion,
 };
+/// Import which candidates a scan reads at all.
+use crate::candidate::scanner_selection::is_scannable;
 /// Import the change a converged fix installs,
 ///  which marks a candidate whose bytes are no longer its object's.
-use crate::direct_fix_install::InstallChange;
-/// Import which candidates a scan reads at all.
-use crate::scanner_selection::is_scannable;
+use crate::policy::direct_fix_install::InstallChange;
 /// What:
 ///  `BTreeMap<K, V>` is a map kept sorted by key (sibling `HashMap` is unordered);
 ///  `HashSet<T>` is an

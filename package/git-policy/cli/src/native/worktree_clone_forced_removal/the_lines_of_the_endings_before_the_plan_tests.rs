@@ -29,7 +29,7 @@
 use super::AnEndingBeforeThePlan;
 use super::the_lines_of_the_endings_before_the_plan;
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHeldMount;
-use crate::journald_native::{
+use crate::service::journald_native::{
     CLIENT_IDENTIFIER,
     TEST_SOCKET_VARIABLE,
 };

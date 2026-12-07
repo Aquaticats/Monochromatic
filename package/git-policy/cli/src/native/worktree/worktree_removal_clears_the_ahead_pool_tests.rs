@@ -18,9 +18,9 @@
 //! ```
 
 use super::*;
-use crate::private_storage::remove_tree;
-use crate::test_support::fixture;
-use crate::worktree_snapshot_ahead::pool_folder;
+use crate::foundation::private_storage::remove_tree;
+use crate::testing::test_support::fixture;
+use crate::worktree::worktree_snapshot_ahead::pool_folder;
 
 /// The name of one member of a pool,
 /// in the shape the service makes it,

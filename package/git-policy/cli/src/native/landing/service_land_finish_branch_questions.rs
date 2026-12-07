@@ -26,18 +26,18 @@
 //! const decision = await decisionForAwaiting(git, intent); // 'drop' | 'finish' | undefined
 //! ```
 
-use crate::service_journal::{
+use crate::service::service_journal::{
     Intent,
     Recovery,
     recovery_for,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
     run_git,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 
 /// The exit status `git rev-parse --verify --quiet` gives for a name that is no object:
 /// the one answer that means "not there".

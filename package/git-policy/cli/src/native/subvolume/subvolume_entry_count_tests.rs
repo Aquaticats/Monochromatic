@@ -5,7 +5,7 @@
 //!  unreadable or missing directory counts what could be read instead of failing.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

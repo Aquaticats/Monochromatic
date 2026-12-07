@@ -15,38 +15,38 @@
 //! // const outcome = decideTheAbortCarveOut(facts, command, identity, seen);
 //! ```
 
+/// The linked-worktree rule core.
+use crate::command::rule_linked_worktree::{
+    GuardedCommand,
+    LINKED_WORKTREE_REQUIRED_CODE,
+};
 /// The verdict of the operation a form ends,
 ///  and the question that reads it.
-use crate::abort_discard_guard::{
+use crate::conflict::abort_discard_guard::{
     AbortVerdict,
     judge_abort_discard,
 };
 /// The second measurement an allowed abort owes just before Git starts.
-use crate::abort_recheck::{
+use crate::conflict::abort_recheck::{
     AbortRecheckPlan,
     plan_the_second_look,
 };
 /// The record of every decision.
-use crate::discard_audit::{
+use crate::conflict::discard_audit::{
     AuditOutcome,
     record_audit,
 };
 /// The engine's findings and outcomes.
-use crate::policy_engine::PolicyOutcome;
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
-/// The linked-worktree rule core.
-use crate::rule_linked_worktree::{
-    GuardedCommand,
-    LINKED_WORKTREE_REQUIRED_CODE,
-};
+use crate::policy::policy_engine::PolicyOutcome;
 /// Two of the three endings every check shares.
-use crate::the_answers_a_policy_gives::{
+use crate::policy::the_answers_a_policy_gives::{
     clean,
     rejected,
 };
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The identity the audit record is written under.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

@@ -13,14 +13,14 @@ use super::tests::{
     shared,
 };
 use super::*;
-use crate::commit_transaction::TransactionStop;
-use crate::replay_capture_order::CaptureOrderDecision;
-use crate::replay_shared_paths::SharedPath;
-use crate::service_replay::{
+use crate::commit::commit_transaction::TransactionStop;
+use crate::landing::service_replay::{
     Captured,
     MergeSite,
 };
-use crate::test_support::{
+use crate::shadow::replay_capture_order::CaptureOrderDecision;
+use crate::shadow::replay_shared_paths::SharedPath;
+use crate::testing::test_support::{
     git_context,
     git_text,
     remove,
@@ -50,7 +50,7 @@ fn both_walks(
     let synchronous: Result<BTreeMap<Vec<u8>, CaptureOrderDecision>, TransactionStop> =
         capture_order_of_each(site, captured, tip, paths);
     let awaited: Result<BTreeMap<Vec<u8>, CaptureOrderDecision>, TransactionStop> =
-        crate::lazy_runtime::run_on_runtime(capture_order_of_each_awaiting(
+        crate::foundation::lazy_runtime::run_on_runtime(capture_order_of_each_awaiting(
             site, captured, tip, paths,
         ))
         .expect("the runtime");
@@ -80,7 +80,7 @@ fn the_awaited_walk_decides_what_the_synchronous_one_decides() {
     let history: History = history("capture-order-awaiting-agrees", 3);
     let scratch: PathBuf = history.root.join("scratch");
     std::fs::create_dir_all(scratch.as_path()).expect("scratch");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let common: PathBuf = history.repo.join(".git");
     let objects: PathBuf = common.join("objects");
     let site: MergeSite<'_> = MergeSite {
@@ -139,7 +139,7 @@ fn a_capture_with_no_stamp_is_decided_the_same_way_by_both_faces() {
     let history: History = history("capture-order-awaiting-unsampled", 2);
     let scratch: PathBuf = history.root.join("scratch");
     std::fs::create_dir_all(scratch.as_path()).expect("scratch");
-    let context: crate::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let common: PathBuf = history.repo.join(".git");
     let objects: PathBuf = common.join("objects");
     let site: MergeSite<'_> = MergeSite {

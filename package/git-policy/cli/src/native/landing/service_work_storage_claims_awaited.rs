@@ -19,24 +19,24 @@
 //! const claimed = await claimAllAwaiting(workDir, kinds); const [ok, refused] = await acceptableAwaiting(gitDir, claimed);
 //! ```
 
-use crate::service_claim_renewal::HeldClaims;
-use crate::service_work_handlers_replanning_and_acceptance::{
+use crate::landing::service_claim_renewal::HeldClaims;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     is_acceptable,
     settle_all,
     still_held,
 };
-use crate::service_work_storage_step_awaited::{
+use crate::landing::service_work_storage_step_awaited::{
     a_storage_step_awaited_no_longer_than,
     refused,
     the_claim_steps_ceiling,
 };
-use crate::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
-use crate::work_item::{
+use crate::landing::work_item::{
     Claimed,
     ClaimsOfALook,
     WorkKind,
     claim_all_of,
 };
+use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use std::path::{
     Path,
     PathBuf,

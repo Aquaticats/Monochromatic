@@ -28,14 +28,14 @@
 //! ```
 
 /// The unique name part shared with the private index directories.
-use crate::candidate_private_index::unique_suffix;
+use crate::candidate::candidate_private_index::unique_suffix;
 /// One extended attribute of the file a correction belongs to.
-use crate::direct_fix_install_attributes::Attribute;
+use crate::policy::direct_fix_install_attributes::Attribute;
 /// The corrected bytes,
 ///  and what a later command needs to know about them.
-use crate::direct_fix_install_writes::Kept;
+use crate::policy::direct_fix_install_writes::Kept;
 /// The digest that names a state of a file without holding it.
-use crate::subvolume_sha::sha256;
+use crate::subvolume::subvolume_sha::sha256;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
 use std::path::{
     Path,
@@ -107,7 +107,7 @@ pub(crate) struct JournalRecord {
 /// The hexadecimal text of `bytes`,
 ///  in lower case.
 fn to_hex(bytes: &[u8]) -> String {
-    return crate::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// The bytes a hexadecimal text names,
@@ -536,11 +536,12 @@ pub fn mark_writer_gone(journal: &Path) {
         Ok(found) => found,
         Err(_unreadable) => return,
     };
-    let dead: crate::worktree_copy_owner::CopyOwner = crate::worktree_copy_owner::CopyOwner {
-        pid: 4_194_304,
-        birth_identity: String::from("0"),
-        pid_namespace: crate::pid_namespace::current_pid_namespace(),
-    };
+    let dead: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+            pid: 4_194_304,
+            birth_identity: String::from("0"),
+            pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+        };
     let mut rewritten: String = String::new();
     for line in text.lines() {
         if line.starts_with("owner ") {

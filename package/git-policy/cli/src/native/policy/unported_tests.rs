@@ -18,9 +18,9 @@ use super::{
     unported_from_unavailable,
     unported_notice,
 };
-use crate::policy_engine::Unavailable;
-use crate::policy_registry::PolicyId;
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_engine::Unavailable;
+use crate::policy::policy_registry::PolicyId;
+use crate::policy::policy_trigger::Trigger;
 use std::path::PathBuf;
 
 /// The sentence around every subject.

@@ -20,36 +20,36 @@
 //! const watched = spawn(() => watchTheStep({ cadence, ceiling, signs, sending, ended, toldAnswers, watched, theStall, began }));
 //! ```
 
-use crate::child_number_told_at_start::ChildNumber;
-use crate::process_tree::ProcessUse;
-use crate::scratch_commit_step::ScratchStepFacts;
-use crate::scratch_step_ceiling_stop::{
+use crate::commit::scratch_commit_step::ScratchStepFacts;
+use crate::commit::scratch_step_ceiling_stop::{
     CeilingCame,
     TheCeiling,
     ceiling_came,
 };
-use crate::scratch_step_look_below::{
+use crate::commit::scratch_step_look_below::{
     look_below,
     process_cpu,
     process_is_blocked,
 };
-use crate::scratch_step_notice_line::{
+use crate::commit::scratch_step_notice_line::{
     notice_line,
     other_programs,
 };
-use crate::scratch_step_programs_below::{
+use crate::commit::scratch_step_programs_below::{
     SeenBelow,
     credit_between_looks,
     seen_below,
 };
-use crate::scratch_step_stall_decided_once::{
+use crate::commit::scratch_step_stall_decided_once::{
     HeldProgram,
     TheStall,
     TheStallDecidedOnce,
     TheStallItWaitsThrough,
     WhyTheStepWasWaitedFor,
 };
-use crate::wait_progress::{
+use crate::process::child_number_told_at_start::ChildNumber;
+use crate::process::process_tree::ProcessUse;
+use crate::push::wait_progress::{
     Cadence,
     Ticker,
 };
@@ -264,7 +264,7 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
     //       so ending it at the ceiling it reached fails a commit that would have landed
     //       (`scratch_step_held_by_the_kernel.rs`).
     //       A step that may open an editor keeps no ceiling at all and never reaches here.
-    let stall_bound: Duration = crate::wait_ceilings::stall_ceiling_of(ceiling);
+    let stall_bound: Duration = crate::service::wait_ceilings::stall_ceiling_of(ceiling);
     // What: The later bound is a stand-aside only when it really is later.
     // Why:  A person may set a ceiling above the bound this release waits a step for,
     //       and a control may plant one: standing aside for a bound that is not later would end the step at its ceiling
@@ -357,7 +357,9 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
                         })
                     }
                 } else {
-                    match crate::scratch_step_look_below::the_process_the_kernel_holds(below) {
+                    match crate::commit::scratch_step_look_below::the_process_the_kernel_holds(
+                        below,
+                    ) {
                         Some((found, used)) => the_stall.stand_aside(TheStallItWaitsThrough {
                             stood_aside_after: waited,
                             bound: stall_bound,

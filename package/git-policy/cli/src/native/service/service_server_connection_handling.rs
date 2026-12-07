@@ -36,39 +36,39 @@
 //! ```
 
 /// What one decoded line of a connection comes to.
-pub(crate) use crate::service_server_connection_handling_one_message::answer_request;
+pub(crate) use crate::service::service_server_connection_handling_one_message::answer_request;
 /// The point at which a beat's note reads the journal,
 /// for a control that holds that read.
 #[cfg(test)]
-pub(crate) use crate::service_server_connection_handling_the_note_of_a_stuck_landing::note_read_point;
+pub(crate) use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::note_read_point;
 /// The note a connection's beat sends about what the landing thread is stuck in,
 /// said again only when the words change,
 /// named here for the controls of this connection.
 #[cfg(test)]
-pub(crate) use crate::service_server_connection_handling_the_note_of_a_stuck_landing::{
+pub(crate) use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::{
     StuckNotice,
     stuck_notice,
 };
 /// A commit queued and answered with beats,
 /// named here for the controls of this connection.
 #[cfg(test)]
-pub(crate) use crate::service_server_connection_handling_the_wait_of_a_commit::queue_a_commit;
+pub(crate) use crate::service::service_server_connection_handling_the_wait_of_a_commit::queue_a_commit;
 /// What every connection of one service run shares:
 /// the queues to the landing and the work loop,
 /// the landing's board,
 /// and the release and instance the service announces and serves.
-pub(crate) use crate::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
+pub(crate) use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
 /// The point at which a connection reads an instance,
 /// for a control that holds that read.
 #[cfg(test)]
-pub(crate) use crate::service_server_connection_handling_whose_message_it_is::instance_read_point;
+pub(crate) use crate::service::service_server_connection_handling_whose_message_it_is::instance_read_point;
 
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     MAX_LINE_BYTES,
     PROTOCOL_VERSION,
     ServiceMessage,
 };
-use crate::service_server_queue_types_and_send::send;
+use crate::service::service_server_queue_types_and_send::send;
 use std::time::{
     Duration,
     Instant,
@@ -111,7 +111,7 @@ pub(crate) async fn handle_connection(
     // ```ts
     // step(shared.board.directory, 'service/connection-taken');
     // ```
-    crate::service_step_instants::step(
+    crate::service::service_step_instants::step(
         shared.board.directory.as_path(),
         "service/connection-taken",
     );
@@ -141,7 +141,10 @@ pub(crate) async fn handle_connection(
     // ```ts
     // step(shared.board.directory, 'service/welcome-sent');
     // ```
-    crate::service_step_instants::step(shared.board.directory.as_path(), "service/welcome-sent");
+    crate::service::service_step_instants::step(
+        shared.board.directory.as_path(),
+        "service/welcome-sent",
+    );
     let limit: u64 = u64::try_from(MAX_LINE_BYTES).unwrap_or(u64::MAX) + 1;
     let mut line: String = String::new();
     let mut reader = BufReader::new(first_half.take(limit));
@@ -158,7 +161,7 @@ pub(crate) async fn handle_connection(
     // ```ts
     // step(shared.board.directory, 'service/request-line-read');
     // ```
-    crate::service_step_instants::step(
+    crate::service::service_step_instants::step(
         shared.board.directory.as_path(),
         "service/request-line-read",
     );

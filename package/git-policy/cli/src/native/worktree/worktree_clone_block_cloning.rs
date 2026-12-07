@@ -19,7 +19,7 @@
 //! if (kindOf(target) === 'zfs' && off) decline('its pool has block cloning off');
 //! ```
 
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };

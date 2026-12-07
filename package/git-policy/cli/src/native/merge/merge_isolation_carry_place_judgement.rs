@@ -25,10 +25,10 @@
 //! ```
 
 /// The index entry one path's write is.
-use crate::merge_isolation_carry_write_forms::IndexWrite;
+use crate::merge::merge_isolation_carry_write_forms::IndexWrite;
 /// The identity of the entry and the object its bytes make,
 /// which say whether what stands at a path is the entry a write judged.
-use crate::merge_isolation_changes::{
+use crate::merge::merge_isolation_changes::{
     FileIdentity,
     WorktreeState,
     file_identity,

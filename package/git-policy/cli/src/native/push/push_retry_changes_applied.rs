@@ -31,7 +31,7 @@ use super::push_retry_waiting_branches::{
     without_branch,
 };
 /// Import the push item a planned try pushes again.
-use crate::work_item::WorkItem;
+use crate::landing::work_item::WorkItem;
 /// Import the borrowed and owned path types a plan names its Git directory with.
 use std::path::{
     Path,
@@ -98,7 +98,7 @@ impl PushRetries {
             due,
         });
         for gone in replaced {
-            crate::service_push_programs_held_in_memory::forget(git_dir, gone.as_str());
+            crate::service::service_push_programs_held_in_memory::forget(git_dir, gone.as_str());
         }
     }
 
@@ -136,7 +136,7 @@ impl PushRetries {
             .collect();
         self.waiting = without_branch(std::mem::take(&mut self.waiting), git_dir, branch_ref);
         for item in ended {
-            crate::service_push_programs_held_in_memory::forget(git_dir, item.as_str());
+            crate::service::service_push_programs_held_in_memory::forget(git_dir, item.as_str());
         }
     }
 

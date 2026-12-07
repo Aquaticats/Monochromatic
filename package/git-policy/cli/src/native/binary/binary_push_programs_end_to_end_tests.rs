@@ -56,17 +56,17 @@ use super::support::{
     repository,
     stderr_of,
 };
-use git_policy_cli::service_fault::{
-    AFTER_THE_VERDICT,
-    FAULT_VARIABLE,
-};
-use git_policy_cli::service_work::work_directory;
-use git_policy_cli::work_item::{
+use git_policy_cli::landing::service_work::work_directory;
+use git_policy_cli::landing::work_item::{
     HELD,
     PENDING,
     WorkItem,
     WorkKind,
     state_directory,
+};
+use git_policy_cli::service::service_fault::{
+    AFTER_THE_VERDICT,
+    FAULT_VARIABLE,
 };
 use std::ffi::{
     OsStr,
@@ -245,7 +245,7 @@ fn world_with(
     let journal: Arc<Mutex<Vec<u8>>> = capture_journal(journal_name.as_str());
     give_service_environment(
         &fixture,
-        git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+        git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
         format!("@{journal_name}").as_str(),
     );
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
@@ -424,7 +424,7 @@ fn shell(
     let mut command: Command = wrapped_commit(&world.fixture, world.repo.as_path(), arguments);
     command.env("PATH", shell_path(world, with_stand_in));
     command.env(
-        git_policy_cli::journald_native::TEST_SOCKET_VARIABLE,
+        git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
         format!("@{}", world.journal_name),
     );
     command.env("GIT_EXEC_PATH", world.exec_alias.as_path());
@@ -448,8 +448,9 @@ fn write_a_pointer(
     name: &str,
 ) {
     let content: Vec<u8> = format!("{name} LFS content\n").into_bytes();
-    let digest: [u8; 32] = git_policy_cli::subvolume_sha::sha256(content.as_slice());
-    let oid: String = git_policy_cli::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+    let digest: [u8; 32] = git_policy_cli::subvolume::subvolume_sha::sha256(content.as_slice());
+    let oid: String =
+        git_policy_cli::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
     let pointer: String = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         content.len()
@@ -717,8 +718,9 @@ fn red_with_no_stand_in_on_the_shells_list_the_services_push_is_refused_naming_t
         String::from_utf8_lossy(committed.stderr.as_slice())
     );
     let commit: String = head_of(&world);
-    let notice: PathBuf =
-        git_policy_cli::push_failure_notice::notice_directory(world.repo.join(".git").as_path());
+    let notice: PathBuf = git_policy_cli::push::push_failure_notice::notice_directory(
+        world.repo.join(".git").as_path(),
+    );
     wait_until("the push records what stopped it", &|| {
         return std::fs::read_dir(notice.as_path()).is_ok_and(|entries| {
             return entries.flatten().next().is_some();
@@ -825,7 +827,7 @@ fn restart_a_push_of_a_pointer_with_no_transport_names_the_services_list_and_the
     stop_the_service(&world.fixture);
     // What the killed command would have done next: the approved record becomes runnable while no service runs to take it.
     assert!(
-        git_policy_cli::work_item_holding::promote(work.as_path(), held[0].as_str()),
+        git_policy_cli::landing::work_item_holding::promote(work.as_path(), held[0].as_str()),
         "the approved record is promoted"
     );
     assert!(
@@ -834,8 +836,9 @@ fn restart_a_push_of_a_pointer_with_no_transport_names_the_services_list_and_the
     );
     // The manager's next instance of this worktree, which holds nothing of the memory the last one had.
     serve_the_service(&world.fixture, git_dir(&world).as_path());
-    let notice: PathBuf =
-        git_policy_cli::push_failure_notice::notice_directory(world.repo.join(".git").as_path());
+    let notice: PathBuf = git_policy_cli::push::push_failure_notice::notice_directory(
+        world.repo.join(".git").as_path(),
+    );
     wait_until("the push records what stopped it", &|| {
         return std::fs::read_dir(notice.as_path()).is_ok_and(|entries| {
             return entries.flatten().next().is_some();
@@ -934,7 +937,7 @@ fn a7_a_value_only_the_service_holds_is_unset_for_a_push_that_carries_a_list_and
     );
     stop_the_service(&world.fixture);
     assert!(
-        git_policy_cli::work_item_holding::promote(work.as_path(), held[0].as_str()),
+        git_policy_cli::landing::work_item_holding::promote(work.as_path(), held[0].as_str()),
         "the approved record is promoted"
     );
     serve_the_service(&world.fixture, git_dir(&world).as_path());
@@ -1036,7 +1039,7 @@ fn a_marker_record(
         branch_ref: String::from("refs/heads/main"),
         oid: String::from(oid),
         parent: String::new(),
-        created: git_policy_cli::iso_time::now_iso(),
+        created: git_policy_cli::foundation::iso_time::now_iso(),
         tries: 0,
         transport: false,
     };
@@ -1124,7 +1127,8 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     let markers: PathBuf = world.fixture.root.join("merge-window-markers");
     std::fs::create_dir(markers.as_path()).expect("the marker directory");
     let said_path: PathBuf = world.fixture.root.join("the-merge-said");
-    let phase: &str = git_policy_cli::transaction_phase::Phase::PushRecordWritten.name();
+    let phase: &str =
+        git_policy_cli::transaction::transaction_phase::Phase::PushRecordWritten.name();
     let mut merging: Command = shell(
         &world,
         &[
@@ -1139,7 +1143,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     );
     merging
         .env(
-            git_policy_cli::transaction_phase::PHASE_SIGNAL_VARIABLE,
+            git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE,
             format!("{phase}:pause:{}", markers.display()),
         )
         .stdin(std::process::Stdio::null())
@@ -1168,7 +1172,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     //  a copy of the service's stream lags behind it, so no verdict of a control rests on one.
     let marker: WorkItem = a_marker_record(&world, head_of(&world).as_str());
     let marker_id: String = marker.id();
-    git_policy_cli::work_item::enqueue(work.as_path(), &marker)
+    git_policy_cli::landing::work_item::enqueue(work.as_path(), &marker)
         .expect("the marker record is queued");
     wait_until(
         "the service claimed the marker record of this queue",

@@ -27,9 +27,9 @@ struct World {
 
 /// Build the world of one control.
 fn world(name: &str) -> World {
-    let root: PathBuf = crate::test_support::fixture(name);
+    let root: PathBuf = crate::testing::test_support::fixture(name);
     let origin: PathBuf = root.join("origin.git");
-    crate::test_support::git(
+    crate::testing::test_support::git(
         root.as_path(),
         &[
             "init",
@@ -39,8 +39,8 @@ fn world(name: &str) -> World {
             origin.to_str().expect("a root that is text"),
         ],
     );
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
-    crate::test_support::git(
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    crate::testing::test_support::git(
         repo.as_path(),
         &[
             "remote",
@@ -49,7 +49,8 @@ fn world(name: &str) -> World {
             origin.to_str().expect("a root that is text"),
         ],
     );
-    let commit: String = crate::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let commit: String =
+        crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     return World {
         root,
         repo,
@@ -62,9 +63,9 @@ fn world(name: &str) -> World {
 /// asking the fixture's own real Git with no configuration of the account's.
 fn push_git(world: &World) -> PushGit {
     return PushGit {
-        real_git: PathBuf::from(crate::test_support::REAL_GIT),
+        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
         cwd: world.repo.clone(),
-        environment: crate::test_support::scratch_environment(),
+        environment: crate::testing::test_support::scratch_environment(),
         lfs: false,
     };
 }
@@ -72,7 +73,7 @@ fn push_git(world: &World) -> PushGit {
 /// The push record an earlier `git push` of this branch would have written.
 fn push_item(world: &World) -> WorkItem {
     return WorkItem {
-        kind: crate::work_item::WorkKind::Push,
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
         branch_ref: String::from("refs/heads/main"),
@@ -93,7 +94,7 @@ fn words_of(
 ) -> String {
     let git: PushGit = push_git(world);
     let item: WorkItem = push_item(world);
-    return crate::lazy_runtime::run_on_runtime(super::words(&git, &item, gone))
+    return crate::foundation::lazy_runtime::run_on_runtime(super::words(&git, &item, gone))
         .expect("the plan asks only the local repository");
 }
 
@@ -138,7 +139,7 @@ fn the_words_name_the_push_and_the_command_that_makes_it() {
         format!("git push --set-upstream origin refs/heads/main:refs/heads/main"),
         "the command is the one this push would have run: the branch, its remote and the upstream a branch without one takes"
     );
-    crate::test_support::remove(world.root.as_path());
+    crate::testing::test_support::remove(world.root.as_path());
 }
 
 /// What:
@@ -175,16 +176,17 @@ fn the_command_that_is_printed_pushes_the_branch() {
         String::from_utf8_lossy(run.stdout.as_slice()),
         String::from_utf8_lossy(run.stderr.as_slice())
     );
-    let on_the_remote: std::process::Output = crate::test_support::fixture_git_commands::git_output(
-        world.origin.as_path(),
-        &["rev-parse", "refs/heads/main"],
-    );
+    let on_the_remote: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::git_output(
+            world.origin.as_path(),
+            &["rev-parse", "refs/heads/main"],
+        );
     assert_eq!(
         String::from_utf8_lossy(on_the_remote.stdout.as_slice()).trim(),
         world.commit,
         "the remote holds the commit the stopped push would have sent"
     );
-    crate::test_support::remove(world.root.as_path());
+    crate::testing::test_support::remove(world.root.as_path());
 }
 
 /// What:
@@ -196,14 +198,14 @@ fn the_command_that_is_printed_pushes_the_branch() {
 #[test]
 fn a_branch_with_nowhere_to_go_names_no_command() {
     let world: World = world("transport-gone-nowhere");
-    crate::test_support::git(world.repo.as_path(), &["remote", "remove", "origin"]);
+    crate::testing::test_support::git(world.repo.as_path(), &["remote", "remove", "origin"]);
     let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
     assert!(words.contains("names no remote to push to"), "{words}");
     assert!(
         !words.contains("git push"),
         "no command is printed: {words}"
     );
-    crate::test_support::remove(world.root.as_path());
+    crate::testing::test_support::remove(world.root.as_path());
 }
 
 /// What:
@@ -236,7 +238,7 @@ fn the_words_name_a_value_that_could_not_travel_apart_from_a_restart() {
         last.starts_with(&format!("Run this in {}: ", world.repo.display())),
         "the command is printed: {last}"
     );
-    crate::test_support::remove(world.root.as_path());
+    crate::testing::test_support::remove(world.root.as_path());
 }
 
 /// What:
@@ -250,7 +252,7 @@ fn the_words_name_a_value_that_could_not_travel_apart_from_a_restart() {
 ///  a wrong answer would blame a restart that never happened or let the manager's transport speak.
 #[test]
 fn the_reason_a_push_stops_is_read_from_the_record_and_the_list_it_holds() {
-    use crate::service_push_programs_held_in_memory::{
+    use crate::service::service_push_programs_held_in_memory::{
         PushPrograms,
         of,
     };

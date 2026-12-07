@@ -21,10 +21,10 @@
 //! await settleWithTheWords(held, workDir, item, verdict, kind)
 //! ```
 
-use crate::service_claim_renewal::HeldClaims;
-use crate::service_work_handlers_replanning_and_acceptance::Verdict;
-use crate::service_work_storage_awaited::settle_all_awaiting;
-use crate::work_item::{
+use crate::landing::service_claim_renewal::HeldClaims;
+use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
+use crate::landing::service_work_storage_awaited::settle_all_awaiting;
+use crate::landing::work_item::{
     Claimed,
     DONE,
     FAILED,
@@ -155,7 +155,7 @@ fn keep_the_reason(
     if kind != "relink" {
         return;
     }
-    if let Err(problem) = crate::package_repair_relink_failure::remember(
+    if let Err(problem) = crate::repair::package_repair_relink_failure::remember(
         item.item.git_dir.as_path(),
         item.item.id().as_str(),
         reason,
@@ -185,7 +185,7 @@ fn forget_the_reason(
     if kind != "relink" {
         return;
     }
-    crate::package_repair_relink_failure::forget(
+    crate::repair::package_repair_relink_failure::forget(
         item.item.git_dir.as_path(),
         item.item.id().as_str(),
     );

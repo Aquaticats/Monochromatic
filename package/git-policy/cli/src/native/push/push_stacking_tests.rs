@@ -4,9 +4,9 @@
 //! the gates that the executable adds are exercised in the binary tests.
 
 use super::*;
-use crate::action::PushForward;
-use crate::auto_push_single_flight::PushGit;
-use crate::test_support::{
+use crate::invocation::action::PushForward;
+use crate::push::auto_push_single_flight::PushGit;
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -314,7 +314,7 @@ fn an_integration_that_stops_on_a_failed_command_names_it_for_the_person() {
     commit_file(&race.local, "local.txt", "local\n");
     let before = oid(&race.remote, &race.default);
     let signer: PathBuf = race.root.join("failing-signer");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         signer.as_path(),
         format!("#!/bin/sh\necho '{SIGNER_WORDS}' >&2\nexit 1\n").as_bytes(),
     );
@@ -511,7 +511,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     if std::env::var_os(PUSH_SIGNAL_CHILD_VARIABLE).is_some() {
         let root: PathBuf = fixture("push-signal");
         let stand_in: PathBuf = root.join("git");
-        crate::test_support::executable(stand_in.as_path(), b"#!/bin/sh\nkill -TERM $$\n");
+        crate::testing::test_support::executable(stand_in.as_path(), b"#!/bin/sh\nkill -TERM $$\n");
         let forward = PushForward {
             real_git: stand_in,
             arguments: vec![
@@ -554,10 +554,10 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     // The child ends by the signal on purpose, so this asks for its ending rather than for a passing test.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(PUSH_SIGNAL_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
-    let output: std::process::Output = crate::child_test_process::finished(crate::child_test_process::ChildTest {
+    let output: std::process::Output = crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
         exact_test: "push::the_stacking_of_a_failed_push::tests::a_push_whose_git_a_signal_ended_keeps_the_signal",
         environment: environment.as_slice(),
-        ..crate::child_test_process::ChildTest::default()
+        ..crate::testing::child_test_process::ChildTest::default()
     })
     .expect("the child push ends within the deadline");
     assert_eq!(

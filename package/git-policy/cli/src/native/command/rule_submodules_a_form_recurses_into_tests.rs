@@ -18,7 +18,7 @@ use super::{
     RecursionIntoSubmodules,
     recursion_into_submodules,
 };
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use std::ffi::OsString;
 
 /// What:

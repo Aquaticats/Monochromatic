@@ -3,7 +3,7 @@
 //! and of the copy such an add never owes.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
     git,
@@ -11,17 +11,17 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_add_binding::{
+use crate::worktree::worktree_add_binding::{
     OwedCopy,
     OwedSelection,
     bind_registration,
 };
-use crate::worktree_copy_recovery::{
+use crate::worktree_copying::worktree_copy_recovery::{
     RecoveryDestinations,
     recover_pending_worktree_copies,
 };
-use crate::worktree_copy_stage_claim::claim_stage_for_add_as_owing;
-use crate::worktree_copy_stage_made_object::{
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing;
+use crate::worktree_copying::worktree_copy_stage_made_object::{
     made_record_beside_claim,
     read_made,
     record_creating_at,
@@ -170,7 +170,7 @@ fn exchanged_add_recorded_as(
         .expect("the source's ignored state");
     std::fs::write(container.join(".git"), bound.binding.pointer.as_slice())
         .expect("the new worktree's pointer");
-    let snapshot: crate::fs_beneath::ObjectId =
+    let snapshot: crate::subvolume::fs_beneath::ObjectId =
         path_identity(container.as_path()).expect("the snapshot's identity");
     match identity {
         SnapshotIdentity::Recorded => record_made(common.as_path(), container.as_path(), snapshot)
@@ -184,7 +184,7 @@ fn exchanged_add_recorded_as(
         .expect("the record of the creation"),
     }
     let parent = open_root(container.parent().expect("the stage's parent")).expect("the parent");
-    crate::fs_beneath::exchange_at(
+    crate::subvolume::fs_beneath::exchange_at(
         &parent,
         container.file_name().expect("the stage's name"),
         destination.file_name().expect("the destination's name"),
@@ -215,7 +215,7 @@ fn exchanged_add_recorded_as(
 /// const claimPath = readdirSync(journalRoot(common)).filter((name) => name.endsWith('.stage'))[0];
 /// ```
 fn claim_file_beside(common: &Path) -> PathBuf {
-    let root: PathBuf = crate::worktree_copy_journal::journal_root(common);
+    let root: PathBuf = crate::worktree_copying::worktree_copy_journal::journal_root(common);
     let mut found: Vec<PathBuf> = std::fs::read_dir(root.as_path())
         .expect("the journal root")
         .flatten()
@@ -243,7 +243,8 @@ fn claim_file_beside(common: &Path) -> PathBuf {
 /// const records = readdirSync(join(common, 'monochromatic-git-policy-cli-worktree-copy/v1')).sort();
 /// ```
 fn records(scene: &Exchanged) -> Vec<String> {
-    let root: PathBuf = crate::worktree_copy_journal::journal_root(scene.common.as_path());
+    let root: PathBuf =
+        crate::worktree_copying::worktree_copy_journal::journal_root(scene.common.as_path());
     let Ok(listing) = std::fs::read_dir(root.as_path()) else {
         return Vec::new();
     };
@@ -734,7 +735,7 @@ fn an_add_killed_before_its_exchange_settles_nothing() {
     let scene: Exchanged = exchanged_add_without_the_snapshot_identity("swap-before-the-exchange");
     let parent =
         open_root(scene.container.parent().expect("the stage's parent")).expect("the parent");
-    crate::fs_beneath::exchange_at(
+    crate::subvolume::fs_beneath::exchange_at(
         &parent,
         scene.container.file_name().expect("the stage's name"),
         scene
@@ -774,7 +775,7 @@ fn the_scene_records_the_object_it_made() {
         made.container, scene.container,
         "the record names the stage container"
     );
-    let recorded: crate::fs_beneath::ObjectId = made
+    let recorded: crate::subvolume::fs_beneath::ObjectId = made
         .object
         .expect("the record names the object the creation made, not only the creation to come");
     assert!(
@@ -818,7 +819,7 @@ fn a_kill_after_the_release_removed_the_object_record_leaves_no_copy_owed() {
         panic!("the scene's record is the binding the add wrote")
     };
     // The rung settles the directory Git made before it returns, and the release's removals run after that.
-    let notes: Vec<String> = crate::worktree_snapshot::settle_displaced(
+    let notes: Vec<String> = crate::worktree::worktree_snapshot::settle_displaced(
         scene.container.as_path(),
         scene.destination.as_path(),
         binding.destination_id,
@@ -839,7 +840,7 @@ fn a_kill_after_the_release_removed_the_object_record_leaves_no_copy_owed() {
     claim
         .mark_complete_unsynced()
         .expect("the completion marker the release writes before any removal");
-    crate::worktree_copy_stage_made_object::remove_made(scene.claim.as_path())
+    crate::worktree_copying::worktree_copy_stage_made_object::remove_made(scene.claim.as_path())
         .expect("the record of the object the stage's creation made");
     let said: String = recovery_words(&scene, scene.observer.as_path());
     assert!(

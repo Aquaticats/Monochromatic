@@ -10,7 +10,7 @@
 
 use std::path::Path;
 
-use crate::source_scan_tests::{
+use crate::source_guard::source_scan_tests::{
     CrateRoot,
     classified_sources,
     module_name,

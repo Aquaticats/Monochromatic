@@ -27,12 +27,12 @@ use super::{
     find_dependent_bumps,
     should_plan,
 };
-use crate::dependent_version_content::{
+use crate::dependent_version::dependent_version_content::{
     PlanError,
     TrackedMode,
     WhatMakesAPolicyCheckIncomplete,
 };
-use crate::dependent_version_test_support::{
+use crate::dependent_version::dependent_version_test_support::{
     MemoryFile,
     MemoryWorkspace,
     changed,
@@ -41,7 +41,7 @@ use crate::dependent_version_test_support::{
     unchanged,
     workspace,
 };
-use crate::policy_trigger::Trigger;
+use crate::policy::policy_trigger::Trigger;
 
 /// The incumbent's two-space manifest with the given fields.
 fn manifest(fields: &str) -> String {

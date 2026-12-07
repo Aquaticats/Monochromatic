@@ -4,7 +4,7 @@
 //! and an include loop is declined.
 
 use super::*;
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -205,10 +205,11 @@ fn a_linked_configuration_is_read_and_a_named_pipe_is_refused_at_once() {
         "a missing file is no file, not a refusal"
     );
     let pipe: PathBuf = root.join("piped.config");
-    crate::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("a named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("a named pipe");
     let inside: PathBuf = pipe.clone();
-    let read =
-        crate::test_support::finished_within(move || return read_following(inside.as_path()));
+    let read = crate::testing::test_support::finished_within(move || {
+        return read_following(inside.as_path());
+    });
     let Some(answer) = read else {
         panic!("a configuration file that is a named pipe held the read")
     };
@@ -217,7 +218,8 @@ fn a_linked_configuration_is_read_and_a_named_pipe_is_refused_at_once() {
         "a pipe is no configuration this command reads, so Git is asked"
     );
     // The read this reader's other callers make, on the same fixture under the same bound, so the bound can see a wait.
-    let waited = crate::test_support::finished_within(move || return std::fs::read(pipe).ok());
+    let waited =
+        crate::testing::test_support::finished_within(move || return std::fs::read(pipe).ok());
     assert!(
         waited.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"

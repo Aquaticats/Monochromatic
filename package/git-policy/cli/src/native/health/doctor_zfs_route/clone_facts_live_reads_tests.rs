@@ -24,9 +24,9 @@
 use super::the_state_of_a_path;
 use super::the_tasks_in_the_callers_session;
 /// What stands at one path.
-use crate::doctor_zfs_route::PathState;
+use crate::health::doctor_zfs_route::PathState;
 /// One fixture folder of the control's own.
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };

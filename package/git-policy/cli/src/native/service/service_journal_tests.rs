@@ -4,14 +4,14 @@
 //!  and a damaged or temporary file is never an intent.
 
 use super::*;
-use crate::claim_time::ClaimTime;
-use crate::service_journal_record_age::stamp_line;
-use crate::service_protocol::Cleanup;
-use crate::test_support::{
+use crate::landing::claim_time::ClaimTime;
+use crate::service::service_journal_record_age::stamp_line;
+use crate::service::service_protocol::Cleanup;
+use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use std::time::{
     Duration,
     SystemTime,
@@ -22,7 +22,7 @@ fn intent(seq: u64) -> Intent {
         seq,
         repository: PathBuf::from("/work/repo"),
         common_dir: PathBuf::from("/work/repo/.git"),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: String::from("a".repeat(40)),
         new: String::from("b".repeat(40)),
         ids: vec![String::from("id-1"), String::from("id-2")],
@@ -228,7 +228,7 @@ fn an_intent_of_an_earlier_release_is_still_read() {
     assert!(read.cleanup.is_none(), "an empty cleanup field names none");
     assert_eq!(
         read.reference,
-        crate::ref_name::RefName::from_text("refs/heads/main")
+        crate::foundation::ref_name::RefName::from_text("refs/heads/main")
     );
 }
 
@@ -256,7 +256,7 @@ fn a_path_that_holds_a_line_break_cannot_add_a_line() {
     let read: Intent = parse_intent(text.as_str()).expect("reads");
     assert_eq!(
         read.reference,
-        crate::ref_name::RefName::from_text("refs/heads/main")
+        crate::foundation::ref_name::RefName::from_text("refs/heads/main")
     );
     assert_eq!(read.repository, sent.repository);
 }
@@ -355,7 +355,8 @@ fn damaged_text_is_no_intent() {
 fn a_damaged_field_of_bytes_is_no_intent_and_never_another_index() {
     let sent: Intent = intent(11);
     let text: String = intent_text(&sent);
-    let hexadecimal: String = crate::path_bytes_in_records::hex_of_path(sent.index.as_path());
+    let hexadecimal: String =
+        crate::foundation::path_bytes_in_records::hex_of_path(sent.index.as_path());
     let damaged: String = text.replace(
         format!("indexHex={hexadecimal}").as_str(),
         format!("indexHex={}", &hexadecimal[1..]).as_str(),
@@ -386,7 +387,7 @@ fn a_damaged_cleanup_is_no_intent() {
         reftable: false,
     });
     let text: String = intent_text(&sent);
-    let hexadecimal: String = crate::path_bytes_in_records::hex_of_path(
+    let hexadecimal: String = crate::foundation::path_bytes_in_records::hex_of_path(
         sent.cleanup.as_ref().expect("a cleanup").git_dir.as_path(),
     );
     let damaged: String = text.replace(

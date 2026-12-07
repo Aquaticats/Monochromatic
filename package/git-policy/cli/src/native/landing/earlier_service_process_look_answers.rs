@@ -18,8 +18,8 @@
 //! type Hold = 'instanceSocketListens' | 'sharedSocketListens' | ... ; const words = hold.words();
 //! ```
 
-use crate::earlier_service_command_line_read::UnreadableProcess;
-use crate::earlier_service_unsure_program::UnsureProgram;
+use crate::landing::earlier_service_command_line_read::UnreadableProcess;
+use crate::landing::earlier_service_unsure_program::UnsureProgram;
 use std::path::PathBuf;
 use std::time::Duration;
 

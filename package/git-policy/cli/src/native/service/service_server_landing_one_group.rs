@@ -23,29 +23,29 @@
 //! ```ts
 //! for (const group of groups) if (landTheGroup(group) === 'the-stop-began') break;
 //! ```
-use crate::service_busy::{
+use crate::landing::service_captures::CaptureMemory;
+use crate::landing::service_index_prestage::start as start_prestage;
+use crate::landing::service_land::LandContext;
+use crate::process::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
+use crate::service::service_busy::{
     GroupAdmission,
     LandingBoard,
 };
-use crate::service_captures::CaptureMemory;
-use crate::service_index_prestage::start as start_prestage;
-use crate::service_land::LandContext;
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     FailureCode,
     ServiceMessage,
 };
-use crate::service_server_land_group::land_group;
-use crate::service_server_queue_types_and_send::{
+use crate::service::service_server_land_group::land_group;
+use crate::service::service_server_queue_types_and_send::{
     Queued,
     id_of_queued,
     index_of_queued,
 };
-use crate::service_server_scratch_trees_of_a_group::{
+use crate::service::service_server_scratch_trees_of_a_group::{
     remove_the_trees,
     the_trees_a_group_names,
 };
-use crate::service_shadow_draw::DrawnShadows;
-use crate::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
+use crate::service::service_shadow_draw::DrawnShadows;
 use std::collections::{
     HashMap,
     HashSet,
@@ -106,7 +106,7 @@ pub(super) fn land_the_group(
     // ```ts
     // step(board.directory, 'service/group-began');
     // ```
-    crate::service_step_instants::step(board.directory.as_path(), "service/group-began");
+    crate::service::service_step_instants::step(board.directory.as_path(), "service/group-began");
     // The shutdown waits for this landing and refuses one that would begin after the stop.
     let Ok(_landing_in_flight) = begin_unfinished_work(false, "a landing") else {
         return TheGroupLanding::TheStopBegan;

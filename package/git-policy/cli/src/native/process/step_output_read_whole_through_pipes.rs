@@ -57,9 +57,9 @@ pub use super::step_output_pipes_attached_before_the_child_starts::{
     attach_pipes_awaiting,
     release_write_ends,
 };
-use crate::child_awaited_through_a_pidfd::adopt;
-use crate::lazy_runtime::run_on_runtime;
-use crate::process_use::{
+use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::process::child_awaited_through_a_pidfd::adopt;
+use crate::process::process_use::{
     ProcessUser,
     UseScan,
     UseTarget,
@@ -245,7 +245,7 @@ async fn read_until_the_child_ends_awaiting(
         Ok(bytes) => bytes,
         Err(error) => match cut_short(&error) {
             Some((bytes, sentence)) => {
-                crate::diagnostic_log::warn("stepOutput", sentence.as_str());
+                crate::foundation::diagnostic_log::warn("stepOutput", sentence.as_str());
                 bytes
             }
             None => return Err(error),
@@ -443,7 +443,7 @@ fn pipe_identity(_descriptor: std::os::fd::BorrowedFd<'_>) -> Option<(u64, u64)>
 /// The processes that have the pipe with this identity open,
 /// this one aside.
 fn holding_processes((mount, inode): (u64, u64)) -> Vec<ProcessUser> {
-    let scan: UseScan = crate::process_use::processes_using(&UseTarget::Mounted {
+    let scan: UseScan = crate::process::process_use::processes_using(&UseTarget::Mounted {
         mount,
         inode,
     });

@@ -12,14 +12,14 @@
 //! const stop = repositoryLinkStop({ globalClean, layout, environment, currentDirectory }); // an exit action, or undefined
 //! ```
 
-use crate::action::Action;
-use crate::child_environment::environment_value;
-use crate::global_arguments::{
+use crate::invocation::action::Action;
+use crate::invocation::child_environment::environment_value;
+use crate::invocation::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
 };
-use crate::repository_link_answer::EXIT_GIT_FATAL;
-use crate::repository_link_gate::{
+use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
+use crate::repository_link_check::repository_link_gate::{
     LinkGate,
     invocation_link_gate,
 };

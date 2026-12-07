@@ -19,7 +19,7 @@ use super::staging_calls::{
     StagingCallRefusal,
     StagingCalls,
 };
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ffi::OsStr;

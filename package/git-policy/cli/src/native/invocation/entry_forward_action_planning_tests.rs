@@ -30,36 +30,37 @@
 ///  its action and the failure status both of its branches end in.
 use super::*;
 /// The request the stage makes for the bytes of a file an `add` would stage.
-use crate::candidate_prediction::CandidateRequest;
-use crate::config_file::CONFIG_FILE_NAME;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::config::config_file::CONFIG_FILE_NAME;
 /// The settings a stage runs with,
 ///  and the one constructor of the shipped checks.
-use crate::config_schema::PolicyConfig;
-use crate::invocation_config::{
+use crate::config::config_schema::PolicyConfig;
+use crate::config::invocation_config::{
     config_invalid_event,
     load_identity_config,
 };
-use crate::policy_checks::shipped_checks;
-use crate::policy_content::LifecycleContent;
-use crate::policy_engine::{
+use crate::foundation::start_directory::StartDirectory;
+use crate::invocation::wrapper_controls::no_controls;
+use crate::policy::policy_checks::shipped_checks;
+use crate::policy::policy_content::LifecycleContent;
+use crate::policy::policy_engine::{
     StageRequest,
     run_policy_stage,
 };
-use crate::policy_events::render_policy_events;
+use crate::policy::policy_events::render_policy_events;
 /// The one policy each control runs,
 ///  and the severity that makes it print a finding instead of refusing.
-use crate::policy_registry::{
+use crate::policy::policy_registry::{
     PolicyId,
     Severity,
 };
-use crate::policy_trigger::Trigger;
-use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
+use crate::policy::policy_trigger::Trigger;
 /// The facts provider of a real invocation,
 ///  which is what `forward_action` is written against.
-use crate::repository_facts::git_facts;
-use crate::start_directory::StartDirectory;
+use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 /// The fixture helpers every control of this crate shares.
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -67,7 +68,6 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::wrapper_controls::no_controls;
 
 /// The file a control writes without its final line feed,
 ///  which is the finding the stage prints.
@@ -217,7 +217,7 @@ fn the_checks(
             .map(|word| return OsString::from(*word))
             .collect(),
         LifecycleContent::None,
-        Vec::<crate::effective_target::ToolCacheDirectory>::new(),
+        Vec::<crate::invocation::effective_target::ToolCacheDirectory>::new(),
         &StartDirectory::at(scene.repo.as_path()),
     );
 }

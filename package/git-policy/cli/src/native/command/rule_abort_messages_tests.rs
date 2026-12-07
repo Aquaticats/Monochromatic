@@ -27,12 +27,12 @@ use super::{
     unreadable_refusal_text,
     untracked_file_text,
 };
-use crate::repository_facts_abort_discard::DiscardBaseline;
-use crate::rule_abort_operation::{
+use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
 };
-use crate::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::repo_read::repository_facts_abort_discard::DiscardBaseline;
 
 /// Every operation names its command in the spelling a person typed,
 ///  and a skip names its own command.

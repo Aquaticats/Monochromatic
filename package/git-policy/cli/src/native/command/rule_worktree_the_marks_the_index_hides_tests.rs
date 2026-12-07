@@ -18,7 +18,7 @@ use super::{
     MarksTheFormWritesOver,
     marks_the_form_writes_over,
 };
-use crate::the_guarded_commands::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use std::ffi::OsString;
 
 /// What:

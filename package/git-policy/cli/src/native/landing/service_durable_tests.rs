@@ -5,8 +5,8 @@
 //! and the flush of the index that follows `core.fsync`.
 
 use super::*;
-use crate::service_durable_the_background_sync_thread::sync_batch;
-use crate::test_support::{
+use crate::landing::service_durable_the_background_sync_thread::sync_batch;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -14,9 +14,9 @@ use crate::test_support::{
 /// The names of the syncs a closure's landing queued or waited for,
 /// from the events of this thread.
 fn events_of(run: impl FnOnce()) -> Vec<String> {
-    crate::service_fault::hooks::take_events();
+    crate::service::service_fault::hooks::take_events();
     run();
-    return crate::service_fault::hooks::take_events();
+    return crate::service::service_fault::hooks::take_events();
 }
 
 /// A record file to flush.
@@ -32,7 +32,7 @@ fn record(name: &str) -> (std::path::PathBuf, File) {
 /// nothing is made on the caller's thread.
 #[test]
 fn a_published_landing_queues_and_the_background_thread_flushes() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, file) = record("durable-published");
         let before = BACKGROUND_SYNCED.load(std::sync::atomic::Ordering::SeqCst);
         let events = events_of(|| {
@@ -53,7 +53,7 @@ fn a_published_landing_queues_and_the_background_thread_flushes() {
 /// A landing that publishes nothing flushes what it queued before `settle` returns.
 #[test]
 fn an_unpublished_landing_forces_what_it_queued() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, file) = record("durable-unpublished");
         let events = events_of(|| {
             let deferral = begin(false);
@@ -72,7 +72,7 @@ fn an_unpublished_landing_forces_what_it_queued() {
 /// and ends the deferral.
 #[test]
 fn a_dropped_deferral_forces_and_ends() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, file) = record("durable-dropped");
         let events = events_of(|| {
             let deferral = begin(false);
@@ -107,7 +107,7 @@ fn a_flush_outside_a_landing_is_made_now() {
 /// The index is flushed only when the landing was told it is hardened.
 #[test]
 fn the_index_is_flushed_only_when_it_is_hardened() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, file) = record("durable-index");
         let events = events_of(|| {
             let deferral = begin(false);
@@ -143,7 +143,7 @@ fn the_index_is_flushed_only_when_it_is_hardened() {
 /// ```
 #[test]
 fn a_landing_begun_without_the_index_named_reports_it_unhardened() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         // `let deferral = begin(false);` starts the landing on this thread; `false` says `core.fsync` did not name the index.
         let deferral = begin(false);
         // The answer while the landing runs is the one it was told.
@@ -181,7 +181,7 @@ fn a_landing_begun_without_the_index_named_reports_it_unhardened() {
 /// ```
 #[test]
 fn a_landing_begun_with_the_index_named_reports_it_hardened_and_the_default_returns_when_it_ends() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         // `begin(true)` says `core.fsync` named the index.
         let hardened = begin(true);
         assert!(
@@ -295,17 +295,18 @@ fn a_landing_whose_syncs_cannot_start_a_thread_makes_them_where_it_is_and_does_n
     // The probe is a process of the same program that tries to start one thread under the limit and says what happened.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(HELPER_DIRECTORY, std::ffi::OsStr::new("probe"))];
-    let probe: std::process::Output =
-        crate::child_test_process::finished(crate::child_test_process::ChildTest {
+    let probe: std::process::Output = crate::testing::child_test_process::finished(
+        crate::testing::child_test_process::ChildTest {
             exact_test: "landing::service_durable::tests::thread_probe",
             environment: environment.as_slice(),
             standard_error: std::process::Stdio::null(),
             before_the_exec: Some(Box::new(move || {
                 return apply_limit();
             })),
-            ..crate::child_test_process::ChildTest::default()
-        })
-        .expect("the probe ends within the deadline");
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    )
+    .expect("the probe ends within the deadline");
     if String::from_utf8_lossy(probe.stdout.as_slice()).contains("thread-started") {
         eprintln!("skipped: this user may exceed RLIMIT_NPROC, so no start was refused");
         return;
@@ -314,13 +315,13 @@ fn a_landing_whose_syncs_cannot_start_a_thread_makes_them_where_it_is_and_does_n
     let helper_environment: [(&str, &std::ffi::OsStr); 1] = [(HELPER_DIRECTORY, root.as_os_str())];
     // The helper's pass is this control's assertion: it fails when a sync panics or cannot start its thread.
     let output: std::process::Output =
-        crate::child_test_process::passed(crate::child_test_process::ChildTest {
+        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
             exact_test: "landing::service_durable::tests::durable_helper",
             environment: helper_environment.as_slice(),
             before_the_exec: Some(Box::new(move || {
                 return apply_limit();
             })),
-            ..crate::child_test_process::ChildTest::default()
+            ..crate::testing::child_test_process::ChildTest::default()
         });
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
@@ -358,7 +359,7 @@ fn thread_names_of_this_process() -> Vec<String> {
 #[test]
 fn the_background_syncs_are_made_without_a_thread_of_their_own() {
     let (root, file) = record("durable-no-own-thread");
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let before = BACKGROUND_SYNCED.load(std::sync::atomic::Ordering::SeqCst);
         let deferral = begin(false);
         flush_file(&file, "x").expect("queued");
@@ -397,7 +398,7 @@ fn the_lock_markers_flush_is_queued_and_the_background_task_makes_it() {
     let (root, file) = record("durable-lock-marker");
     let before = BACKGROUND_SYNCED.load(std::sync::atomic::Ordering::SeqCst);
     let events = events_of(|| {
-        crate::service_index_placement::sync_file(&file).expect("queued");
+        crate::landing::service_index_placement::sync_file(&file).expect("queued");
     });
     assert_eq!(
         events,
@@ -463,7 +464,7 @@ fn a_flush_no_background_task_takes_is_never_made_on_the_callers_thread() {
 /// ```
 #[test]
 fn a_published_landing_whose_queue_no_task_takes_waits_for_nothing() {
-    crate::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let (root, file) = record("durable-published-refused");
         let events = events_of(|| {
             let deferral = begin(false);

@@ -23,23 +23,23 @@ use super::super::a_scripted_pool_for_each_control::AScriptedPool;
 /// The read a control judges.
 use super::the_dataset_facts;
 /// The check a failed listing answers.
-use crate::doctor_zfs_route::check_outcome::{
+use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
 /// The names the design's layout fixes.
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     CHECKOUT_DATASET,
     CLONE_DATASET,
     CONTAINER_DATASET,
 };
 /// One dataset's role and reading.
-use crate::doctor_zfs_route::zfs_checks_dataset_roles::{
+use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
 };
 /// What a dataset's read answered.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// The three names a layout holds.
 use crate::worktree_clone_mount_handler::sweep_configuration::SweepConfiguration;
 /// The owned and borrowed paths these controls use.

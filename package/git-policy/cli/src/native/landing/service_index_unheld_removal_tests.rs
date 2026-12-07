@@ -10,28 +10,28 @@
 //! and the acquisition that goes on to land over it.
 
 use super::*;
-use crate::index_lock_holders::{
-    Holder,
-    ScanLimit,
-    scan_platform_holders_bounded,
-    scan_proc_fd_holders_stopping,
-};
-use crate::service_fault::hooks;
-use crate::service_index_identity::own_identity;
-use crate::service_index_lock::{
+use crate::landing::service_index_identity::own_identity;
+use crate::landing::service_index_lock::{
     Announce,
     LockFailure,
     acquire_on,
     acquire_within,
     lock_path_of,
 };
-use crate::service_index_marker::marker_text;
-use crate::service_index_placement::{
+use crate::landing::service_index_marker::marker_text;
+use crate::landing::service_index_placement::{
     Platform,
     SYSTEM,
 };
-use crate::service_protocol::FailureCode;
-use crate::test_support::{
+use crate::lock::index_lock_holders::{
+    Holder,
+    ScanLimit,
+    scan_platform_holders_bounded,
+    scan_proc_fd_holders_stopping,
+};
+use crate::service::service_fault::hooks;
+use crate::service::service_protocol::FailureCode;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -103,7 +103,7 @@ fn holder_of(lock: &Path) -> std::process::Child {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg("120").stdin(std::process::Stdio::from(file));
     let child: std::process::Child =
-        crate::test_support::spawn_owned(&mut command).expect("a holder");
+        crate::testing::test_support::spawn_owned(&mut command).expect("a holder");
     // The command held the parent's copy of the descriptor until here.
     drop(command);
     return child;
@@ -117,8 +117,9 @@ fn release(mut child: std::process::Child) {
 
 /// The number of a process that has exited and been reaped.
 fn dead_pid() -> i64 {
-    let mut child = crate::test_support::spawn_owned(&mut std::process::Command::new("true"))
-        .expect("a short process");
+    let mut child =
+        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
     return pid;
@@ -205,19 +206,19 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
 #[test]
 fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why() {
     let root: PathBuf = fixture("unheld-real-editor");
-    let repo: PathBuf = crate::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), "a\n").expect("a");
-    crate::test_support::git(repo.as_path(), &["add", "a.txt"]);
-    crate::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=a"]);
+    crate::testing::test_support::git(repo.as_path(), &["add", "a.txt"]);
+    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=a"]);
     std::fs::write(repo.join("a.txt"), "changed\n").expect("change a");
     // The editor gives the commit its message, says it started, and waits (a bounded number of looks) for the control to release it.
     let editor: PathBuf = root.join("editor");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         editor.as_path(),
         b"#!/bin/sh\necho message > \"$1\"\ntouch \"$0.started\"\nlooks=0\nwhile [ ! -e \"$0.release\" ] && [ $looks -lt 1200 ]; do sleep 0.05; looks=$((looks + 1)); done\n",
     );
     let mut command: std::process::Command =
-        std::process::Command::new(crate::test_support::REAL_GIT);
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
     command
         .current_dir(&repo)
         .env_clear()
@@ -231,7 +232,7 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         .env("GIT_EDITOR", &editor)
         .args(["commit", "--all", "--quiet"]);
     let mut commit: std::process::Child =
-        crate::test_support::spawn_owned(&mut command).expect("a real commit");
+        crate::testing::test_support::spawn_owned(&mut command).expect("a real commit");
     let started: PathBuf = root.join("editor.started");
     let give_up: Instant = Instant::now() + Duration::from_secs(60);
     while !started.exists() && Instant::now() < give_up {
@@ -297,7 +298,7 @@ fn a_lock_with_a_pid_file_naming_a_live_process_is_never_removed() {
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(&index),
+        crate::transaction::recovery_files::lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -323,7 +324,11 @@ fn a_lock_with_any_pid_file_at_all_is_never_removed() {
         let (root, index) = index_in(format!("unheld-pid-file-{name}").as_str());
         let lock: PathBuf = lock_path_of(&index);
         std::fs::write(&lock, "").expect("empty foreign lock");
-        std::fs::write(crate::recovery_files::lock_pid_path(&index), text).expect("PID file");
+        std::fs::write(
+            crate::transaction::recovery_files::lock_pid_path(&index),
+            text,
+        )
+        .expect("PID file");
         assert_eq!(
             remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
             Unheld::Kept,
@@ -778,7 +783,7 @@ fn a_landing_never_removes_a_lock_whose_pid_file_names_a_live_process() {
     let lock: PathBuf = lock_path_of(&index);
     std::fs::write(&lock, "").expect("empty foreign lock");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(&index),
+        crate::transaction::recovery_files::lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -883,7 +888,7 @@ fn a_pipe_or_a_device_of_this_process_does_not_make_the_count_unknown() {
 fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_process_left_is_kept() {
     let (root, index) = index_in("unheld-gone-owner");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_file: PathBuf = crate::recovery_files::lock_pid_path(&index);
+    let pid_file: PathBuf = crate::transaction::recovery_files::lock_pid_path(&index);
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
@@ -914,7 +919,7 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
 fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     let (root, index) = index_in("unheld-gone-owner-kept");
     let lock: PathBuf = lock_path_of(&index);
-    let pid_file: PathBuf = crate::recovery_files::lock_pid_path(&index);
+    let pid_file: PathBuf = crate::transaction::recovery_files::lock_pid_path(&index);
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
     // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
@@ -981,7 +986,7 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
     let pid: i64 = dead_pid();
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(&index),
+        crate::transaction::recovery_files::lock_pid_path(&index),
         format!("pid {pid}\n"),
     )
     .expect("the PID file of a process that is gone");

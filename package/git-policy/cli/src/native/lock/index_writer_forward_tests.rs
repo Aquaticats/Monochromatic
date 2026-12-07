@@ -4,8 +4,8 @@
 //!  and a command that needs nothing around Git is handed back for an exec.
 
 use super::*;
-use crate::forwarded_command::Route;
-use crate::test_support::{
+use crate::invocation::forwarded_command::Route;
+use crate::testing::test_support::{
     REAL_GIT,
     executable,
     fixture,
@@ -15,8 +15,8 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::worktree_command_facts::CopyFacts;
-use crate::worktree_identity::resolve_worktree_identity;
+use crate::worktree::worktree_command_facts::CopyFacts;
+use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::path::Path;
 
 /// The forward for `git add <path>` in a repository.
@@ -75,7 +75,7 @@ fn a_coordinated_add_runs_git_and_reports_its_status() {
         "the writer ran and ended with Git's own status"
     );
     let staged: String =
-        crate::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
+        crate::testing::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
     assert_eq!(staged, "a.txt");
     remove(root.as_path());
 }
@@ -115,7 +115,7 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
         "the foreign lock is left in place"
     );
     let staged: String =
-        crate::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
+        crate::testing::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
     assert_eq!(
         staged, "",
         "Git could not take the lock, so nothing was staged"
@@ -316,7 +316,7 @@ fn a_non_writer_with_a_copy_runs_settled() {
     ];
     forward.copy = Some(CopyFacts {
         identity: forward.identity.clone(),
-        common_dir: crate::worktree_identity::common_directory(&forward.identity)
+        common_dir: crate::worktree::worktree_identity::common_directory(&forward.identity)
             .map(std::path::Path::to_path_buf),
         creates: false,
         destination: None,

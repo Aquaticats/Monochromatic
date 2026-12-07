@@ -9,13 +9,13 @@ use super::test_support_batch::{
     patches_between_all,
 };
 use super::*;
-use crate::replay_patch::{
+use crate::shadow::replay_patch::{
     PatchHunk,
     PatchLine,
     parse_indexed_patch,
     split_keeping_newlines,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,

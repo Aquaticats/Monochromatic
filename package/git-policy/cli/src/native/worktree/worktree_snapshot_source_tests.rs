@@ -4,19 +4,19 @@
 //!  refused with its reason.
 
 use super::*;
-use crate::fs_btrfs_test_support::btrfs_fixture;
-use crate::parallel_test_support::{
+use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::parallel_test_support::{
     PATIENCE,
     hold_the_only_place,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     age,
     git,
     git_context,
     remove,
     repository,
 };
-use crate::worktree_ladder_test_support::{
+use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     plan_to,
@@ -42,7 +42,7 @@ use crate::worktree_ladder_test_support::{
 ///  issue 6477).
 #[test]
 fn btrfs_the_checks_of_the_source_take_a_place_of_the_processs_bound() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "btrfs_the_checks_of_the_source_take_a_place_of_the_processs_bound",
         || {
@@ -176,7 +176,7 @@ fn btrfs_each_condition_that_rules_a_source_out_is_refused_with_its_reason() {
 /// and one that is gone is nothing.
 #[test]
 fn a_nested_worktree_reached_through_a_link_is_found() {
-    let root: PathBuf = crate::test_support::fixture("source-nested-link");
+    let root: PathBuf = crate::testing::test_support::fixture("source-nested-link");
     let real: PathBuf = std::fs::canonicalize(root.as_path()).expect("canonical");
     std::fs::create_dir_all(real.join("moved/wt")).expect("moved");
     std::os::unix::fs::symlink(real.join("moved"), real.join("group")).expect("link");
@@ -188,7 +188,7 @@ fn a_nested_worktree_reached_through_a_link_is_found() {
         nested_through_link(&[real.join("moved/wt"), real.join("gone/wt")]),
         None
     );
-    crate::test_support::remove(root.as_path());
+    crate::testing::test_support::remove(root.as_path());
 }
 
 /// A nested worktree whose record still spells the name the repository had before it moved behind a link is found by the
@@ -247,7 +247,7 @@ fn btrfs_a_nested_worktree_registered_before_the_move_behind_a_link_is_found() {
 /// a real edit is listed with its path.
 #[test]
 fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_path_for_an_edit() {
-    let root: PathBuf = crate::test_support::fixture("changed-paths-empty");
+    let root: PathBuf = crate::testing::test_support::fixture("changed-paths-empty");
     let repo: PathBuf = repository(root.as_path(), "repo");
     tracked(repo.as_path(), "shared.txt", b"first\n");
     commit_all(repo.as_path(), "first");
@@ -292,7 +292,7 @@ fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_
 /// and a missed one would let a restore run under rules it never checked.
 #[test]
 fn changed_paths_notices_an_untracked_deep_attributes_file_under_literal_pathspec_mode() {
-    let root: PathBuf = crate::test_support::fixture("changed-paths-literal-mode");
+    let root: PathBuf = crate::testing::test_support::fixture("changed-paths-literal-mode");
     let repo: PathBuf = repository(root.as_path(), "repo");
     tracked(repo.as_path(), "top.txt", b"top\n");
     commit_all(repo.as_path(), "first");
@@ -318,14 +318,14 @@ fn changed_paths_notices_an_untracked_deep_attributes_file_under_literal_pathspe
 /// so the person can read the same error.
 #[test]
 fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() {
-    let root: PathBuf = crate::test_support::fixture("changed-paths-failure");
+    let root: PathBuf = crate::testing::test_support::fixture("changed-paths-failure");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let stub: PathBuf = root.join("failing-git");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );
-    let failing = crate::transaction_git::GitContext {
+    let failing = crate::transaction::transaction_git::GitContext {
         real_git: stub.clone(),
         ..git_context()
     };
@@ -336,7 +336,7 @@ fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() 
             && reason.contains("fatal: index file corrupt"),
         "{reason}"
     );
-    let missing = crate::transaction_git::GitContext {
+    let missing = crate::transaction::transaction_git::GitContext {
         real_git: root.join("no-such-git"),
         ..git_context()
     };

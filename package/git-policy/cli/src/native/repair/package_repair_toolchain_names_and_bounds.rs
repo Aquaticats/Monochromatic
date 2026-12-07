@@ -19,7 +19,7 @@
 //! ```
 
 /// Import the one size every file this repair reads is bounded by.
-use crate::plain_file::SMALL_FILE_LIMIT;
+use crate::foundation::plain_file::SMALL_FILE_LIMIT;
 /// The bytes of a `toolchain.lock.json` this repair reads,
 ///  past which the lock is no lock it can read.
 ///  Measured on this repository on 2026-11-13:

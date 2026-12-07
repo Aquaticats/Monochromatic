@@ -14,19 +14,19 @@
 //! await assertFinalSourceEquivalence({ sourceRoot, stageRoot, selectedRoots, excludedSourceRoots, stagedEntries });
 //! ```
 
-use crate::json_record::quote;
-use crate::side_by_side_on_the_runtime::run_beside_the_caller_on_the_runtime;
-use crate::worktree_copy_error::{
+use crate::foundation::json_record::quote;
+use crate::foundation::side_by_side_on_the_runtime::run_beside_the_caller_on_the_runtime;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure,
 };
-use crate::worktree_copy_manifest::{
+use crate::worktree_copying::worktree_copy_manifest::{
     FileStamp,
     WorktreeCopyEntry,
 };
-use crate::worktree_copy_prune::Prune;
-use crate::worktree_copy_selection::shown_repository_path;
+use crate::worktree_copying::worktree_copy_prune::Prune;
+use crate::worktree_copying::worktree_copy_selection::shown_repository_path;
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -38,25 +38,25 @@ use std::path::{
 
 /// The buffer size one comparison reads with,
 /// re-exported for the comparison beside the stage.
-pub(crate) use crate::worktree_copy_compare_entry_match::COMPARE_BUFFER_BYTES;
+pub(crate) use crate::worktree_copying::worktree_copy_compare_entry_match::COMPARE_BUFFER_BYTES;
 
 /// The comparison of one entry against the filesystem,
 /// re-exported so no caller changes.
-pub use crate::worktree_copy_compare_entry_match::{
+pub use crate::worktree_copying::worktree_copy_compare_entry_match::{
     entry_matches,
     entry_matches_stamped,
 };
 
 /// One walk of the source and one of the stage,
 /// as `differences_from_the_source` starts them.
-use crate::worktree_copy_compare_walks::{
+use crate::worktree_copying::worktree_copy_compare_walks::{
     walk_source_pruned,
     walk_stage,
 };
 
 // The metadata question a comparison asks of both sides is the one every walk of a live checkout asks, so it has one
 //  home (`worktree_copy_vanished_entry.rs`): a missing entry is an answer, and every other failure is not.
-pub use crate::worktree_copy_vanished_entry::lstat_or_absent;
+pub use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 
 /// What:
 ///  Checks that the source still matches the initial manifest after staging,
@@ -127,7 +127,7 @@ pub fn assert_final_source_equivalence_pruned(
     staged_entries: &[WorktreeCopyEntry],
     check: &FinalCheck<'_>,
 ) -> Result<(), WorktreeCopyError> {
-    return match crate::lazy_runtime::run_on_runtime(assert_final_source_equivalence_pruned_awaiting(
+    return match crate::foundation::lazy_runtime::run_on_runtime(assert_final_source_equivalence_pruned_awaiting(
         source_root,
         stage_root,
         selected_roots,
@@ -253,7 +253,7 @@ pub async fn differences_from_the_source(
     let (source_joined, stage_walked): (
         Result<
             Result<Vec<WorktreeCopyEntry>, WorktreeCopyError>,
-            crate::blocking_job::BlockingJobError,
+            crate::foundation::blocking_job::BlockingJobError,
         >,
         Result<Vec<WorktreeCopyEntry>, WorktreeCopyError>,
     ) = run_beside_the_caller_on_the_runtime(
@@ -274,7 +274,7 @@ pub async fn differences_from_the_source(
     .await;
     let source_walked: Result<Vec<WorktreeCopyEntry>, WorktreeCopyError> = match source_joined {
         Ok(walked) => walked,
-        Err(crate::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
+        Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
             &std::io::Error::other("a manifest walk panicked"),
         )),
         Err(refused) => Err(raw_failure(&std::io::Error::other(format!(
@@ -350,7 +350,7 @@ pub fn differences_from_the_source_sync(
     staged_entries: &[WorktreeCopyEntry],
     check: &FinalCheck<'_>,
 ) -> Result<Differences, WorktreeCopyError> {
-    return match crate::lazy_runtime::run_on_runtime(differences_from_the_source(
+    return match crate::foundation::lazy_runtime::run_on_runtime(differences_from_the_source(
         source_root,
         stage_root,
         selected_roots,

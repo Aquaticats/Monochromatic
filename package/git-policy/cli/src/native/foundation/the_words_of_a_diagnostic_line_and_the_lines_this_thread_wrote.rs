@@ -26,7 +26,7 @@
 
 /// Replaces the userinfo of every URL in a message,
 /// as the relays of Git's and `git-lfs` words do.
-use crate::lfs_output_mask::mask_url_secrets_text;
+use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 
 /// What:
 ///  Whether debug diagnostics are on:

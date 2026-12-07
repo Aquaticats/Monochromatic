@@ -29,21 +29,21 @@ use super::{
     install_prepared,
     read_index,
 };
-use crate::candidate_object::CandidateMode;
-use crate::direct_fix_install_attributes::{
+use crate::candidate::candidate_object::CandidateMode;
+use crate::policy::direct_fix_install_attributes::{
     Attribute,
     attributes_of,
 };
-use crate::direct_fix_install_journal::{
+use crate::policy::direct_fix_install_journal::{
     RECORD_FILE,
     read_record,
 };
-use crate::direct_fix_install_journal_sweep::reap_interrupted_installs;
-use crate::direct_fix_install_writes::{
+use crate::policy::direct_fix_install_journal_sweep::reap_interrupted_installs;
+use crate::policy::direct_fix_install_writes::{
     Kept,
     write_new,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -1095,11 +1095,12 @@ fn a_journal_is_removed_only_when_nothing_of_the_person_is_in_it() {
 fn mark_writer_dead(journal: &Path) {
     let text: String =
         std::fs::read_to_string(journal.join(RECORD_FILE)).expect("the record of a prepared site");
-    let dead: crate::worktree_copy_owner::CopyOwner = crate::worktree_copy_owner::CopyOwner {
-        pid: 4_194_304,
-        birth_identity: String::from("0"),
-        pid_namespace: crate::pid_namespace::current_pid_namespace(),
-    };
+    let dead: crate::worktree_copying::worktree_copy_owner::CopyOwner =
+        crate::worktree_copying::worktree_copy_owner::CopyOwner {
+            pid: 4_194_304,
+            birth_identity: String::from("0"),
+            pid_namespace: crate::process::pid_namespace::current_pid_namespace(),
+        };
     let mut rewritten: String = String::new();
     for line in text.lines() {
         if line.starts_with("owner ") {

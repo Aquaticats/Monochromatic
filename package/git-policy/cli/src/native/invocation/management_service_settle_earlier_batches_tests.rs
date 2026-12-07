@@ -6,22 +6,23 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::held_commit_record::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::landing::held_commit_record::{
     Holding,
     hold,
 };
-use crate::owed_index_update;
-use crate::service_instance::instance_of;
-use crate::service_journal::{
+use crate::landing::owed_index_update;
+use crate::landing::service_land_start::witness_of;
+use crate::service::service_instance::instance_of;
+use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,
     batch_path,
     write_intent,
     write_start,
 };
-use crate::service_land_start::witness_of;
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -30,7 +31,6 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::wrapper_names_old_and_new::DATA_FOLDER;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
 
@@ -115,7 +115,7 @@ const HELD_FILE: &str = "held.txt";
 fn held_batch_in(
     journal: &Path,
     repo: &Path,
-) -> crate::held_commit_record::Held {
+) -> crate::landing::held_commit_record::Held {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = git_text(repo, &["rev-parse", "HEAD"]);
     std::fs::write(repo.join(HELD_FILE), b"the held edit\n").expect("the held edit");
@@ -128,7 +128,7 @@ fn held_batch_in(
         &[
             "update-ref",
             "--no-deref",
-            crate::held_commit_settle_move::kept_reference(1).as_str(),
+            crate::landing::held_commit_settle_move::kept_reference(1).as_str(),
             held_commit.as_str(),
         ],
     );
@@ -140,7 +140,7 @@ fn held_batch_in(
         seq: 1,
         repository: repo.to_path_buf(),
         common_dir: git_dir.clone(),
-        reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],
@@ -217,7 +217,7 @@ impl Setup {
             seq,
             repository: self.root.join("repo-that-is-not-there"),
             common_dir: git_dir.to_path_buf(),
-            reference: crate::ref_name::RefName::from_text("refs/heads/main"),
+            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
             old: "a".repeat(40),
             new: "b".repeat(40),
             ids: vec![format!("id-{seq}")],
@@ -464,7 +464,7 @@ fn a_program_whose_command_line_is_long_holds_nothing_back() {
     name_the_process(&world);
     let ((code, stdout, stderr), before) = run(&world.request());
     assert!(
-        !stderr.contains(crate::earlier_service_process_look::Hold::CannotLook.words()),
+        !stderr.contains(crate::landing::earlier_service_process_look::Hold::CannotLook.words()),
         "the look proved the line whole: {stderr}"
     );
     assert!(
@@ -526,7 +526,7 @@ fn a_process_whose_command_line_cannot_be_read_is_named_with_the_answer_and_the_
         "the command refused and acted on nothing: {stderr}"
     );
     assert!(
-        stderr.contains(crate::earlier_service_process_look::Hold::CannotLook.words()),
+        stderr.contains(crate::landing::earlier_service_process_look::Hold::CannotLook.words()),
         "the reason's words stay: {stderr}"
     );
     for wanted in [
@@ -721,7 +721,7 @@ fn a_program_with_an_unresolvable_journal_is_named_by_program_and_folder_and_sho
     let ((code, stdout, stderr), before) = run(&world.request());
     assert_eq!((code, stdout.as_str(), before.as_str()), (1, "", ""));
     assert!(
-        stderr.contains(crate::earlier_service_process_look::Hold::HelperUnsure.words()),
+        stderr.contains(crate::landing::earlier_service_process_look::Hold::HelperUnsure.words()),
         "the reason's words stay: {stderr}"
     );
     for wanted in [
@@ -934,7 +934,7 @@ fn a_condition_that_cannot_be_delivered_stops_the_command_before_it_acts() {
     for fail_flush_only in [false, true] {
         let world: Setup = setup("settle-command-writer");
         world.leave_open_batches(1);
-        let entries = crate::service_timing::capture::entries_of(|| {
+        let entries = crate::service::service_timing::capture::entries_of(|| {
             let action: Action = settle_earlier_batches_action(
                 &world.request(),
                 &mut FailingWriter {
@@ -1033,7 +1033,8 @@ fn a_held_batch_the_command_finishes_is_named_in_its_output() {
         .join("service")
         .join(world.instance());
     std::fs::create_dir_all(journal.as_path()).expect("the earlier journal");
-    let held: crate::held_commit_record::Held = held_batch_in(journal.as_path(), repo.as_path());
+    let held: crate::landing::held_commit_record::Held =
+        held_batch_in(journal.as_path(), repo.as_path());
     let ((code, stdout, stderr), _before) = run(&world.request());
     assert_eq!(
         stdout,
@@ -1067,8 +1068,8 @@ fn a_held_batch_the_command_finishes_is_named_in_its_output() {
 /// ```
 #[test]
 fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unsure_program_sentences() {
-    let holding: crate::earlier_service_process_look_answers::Holding =
-        crate::earlier_service_process_look_answers::Holding {
+    let holding: crate::landing::earlier_service_process_look_answers::Holding =
+        crate::landing::earlier_service_process_look_answers::Holding {
             because: Hold::HelperUnsure,
             program: Some(UnsureProgram {
                 pid: 42,
@@ -1110,12 +1111,12 @@ fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unsure_program_sentenc
 /// ```
 #[test]
 fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unreadable_process_sentence() {
-    let holding: crate::earlier_service_process_look_answers::Holding =
-        crate::earlier_service_process_look_answers::Holding {
+    let holding: crate::landing::earlier_service_process_look_answers::Holding =
+        crate::landing::earlier_service_process_look_answers::Holding {
             because: Hold::CannotLook,
             program: None,
             unreadable: Some(
-                crate::earlier_service_command_line_read::UnreadableProcess {
+                crate::landing::earlier_service_command_line_read::UnreadableProcess {
                     pid: 42,
                     program: String::from("x` FORGED\u{1b}[2K"),
                     reason: String::from("Permission denied (os error 13)"),

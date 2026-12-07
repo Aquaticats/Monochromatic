@@ -15,26 +15,26 @@
 
 /// The failure rendering for state that cannot be read.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::diagnostics::{
-    EngineFailureCode,
-    render_engine_failure_with_hint,
-};
+use crate::foundation::current_step_record::CurrentStepRecord;
 /// Where recovery runs,
 /// and the recovery of the records a dead process left.
-use crate::merge_isolation_recovery::RecoveryPlace;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The invocation the merge was asked for,
 /// and the ending an early stop of it takes.
-use crate::merge_isolation_run_types::{
+use crate::merge::merge_isolation_run_types::{
     Bail,
     IsolatedMergeInput,
     refused,
 };
+use crate::policy::diagnostics::{
+    EngineFailureCode,
+    render_engine_failure_with_hint,
+};
 /// Real Git.
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// The repository shape.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

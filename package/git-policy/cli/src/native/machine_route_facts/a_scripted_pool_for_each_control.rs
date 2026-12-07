@@ -26,24 +26,24 @@
 /// The seam the gather asks the pool through.
 use super::the_machines_pool_answers::TheMachinesPool;
 /// One grant the kernel answered.
-use crate::doctor_zfs_route::delegation_reply::Grant;
+use crate::health::doctor_zfs_route::delegation_reply::Grant;
 /// The dataset facts builder every control of this crate reads,
 /// so a scripted pool answers the kernel's own shape.
-use crate::doctor_zfs_route::route_test_facts::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts::DatasetBuilder;
 /// The names the design's layout fixes.
-use crate::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts::{
     CHECKOUT_DATASET,
     CLONE_DATASET,
     CONTAINER_DATASET,
     POOL,
 };
 /// The device's state and the layout gate's three answers.
-use crate::doctor_zfs_route::zfs_checks::{
+use crate::health::doctor_zfs_route::zfs_checks::{
     AbiFacts,
     DeviceState,
 };
 /// What one dataset's read answered.
-use crate::doctor_zfs_route::zfs_checks_reading::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// The facts one dataset's read answered,
 /// and the dataset a control states them for.
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::CloneObjectFacts;

@@ -10,7 +10,7 @@
 //! type StagedWorktreeSnapshot = { entries; selectedRoots; sourceRoot; stageContainer; stageRoot };
 //! ```
 
-use crate::worktree_copy_manifest::WorktreeCopyEntry;
+use crate::worktree_copying::worktree_copy_manifest::WorktreeCopyEntry;
 use std::path::PathBuf;
 
 /// What:

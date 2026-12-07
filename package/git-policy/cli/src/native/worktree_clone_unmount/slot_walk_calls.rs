@@ -26,13 +26,13 @@ use super::staging_calls::{
     StagingCall,
     StagingCallRefusal,
 };
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     handle_directory_at,
     open_handle_at_a_mount,
     open_root,
 };
-use crate::fs_beneath_mount_facts::mount_id_of;
-use crate::fs_beneath_walk_chain::open_chain_beneath;
+use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
+use crate::subvolume::fs_beneath_walk_chain::open_chain_beneath;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsString;
 use std::path::Path;

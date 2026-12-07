@@ -13,14 +13,13 @@
 //! settle(workDir, claimed, 'done'); const renewed = renewClaim(workDir, claimed.name, now);
 //! ```
 
-use crate::claim_time::ClaimTime;
-use crate::service_timing::log;
-use crate::work_item_claim_taking::{
+use crate::landing::claim_time::ClaimTime;
+use crate::landing::work_item_claim_taking::{
     Stamp,
     stamp_modification_time,
 };
-use crate::work_item_record::Claimed;
-use crate::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item_record::Claimed;
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     PENDING,
     claim_file_name,
@@ -30,6 +29,7 @@ use crate::work_item_state_directories_and_claim_names::{
     parse_claim_name,
     state_directory,
 };
+use crate::service::service_timing::log;
 use std::path::{
     Path,
     PathBuf,

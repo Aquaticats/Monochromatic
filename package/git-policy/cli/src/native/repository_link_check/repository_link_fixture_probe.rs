@@ -11,7 +11,7 @@
 //! const probe = probeOf(world); // `probeOf` in check-link.unit.test.ts
 //! ```
 
-use crate::repository_link_probe::{
+use crate::repository_link_check::repository_link_probe::{
     EntryKind,
     LinkProbe,
 };

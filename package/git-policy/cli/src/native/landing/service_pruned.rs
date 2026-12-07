@@ -40,18 +40,18 @@
 //! ```
 
 use super::service_pruned_tree_closures::tree_closures_missing;
-use crate::candidate_reader::OBJECT_MISSING_PREFIX;
-use crate::diagnostics::EngineFailureCode;
-use crate::policy_events::PolicyEvent;
-use crate::repo_read_layout::ObjectFormat;
-use crate::repo_read_object::from_hex;
-use crate::repo_read_odb::ObjectDatabase;
-use crate::service_protocol::{
+use crate::candidate::candidate_reader::OBJECT_MISSING_PREFIX;
+use crate::policy::diagnostics::EngineFailureCode;
+use crate::policy::policy_events::PolicyEvent;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object::from_hex;
+use crate::repo_read::repo_read_odb::ObjectDatabase;
+use crate::service::service_protocol::{
     Change,
     CommitRequest,
 };
-use crate::transaction_git::GitContext;
-use crate::transaction_phase::{
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_phase::{
     Phase,
     PhaseMarkerError,
     reach_transaction_phase,
@@ -63,7 +63,7 @@ use std::sync::atomic::{
 };
 
 /// The layout of the captured invocation a request was prepared from.
-use crate::capture_invocation::InvocationLayout;
+use crate::commit::capture_invocation::InvocationLayout;
 
 /// The walk over a batch's trees,
 /// its ending and its cost,
@@ -168,7 +168,7 @@ pub fn prepared_content_missing(
             .chain(request.tree.as_deref())
             .collect();
         // A question Git could not be asked says nothing about the content, so it is not an answer here.
-        if crate::service_object_questions_left_to_git::objects_missing(
+        if crate::landing::service_object_questions_left_to_git::objects_missing(
             git,
             repository,
             common_dir,
@@ -178,9 +178,9 @@ pub fn prepared_content_missing(
             return true;
         }
         return match request.commit.as_deref() {
-            Some(commit) => {
-                crate::service_object_questions_left_to_git::object_missing(git, repository, commit)
-            }
+            Some(commit) => crate::landing::service_object_questions_left_to_git::object_missing(
+                git, repository, commit,
+            ),
             None => false,
         };
     };
@@ -327,19 +327,19 @@ pub fn batch_content_missing(
         // A declined reader: Git answers both questions, presence and what the trees hold.
         // Each question is asked even when another could not be: a start that failed says nothing about the content,
         //  and the caller's old answer is only kept when no question answered.
-        return crate::service_object_questions_left_to_git::objects_missing(
+        return crate::landing::service_object_questions_left_to_git::objects_missing(
             git,
             repository,
             common_dir,
             absent.as_slice(),
         ) == Some(true)
-            || crate::service_object_questions_left_to_git::objects_missing(
+            || crate::landing::service_object_questions_left_to_git::objects_missing(
                 git,
                 repository,
                 common_dir,
                 trees.as_slice(),
             ) == Some(true)
-            || crate::service_object_questions_left_to_git::built_commits_missing(
+            || crate::landing::service_object_questions_left_to_git::built_commits_missing(
                 git,
                 repository,
                 commits.as_slice(),

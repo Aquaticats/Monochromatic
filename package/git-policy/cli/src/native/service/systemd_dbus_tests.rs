@@ -14,6 +14,7 @@ use super::*;
 /// A comparison of two names that the control of issue 6813 asks about,
 /// which is named beside the other names this file reads rather than in the module it belongs to.
 use crate::service::systemd_dbus_session_address::the_same_socket;
+use crate::service::systemd_dbus_wire_format::*;
 use crate::source_guard::{
     HoldingLine,
     MayHold,
@@ -25,8 +26,7 @@ use crate::source_guard::{
     lines_no_entry_excuses,
     release_sources_under,
 };
-use crate::systemd_dbus_wire_format::*;
-use crate::test_support::remove;
+use crate::testing::test_support::remove;
 
 /// What:
 ///  The target the two layout controls build a call against:
@@ -1188,10 +1188,10 @@ const SPELLINGS_OF_THE_WIRE: &[&str] = &[
     "let _socket = std::os::unix::net::UnixStream::pair();",
     "fn held(socket: UnixStream) -> UnixStream { socket }",
     "let _bytes = encode_call(serial);",
-    "let _bytes = crate::systemd_dbus_wire_format::encode_call(serial);",
+    "let _bytes = crate::service::systemd_dbus_wire_format::encode_call(serial);",
     "let _bytes = encode_call::<u8>(serial);",
     "let _ = stream.read_exact(&mut one);",
-    "use crate::systemd_dbus_wire_format::encode_call as make_call;",
+    "use crate::service::systemd_dbus_wire_format::encode_call as make_call;",
 ];
 
 /// What:
@@ -1206,7 +1206,7 @@ const SPELLINGS_OF_THE_WIRE: &[&str] = &[
 const THE_WIRE_ITSELF_TO_READ: &[(&str, &str)] = &[
     (
         "service/systemd_dbus.rs",
-        "pub use crate::systemd_dbus_wire_format::{CallError, Reply, Target, decode_reply, encode_call};",
+        "pub use crate::service::systemd_dbus_wire_format::{CallError, Reply, Target, decode_reply, encode_call};",
     ),
     ("service/systemd_dbus_wire_format.rs", "pub fn encode_call("),
     (
@@ -1325,12 +1325,13 @@ fn an_address_that_names_the_system_bus_is_no_session_bus() {
 /// ```
 #[test]
 fn every_name_that_leads_to_one_socket_answers_as_that_socket() {
-    // What: `crate::test_support::fixture(name)` makes one empty folder for this call of this test,
+    // What: `crate::testing::test_support::fixture(name)` makes one empty folder for this call of this test,
     //  and the thread's own fixtures remove it however the test ends; `PathBuf` is the owned path,
     //  whose sibling `Path` only borrows one.
     // Why: every name below is made inside a folder of this test's own, so no other test's work and no place of
     //  the real machine is read.
-    let root: std::path::PathBuf = crate::test_support::fixture("the-names-one-socket-has");
+    let root: std::path::PathBuf =
+        crate::testing::test_support::fixture("the-names-one-socket-has");
     // What: the fixture's own `run/dbus` folder, standing where this machine's `/run/dbus` stands.
     let bus_folder: std::path::PathBuf = root.join("run").join("dbus");
     std::fs::create_dir_all(bus_folder.as_path()).expect("the bus folder of the fixture");

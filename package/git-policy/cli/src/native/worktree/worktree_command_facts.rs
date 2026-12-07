@@ -23,7 +23,7 @@
 /// a linked one,
 /// a bare repository,
 /// or none at all.
-use crate::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_identity::WorktreeIdentity;
 /// Owned operating-system text,
 /// which holds any path Git accepts and no UTF-8 conversion requires.
 use std::ffi::OsString;

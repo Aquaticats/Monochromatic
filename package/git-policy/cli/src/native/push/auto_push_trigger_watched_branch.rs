@@ -18,16 +18,16 @@
 //! function tryWatchTip(worktreeRoot, realGit, overlay, environment): TipWatch | Declined;
 //! ```
 
+use crate::push::push_trigger_log::Origin;
 /// Import the reader that learns the system configuration file from the real Git the child would run,
 /// the record's shape for the watched worktree,
 /// the repository's layout and the refs it holds.
-use crate::git_system_config::with_real_git;
-use crate::push_trigger_log::Origin;
-use crate::repo_read_layout::{
+use crate::repo_read::git_system_config::with_real_git;
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_after_success,
 };
-use crate::repo_read_refs::{
+use crate::repo_read::repo_read_refs::{
     RefValue,
     Refs,
 };

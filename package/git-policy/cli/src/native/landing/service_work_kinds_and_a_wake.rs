@@ -22,8 +22,8 @@
 //! type Wake = [repository: string, reviewKey: ReviewKey | null];
 //! ```
 
-use crate::service_review_key::ReviewKey;
-use crate::work_item::WorkKind;
+use crate::landing::work_item::WorkKind;
+use crate::service::service_review_key::ReviewKey;
 use std::path::PathBuf;
 
 /// The kinds of work the service runs itself:

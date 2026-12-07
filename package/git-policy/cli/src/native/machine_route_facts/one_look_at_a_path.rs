@@ -15,7 +15,7 @@
 //!  a folder at a file's path is a collision,
 //!  another owner is a file the route does not control,
 //!  and a refused look proves nothing at all
-//!  (`crate::doctor_zfs_route::handler_checks_paths_and_modes`).
+//!  (`crate::health::doctor_zfs_route::handler_checks_paths_and_modes`).
 //!  The look reads the link itself rather than what it points at,
 //!  because a link at an install path is the one state a person may not mean
 //!  and a check must name.
@@ -27,7 +27,7 @@
 
 /// What one look at a path answered,
 /// and the path a finding names beside it.
-use crate::doctor_zfs_route::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks::{
     PathFacts,
     PathState,
 };

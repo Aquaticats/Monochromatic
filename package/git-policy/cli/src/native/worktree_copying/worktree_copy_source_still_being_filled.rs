@@ -36,25 +36,25 @@
 //! if (busy) stderr.write(sourceStillBeingFilledNotice({ destination, source }));
 //! ```
 
-use crate::diagnostic_log::debug;
-use crate::json_record::quote;
-use crate::worktree_add_binding::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::json_record::quote;
+use crate::worktree::worktree_add_binding::{
     Recorded,
     decode_record,
 };
-use crate::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
+use crate::worktree_copying::worktree_copy_journal::{
     journal_owner_is_dead,
     journal_root,
     read_pending_journals,
 };
-use crate::worktree_copy_owner::token_owner_is_dead;
-use crate::worktree_copy_stage_claim::{
+use crate::worktree_copying::worktree_copy_owner::token_owner_is_dead;
+use crate::worktree_copying::worktree_copy_stage_claim::{
     DESTINATION_SUFFIX,
     claim_names,
 };
-use crate::worktree_copy_stage_claim_record::read_claim;
-use crate::worktree_copy_unfilled_record::StandingRecord;
+use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
+use crate::worktree_copying::worktree_copy_unfilled_record::StandingRecord;
 use std::path::{
     Path,
     PathBuf,
@@ -216,7 +216,10 @@ pub fn source_is_still_being_filled_around(
     // record's owner is alive, and the source was left unfilled only when every one of their owners is dead.
     // What: every record of this source that still stands. Why: the answer below is taken over all of them.
     let records: Vec<StandingRecord> =
-        crate::worktree_copy_unfilled_record::standing_records_of(common_dir, source_root)?;
+        crate::worktree_copying::worktree_copy_unfilled_record::standing_records_of(
+            common_dir,
+            source_root,
+        )?;
     if !records.is_empty() {
         // What: the first record whose owner lives, and the first whose owner is dead. Why: the liveness of every owner is
         // judged (so a foreign owner this process may not interpret still refuses the command), and the answer names the
@@ -337,9 +340,10 @@ pub fn source_still_being_filled_notice(
     unfinished: UnfinishedCopy,
 ) -> String {
     let shown_destination: String = quote(destination.to_string_lossy().as_ref());
-    let operand_destination: String = crate::shell_quote::operand_after_the_end_of_options(
-        destination.as_os_str().as_encoded_bytes(),
-    );
+    let operand_destination: String =
+        crate::worktree::shell_quote::operand_after_the_end_of_options(
+            destination.as_os_str().as_encoded_bytes(),
+        );
     let shown_source: String = quote(source.to_string_lossy().as_ref());
     let why: String = match unfinished {
         UnfinishedCopy::Running => format!(

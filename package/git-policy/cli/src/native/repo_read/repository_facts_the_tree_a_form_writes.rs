@@ -18,16 +18,16 @@
 //! ```
 
 /// The expression Git resolves for a shorthand only `switch` and `checkout` read.
-use crate::command_discard::previous_branch_expression;
+use crate::command::command_discard::previous_branch_expression;
+/// The reading of one `git ls-tree` answer's NUL-separated paths.
+use crate::command::rule_worktree_dirty::nul_separated_paths;
 /// The opt-out every refusal of this guard prints.
-use crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The captured-query runner's output type and its byte helpers.
-use crate::git_metadata::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
-use crate::repository_facts_git_provider::GitFacts;
-/// The reading of one `git ls-tree` answer's NUL-separated paths.
-use crate::rule_worktree_dirty::nul_separated_paths;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,

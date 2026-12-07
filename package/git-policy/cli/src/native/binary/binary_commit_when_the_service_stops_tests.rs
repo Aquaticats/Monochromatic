@@ -43,19 +43,19 @@ use super::support::{
     start_fixture_service,
     wrapper_first_path,
 };
-use git_policy_cli::commit_timing::TIMING_FILE;
-use git_policy_cli::service_client::START_WAIT;
-use git_policy_cli::service_instance::socket_for;
-use git_policy_cli::service_protocol::{
+use git_policy_cli::commit::commit_timing::TIMING_FILE;
+use git_policy_cli::landing::the_names_of_the_index_lock::{
+    NOTICE_EVERY,
+    NOTICE_VARIABLE as HOLDER_NOTICE_VARIABLE,
+};
+use git_policy_cli::service::service_client::START_WAIT;
+use git_policy_cli::service::service_instance::socket_for;
+use git_policy_cli::service::service_protocol::{
     HEARTBEAT_SILENCE,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
     encode_service,
-};
-use git_policy_cli::the_names_of_the_index_lock::{
-    NOTICE_EVERY,
-    NOTICE_VARIABLE as HOLDER_NOTICE_VARIABLE,
 };
 use std::ffi::OsStr;
 use std::io::{
@@ -294,8 +294,8 @@ fn serve_one(
 
 /// The refusal code a stand-in answers with,
 /// by the name the protocol spells it.
-fn code_of(name: &str) -> git_policy_cli::service_protocol::FailureCode {
-    use git_policy_cli::service_protocol::FailureCode;
+fn code_of(name: &str) -> git_policy_cli::service::service_protocol::FailureCode {
+    use git_policy_cli::service::service_protocol::FailureCode;
     return match name {
         "unavailable" => FailureCode::Unavailable,
         other => panic!("a stand-in asks for a refusal code this control does not know: {other}"),
@@ -323,7 +323,10 @@ fn wrapped_against_stand_in(
         wrapper_first_path(fixture).as_os_str(),
     );
     command.env("XDG_RUNTIME_DIR", stand_in.runtime.as_path());
-    command.env(git_policy_cli::wait_ceilings::WAITING_NOTICE_VARIABLE, "1");
+    command.env(
+        git_policy_cli::service::wait_ceilings::WAITING_NOTICE_VARIABLE,
+        "1",
+    );
     command.current_dir(directory).args(arguments);
     return command;
 }
@@ -1273,11 +1276,13 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
         "no commit was made"
     );
     let journal: PathBuf = fixture.root.join("journal");
-    let queued: Vec<(PathBuf, Option<git_policy_cli::service_journal::Intent>)> =
-        git_policy_cli::service_journal::list_intents_read_only(
-            journal.as_path(),
-            git_policy_cli::service_journal::OPEN_EXTENSION,
-        );
+    let queued: Vec<(
+        PathBuf,
+        Option<git_policy_cli::service::service_journal::Intent>,
+    )> = git_policy_cli::service::service_journal::list_intents_read_only(
+        journal.as_path(),
+        git_policy_cli::service::service_journal::OPEN_EXTENSION,
+    );
     assert!(queued.is_empty(), "nothing was queued: {queued:?}");
     let log: String = std::fs::read_to_string(fixture.root.join("service.log")).unwrap_or_default();
     assert!(

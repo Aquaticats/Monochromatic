@@ -14,11 +14,11 @@
 //! const owedElsewhere = owedCopyToAnotherWorktree({ commonDir, claim, record, destinations });
 //! ```
 
-use crate::worktree_copy_interrupted_add_settlement::{
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
     add_is_finished,
     registration_directory,
 };
-use crate::worktree_copy_recovery_destinations::{
+use crate::worktree_copying::worktree_copy_recovery_destinations::{
     RecoveryDestinations,
     finishes_destination,
 };
@@ -58,21 +58,24 @@ pub(crate) fn copy_owed_to_another_worktree(
     let Ok(text) = std::fs::read_to_string(record) else {
         return false;
     };
-    let destination: PathBuf = match crate::worktree_add_binding::decode_record(text.as_str()) {
-        Some(crate::worktree_add_binding::Recorded::Planned(named)) => named,
-        Some(crate::worktree_add_binding::Recorded::Registered(binding)) => binding.destination,
-        None => return false,
-    };
+    let destination: PathBuf =
+        match crate::worktree::worktree_add_binding::decode_record(text.as_str()) {
+            Some(crate::worktree::worktree_add_binding::Recorded::Planned(named)) => named,
+            Some(crate::worktree::worktree_add_binding::Recorded::Registered(binding)) => {
+                binding.destination
+            }
+            None => return false,
+        };
     if finishes_destination(destinations, destination.as_path()) {
         return false;
     }
     // A record written before the add named its source and selection owes no copy, so nothing may be filled from it.
-    if crate::worktree_add_binding::owed_copy_of(text.as_str()).is_none() {
+    if crate::worktree::worktree_add_binding::owed_copy_of(text.as_str()).is_none() {
         return false;
     }
     // A destination holding the object the add's own snapshot became received the ignored state with it,
     // so no copy is owed anywhere: the records settle here, and no command says the worktree is missing files it holds.
-    if crate::worktree_copy_stage_made_object::the_made_object_stands_at(
+    if crate::worktree_copying::worktree_copy_stage_made_object::the_made_object_stands_at(
         claim,
         destination.as_path(),
     ) {
@@ -80,14 +83,14 @@ pub(crate) fn copy_owed_to_another_worktree(
     }
     // The same answer where a kill removed that record of the object before this command read the claim: the
     // completion marker is the add's own record that it finished, so nothing is owed into any worktree.
-    if crate::worktree_copy_interrupted_add_settlement::the_add_finished(claim) {
+    if crate::worktree_copying::worktree_copy_interrupted_add_settlement::the_add_finished(claim) {
         return false;
     }
     // The copy has a future only where the registration and the checkout are whole under this repository.
-    if crate::worktree_copy_recovery_destinations::destination_registration(
+    if crate::worktree_copying::worktree_copy_recovery_destinations::destination_registration(
         common_dir,
         destination.as_path(),
-    ) != crate::worktree_copy_recovery_destinations::Registration::Registered
+    ) != crate::worktree_copying::worktree_copy_recovery_destinations::Registration::Registered
     {
         return false;
     }

@@ -19,26 +19,26 @@
 
 /// Import the store under test and shared fixtures.
 use super::CandidateStore;
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     ObjectId,
     parse_object_id,
 };
-use crate::candidate_record::CandidateChange;
-use crate::candidate_version::{
+use crate::candidate::candidate_record::CandidateChange;
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateSource,
     CandidateVersion,
 };
-use crate::git_metadata::strip_git_line;
-use crate::test_support::{
+use crate::repo_read::git_metadata::strip_git_line;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::{
     OsStr,
     OsString,
@@ -59,7 +59,7 @@ pub(super) fn store_with(
     return CandidateStore::new(
         program,
         &[OsString::from("-C"), directory.as_os_str().to_os_string()],
-        &crate::repo_read_hook::switch_off(),
+        &crate::repo_read::repo_read_hook::switch_off(),
     );
 }
 
@@ -337,7 +337,7 @@ fn an_object_larger_than_a_check_reads_is_refused_and_the_reader_stays_in_step()
     let root: PathBuf = fixture("store-too-large");
     let repo: PathBuf = repository(root.as_path(), "repo");
     // One byte more than a check reads, and nothing else, so the fixture stays cheap to write.
-    let size: usize = crate::candidate_batch::CONTENT_CEILING + 1;
+    let size: usize = crate::candidate::candidate_batch::CONTENT_CEILING + 1;
     let mut big: Vec<u8> = vec![b'x'; size];
     // A byte at the end proves the refusal looked at the declared size, not at a prefix.
     big[size - 1] = b'y';
@@ -348,18 +348,18 @@ fn an_object_larger_than_a_check_reads_is_refused_and_the_reader_stays_in_step()
     let version: Rc<CandidateVersion> = subject
         .version(&CandidateSource::StagedAgainstHead)
         .expect("staged version");
-    let refused: crate::candidate_error::CandidateError = subject
+    let refused: crate::candidate::candidate_error::CandidateError = subject
         .bytes(at(&version, b"big.bin"))
         .expect_err("larger than a check reads");
     assert_eq!(
         refused.failure,
-        crate::candidate_error::CandidateFailure::ObjectTooLarge
+        crate::candidate::candidate_error::CandidateFailure::ObjectTooLarge
     );
     assert!(refused.message.contains(&size.to_string()), "{refused}");
     assert!(
         refused
             .message
-            .contains(&crate::candidate_batch::CONTENT_CEILING.to_string()),
+            .contains(&crate::candidate::candidate_batch::CONTENT_CEILING.to_string()),
         "{refused}"
     );
     assert!(!refused.message.contains("big.bin"), "{refused}");

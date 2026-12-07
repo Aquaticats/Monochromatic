@@ -19,22 +19,22 @@
 //! replaceGitPointer({ stage, pointer, source, handOver });
 //! ```
 
-use crate::fs_beneath::{
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_root,
     plain_components,
     remove_at,
 };
-use crate::subvolume_remove::remove_tree;
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_path_failure_message::subject_failure;
-use crate::worktree_snapshot_placeholders::{
+use crate::subvolume::subvolume_remove::remove_tree;
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_path_failure_message::subject_failure;
+use crate::worktree::worktree_snapshot_placeholders::{
     HandOver,
     open_below_stand_ins,
     remove_snapshot_placeholders,
 };
-use crate::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_trash::is_directory_itself;
+use crate::worktree::worktree_snapshot_source::SnapshotSource;
+use crate::worktree::worktree_trash::is_directory_itself;
 use std::ffi::{
     OsStr,
     OsString,

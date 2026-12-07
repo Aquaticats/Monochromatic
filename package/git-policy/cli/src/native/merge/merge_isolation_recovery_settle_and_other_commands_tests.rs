@@ -22,8 +22,8 @@ use super::fixtures::{
     record_of,
     world,
 };
-use crate::merge_isolation_journal::parse_merge_intent;
-use crate::test_support::{
+use crate::merge::merge_isolation_journal::parse_merge_intent;
+use crate::testing::test_support::{
     git,
     git_context,
     git_text,
@@ -31,7 +31,7 @@ use crate::test_support::{
 };
 use std::path::PathBuf;
 
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// What:
 ///  The awaited settle decides what the synchronous one decides,
 /// and the synchronous one is refused from inside the runtime.
@@ -90,17 +90,18 @@ fn the_awaited_settle_answers_what_the_synchronous_one_answers() {
     )
     .expect("intent");
     let mut awaited_said: Vec<u8> = Vec::new();
-    let awaited_action: MergeRecoveryAction = crate::lazy_runtime::run_on_runtime(async {
-        return settle_failed_merge_awaiting(
-            &place(&awaited),
-            awaited_record.as_path(),
-            &awaited_intent,
-            &mut awaited_said,
-        )
-        .await;
-    })
-    .expect("the runtime runs the settle")
-    .expect("settled");
+    let awaited_action: MergeRecoveryAction =
+        crate::foundation::lazy_runtime::run_on_runtime(async {
+            return settle_failed_merge_awaiting(
+                &place(&awaited),
+                awaited_record.as_path(),
+                &awaited_intent,
+                &mut awaited_said,
+            )
+            .await;
+        })
+        .expect("the runtime runs the settle")
+        .expect("settled");
 
     assert_eq!(
         awaited_action, synchronous_action,
@@ -154,7 +155,7 @@ fn the_awaited_settle_answers_what_the_synchronous_one_answers() {
             .as_slice(),
     )
     .expect("intent");
-    let refused: MergeRefusal = crate::lazy_runtime::run_on_runtime(async {
+    let refused: MergeRefusal = crate::foundation::lazy_runtime::run_on_runtime(async {
         let mut said: Vec<u8> = Vec::new();
         return settle_failed_merge(
             &place(&refused_world),
@@ -179,7 +180,7 @@ fn place_with_git(
     world: &World,
     shim: PathBuf,
 ) -> RecoveryPlace {
-    let mut context: crate::transaction_git::GitContext = git_context();
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.real_git = shim;
     return RecoveryPlace {
         git: context,
@@ -220,18 +221,18 @@ fn a_branch_that_could_not_be_put_back_is_never_reported_as_put_back() {
     git(world.repo.as_path(), &["branch", "--quiet", "other"]);
     let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
     let shim: PathBuf = world.parent.join("locking-git");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         shim.as_path(),
         format!(
             "#!/bin/sh\nif [ \"$1\" = \"update-ref\" ] && [ \"$2\" = \"-m\" ]; then\n  {real} \"$@\"\n  status=$?\n  if [ \"$status\" -eq 0 ]; then\n    : > '{lock}'\n  fi\n  exit \"$status\"\nfi\nexec {real} \"$@\"\n",
-            real = crate::test_support::REAL_GIT,
+            real = crate::testing::test_support::REAL_GIT,
             lock = lock.display()
         )
         .as_bytes(),
     );
     let place: RecoveryPlace = place_with_git(&world, shim);
     let repository: PathBuf = world.repo.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -242,7 +243,7 @@ fn a_branch_that_could_not_be_put_back_is_never_reported_as_put_back() {
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place, world.git_dir.as_path(), &mut said);
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     let refused = attempted.expect_err("a branch that could not be put back stops the command");
     assert!(
         !refused.0.contains("The branch was put back where it was"),
@@ -382,7 +383,7 @@ fn a_merge_another_command_landed_before_the_write_is_not_a_failure() {
     let removed: PathBuf = record.clone();
     let old_oid: String = world.old_oid.clone();
     let new_oid: String = world.new_oid.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -399,7 +400,7 @@ fn a_merge_another_command_landed_before_the_write_is_not_a_failure() {
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     let outcomes =
         attempted.expect("a merge that landed must not fail the command that finds it landed");
     assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);

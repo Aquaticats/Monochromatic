@@ -18,25 +18,25 @@
 //! ```
 
 /// The word reading from the worktree's top and the name a destination directory keeps.
-use crate::command_discard_written_paths_from_the_top::{
+use crate::command::command_discard_written_paths_from_the_top::{
     last_component,
     word_below_the_top,
 };
 /// The two sentences this file answers with when it has no paths to give.
-use crate::command_discard_written_paths_refusals::{
+use crate::command::command_discard_written_paths_refusals::{
     option_words_unreadable,
     stdin_paths_unreadable,
 };
 /// The parse switches and the row builder this file's table is data for.
-use crate::command_options::parse_options;
+use crate::command::command_options::parse_options;
 /// The final-state and position questions over a tokenized region.
-use crate::command_options_query::{
+use crate::command::command_options_query::{
     is_enabled,
     positional_tokens,
     value_bytes,
 };
 /// The shapes the tokenizer answers with.
-use crate::command_options_types::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     OptionSpec,

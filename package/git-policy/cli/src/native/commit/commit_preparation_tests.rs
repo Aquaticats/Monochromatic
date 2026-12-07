@@ -6,43 +6,45 @@
 //!  left behind.
 
 use super::*;
-use crate::candidate_object::CandidateMode;
-use crate::candidate_prediction::CandidateRequest;
-use crate::capture_invocation::{
+use crate::candidate::candidate_object::CandidateMode;
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::command::command_test_support::os_arguments;
+use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::command_test_support::os_arguments;
-use crate::commit_convergence::{
+use crate::commit::commit_convergence::{
     CommitConvergence,
     CommitConvergenceInput,
     converge_commit_policies,
 };
-use crate::commit_index::{
+use crate::commit::commit_index::{
     IndexSelection,
     initialize_commit_index,
     write_private_tree,
 };
-use crate::config_schema::PolicyConfig;
-/// The tool-cache exemption entry these checks are built with.
-use crate::effective_target::ToolCacheDirectory;
-use crate::policy_checks::shipped_checks;
-use crate::policy_content::{
-    Correction,
-    LifecycleContent,
-};
-use crate::policy_convergence::Convergence;
-use crate::policy_engine::StageRequest;
-use crate::policy_trigger::Trigger;
-use crate::private_index_request::CaptureIndexes;
-use crate::private_index_stage::{
+use crate::commit::private_index_request::CaptureIndexes;
+use crate::commit::private_index_stage::{
     PrivateStage,
     stage_correction,
 };
-use crate::repository_facts::git_facts;
-use crate::shadow_create::create_shadow_repository;
-use crate::test_support::REAL_GIT;
-use crate::test_support::{
+use crate::config::config_schema::PolicyConfig;
+/// The tool-cache exemption entry these checks are built with.
+use crate::invocation::effective_target::ToolCacheDirectory;
+use crate::invocation::wrapper_controls::no_controls;
+use crate::policy::policy_checks::shipped_checks;
+use crate::policy::policy_content::{
+    Correction,
+    LifecycleContent,
+};
+use crate::policy::policy_convergence::Convergence;
+use crate::policy::policy_engine::StageRequest;
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_facts::git_facts;
+use crate::shadow::shadow_create::create_shadow_repository;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -50,9 +52,7 @@ use crate::test_support::{
     remove,
     repository,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::transaction_journal::TransactionMode;
-use crate::wrapper_controls::no_controls;
+use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -484,7 +484,7 @@ fn converge_fixture(fixture: &Fixture) -> CommitConvergence {
         os_arguments(&[]),
         LifecycleContent::Requested(CandidateRequest::Staged(vec![OsString::from("a.txt")])),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let request: StageRequest = StageRequest {
         trigger: Trigger::PreForward,
@@ -582,7 +582,7 @@ fn either_signature_header_marks_the_commit_signed() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::test_support::spawn_owned(&mut command).expect("hash-object");
+            crate::testing::test_support::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), raw.as_bytes())
             .expect("raw commit");
         return String::from_utf8_lossy(
@@ -668,7 +668,7 @@ fn the_shadow_shows_head_upstream_include_and_git_dir() {
 fn a_commit_whose_signer_never_answers(root: &Path) -> (Fixture, Vec<OsString>, Vec<OsString>) {
     let fixture: Fixture = prepared_fixture(root);
     let signer: PathBuf = root.join("slow-signer");
-    crate::test_support::executable(signer.as_path(), b"#!/bin/sh\nexec sleep 60\n");
+    crate::testing::test_support::executable(signer.as_path(), b"#!/bin/sh\nexec sleep 60\n");
     let global_args: Vec<OsString> = vec![
         OsString::from("-c"),
         OsString::from(format!("gpg.program={}", signer.display())),
@@ -689,13 +689,13 @@ fn a_configured_hook_for_every_event_does_not_run_in_the_native_commit() {
     let root: PathBuf = fixture("commit-preparation-no-hooks");
     let prepared: Fixture = prepared_fixture(root.as_path());
     let marker: PathBuf = root.join("hook-ran");
-    for (index, event) in crate::hooks_off::HOOK_EVENTS.iter().enumerate() {
+    for (index, event) in crate::invocation::hooks_off::HOOK_EVENTS.iter().enumerate() {
         let script: String = format!(
             "#!/bin/sh\necho {event} >> '{}'\nexit 7\n",
             marker.display()
         );
         let path: PathBuf = root.join(format!("hook-{index}"));
-        crate::test_support::executable(path.as_path(), script.as_bytes());
+        crate::testing::test_support::executable(path.as_path(), script.as_bytes());
         git(
             prepared.repo.as_path(),
             &[
@@ -730,7 +730,7 @@ fn a_configured_hook_for_every_event_does_not_run_in_the_native_commit() {
 /// the person's work is as it was and the same command can be run again.
 #[test]
 fn a_scratch_commit_that_outlasts_its_ceiling_is_stopped_and_changes_nothing() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_scratch_commit_that_outlasts_its_ceiling_is_stopped_and_changes_nothing",
         || {
@@ -773,7 +773,7 @@ fn a_scratch_commit_that_outlasts_its_ceiling_is_stopped_and_changes_nothing() {
                 "a signed commit's stop names the signer: {said}"
             );
             assert!(
-                crate::process_tree::descendants_of(
+                crate::process::process_tree::descendants_of(
                     i32::try_from(std::process::id()).expect("pid")
                 )
                 .is_empty(),
@@ -805,7 +805,7 @@ fn the_repository_openpgp_program_beats_the_legacy_global_program() {
         "#!/bin/sh\ncat > /dev/null\necho call >> '{}'\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN PGP SIGNATURE-----\\n\\nstand-in\\n-----END PGP SIGNATURE-----\\n'\n",
         calls.display()
     );
-    crate::test_support::executable(signer.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(signer.as_path(), script.as_bytes());
     let context: GitContext = context_with_global(
         root.as_path(),
         "[gpg]\n\tprogram = /does-not-exist/cli-git-fixture\n",
@@ -929,7 +929,7 @@ fn a_trailer_subsection_holding_an_equals_sign_keeps_its_configuration() {
 fn a_configuration_value_longer_than_one_argument_does_not_stop_the_native_commit() {
     let root: PathBuf = fixture("commit-preparation-long-value");
     let repo: PathBuf = prepared_repository(root.as_path());
-    let value: String = "x".repeat(crate::argument_limit::one_argument_limit() * 2);
+    let value: String = "x".repeat(crate::testing::argument_limit::one_argument_limit() * 2);
     append_to(
         repo.join(".git").join("config").as_path(),
         format!("[trailer \"unused\"]\n\tkey = {value}\n").as_bytes(),
@@ -1071,7 +1071,7 @@ fn an_x509_program_from_an_exact_gitdir_include_reaches_the_shadow() {
         "#!/bin/sh\ncat > /dev/null\necho call >> '{}'\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN SIGNED MESSAGE-----\\n\\nstand-in\\n-----END SIGNED MESSAGE-----\\n'\n",
         calls.display()
     );
-    crate::test_support::executable(signer.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(signer.as_path(), script.as_bytes());
     let included: PathBuf = root.join("signing.config");
     std::fs::write(
         included.as_path(),
@@ -1146,7 +1146,7 @@ fn an_x509_program_from_an_exact_gitdir_include_reaches_the_shadow() {
 #[cfg(unix)]
 #[test]
 fn a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling",
         || {
@@ -1163,7 +1163,7 @@ fn a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling() 
                 commit_args: commit_args.as_slice(),
                 object_directory: None,
             };
-            crate::native_commit_waiting_notice::refuse_the_next_notice_thread(1);
+            crate::commit::native_commit_waiting_notice::refuse_the_next_notice_thread(1);
             let began: std::time::Instant = std::time::Instant::now();
             let outcome = run_native_commit_within(
                 &git_context(),
@@ -1186,7 +1186,7 @@ fn a_scratch_commit_whose_notice_thread_was_refused_is_stopped_at_its_ceiling() 
                 "{said}"
             );
             assert!(
-                crate::process_tree::descendants_of(
+                crate::process::process_tree::descendants_of(
                     i32::try_from(std::process::id()).expect("pid")
                 )
                 .is_empty(),
@@ -1255,7 +1255,7 @@ fn a_signer_that_reports_itself(
         "#!/bin/sh\nprintf '%s %s\\n' \"$$\" \"$PPID\" > '{}'\ncat > /dev/null\nsleep {seconds}\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN PGP SIGNATURE-----\\n\\nstand-in\\n-----END PGP SIGNATURE-----\\n'\n",
         number_file.display()
     );
-    crate::test_support::executable(signer.as_path(), script.as_bytes());
+    crate::testing::test_support::executable(signer.as_path(), script.as_bytes());
     let global_args: Vec<OsString> = vec![
         OsString::from("-c"),
         OsString::from(format!("gpg.program={}", signer.display())),
@@ -1383,10 +1383,10 @@ fn the_number_in(
 #[test]
 fn a_scratch_commit_the_kernel_holds_past_its_ceiling_lands_exactly_one_commit() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
-        crate::scratch_step_look_below::the_controls_window::take_the_window();
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
         A_LONGER_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-a-disk-wait");
@@ -1410,7 +1410,9 @@ fn a_scratch_commit_the_kernel_holds_past_its_ceiling_lands_exactly_one_commit()
         let watched: PathBuf = number_file.clone();
         std::thread::spawn(move || {
             let number: i32 = the_number_in(watched.as_path(), A_SIGNER_STARTS);
-            crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "gpg");
+            crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
+                number, "gpg",
+            );
         })
     };
     let outcome: Result<i32, PreparationError> = run_native_commit_within(
@@ -1474,13 +1476,13 @@ fn a_scratch_commit_the_kernel_holds_past_its_ceiling_lands_exactly_one_commit()
 #[test]
 fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
-        crate::scratch_step_look_below::the_controls_window::take_the_window();
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::native_commit_waiting_notice::the_controls_window::take_the_window();
+        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
     let _reap_window: std::sync::MutexGuard<'_, ()> =
-        crate::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
+        crate::process::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::take_the_window(
         );
-    crate::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
         A_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-never-released");
@@ -1504,18 +1506,20 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     // Why:  A step inside a call a signal cannot end acts on `SIGKILL` only when that call returns,
     //       so this is the other half of what such a hold gives the wait,
     //       and it is held before the step starts so no wait of the command can meet it unheld.
-    crate::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
+    crate::process::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::hold_the_reap();
     let let_go_at: std::time::Duration = A_STALL_BOUND * A_HOLD_OUTLASTS_THE_BOUND_BY;
     let letting_go = std::thread::spawn(move || {
         std::thread::sleep(let_go_at);
-        crate::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go(
+        crate::process::wait_after_the_stop_saying_the_kernel_holds_it::the_controls_window::let_the_reap_go(
         );
     });
     let planting = {
         let watched: PathBuf = number_file.clone();
         std::thread::spawn(move || {
             let step: i32 = the_signer_and_the_step_in(watched.as_path(), A_SIGNER_STARTS).step;
-            crate::scratch_step_look_below::the_controls_window::the_kernel_holds(step, "git");
+            crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
+                step, "git",
+            );
         })
     };
     let began: std::time::Instant = std::time::Instant::now();
@@ -1538,7 +1542,7 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
     assert!(
         lasted
             < let_go_at
-                + crate::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP
+                + crate::process::wait_after_the_stop_saying_the_kernel_holds_it::AFTER_THE_STOP
                     * A_LOOKS_THE_ANSWER_MAY_TAKE,
         "the kernel's release of the step was let go at {let_go_at:?} and the command answered only at {lasted:?}: nothing the kernel holds keeps it"
     );
@@ -1577,13 +1581,13 @@ fn a_scratch_commit_the_kernel_never_releases_is_ended_with_a_message() {
 #[test]
 fn a_scratch_commit_whose_notice_thread_was_refused_still_says_the_step_was_waited_for() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
-        crate::scratch_step_look_below::the_controls_window::take_the_window();
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
         A_STALL_BOUND,
     );
-    crate::native_commit_waiting_notice::refuse_the_next_notice_thread(1);
+    crate::commit::native_commit_waiting_notice::refuse_the_next_notice_thread(1);
     let root: PathBuf = fixture("commit-preparation-refused-and-held");
     let (fixture, global_args, commit_args, number_file): (
         Fixture,
@@ -1604,7 +1608,9 @@ fn a_scratch_commit_whose_notice_thread_was_refused_still_says_the_step_was_wait
         let watched: PathBuf = number_file.clone();
         std::thread::spawn(move || {
             let number: i32 = the_number_in(watched.as_path(), A_SIGNER_STARTS);
-            crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "gpg");
+            crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
+                number, "gpg",
+            );
         })
     };
     let began: std::time::Instant = std::time::Instant::now();
@@ -1670,10 +1676,10 @@ const A_LONGER_STALL_BOUND: std::time::Duration = std::time::Duration::from_secs
 #[test]
 fn a_scratch_commit_whose_ceiling_look_failed_lands_when_the_step_ends() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
-        crate::scratch_step_look_below::the_controls_window::take_the_window();
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
         A_LONGER_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-a-look-that-failed");
@@ -1694,14 +1700,16 @@ fn a_scratch_commit_whose_ceiling_look_failed_lands_when_the_step_ends() {
         object_directory: None,
     };
     // Every look before the ceiling of the wait that owns the step fails, as `/proc` under a descriptor or memory limit does.
-    crate::scratch_step_look_below::the_controls_window::plant_looks_that_cannot_be_made(
+    crate::commit::scratch_step_look_below::the_controls_window::plant_looks_that_cannot_be_made(
         A_FEW_LOOKS_THAT_CANNOT_BE_MADE,
     );
     let planting = {
         let watched: PathBuf = number_file.clone();
         std::thread::spawn(move || {
             let number: i32 = the_number_in(watched.as_path(), A_SIGNER_STARTS);
-            crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "gpg");
+            crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
+                number, "gpg",
+            );
         })
     };
     let outcome: Result<i32, PreparationError> = run_native_commit_within(
@@ -1750,10 +1758,10 @@ fn a_scratch_commit_whose_ceiling_look_failed_lands_when_the_step_ends() {
 #[test]
 fn a_ceiling_that_stood_aside_is_not_undone_by_the_other_enforcer() {
     let _look_window: std::sync::MutexGuard<'_, ()> =
-        crate::scratch_step_look_below::the_controls_window::take_the_window();
+        crate::commit::scratch_step_look_below::the_controls_window::take_the_window();
     let _notice_window: std::sync::MutexGuard<'_, ()> =
-        crate::native_commit_waiting_notice::the_controls_window::take_the_window();
-    crate::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
+        crate::commit::native_commit_waiting_notice::the_controls_window::take_the_window();
+    crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_stall_ceiling(
         A_LONGER_STALL_BOUND,
     );
     let root: PathBuf = fixture("commit-preparation-enforcers-that-met-different-states");
@@ -1777,15 +1785,17 @@ fn a_ceiling_that_stood_aside_is_not_undone_by_the_other_enforcer() {
         let watched: PathBuf = number_file.clone();
         std::thread::spawn(move || {
             let number: i32 = the_number_in(watched.as_path(), A_SIGNER_STARTS);
-            crate::scratch_step_look_below::the_controls_window::the_kernel_holds(number, "gpg");
+            crate::commit::scratch_step_look_below::the_controls_window::the_kernel_holds(
+                number, "gpg",
+            );
             // The notice's own ceiling comes at its next look, while the kernel is still said to hold the signer,
             // so the notice stands aside before the wait's ceiling.
-            crate::native_commit_waiting_notice::the_controls_window::plant_the_ceiling(
+            crate::commit::native_commit_waiting_notice::the_controls_window::plant_the_ceiling(
                 std::time::Duration::ZERO,
             );
             std::thread::sleep(A_CEILING_THE_NOTICE_DECIDES_FIRST / 2);
             // The signer is at work again when the wait's own ceiling comes, so the two enforcers meet different states.
-            crate::scratch_step_look_below::the_controls_window::the_kernel_lets_go();
+            crate::commit::scratch_step_look_below::the_controls_window::the_kernel_lets_go();
         })
     };
     let outcome: Result<i32, PreparationError> = run_native_commit_within(
@@ -1855,8 +1865,8 @@ fn preparation_starts(
     //  repository's scratch directory (`scratch_location.rs`). A commit is always given one
     //  (`service_land_attempt_values.rs` names the batch's own common directory), so this fixture names the one it is
     //  about, as `testing/test_support.rs` and `kept_references/kept_reference_pass.rs` do.
-    let (recorded, log) = crate::recording_git::recording_context(root);
-    let context = crate::transaction_git::GitContext {
+    let (recorded, log) = crate::testing::recording_git::recording_context(root);
+    let context = crate::transaction::transaction_git::GitContext {
         common_dir: Some(repo.join(".git")),
         ..recorded
     };
@@ -1864,7 +1874,7 @@ fn preparation_starts(
     prepare_with(&context, &prepared, &["--message=measured"])
         .expect("the shadow builds the commit");
     return (
-        crate::recording_git::recorded_starts(log.as_path()),
+        crate::testing::recording_git::recorded_starts(log.as_path()),
         reference_count(repo.as_path()),
     );
 }
@@ -1891,7 +1901,7 @@ fn a_commit_starts_no_git_child_over_the_whole_ref_store() {
             .iter()
             .map(|start| {
                 let words: Vec<OsString> = start.split(' ').map(OsString::from).collect();
-                return crate::add_timing::git_step_label(words.as_slice());
+                return crate::worktree::add_timing::git_step_label(words.as_slice());
             })
             .collect();
     };

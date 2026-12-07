@@ -54,7 +54,7 @@ use super::support::{
     git,
     observe,
 };
-use git_policy_cli::merge_isolation_run_types::BRANCH_MOVED_EXIT_CODE;
+use git_policy_cli::merge::merge_isolation_run_types::BRANCH_MOVED_EXIT_CODE;
 use std::path::{
     Path,
     PathBuf,

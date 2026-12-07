@@ -6,12 +6,12 @@
 //! and nothing can make an accepted push say it again.
 
 use super::*;
-use crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
-use crate::push_failure_notice::{
+use crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+use crate::push::push_failure_notice::{
     LONGEST_REASON,
     push_failures,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -31,7 +31,7 @@ const REMOTE_PREFIX: &str = "remote: ";
 /// The words of every record,
 /// shown to a buffer and removed as a command shows and removes them.
 fn shown_in(root: &Path) -> Vec<String> {
-    return crate::test_support::shown_notices(push_failures(root));
+    return crate::testing::test_support::shown_notices(push_failures(root));
 }
 
 /// What:

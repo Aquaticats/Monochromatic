@@ -19,15 +19,15 @@
 //! export const serviceStatus = (report: StatusReport): string => ...;
 //! ```
 
-use crate::service_address_of_a_worktree::socket_address_of;
-use crate::service_client_listen_and_ask_to_retire::Reached;
-use crate::service_instance::{
+use crate::landing::service_messages::STOP_THE_SERVICE_COMMAND;
+use crate::service::service_address_of_a_worktree::socket_address_of;
+use crate::service::service_client_listen_and_ask_to_retire::Reached;
+use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     try_instance_of,
 };
-use crate::service_messages::STOP_THE_SERVICE_COMMAND;
-use crate::service_server::Bind;
-use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::service::service_server::Bind;
+use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use std::path::{
     Path,
     PathBuf,
@@ -84,7 +84,8 @@ enum Answered {
 /// const answered = asking(address); // 'greeted' | 'said-nothing' | 'nothing'
 /// ```
 fn asking(address: &Bind) -> Answered {
-    let Reached::Ours(stream) = crate::service_client_listen_and_ask_to_retire::reach(address)
+    let Reached::Ours(stream) =
+        crate::service::service_client_listen_and_ask_to_retire::reach(address)
     else {
         // Nothing took the connection, or a process of another account did, which is no service of this command.
         return Answered::Nothing;
@@ -92,10 +93,14 @@ fn asking(address: &Bind) -> Answered {
     let _timeout = stream.set_read_timeout(Some(HAND_OVER_GREETING_WAIT));
     let mut reader: std::io::BufReader<std::os::unix::net::UnixStream> =
         std::io::BufReader::new(stream);
-    return match crate::service_client_listen_and_ask_to_retire::listen(&mut reader) {
-        crate::service_client_listen_and_ask_to_retire::Heard::Message(_) => Answered::Greeted,
-        crate::service_client_listen_and_ask_to_retire::Heard::Silent => Answered::SaidNothing,
-        crate::service_client_listen_and_ask_to_retire::Heard::Closed => Answered::Nothing,
+    return match crate::service::service_client_listen_and_ask_to_retire::listen(&mut reader) {
+        crate::service::service_client_listen_and_ask_to_retire::Heard::Message(_) => {
+            Answered::Greeted
+        }
+        crate::service::service_client_listen_and_ask_to_retire::Heard::Silent => {
+            Answered::SaidNothing
+        }
+        crate::service::service_client_listen_and_ask_to_retire::Heard::Closed => Answered::Nothing,
     };
 }
 
@@ -144,9 +149,10 @@ fn any_service_greets(runtime_dir: &Path) -> bool {
     //       `listening_names_of` reads only the names whose account and place are this runtime directory's, so a service of
     //       another account, or of another runtime directory, is never counted. A path-form instance is the socket file
     //       asked above and is not in that list.
-    for name in
-        crate::service_address_of_a_worktree::listening_names_of(runtime_dir, Path::new("/proc"))
-    {
+    for name in crate::service::service_address_of_a_worktree::listening_names_of(
+        runtime_dir,
+        Path::new("/proc"),
+    ) {
         if asking(&Bind::Abstract(name)) == Answered::Greeted {
             return true;
         }
@@ -220,7 +226,7 @@ pub fn service_status(
     let where_it_listens: String = match (runtime_dir, instance.as_deref()) {
         (Some(runtime), Some(found)) => format!(
             " Its address is {}.",
-            crate::service_server::address_text(&socket_address_of(runtime, found))
+            crate::service::service_server::address_text(&socket_address_of(runtime, found))
         ),
         _ => String::new(),
     };

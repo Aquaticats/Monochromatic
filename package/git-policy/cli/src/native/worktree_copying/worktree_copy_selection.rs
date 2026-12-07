@@ -16,25 +16,25 @@
 //! const roots = await readIgnoredRoots({ sourceRoot, gitPath, excludedRoots });
 //! ```
 
-use crate::path_bytes::{
+use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_bytes_of,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
 };
-use crate::worktree_copy_error::{
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
 };
-use crate::worktree_copy_prune::{
+use crate::worktree_copying::worktree_copy_prune::{
     Prune,
     names_a_private_stage,
 };
-use crate::worktree_copy_vanished_entry::went_away;
+use crate::worktree_copying::worktree_copy_vanished_entry::went_away;
 use std::path::{
     Path,
     PathBuf,
@@ -54,14 +54,14 @@ const DIRECTORY_SUFFIX: u8 = b'/';
 
 /// The private stage prefix the copy reserves;
 /// no selected path may contain a component that starts with it.
-pub use crate::worktree_copy_stage_prefix::STAGE_PREFIX;
+pub use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 
 /// What:
 /// The bytes of one repository path,
 /// their join,
 /// split and order,
 /// and the validation every one passes.
-pub use crate::worktree_copy_repository_path::{
+pub use crate::worktree_copying::worktree_copy_repository_path::{
     assert_safe_repository_path,
     by_js_order,
     by_repository_path_order,

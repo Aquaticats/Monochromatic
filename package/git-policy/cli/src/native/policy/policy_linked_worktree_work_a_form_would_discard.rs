@@ -20,17 +20,17 @@
 
 /// The builder of the clean's own dry run,
 ///  and the comparison of what each answer names.
-use crate::command_clean::{
+use crate::command::command_clean::{
     clean_dry_run_arguments,
     clean_dry_run_arguments_without_exclusions,
     paths_only_the_exclusions_add,
 };
-/// The facts interface every check asks.
-use crate::repository_facts::RepositoryFacts;
 /// What a guarded form does to the operation it finds waiting.
-use crate::rule_abort_operation::ended_operation;
+use crate::command::rule_abort_operation::ended_operation;
 /// The linked-worktree rule core.
-use crate::rule_linked_worktree::GuardedCommand;
+use crate::command::rule_linked_worktree::GuardedCommand;
+/// The facts interface every check asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

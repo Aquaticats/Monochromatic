@@ -19,19 +19,19 @@
 //! const quietStatus = checkoutLikeGitWith({ plan, bound, runGit }, indexPath, true);
 //! ```
 
-use crate::diagnostic_log::warn;
-use crate::worktree_add_binding::{
+use crate::foundation::diagnostic_log::warn;
+use crate::worktree::worktree_add_binding::{
     Bound,
     verify_association,
 };
-use crate::worktree_command_facts::AddPlan;
-use crate::worktree_copy::{
-    GitRunner,
-    GitStatus,
-};
-use crate::worktree_ladder_target::{
+use crate::worktree::worktree_command_facts::AddPlan;
+use crate::worktree::worktree_ladder_target::{
     checkout_environment_with_index,
     run_step,
+};
+use crate::worktree_copying::worktree_copy::{
+    GitRunner,
+    GitStatus,
 };
 use std::ffi::OsString;
 use std::path::Path;
@@ -159,8 +159,9 @@ pub(crate) fn checkout_like_git_with(
 /// ```
 pub(crate) fn report_incomplete(plan: &AddPlan) {
     let shown: String = plan.destination.display().to_string();
-    let finish: String =
-        crate::worktree_finish_commands::finish_or_remove_sentence(plan.destination.as_path());
+    let finish: String = crate::worktree::worktree_finish_commands::finish_or_remove_sentence(
+        plan.destination.as_path(),
+    );
     warn(TAG, format!("monochromatic-git-policy-cli: the `git worktree add` of {shown} could not be completed; the worktree and its registration were left as they are. {finish}").as_str());
 }
 

@@ -16,7 +16,7 @@
 //! const changed = await changedPaths(context, root); // throws the reason Git could not say
 //! ```
 
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
     run_git,
@@ -128,8 +128,8 @@ fn plain_path_text(path: &&[u8]) -> String {
 /// ```
 fn subcommand_word(arguments: &[OsString]) -> String {
     // `global_layout` is the crate's one reader of Git's global options, so no second list here can drift from it.
-    let layout: crate::global_arguments::GlobalLayout =
-        crate::global_arguments::global_layout(arguments);
+    let layout: crate::invocation::global_arguments::GlobalLayout =
+        crate::invocation::global_arguments::global_layout(arguments);
     return arguments
         .get(layout.prefix_len)
         .map_or_else(String::new, word_text);
@@ -206,7 +206,7 @@ fn ask_git_request(
                 Some(number) => format!("ended with exit code {number}"),
                 None => String::from("was stopped by a signal"),
             };
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "changedPaths",
                 format!("Git could not list the changes (`git {words}` {code}: {said})").as_str(),
             );
@@ -217,7 +217,7 @@ fn ask_git_request(
             })
         }
         Err(error) => {
-            crate::diagnostic_log::debug(
+            crate::foundation::diagnostic_log::debug(
                 "changedPaths",
                 format!("Git could not list the changes ({error})").as_str(),
             );

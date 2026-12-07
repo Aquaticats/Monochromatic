@@ -21,7 +21,7 @@
 //! ```
 
 /// The sentence this file answers with when an absolute word names no path below the top.
-use crate::command_discard_written_paths_refusals::names_no_path_below;
+use crate::command::command_discard_written_paths_refusals::names_no_path_below;
 /// `Path` is the filesystem's own borrowed path type,
 /// whose bytes this file reads.
 use std::path::Path;

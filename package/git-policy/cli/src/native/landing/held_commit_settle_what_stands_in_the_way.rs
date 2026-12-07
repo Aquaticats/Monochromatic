@@ -19,7 +19,7 @@
 //! const locks = standingLocks(candidates); if (locks.length === 0) return { ready: true };
 //! ```
 
-use crate::held_commit_record::Held;
+use crate::landing::held_commit_record::Held;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -47,7 +47,7 @@ fn lock_roots(held: &Held) -> Vec<PathBuf> {
 }
 
 /// The locks of `candidates` that stand now.
-fn standing_locks(candidates: &[crate::stale_ref_lock_walk::Candidate]) -> Vec<PathBuf> {
+fn standing_locks(candidates: &[crate::lock::stale_ref_lock_walk::Candidate]) -> Vec<PathBuf> {
     let mut locks: Vec<PathBuf> = Vec::new();
     for candidate in candidates {
         if candidate.lock.symlink_metadata().is_ok() {
@@ -77,19 +77,22 @@ pub(crate) fn readiness(
     held: &Held,
     clearing: Clearing,
 ) -> Result<(), Vec<PathBuf>> {
-    let candidates: Vec<crate::stale_ref_lock_walk::Candidate> =
-        crate::stale_ref_lock_walk::locks_that_can_refuse_a_write(
+    let candidates: Vec<crate::lock::stale_ref_lock_walk::Candidate> =
+        crate::lock::stale_ref_lock_walk::locks_that_can_refuse_a_write(
             lock_roots(held).as_slice(),
             held.reference.bytes(),
-            crate::held_commit_settle_move::kept_reference(held.seq).as_bytes(),
+            crate::landing::held_commit_settle_move::kept_reference(held.seq).as_bytes(),
         );
     if matches!(clearing, Clearing::Proved) {
-        let waiting = crate::service_land_reference_lock::wait_out_the_reference_locks_of(
+        let waiting = crate::landing::service_land_reference_lock::wait_out_the_reference_locks_of(
             candidates.as_slice(),
-            &crate::stale_ref_locks::Judge::here(),
+            &crate::lock::stale_ref_locks::Judge::here(),
             Instant::now(),
         );
-        if matches!(waiting, crate::service_land_reference_lock::Waiting::Gone) {
+        if matches!(
+            waiting,
+            crate::landing::service_land_reference_lock::Waiting::Gone
+        ) {
             return Ok(());
         }
     }

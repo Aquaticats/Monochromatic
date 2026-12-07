@@ -14,25 +14,25 @@
 //! // reportLines(prefix, merged) / journalEntry(operation, merged) / journalMerged(identifier, operation, merged)
 //! ```
 
-use crate::client_journal::record_entry_as;
-use crate::diagnostic_log::debug;
-use crate::journald_native::Priority;
-use crate::merge_second_pass_conflicts::{
+use crate::foundation::diagnostic_log::debug;
+use crate::merge::merge_second_pass_conflicts::{
     Conflict,
     Stage,
 };
 /// What the pass accepts,
 /// what it leaves,
 /// and the parts this file words.
-use crate::merge_second_pass_verdicts::Merged;
-use crate::path_bytes::{
-    path_message_text,
-    quoted_path_text,
-};
-use crate::word_merge::{
+use crate::merge::merge_second_pass_verdicts::Merged;
+use crate::merge::word_merge::{
     LineSpan,
     MergedPart,
 };
+use crate::policy::path_bytes::{
+    path_message_text,
+    quoted_path_text,
+};
+use crate::service::client_journal::record_entry_as;
+use crate::service::journald_native::Priority;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "wordMergeReport";

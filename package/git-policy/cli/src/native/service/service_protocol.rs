@@ -20,13 +20,13 @@
 //! ```
 /// The line readers,
 /// re-exported under the path they had in this file.
-pub use crate::service_protocol_decode_lines_to_messages::{
+pub use crate::service::service_protocol_decode_lines_to_messages::{
     decode_client,
     decode_service,
 };
 /// The line writers,
 /// re-exported under the path they had in this file.
-pub use crate::service_protocol_encode_messages_to_lines::{
+pub use crate::service::service_protocol_encode_messages_to_lines::{
     commit_line,
     commit_request_fits,
     encode_client,
@@ -35,7 +35,7 @@ pub use crate::service_protocol_encode_messages_to_lines::{
 };
 /// The message types and name checks,
 /// re-exported under the path they had in this file.
-pub use crate::service_protocol_messages_and_name_checks::{
+pub use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     Cleanup,

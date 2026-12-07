@@ -23,11 +23,11 @@ use super::service_busy::{
 };
 /// The file that names the write the landing thread is inside,
 /// and the moment it began.
-use crate::current_step_record::{
+use crate::foundation::current_step_record::{
     STEP_FILE,
     now_millis,
 };
-use crate::service_messages::STOP_THE_SERVICE_COMMAND;
+use crate::landing::service_messages::STOP_THE_SERVICE_COMMAND;
 
 impl LandingBoard {
     /// The write the landing thread is inside,

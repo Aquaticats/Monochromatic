@@ -28,7 +28,7 @@ use super::{
     write_the_finished_record,
     write_the_handed_on_record,
 };
-use crate::test_support::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::record_publication::write_binding;
 use crate::worktree_clone_binding_record::registration_home::home_folder;

@@ -26,24 +26,24 @@
 //! const verdict = judgeConflictSides({ context, arguments }); // 'not-applicable' | { kind: 'would-replace', paths }
 //! ```
 
-use crate::command_conflict_side::{
+use crate::conflict::command_conflict_side::{
     SideRequest,
     conflict_side_request,
 };
-use crate::conflict_side_state::{
+use crate::conflict::conflict_side_state::{
     Operation,
     conflicted_paths,
     operation_in_progress,
 };
-use crate::diagnostic_log::debug;
-use crate::global_arguments::command_tokens;
-use crate::private_storage::read_regular_file;
-use crate::repo_read_index::parse_index;
-use crate::repo_read_layout::{
+use crate::foundation::diagnostic_log::debug;
+use crate::foundation::private_storage::read_regular_file;
+use crate::invocation::global_arguments::command_tokens;
+use crate::repo_read::repo_read_index::parse_index;
+use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout,
 };
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::BTreeSet;
 use std::ffi::{
     OsStr,

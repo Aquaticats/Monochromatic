@@ -20,22 +20,22 @@
 //! const naming = ServerNaming.of(command, environment); await naming.ask(); naming.server(); // 'host:port'
 //! ```
 
+/// The host a destination names,
+/// with no userinfo and no token,
+/// and the hosts a run's own words name.
+use crate::lfs::lfs_output_mask::{
+    host_of,
+    hosts_in,
+};
 /// The bounded query that answers where a remote name sends a push,
 /// and the answer it gives.
-use crate::bounded_query::{
+use crate::push::bounded_query::{
     QueryOutput,
     query_window,
     run_bounded_query_awaiting,
 };
 /// The grace a stopped query gets.
-use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
-/// The host a destination names,
-/// with no userinfo and no token,
-/// and the hosts a run's own words name.
-use crate::lfs_output_mask::{
-    host_of,
-    hosts_in,
-};
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// Owned OS strings of the child environment.
 use std::ffi::{
     OsStr,

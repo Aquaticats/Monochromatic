@@ -3,18 +3,18 @@
 //! standard error and the exit code equal real Git's wherever the readers answer,
 //!  and the states Git words by more than the files say are declined.
 
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read_query::tests::{
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_query::tests::{
     answered,
     declined,
     mine,
     scope,
 };
-use crate::repo_read_query::{
+use crate::repo_read::repo_read_query::{
     Query,
     answer_with,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     REAL_GIT,
     fixture,
     git,
@@ -873,7 +873,7 @@ fn refs_git_refuses_stay_declined() {
 #[test]
 fn a_listing_past_the_ref_limit_is_left_to_git() {
     let root = fixture("repo-read-refs-limit");
-    let repo = crate::test_support::repository(root.as_path(), "repo");
+    let repo = crate::testing::test_support::repository(root.as_path(), "repo");
     let tip = String::from_utf8(git_output(repo.as_path(), &["rev-parse", "HEAD"]).stdout)
         .expect("UTF-8")
         .trim_end()

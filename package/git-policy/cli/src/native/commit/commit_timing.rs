@@ -30,34 +30,34 @@
 
 /// How much of a command's total the record names,
 /// which the record's own methods answer with.
-pub use crate::commit_accounting::Accounting;
-use crate::commit_index_builds::IndexBuild;
-use crate::commit_prepare_part_durations::PreparePart;
+pub use crate::commit::commit_accounting::Accounting;
+use crate::commit::commit_index_builds::IndexBuild;
+use crate::commit::commit_prepare_part_durations::PreparePart;
 /// Why this commit did not land,
 /// which the record states beside how it went and what it exited with.
-use crate::commit_stop_reason::CommitStopReason;
+use crate::commit::commit_stop_reason::CommitStopReason;
 /// A duration in whole milliseconds,
 ///  which the record's start stamp is taken in.
-use crate::commit_timing_json_words::whole_milliseconds;
+use crate::commit::commit_timing_json_words::whole_milliseconds;
 /// Where the record goes and which service instance it belongs to.
-use crate::commit_timing_place::Place;
+use crate::commit::commit_timing_place::Place;
 /// What the client did to hand one request to the service and get its answer,
 /// kept in a file of its own,
 /// re-exported where every caller of it already looks.
-pub use crate::commit_timing_submit::SubmitTrace;
-use crate::common_directory_of_a_git_directory::common_directory_of;
+pub use crate::commit::commit_timing_submit::SubmitTrace;
 /// The preparation's own work,
 /// by name,
 /// as its sites note it.
-use crate::prepare_work_spans::PrepareSpan;
+use crate::commit::prepare_work_spans::PrepareSpan;
 /// What the notice of the scratch `git commit` saw while the step ran,
 /// one entry per build.
-use crate::scratch_commit_step::ScratchStepFacts;
-use crate::service_instance::instance_of;
+use crate::commit::scratch_commit_step::ScratchStepFacts;
+use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
 /// What the command paid outside its phases.
-use crate::time_spent_outside_the_phases::OutsideThePhases;
-use crate::transaction_step_durations::StepFigure;
-use crate::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
+use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;
+use crate::foundation::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
+use crate::service::service_instance::instance_of;
+use crate::transaction::transaction_step_durations::StepFigure;
 /// `Path` is a borrowed filesystem path;
 /// `Duration` is an elapsed stretch and `Instant` a monotonic reading.
 use std::path::Path;
@@ -84,7 +84,7 @@ pub(crate) const TAG: &str = "commitTiming";
 /// with the waits that reaching cost,
 /// the words a waiting notice said of a foreign index holder,
 /// and the word this release writes for a service that announced no release.
-pub use crate::commit_reach_trace::{
+pub use crate::commit::commit_reach_trace::{
     ReachTrace,
     UNANNOUNCED,
     holder_kind_after,

@@ -11,9 +11,9 @@
 //! // expect(unmergedStagingRequest(cwd, index, objects, ['sub/f']).ownPathspecs).toBe(true);
 //! ```
 
-use crate::conflict_side_modes::MODE_VARIABLES;
-use crate::service_prepare_unmerged_staging::unmerged_staging_request;
-use crate::transaction_git::{
+use crate::conflict::conflict_side_modes::MODE_VARIABLES;
+use crate::landing::service_prepare_unmerged_staging::unmerged_staging_request;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
@@ -25,7 +25,7 @@ use std::path::Path;
 /// instead of appending one `--no-...` flag for one of them.
 #[test]
 fn the_unmerged_staging_start_declares_its_pathspecs_the_wrapper_own() {
-    let context: GitContext = crate::test_support::git_context();
+    let context: GitContext = crate::testing::test_support::git_context();
     let request: GitRequest = unmerged_staging_request(
         &context,
         Path::new("sub"),

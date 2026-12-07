@@ -28,19 +28,19 @@
 //! await runAwaiting(git, repository, args, input); importStream(scratch, old, batch, amendedParents); commitsFromMarks(text, count)
 //! ```
 
-use crate::service_land_follow::classify;
-use crate::service_land_side_reference_write::{
+use crate::landing::service_land_follow::classify;
+use crate::landing::service_land_side_reference_write::{
     StepAnswer,
     answering,
     answering_awaiting,
     keep_an_unlanded_commit,
     take_ceiling_step,
 };
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -508,8 +508,8 @@ fn names_of(listing: &[u8]) -> BTreeSet<Vec<u8>> {
 /// keepWhatAnEndedStepBuilt(context, announce, requests, seq)
 /// ```
 pub fn keep_what_an_ended_step_built(
-    context: &crate::service_land_context::LandContext,
-    announce: &dyn crate::service_index_lock::Announcer,
+    context: &crate::landing::service_land_context::LandContext,
+    announce: &dyn crate::landing::service_index_lock::Announcer,
     requests: &[CommitRequest],
     seq: u64,
 ) {
@@ -519,14 +519,14 @@ pub fn keep_what_an_ended_step_built(
     let Some(first) = requests.first() else {
         return;
     };
-    announce.announce(crate::service_index_lock::Announce::Waiting(format!(
-        "monochromatic-git-policy-cli: {step}, so this commit was not made.\n"
-    )));
+    announce.announce(crate::landing::service_index_lock::Announce::Waiting(
+        format!("monochromatic-git-policy-cli: {step}, so this commit was not made.\n"),
+    ));
     let git: GitContext = GitContext {
         common_dir: Some(first.common_dir.clone()),
         ..context.git.clone()
     };
-    let scratch: String = crate::service_scratch_ref_of_a_dropped_batch::scratch_ref(seq);
+    let scratch: String = crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(seq);
     let Ok(tip) = checked(
         &git,
         first.repository.as_path(),

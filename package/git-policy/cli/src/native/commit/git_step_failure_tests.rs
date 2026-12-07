@@ -7,7 +7,7 @@
 //! and one that survives being taken reaches a second record.
 //!  The note is one for the whole process,
 //!  so each control here runs its body in a child of its own
-//!  (`crate::process_wide_state_child_test_support`),
+//!  (`crate::testing::process_wide_state_child_test_support`),
 //!  as issue 6509 found:
 //!  measured on 2026-11-26,
 //!  `a_note_never_carries_a_path_or_a_line_break` failed with `the note just written`
@@ -23,7 +23,7 @@ const REFUSED_STATUS: i32 = 128;
 /// and taking it leaves nothing behind.
 #[test]
 fn a_note_is_taken_once() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_note_is_taken_once",
         || {
@@ -45,7 +45,7 @@ fn a_note_is_taken_once() {
 /// so a reader never reads zero as the status of a step that never exited.
 #[test]
 fn a_step_that_never_exited_keeps_no_status() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_step_that_never_exited_keeps_no_status",
         || {
@@ -66,7 +66,7 @@ fn a_step_that_never_exited_keeps_no_status() {
 /// so a step that failed and let the command go on is never the reason a later stop gives.
 #[test]
 fn another_step_starting_drops_the_note() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "another_step_starting_drops_the_note",
         || {
@@ -83,7 +83,7 @@ fn another_step_starting_drops_the_note() {
 /// so no note can put a path or a second line into a record.
 #[test]
 fn a_note_never_carries_a_path_or_a_line_break() {
-    crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+    crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_note_never_carries_a_path_or_a_line_break",
         || {

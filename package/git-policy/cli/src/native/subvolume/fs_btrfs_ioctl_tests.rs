@@ -5,15 +5,15 @@
 //! elsewhere reported by the fixture helper).
 
 use super::*;
-use crate::fs_btrfs_test_support::{
+use crate::subvolume::fs_btrfs_test_support::{
     btrfs_fixture,
     removal_allowed,
 };
-use crate::fs_kind::{
+use crate::subvolume::fs_kind::{
     BTRFS_SUBVOLUME_ROOT_INODE,
     is_subvolume_root,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -184,7 +184,8 @@ fn a_path_without_a_name_cannot_be_split() {
 #[test]
 fn off_btrfs_the_ioctls_report_a_missing_feature() {
     let root: PathBuf = fixture("fs-ioctl-off");
-    if crate::fs_kind::filesystem_kind(root.as_path()) == Ok(crate::fs_kind::FilesystemKind::Btrfs)
+    if crate::subvolume::fs_kind::filesystem_kind(root.as_path())
+        == Ok(crate::subvolume::fs_kind::FilesystemKind::Btrfs)
     {
         eprintln!(
             "BTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root {} is on btrfs, and this control needs a filesystem that is not btrfs)",

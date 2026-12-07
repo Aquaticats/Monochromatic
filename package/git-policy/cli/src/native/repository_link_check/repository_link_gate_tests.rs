@@ -5,23 +5,23 @@
 //! and what a dangling link prints.
 
 use super::*;
-use crate::child_test_process::{
-    ChildTest,
-    finished,
-};
-use crate::repository_link_fixture_probe::{
+use crate::repository_link_check::repository_link_fixture_probe::{
     FixtureProbe,
     World,
 };
-use crate::repository_link_identity::{
+use crate::repository_link_check::repository_link_identity::{
     IDENTITY_RELATIVE_PATH,
     LinkPhase,
 };
-use crate::repository_link_probe::{
+use crate::repository_link_check::repository_link_probe::{
     EntryKind,
     RealLinkProbe,
 };
-use crate::test_support::{
+use crate::testing::child_test_process::{
+    ChildTest,
+    finished,
+};
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -270,10 +270,10 @@ fn an_identity_file_that_is_a_named_pipe_lets_the_command_go_on_at_once() {
     let home: PathBuf = fixture("link-gate-named-pipe");
     let path: PathBuf = home.join(IDENTITY_RELATIVE_PATH);
     std::fs::create_dir_all(path.parent().expect("parent")).expect("config folder");
-    crate::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600)
         .expect("a named pipe where the identity file goes");
     let inside: PathBuf = home.clone();
-    let answered = crate::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::finished_within(move || {
         let probe: Arc<FixtureProbe> = probe_over(folder_world());
         return link_gate_with_probe(probe, Some(inside.as_path()), &[PathBuf::from(LINK)]);
     });
@@ -392,8 +392,10 @@ fn ready_world() -> World {
 /// The identity of `ready_world`.
 fn ready_identity(home: &Path) -> LinkIdentity {
     write_identity(home, "after", "/mnt/860");
-    match crate::repository_link_identity::read_identity(home) {
-        crate::repository_link_identity::IdentityRead::Found(identity) => return identity,
+    match crate::repository_link_check::repository_link_identity::read_identity(home) {
+        crate::repository_link_check::repository_link_identity::IdentityRead::Found(identity) => {
+            return identity;
+        }
         other => panic!("the identity file was written: {other:?}"),
     }
 }

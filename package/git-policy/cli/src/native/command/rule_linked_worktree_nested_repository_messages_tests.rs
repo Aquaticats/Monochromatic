@@ -20,11 +20,11 @@ use super::{
     nested_repository_not_saved_message,
     saved_nested_repository_notice,
 };
-use crate::conflict_sides::{
+use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
+use crate::conflict::conflict_sides::{
     SaveFailure,
     SavedCopy,
 };
-use crate::rule_worktree_dirty::SHARED_PATHS_NAMED;
 use std::path::PathBuf;
 
 /// One saved copy of the repository `nested` at `place`.

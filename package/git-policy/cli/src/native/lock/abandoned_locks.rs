@@ -36,24 +36,22 @@
 //! const outcome = clearAbandonedLocks(roots); stderr.write(outcome.notice());
 //! ```
 
+/// The common Git directory that holds the records of the processes started here.
+use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
 /// The proof and the removal of one lock.
-use crate::abandoned_lock_proving as proving;
+use crate::lock::abandoned_lock_proving as proving;
 /// The words for what a clearance proved and what a standing lock is.
-use crate::abandoned_lock_words::{
+use crate::lock::abandoned_lock_words::{
     clearance_line,
     standing_lock_line_against,
 };
-/// The common Git directory that holds the records of the processes started here.
-use crate::common_directory_of_a_git_directory::common_directory_of;
-/// The Git directory a working directory belongs to.
-use crate::git_directory_roots::git_directory_of;
 /// The read of the records,
 /// for the judgement of every lock and the sweep that keeps only the ones that explain a lock.
-use crate::lock_holder_record_reads::RecordedHolders;
+use crate::lock::lock_holder_record_reads::RecordedHolders;
 /// The records themselves:
 /// the repository this command works in,
 /// and the account of this process.
-use crate::lock_holder_records::{
+use crate::lock::lock_holder_records::{
     record_this_process,
     remember_repository,
     the_self_record_is_this_processs,
@@ -61,12 +59,14 @@ use crate::lock_holder_records::{
 /// The names a lock and its PID file have,
 /// the number a PID file names,
 /// and where that file sits.
-use crate::stale_ref_lock_names::{
+use crate::lock::stale_ref_lock_names::{
     LOCK_SUFFIX,
     PID_LOCK_SUFFIX,
     pid_file_beside,
     pid_named_by,
 };
+/// The Git directory a working directory belongs to.
+use crate::repo_read::git_directory_roots::git_directory_of;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -417,7 +417,7 @@ pub fn roots_of_git_directory(git_dir: &Path) -> Vec<PathBuf> {
 /// ```
 pub fn meet_the_locks_of_the_working_directory(
     environment: &[(std::ffi::OsString, std::ffi::OsString)],
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) {
     let working: PathBuf = start.path().map_or_else(PathBuf::new, Path::to_path_buf);
     let mut named: Option<PathBuf> = None;

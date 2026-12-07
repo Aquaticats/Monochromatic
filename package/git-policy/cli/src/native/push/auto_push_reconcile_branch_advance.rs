@@ -29,53 +29,53 @@ pub(crate) use super::auto_push_reconcile_branch_move::{
     between_look_and_write_in_a_control,
     move_the_named_branch,
 };
-use crate::auto_push_dirty_paths::{
-    diff_paths,
-    listed,
-    overlapping_paths,
-    status_paths,
-};
-/// Import the module's tag and the runner's argument builder.
-use crate::auto_push_reconcile_basics_and_limits::{
-    TAG,
-    argv,
-};
-/// Import the probe's Git runner and its awaited queries.
-use crate::auto_push_single_flight::{
-    PushGit,
-    SingleFlightError,
-    run_query_awaiting,
-};
 /// Import the paths of a dirty worktree and of a fast-forward,
 /// and their overlap.
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
+use crate::foundation::current_step_record::CurrentStepRecord;
 /// Import the diagnostic log of the wrapper.
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
 /// Import the clock and the identifier a record is written under.
-use crate::iso_time::now_iso;
+use crate::foundation::iso_time::now_iso;
+use crate::foundation::random_id::random_uuid;
 /// Import the record that says a fast-forward is about to happen,
 /// and the steps that write and remove it.
-use crate::merge_isolation_journal::{
+use crate::merge::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
     write_merge_intent,
 };
 /// Import the settling of a merge whose owner died,
 /// and the place it reads Git in.
-use crate::merge_isolation_recovery::{
+use crate::merge::merge_isolation_recovery::{
     MergeRecoveryAction,
     RecoveryPlace,
     settle_failed_merge_awaiting,
 };
-use crate::random_id::random_uuid;
+use crate::push::auto_push_dirty_paths::{
+    diff_paths,
+    listed,
+    overlapping_paths,
+    status_paths,
+};
+/// Import the module's tag and the runner's argument builder.
+use crate::push::auto_push_reconcile_basics_and_limits::{
+    TAG,
+    argv,
+};
+/// Import the probe's Git runner and its awaited queries.
+use crate::push::auto_push_single_flight::{
+    PushGit,
+    SingleFlightError,
+    run_query_awaiting,
+};
 /// Import the Git context the settle is made with,
 /// and the owner a record names.
-use crate::transaction_git::GitContext;
-use crate::transaction_owner::current_transaction_owner;
+use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_owner::current_transaction_owner;
 /// Import the borrowed and owned path types the record is written in.
 use std::path::{
     Path,
@@ -140,9 +140,9 @@ pub(crate) async fn fast_forward_recorded(
             .strip_suffix(b"\n".as_slice())
             .unwrap_or(named.stdout.as_slice());
         if named.code == Some(0) {
-            Some(PathBuf::from(crate::path_bytes::os_from_path_bytes(
-                printed,
-            )))
+            Some(PathBuf::from(
+                crate::policy::path_bytes::os_from_path_bytes(printed),
+            ))
         } else {
             None
         }
@@ -242,7 +242,7 @@ pub(crate) fn advance_local_branch(
     local: &str,
     merge_oid: &str,
 ) -> Result<Result<bool, String>, SingleFlightError> {
-    return match crate::lazy_runtime::run_on_runtime(advance_local_branch_awaiting(
+    return match crate::foundation::lazy_runtime::run_on_runtime(advance_local_branch_awaiting(
         git, branch_ref, local, merge_oid,
     )) {
         Ok(moved) => moved,

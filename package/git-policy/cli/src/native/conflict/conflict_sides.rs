@@ -16,33 +16,33 @@
 //! const place = await freshSavedDirectory(commonDir, milliseconds); // <discarded>/2026-11-02T14-01-07
 //! ```
 
-/// The debug log that says what a save refused.
-use crate::diagnostic_log::debug;
 /// The limits of the folder of saved copies,
 /// and the pass that applies them.
-use crate::discarded_prune::{
+use crate::conflict::discarded_prune::{
     Limits,
     Problem,
     directory_name_of,
     prune,
 };
+/// Where the copies live,
+/// below the common Git directory.
+use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
+/// The debug log that says what a save refused.
+use crate::foundation::diagnostic_log::debug;
 /// The ISO form a save's directory name is taken from.
-use crate::iso_time::format_iso_milliseconds;
+use crate::foundation::iso_time::format_iso_milliseconds;
 /// The private directories a save is made of.
-use crate::private_storage::{
+use crate::foundation::private_storage::{
     create_private_directory,
     create_private_directory_all,
 };
-/// Where the copies live,
-/// below the common Git directory.
-use crate::where_discarded_copies_live::SAVED_DIRECTORY;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
 };
 
-pub use crate::conflict_side_state::{
+pub use crate::conflict::conflict_side_state::{
     Operation,
     conflicted_paths,
     operation_in_progress,

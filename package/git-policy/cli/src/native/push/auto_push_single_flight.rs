@@ -16,18 +16,18 @@
 //! const output = await nanoSpawn(gitPath, args, { cwd, env });
 //! ```
 
-use crate::bounded_query::{
+use crate::foundation::js_text::trim_javascript;
+use crate::push::bounded_query::{
     QueryOutput,
     query_window,
     run_bounded_query,
     run_bounded_query_awaiting,
 };
-use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::js_text::trim_javascript;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// What a push this invocation ran left,
 /// which the push,
 /// its queries and its retry answer with.
-pub use crate::one_push_attempt_and_its_failure::{
+pub use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
@@ -80,16 +80,16 @@ pub fn git_command(
     arguments: &[OsString],
 ) -> Command {
     let mut command = Command::new(&git.real_git);
-    crate::hooks_off::add_arguments(
+    crate::invocation::hooks_off::add_arguments(
         &mut command,
         arguments,
-        crate::hooks_off::StartOwner::Wrapper,
+        crate::invocation::hooks_off::StartOwner::Wrapper,
     );
     let mut in_place = in_push_environment(command, git);
     // The push environment is built from nothing, so the marker is added after it: this start says it is Git's too.
-    crate::started_as_git::mark_real_git_start(
+    crate::invocation::started_as_git::mark_real_git_start(
         &mut in_place,
-        crate::started_as_git::StartMode::Child,
+        crate::invocation::started_as_git::StartMode::Child,
     );
     return in_place;
 }
@@ -214,11 +214,14 @@ pub fn run_query(
     arguments: &[OsString],
 ) -> Result<QueryOutput, SingleFlightError> {
     // An exact read-only command line the in-process readers know costs no Git process.
-    if let Some((code, stdout, stderr)) = crate::repo_read_hook::try_complete(
+    if let Some((code, stdout, stderr)) = crate::repo_read::repo_read_hook::try_complete(
         arguments,
         git.cwd.as_path(),
-        crate::git_system_config::with_real_git(git.environment.as_slice(), git.real_git.as_path())
-            .as_slice(),
+        crate::repo_read::git_system_config::with_real_git(
+            git.environment.as_slice(),
+            git.real_git.as_path(),
+        )
+        .as_slice(),
     ) {
         return Ok(QueryOutput {
             code,
@@ -256,11 +259,14 @@ pub async fn run_query_awaiting(
     arguments: &[OsString],
 ) -> Result<QueryOutput, SingleFlightError> {
     // An exact read-only command line the in-process readers know costs no Git process.
-    if let Some((code, stdout, stderr)) = crate::repo_read_hook::try_complete(
+    if let Some((code, stdout, stderr)) = crate::repo_read::repo_read_hook::try_complete(
         arguments,
         git.cwd.as_path(),
-        crate::git_system_config::with_real_git(git.environment.as_slice(), git.real_git.as_path())
-            .as_slice(),
+        crate::repo_read::git_system_config::with_real_git(
+            git.environment.as_slice(),
+            git.real_git.as_path(),
+        )
+        .as_slice(),
     ) {
         return Ok(QueryOutput {
             code,

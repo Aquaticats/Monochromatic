@@ -70,6 +70,17 @@ use std::path::{
 const TAG: &str = "serviceEarlierReleaseUnits";
 
 /// What:
+///  The pair of unit name spellings this release writes and the earlier releases wrote.
+/// Why:
+///  One service's pair is the earlier release's alone,
+///  and this file names it through that pair instead of spelling the word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_UNIT } from '../foundation/wrapper_names_old_and_new.js';
+/// ```
+use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+/// What:
 ///  The one connection a client makes,
 ///  the one line it reads,
 ///  and the three answers that read can come to.
@@ -81,7 +92,7 @@ const TAG: &str = "serviceEarlierReleaseUnits";
 /// ```ts
 /// import { Heard, connect, listen } from './service_client_listen_and_ask_to_retire.js';
 /// ```
-use crate::service_client_listen_and_ask_to_retire::{
+use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
     connect,
     listen,
@@ -97,7 +108,7 @@ use crate::service_client_listen_and_ask_to_retire::{
 /// ```ts
 /// import { NOTE_ENDING } from './service_files_of_a_stopped_instance_note_beside_socket.js';
 /// ```
-use crate::service_files_of_a_stopped_instance_note_beside_socket::NOTE_ENDING;
+use crate::service::service_files_of_a_stopped_instance_note_beside_socket::NOTE_ENDING;
 /// What:
 ///  The names an earlier release gave one worktree's units and its socket,
 ///  and the one socket file every worktree shared.
@@ -110,7 +121,7 @@ use crate::service_files_of_a_stopped_instance_note_beside_socket::NOTE_ENDING;
 /// ```ts
 /// import { LEGACY_SOCKET_RELATIVE, earlierServiceUnitInstance, earlierSocketPath, earlierSocketUnitInstance } from './service_instance.js';
 /// ```
-use crate::service_instance::{
+use crate::service::service_instance::{
     EARLIER_RELEASES_NOTES_FOLDER,
     LEGACY_SOCKET_RELATIVE,
     earlier_service_unit_instance,
@@ -128,7 +139,7 @@ use crate::service_instance::{
 /// ```ts
 /// import { RELEASE, ServiceMessage } from './service_protocol.js';
 /// ```
-use crate::service_protocol::{
+use crate::service::service_protocol::{
     RELEASE,
     ServiceMessage,
 };
@@ -144,7 +155,7 @@ use crate::service_protocol::{
 /// ```ts
 /// import { compare } from './service_release_order.js';
 /// ```
-use crate::service_release_order::compare;
+use crate::service::service_release_order::compare;
 /// What:
 ///  Where a worktree's service listens:
 ///  a socket file,
@@ -157,7 +168,7 @@ use crate::service_release_order::compare;
 /// ```ts
 /// import type { Bind } from './service_server.js';
 /// ```
-use crate::service_server::Bind;
+use crate::service::service_server::Bind;
 /// What:
 /// What:
 ///  How long one greeting is read before the service at the address is a service this command cannot read.
@@ -169,7 +180,7 @@ use crate::service_server::Bind;
 /// ```ts
 /// import { GREETING_READ } from './service_server_start_greeting.js';
 /// ```
-use crate::service_server_start_greeting::GREETING_READ;
+use crate::service::service_server_start_greeting::GREETING_READ;
 /// What:
 ///  Starting this worktree's service,
 ///  which is what was handed to this file:
@@ -185,7 +196,7 @@ use crate::service_server_start_greeting::GREETING_READ;
 /// ```ts
 /// import type { ServerToStart } from './service_server_start_what_a_start_needs.js';
 /// ```
-use crate::service_server_start_what_a_start_needs::ServerToStart;
+use crate::service::service_server_start_what_a_start_needs::ServerToStart;
 /// What:
 ///  The folder the manager reads one instance's unit files from.
 /// Why:
@@ -196,7 +207,7 @@ use crate::service_server_start_what_a_start_needs::ServerToStart;
 /// ```ts
 /// import { runtimeUnitDir } from './theEarlierReleasesUnitFilesAndTheirMarkers.js';
 /// ```
-use crate::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir;
+use crate::service::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir;
 /// What:
 ///  Whether a unit file's text carries one of this program's markers,
 ///  and the removal that treats a file already gone as a removal someone else finished.
@@ -208,21 +219,10 @@ use crate::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir;
 /// ```ts
 /// import { carriesOwnMarker, removeSettled } from './theEarlierReleasesUnitFilesAndTheirMarkers.js';
 /// ```
-use crate::the_earlier_releases_unit_files_and_their_markers::{
+use crate::service::the_earlier_releases_unit_files_and_their_markers::{
     carries_own_marker,
     remove_settled,
 };
-/// What:
-///  The pair of unit name spellings this release writes and the earlier releases wrote.
-/// Why:
-///  One service's pair is the earlier release's alone,
-///  and this file names it through that pair instead of spelling the word.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVICE_UNIT } from '../foundation/wrapper_names_old_and_new.js';
-/// ```
-use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 
 /// What:
 ///  The one stop this release makes of an earlier release's socket units,
@@ -235,7 +235,7 @@ use crate::wrapper_names_old_and_new::SERVICE_UNIT;
 /// ```ts
 /// import { endAndReapOffThePath, stopClientOfThisSession, stopUnitsWith } from './service_server_earlier_release_units_the_stop.js';
 /// ```
-use crate::service_server_earlier_release_units_the_stop::{
+use crate::service::service_server_earlier_release_units_the_stop::{
     end_and_reap_off_the_path,
     stop_client_of_this_session,
     stop_units_with,
@@ -470,7 +470,7 @@ fn earlier_unit_files(
         // ```ts
         // if (statSync(path).isFile() && carriesOwnMarker(readFileSync(path, 'utf8'))) marked.push(path);
         // ```
-        if let Ok(text) = crate::plain_file::read_plain_text(&path)
+        if let Ok(text) = crate::foundation::plain_file::read_plain_text(&path)
             && carries_own_marker(text.as_str())
         {
             marked.push(path);
@@ -580,7 +580,7 @@ fn the_earlier_releases_note_of_this_instance(
     // ```ts
     // const text = readFileSync(path, 'utf8'); return isAGitDirectoryRecord(text) ? [path] : [];
     // ```
-    let Ok(text) = crate::plain_file::read_plain_text(&path) else {
+    let Ok(text) = crate::foundation::plain_file::read_plain_text(&path) else {
         return Vec::new();
     };
     return if is_a_git_directory_record(text.as_str()) {
@@ -606,8 +606,8 @@ fn the_earlier_releases_note_of_this_instance(
 /// ```
 fn is_a_git_directory_record(text: &str) -> bool {
     let without_the_line_feed: &str = text.strip_suffix('\n').unwrap_or(text);
-    if let Some(hexadecimal) =
-        without_the_line_feed.strip_prefix(crate::path_bytes_in_records::GITDIR_HEX_PREFIX)
+    if let Some(hexadecimal) = without_the_line_feed
+        .strip_prefix(crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX)
     {
         return !hexadecimal.is_empty()
             && hexadecimal.len() % 2 == 0
@@ -643,7 +643,7 @@ fn remove_what_this_program_wrote(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     for path in paths {
         match remove_settled(path.as_path()) {
             Ok(()) => removed.push(path),
-            Err(_refused) => crate::diagnostic_log::warn(
+            Err(_refused) => crate::foundation::diagnostic_log::warn(
                 TAG,
                 format!(
                     "{} is a file of an earlier release and could not be removed, so the next command meets it again",

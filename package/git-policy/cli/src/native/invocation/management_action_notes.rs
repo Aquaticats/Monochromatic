@@ -13,22 +13,22 @@
 //! // management_action_notes.ts: the notes appended to a doctor action.
 //! ```
 
+use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The exit shapes a note is appended to.
-use crate::action::Action;
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::invocation::action::Action;
 /// Which repository a Git start runs in.
-use crate::management_service_repository_selection::{
+use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
 /// The note about the batches an earlier release left open,
 /// and where this worktree keeps them.
-use crate::management_service_settle_earlier_batches::{
+use crate::invocation::management_service_settle_earlier_batches::{
     earlier_batches_note,
     state_dir_of,
 };
 /// The commit service units of worktrees that no longer exist.
-use crate::management_service_stop_units_of_removed_worktrees::units_note;
+use crate::invocation::management_service_stop_units_of_removed_worktrees::units_note;
 /// `OsString` is owned operating-system text of raw OS bytes.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

@@ -36,16 +36,16 @@
 /// The most one write of a line a refused thread says takes,
 /// which a control of that write reads.
 #[cfg(test)]
-pub(crate) use crate::the_line_a_refused_thread_writes_where_it_is_said::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM;
+pub(crate) use crate::foundation::the_line_a_refused_thread_writes_where_it_is_said::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM;
 /// The line a refused thread writes where it is said,
 /// which the hand-over below writes when that thread is gone.
-use crate::the_line_a_refused_thread_writes_where_it_is_said::write_where_it_is_said;
+use crate::foundation::the_line_a_refused_thread_writes_where_it_is_said::write_where_it_is_said;
 /// The queue's own items,
 /// named again here because this file's callers reached them here before the split:
 /// the policy and the value both ends of a queue share,
 /// the entry a line waits in,
 /// and the queue itself.
-pub(crate) use crate::the_queue_and_its_thread::{
+pub(crate) use crate::foundation::the_queue_and_its_thread::{
     Pending,
     Queue,
     QueuePolicy,
@@ -57,7 +57,7 @@ pub(crate) use crate::the_queue_and_its_thread::{
 /// which only a control reads,
 /// named again here for the controls that read them at this path.
 #[cfg(test)]
-pub(crate) use crate::the_queue_and_its_thread::{
+pub(crate) use crate::foundation::the_queue_and_its_thread::{
     dropped_so_far,
     give_the_thread,
     queued,

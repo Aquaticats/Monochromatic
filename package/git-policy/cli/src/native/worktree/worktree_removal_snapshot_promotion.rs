@@ -22,16 +22,16 @@
 //! promoteSnapshot(commonDir, snapshot, problems);
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::private_storage::create_private_directory_all;
-use crate::push_failure_notice::{
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::landing::work_item::WorkItem;
+use crate::push::push_failure_notice::{
     ORPHAN_NOTICE_DIRECTORY,
     record_lost_push,
 };
-use crate::work_item::WorkItem;
 use std::path::{
     Path,
     PathBuf,
@@ -86,8 +86,10 @@ pub(crate) fn name_of(path: &Path) -> String {
 /// savedRecordText(path) // string; throws
 /// ```
 fn saved_record_text(path: &Path) -> std::io::Result<String> {
-    let bytes: Vec<u8> =
-        crate::plain_file::read_plain_file(path, crate::plain_file::SMALL_FILE_LIMIT)?;
+    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+        path,
+        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+    )?;
     return String::from_utf8(bytes).map_err(std::io::Error::other);
 }
 

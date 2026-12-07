@@ -28,12 +28,12 @@ use super::fixtures::{
     world,
 };
 use super::readings::judged_changes;
-use crate::merge_isolation_changes::file_identity;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::merge::merge_isolation_changes::file_identity;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The install of a merge's index entries and files,
 /// which a placement of the merge's own bytes makes.
-use crate::merge_isolation_recovery_steps::install_entries;
-use crate::test_support::{
+use crate::merge::merge_isolation_recovery_steps::install_entries;
+use crate::testing::test_support::{
     git,
     git_context,
     git_text,
@@ -348,7 +348,7 @@ fn a_write_that_arrives_after_the_holder_scan_is_seen_by_the_last_look() {
     }];
     // The program that kept its descriptor writes at the instant the scan has just finished.
     let written: PathBuf = aside.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "aside-scanned",
         std::rc::Rc::new(move || {
             let mut file: std::fs::File = std::fs::File::options()
@@ -361,7 +361,7 @@ fn a_write_that_arrives_after_the_holder_scan_is_seen_by_the_last_look() {
     );
     let mut said: Vec<u8> = Vec::new();
     let outcome = finish_asides(&place(&world), world.repo.as_path(), &entries, &mut said);
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     outcome.expect("the asides are finished");
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
     assert!(aside.exists(), "a file written after the scan is kept");
@@ -567,17 +567,17 @@ fn a_ref_lookup_that_cannot_start_reports_the_install_already_found() {
     );
     // A Git that removes itself while the last judged file is read: the ref lookup that follows cannot start.
     let shim: PathBuf = world.parent.join("vanishing-git");
-    crate::test_support::executable(
+    crate::testing::test_support::executable(
         shim.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    --path=gone.txt) rm --force -- '{shim}' ;;\n  esac\ndone\nexec {real} \"$@\"\n",
             shim = shim.display(),
-            real = crate::test_support::REAL_GIT
+            real = crate::testing::test_support::REAL_GIT
         )
         .as_bytes(),
     );
     // Named options make the in-process readers decline, so every step here is a child and the last one can be missing.
-    let mut context: crate::transaction_git::GitContext = git_context();
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.real_git = shim.clone();
     context.global_prefix = vec![
         std::ffi::OsString::from("--git-dir"),
@@ -629,7 +629,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     git(world.repo.as_path(), &["branch", "--quiet", "other"]);
     let repository: PathBuf = world.repo.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -640,7 +640,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     let refused = attempted.expect_err("a switched worktree stops the command");
     assert!(
         refused.0.contains("refs/heads/other"),
@@ -661,7 +661,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     let undo: String = format!(
         "`git restore {} --staged --worktree -- <path>`",
-        crate::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH
+        crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH
     );
     assert!(
         refused.0.contains(undo.as_str()),

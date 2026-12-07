@@ -33,11 +33,11 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };
-use crate::service_land_side_reference_write::{
+use crate::landing::service_land_side_reference_write::{
     AKeptCommit,
     ASideRefWrite,
     keep_on_a_side_ref,
@@ -46,13 +46,13 @@ use crate::service_land_side_reference_write::{
     keep_unlanded,
     keep_unlanded_awaiting,
 };
-use crate::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     ScratchRefRemoval,
     clear_after_dropped_batch,
     kept_ref,
     scratch_ref,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -61,7 +61,7 @@ use crate::test_support::{
     repository,
     while_test_lives,
 };
-use crate::transaction_git::STEP_CEILING_FOR_THIS_THREAD;
+use crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::time::{
@@ -134,7 +134,7 @@ fn git_slow_to_write_a_side_ref(world: &World) -> PathBuf {
         entered = entered.display(),
         alive = while_test_lives(world.root.as_path()),
         repository = world.repo.display(),
-        real = crate::test_support::REAL_GIT
+        real = crate::testing::test_support::REAL_GIT
     );
     std::fs::write(&program, script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -272,7 +272,7 @@ fn a_held_commit_git_built_is_kept_when_its_side_ref_write_outlasts_the_wait_for
         matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
         "{outcomes:?}"
     );
-    let scratch: String = crate::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
+    let scratch: String = crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", scratch.as_str()]),
         commit,
@@ -285,7 +285,7 @@ fn a_held_commit_git_built_is_kept_when_its_side_ref_write_outlasts_the_wait_for
         "the held commit survives a maintenance that drops what no reference names"
     );
     std::fs::remove_file(lock.as_path()).expect("the holder lets go");
-    crate::service_durable::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 
@@ -323,7 +323,7 @@ fn a_competing_kept_commit_is_not_replaced_by_the_write_after_an_unknown_one() {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-ref --no-deref refs/\"*)\n    if [ ! -e '{entered}' ]; then\n      : > '{entered}'\n      '{real}' -c core.logAllRefUpdates=false update-ref --no-deref refs/cli-git/kept/1 '{competing}'\n      while {alive}; do sleep 0.05; done\n    fi;;\nesac\nexec '{real}' \"$@\"\n",
         entered = entered.display(),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
         competing = competing,
         alive = while_test_lives(world.root.as_path()),
     );
@@ -344,7 +344,7 @@ fn a_competing_kept_commit_is_not_replaced_by_the_write_after_an_unknown_one() {
     });
     let actual: String = git_text(world.repo.as_path(), &["rev-parse", "refs/cli-git/kept/1"]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::test_support::git_output(
+    let surviving: std::process::Output = crate::testing::test_support::git_output(
         world.repo.as_path(),
         &["cat-file", "-e", competing.as_str()],
     );
@@ -476,7 +476,7 @@ fn a_symbolic_kept_reference_does_not_let_the_scratch_reference_go() {
     );
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&world.context.git, world.repo.as_path(), 1);
-    let scratch_read: std::process::Output = crate::test_support::git_output(
+    let scratch_read: std::process::Output = crate::testing::test_support::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch.as_str()],
     );
@@ -538,7 +538,7 @@ fn a_kept_reference_another_command_wrote_after_the_read_is_not_replaced() {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" rev-parse --verify --quiet refs/cli-git/kept/1 \"*)\n    if [ ! -e '{entered}' ]; then\n      : > '{entered}'\n      '{real}' \"$@\"\n      answered=$?\n      '{real}' -c core.logAllRefUpdates=false update-ref refs/cli-git/kept/1 '{competing}'\n      exit $answered\n    fi;;\nesac\nexec '{real}' \"$@\"\n",
         entered = entered.display(),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
         competing = competing,
     );
     std::fs::write(&program, script.as_str()).expect("the program");
@@ -552,7 +552,7 @@ fn a_kept_reference_another_command_wrote_after_the_read_is_not_replaced() {
         clear_after_dropped_batch(&git_context, world.repo.as_path(), 1);
     let kept_still: String = git_text(world.repo.as_path(), &["rev-parse", kept_ref(1).as_str()]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::test_support::git_output(
+    let surviving: std::process::Output = crate::testing::test_support::git_output(
         world.repo.as_path(),
         &["cat-file", "-e", competing.as_str()],
     );
@@ -628,7 +628,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{invocations}'\ncase \" $* \" in\n  *\" rev-parse --verify --quiet refs/cli-git/kept/1 \"*)\n    if [ ! -e '{entered}' ]; then\n      : > '{entered}'\n      '{real}' \"$@\"\n      answered=$?\n      '{real}' -c core.logAllRefUpdates=false update-ref --no-deref refs/worktree/cli-git-service/1 '{competing}'\n      exit $answered\n    fi;;\nesac\nexec '{real}' \"$@\"\n",
         invocations = side_ref_git_invocations(&world).display(),
         entered = entered.display(),
-        real = crate::test_support::REAL_GIT,
+        real = crate::testing::test_support::REAL_GIT,
         competing = competing,
     );
     std::fs::write(&program, script.as_str()).expect("the program");
@@ -640,7 +640,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
     };
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&git_context, world.repo.as_path(), 1);
-    let scratch_read: std::process::Output = crate::test_support::git_output(
+    let scratch_read: std::process::Output = crate::testing::test_support::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch.as_str()],
     );
@@ -648,7 +648,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
         .trim()
         .to_string();
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::test_support::git_output(
+    let surviving: std::process::Output = crate::testing::test_support::git_output(
         world.repo.as_path(),
         &["cat-file", "-e", competing.as_str()],
     );
@@ -686,7 +686,7 @@ fn the_awaited_side_reference_write_keeps_what_the_synchronous_one_keeps() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let tip: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let scratch: String = crate::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
+    let scratch: String = crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
     let synchronous: ASideRefWrite =
         keep_on_the_scratch_reference(&context, repo.as_path(), scratch.as_str(), tip.as_str());
     assert_eq!(
@@ -705,7 +705,7 @@ fn the_awaited_side_reference_write_keeps_what_the_synchronous_one_keeps() {
     // The reference goes, so the awaited face writes the name nothing holds rather than reading one the synchronous face made.
     git(repo.as_path(), &["update-ref", "-d", scratch.as_str()]);
     let awaited: ASideRefWrite =
-        crate::lazy_runtime::run_on_runtime(keep_on_the_scratch_reference_awaiting(
+        crate::foundation::lazy_runtime::run_on_runtime(keep_on_the_scratch_reference_awaiting(
             &context,
             repo.as_path(),
             scratch.as_str(),
@@ -751,8 +751,9 @@ fn the_awaited_kept_commit_is_the_one_the_synchronous_line_names() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let tip: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let kept: String = crate::service_scratch_ref_of_a_dropped_batch::kept_ref(BATCH);
-    let scratch: String = crate::service_scratch_ref_of_a_dropped_batch::scratch_ref(BATCH);
+    let kept: String = crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref(BATCH);
+    let scratch: String =
+        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(BATCH);
     let synchronous: AKeptCommit = keep_unlanded(
         &context,
         repo.as_path(),
@@ -774,14 +775,15 @@ fn the_awaited_kept_commit_is_the_one_the_synchronous_line_names() {
     );
     // The reference goes, so the awaited face keeps the commit on a name nothing holds yet.
     git(repo.as_path(), &["update-ref", "-d", kept.as_str()]);
-    let awaited: AKeptCommit = crate::lazy_runtime::run_on_runtime(keep_unlanded_awaiting(
-        &context,
-        repo.as_path(),
-        BATCH,
-        scratch.as_str(),
-        tip.as_str(),
-    ))
-    .expect("the runtime");
+    let awaited: AKeptCommit =
+        crate::foundation::lazy_runtime::run_on_runtime(keep_unlanded_awaiting(
+            &context,
+            repo.as_path(),
+            BATCH,
+            scratch.as_str(),
+            tip.as_str(),
+        ))
+        .expect("the runtime");
     assert_eq!(
         awaited.line, synchronous.line,
         "both faces tell the person one thing about where their commit is kept"
@@ -822,7 +824,7 @@ fn git_that_refuses_every_reference_write(world: &World) -> PathBuf {
     let script: String = format!(
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{invocations}'\ncase \" $* \" in\n  *\" update-ref \"*) printf '%s\\n' 'fatal: cannot lock ref: the stand-in refuses every reference write' >&2; exit 1;;\nesac\nexec '{real}' \"$@\"\n",
         invocations = side_ref_git_invocations(world).display(),
-        real = crate::test_support::REAL_GIT
+        real = crate::testing::test_support::REAL_GIT
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -864,7 +866,7 @@ fn a_commit_no_reference_can_keep_is_named_to_the_person() {
     world.context.git.real_git = git_that_refuses_every_reference_write(&world);
     let announced: Announced = Announced(RefCell::new(Vec::new()));
     let landed: Result<Vec<Outcome>, FailureCode> =
-        crate::landing_state_carried_by_its_task::in_a_landing(|| {
+        crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
             return land_batch_announcing(
                 &world.context,
                 1,
@@ -872,16 +874,18 @@ fn a_commit_no_reference_can_keep_is_named_to_the_person() {
                 &announced,
             );
         });
-    let kept_read: std::process::Output = crate::test_support::git_output(
+    let kept_read: std::process::Output = crate::testing::test_support::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", kept_ref(1).as_str()],
     );
-    let scratch_read: std::process::Output = crate::test_support::git_output(
+    let scratch_read: std::process::Output = crate::testing::test_support::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch_ref(1).as_str()],
     );
-    let still_there: std::process::Output =
-        crate::test_support::git_output(world.repo.as_path(), &["cat-file", "-e", commit.as_str()]);
+    let still_there: std::process::Output = crate::testing::test_support::git_output(
+        world.repo.as_path(),
+        &["cat-file", "-e", commit.as_str()],
+    );
     let lines: Vec<String> = announced.0.borrow().clone();
     let asked: String = invocations_of(&world);
     remove(world.root.as_path());

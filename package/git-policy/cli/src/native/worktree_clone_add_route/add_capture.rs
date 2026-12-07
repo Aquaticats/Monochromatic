@@ -41,11 +41,11 @@
 //! const capture = captureTheSource({ sourceRoot, indexBytes, hashLength, nonce, ... });
 //! ```
 
-use crate::fs_beneath::open_file_at;
-use crate::subvolume_index::StoredStat;
-use crate::subvolume_index_files::matches_stored_exactly;
-use crate::subvolume_sha::sha256;
-use crate::worktree_clean::stored_stats;
+use crate::subvolume::fs_beneath::open_file_at;
+use crate::subvolume::subvolume_index::StoredStat;
+use crate::subvolume::subvolume_index_files::matches_stored_exactly;
+use crate::subvolume::subvolume_sha::sha256;
+use crate::worktree::worktree_clean::stored_stats;
 use crate::worktree_clone_binding_record::binding_encoding::bytes_as_hexadecimal;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
@@ -277,7 +277,7 @@ pub type CaptureRefusal = String;
 /// a path is not a plain name,
 /// or one read of the source failed.
 pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRefusal> {
-    let Some(entries): Option<Vec<crate::worktree_clean_stat_verdicts::StatEntry>> =
+    let Some(entries): Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>> =
         stored_stats(input.index_bytes, input.hash_length)
     else {
         return Err(String::from(

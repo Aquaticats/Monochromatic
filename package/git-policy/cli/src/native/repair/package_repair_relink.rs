@@ -37,12 +37,35 @@
 //!   and the add's own directories a relative search path is read from.
 
 /// Import the one diagnostic log this crate writes.
-use crate::diagnostic_log::debug;
+use crate::foundation::diagnostic_log::debug;
+/// Import the client configuration every session of this wrapper reaches a service with.
+use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
+/// Import the words and the rendering of a client's failure.
+use crate::landing::service_messages::{
+    ClientFailure,
+    render,
+};
+/// Import the route a session's environment names.
+use crate::landing::service_route::route_from_environment;
+/// Import the directory the queue's states live in.
+use crate::landing::service_work::work_directory;
+/// Import the queue's own names:
+/// its record,
+/// its pending state,
+/// the work to add,
+/// and the directory a state lives in.
+use crate::landing::work_item::{
+    Enqueued,
+    PENDING,
+    WorkItem,
+    enqueue,
+    state_directory,
+};
 /// Import the record's entry,
 /// the tool names it carries,
 /// the entry's object name,
 /// and the item the queue stores.
-pub use crate::package_repair_relink_record::{
+pub use crate::repair::package_repair_relink_record::{
     RELINK_REFERENCE,
     RelinkEntry,
     RelinkTool,
@@ -50,45 +73,22 @@ pub use crate::package_repair_relink_record::{
     decode,
     encode,
 };
-pub use crate::package_repair_relink_work_item::{
+pub use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
 /// Import the client that wakes a service,
 /// and the configuration a wake is given.
-use crate::service_client::wake;
-/// Import the client configuration every session of this wrapper reaches a service with.
-use crate::service_commit_input_notes_and_embedded_commit::managed_client_config;
-/// Import the words and the rendering of a client's failure.
-use crate::service_messages::{
-    ClientFailure,
-    render,
-};
-/// Import the route a session's environment names.
-use crate::service_route::route_from_environment;
+use crate::service::service_client::wake;
 /// Import the address a wake is sent to.
-use crate::service_server::Bind;
-/// Import the directory the queue's states live in.
-use crate::service_work::work_directory;
+use crate::service::service_server::Bind;
 /// Import the bound a hand-over waits for a greeting.
-use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
-/// Import the queue's own names:
-/// its record,
-/// its pending state,
-/// the work to add,
-/// and the directory a state lives in.
-use crate::work_item::{
-    Enqueued,
-    PENDING,
-    WorkItem,
-    enqueue,
-    state_directory,
-};
+use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// Import what a hand-over may reach:
 /// the route finder,
 /// the starter,
 /// and the bound the greeting is waited with.
-use crate::worktree_trash_hand_over::Reach;
+use crate::worktree::worktree_trash_hand_over::Reach;
 /// Import the borrowed and owned filesystem paths a record names.
 use std::path::{
     Path,
@@ -134,7 +134,7 @@ pub fn hand_over_to_the_service(
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Result<WrittenRecord, NotTaken> {
     return hand_over_with(
         real_git,
@@ -143,7 +143,7 @@ pub fn hand_over_to_the_service(
         entry,
         &Reach {
             router: &route_from_environment,
-            starter: &crate::service_server_start_by_the_wrapper::start_the_server_of,
+            starter: &crate::service::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
         start,
@@ -168,7 +168,7 @@ pub fn hand_over_with(
     destination: &Path,
     entry: &RelinkEntry,
     reach: &Reach<'_>,
-    start: &crate::start_directory::StartDirectory,
+    start: &crate::foundation::start_directory::StartDirectory,
 ) -> Result<WrittenRecord, NotTaken> {
     let item: WorkItem = item_of(common_dir, destination, entry, start).map_err(not_written)?;
     let work_dir: PathBuf = work_directory(common_dir);
@@ -206,7 +206,7 @@ pub fn hand_over_with(
     let reason: String = match (reach.router)(real_git, common_dir) {
         None => String::from("no commit service can be started from this session"),
         Some(route) => {
-            let crate::service_route::Route {
+            let crate::landing::service_route::Route {
                 address,
                 host,
             } = route;
@@ -388,7 +388,7 @@ fn render_failure(failure: ClientFailure) -> String {
 
 /// The client configuration type the wake takes,
 /// named here so the import list stays one word per line.
-type ClientConfig = crate::service_client::ClientConfig;
+type ClientConfig = crate::service::service_client::ClientConfig;
 
 /// What:
 ///  The hand-over of a relink record as a job of the process's blocking pool.
@@ -431,7 +431,7 @@ pub(super) type TheHandOver = (
     PathBuf,
     PathBuf,
     RelinkEntry,
-    crate::start_directory::StartDirectory,
+    crate::foundation::start_directory::StartDirectory,
 );
 
 /// Relink controls stay out of the release executable.

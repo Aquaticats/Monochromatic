@@ -6,9 +6,9 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::current_step_record::CurrentStepRecord;
-use crate::maintenance_decision::parse_config_records;
-use crate::test_support::{
+use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::landing::maintenance_decision::parse_config_records;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -189,7 +189,7 @@ fn every_boolean_spelling_agrees_with_real_git() {
         "maybe",
     ] {
         git(repo.as_path(), &["config", "core.fsmonitor", written]);
-        let pressed = crate::test_support::git_output(
+        let pressed = crate::testing::test_support::git_output(
             repo.as_path(),
             &["config", "--type=bool", "--get", "core.fsmonitor"],
         );
@@ -564,7 +564,7 @@ fn generated_configurations_agree_with_git() {
             )));
         }
         let context: GitContext = GitContext {
-            real_git: PathBuf::from(crate::test_support::REAL_GIT),
+            real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
             overlay,
             global_prefix: prefix,
             common_dir: None,

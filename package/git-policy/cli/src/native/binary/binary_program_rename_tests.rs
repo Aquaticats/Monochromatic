@@ -36,8 +36,7 @@ use super::support::{
     start_fixture_service,
     wrapped,
 };
-use git_policy_cli::entry::EARLIER_COMMAND_WORD_NOTICE;
-use git_policy_cli::wrapper_names_old_and_new::{
+use git_policy_cli::foundation::wrapper_names_old_and_new::{
     COMMAND_WORD,
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
@@ -49,6 +48,7 @@ use git_policy_cli::wrapper_names_old_and_new::{
     WORKTREE_ADD_TIMING_LOG,
     WORKTREE_COPY_RECORD_FOLDER,
 };
+use git_policy_cli::invocation::entry::EARLIER_COMMAND_WORD_NOTICE;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -484,7 +484,7 @@ fn commit_through_the_fixture_service(
         .flatten()
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
-                return extension == git_policy_cli::service_journal::DONE_EXTENSION;
+                return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
             });
         })
         .count();

@@ -21,27 +21,27 @@
 //! ```
 
 /// The command being run.
-use crate::commit_transaction::{
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionResult,
     TransactionStop,
 };
 /// The events the result carries.
 /// A diagnostics line.
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
 /// The record of a held commit.
-use crate::held_commit_record::{
+use crate::landing::held_commit_record::{
     self,
     Held,
 };
 /// The words a held commit ends with.
-use crate::held_commit_words;
+use crate::landing::held_commit_words;
 /// The commit an amend makes when the branch moved under it.
-use crate::service_amend_replayed::AmendedCommit;
+use crate::landing::service_amend_replayed::AmendedCommit;
 /// What the branch shows once the service went silent.
-use crate::service_branch_shows::the_silent_service_after_a_prepare;
+use crate::landing::service_branch_shows::the_silent_service_after_a_prepare;
 /// How to reach the service.
-use crate::service_client::ClientConfig;
+use crate::service::service_client::ClientConfig;
 /// The result and the after-commit work.
 /// What the service path returns:
 /// the transaction result for the lifecycle,
@@ -54,38 +54,38 @@ pub struct ServiceCommit {
     pub handoff: Option<ServiceHandoff>,
 }
 
+/// Standard error as a stream whose lines a thread of their own writes.
+use crate::foundation::standard_error_off_the_calling_thread::{
+    StandardErrorHand,
+    StandardErrorOffTheCallingThread,
+};
 /// The commit the service built from the request,
 /// when it did.
-use crate::service_commit_input_notes_and_embedded_commit::Embedded;
+use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
 /// The look for the commit a request that was already sent made,
 /// and the record of a commit the same request left held behind a reference lock.
-use crate::service_commit_looking_for_what_landed::{
+use crate::landing::service_commit_looking_for_what_landed::{
     LookForWhatLanded,
     a_held_batch_of,
     looking_for_what_landed,
 };
 /// The landing report.
-use crate::service_commit_requests_and_landing_report::report_landing;
+use crate::landing::service_commit_requests_and_landing_report::report_landing;
 /// The after-commit work handed to the service.
-use crate::service_handoff::ServiceHandoff;
+use crate::landing::service_handoff::ServiceHandoff;
 /// The words of a failure.
-use crate::service_messages::{
+use crate::landing::service_messages::{
     ClientFailure,
     render,
 };
 /// The prepared commit and what it came to.
-use crate::service_prepare::{
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
-/// Standard error as a stream whose lines a thread of their own writes.
-use crate::standard_error_off_the_calling_thread::{
-    StandardErrorHand,
-    StandardErrorOffTheCallingThread,
-};
+use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// The Git the short name of a held commit is asked for.
-use crate::transaction_git::GitContext;
-use crate::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::transaction::transaction_git::GitContext;
 /// A path on the filesystem.
 use std::io::Write;
 use std::path::{
@@ -104,7 +104,7 @@ pub(crate) struct LandedAftermath<'landed> {
     pub(crate) ready: &'landed Ready,
     /// The events the preparation captured,
     /// which the result carries.
-    pub(crate) events: Vec<crate::policy_events::PolicyEvent>,
+    pub(crate) events: Vec<crate::policy::policy_events::PolicyEvent>,
     /// The native inputs of the command.
     pub(crate) native_inputs: &'landed NativeInputs,
     /// The commit the command prepared,
@@ -222,7 +222,7 @@ pub(crate) fn after_a_silent_or_failed_service(
                 cwd: placed.invocation.cwd,
                 journal: placed.journal,
                 id: placed.request_id,
-                wait: crate::wait_ceilings::LOOKING_FOR_A_LANDED_COMMIT,
+                wait: crate::service::wait_ceilings::LOOKING_FOR_A_LANDED_COMMIT,
             })
         }
         _ => None,
@@ -252,7 +252,7 @@ pub(crate) fn after_a_silent_or_failed_service(
     }
     // A commit the person interrupted is not made, and the command ends as the signal ends it: the words say what became of the
     //  commit, and the shell reports the death an interrupted native Git reports (`commit_command.rs`, `report_stop`).
-    if let crate::service_messages::ClientFailure::Interrupted {
+    if let crate::landing::service_messages::ClientFailure::Interrupted {
         signal,
         sender,
         ..
@@ -278,7 +278,7 @@ pub(crate) fn after_a_silent_or_failed_service(
         // The branch holds the commit this command prepared, so the commit was made, and the command succeeds.
         return Ok(the_landed_commit(placed));
     };
-    return Err(crate::commit_transaction::client_stop(reported));
+    return Err(crate::commit::commit_transaction::client_stop(reported));
 }
 
 /// What:
@@ -304,8 +304,13 @@ pub(crate) fn the_held_ending(
     held: &Held,
 ) -> ServiceCommit {
     let objects: PathBuf = held.common_dir.join("objects");
-    let short: String =
-        crate::landed_summary::short_name(context, cwd, objects.as_path(), None, held.new.as_str());
+    let short: String = crate::landing::landed_summary::short_name(
+        context,
+        cwd,
+        objects.as_path(),
+        None,
+        held.new.as_str(),
+    );
     let waiting: usize = held_commit_record::list(held.git_dir.as_path()).0.len();
     let words: String = held_commit_words::answer(held, short.as_str(), waiting);
     // What: The held commit's words go to the thread that writes standard error.
@@ -316,7 +321,7 @@ pub(crate) fn the_held_ending(
     let _written = writeln!(
         notes,
         "{}: {words}",
-        crate::wrapper_names_old_and_new::PROGRAM.current
+        crate::foundation::wrapper_names_old_and_new::PROGRAM.current
     );
     return ServiceCommit {
         result: TransactionResult {
@@ -375,8 +380,8 @@ fn report_after_a_landing(reported: Result<(), TransactionStop>) {
             "serviceCommit",
             format!(
                 "the commit landed and the work after it failed ({}): {}",
-                crate::service_messages::failure_code(&failure),
-                crate::service_messages::render(&failure)
+                crate::landing::service_messages::failure_code(&failure),
+                crate::landing::service_messages::render(&failure)
             )
             .as_str(),
         ),

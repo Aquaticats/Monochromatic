@@ -6,15 +6,15 @@
 //! so the controls hold addresses rather than a manager.
 
 use super::*;
-use crate::service_instance::{
+use crate::service::service_instance::{
     instance_of,
     socket_path,
 };
-use crate::service_units_of_removed_worktrees::{
+use crate::service::service_units_of_removed_worktrees::{
     note_path,
     record_worktree,
 };
-use crate::test_support::{
+use crate::testing::test_support::{
     fixture,
     git,
     remove,
@@ -40,7 +40,7 @@ fn fixture_with_units(name: &str) -> Fixture {
     );
     // The runtime directory, short enough that a control can bind an address in it.
     let runtime: PathBuf =
-        crate::service_instance_fixture_test_support::a_short_runtime_directory();
+        crate::service::service_instance_fixture_test_support::a_short_runtime_directory();
     let state: PathBuf = root.join("state");
     std::fs::create_dir_all(&state).expect("state directory");
     let worktree: PathBuf = std::fs::canonicalize(root.join("wt")).expect("canonical worktree");
@@ -81,14 +81,14 @@ impl Fixture {
     ) -> PathBuf {
         let wrapper_state: PathBuf = self
             .state
-            .join(crate::wrapper_names_old_and_new::SERVICE_UNIT.current);
-        let journal: PathBuf = crate::service_journal_folder_of_an_instance::journal_of(
+            .join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
             wrapper_state.as_path(),
             instance,
         );
         std::fs::create_dir_all(journal.join("busy")).expect("journal folder");
         std::fs::write(journal.join("1.done"), b"seq=1\n").expect("a finished batch");
-        crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+        crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
         return journal;
     }
 }
@@ -331,11 +331,11 @@ fn a_removal_takes_the_journal_of_landed_batches_and_the_remembered_repository()
     .expect("socket file");
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
     std::fs::write(
-        journal.join(crate::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");
-    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -376,11 +376,11 @@ fn a_removal_takes_the_journal_of_a_claim_watch_that_names_only_that_worktree() 
     )
     .expect("socket file");
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
-    crate::service_instance_fixture_test_support::write_a_claim_watch_note(
+    crate::service::service_instance_fixture_test_support::write_a_claim_watch_note(
         journal.as_path(),
         about.git_dir.as_path(),
     );
-    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -423,15 +423,15 @@ fn a_removal_keeps_the_journal_of_a_batch_that_did_not_land_beside_what_it_would
     let journal: PathBuf = fixture.journal_of(about.instance.as_str());
     std::fs::write(journal.join("7.intent"), b"seq=7\n").expect("a batch that did not land");
     std::fs::write(
-        journal.join(crate::service_rules_precompile::REMEMBERED_FILE),
+        journal.join(crate::landing::service_rules_precompile::REMEMBERED_FILE),
         fixture.root.display().to_string().as_bytes(),
     )
     .expect("the repository the service remembered");
-    crate::service_instance_fixture_test_support::write_a_claim_watch_note(
+    crate::service::service_instance_fixture_test_support::write_a_claim_watch_note(
         journal.as_path(),
         about.git_dir.as_path(),
     );
-    crate::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     git(
         fixture.common.as_path(),
         &[
@@ -500,7 +500,7 @@ fn a_removal_left_to_git_still_stops_the_units_of_the_removed_worktree() {
     let topic: PathBuf = std::fs::canonicalize(root.join("topic")).expect("canonical");
     // The runtime directory, short enough that a control can bind an address in it.
     let runtime: PathBuf =
-        crate::service_instance_fixture_test_support::a_short_runtime_directory();
+        crate::service::service_instance_fixture_test_support::a_short_runtime_directory();
     let state: PathBuf = root.join("state");
     std::fs::create_dir_all(&state).expect("state directory");
     let plan: RemovePlan = RemovePlan {
@@ -510,7 +510,7 @@ fn a_removal_left_to_git_still_stops_the_units_of_the_removed_worktree() {
     };
     // Git's suffix match finds two registrations for this name, so the wrapper leaves the removal to Git.
     assert!(
-        crate::worktree_remove_registry::registration_of(
+        crate::worktree::worktree_remove_registry::registration_of(
             common.as_path(),
             topic.as_path(),
             plan.operand.as_os_str()

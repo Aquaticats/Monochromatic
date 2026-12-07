@@ -4,8 +4,8 @@
 //! and a preparation with no unmerged file starts no Git at all.
 
 use super::*;
-use crate::commit_index::list_unmerged_index_paths;
-use crate::test_support::{
+use crate::commit::commit_index::list_unmerged_index_paths;
+use crate::testing::test_support::{
     fixture,
     git,
     git_context,
@@ -31,7 +31,7 @@ fn staged_entries(
     repo: &Path,
     index: &Path,
 ) -> String {
-    let shown = std::process::Command::new(crate::test_support::REAL_GIT)
+    let shown = std::process::Command::new(crate::testing::test_support::REAL_GIT)
         .current_dir(repo)
         .env("GIT_INDEX_FILE", index)
         .args(["ls-files", "--stage"])
@@ -118,7 +118,7 @@ fn the_awaited_base_tree_answers_what_the_synchronous_one_answers() {
     let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
     let synchronous: String =
         base_tree_of(&context, repo.as_path(), "HEAD").expect("the base tree");
-    let awaited: String = crate::lazy_runtime::run_on_runtime(base_tree_of_awaiting(
+    let awaited: String = crate::foundation::lazy_runtime::run_on_runtime(base_tree_of_awaiting(
         &context,
         repo.as_path(),
         "HEAD",
@@ -151,7 +151,7 @@ fn the_awaited_base_tree_answers_what_the_synchronous_one_answers() {
         "the synchronous face cannot start its Git from inside the runtime, which is why a task asks the awaited face"
     );
     // A base that names no commit is Git's to refuse, in Git's own words, through either face.
-    let missing: Result<String, TransactionStop> = crate::lazy_runtime::run_on_runtime(
+    let missing: Result<String, TransactionStop> = crate::foundation::lazy_runtime::run_on_runtime(
         base_tree_of_awaiting(&context, repo.as_path(), "refs/heads/does-not-exist"),
     )
     .expect("the runtime");
@@ -283,7 +283,7 @@ fn a_commit_with_no_unmerged_file_starts_no_staging() {
     };
     stage_the_unmerged_files(&nowhere, repo.as_path(), &indexes, &[])
         .expect("nothing is staged, so nothing is started");
-    let awaited: Result<(), TransactionStop> = crate::lazy_runtime::run_on_runtime(
+    let awaited: Result<(), TransactionStop> = crate::foundation::lazy_runtime::run_on_runtime(
         stage_the_unmerged_files_awaiting(&nowhere, repo.as_path(), &indexes, &[]),
     )
     .expect("the runtime");

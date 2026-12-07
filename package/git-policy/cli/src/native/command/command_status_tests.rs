@@ -21,12 +21,12 @@ use super::{
     has_status_hints_override,
     parse_status_region,
 };
-use crate::command_options::OptionErrorKind;
-use crate::command_test_completion::{
+use crate::command::command_options::OptionErrorKind;
+use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command_test_support::{
+use crate::command::command_test_support::{
     assert_table_invariants,
     git,
     git_status,
@@ -193,7 +193,7 @@ fn ignores_everything_that_does_not_set_the_advice_key() {
 #[cfg(unix)]
 #[test]
 fn compares_keys_as_bytes() {
-    use crate::command_test_support::byte_argument;
+    use crate::command::command_test_support::byte_argument;
     let prefix: Vec<OsString> = vec![
         OsString::from("-c"),
         byte_argument(b"advice.statusHints=\xff"),

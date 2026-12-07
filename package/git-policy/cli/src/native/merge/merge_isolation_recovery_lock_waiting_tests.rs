@@ -27,13 +27,13 @@ use super::readings::{
     snapshot,
     the_action_for,
 };
-use crate::index_holder_wait::IndexWait;
-use crate::merge_isolation_journal::parse_merge_intent;
-use crate::merge_isolation_recovery_index_lock::may_install;
+use crate::lock::index_holder_wait::IndexWait;
+use crate::merge::merge_isolation_journal::parse_merge_intent;
+use crate::merge::merge_isolation_recovery_index_lock::may_install;
 /// The three facts that decide what a command says about an index it cannot write.
-use crate::merge_isolation_recovery_record::IndexHeldAt;
-use crate::merge_isolation_recovery_records::recover_interrupted_merges;
-use crate::test_support::{
+use crate::merge::merge_isolation_recovery_record::IndexHeldAt;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::testing::test_support::{
     git,
     git_text,
     remove,
@@ -182,7 +182,7 @@ fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written(
     let dead: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(dead.as_path(), b"").expect("a killed Git left its empty lock");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
+        crate::transaction::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
         b"pid 4294967\n",
     )
     .expect("the PID file of a process that is gone");
@@ -195,7 +195,7 @@ fn only_a_lock_that_is_free_or_left_by_a_gone_process_lets_the_merge_be_written(
     // A lock a program that lives holds is not the recovery's to remove.
     std::fs::write(dead.as_path(), b"").expect("a program holds the index");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
+        crate::transaction::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file names this process, which runs");
@@ -253,13 +253,15 @@ fn a_held_index_defers_a_merge_that_installed_nothing_and_stops_an_installed_one
     std::fs::write(installed.git_dir.join("index.lock"), b"").expect("a Git left the index lock");
     // The holder is this process, which runs, so nothing may remove the lock and the wait ends at its ceiling.
     std::fs::write(
-        crate::recovery_files::lock_pid_path(installed.git_dir.join("index").as_path()),
+        crate::transaction::recovery_files::lock_pid_path(
+            installed.git_dir.join("index").as_path(),
+        ),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file of a process that runs");
     let mut installed_said: Vec<u8> = Vec::new();
     let settled =
-        crate::index_holder_wait::RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(|shortened| {
+        crate::lock::index_holder_wait::RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(|shortened| {
             shortened.set(Some(std::time::Duration::from_millis(100)));
             return settle_failed_merge(
                 &place(&installed),
@@ -288,7 +290,7 @@ fn a_held_index_defers_a_merge_that_installed_nothing_and_stops_an_installed_one
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a Git left the index lock");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
+        crate::transaction::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
         b"pid 4294967\n",
     )
     .expect("the PID file of a process that is gone");
@@ -360,7 +362,7 @@ fn recovery_clears_the_index_lock_of_a_git_that_was_killed_and_finishes_the_merg
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a killed Git left its empty lock");
     std::fs::write(
-        crate::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
+        crate::transaction::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
         b"pid 4294967\n",
     )
     .expect("the PID file of a process that is gone");
@@ -415,7 +417,7 @@ fn a_saved_merge_behind_a_live_lock_is_left_for_the_next_command_at_once() {
     std::fs::write(lock.as_path(), b"").expect("another program holds the index");
     // The holder is this process, which runs: nothing may remove the lock, and waiting gains nothing.
     std::fs::write(
-        crate::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
+        crate::transaction::recovery_files::lock_pid_path(world.git_dir.join("index").as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file of a process that runs");

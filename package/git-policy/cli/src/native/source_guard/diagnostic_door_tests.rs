@@ -252,7 +252,7 @@ fn a_planted_tree(
     door: &str,
     writer: &str,
 ) -> (std::path::PathBuf, std::path::PathBuf) {
-    let root: std::path::PathBuf = crate::test_support::fixture(name);
+    let root: std::path::PathBuf = crate::testing::test_support::fixture(name);
     let door_path: std::path::PathBuf = root.join("diagnostic_log.rs");
     let writer_path: std::path::PathBuf = root.join("writer.rs");
     std::fs::write(door_path.as_path(), door).expect("the planted door");
@@ -293,7 +293,7 @@ fn the_door_check_fails_on_a_door_that_writes_the_stream_itself() {
 fn the_writer_check_fails_on_a_writer_that_takes_the_shared_standard_error() {
     let (_door_path, writer_path) = a_planted_tree(
         "diagnostic-door-planted-writer",
-        "fn write_line(line: &str) { crate::diagnostic_lines_off_the_calling_thread::write(line); }\n",
+        "fn write_line(line: &str) { crate::foundation::diagnostic_lines_off_the_calling_thread::write(line); }\n",
         "fn write_it(bytes: &[u8]) { let _ = std::io::stderr().write_all(bytes); }\n",
     );
     let text: String = std::fs::read_to_string(writer_path.as_path()).expect("the planted writer");

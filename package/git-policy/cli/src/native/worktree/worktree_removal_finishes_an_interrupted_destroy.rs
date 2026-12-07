@@ -33,11 +33,13 @@
 //! const problems: string[] = await finishInterruptedDestroys(commonDir); // what a person still has to act on
 //! ```
 
-use crate::diagnostic_log::{
+use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::fs_beneath::{
+use crate::foundation::plain_file::read_plain_file;
+use crate::process::process_identity::process_birth_identity;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     handle_path,
     identity_of,
@@ -45,27 +47,25 @@ use crate::fs_beneath::{
     open_root,
     remove_at,
 };
-use crate::plain_file::read_plain_file;
-use crate::process_identity::process_birth_identity;
-use crate::subvolume_remove_walk::{
+use crate::subvolume::subvolume_remove_walk::{
     empty_directory,
     verify_below,
 };
-use crate::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
-use crate::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
-use crate::worktree_removal_interrupted_destroy::{
+use crate::worktree::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
+use crate::worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
+use crate::worktree::worktree_removal_interrupted_destroy::{
     DestroyRecord,
     RECORD_FOLDER,
     RECORD_LIMIT,
     forget_destroy,
     read_record,
 };
-use crate::worktree_removal_rescue::{
+use crate::worktree::worktree_removal_rescue::{
     SNAPSHOT_DIRECTORY,
     snapshot_one,
 };
-use crate::worktree_removal_snapshot_promotion::promote_snapshot;
-use crate::worktree_remove_reports::a_submodule_repository_left_in_the_registration_report;
+use crate::worktree::worktree_removal_snapshot_promotion::promote_snapshot;
+use crate::worktree::worktree_remove_reports::a_submodule_repository_left_in_the_registration_report;
 use std::ffi::{
     OsStr,
     OsString,
@@ -435,9 +435,12 @@ fn finish_one(
     );
     // What the snapshot kept is promoted now; a failure leaves it for the settle of the next command, which sees the Git
     // directory gone.
-    let snapshot: PathBuf = common_dir
-        .join(SNAPSHOT_DIRECTORY)
-        .join(crate::service_instance::instance_of(admin.as_path()));
+    let snapshot: PathBuf =
+        common_dir
+            .join(SNAPSHOT_DIRECTORY)
+            .join(crate::service::service_instance::instance_of(
+                admin.as_path(),
+            ));
     if snapshot.is_dir() {
         promote_snapshot(common_dir, snapshot.as_path(), problems);
     }

@@ -25,20 +25,20 @@
 //! plantLock({ pid, identity }); expect(clearOne(...)).toBe(undefined | clearance);
 //! ```
 
-use crate::abandoned_lock_proving::{
+use crate::lock::abandoned_lock_proving::{
     Clearance,
     Evidence,
     UNLINKED_THE_LOCK,
     clear_one,
 };
-use crate::lock_holder_records::{
+use crate::lock::lock_holder_records::{
     folder_of,
     identity_of_birth,
     identity_of_process,
     record_text,
 };
-use crate::stale_ref_lock_names::pid_file_beside;
-use crate::test_support::{
+use crate::lock::stale_ref_lock_names::pid_file_beside;
+use crate::testing::test_support::{
     fixture,
     remove,
 };
@@ -108,7 +108,7 @@ fn plant(
     // The clearing controls need the order the gate asks for: the PID file born strictly after the lock, which a file
     //  system of one tick cannot show for two files written at once. The helper makes it again until it can, and a file
     //  system that records no birth times fails the control naming what it said instead of testing nothing.
-    crate::lock_birth_times::tests::write_after_the_lock(
+    crate::lock::lock_birth_times::tests::write_after_the_lock(
         lock.as_path(),
         format!("pid {pid}\n").as_str(),
     );
@@ -157,7 +157,7 @@ fn dead_holder() -> (i64, String) {
 fn end_a_helper(mut program: Command) -> (i64, String) {
     // Quiet, because nothing reads this helper's output: it holds no stream of the run open.
     let mut child: Child =
-        crate::test_support::spawn_owned_quiet(&mut program).expect("a helper starts");
+        crate::testing::test_support::spawn_owned_quiet(&mut program).expect("a helper starts");
     let pid: i64 = i64::from(child.id());
     let identity: String =
         identity_of_process(pid).expect("the helper's identity is readable while it waits");
@@ -180,7 +180,8 @@ fn live_holder() -> (i64, String, Helper) {
     let mut command: Command = Command::new("sleep");
     command.arg("600");
     // The control ends this helper through `Helper`, and the fixtures end the group it leads should an assertion unwind first.
-    let child: Child = crate::test_support::spawn_owned_quiet(&mut command).expect("a live helper");
+    let child: Child =
+        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a live helper");
     let pid: i64 = i64::from(child.id());
     let identity: String = identity_of_process(pid).expect("the live helper's identity");
     return (pid, identity, Helper(child));
@@ -356,7 +357,7 @@ fn a_lock_of_a_dead_recorded_holder_with_a_free_number_is_cleared() {
 /// ```
 #[test]
 fn one_birth_tick_is_cleared_on_the_records_proof() {
-    use crate::lock_birth_times::{
+    use crate::lock::lock_birth_times::{
         BirthTimes,
         with_birth_times,
     };
@@ -408,7 +409,7 @@ fn one_birth_tick_is_cleared_on_the_records_proof() {
 /// ```
 #[test]
 fn one_birth_tick_keeps_the_lock_when_the_record_names_a_live_or_uncomparable_process() {
-    use crate::lock_birth_times::{
+    use crate::lock::lock_birth_times::{
         BirthTimes,
         with_birth_times,
     };
@@ -475,7 +476,7 @@ fn one_birth_tick_keeps_the_lock_when_the_record_names_a_live_or_uncomparable_pr
 /// ```
 #[test]
 fn missing_birth_times_keep_the_lock() {
-    use crate::lock_birth_times::{
+    use crate::lock::lock_birth_times::{
         BirthTimes,
         with_birth_times,
     };
@@ -826,13 +827,15 @@ fn a_lock_a_non_dumpable_writer_of_this_account_holds_open_is_kept() {
 fn start_non_dumpable_holder(lock: &Path) -> Child {
     // The holder answers nothing the parent reads: it records itself through the lock file and its ready marker.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(HOLD_NON_DUMPABLY, lock.as_os_str())];
-    return crate::child_test_process::started(crate::child_test_process::ChildTest {
-        exact_test: "lock::abandoned_lock_proving_tests::a_non_dumpable_writer_holds_the_lock_for_the_control",
-        environment: environment.as_slice(),
-        standard_output: Stdio::null(),
-        standard_error: Stdio::null(),
-        ..crate::child_test_process::ChildTest::default()
-    });
+    return crate::testing::child_test_process::started(
+        crate::testing::child_test_process::ChildTest {
+            exact_test: "lock::abandoned_lock_proving_tests::a_non_dumpable_writer_holds_the_lock_for_the_control",
+            environment: environment.as_slice(),
+            standard_output: Stdio::null(),
+            standard_error: Stdio::null(),
+            ..crate::testing::child_test_process::ChildTest::default()
+        },
+    );
 }
 
 /// What:
@@ -886,7 +889,7 @@ fn a_lock_only_a_reader_holds_open_is_cleared_because_a_reader_cannot_write_into
         .arg(lock.as_path());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let mut reader: Child =
-        crate::test_support::spawn_owned_quiet(&mut command).expect("a reader starts");
+        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a reader starts");
     assert!(
         wait_until_open(lock.as_path(), i64::from(reader.id())),
         "the reader must hold the lock open before the proof is asked"
@@ -990,7 +993,7 @@ struct FreedName {
     every_inode_is: Option<u64>,
     /// The term a read of the PID file taken after the lock's name went reports differently,
     /// if the control arms one.
-    later: Option<crate::lock_metadata_arm::Changed>,
+    later: Option<crate::lock::lock_metadata_arm::Changed>,
 }
 
 /// What one such fixture left behind.
@@ -1033,12 +1036,12 @@ fn a_freed_name_taken(fixture: FreedName) -> TakenName {
     let pid_file: PathBuf = pid_file_beside(lock.as_path());
     let (new_pid, _new_identity, _holder) = live_holder();
     let taken: PathBuf = common_dir.clone();
-    crate::service_fault::hooks::set(
+    crate::service::service_fault::hooks::set(
         UNLINKED_THE_LOCK,
         std::rc::Rc::new(move || {
             // The removal's last look starts here, so the arm answers every read of the PID file from this point as one
             //  taken after the lock's name went, and a judged read taken here cannot pass for the judged one.
-            crate::lock_metadata_arm::the_locks_name_is_gone();
+            crate::lock::lock_metadata_arm::the_locks_name_is_gone();
             let new_lock: PathBuf = taken.join("index.lock");
             let new_pid_file: PathBuf = pid_file_beside(new_lock.as_path());
             // The holder that won the freed name writes its lock first, as every writer does.
@@ -1089,16 +1092,17 @@ fn a_freed_name_taken(fixture: FreedName) -> TakenName {
             }
         }),
     );
-    let arm: crate::lock_metadata_arm::MetadataArm = crate::lock_metadata_arm::MetadataArm {
-        path: pid_file.clone(),
-        every_read_reports_change_time: fixture.every_read_reports_change_time,
-        every_inode_is: fixture.every_inode_is,
-        later: fixture.later,
-    };
-    let ended: Ended = crate::lock_metadata_arm::with_arm(arm, || {
+    let arm: crate::lock::lock_metadata_arm::MetadataArm =
+        crate::lock::lock_metadata_arm::MetadataArm {
+            path: pid_file.clone(),
+            every_read_reports_change_time: fixture.every_read_reports_change_time,
+            every_inode_is: fixture.every_inode_is,
+            later: fixture.later,
+        };
+    let ended: Ended = crate::lock::lock_metadata_arm::with_arm(arm, || {
         return looked(common_dir.as_path(), "index.lock");
     });
-    crate::service_fault::hooks::clear();
+    crate::service::service_fault::hooks::clear();
     return TakenName {
         common_dir,
         lock,
@@ -1162,7 +1166,7 @@ fn a_pid_file_another_program_wrote_over_the_judged_one_is_left_alone() {
         "a PID file another program wrote over the judged one is left alone"
     );
     assert_eq!(
-        crate::stale_ref_lock_names::pid_named_by(taken.pid_file.as_path()),
+        crate::lock::stale_ref_lock_names::pid_named_by(taken.pid_file.as_path()),
         i32::try_from(taken.new_pid).ok(),
         "the file names the writer that stands"
     );
@@ -1330,7 +1334,7 @@ fn a_pid_file_of_another_inode_is_left_alone() {
         holder: TheNewHolder::TheJudgedNumberInANewOne,
         every_read_reports_change_time: Some(A_CHANGE_TIME_EVERY_READ_REPORTS),
         every_inode_is: Some(ONE_INODE_FOR_EVERY_FILE),
-        later: Some(crate::lock_metadata_arm::Changed::Inode),
+        later: Some(crate::lock::lock_metadata_arm::Changed::Inode),
     });
     assert!(
         matches!(taken.ended, Ended::Cleared(_)),
@@ -1371,7 +1375,7 @@ fn a_pid_file_of_another_change_time_is_left_alone() {
         holder: TheNewHolder::WritesNone,
         every_read_reports_change_time: None,
         every_inode_is: None,
-        later: Some(crate::lock_metadata_arm::Changed::ChangeTime),
+        later: Some(crate::lock::lock_metadata_arm::Changed::ChangeTime),
     });
     assert!(
         matches!(taken.ended, Ended::Cleared(_)),
@@ -1408,7 +1412,7 @@ fn a_pid_file_of_another_device_is_left_alone() {
         holder: TheNewHolder::WritesNone,
         every_read_reports_change_time: None,
         every_inode_is: None,
-        later: Some(crate::lock_metadata_arm::Changed::Device),
+        later: Some(crate::lock::lock_metadata_arm::Changed::Device),
     });
     assert!(
         matches!(taken.ended, Ended::Cleared(_)),
@@ -1487,21 +1491,22 @@ fn an_arm_is_put_back_when_the_control_panics() {
     let root: PathBuf = a_git_directory("arm-put-back");
     let file: PathBuf = root.join("index~pid.lock");
     std::fs::write(file.as_path(), b"pid 1\n").expect("the file");
-    let recorded: crate::index_lock_evidence::LockMetadata =
-        crate::index_lock_evidence::read_lock_metadata(file.as_path())
+    let recorded: crate::lock::index_lock_evidence::LockMetadata =
+        crate::lock::index_lock_evidence::read_lock_metadata(file.as_path())
             .ok()
             .flatten()
             .expect("the file's metadata");
     let judged_change_time: i64 = recorded.ctime_ms;
-    let arm: crate::lock_metadata_arm::MetadataArm = crate::lock_metadata_arm::MetadataArm {
-        path: file.clone(),
-        every_read_reports_change_time: Some(A_CHANGE_TIME_EVERY_READ_REPORTS),
-        every_inode_is: Some(ONE_INODE_FOR_EVERY_FILE),
-        later: None,
-    };
+    let arm: crate::lock::lock_metadata_arm::MetadataArm =
+        crate::lock::lock_metadata_arm::MetadataArm {
+            path: file.clone(),
+            every_read_reports_change_time: Some(A_CHANGE_TIME_EVERY_READ_REPORTS),
+            every_inode_is: Some(ONE_INODE_FOR_EVERY_FILE),
+            later: None,
+        };
     let panicked: Result<(), Box<dyn std::any::Any + Send>> =
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crate::lock_metadata_arm::with_arm(arm, || {
+            crate::lock::lock_metadata_arm::with_arm(arm, || {
                 panic!("a control's own failure");
             });
         }));
@@ -1509,8 +1514,8 @@ fn an_arm_is_put_back_when_the_control_panics() {
         panicked.is_err(),
         "the body must panic for this control to hold anything"
     );
-    let afterwards: Option<crate::index_lock_evidence::LockMetadata> =
-        crate::lock_metadata_arm::armed(file.as_path(), Some(recorded));
+    let afterwards: Option<crate::lock::index_lock_evidence::LockMetadata> =
+        crate::lock::lock_metadata_arm::armed(file.as_path(), Some(recorded));
     assert_eq!(
         afterwards.map(|found| {
             return found.ctime_ms;

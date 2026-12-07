@@ -15,9 +15,9 @@
 //! const macros = convertingMacros(files); // names of macros that lead to a converting attribute
 //! ```
 
-use crate::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read_config_text::parse_bool;
-use crate::worktree_attributes::{
+use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+use crate::repo_read::repo_read_config_text::parse_bool;
+use crate::worktree::worktree_attributes::{
     AttributeLine,
     CONVERTING_ATTRIBUTES,
     attribute_name,
@@ -139,22 +139,27 @@ impl ConversionEnvironment {
 /// ```ts
 /// const environment = ConversionEnvironment.fromVariables({ ...process.env, ...overlay, [FORWARD_TARGET]: realGit });
 /// ```
-pub fn for_context(context: &crate::transaction_git::GitContext) -> ConversionEnvironment {
+pub fn for_context(
+    context: &crate::transaction::transaction_git::GitContext
+) -> ConversionEnvironment {
     // What: this process's own variables, less every one the context's overlay replaces.
     // Why: the merge a child's environment gets is this one (`environment_with_overlay`),
     //  so the facts below are the child's facts and not a mixture in which the process's own entry of a name the caller
     //  named also counts.
     let own: Vec<(OsString, OsString)> = std::env::vars_os().collect();
-    let inherited: Vec<(OsString, OsString)> = crate::child_environment::environment_with_overlay(
-        own.as_slice(),
-        context.overlay.as_slice(),
+    let inherited: Vec<(OsString, OsString)> =
+        crate::invocation::child_environment::environment_with_overlay(
+            own.as_slice(),
+            context.overlay.as_slice(),
+        );
+    let variables: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
+        inherited.as_slice(),
+        context.real_git.as_path(),
     );
-    let variables: Vec<(OsString, OsString)> =
-        crate::git_system_config::with_real_git(inherited.as_slice(), context.real_git.as_path());
     return ConversionEnvironment::from_variables(
         variables.as_slice(),
-        crate::git_system_config::system_default_for(variables.as_slice()),
-        crate::git_system_config::system_attributes_default_for(variables.as_slice()),
+        crate::repo_read::git_system_config::system_default_for(variables.as_slice()),
+        crate::repo_read::git_system_config::system_attributes_default_for(variables.as_slice()),
     );
 }
 

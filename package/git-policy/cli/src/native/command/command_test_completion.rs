@@ -13,11 +13,11 @@
 //! ```
 
 /// Table row types and the real-Git fixture helper.
-use crate::command_options::{
+use crate::command::command_options::{
     Arity,
     OptionSpec,
 };
-use crate::command_test_support::git;
+use crate::command::command_test_support::git;
 use std::path::Path;
 use std::process::Output;
 

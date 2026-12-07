@@ -32,43 +32,43 @@
 
 /// What a batch of landings owes,
 /// named here so every caller of the group keeps one path.
-pub(crate) use crate::service_server_land_group_owed_pushes::*;
+pub(crate) use crate::service::service_server_land_group_owed_pushes::*;
 /// What one landed batch tells its requests.
-use crate::service_server_land_group_the_answers_to_a_batch::TheAnswersToABatch;
+use crate::service::service_server_land_group_the_answers_to_a_batch::TheAnswersToABatch;
 /// The batches an earlier service left open,
 /// and the word a settled batch is logged with.
-pub(crate) use crate::service_server_land_group_the_batches_left_open::{
+pub(crate) use crate::service::service_server_land_group_the_batches_left_open::{
     decision_word,
     settle_open_batches,
 };
 /// The words a client of one batch waits with.
-use crate::service_server_land_group_the_words_a_client_waits_with::{
+use crate::service::service_server_land_group_the_words_a_client_waits_with::{
     AnnounceToStreams,
     place_notices,
     waited_since_accepted,
 };
 
-use crate::service_captures::CaptureMemory;
-use crate::service_journal::{
-    BatchClaim,
-    claim_batch,
-};
-use crate::service_land::{
+use crate::landing::service_captures::CaptureMemory;
+use crate::landing::service_land::{
     LandContext,
     land_batch_timed,
 };
-use crate::service_land_follow::storage_failure;
-use crate::service_protocol::{
+use crate::landing::service_land_follow::storage_failure;
+use crate::service::service_journal::{
+    BatchClaim,
+    claim_batch,
+};
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
     ServiceMessage,
 };
-use crate::service_server_land_group_answer_log::{
+use crate::service::service_server_land_group_answer_log::{
     BatchTimes,
     log_answer,
 };
-use crate::service_server_queue_types_and_send::Queued;
-use crate::service_timing::LandTiming;
+use crate::service::service_server_queue_types_and_send::Queued;
+use crate::service::service_timing::LandTiming;
 use std::collections::HashMap;
 use std::time::{
     Duration,
@@ -98,7 +98,7 @@ pub(crate) fn land_group(
     place_after: Duration,
     note_ceiling: Duration,
     handed_back: &mut std::collections::HashSet<String>,
-    drawn: &std::sync::Arc<crate::service_shadow_draw::DrawnShadows>,
+    drawn: &std::sync::Arc<crate::service::service_shadow_draw::DrawnShadows>,
 ) {
     let group_began: Instant = Instant::now();
     // Requests this service already landed are answered from memory; the rest are still to land.
@@ -218,12 +218,12 @@ pub(crate) fn land_group(
     // The next commit in this worktree takes a finished private repository instead of making one. The fill runs beside this
     //  landing, on the service's own workers, so the commit that waits for the answer below pays nothing for it.
     if let Some(first) = requests.first() {
-        crate::service_shadow_pool_fill::start(&context.git, first);
+        crate::service::service_shadow_pool_fill::start(&context.git, first);
         // What: The scratch trees a killed command left are collected while this landing runs.
         // Why:  The collection lists the repository scratch directory and asks the file system about every entry, which was
         //       the largest single cause of a commit's own time in the records of 2026-11-11 (13,482 ms of 48). The commit
         //       that makes its tree no longer collects, so the work is here, beside the loop, on a thread of its own.
-        crate::service_repository_scratch_sweep::start(first.common_dir.as_path());
+        crate::service::service_repository_scratch_sweep::start(first.common_dir.as_path());
     }
     let mut landing: LandTiming = LandTiming::default();
     let landing_began: Instant = Instant::now();
@@ -234,13 +234,13 @@ pub(crate) fn land_group(
     //       after the landing rather than before it so that the fill this landing started has made its member by then,
     //       and it makes one itself when the pool is still empty (`draw_one`).
     if let Some(first) = requests.first() {
-        crate::service_shadow_draw::start(&context.git, first, drawn);
+        crate::service::service_shadow_draw::start(&context.git, first, drawn);
     }
     // The intent or the finished batch keeps the number now; a landing that wrote none gives the number back.
     drop(claim);
     // How many requests were still waiting when this landing finished: the batch's own are still unanswered here, so they come
     //  out of the count, and what is left is how many commits queued behind this landing.
-    let waiting: usize = crate::service_reply::Reply::waiting();
+    let waiting: usize = crate::service::service_reply::Reply::waiting();
     let queued_behind: usize = waiting.saturating_sub(fresh.len());
     let times: BatchTimes = BatchTimes {
         batch: *seq,
@@ -265,7 +265,7 @@ pub(crate) fn land_group(
         Ok(outcomes) => {
             // What this batch landed is remembered before any answer, so a commit sent back in the same batch is told about it.
             answers.remember_what_landed(fresh.as_slice(), outcomes.as_slice());
-            crate::service_fault::reach("before-ack");
+            crate::service::service_fault::reach("before-ack");
             answers.answer_the_repeats(fresh.as_slice(), repeats.as_slice(), outcomes.as_slice());
             for (position, ((request, stream, arrival), outcome)) in
                 fresh.iter().zip(outcomes).enumerate()

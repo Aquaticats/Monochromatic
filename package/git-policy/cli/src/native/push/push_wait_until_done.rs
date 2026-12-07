@@ -20,27 +20,27 @@
 //! await Promise.race([exited, stopped, flood, stall]);
 //! ```
 
-/// The child a wait awaits through its pidfd.
-use crate::child_awaited_through_a_pidfd::OwnedChild;
 /// The diagnostic log of the wrapper.
-use crate::diagnostic_log::warn;
+use crate::foundation::diagnostic_log::warn;
+/// The child a wait awaits through its pidfd.
+use crate::process::child_awaited_through_a_pidfd::OwnedChild;
+/// The arm that says the service's shutdown told the stop.
+use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
 /// The error a run that cannot be started or read reports.
-use crate::one_push_attempt_and_its_failure::SingleFlightError;
+use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// How long a run may show nothing before it is stopped,
 /// and the window a connected one gets.
-use crate::push_progress::Patience;
+use crate::push::push_progress::Patience;
 /// The clock that stops a run on a stall,
 /// and the wait it lets pass instead.
-use crate::push_progress::{
+use crate::push::push_progress::{
     Clock,
     WaitReport,
 };
 /// The causes and reports of a stop.
-use crate::stop_cause_and_words::StopCause;
+use crate::push::stop_cause_and_words::StopCause;
 /// The pause between two looks at a running push.
-use crate::stop_of_a_push_and_sweep_of_its_locks::POLL_PAUSE;
-/// The arm that says the service's shutdown told the stop.
-use crate::stop_of_the_service_noticed_by_its_children::StopArm;
+use crate::push::stop_of_a_push_and_sweep_of_its_locks::POLL_PAUSE;
 /// `File` is the shared anonymous output file of the run.
 use std::fs::File;
 /// The status a run ended with.

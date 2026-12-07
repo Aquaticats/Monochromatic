@@ -37,7 +37,7 @@ use super::staging_calls::{
     StagingCallRefusal,
     StagingCalls,
 };
-use crate::fs_mount_options::MountFacts;
+use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::os::unix::fs::MetadataExt;
 use std::path::{

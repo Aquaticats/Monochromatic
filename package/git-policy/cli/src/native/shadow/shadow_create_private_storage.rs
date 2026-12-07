@@ -15,7 +15,7 @@
 //! ```
 
 /// Create a directory no other account can enter.
-use crate::private_storage::create_private_directory;
+use crate::foundation::private_storage::create_private_directory;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

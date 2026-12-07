@@ -24,18 +24,18 @@
 //! await recordLeftOut(container, snapshot); const left = await stagedLeftOutOf(container); // every list empty for an older stage
 //! ```
 
-use crate::json_record::quote;
-use crate::path_bytes_in_records::{
+use crate::foundation::json_record::quote;
+use crate::foundation::path_bytes_in_records::{
     list_fragment,
     read_path_list,
 };
-use crate::plain_file::read_plain_file;
-use crate::worktree_copy_error::{
+use crate::foundation::plain_file::read_plain_file;
+use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
-use crate::worktree_copy_journal::write_atomic_unsynced;
-use crate::worktree_copy_stage_snapshot::StagedSnapshot;
+use crate::worktree_copying::worktree_copy_journal::write_atomic_unsynced;
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::path::{
     Path,
     PathBuf,

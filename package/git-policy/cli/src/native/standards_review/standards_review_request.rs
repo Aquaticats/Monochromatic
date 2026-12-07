@@ -14,7 +14,7 @@
 //! const body = JSON.stringify({ model, input, questions: [...] }); const verdict = readAnswer(await response.text());
 //! ```
 
-use crate::standards_review_text::{
+use crate::standards_review::standards_review_text::{
     js_number_text,
     utf16_prefix,
 };

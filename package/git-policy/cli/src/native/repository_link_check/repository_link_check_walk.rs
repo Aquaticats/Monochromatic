@@ -12,15 +12,15 @@
 //! const answer = await checkRepositoryLink({ read, probe, deadlineSeconds });
 //! ```
 
-use crate::repository_link_answer::{
+use crate::repository_link_check::repository_link_answer::{
     AnswerKind,
     LinkAnswer,
 };
-use crate::repository_link_identity::{
+use crate::repository_link_check::repository_link_identity::{
     LinkIdentity,
     LinkPhase,
 };
-use crate::repository_link_probe::{
+use crate::repository_link_check::repository_link_probe::{
     EntryKind,
     LinkProbe,
 };

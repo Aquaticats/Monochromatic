@@ -15,14 +15,14 @@
 //! ```
 
 /// The `git commit` options Git's own table read.
-use crate::command_commit::CommitRegion;
+use crate::command::command_commit::CommitRegion;
 /// The loaded configuration.
-use crate::config_schema::CliGitConfig;
+use crate::config::config_schema::CliGitConfig;
+/// The wrapper controls given on the command line.
+use crate::invocation::wrapper_controls::Controls;
 /// The transaction Git wrapper,
 ///  whose context a commit runs in.
-use crate::transaction_git::GitContext;
-/// The wrapper controls given on the command line.
-use crate::wrapper_controls::Controls;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 
@@ -83,5 +83,5 @@ pub struct CommitCommand<'a> {
     /// The directory this command was started in,
     ///  read once by the executable's entry;
     ///  the commit's own options are relative to it.
-    pub start_directory: crate::start_directory::StartDirectory,
+    pub start_directory: crate::foundation::start_directory::StartDirectory,
 }

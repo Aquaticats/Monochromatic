@@ -18,18 +18,18 @@ use super::{
     clean_up_staging_folder,
     make_staging_folder,
 };
-use crate::fs_mount_options::MountFacts;
-use crate::staged_folder_identity::StagedFolderIdentity;
-use crate::staging_claim::{
+use crate::subvolume::fs_mount_options::MountFacts;
+use crate::worktree_clone_mount_protocol::DatasetGuid;
+use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
+use crate::worktree_clone_unmount::staging_claim::{
     StagingClaim,
     write_claim,
 };
-use crate::staging_folder_name::{
+use crate::worktree_clone_unmount::staging_folder_name::{
     staging_claim_name,
     staging_folder_name,
     staging_record_name,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::path::PathBuf;
 
 /// The GUID the fixtures use.
@@ -175,11 +175,13 @@ fn a_folder_whose_identity_moved_is_kept() {
     let fixture = fixture("cleanup-identity");
     let claims: std::fs::File =
         std::fs::File::open(fixture.claims_path.as_path()).expect("the claim folder opens again");
-    let mut claim: StagingClaim = crate::staging_claim::read_claim(&claims, guid())
-        .expect("the claim is read")
-        .expect("the claim is there");
+    let mut claim: StagingClaim =
+        crate::worktree_clone_unmount::staging_claim::read_claim(&claims, guid())
+            .expect("the claim is read")
+            .expect("the claim is there");
     claim.identity.inode += 1;
-    crate::staging_claim::write_claim(&claims, &claim).expect("the moved claim is written");
+    crate::worktree_clone_unmount::staging_claim::write_claim(&claims, &claim)
+        .expect("the moved claim is written");
     let no_mounts = || return Vec::new();
     let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
     assert!(
@@ -221,8 +223,8 @@ fn a_folder_whose_owner_lives_is_kept() {
     let fixture = fixture("cleanup-owner-live");
     // The test process owns the claim,
     // so its token names a live owner.
-    let owner =
-        crate::worktree_copy_owner::current_copy_owner().expect("this process's owner token");
+    let owner = crate::worktree_copying::worktree_copy_owner::current_copy_owner()
+        .expect("this process's owner token");
     let no_mounts = || return Vec::new();
     let mut request = request(&fixture, &no_mounts);
     let token = owner.token();

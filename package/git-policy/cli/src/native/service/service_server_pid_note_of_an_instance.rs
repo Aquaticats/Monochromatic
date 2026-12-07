@@ -62,7 +62,7 @@
 /// ```ts
 /// import { splitIdentity, isBootId, currentBootId, type HolderParts } from './process/holder_identity_parts_and_the_readers_own_facts.js';
 /// ```
-use crate::holder_identity_parts_and_the_readers_own_facts::{
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     HolderParts,
     current_boot_id,
     is_boot_id,
@@ -131,7 +131,7 @@ use std::sync::{
 /// ```ts
 /// import { beginUnfinishedWork, isNoticing, RefusedWhileStopping, Unfinished } from './process/stop_of_the_service_noticed_by_its_children.js';
 /// ```
-use crate::stop_of_the_service_noticed_by_its_children::{
+use crate::process::stop_of_the_service_noticed_by_its_children::{
     RefusedWhileStopping,
     Unfinished,
     begin_unfinished_work,
@@ -278,7 +278,7 @@ pub(crate) fn text(pid: i32) -> Option<String> {
     // ```ts
     // const identity = identityOfProcess(pid); if (identity === undefined) return undefined;
     // ```
-    let identity: String = crate::lock_holder_records::identity_of_process(i64::from(pid))?;
+    let identity: String = crate::lock::lock_holder_records::identity_of_process(i64::from(pid))?;
     // What: `Some(...)` is the present variant of `Option`, wrapping the text; with no `;` it is this function's return.
     // Why: the caller writes this exact text and keeps it for the comparison at the end.
     //
@@ -442,11 +442,12 @@ fn read_text(path: &Path) -> Option<String> {
     // ```ts
     // const bytes = readRegularFile(path, LONGEST_NOTE_BYTES); if (!bytes) return;
     // ```
-    let bytes: Vec<u8> = crate::a_record_read_with_the_reason_it_was_refused::read_regular_file(
-        path,
-        LONGEST_NOTE_BYTES,
-    )
-    .ok()?;
+    let bytes: Vec<u8> =
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+            path,
+            LONGEST_NOTE_BYTES,
+        )
+        .ok()?;
     // What: `String::from_utf8` makes owned text of the bytes, or answers the bytes it could not read.
     // Why: a note is text a person can read; a file holding anything else is not one this program wrote.
     //
@@ -965,7 +966,7 @@ fn remove_the_note_when_a_stop_is_told(note: Arc<TheNoteOfThisRun>) {
     // ```ts
     // runtime.spawn(async () => {
     // ```
-    let _started = crate::lazy_runtime::spawn_on_runtime(async move {
+    let _started = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
         // What: `stop_told().await` resolves once the shutdown has told every waiter that the stop came.
         // Why: the note must stay while the service still answers, and go before the process does.
         //

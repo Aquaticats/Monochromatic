@@ -81,7 +81,7 @@ use crate::merge::word_merge_deleted_lines::{
 use crate::merge::word_merge_invented_text::refuses_word_merge;
 /// The lines and words a text is cut into,
 /// and the algorithm the diff of two lists of them reads.
-use crate::word_merge_tokens::{
+use crate::merge::word_merge_tokens::{
     ALGORITHM,
     LINE_END,
     Level,

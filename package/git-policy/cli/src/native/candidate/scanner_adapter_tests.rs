@@ -24,16 +24,16 @@ use super::{
     ScannerError,
     ScannerFailure,
 };
-use crate::candidate_object::{
+use crate::candidate::candidate_object::{
     CandidateMode,
     parse_object_id,
 };
-use crate::candidate_record::CandidateChange;
-use crate::candidate_version::{
+use crate::candidate::candidate_record::CandidateChange;
+use crate::candidate::candidate_version::{
     Candidate,
     CandidateIdentity,
 };
-use crate::scanner_test_support::{
+use crate::candidate::scanner_test_support::{
     needle,
     rules_file,
     run_isolated,

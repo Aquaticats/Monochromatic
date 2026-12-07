@@ -24,25 +24,25 @@
 //! git check-ignore -z --stdin // the elements that name one file
 //! ```
 
-use crate::commit_index_selection::IndexSelection;
-use crate::commit_selection_staging::{
+use crate::commit::commit_index_selection::IndexSelection;
+use crate::commit::commit_selection_staging::{
     Selected,
     names_one_file,
     pathspec_base,
     pattern_characters_are_literal,
     selection_items,
 };
-use crate::path_bytes::path_message_text;
-use crate::private_index_request::indexed_request;
-use crate::private_storage::{
+use crate::commit::private_index_request::indexed_request;
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
-use crate::repo_read_index::{
+use crate::policy::path_bytes::path_message_text;
+use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -167,15 +167,15 @@ fn untracked_among<'named>(
     real_index: &Path,
     named: &[&'named OsString],
 ) -> Option<Vec<&'named OsString>> {
-    let overlay: Vec<(OsString, OsString)> = crate::git_system_config::with_real_git(
+    let overlay: Vec<(OsString, OsString)> = crate::repo_read::git_system_config::with_real_git(
         context.overlay.as_slice(),
         context.real_git.as_path(),
     );
     // A pathspec mode in the environment moves what a listing matches and none of the structure this answer rests on,
     //  and the question is asked once per named path when the reader declines here: the read tolerates a mode
     //  (`repo_read_layout_beside_a_pathspec_mode.rs`).
-    let layout: crate::repo_read_layout::RepoLayout =
-        crate::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes(
+    let layout: crate::repo_read::repo_read_layout::RepoLayout =
+        crate::repo_read::repo_read_layout_beside_a_pathspec_mode::read_layout_ignoring_pathspec_modes(
             cwd,
             overlay.as_slice(),
         )?;

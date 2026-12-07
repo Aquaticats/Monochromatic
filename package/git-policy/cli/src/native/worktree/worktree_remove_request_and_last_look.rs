@@ -19,7 +19,7 @@
 //! interface LastLook { ask(): void } // throws the reason nothing is removed
 //! ```
 
-// What:     `use crate::transaction_git::GitContext;` imports the type a request
+// What:     `use crate::transaction::transaction_git::GitContext;` imports the type a request
 //           carries for starting real Git, from the file that owns it.
 // Why:      The cleanliness proof starts Git, so a request names the repository
 //           that was invoked and nothing of this file can be written without it.
@@ -28,9 +28,9 @@
 // ```ts
 // import type { GitContext } from '../transaction/git_context';
 // ```
-use crate::transaction_git::GitContext;
+use crate::transaction::transaction_git::GitContext;
 
-// What:     `use crate::worktree_command_facts::RemovePlan;` imports the record of
+// What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the record of
 //           the one `git worktree remove` this plan serves: the target, the operand
 //           and whether the person forced it.
 // Why:      A request carries the plan beside the repository, and both are read by
@@ -40,7 +40,7 @@ use crate::transaction_git::GitContext;
 // ```ts
 // import type { RemovePlan } from './worktree_command_facts';
 // ```
-use crate::worktree_command_facts::RemovePlan;
+use crate::worktree::worktree_command_facts::RemovePlan;
 
 // What:     `use std::path::Path;` imports the borrowed path type.
 // Why:      The common Git directory a request carries is lent, never owned:

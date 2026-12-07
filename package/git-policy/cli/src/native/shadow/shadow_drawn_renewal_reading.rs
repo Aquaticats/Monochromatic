@@ -31,15 +31,15 @@
 //! const markAHeldTree = (tree) => { renew(tree); replaceFile(`${tree}.renewed`, ClaimTime.read().encode()); };
 //! ```
 
-/// The reading of the clocks a renewal writes.
-use crate::claim_time::ClaimTime;
 /// The one rename that publishes a record whole.
-use crate::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::scratch_location::renew;
+use crate::foundation::scratch_location::renew;
+/// The reading of the clocks a renewal writes.
+use crate::landing::claim_time::ClaimTime;
 /// The age a tree nothing renewed is removed at.
-use crate::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
+use crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER;
 /// Paths,
 /// and the span a tree is judged against.
 use std::path::{
@@ -89,7 +89,7 @@ pub(crate) fn mark_a_held_tree(drawn: &Path) {
     if let Err(error) =
         replace_private_file_unsynced(renewed_record_of(drawn).as_path(), at.encode().as_bytes())
     {
-        crate::diagnostic_log::debug(
+        crate::foundation::diagnostic_log::debug(
             "shadowDrawn",
             format!(
                 "the renewal of the drawn shadow {} was not written: {error}",
@@ -117,7 +117,9 @@ pub(crate) fn mark_a_held_tree(drawn: &Path) {
 /// const renewedAt = (tree) => { try { return ClaimTime.decode(readPlainText(`${tree}.renewed`)); } catch { return undefined; } };
 /// ```
 pub(crate) fn renewed_at(drawn: &Path) -> Option<ClaimTime> {
-    let Ok(text) = crate::plain_file::read_plain_text(renewed_record_of(drawn).as_path()) else {
+    let Ok(text) =
+        crate::foundation::plain_file::read_plain_text(renewed_record_of(drawn).as_path())
+    else {
         return None;
     };
     return ClaimTime::decode(text.as_str());
@@ -255,7 +257,7 @@ pub(crate) fn remove_a_renewal_reading(record: &Path) {
     if error.kind() == std::io::ErrorKind::NotFound {
         return;
     }
-    crate::diagnostic_log::warn(
+    crate::foundation::diagnostic_log::warn(
         "shadowDrawn",
         format!(
             "the reading {} of a drawn shadow was not removed: {error}",

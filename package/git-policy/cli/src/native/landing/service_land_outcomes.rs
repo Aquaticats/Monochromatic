@@ -11,7 +11,7 @@
 //! const ignoreAnnouncements = { announce: (_note: Announce) => {}, clientIsGone: (_place: number) => false };
 //! ```
 
-use crate::service_index_lock::{
+use crate::landing::service_index_lock::{
     Announce,
     Announcer,
 };

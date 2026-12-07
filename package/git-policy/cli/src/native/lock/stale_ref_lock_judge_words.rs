@@ -18,16 +18,16 @@
 //! function looksOlderThanBoot(boot: Date | undefined, born: Date | undefined, identity: Identity): boolean;
 //! ```
 
+/// `Identity` is the file's identity at the moment it was judged.
+use crate::lock::stale_ref_lock_identity::Identity;
+/// `nanoseconds_to_time` turns a file's stamp into a wall-clock instant.
+use crate::lock::stale_ref_lock_judge_environment::nanoseconds_to_time;
 /// `ProcessStart` and the two readers that answer for one process number.
-use crate::process_start::{
+use crate::process::process_start::{
     ProcessStart,
     linux_start,
     now_ms,
 };
-/// `Identity` is the file's identity at the moment it was judged.
-use crate::stale_ref_lock_identity::Identity;
-/// `nanoseconds_to_time` turns a file's stamp into a wall-clock instant.
-use crate::stale_ref_lock_judge_environment::nanoseconds_to_time;
 /// `Path` is a borrowed filesystem path,
 /// and not the owned `PathBuf`.
 use std::path::Path;

@@ -3,10 +3,10 @@
 //! candidates read the private index.
 
 use super::*;
-use crate::candidate_prediction::CandidateRequest;
-use crate::captured_child_run_to_its_end::output_of_within_bound;
-use crate::repository_facts::git_facts;
-use crate::test_support::{
+use crate::candidate::candidate_prediction::CandidateRequest;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::repo_read::repository_facts::git_facts;
+use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     REAL_GIT,
     fixture,
@@ -18,7 +18,7 @@ use std::path::PathBuf;
 
 /// The names of the candidates a request lists.
 fn names(
-    facts: &mut PrivateIndexFacts<crate::repository_facts::GitFacts>,
+    facts: &mut PrivateIndexFacts<crate::repo_read::repository_facts::GitFacts>,
     scope: &str,
 ) -> Vec<String> {
     let request: CandidateRequest = CandidateRequest::StagedAtBase {

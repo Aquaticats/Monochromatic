@@ -23,14 +23,14 @@
 //! await placeLock(platform, staged, marker, lock) // renameNoReplace ?? link ?? createExclusive then write
 //! ```
 
-use crate::fs_mount_options::read_mount_facts;
-use crate::process_identity::ProcessIdentityError;
-use crate::service_index_identity::own_identity;
-use crate::service_index_ownership::{
+use crate::landing::service_index_identity::own_identity;
+use crate::landing::service_index_ownership::{
     Ownership,
     inspect_ownership,
 };
-use crate::service_index_watch::Watch;
+use crate::landing::service_index_watch::Watch;
+use crate::process::process_identity::ProcessIdentityError;
+use crate::subvolume::fs_mount_options::read_mount_facts;
 use std::path::Path;
 
 /// What:
@@ -77,7 +77,7 @@ pub struct Platform<'a> {
     pub watch: &'a dyn Fn(&Path) -> Option<Watch>,
     /// The scan for the processes that have the lock open,
     /// which decides whether a lock nothing is known to hold is removed.
-    pub scan: fn(&Path, u64, u64) -> crate::index_lock_holders::HolderEvidence,
+    pub scan: fn(&Path, u64, u64) -> crate::lock::index_lock_holders::HolderEvidence,
     /// The flush of the staged marker to storage,
     /// before it becomes the lock.
     pub sync: &'a dyn Fn(&std::fs::File) -> std::io::Result<()>,
@@ -96,7 +96,7 @@ pub const SYSTEM: Platform<'static> = Platform {
     unlink: &unlink_file,
     identity: &own_identity,
     watch: &Watch::on,
-    scan: crate::index_lock_holders::scan_platform_holders_bounded,
+    scan: crate::lock::index_lock_holders::scan_platform_holders_bounded,
     sync: &sync_file,
     inspect: inspect_ownership,
     release: unlink_file,
@@ -124,7 +124,7 @@ pub const LOCK_MARKER_SYNC: &str = "lock-marker";
 /// 8 to 12.5 s of it under load
 /// (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`).
 pub fn sync_file(file: &std::fs::File) -> std::io::Result<()> {
-    return crate::service_durable::defer_file(file, LOCK_MARKER_SYNC);
+    return crate::landing::service_durable::defer_file(file, LOCK_MARKER_SYNC);
 }
 
 fn link_file(
@@ -146,8 +146,8 @@ fn unlink_file(path: &Path) -> std::io::Result<()> {
     return std::fs::remove_file(path);
 }
 
-pub use crate::private_storage::rename_noreplace;
-pub use crate::rename_that_never_replaces::rename_unsupported;
+pub use crate::foundation::private_storage::rename_noreplace;
+pub use crate::foundation::rename_that_never_replaces::rename_unsupported;
 
 /// Whether a failed hard link means the filesystem makes none (link(2):
 /// `EPERM`),
@@ -291,7 +291,7 @@ fn write_marker_and_sync(
 ) -> std::io::Result<()> {
     std::io::Write::write_all(file, marker.as_bytes())?;
     // A kill here leaves a lock with its marker, not yet flushed.
-    crate::service_fault::reach(crate::service_fault::LOCK_MARKED_UNSYNCED);
+    crate::service::service_fault::reach(crate::service::service_fault::LOCK_MARKED_UNSYNCED);
     return (platform.sync)(file);
 }
 
@@ -340,7 +340,7 @@ pub fn place_lock(
         lock.display()
     );
     // A kill here leaves a lock without its marker.
-    crate::service_fault::reach(crate::service_fault::LOCK_CREATED_UNMARKED);
+    crate::service::service_fault::reach(crate::service::service_fault::LOCK_CREATED_UNMARKED);
     let marked: std::io::Result<()> = write_marker_and_sync(platform, &mut file, marker);
     if let Err(error) = marked {
         drop(file);

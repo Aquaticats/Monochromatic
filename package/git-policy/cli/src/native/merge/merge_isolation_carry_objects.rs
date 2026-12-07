@@ -18,17 +18,17 @@
 
 /// The capture's own record of one index entry,
 /// which is the shape its reading answers with.
-use crate::merge_isolation_carry_parts::CapturedIndex;
+use crate::merge::merge_isolation_carry_parts::CapturedIndex;
 /// The worktree path a filter name is built from.
-use crate::merge_isolation_changes::worktree_path;
+use crate::merge::merge_isolation_changes::worktree_path;
 /// Real Git,
 /// on either face.
-use crate::transaction_git::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

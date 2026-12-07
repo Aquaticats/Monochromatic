@@ -23,77 +23,77 @@
 /// The effective invocation directory after every `-C`,
 /// kept in a file of its own,
 /// re-exported where every caller of it already looks.
-pub use crate::commit_command_directory::effective_directory;
+pub use crate::commit::commit_command_directory::effective_directory;
 /// The directory the commit's own Git runs in.
-use crate::commit_command_directory::where_the_commit_runs;
+use crate::commit::commit_command_directory::where_the_commit_runs;
 /// The refusal of a form real Git refuses,
 /// kept in a file of its own.
-use crate::commit_command_form_refusal::refuse_a_form_git_refuses;
+use crate::commit::commit_command_form_refusal::refuse_a_form_git_refuses;
 /// What the command is handed and how it ends,
 /// kept in a file of their own,
 /// re-exported where every caller of them already looks.
-pub use crate::commit_command_input::{
+pub use crate::commit::commit_command_input::{
     CommitCommand,
     CommitEnding,
 };
 /// The words a stopped command is reported with.
-use crate::commit_command_words::{
+use crate::commit::commit_command_words::{
     report_stop,
     write_stderr,
 };
 /// Why the commit did not land,
 /// by the route that stopped it.
-use crate::commit_stop_reason::{
+use crate::commit::commit_stop_reason::{
     CommitStopReason,
     reason_of_events,
 };
-use crate::commit_timing::CommitTiming;
-use crate::commit_transaction::{
+use crate::commit::commit_timing::CommitTiming;
+use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionResult,
 };
-use crate::diagnostics::{
-    EngineFailureCode,
-    render_engine_failure,
-};
-/// The answer a finding carries about what a commit does with the bytes it names.
-use crate::event_hints::CommitCorrection;
-use crate::git_version::check_git_version;
-use crate::policy_checks::ShippedChecks;
-use crate::policy_engine::StageRequest;
-/// The events a policy pass or the gate reports.
-use crate::policy_events::{
-    PolicyEvent,
-    render_policy_events,
-};
-use crate::policy_trigger::Trigger;
-use crate::post_commit::{
+use crate::commit::post_commit::{
     NO_BLOCKING_CAUSE,
     POST_COMMIT_BLOCKED_EXIT_CODE,
     PostCommitRequest,
     blocked_reason,
     run_post_commit_gate,
 };
-use crate::repository_facts::RepositoryFacts;
-use crate::service_commit::{
+/// Standard error as a stream whose whole lines a thread of their own writes,
+/// and the writer that counts the time they took.
+use crate::foundation::standard_error_off_the_calling_thread::{
+    StandardErrorHand,
+    StandardErrorOffTheCallingThread,
+};
+use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
+use crate::invocation::git_version::check_git_version;
+use crate::landing::service_commit::{
     ServiceCommit,
     service_commit,
 };
-use crate::service_handoff::{
+use crate::landing::service_handoff::{
     ServiceHandoff,
     forget_the_push,
     hand_over,
     promote_the_push,
 };
-use crate::service_messages::render;
-/// Standard error as a stream whose whole lines a thread of their own writes,
-/// and the writer that counts the time they took.
-use crate::standard_error_off_the_calling_thread::{
-    StandardErrorHand,
-    StandardErrorOffTheCallingThread,
+use crate::landing::service_messages::render;
+use crate::policy::diagnostics::{
+    EngineFailureCode,
+    render_engine_failure,
 };
-use crate::time_spent_outside_the_phases::MeasuredStandardError;
-use crate::transaction_git::GitContext;
+/// The answer a finding carries about what a commit does with the bytes it names.
+use crate::policy::event_hints::CommitCorrection;
+use crate::policy::policy_checks::ShippedChecks;
+use crate::policy::policy_engine::StageRequest;
+/// The events a policy pass or the gate reports.
+use crate::policy::policy_events::{
+    PolicyEvent,
+    render_policy_events,
+};
+use crate::policy::policy_trigger::Trigger;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::transaction::transaction_git::GitContext;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 /// `Instant` is a monotonic reading the phases are measured with.
@@ -171,7 +171,7 @@ pub fn run_commit_command<F: RepositoryFacts>(
     // Why:  The record of an interrupted commit is the one thing that outlives the terminal it was stopped from, and the raise
     //       used to happen inside the report, before the record was written.
     if let Some(signal) = ending.signal {
-        let _ended = crate::forwarding::end_as_git_ended(signal);
+        let _ended = crate::invocation::forwarding::end_as_git_ended(signal);
     }
     return ending;
 }
@@ -228,7 +228,7 @@ fn run_timed<F: RepositoryFacts>(
     //  push, the upkeep and the notice of them) is written after this point (`doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
     //  finding 3). A release build holds no read of `CLI_GIT_TEST_ONLY_SERVICE_FAULT`, so a command that is not a control
     //  reaches nothing, and a build made for a control reaches it only when its variable names this point.
-    crate::service_fault::reach("after-answer");
+    crate::service::service_fault::reach("after-answer");
     // What: A commit that landed reports the bytes it holds, not the index the pass read before it.
     // Why:  the pass ran before the commit was made, so a sentence about the index is stale the moment those bytes
     //       are in a commit; the gate below names the landed bytes and the step they need, once.
@@ -323,7 +323,7 @@ fn post_commit(
             } else {
                 said.as_str()
             },
-            &crate::held_push_release_wakes_the_service::AskTheService {
+            &crate::landing::held_push_release_wakes_the_service::AskTheService {
                 context: command.context,
             },
         );
@@ -349,7 +349,7 @@ fn post_commit(
     //  only through the note the landing wrote (`service_claim_watch.rs`), and the person only through the line the next command
     //  reads from the record (`held_push_notices`). A release build holds no read of `CLI_GIT_TEST_ONLY_SERVICE_FAULT`, so only
     //  a build made for a control reaches this point with its variable naming it.
-    crate::service_fault::reach(crate::service_fault::AFTER_PROMOTE);
+    crate::service::service_fault::reach(crate::service::service_fault::AFTER_PROMOTE);
     let handing_over: Instant = Instant::now();
     let handed = hand_over(handoff, landed, &mut stderr);
     timing.handoff += handing_over.elapsed();
