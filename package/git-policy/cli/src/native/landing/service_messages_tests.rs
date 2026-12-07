@@ -613,9 +613,21 @@ fn messages_quote_their_constants_and_facts() {
     let no_manager: String = render(&ClientFailure::NoActivation(
         Platform::LinuxWithoutUserServices,
     ));
+    // What: the sentence for an account with no user service manager says what the program does there, not that a commit
+    //       needs nothing.
+    // Why:  it is printed after "this commit was not made", so a sentence saying a commit needs none contradicted the line
+    //       it follows (the second-pass read of 0.6.1-alpha.63, finding N4), and the reach step stops at once in that state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(noManager).toContain('stops rather than waiting for one'); expect(noManager).not.toContain('a commit needs none');
+    // ```
     assert!(
-        no_manager.contains("a commit needs none") && !no_manager.contains(LINGER_COMMAND),
-        "a machine with no user manager is told a commit starts the service itself: {no_manager}"
+        no_manager.contains(
+            "cannot start the commit service on demand here and stops rather than waiting for one"
+        ) && !no_manager.contains("a commit needs none")
+            && !no_manager.contains(LINGER_COMMAND),
+        "a machine with no user manager is told what this program does there: {no_manager}"
     );
     let branch: String = render(&ClientFailure::BranchKeepsChanging {
         branch: String::from("topic"),
