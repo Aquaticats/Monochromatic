@@ -3868,6 +3868,35 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+### The root handler reads every holder namespace before it moves a clone (taken 2026-12-07T10:54:46-05:00, veto open)
+
+The forced-removal design the project accepted on 2026-11-23 puts a read-only preflight over every holder namespace
+before the first unmount
+(`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
+lines 1708 to 1710 and 2132 to 2134),
+and `main`'s root handler makes none:
+its unmount turn moves the clone first
+(`package/git-policy/cli/src/native/worktree_clone_unmount/unmount_turn.rs`,
+its module doc;
+issue 6793).
+A read-only round of 2026-12-06 drafted four shapes;
+the session took the first,
+which keeps the accepted design with pieces it already adopted:
+
+- The handler's unmount turn makes the scan and the read-only preflight in its own process before its first mount call,
+  refuses with the design's own sentences where a holder namespace cannot be finished with,
+  and writes what it found in the second root-owned file beside the receipt that the design's V1 adopts.
+  It adds no request kind and no trigger,
+  because the unmount request is the trigger.
+  It costs a longer handler turn for every removal,
+  and a holder that appears after the read is still met by the busy answer,
+  as today.
+- Not taken:
+  a third request kind for a scan the wrapper asks for (a grammar,
+  a round trip and a stale window);
+  a read of only the namespaces the account could not read (a holder in the account's own namespaces after its read is missed);
+  amending the design to the code's order (gives up the guarantee for holders only root can read).
+
 ### Six choices from the gate read of the open questions (taken 2026-12-07T05:16:33-05:00, veto open)
 
 Recorded by the coordinating session after a Claude Sonnet gate read of the eleven open sections;
