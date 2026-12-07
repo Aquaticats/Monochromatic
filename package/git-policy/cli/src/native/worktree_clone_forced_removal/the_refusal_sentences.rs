@@ -36,10 +36,13 @@
 //!  (`the_refusal_of_a_line_this_removal_cannot_read`) is here for the same reason:
 //!  both placements of the removal ask it,
 //!  and neither builds a sentence of its own.
-//!  The other four answer no caller in this release:
-//!  the two about a holding folder belong to the preflight,
-//!  which no command reads,
-//!  and so do `a_holder_that_would_not_end` and `a_locked_holder`.
+//!  The other four answer one caller each or none:
+//!  the two about a holding folder belong to the never-end set,
+//!  which belongs to the act after the plan,
+//!  so they answer no caller of this release yet,
+//!  and `a_holder_that_would_not_end` and `a_locked_holder` answer the root handler's read-only preflight
+//!  (`worktree_clone_forced_removal/the_holders_before_the_first_mount_call.rs`),
+//!  which the unmount turn asks before its first mount call.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -244,6 +244,12 @@
 //!   the half that needs the plan:
 //!   which half of the never-end set spares each task,
 //!   and which of them the command may not end in place.
+//! - `the_holders_before_the_first_mount_call.rs`:
+//!   the read an unmount turn makes before its first mount call:
+//!   root's scan of the clone's dataset,
+//!   the scan file published beside the receipt,
+//!   and the read-only preflight over every holder namespace,
+//!   with the design's word and sentence for each refusal.
 //! - `the_reads_of_one_process_of_the_commands_namespace.rs`:
 //!   the reads one process of that namespace answers:
 //!   the links its working directory,
