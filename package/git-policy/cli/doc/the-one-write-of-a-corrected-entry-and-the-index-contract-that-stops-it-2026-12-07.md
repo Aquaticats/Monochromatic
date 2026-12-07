@@ -515,6 +515,32 @@ empty standard error.
 `size-pack: 858`,
 so Git took the objects from the pack and not from 10,000 loose files.
 
+### Correction, 2026-12-07: the proof above was not a proof
+
+Those three commands accept a pack whose entries Git cannot inflate.
+`git cat-file -e` answers from the pack's index alone,
+  and `git write-tree` writes trees from the names an index holds without reading a blob,
+  so neither ever decompresses an entry.
+`git count-objects -v` counts what the index lists.
+Run 4 asked `git fsck --no-dangling` of the pack this page measured and Git refused it:
+
+```text
+error:
+  cannot unpack 5626abf0...
+  from .git/objects/pack/pack-5eb5bdcd....pack at offset 12
+fatal:
+  pack has bad object at offset 12:
+  inflate returned -5
+```
+
+The cause is in `doc/troubleshooting/a-pack-entry-holds-the-deflated-object-alone.md`:
+a pack entry holds the object's own bytes,
+  and this page's writer deflated the loose-object framing `blob <size>\0` ahead of them.
+The timings in this section stand,
+  because they are the cost of writing the same bytes through the same loop;
+the two sentences that called the pack one Git reads do not,
+  and run 4's section 12 is the measurement of the fixed writer.
+
 ### What remains unmeasured
 
 The pack is written once the corrections are known and before `git write-tree` reads the private index,
