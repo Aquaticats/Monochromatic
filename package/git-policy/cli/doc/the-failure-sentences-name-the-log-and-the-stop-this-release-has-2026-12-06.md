@@ -129,6 +129,18 @@ So those clauses are unreachable from the release executable,
 and the control walks every failure a release can build.
 That control is `every_failure_a_release_can_build_names_no_unit_of_a_service_manager`,
 in the module `landing::service_messages::tests`.
+What it checks is four tokens in each rendering:
+`@*`,
+`--unit`,
+`.service` and `systemctl`.
+It is no search for the word "unit",
+so a sentence that says "this worktree's unit" or "names its unit" without one of those tokens passes it;
+the failures whose words this round rewrote are held by their own assertions beside it,
+which name the sentences they read:
+`the_log_command_reads_the_identifier_the_service_stamps_and_no_unit`,
+`the_steps_of_a_stopped_service_name_the_address_and_the_log_file_beside_it`,
+`the_failure_for_a_service_of_another_release_says_what_the_next_commit_does`,
+and `the_failure_for_a_manager_that_did_not_answer_names_the_address_the_status_prints`.
 A round that gives the client a watch again owes them the words this page gives the rest.
 
 ## The controls
@@ -148,6 +160,32 @@ skipping 11357:
 - `the_log_command_reads_the_identifier_the_service_stamps_and_no_unit`
 - `the_steps_of_a_stopped_service_name_the_address_and_the_log_file_beside_it`
 - `every_failure_a_release_can_build_names_no_unit_of_a_service_manager`
+
+## The second run: the two sentences nothing asserted, and the `--user` the log command never carried
+
+The branch's merge owner held the first run for two groups of rewritten sentences that no control read:
+the four phrases of `OtherRelease`,
+and the clause of `ManagerDidNotAnswer`.
+The first run's walk looked for the tokens `@*`,
+`--unit`,
+`.service` and `systemctl`,
+which neither group's old words held,
+so nothing failed when those words moved.
+The second run adds one control to each group,
+red by name against the old words put back for one run and never committed:
+
+- `the_failure_for_a_service_of_another_release_says_what_the_next_commit_does`
+- `the_failure_for_a_manager_that_did_not_answer_names_the_address_the_status_prints`
+
+`LOG_COMMAND` carries no `--user`,
+while the README's own examples for the service did,
+so the README's examples dropped it and the passage says why.
+journalctl's words for the form without either option are that it shows "all messages that the user can see",
+and its note on `--user` is that `--user` "only works if persistent logging is enabled",
+which is a promise a failure sentence must not depend on.
+Measured on this workstation on 2026-12-06,
+both forms show the service's lines there,
+so the choice is which one carries no condition.
 
 ## Which files this round touched
 

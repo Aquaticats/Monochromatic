@@ -1103,3 +1103,60 @@ fn the_steps_of_a_stopped_service_name_the_address_and_the_log_file_beside_it() 
         );
     }
 }
+
+/// What:
+///  The failure for a service of another release says what the next commit does about it,
+///  and what the program that answers here is when the wrapper's link is what kept it.
+/// Why:
+///  Those four phrases are the whole of what the failure tells a person beyond running the commit again,
+///  and this round rewrote all four when the release stopped writing units.
+///  A phrase no control asserts is a sentence a later round can change without noticing,
+///  which is what the merge owner of this branch found in run 1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = render({ kind: 'other-release' });
+/// for (const part of [...]) expect(words).toContain(part);
+/// ```
+#[test]
+fn the_failure_for_a_service_of_another_release_says_what_the_next_commit_does() {
+    let words: String = render(&ClientFailure::OtherRelease);
+    for part in [
+        "when it was asked to retire, so this commit was not made",
+        "stops this worktree's service and starts the program the wrapper's link names",
+        "the program that answers here is not the release you are running",
+        "keeps a commit service unit an earlier release left from starting anything",
+    ] {
+        assert!(words.contains(part), "the ending says `{part}`: {words}");
+    }
+}
+
+/// What:
+///  The failure for a manager that did not answer says the status names the address,
+///  and never a unit,
+///  nor a question the manager would be asked about one.
+/// Why:
+///  The status prints the address and no unit since `f071b3da5c`,
+///  so a clause that sends the reader to a unit name cannot be followed at all,
+///  and this round rewrote the clause without a control that read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = render({ kind: 'manager-did-not-answer', waited: 20s });
+/// expect(words).toContain('names the address it answers at');
+/// expect(words).not.toContain('names its unit');
+/// ```
+#[test]
+fn the_failure_for_a_manager_that_did_not_answer_names_the_address_the_status_prints() {
+    let words: String = render(&ClientFailure::ManagerDidNotAnswer {
+        waited: Duration::from_secs(20),
+    });
+    assert!(
+        words.contains("names the address it answers at"),
+        "the clause sends the reader to the address the status prints: {words}"
+    );
+    assert!(
+        !words.contains("names its unit") && !words.contains("asked about"),
+        "and names no unit and no question about one: {words}"
+    );
+}

@@ -12177,20 +12177,25 @@ console.log(hash.toString(16).padStart(32, "0"));
 
 The journal holds the service's lines under the identifier `monochromatic-git-policy-cli-service`,
 which is not the `monochromatic-git-policy-cli` a wrapper command's own entries carry.
+The reads below carry no `--user`,
+as the failure the program prints declares them (`LOG_COMMAND`),
+because journalctl's own words for that form are that it shows "all messages that the user can see".
+Its note on `--user` is why a read a person copies does not carry it:
+journalctl says `--user` "only works if persistent logging is enabled".
 Read the journal around the commit's `startMillis`:
 
 ```sh
 # sh: the service's lines one worktree wrote on 2026-11-01 between 22:52 and 22:54
-journalctl --user --identifier=monochromatic-git-policy-cli-service --since="2026-11-01 22:52:00" --until="2026-11-01 22:54:00" CLI_GIT_INSTANCE=<instance>
+journalctl --identifier=monochromatic-git-policy-cli-service --since="2026-11-01 22:52:00" --until="2026-11-01 22:54:00" CLI_GIT_INSTANCE=<instance>
 ```
 
 Or find the service's entry for one commit by the `requestId` of its timing line:
 
 ```sh
 # sh: the service's entry for one request, with its fields
-journalctl --user --output=json-pretty CLI_GIT_REQUEST_ID=30cbb78e-677f-41ff-b059-87d9f49d3409
+journalctl --output=json-pretty CLI_GIT_REQUEST_ID=30cbb78e-677f-41ff-b059-87d9f49d3409
 # sh: only what failed or did not go as intended
-journalctl --user --identifier=monochromatic-git-policy-cli-service --priority=warning
+journalctl --identifier=monochromatic-git-policy-cli-service --priority=warning
 ```
 
 Every line the service writes about a batch,
