@@ -3868,6 +3868,92 @@ whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
+### The wrapper reads root's scan file for its report first, then refuses a destroy without it (taken 2026-12-07T11:23:43-05:00, veto open)
+
+Once the root handler writes the scan file beside its receipt (the round queued at 504),
+nothing in the wrapper reads it yet.
+A read-only round of 2026-12-07 ranked four ways and put the report alone above the report and the refusal together,
+because the second costs another round;
+the session counts that as a cost and not a reason,
+and took both,
+in this order:
+
+- the removal's report and `doctor` name the holders root's scan found,
+  and say when the file is absent or stale;
+- then a destroy refuses where the scan file is missing,
+  as the design's V2 states.
+
+Not taken:
+the refusal alone (a stop that cannot name what the scan found);
+neither (a published file nobody reads).
+
+### Four choices from the read-only rounds of 2026-12-07 on open tasks (taken 2026-12-07T11:20:03-05:00, veto open)
+
+Each read-only round drafted options and ranked them;
+the session took each first-ranked one.
+
+- The resume loop and its first helper become commands of `package/pi-shared/subagent-driver`,
+  like the eight beside them,
+  with the first helper's own rule written in the package
+  (six hours,
+  two error texts,
+  at most three resumes of a round);
+  the second helper,
+  a placeholder that starts no round,
+  stays absent until a rule for it is decided (issue 6893).
+  Not taken:
+  keeping the loop in scratch behind the stopgap unit.
+- A round's own scan says the live-label class is unverified where it could not read a provider's listing,
+  and the prefix walk keeps its documented best effort.
+  Not taken:
+  the merging session handing each round a listing;
+  dropping the round's scan;
+  widening the prefix walk to every remote ref.
+- Every shadow tool's refused start prints the exit status as `pnpm-shadow`'s does,
+  so a person meets the same lines whichever shadow refuses.
+  Not taken:
+  `search-shadow` alone;
+  no status line.
+- `mpm-shadow`'s toolchain plan refuses a `musl` platform when no asset names `musl`,
+  and the four shadow tools' READMEs state the glibc floor.
+  Not taken:
+  the floor sentence alone;
+  shipping a `musl` build.
+
+### Three choices for the guard against requests that put a password dialog on the owner's desktop (taken 2026-12-07T10:58:06-05:00, veto open)
+
+A read-only round of 2026-12-07 read the session's task on this guard against `main` and drafted three questions;
+the session took the first-ranked option of each.
+
+- How a merge to the Pi driver reaches the starts after it (issue 6747,
+  met twice on 2026-11-30):
+  a check runs when such a merge lands,
+  starting the launcher and the driver against a stand-in for Pi,
+  and refuses to go on when a round does not start.
+  Not taken:
+  starts that run a copy fixed at a commit (a kept folder and a rebuild step,
+  and a running pass still runs what it loaded);
+  the habit alone (a person's habit,
+  not a check in code).
+- A unit a run starts through its own user manager with no `--slice` lands outside the polkit rule's match:
+  the guard adds `--slice=agent.slice` to a `systemd-run --user` call that names no slice,
+  before the command word,
+  and passes every other call untouched.
+  It is the first time the guard edits a call's words.
+  Not taken:
+  refusing such a call (refuses scopes runs start legitimately);
+  leaving it (open for any run that breaks the rule).
+- The read of the polkit rule and its install commands,
+  which the handover puts before the placement,
+  runs now as a gate read on Claude Sonnet:
+  the session cannot place root-owned files (it runs no `sudo`),
+  so the placement is handed to the owner as a runbook,
+  and a read before a change put to the owner is a gate read,
+  which the pause of short reviews of 2026-12-01 keeps running.
+  Not taken:
+  holding the read until the pause is lifted;
+  placing without the read.
+
 ### The root handler reads every holder namespace before it moves a clone (taken 2026-12-07T10:54:46-05:00, veto open)
 
 The forced-removal design the project accepted on 2026-11-23 puts a read-only preflight over every holder namespace
