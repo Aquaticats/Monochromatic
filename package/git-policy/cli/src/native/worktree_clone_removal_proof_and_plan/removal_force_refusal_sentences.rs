@@ -159,9 +159,10 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
 ///  the cancellation command where a destruction plan stands,
 ///  the mount or one force where none does,
 ///  and another removal where an earlier run already took the clone away.
-///  A sentence that named one of those where another holds
-///  sends a person to a command that refuses them
-///  (the second-pass read of 0.6.1-alpha.63, its L1 and Case 1).
+///  A sentence that named one of those where another holds sends a person to a command
+///  that refuses them
+///  (the second-pass read of 0.6.1-alpha.63;
+///  its L1 and Case 1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
