@@ -148,6 +148,7 @@ const built = builtExtension as unknown as {
   readonly trimShadowLog?: (options: { readonly logPath: string; },) => Promise<ShadowLogTrim>;
   readonly SHADOW_LOG_MAX_BYTES?: number;
   readonly SHADOW_LOG_KEPT_BYTES?: number;
+  readonly SHADOW_LOG_KEPT_DAYS?: number;
 };
 
 /**
@@ -328,9 +329,9 @@ const PLANTED_LOG_BYTES = MEASURED_HITS_ONLY_BYTES_PER_DAY * DEFAULT_LOG_MAX_AGE
 const APPEND_DEADLINE_MS = 20_000;
 
 /**
- File the Claude Code handler of the same log declares its window in.
+ Folder the Claude Code handler of the same log is written in.
  */
-const CLAUDE_CODE_WINDOW_SOURCE = join(
+const CLAUDE_CODE_HANDLER_FOLDER = join(
   import.meta.dirname,
   '..',
   '..',
@@ -340,7 +341,22 @@ const CLAUDE_CODE_WINDOW_SOURCE = join(
   'src',
   'handler',
   'cost-dismissal',
+);
+
+/**
+ File the Claude Code handler of the same log declares its window in.
+ */
+const CLAUDE_CODE_WINDOW_SOURCE = join(
+  CLAUDE_CODE_HANDLER_FOLDER,
   'shadow-record.ts',
+);
+
+/**
+ File the Claude Code handler of the same log declares its size bound in.
+ */
+const CLAUDE_CODE_TRIM_SOURCE = join(
+  CLAUDE_CODE_HANDLER_FOLDER,
+  'shadow-log-trim.ts',
 );
 
 /**
@@ -1351,5 +1367,44 @@ await describe({
     },),
 
     //endregion The window's relation to the Claude Code handler's
+
+    //region The bound's relation to the Claude Code handler's
+
+    describe({
+      name: 'SHADOW_LOG_MAX_BYTES',
+      children: [
+        it({
+          name: 'equals the bound the Claude Code handler of the same log trims at',
+          timeout: 60_000,
+          fn: async () => {
+            const bound = requireLogBound(built,);
+            const source = await readFile(
+              CLAUDE_CODE_TRIM_SOURCE,
+              'utf8',
+            );
+            /* oxlint-disable-next-line no-restricted-syntax/no-regex -- one integer on one declaration line of a fixed source file, with no input size or backtracking to bound */
+            const declared = /const MEASURED_HITS_ONLY_BYTES_PER_DAY: number = (?<rate>[\d_]+);/u.exec(source,);
+            const rate = declared?.groups?.rate;
+            if (rate === undefined) {
+              throw new Error(
+                `the Claude Code handler declares no MEASURED_HITS_ONLY_BYTES_PER_DAY in ${CLAUDE_CODE_TRIM_SOURCE}`,
+              );
+            }
+            /**
+             Bytes a day of hits-only records took, as the Claude Code handler declares it.
+             */
+            const declaredRate = Number(rate.replaceAll('_', ''),);
+            expect(bound,)
+              .toBe(declaredRate * (DEFAULT_LOG_MAX_AGE_DAYS + 1),);
+            expect(built.SHADOW_LOG_KEPT_DAYS,)
+              .toBe(DEFAULT_LOG_MAX_AGE_DAYS,);
+            expect(built.SHADOW_LOG_KEPT_BYTES,)
+              .toBe(declaredRate * DEFAULT_LOG_MAX_AGE_DAYS,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion The bound's relation to the Claude Code handler's
   ],
 },);

@@ -24,7 +24,9 @@ import {
 } from 'node:path';
 
 import { unitsOfMessage, } from './message-units.ts';
+import { withShadowLogLock, } from './shadow-log-lock.ts';
 import { readShadowLogTail, } from './shadow-log-tail.ts';
+import { trimShadowLogUnderLock, } from './shadow-log-trim.ts';
 
 import {
   COST_TERMS,
@@ -388,8 +390,10 @@ function createShadowWriter(logPath: string,): ShadowWriter {
    The window is the log's last `SEEN_LOG_BYTES` bytes, 512 KiB, which holds the
    number of records the Claude Code handler of the same log keeps. A hit
    recorded before that window is not in the set, so an event carrying it again
-   records it a second time; nothing rotates or prunes the log
-   (`package/pi-plugin/cost-dismissal/src/shadow-log-tail.ts`).
+   records it a second time; the log is trimmed to its newest records under a
+   measured size bound
+   (`package/pi-plugin/cost-dismissal/src/shadow-log-trim.ts`), which is what
+   puts a record past the window in the first place.
    */
 
   async function seed(): Promise<void> {
@@ -415,37 +419,51 @@ function createShadowWriter(logPath: string,): ShadowWriter {
     }
   }
   /**
-   Appends one record carrying only the hits new under this event.
+   Appends one record carrying only the hits new under this event,
+   and keeps the log to its size bound.
+
+   Nothing is written when every hit this event carried is already on record:
+   the record's own bytes are the only thing a hit adds. A log over its bound is
+   trimmed on every call, so a run of hits-free events still brings it back under
+   the bound.
 
    @param record - Record metadata and the session's hits
    */
   async function append(record: ShadowRecord,): Promise<void> {
     await seed();
-    /**
-     Hits this record contributes, in unit order.
-     */
-    const fresh: DismissalHit[] = [];
-    for (const hit of record.hits) {
-      /**
-       Deduplication key of the hit under this event.
-       */
-      const key = `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`;
-      if (seen.has(key)) continue;
-      seen.add(key,);
-      fresh.push(hit,);
-    }
     await mkdir(
       dirname(logPath,),
       { recursive: true, },
     );
-    await appendFile(
+    await withShadowLogLock({
       logPath,
-      `${JSON.stringify({
-        ...record,
-        hits: fresh,
-      },)}\n`,
-      'utf8',
-    );
+      work: async function appendAndTrim() {
+        /**
+         Hits this record contributes, in unit order.
+         */
+        const fresh: DismissalHit[] = [];
+        for (const hit of record.hits) {
+          /**
+           Deduplication key of the hit under this event.
+           */
+          const key = `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`;
+          if (seen.has(key)) continue;
+          seen.add(key,);
+          fresh.push(hit,);
+        }
+        if (fresh.length > 0) {
+          await appendFile(
+            logPath,
+            `${JSON.stringify({
+              ...record,
+              hits: fresh,
+            },)}\n`,
+            'utf8',
+          );
+        }
+        return await trimShadowLogUnderLock({ logPath, },);
+      },
+    },);
   }
   /**
    Frozen writer handed to the extension.
@@ -678,11 +696,26 @@ export default function piCostDismissal(_pi: ExtensionAPI,): void {
 
 export type { ShadowLogTail, } from './shadow-log-tail.ts';
 
-export type { DismissalHit, };
+export type { ShadowLogTrim, } from './shadow-log-trim.ts';
+
+export type { DismissalHit, ShadowRecord, ShadowWriter, };
 
 export {
   readShadowLogTail,
   SEEN_LOG_BYTES,
 } from './shadow-log-tail.ts';
 
+export {
+  MEASURED_HITS_ONLY_BYTES_PER_DAY,
+  SHADOW_LOG_KEPT_BYTES,
+  SHADOW_LOG_KEPT_DAYS,
+  SHADOW_LOG_MAX_BYTES,
+  trimShadowLog,
+} from './shadow-log-trim.ts';
+
 export { findSizeDismissal, };
+
+// The writer is exported for this package's own suite, which appends through it
+// directly to hold the log's rule to both halves without waiting on a host's
+// event timing (XPT).
+export { createShadowWriter, };
