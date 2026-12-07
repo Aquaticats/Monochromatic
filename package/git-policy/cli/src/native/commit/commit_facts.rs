@@ -109,7 +109,7 @@ impl<F: RepositoryFacts> PrivateIndexFacts<F> {
     /// ```ts
     /// createPrivateIndexFacts({ indexPath, objectDirectory, known });
     /// ```
-    pub fn new_remembering(
+    pub(crate) fn new_remembering(
         inner: F,
         index: &Path,
         object_directory: &Path,

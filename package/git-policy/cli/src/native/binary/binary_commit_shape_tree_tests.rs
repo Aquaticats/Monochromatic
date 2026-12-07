@@ -867,7 +867,7 @@ fn a_correcting_commit_leaves_a_pack_that_git_fsck_accepts() {
     let landed = run_commit(
         &fixture,
         repo.as_path(),
-        &a_corrections_shape().wrapped_words().as_slice(),
+        a_corrections_shape().wrapped_words().as_slice(),
     );
     assert_eq!(
         landed.code,
