@@ -315,6 +315,58 @@ pub enum ScopeKind {
     Global,
 }
 
+/// The methods of `ScopeKind`.
+impl ScopeKind {
+    /// What:
+    /// `pub fn store_word(self) -> &'static str` answers the word this scope's store takes in a name a person reads:
+    /// `repo` for a checkout's store and `global` for the machine-wide one.
+    /// Why:
+    /// One pair of cleanup units belongs to each store,
+    /// and a unit's name carries its store's word so that one store's pair stands beside the other's rather than
+    /// replacing it
+    /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    /// the section "`mpm-shadow`'s cleanup unit is one pair per store").
+    /// The word is read from the scope's own kind rather than from the store folder's name,
+    /// because the folder is a path the account's data home decides
+    /// and the kind is the one thing a name has to tell apart.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storeWord(): 'repo' | 'global' { return this === 'repo' ? 'repo' : 'global' }
+    /// ```
+    pub fn store_word(self) -> &'static str {
+        // What: `match self { ... }` picks the word of the one kind this scope is,
+        //  and `&'static str` is a text literal inside the binary;
+        //  its owning sibling `String` would allocate for a word that never changes.
+        // Why: every name and every sentence about a store's pair asks this one place, so the two words cannot drift.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this === 'repo') return 'repo'
+        // return 'global'
+        // ```
+        return match self {
+            // What: a checkout's store, `<data home>/monochromatic-dev/toolchain`.
+            // Why: it is the scope every command started inside a worktree works in.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'repo': return 'repo'
+            // ```
+            ScopeKind::Repo => "repo",
+            // What: the machine-wide store, `<data home>/monochromatic-dev/toolchain-global`.
+            // Why: it is the scope `--global` names, and `global` is the word that option and the printed commands
+            //  already carry.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case 'global': return 'global'
+            // ```
+            ScopeKind::Global => "global",
+        };
+    }
+}
+
 /// What:
 /// Every path one scope reads or writes.
 /// Why:
@@ -561,7 +613,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
 /// Where the account's own user units live,
 /// which is `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user`.
 /// Why:
-/// `service-install` writes the two files that start the cleanup pass there,
+/// `service-install` writes the two files that start one store's cleanup pass there,
 /// and the folder is computed from the environment map a command already holds rather than from a read of the process,
 /// so a test hands in a disposable home and no test writes this account's `~/.config`.
 /// The manager reads that folder by itself,
