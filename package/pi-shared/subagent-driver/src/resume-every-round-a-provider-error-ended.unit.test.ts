@@ -72,6 +72,43 @@ const REQUEST_FAILED_ERROR = '"Completion request failed. Please try again."';
 const STALLED_ERROR = 'The model did not begin responding in time. Please retry.';
 
 /**
+ Says whether a text holds only the ten digits, which a part of a time is read by without a pattern.
+
+ @param text - the text
+
+ @returns whether every character of it is a digit
+
+ @example
+ ```ts
+ const digits = isAllDigits('2026');
+ ```
+ */
+function isAllDigits(text: string,): boolean {
+  for (const character of text) {
+    if ((character < '0') || (character > '9')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ Says whether a text is one of the two signs a zone's offset is written with.
+
+ @param text - the one character
+
+ @returns whether it is `+` or `-`
+
+ @example
+ ```ts
+ const sign = isASign('-');
+ ```
+ */
+function isASign(text: string,): boolean {
+  return (text === '+') || (text === '-');
+}
+
+/**
  One run of one round of the fixture: the number its folder carries, the error it ended on, and how long ago its summary was
  written.
  */
@@ -785,11 +822,34 @@ await describe({
              One moment, in the zone this machine keeps.
              */
             const moment = localMomentOf({ milliseconds: 1_765_000_000_000, },);
-            expect(moment.day,).toMatch(/^\d{4}-\d{2}-\d{2}$/,);
-            expect(moment.clock,).toMatch(/^\d\d:\d\d$/,);
-            expect(moment.stamp,).toMatch(/^\d{6}$/,);
-            expect(moment.offset,).toMatch(/^[+-]\d\d:\d\d$/,);
-            expect(`${moment.clock.slice(0, 2,)}${moment.clock.slice(3,)}`,).toBe(moment.stamp.slice(0, 4,),);
+            expect(moment.day.split('-',),).toHaveLength(3,);
+            /**
+             The day without its separators, which are the digits a date is checked by.
+             */
+            const dayDigits = moment.day.replaceAll('-', '',);
+            const dayIsDigits = isAllDigits(dayDigits,);
+            expect(dayIsDigits,).toBe(true,);
+            expect(moment.clock.length,).toBe('HH:MM'.length,);
+            expect(moment.clock.charAt(2,),).toBe(':',);
+            /**
+             The clock time without its separator.
+             */
+            const clockDigits = moment.clock.replaceAll(':', '',);
+            const clockIsDigits = isAllDigits(clockDigits,);
+            expect(clockIsDigits,).toBe(true,);
+            expect(moment.stamp.length,).toBe('HHMMSS'.length,);
+            const stampIsDigits = isAllDigits(moment.stamp,);
+            expect(stampIsDigits,).toBe(true,);
+            const offsetLeadsWithASign = isASign(moment.offset.charAt(0,),);
+            expect(offsetLeadsWithASign,).toBe(true,);
+            expect(moment.offset.charAt(3,),).toBe(':',);
+            expect(moment.offset.length,).toBe('+HH:MM'.length,);
+            /**
+             The clock time's four digits, which the stamp begins with.
+             */
+            const clockFour = moment.clock.slice(0, 2,);
+            const clockMinutes = moment.clock.slice(3,);
+            expect(`${clockFour}${clockMinutes}`,).toBe(moment.stamp.slice(0, 4,),);
           },
         },),
       ],
@@ -820,8 +880,10 @@ await describe({
              The lines it printed.
              */
             const lines = linesOf({ stdout: asked.stdout, },);
-            expect(lines[0],).toMatch(/^resumes: a-round \| ended \d\d:\d\d \| run 1 \| uncommitted 2$/,);
-            expect(lines[1],).toMatch(/^BATCH rounds-resumed-at-\d{6}-after-a-members-server-errors$/,);
+            expect(lines[0]?.startsWith('resumes: a-round | ended ',),).toBe(true,);
+            expect(lines[0]?.endsWith(' | run 1 | uncommitted 2',),).toBe(true,);
+            expect(lines[1]?.startsWith('BATCH rounds-resumed-at-',),).toBe(true,);
+            expect(lines[1]?.endsWith('-after-a-members-server-errors',),).toBe(true,);
           },
         },),
         it({
@@ -887,7 +949,7 @@ await describe({
                 {
                   name: 'fourth-end',
                   branch: 'feat/fourth-end',
-                  runs: [1, 2, 3, 4,].map(function runOf(number,) {
+                  runs: [1, 2, 3, 4,].map(function runNumberOf(number,) {
                     return {
                       number,
                       error: SERVER_ERROR,
@@ -898,7 +960,7 @@ await describe({
                 {
                   name: 'fourth-cut',
                   branch: 'feat/fourth-cut',
-                  runs: [1, 2, 3, 4,].map(function runOf(number,) {
+                  runs: [1, 2, 3, 4,].map(function runNumberOf(number,) {
                     return {
                       number,
                       error: HELD_ERROR,

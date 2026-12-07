@@ -22,6 +22,9 @@
  not counted against that bound: an end because the pool was full says only that too many rounds asked at once, and on 2026-12-01,
  with one of four members answering, rounds reached their fourth run on pool cuts alone.
 
+ Each text is found by one pass over the error, which is one line a summary holds, and no pattern is used: the lead of the pool's
+ refusal, the two statuses and the two sentences are read by character ranges, so what a reader checks is what the code does.
+
  @module
  */
 
@@ -67,26 +70,226 @@ const MODEL_STALLED_TEXT = 'The model did not begin responding in time. Please r
 /**
  The providers' two sentences that say a request failed to be asked, each an error that says nothing about the round's own work.
  */
-export const PROVIDER_ERROR_TEXTS: readonly string[] = [REQUEST_FAILED_TEXT, MODEL_STALLED_TEXT];
+export const PROVIDER_ERROR_TEXTS: readonly string[] = [
+  REQUEST_FAILED_TEXT,
+  MODEL_STALLED_TEXT
+];
 
 /**
- The pool's own refusal when every member is held at once, as a run's error begins with it: a virtual writer whose every member is
- held ends a run with exactly this lead
- (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`).
+ The words the pool's own refusal begins with when every member is held at once, as a virtual writer whose every member is held ends
+ a run with them (`doc/troubleshooting/pi-virtual-writer-a-request-that-finds-every-member-held-ends-the-run.md`).
  */
-const HELD_ERROR_LEAD = /^There is no eligible [a-z-]+ member:/;
+const HELD_ERROR_LEAD = 'There is no eligible ';
 
 /**
- A status beginning `5`, which is how a provider's own server error reaches a summary: the status is the first word of the error.
+ The words that end the pool's name in that refusal, which stand between the name and the clause about each member.
  */
-const SERVER_ERROR_STATUS = /^5\d\d\b/;
+const HELD_ERROR_TAIL = ' member:';
 
 /**
- A `429`, which is how a member's refusal for its limit of requests reaches a summary.
+ The first character of a status a provider answers a server error with.
  */
-const OVER_LIMIT_STATUS = /^429\b/;
+const SERVER_ERROR_FIRST_CHARACTER = '5';
+
+/**
+ The status a member refuses a request for its limit of concurrent requests with.
+ */
+const OVER_LIMIT_STATUS = '429';
+
+/**
+ How many characters a status takes, which is three.
+ */
+const STATUS_CHARACTERS = 3;
+
+/**
+ The lowest character a digit can be.
+ */
+const LOWEST_DIGIT = '0';
+
+/**
+ The highest character a digit can be.
+ */
+const HIGHEST_DIGIT = '9';
+
+/**
+ The lowest character a pool's name can hold.
+ */
+const LOWEST_POOL_CHARACTER = 'a';
+
+/**
+ The highest character a pool's name can hold.
+ */
+const HIGHEST_POOL_CHARACTER = 'z';
+
+/**
+ The one character beside the letters a pool's name holds, which a name such as `writer-pool` carries.
+ */
+const POOL_WORD_SEPARATOR = '-';
+
+/**
+ The character a name's words are joined with in a status, and the one a status is followed by when nothing else follows it.
+ */
+const THE_EMPTY_TEXT = '';
 
 //endregion The numbers and texts the rule is made of
+
+/**
+ Says whether one character is a digit.
+
+ @param character - the character, which is empty text past the end of its text
+
+ @returns whether it is one of the ten digits
+
+ @example
+ ```ts
+ const digit = isDigit({ character: '4' });
+ ```
+ */
+function isDigit({ character, }: { readonly character: string },): boolean {
+  return (character >= LOWEST_DIGIT) && (character <= HIGHEST_DIGIT);
+}
+
+/**
+ Says whether one character may stand in a pool's name, which is a lower-case letter or the hyphen its words are joined with.
+
+ @param character - the character
+
+ @returns whether a pool's name may hold it
+
+ @example
+ ```ts
+ const allowed = isPoolCharacter({ character: '-' });
+ ```
+ */
+function isPoolCharacter({ character, }: { readonly character: string },): boolean {
+  return (((character >= LOWEST_POOL_CHARACTER) && (character <= HIGHEST_POOL_CHARACTER))
+    || (character === POOL_WORD_SEPARATOR));
+}
+
+/**
+ Says whether one character continues a word, which is what tells a status from the longer number a status is the head of: a word
+ is a letter, a digit or the underscore, as a pattern's own word boundary reads it.
+
+ @param character - the character, which is empty text past the end of its text
+
+ @returns whether a word continues with it
+
+ @example
+ ```ts
+ const ends = isWordCharacter({ character: ' ' });
+ ```
+ */
+function isWordCharacter({ character, }: { readonly character: string },): boolean {
+  return isDigit({ character, })
+    || ((character >= LOWEST_POOL_CHARACTER) && (character <= HIGHEST_POOL_CHARACTER))
+    || ((character >= 'A') && (character <= 'Z'))
+    || (character === '_');
+}
+
+/**
+ Says whether a text begins with a word and that word ends there.
+
+ @param shown - the text, which is one run's error
+
+ @param word - the word its head is read against
+
+ @returns whether the text begins with that whole word
+
+ @example
+ ```ts
+ const status = beginsWithAWholeWord({ shown: '429: the pool is full', word: '429' });
+ ```
+ */
+function beginsWithAWholeWord({
+  shown,
+  word,
+}: {
+  readonly shown: string;
+  readonly word: string;
+},): boolean {
+  if (!shown.startsWith(word,)) {
+    return false;
+  }
+  /**
+   The character the word ends before, which is empty text when the word is the whole text.
+   */
+  const after = shown.charAt(word.length,);
+  return (after === THE_EMPTY_TEXT) || (!isWordCharacter({ character: after, }));
+}
+
+/**
+ Says whether a text begins with a status beginning with `5`, which is a provider's own server error.
+
+ @param shown - the text, which is one run's error
+
+ @returns whether its first three characters are a status and the status ends there
+
+ @example
+ ```ts
+ const serverError = beginsWithAServerErrorStatus({ shown: '500 Internal Server Error' });
+ ```
+ */
+function beginsWithAServerErrorStatus({ shown, }: { readonly shown: string },): boolean {
+  if (!shown.startsWith(SERVER_ERROR_FIRST_CHARACTER)) {
+    return false;
+  }
+  if ((!isDigit({ character: shown.charAt(
+    1,
+  ), })) || (!isDigit({ character: shown.charAt(
+    2,
+  ), }))) {
+    return false;
+  }
+  /**
+   The character the status ends before.
+   */
+  const after = shown.charAt(STATUS_CHARACTERS,);
+  return (after === THE_EMPTY_TEXT) || (!isWordCharacter({ character: after, }));
+}
+
+/**
+ Says whether a text begins with the pool's own refusal that every member is held at once.
+
+ @param shown - the text, which is one run's error
+
+ @returns whether the text begins with `There is no eligible <pool> member:`
+
+ @example
+ ```ts
+ const held = beginsWithAPoolHold({ shown: 'There is no eligible writer-pool member: qwen is held' });
+ ```
+ */
+function beginsWithAPoolHold({ shown, }: { readonly shown: string },): boolean {
+  if (!shown.startsWith(HELD_ERROR_LEAD,)) {
+    return false;
+  }
+  /**
+   Where the words after the pool's name begin.
+   */
+  const tail = shown.indexOf(
+    HELD_ERROR_TAIL,
+    HELD_ERROR_LEAD.length,
+  );
+  if (tail === (-1)) {
+    return false;
+  }
+  /**
+   The pool's name.
+   */
+  const pool = shown.slice(
+    HELD_ERROR_LEAD.length,
+    tail,
+  );
+  if (pool === THE_EMPTY_TEXT) {
+    return false;
+  }
+  for (const character of pool) {
+    if (!isPoolCharacter({ character, },)) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /**
  Which of the five provider errors ended a run, which is what the resume's own sentence is chosen by.
@@ -123,10 +326,13 @@ export type ProviderErrorKind = (typeof PROVIDER_ERROR_KINDS)[number];
 export function providerErrorKindOf({ modelError, }: { readonly modelError: string },): {
   readonly kind?: ProviderErrorKind
 } {
-  if (HELD_ERROR_LEAD.test(modelError,)) {
+  if (beginsWithAPoolHold({ shown: modelError, },)) {
     return { kind: 'held', };
   }
-  if (OVER_LIMIT_STATUS.test(modelError,)) {
+  if (beginsWithAWholeWord({
+    shown: modelError,
+    word: OVER_LIMIT_STATUS,
+  },)) {
     return { kind: 'full', };
   }
   /**
@@ -140,7 +346,7 @@ export function providerErrorKindOf({ modelError, }: { readonly modelError: stri
   if (said !== undefined) {
     return { kind: (said === REQUEST_FAILED_TEXT) ? 'failed' : 'stalled', };
   }
-  if (SERVER_ERROR_STATUS.test(modelError,)) {
+  if (beginsWithAServerErrorStatus({ shown: modelError, },)) {
     return { kind: 'server-error', };
   }
   return {};
@@ -167,28 +373,26 @@ export function whyOf({
   readonly kind: ProviderErrorKind;
   readonly modelError: string;
 },): string {
-  switch (kind) {
-    case 'held': {
-      return 'every model provider this run can use was held at the same moment, each for a short while, and the request was given up instead of asked again';
-    }
-    case 'full': {
-      return 'the model providers this run can use were full, and stayed full for as long as the request was asked again';
-    }
-    case 'failed': {
-      return 'a model provider answered that the completion request failed and asked for another try, which the run did not get';
-    }
-    case 'stalled': {
-      return 'a model provider answered that the model did not begin responding in time and asked for another try, which the run did not get';
-    }
-    case 'server-error': {
-      return `one of the model providers answered a server error eight times in a row (\`${
-        modelError.slice(
-          0,
-          QUOTED_ERROR_CHARACTERS,
-        )
-      }\`)`;
-    }
+  if (kind === 'held') {
+    return 'every model provider this run can use was held at the same moment, each for a short while, and the request was given up instead of asked again';
   }
+  if (kind === 'full') {
+    return 'the model providers this run can use were full, and stayed full for as long as the request was asked again';
+  }
+  if (kind === 'failed') {
+    return 'a model provider answered that the completion request failed and asked for another try, which the run did not get';
+  }
+  if (kind === 'stalled') {
+    return 'a model provider answered that the model did not begin responding in time and asked for another try, which the run did not get';
+  }
+  /**
+   The head of the error, which is what a reader recognizes the provider by.
+   */
+  const quoted = modelError.slice(
+    0,
+    QUOTED_ERROR_CHARACTERS,
+  );
+  return `one of the model providers answered a server error eight times in a row (\`${quoted}\`)`;
 }
 
 /**
@@ -207,13 +411,13 @@ export function whyOf({
  ```
  */
 export function endedByAPoolCut({ modelError, }: { readonly modelError: string },): boolean {
-  return HELD_ERROR_LEAD.test(modelError,) || cutByItsError({ modelError, },);
+  return beginsWithAPoolHold({ shown: modelError, },) || cutByItsError({ modelError, },);
 }
 
 /**
  Says whether a round's ends that were no pool cut have reached the count at which a person takes it.
 
- @param endsThatWereNoPoolCut - how many of the round's ends were neither a provider's nor the pool's own cut
+ @param endsThatWereNoPoolCut - how many of the round's ends were neither a provider's own error nor the pool's cut
 
  @returns whether the round is left for a person
 
@@ -335,7 +539,7 @@ export function noWorktreeLineOf({ name, }: { readonly name: string },): string 
 }
 
 /**
- Reads the line a round is inside when the service manager cannot say whether its unit runs, which leaves it unnamed.
+ Reads the line about a round the service manager cannot say anything about, which leaves the round unnamed.
 
  A round whose state cannot be read is not resumed: on 2026-12-02 the session's own helper read a failed `systemctl` call as "not
  running", and a live round would have got a second writer on one branch.
