@@ -746,6 +746,11 @@ fn a_commit_whose_record_folder_was_taken_away_after_the_service_started_still_l
 /// that first line says only that the client's look found no message already here,
 /// so a host that held the client's thread up until the place was buffered leaves it out,
 /// and a control that demands both lines asserts the host's scheduling rather than the path.
+///   A line naming the write this commit is inside may come either side of the place:
+/// the note that says it is asked as each interval of the wait opens,
+/// so a write that begins after the place was said is news of a later interval
+/// (`write_the_interval`,
+/// and `doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
 /// The landing is held after its objects,
 /// which is after the place was sent and before the answer,
 /// until the control has read the place:
@@ -799,25 +804,53 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
     //  the line saying the service has not said where the commit stands is said by a look that found nothing,
     //  so it is said at most once and never after the place.
     let lines: Vec<&str> = notices.lines().collect();
-    assert!(
-        !lines.is_empty(),
-        "the place the service sent reached the person: {notices:?}"
-    );
-    let before_the_place: usize = lines.len() - 1;
+    // What: where the place stands among the lines this person read.
+    // Why:  the place's position is the claim, so it is read once here and every other line is judged against it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = lines.indexOf(place);
+    // ```
+    let at_the_place: usize = match lines.iter().position(|line| *line == place.as_str()) {
+        Some(at) => at,
+        None => panic!("the place the service sent reached the person: {notices:?}"),
+    };
     assert_eq!(
-        lines[before_the_place], place,
-        "the place is the last thing it says: {notices:?}"
+        lines.iter().filter(|line| **line == place.as_str()).count(),
+        1,
+        "the place is said once: {notices:?}"
     );
-    assert!(
-        before_the_place <= 1,
-        "only the line saying the service has not said where the commit stands comes before the place: {notices:?}"
-    );
-    for line in &lines[..before_the_place] {
+    // What: the line that may stand before the place, and the words of the write the commit is inside.
+    // Why:  a look that found nothing says the first, and the note of a beat says the second,
+    //       so no other line belongs to this wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unplaced = 'has not said where this commit stands';
+    // ```
+    let unplaced: &str = "has not said where this commit stands";
+    for (index, line) in lines.iter().enumerate() {
+        if index == at_the_place {
+            continue;
+        }
         assert!(
-            line.contains("has not said where this commit stands"),
-            "the line before the place says the service has not said where the commit stands: {notices:?}"
+            if index < at_the_place {
+                line.contains(unplaced) || line.contains(INSIDE_THE_WRITE)
+            } else {
+                line.contains(INSIDE_THE_WRITE)
+            },
+            "line {index} of {} is the place, the line saying the service has not said where the commit stands, or the write it is inside: {notices:?}",
+            lines.len()
         );
     }
+    assert!(
+        lines[..at_the_place]
+            .iter()
+            .filter(|line| line.contains(unplaced))
+            .count()
+            <= 1,
+        "the line saying the service has not said where the commit stands is said at most once, and never after the place: {notices:?}"
+    );
     wait_until_settled(&world);
     remove(world.root.as_path());
 }
