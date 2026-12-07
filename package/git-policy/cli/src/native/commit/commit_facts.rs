@@ -19,6 +19,7 @@
 /// Errors of the candidate layer.
 use crate::candidate_error::CandidateError;
 /// The prediction entry point and the request kinds.
+use crate::candidate_object::ObjectId;
 use crate::candidate_prediction::{
     CandidateRequest,
     PreparedCandidates,
@@ -51,6 +52,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::rc::Rc;
 
 /// The variable that names the index a Git child reads.
 const INDEX_FILE_VARIABLE: &str = "GIT_INDEX_FILE";
@@ -72,6 +74,9 @@ pub struct PrivateIndexFacts<F: RepositoryFacts> {
     inner: F,
     /// `GIT_INDEX_FILE` and `GIT_OBJECT_DIRECTORY` of the candidate reads.
     private: Vec<(OsString, OsString)>,
+    /// The bytes this command already holds, by the object name they hash to,
+    ///  which a commit that read its named worktree files in process answers with.
+    known: Vec<(ObjectId, Rc<[u8]>)>,
 }
 
 impl<F: RepositoryFacts> PrivateIndexFacts<F> {
@@ -90,9 +95,30 @@ impl<F: RepositoryFacts> PrivateIndexFacts<F> {
         index: &Path,
         object_directory: &Path,
     ) -> Self {
+        return PrivateIndexFacts::new_remembering(inner, index, object_directory, Vec::new());
+    }
+
+    /// What:
+    ///  The same facts, with the bytes this command already holds for the candidates it staged in process.
+    /// Why:
+    ///   A commit that reads its named worktree files before anything is staged has each candidate's bytes and object
+    ///  name in hand,
+    ///  and the policies must judge those bytes rather than start Git for each one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// createPrivateIndexFacts({ indexPath, objectDirectory, known });
+    /// ```
+    pub fn new_remembering(
+        inner: F,
+        index: &Path,
+        object_directory: &Path,
+        known: Vec<(ObjectId, Rc<[u8]>)>,
+    ) -> Self {
         return PrivateIndexFacts {
             inner,
             private: private_entries(index, object_directory),
+            known,
         };
     }
 
@@ -249,12 +275,24 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         let context: GitContext = self.inner.transaction_context();
         let mut overlay: Vec<(OsString, OsString)> = context.overlay.clone();
         overlay.extend(self.private.iter().cloned());
-        return prepare_candidates(
+        let mut prepared: PreparedCandidates = prepare_candidates(
             context.real_git.as_path(),
             context.global_prefix.as_slice(),
             overlay.as_slice(),
             request,
-        );
+        )?;
+        // What: the bytes this command read from the named worktree files answer for their object names.
+        // Why:  the entry written in process names an object that is not in the store until a start writes it,
+        //  and the policies must not start Git to read bytes this process already holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [object, bytes] of this.known) prepared.store.remember(object, bytes);
+        // ```
+        for (object, bytes) in &self.known {
+            prepared.store.remember(object.clone(), Rc::clone(bytes));
+        }
+        return Ok(prepared);
     }
 
     fn asked_location(&self) -> Option<Result<RepositoryLocation, String>> {

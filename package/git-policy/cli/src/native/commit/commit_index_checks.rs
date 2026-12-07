@@ -62,7 +62,9 @@ use std::path::Path;
 /// ```ts
 /// const indexFileTimes = (file) => { try { const s = stat(file); return [s.atime, s.mtime]; } catch { return undefined; } };
 /// ```
-fn index_file_times(file: &Path) -> Option<(std::time::SystemTime, std::time::SystemTime)> {
+pub(crate) fn index_file_times(
+    file: &Path
+) -> Option<(std::time::SystemTime, std::time::SystemTime)> {
     // What: the file's own recorded facts, or nothing when the operating system cannot answer about it.
     // Why:  one answer carries both times, so the file is asked once.
     let held: std::fs::Metadata = std::fs::metadata(file).ok()?;

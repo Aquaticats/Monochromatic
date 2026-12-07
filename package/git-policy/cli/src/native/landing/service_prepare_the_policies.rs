@@ -22,6 +22,7 @@ use crate::commit_convergence::{
     converge_commit_policies,
 };
 use crate::commit_facts::PrivateIndexFacts;
+use crate::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::commit_transaction::{
     CommitInvocation,
     TransactionStop,
@@ -62,6 +63,7 @@ pub(crate) fn the_policies<'a, F: RepositoryFacts>(
     request: &StageRequest,
     setup: &Preparation,
     candidate_paths: &[Vec<u8>],
+    staged: &StagedNamedFiles,
 ) -> Result<
     (
         ShippedChecks<PrivateIndexFacts<&'a mut F>>,
@@ -73,12 +75,22 @@ pub(crate) fn the_policies<'a, F: RepositoryFacts>(
 > {
     let context: &GitContext = invocation.context;
     let cwd: &Path = invocation.cwd;
+    // What: the named files the preparation read in process are the candidates' own bytes, so no policy starts Git for
+    //  one of them.
+    // Why:  the entry written in process names an object no start has written yet, and the bytes this command holds are
+    //  the bytes the entry names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const private = privateChecks({..., candidates: stagedAtBase(base, candidatePaths), known: staged.bytes });
+    // ```
     let mut private: ShippedChecks<PrivateIndexFacts<&mut F>> = private_checks(
         checks,
         setup.indexes.commit_index.as_path(),
         setup.indexes.object_directory.as_path(),
         setup.capture.layout.real_index_path.as_path(),
         staged_at_base(base_object(&setup.capture)?, candidate_paths),
+        staged.bytes.clone(),
     );
     // A selection the person made leaves the policies read-only: they report, and the commit is exactly what was chosen.
     //

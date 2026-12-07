@@ -24515,6 +24515,10 @@ Only the replay of a caller's `git add` keeps the caller's own mode.
 Preparation constructs candidate facts from the private index,
 writes each policy's corrections into the private index,
 and restarts the whole ordered policy sequence after exact candidate changes.
+An explicit-path commit writes the selected paths step 3 names into that index before the policies run,
+so a policy reads the bytes the worktree holds at a path the command names,
+and not a blob any start wrote
+(`commit_index_named_worktree_entries.rs`).
 Only the final unchanged pass emits findings.
 A commit prepared again after a moved branch runs every policy again
 (see "Policy re-run after a retried landing").
@@ -24613,8 +24617,29 @@ For injected commit-only semantics:
     and a file it cannot read is left to Git alone).
     Native Git tracks these paths through the real index and takes their worktree content without asking an ignore rule,
     so the private index must track them too (issue 1807).
-3.  Add selected worktree paths to that index using Git pathspec semantics,
+3.  Write each selected element that names one plain file into that index in process,
+    with the bytes the worktree holds, the object name those bytes hash to and the file's own stat data,
+    so the path is a candidate before anything is staged;
+    then add selected worktree paths to that index using Git pathspec semantics,
     and only the paths native Git takes for the same pathspecs.
+    What this writes, and what it leaves to `git add`, is exact
+    (`commit_index_named_worktree_entries.rs`):
+    an entry the index already holds at the path,
+    with the plain-file mode `100644`,
+    no mark of its own and no merge stage,
+    whose worktree file is a regular file that is not executable and no larger than a bound of its own.
+    Every other element is left to Git:
+    a path no entry holds may be one an ignore rule covers and its refusal must stand,
+    a path the worktree no longer holds is staged as its deletion,
+    a link, an executable file and a submodule are modes Git decides,
+    and an element that names a directory or a pattern is a pathspec only Git resolves,
+    and those are staged here, before the policies read the candidates,
+    with the start and the words below.
+    A file under a clean filter or an end-of-line rule is read here as the bytes the worktree holds and not as the
+    bytes Git would store,
+    which the owner's answer of 2026-12-07 gives up
+    (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:
     it carries no pathspec magic,
     no pattern character of the mode in effect (`*`,
@@ -24711,6 +24736,14 @@ For injected commit-only semantics:
     naming the path Git named;
     a pathspec file this wrapper cannot read is left to Git alone.
 4.  Apply policy patches to the commit index.
+    A corrected entry is written once, by the pass's own two Git starts,
+    which replace the entry step 3 wrote at that path.
+    After the passes settle,
+    the selected paths step 3 wrote in process that no pass corrected are added with the start and the words step 3
+    names,
+    because only `git add` writes the blob such an entry names and records the file's stat data.
+    A commit whose named paths the policies all correct therefore starts no `git add` at all,
+    which the spawn budget of `binary_budget_tests.rs` counts.
 5.  Remove pathspecs and internal `--only` before invoking native Git
     because the private index is the complete intended tree.
     Only a token in option position is removed:
