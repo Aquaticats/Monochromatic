@@ -172,7 +172,9 @@ no test could drive a whole call as far as its verdict.
 
 The source lines named above,
 read in this round's worktree;
-the two gate records of 2026-12-04 and 2026-12-06;
+the two gate records of 2026-12-04 and 2026-12-06,
+and the account of what the alpha.63 call printed,
+which the round's own brief gives;
 and the kept logs of the controls,
 which the round that ran them named in its report.
 
