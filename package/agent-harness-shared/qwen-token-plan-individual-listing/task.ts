@@ -49,9 +49,8 @@ export default {
   'watch:build:js:node': { extends: 'watch:build:js:node', },
   'lint': { extends: 'lint', },
   'lint:types': {
-    description: 'Write the generated facts file when a fresh checkout has none, then type-check',
+    description: 'Type check the package, which reads the generated Pi facts its build writes',
     run: [
-      'mise run build:generate',
       'mise run lint:types:check',
     ],
   },
