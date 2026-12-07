@@ -38,7 +38,7 @@ use crate::service_ended_through_a_pinned_handle::CauseOfAnUnprovenNote;
 /// ```ts
 /// const NO_LIVING_PROCESS = 'names no process that is still running';
 /// ```
-pub(super) const NO_LIVING_PROCESS: &str = "names no process that is still running";
+pub(crate) const NO_LIVING_PROCESS: &str = "names no process that is still running";
 
 /// What:
 ///  The clause for an address this command found no note beside,
@@ -57,7 +57,7 @@ pub(super) const NO_LIVING_PROCESS: &str = "names no process that is still runni
 /// ```ts
 /// const NO_NOTE = 'is not there or holds no note this command can read, so nothing names the process that serves that address: a service at an abstract name writes no note at all';
 /// ```
-pub(super) const NO_NOTE: &str = "is not there or holds no note this command can read, so nothing names the process that serves that address: a service at an abstract name writes no note at all";
+pub(crate) const NO_NOTE: &str = "is not there or holds no note this command can read, so nothing names the process that serves that address: a service at an abstract name writes no note at all";
 
 /// What:
 ///  The clause for a note whose boot this host cannot match:
@@ -149,7 +149,7 @@ const NOT_PROVEN_AT_THE_PLATFORM: &str =
 /// ```ts
 /// const NOT_OURS = 'names a process this command did not start, so it is left alone and nothing was sent to it';
 /// ```
-pub(super) const NOT_OURS: &str =
+pub(crate) const NOT_OURS: &str =
     "names a process this command did not start, so it is left alone and nothing was sent to it";
 
 /// What:
@@ -166,7 +166,7 @@ pub(super) const NOT_OURS: &str =
 /// ```ts
 /// const theClauseOf = (cause) => ({ 'the-boot-is-not-this-hosts': NOT_PROVEN_AT_THE_BOOT, 'the-note-spells-no-start-time': NOT_PROVEN_AT_THE_START_TIME, 'the-process-could-not-be-held': NOT_PROVEN_AT_THE_HANDLE, 'the-kernel-refused-the-signal': NOT_PROVEN_AT_THE_SIGNAL })[cause];
 /// ```
-pub(super) fn the_clause_of(cause: CauseOfAnUnprovenNote) -> &'static str {
+pub(crate) fn the_clause_of(cause: CauseOfAnUnprovenNote) -> &'static str {
     // `match` reads the one cause this ending carried, and each arm answers the clause that names it.
     return match cause {
         CauseOfAnUnprovenNote::BootIsNotThisHosts => NOT_PROVEN_AT_THE_BOOT,
@@ -188,4 +188,4 @@ pub(super) fn the_clause_of(cause: CauseOfAnUnprovenNote) -> &'static str {
 /// ```ts
 /// const ANOTHER_BOOT = 'names another boot';
 /// ```
-pub(super) const ANOTHER_BOOT: &str = "names another boot";
+pub(crate) const ANOTHER_BOOT: &str = "names another boot";
