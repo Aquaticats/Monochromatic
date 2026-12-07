@@ -223,9 +223,6 @@ pub mod add_registration_reads;
 /// Why the route declined an add after its gate,
 /// and the one line a person reads for it.
 mod add_route_decline;
-/// The slot the gate takes for a new clone,
-/// and the two refusals a destination earns before the add writes.
-mod add_slot_name_for_a_new_clone;
 /// Which add the route serves,
 /// and the facts every step uses.
 pub mod add_route_gate;
@@ -237,6 +234,9 @@ pub mod add_route_git;
 pub mod add_route_plan;
 /// One step per phase.
 pub mod add_route_steps_facts_and_refusal;
+/// The slot the gate takes for a new clone,
+/// and the two refusals a destination earns before the add writes.
+mod add_slot_name_for_a_new_clone;
 /// The pool's calls.
 pub mod add_zfs;
 /// The origin's and the clone's snapshots and bookmarks.

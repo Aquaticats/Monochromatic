@@ -67,8 +67,8 @@ fn a_slot_a_dataset_name_cannot_hold_is_refused_with_the_character_named() {
     // Why:  each of them is a character no dataset name may hold,
     //       and a name holding one would reach the pool and stop there.
     let refused: &[char] = &[
-        ';', '&', '|', '$', '`', '\'', '"', '@', '#', '%', '~', '^', '*', '[', ']', '(', ')',
-        '\\', 'é',
+        ';', '&', '|', '$', '`', '\'', '"', '@', '#', '%', '~', '^', '*', '[', ']', '(', ')', '\\',
+        'é',
     ];
     for character in refused {
         let name: String = format!("a{character}b");
@@ -100,11 +100,8 @@ fn a_slot_a_dataset_name_cannot_hold_is_refused_with_the_character_named() {
     assert!(!first.contains("`|`"), "{first}");
     // What: a destination that names no folder is refused by the key rule.
     // Why:  the add prints that sentence rather than reading an empty slot.
-    let no_folder: String = slot_of_a_new_clone(
-        Path::new("/"),
-        the_worktrees_folder().as_path(),
-    )
-    .expect_err("the root names no folder the route serves");
+    let no_folder: String = slot_of_a_new_clone(Path::new("/"), the_worktrees_folder().as_path())
+        .expect_err("the root names no folder the route serves");
     assert!(no_folder.contains("cannot key a record"), "{no_folder}");
     // What: a name the slot rule refuses keeps that rule's own sentence and its way forward.
     // Why:  a space is one character the pool accepts,
