@@ -12039,6 +12039,8 @@ worktree_clone_removal_proof_and_plan::removal_stop enum BookmarkRefusalReason
 worktree_clone_removal_proof_and_plan::removal_stop enum RemovalStop
 #   75f2a0e009 is the read that found it and this round's field publishes it: a stop's own field states which use of a plan refused
 worktree_clone_removal_proof_and_plan::removal_stop enum WhatThePlanCouldNotDo
+#   8403ca6fc3 is the read that found the wrong sentence, and this round's stop carries its state: what the run did to the clone
+worktree_clone_removal_proof_and_plan::removal_stop enum WhatThisRunDidToTheClone
 worktree_clone_removal_proof_and_plan::removal_stop field RefusedBookmark::createtxg
 worktree_clone_removal_proof_and_plan::removal_stop field RefusedBookmark::guid
 worktree_clone_removal_proof_and_plan::removal_stop field RefusedBookmark::name

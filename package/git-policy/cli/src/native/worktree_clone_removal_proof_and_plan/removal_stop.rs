@@ -96,19 +96,38 @@ impl BookmarkRefusalReason {
 }
 
 /// What:
-///  Every way a removal stops.
+///  What a removal did to the clone before it stopped at a plan it could not write,
+///  and whether a destruction plan stands there.
 /// Why:
-///  A stop before the first delete keeps the registration,
-///  the records and every snapshot;
-///  a stop after one of the batch's requests keeps the plan's own record of what that request
-///  did,
-///  and its message says which of the two states it left.
-///  Each arm names what a person has to change before a retry.
+///  The plan's folder and the plan's publish are the last two steps of the half that unmounted the clone,
+///  so a stop at either of them is reached with the clone out of its slot,
+///  and the way a person has back to a mounted clone is the cancellation command where a plan stands
+///  and the mount or one force where none does.
+///  Two producers are other states and say so:
+///  the head-gone path stands over a clone an earlier run destroyed,
+///  and the plan's own read refuses before this run unmounts anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Stop = { kind: ... };
+/// type WhatThisRunDidToTheClone = 'the-clone-is-unmounted-and-its-plan-stands' | 'the-clone-is-unmounted-and-no-plan-stands' | 'the-clone-was-already-gone-and-its-plan-stands' | 'nothing-was-unmounted-and-its-plan-stands';
 /// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WhatThisRunDidToTheClone {
+    /// This run unmounted the clone from its slot,
+    /// and a destruction plan stands at the clone's own name.
+    TheCloneIsUnmountedAndItsPlanStands,
+    /// This run unmounted the clone from its slot,
+    /// and no destruction plan stands,
+    /// because this entry refuses one that does.
+    TheCloneIsUnmountedAndNoPlanStands,
+    /// An earlier run destroyed the clone,
+    /// and the destruction plan that says so stands.
+    TheCloneWasAlreadyGoneAndItsPlanStands,
+    /// This run unmounted nothing,
+    /// because the plan's own read refused before the unmount was asked.
+    NothingWasUnmountedAndItsPlanStands,
+}
+
 /// What:
 ///  Which use of a destruction plan was refused.
 /// Why:
@@ -133,6 +152,20 @@ pub enum WhatThePlanCouldNotDo {
     BePublished,
 }
 
+/// What:
+///  Every way a removal stops.
+/// Why:
+///  A stop before the first delete keeps the registration,
+///  the records and every snapshot;
+///  a stop after one of the batch's requests keeps the plan's own record of what that request
+///  did,
+///  and its message says which of the two states it left.
+///  Each arm names what a person has to change before a retry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Stop = { kind: ... };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RemovalStop {
     /// The add's binding record for this slot could not be read.
@@ -312,6 +345,10 @@ pub enum RemovalStop {
         /// What the plan was wanted for,
         /// which decides whether a force is a way through.
         what_the_plan_could_not_do: WhatThePlanCouldNotDo,
+        /// What this run did to the clone before this stop,
+        /// which the sentence of a plan this run could not write names,
+        /// because a person's way back differs by whether the clone left its slot and by whether a plan stands.
+        what_this_run_did_to_the_clone: WhatThisRunDidToTheClone,
     },
     /// The clone the add recorded cannot be proved,
     /// and this removal carried less than two forces.
