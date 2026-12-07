@@ -41,6 +41,7 @@ import {
   PROGRAMS_THAT_END_THE_MACHINE,
   REAL_SYSTEMCTL_VARIABLE,
   REAL_SYSTEMD_RUN_VARIABLE,
+  SLICE_WORD_OF_A_RUNS_UNIT,
   STAND_IN_PROGRAMS,
   SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
   writeThePassesTheCallOnScript,
@@ -363,6 +364,29 @@ function theCallsOf({ name, }: { readonly name: AProgramTheGuardStandsInFor },):
 }
 
 /**
+ The words a recording tool is handed for one call the guard lets through: the one word the guard puts in front of a slice-less
+ `systemd-run --user` call, and then the call's own words in the order the call wrote them. A `systemctl` call is handed its own words
+ and nothing else, which is the shape every call of the two lists above has.
+
+ @param program - the manager client the call names
+
+ @param words - the words after the program's own name
+
+ @returns the words the tool is handed, in their order
+
+ @example
+ ```ts
+ const handed = theWordsTheToolIsHanded({ program: 'systemd-run', words: ['--user', '--scope', '--', 'true'] });
+ ```
+ */
+function theWordsTheToolIsHanded({ program, words, }: {
+  readonly program: AProgramTheGuardStandsInFor;
+  readonly words: readonly string[];
+},): readonly string[] {
+  return (program === 'systemd-run') ? [SLICE_WORD_OF_A_RUNS_UNIT, ...words,] : words;
+}
+
+/**
  One way a run's guard folder reaches the entry that answers a call.
  */
 type AWayToTheEntry = {
@@ -394,23 +418,27 @@ type AWayToTheEntry = {
  A run armed today reaches its entry the first way. A run armed before the entry was copied into its own folder holds a link of the
  second kind, pointing at an entry file whose words are read where they stand, so both ways must answer a call the same way.
  */
+const THE_SHELL_OF_A_RUNS_GUARD: AWayToTheEntry = {
+  way: 'the link whose shell passes the call on',
+  id: 'its-shell',
+  runsTheTool: true,
+  linksIn: function theShellsFolder(arms,) {
+    return arms.links;
+  },
+};
+
+const A_LINK_STRAIGHT_AT_THE_ENTRY: AWayToTheEntry = {
+  way: 'a link straight at the entry, with no shell in front of it',
+  id: 'straight-at-the-entry',
+  runsTheTool: false,
+  linksIn: function theStraightLinksFolder(arms,) {
+    return arms.linksStraightAtTheEntry;
+  },
+};
+
 const THE_TWO_WAYS_A_STAND_IN_IS_REACHED: readonly AWayToTheEntry[] = [
-  {
-    way: 'the link whose shell passes the call on',
-    id: 'its-shell',
-    runsTheTool: true,
-    linksIn: function theShellsFolder(arms,) {
-      return arms.links;
-    },
-  },
-  {
-    way: 'a link straight at the entry, with no shell in front of it',
-    id: 'straight-at-the-entry',
-    runsTheTool: false,
-    linksIn: function theStraightLinksFolder(arms,) {
-      return arms.linksStraightAtTheEntry;
-    },
-  },
+  THE_SHELL_OF_A_RUNS_GUARD,
+  A_LINK_STRAIGHT_AT_THE_ENTRY,
 ];
 
 /**
@@ -571,7 +599,25 @@ await describe({
               },
             });
             expect(run.status,).toBe(3,);
-            expect(await readFile(record, 'utf8',),).toBe('--user\n--scope\n--\ntrue\n',);
+            // The one word this guard puts in front of a call's own words, and then those words in the order the call wrote them.
+            expect(await readFile(record, 'utf8',),).toBe(`${SLICE_WORD_OF_A_RUNS_UNIT}\n--user\n--scope\n--\ntrue\n`,);
+          },
+        },),
+        it({
+          name: 'puts a slice-less --user call in the run\'s slice through the shell of its guard, as the one word that shell carries',
+          fn: async () => {
+            await using arms = await makeTestArms('a-slice-less-user-call',);
+            /**
+             What the call came to, made through the link whose shell passes the call on.
+             */
+            const answer = await theAnswerOfOneCall({
+              arms,
+              way: THE_SHELL_OF_A_RUNS_GUARD,
+              name: 'systemd-run',
+              words: ['--user', '--scope', '--', 'true',],
+            });
+            expect(answer.status,).toBe(0,);
+            expect(answer.handedToTheTool,).toBe(`${SLICE_WORD_OF_A_RUNS_UNIT}\n--user\n--scope\n--\ntrue\n`,);
           },
         },),
         it({
@@ -739,7 +785,9 @@ await describe({
               },
             );
             expect(await readFile(straight, 'latin1',),).toBe(asText,);
-            expect(await readFile(recorded, 'latin1',),).toBe(asText,);
+            // The one word this guard puts in front of a slice-less `systemd-run --user` call, then the call's own words as the bytes
+            // the caller wrote, which is what this control is about: the guard added a word and re-encoded none of them.
+            expect(await readFile(recorded, 'latin1',),).toBe(`${SLICE_WORD_OF_A_RUNS_UNIT}\0${asText}`,);
           },
         },),
         it({
@@ -818,8 +866,9 @@ await describe({
                 if (call.passes) {
                   if (way.runsTheTool) {
                     expect(answer.status,).toBe(0,);
-                    // The tool was handed the call's own words, in their order, and nothing was refused.
-                    expect(answer.handedToTheTool,).toBe(`${call.words.join('\n',)}\n`,);
+                    // The tool was handed the call's own words, in their order, with the guard's word in front of them where it puts
+                    // one; nothing was refused.
+                    expect(answer.handedToTheTool,).toBe(`${theWordsTheToolIsHanded({ program: name, words: call.words, },).join('\n',)}\n`,);
                     expect(answer.noted,).toBeUndefined();
                     return;
                   }
