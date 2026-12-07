@@ -1,77 +1,35 @@
 /**
  Test harness helpers for pi-statusline extension registration checks.
- 
+
+ The fake Pi host is the shared one:
+ `createFakeExtensionHost()` from
+ `@monochromatic-dev/pi-shared-extension-verification`, which the extension's
+ verification calls too. This package used to carry a member-by-member copy of
+ its own, and the two copies drifted from every other plugin's; what stays here
+ is what only pi-statusline's cases need, the provider-response and session-start
+ events and the extension context whose footer status the cases read back.
+
  @module
  */
 
 import type {
-  ExtensionAPI,
+  AfterProviderResponseEvent,
   ExtensionContext,
   ExtensionHandler,
-  SessionShutdownEvent,
   SessionStartEvent,
 } from '@earendil-works/pi-coding-agent';
 
 //region Types
 
 /**
- Minimal after-provider-response event shape used by the fake harness.
- */
-type AfterProviderResponseEvent = {
-  /**
-   Pi event discriminant.
-   */
-  readonly type: 'after_provider_response';
-  /**
-   HTTP status code reported by provider transport.
-   */
-  readonly status: number;
-  /**
-   Provider response headers.
-   */
-  readonly headers: Record<string, string>;
-};
-
-/**
  Captured `after_provider_response` handler signature.
  */
-type AfterProviderResponseHandler = ExtensionHandler<AfterProviderResponseEvent>;
+export type AfterProviderResponseHandler = ExtensionHandler<AfterProviderResponseEvent>;
 
 /**
  Captured `session_start` handler signature.
  */
-type SessionStartHandler = ExtensionHandler<SessionStartEvent>;
-
-/**
- Captured `session_shutdown` handler signature.
- */
-type SessionShutdownHandler = ExtensionHandler<SessionShutdownEvent>;
-
-/**
- Fake Pi API harness with captured event handlers.
- */
-type FakePiApiHarness = {
-  /**
-   Mock Pi extension API.
-   */
-  readonly api: ExtensionAPI;
-  /**
-   Observed registration calls.
-   */
-  readonly registrations: readonly string[];
-  /**
-   Captured provider response handlers.
-   */
-  readonly afterProviderResponseHandlers: readonly AfterProviderResponseHandler[];
-  /**
-   Captured session-start handlers.
-   */
-  readonly sessionStartHandlers: readonly SessionStartHandler[];
-  /**
-   Captured session-shutdown handlers.
-   */
-  readonly sessionShutdownHandlers: readonly SessionShutdownHandler[];
-};
+export type SessionStartHandler = ExtensionHandler<SessionStartEvent>;
 
 /**
  Fake extension context harness with status writes.
@@ -88,127 +46,6 @@ type FakeExtensionContextHarness = {
 };
 
 //endregion Types
-
-//region Fake Pi API
-
-/**
- Builds fake Pi API capturing event registrations used by this extension.
- 
- @returns {@link FakePiApiHarness}
- 
- @example
- ```ts
- const harness = fakePiApi();
- ```
- */
-function fakePiApi(): FakePiApiHarness {
-  /**
-   Registration call log.
-   */
-  const registrations: string[] = [];
-  /**
-   Provider response handlers captured through `pi.on`.
-   */
-  const afterProviderResponseHandlers: AfterProviderResponseHandler[] = [];
-  /**
-   Session-start handlers captured through `pi.on`.
-   */
-  const sessionStartHandlers: SessionStartHandler[] = [];
-  /**
-   Session-shutdown handlers captured through `pi.on`.
-   */
-  const sessionShutdownHandlers: SessionShutdownHandler[] = [];
-
-  /**
-   Minimal fake API. The extension only calls `on`, so other API methods are not needed for this harness.
-   */
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Test double intentionally implements only the API surface exercised by pi-statusline.
-  const api = {
-    on(
-      event: string,
-      handler: AfterProviderResponseHandler | SessionStartHandler | SessionShutdownHandler,
-    ): void {
-      registrations.push(`event:${event}`,);
-      if (event === 'after_provider_response') {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Event branch determines handler shape in this fake `on` implementation.
-        afterProviderResponseHandlers.push(handler as AfterProviderResponseHandler,);
-        return;
-      }
-      if (event === 'session_start') {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Event branch determines handler shape in this fake `on` implementation.
-        sessionStartHandlers.push(handler as SessionStartHandler,);
-        return;
-      }
-      if (event === 'session_shutdown')
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Event branch determines handler shape in this fake `on` implementation.
-        sessionShutdownHandlers.push(handler as SessionShutdownHandler,);
-    },
-  } as unknown as ExtensionAPI;
-
-  return {
-    api,
-    registrations,
-    afterProviderResponseHandlers,
-    sessionStartHandlers,
-    sessionShutdownHandlers,
-  };
-}
-
-/**
- Retrieves first provider response handler from fake Pi harness.
- 
- @param handlers - captured handlers
- 
- @returns first captured handler
- 
- @throws when no handler is captured
- 
- @example
- ```ts
- const handler = getAfterProviderResponseHandler(harness.afterProviderResponseHandlers);
- ```
- */
-function getAfterProviderResponseHandler(
-  handlers: readonly AfterProviderResponseHandler[],
-): AfterProviderResponseHandler {
-  /**
-   First captured handler.
-   */
-  const [handler,] = handlers;
-  if (handler === undefined)
-    throw new Error('No handler registered for after_provider_response',);
-
-  return handler;
-}
-
-/**
- Retrieves first session-start handler from fake Pi harness.
- 
- @param handlers - captured handlers
- 
- @returns first captured handler
- 
- @throws when no handler is captured
- 
- @example
- ```ts
- const handler = getSessionStartHandler(harness.sessionStartHandlers);
- ```
- */
-function getSessionStartHandler(
-  handlers: readonly SessionStartHandler[],
-): SessionStartHandler {
-  /**
-   First captured handler.
-   */
-  const [handler,] = handlers;
-  if (handler === undefined)
-    throw new Error('No handler registered for session_start',);
-
-  return handler;
-}
-
-//endregion Fake Pi API
 
 //region Events and context
 
@@ -314,13 +151,7 @@ export {
   createAfterProviderResponseEvent,
   createExtensionContext,
   createSessionStartEvent,
-  fakePiApi,
-  getAfterProviderResponseHandler,
-  getSessionStartHandler,
 };
 export type {
-  AfterProviderResponseHandler,
   FakeExtensionContextHarness,
-  FakePiApiHarness,
-  SessionStartHandler,
 };

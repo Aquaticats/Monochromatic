@@ -8,6 +8,10 @@
  */
 
 import {
+  createFakeExtensionHost,
+  type FakeExtensionHostOptions,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+import {
   describe,
   expect,
   it,
@@ -24,9 +28,7 @@ import agentSettledNotification, {
 import {
   createAgentSettledEvent,
   createExtensionContext,
-  createFakePiHarness,
   createRecordingLogger,
-  getOnlyHandler,
   type AgentSettledHandler,
 } from './test-fixtures.ts';
 
@@ -36,6 +38,16 @@ import {
  Working folder the fixture context reports for the settled agent.
  */
 const AGENT_FOLDER = '/var/mnt/encrypted/repository/example/.claude/worktrees/agent-7';
+
+/**
+ What the shared fake host is told about points no shared behaviour decides.
+
+ `agent-settled-notification`'s own fake declared no thinking level at all and
+ this extension reads none while it registers, so the shared default applies.
+ */
+const HOST_OPTIONS = {
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
 
 /**
  Boundary failure whose diagnostic text cannot be read.
@@ -97,25 +109,22 @@ function registrationWith(
   deliver: (parts: { readonly invocation: NotificationInvocation },) => Promise<void>,
 ): RegistrationHarness {
   /**
-   Fake Pi API receiving the lifecycle subscription.
+   Fake Pi host receiving the lifecycle subscription.
    */
-  const pi = createFakePiHarness();
+  const host = createFakeExtensionHost(HOST_OPTIONS,);
   /**
    Recording logger standing in for the module root logger.
    */
   const recording = createRecordingLogger();
   const registration = registerAgentSettledNotification({
-    pi: pi.api,
+    pi: host.api,
     l: recording.logger,
     deliver,
   },);
   return {
     recording,
     registration,
-    handler: getOnlyHandler({
-      handlersByEvent: pi.handlersByEvent,
-      event: 'agent_settled',
-    },),
+    handler: host.handlerFor<AgentSettledHandler>({ event: 'agent_settled', },),
   };
 }
 
@@ -132,12 +141,12 @@ await describe({
         it({
           name: 'registers only the final agent-settled event',
           fn: async () => {
-            /** Fake Pi registration harness. */
-            const harness = createFakePiHarness();
+            /** Fake Pi host receiving the extension's registrations. */
+            const host = createFakeExtensionHost(HOST_OPTIONS,);
 
-            agentSettledNotification(harness.api,);
+            agentSettledNotification(host.api,);
 
-            expect([...harness.handlersByEvent.keys(),],).toEqual(['agent_settled',],);
+            expect(host.registrations(),).toEqual(['event:agent_settled',],);
           },
         },),
       ],

@@ -1,4 +1,8 @@
 import {
+  createFakeExtensionHost,
+  type FakeExtensionHostOptions,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+import {
   describe,
   expect,
   it,
@@ -10,9 +14,18 @@ import currentTimeContext, {
 import {
   createBeforeAgentStartEvent,
   createExtensionContext,
-  fakePiApi,
-  getBeforeAgentStartHandler,
+  type BeforeAgentStartHandler,
 } from './test-support.ts';
+
+/**
+ What the shared fake host is told about points no shared behaviour decides.
+
+ This package's own fake answered the thinking level with `'off'`, and the
+ extension reads no thinking level while it registers.
+ */
+const HOST_OPTIONS = {
+  thinkingLevel: 'off',
+} as const satisfies FakeExtensionHostOptions;
 
 await describe({
   name: currentTimeContext.name,
@@ -20,19 +33,19 @@ await describe({
     it({
       name: 'registers a before_agent_start handler',
       fn: async function testRegistersHandler() {
-        const { api, registrations, } = fakePiApi();
-        currentTimeContext(api,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        currentTimeContext(host.api,);
 
-        expect(registrations,).toContain('event:before_agent_start',);
+        expect(host.registrations(),).toContain('event:before_agent_start',);
       },
     },),
     it({
       name: 'returns one hidden current-time custom message',
       fn: async function testReturnsHiddenCustomMessage() {
-        const { api, handlers, } = fakePiApi();
-        currentTimeContext(api,);
+        const host = createFakeExtensionHost(HOST_OPTIONS,);
+        currentTimeContext(host.api,);
 
-        const handler = getBeforeAgentStartHandler(handlers,);
+        const handler = host.handlerFor<BeforeAgentStartHandler>({ event: 'before_agent_start', },);
         const result = await handler(
           createBeforeAgentStartEvent(),
           createExtensionContext(),
