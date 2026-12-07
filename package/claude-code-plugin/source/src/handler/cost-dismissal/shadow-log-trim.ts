@@ -320,7 +320,7 @@ async function trimShadowLogUnderLock(
 
  @param logPath - Shadow log to trim
 
- @returns what the trim did, or nothing when no log exists yet
+ @returns what the trim did, and no change when it could not run
 
  @example
  ```ts
@@ -333,7 +333,7 @@ async function trimShadowLog(
   }: {
     readonly logPath: string;
   },
-): Promise<ShadowLogTrim | undefined> {
+): Promise<ShadowLogTrim> {
   try {
     await mkdir(
       dirname(logPath,),
@@ -347,7 +347,11 @@ async function trimShadowLog(
     },);
   } catch (error) {
     loggerForTrim.warn(`shadow log ${logPath} left untrimmed: ${String(error,)}`,);
-    return undefined;
+    return {
+      bytesBefore: 0,
+      bytesAfter: 0,
+      trimmed: false,
+    };
   }
 }
 
