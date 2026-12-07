@@ -1024,10 +1024,9 @@ which is how the doubled name asked the system manager;
 because an option nobody here knows may be one that picks a manager,
 and the table is systemd 262's.
 
-A call that says `--user` runs untouched:
-the shell becomes the real tool with `exec`,
-so the call keeps its words,
-its process number,
+A call that says `--user` runs,
+and the shell becomes the real tool with `exec`,
+so the call keeps its process number,
 its exit status,
 its output and its signals,
 which is what most commands of a run are.
@@ -1038,6 +1037,30 @@ and reaching any of its three streams puts the caller's descriptors into non-blo
 So the entry answers the shell on a descriptor of its own,
 with the real tool's path and then the one word to put in front of the call's own,
 and the shell reads that answer and `exec`s the tool.
+Two words can stand there:
+`--no-ask-password` for a call that only reads the system manager,
+and `--slice=agent.slice` for a `systemd-run --user` call whose own words name no slice.
+`systemd-run --user` starts its unit in `app.slice` unless the call names a slice,
+so the unit of a slice-less call stood beside the owner's desktop applications,
+where the polkit rule that answers a run's requests does not match it:
+the rule's helper answers `run` only for a control group under `agent.slice`,
+under `app.slice/pi-*` or under one of the two `claude-code-bash` patterns
+(`polkit/an-agent-run-asked-polkit.sh`),
+and a request from inside a unit it does not match is answered as such a request is today,
+with a password dialog that waits on the owner's desktop.
+So such a call is handed `--slice=agent.slice` in front of its own words,
+which keeps it an option of the call wherever those words begin,
+and every other call keeps exactly the words its caller wrote:
+a call that names a `--slice` of its own keeps that word whatever its value,
+so `systemd-run --user --scope --slice=agent-work.slice ...` reaches the tool as written,
+and a call that names `--slice-inherit` keeps the slice the call itself runs in,
+which is the run's own slice under `agent.slice` already.
+A `systemctl` call is never given the word:
+`--slice` is an option `systemd-run` reads and `systemctl` does not,
+so a `systemctl` call is handed the words its caller wrote.
+The controls over all of that are in `src/refusal-of-a-call-to-the-system-manager.unit.test.ts`,
+beside the one in `src/system-manager-guard-of-a-run.unit.test.ts`
+that reads the words a recording tool was handed through a link of a run's guard.
 The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
 which is refused even with `--user`
 ("The names that end the machine" says why).
@@ -2067,16 +2090,37 @@ the same install as the wrapper's relink,
 which it could only repeat,
 and its status stopped nothing and named nothing a reader could act on
 (issue 6418).
-It now prints one line saying where the worktree's `node_modules` comes from.
+It now prints one line saying where the worktree's `node_modules` comes from,
+and one line after it saying which of the queue's states that relink is in.
 A worktree this launch found already there took no add of its own,
-so this launch hands no relink over and installs nothing.
+so this launch hands no relink over and installs nothing,
+and the queue line says that as a worktree no record of the queue names.
 
 For as long as the service has not run that record,
 the worktree holds the copied links,
 which is the state the copy left.
-Nothing tells this launcher,
-the driver or the run when the relink has finished,
-so a run whose first commands need `node_modules` may read it while it is being rewritten;
+The line after the add reads the queue once:
+it asks git for the common Git directory in the new worktree,
+reads the four state folders under it
+(`<git-common-dir>/monochromatic-git-policy-cli/work/pending`,
+`claimed`,
+`done` and `failed`),
+and compares each `relink-…` record's own `repository` field with the worktree the add made,
+answering the state of the newest record that names it.
+The folder it read is in the line,
+so one look at the line answers whether the relinking has finished:
+`done` says the service finished the record,
+`pending` and `claimed` say it has not,
+and `failed` says the service gave it up
+(`package/git-policy/cli/README.md`,
+"What the hand-over costs you").
+A worktree no record names is said as that,
+and a queue the launcher cannot read is said as a state it could not read,
+never as `done`.
+That doesn't tell a run when the relink has finished either:
+the line is printed once,
+before the unit starts,
+so a run whose first commands need `node_modules` may still read it while it is being rewritten;
 the wrapper's own reading of that cost is in
 `package/git-policy/cli/README.md`,
 "What the hand-over costs you".
@@ -2086,9 +2130,14 @@ veto open,
 under the owner's instruction to take non-destructive choices
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 its section "The session's determinations of 2026-12-07T05:16:33-05:00").
-It is to print the relink's state once a finished relink gives a signal,
-which is part of what issue 6339 records as owed;
-until then this package waits for no signal it does not have.
+The read is the launcher's own and carries no wait of its own:
+the question to git is bounded the way every other git question of this launcher is (two minutes),
+and the pass over the queue is one listing of four folders and one read of each `relink-…` record there,
+which is bounded by how many records the queue holds rather than by a clock.
+Measured on this repository's queue on 2026-12-07,
+4,337 relink records took 167 to 199 ms on each of three warm passes and 3.3 s on the first cold one,
+so a start pays a moment rather than a wait
+(issue 6339).
 
 Three further cases are open,
 and no record decides them.
@@ -2098,12 +2147,13 @@ so the run starts without dependencies;
 the install this launcher ran until 2026-11-27 made them from the offline store
 whenever the store held every tarball.
 A worktree that was already there holds what the add that made it left,
-which nothing here hands a relink over for or checks;
-the install this launcher used to run applied to it as well.
+which nothing here hands a relink over for;
+the queue line reads the state of any record naming it and installs nothing for it.
+The install this launcher used to run applied to it as well.
 And the `git` this launcher makes the worktree with is the one its own `PATH` names,
 while the preflight above checks the `git` the session would run:
 a plain `git worktree add` copies no ignored files and relinks nothing,
-so the line this launcher prints would be wrong about such a worktree,
+so both lines this launcher prints would be wrong about such a worktree,
 and the run would start without the dependencies the checkout holds.
 A run that finds something its build needs missing names it in its report
 (`doc/rules-every-pi-brief-carries.md`).
@@ -3263,6 +3313,96 @@ the session's own pause.
 It starts,
 stops and merges nothing.
 
+### `resume-every-round-a-provider-error-ended`
+
+`--runs-folder`
+and `--checkout-folder`.
+
+It names every round whose newest run a model provider's error ended,
+writes one resume prompt for each,
+and writes the one batch list that starts them all:
+
+```text
+resumes: a-round | ended 17:50 | run 1 | uncommitted 2
+left for a person, ended 4 times: fourth-end
+BATCH rounds-resumed-at-175045-after-a-members-server-errors
+```
+
+A pass that names no round prints one line of its own,
+so that the session's loop can tell such a pass from one that failed:
+
+```text
+nothing to resume
+```
+
+The beginnings of those lines are what the loop reads:
+`BATCH ` names the list it hands to the launcher,
+and one line per round begins `resumes:`,
+`left for a person`,
+`no batch entry`
+or `no worktree`.
+The list is `batch-of-<the day it was written>-<that name>.json`,
+and the launcher finds it by the batch name whatever day its own name holds.
+It starts nothing:
+the loop starts that list through `start-a-batch-in-its-own-unit`,
+and the driver masks the session a resumed entry names into a copy before Pi reads it.
+It fetches nothing either:
+the loop fetches `origin` before each of its passes,
+and this reads `origin/main` as that fetch left it.
+`--runs-folder` is the coordinator's own `~/temp/agent/pi-runs` unless the caller names one,
+and `--checkout-folder` is the checkout the command is run in.
+
+The rule it applies is the package's own now.
+It was the session's scratch helper's,
+`resume-every-round-a-provider-error-ended-four-kinds.py`,
+which the day-old cleaner would have taken with the two it took on 2026-12-02,
+and it stood in no other file (`gh issue view 6893`).
+What it names,
+and what it leaves for somebody else:
+
+- Only a round's newest run counts,
+  and a run folder holding neither a summary nor a feed with a byte in it is no run:
+  on 2026-11-30 thirty-two starts left such a folder,
+  and one of them hid the round it belonged to.
+- The newest run's summary must have been written inside six hours
+  (`PROVIDER_ERROR_WINDOW_SECONDS`).
+- The run's `endReason` is `model-error`,
+  and its error is one of five:
+  a status beginning `5`;
+  `There is no eligible <pool> member:`;
+  a status beginning `429`;
+  the sentence `Completion request failed. Please try again.`;
+  and the sentence `The model did not begin responding in time. Please retry.`
+  Each of the two sentences counts only inside an error shorter than 80 characters
+  (`ERROR_TEXT_CHARACTERS`):
+  an error that quotes one and says something else as well is a round a person reads.
+  Every one of the five was seen on a live run:
+  the pool's own refusal on 2026-11-30 at 08:51,
+  a member's `429` at 09:15,
+  the first sentence at 13:34,
+  at 19:02,
+  and at 19:05,
+  and the second on 2026-12-04 at 05:37:13 and 05:37:14.
+- A round whose unit the service manager says is active is named by nobody,
+  and so is one the manager cannot say anything about,
+  which gets one line of its own.
+  On 2026-12-02 the session's own helper read a failed `systemctl` call as "not running",
+  and a live round would have got a second writer on one branch.
+- A round whose branch a merge on `origin/main` names,
+  which holds no commit that merge lacks and nothing uncommitted in its worktree,
+  is named by nobody:
+  on 2026-12-01 a round merged at 11:55:56 was started again after its merge.
+- A round whose ends that were no pool cut reach four is left for a person with one line,
+  and an end the writer pool cut is not counted (`ENDS_LEFT_FOR_A_PERSON`):
+  such an end says only that too many rounds asked at once,
+  and on 2026-12-01,
+  with one of four members answering,
+  rounds reached their fourth run on pool cuts alone.
+  A round is therefore resumed at most three times.
+- A round no batch list names,
+  and a round left with neither a worktree nor a branch,
+  each get one line and are not named.
+
 ### `resume-one-ended-round-with-a-note-from-the-session`
 
 `--round`,
@@ -3581,6 +3721,86 @@ so its own commands read the repository the rounds belong to.
 rules `PX2` and `SGO`).
    The stopgap unit named in step 1 is stopped then,
    and not before.
+
+## The write-and-sync probe of the search for the drive's ceiling
+
+The search for how many agents this machine carries fails a level when a 4 KiB write-and-sync on either
+dataset takes over five seconds twice in a row
+(`doc/handover/agents-at-once-on-this-machine.md`,
+"What counts as the ceiling").
+Nothing here took that reading:
+the level of 2026-11-18 ended at its first one,
+because this host's Node refuses every form of syncing under the permission model every user unit inherits.
+So the reading is a Rust program with no dependencies,
+built by `build-write-four-kibibytes-and-sync-it` into
+`target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it`,
+and a command of this package that holds it.
+The page that records the probe,
+its controls and what its readings cannot show is
+`doc/the-write-and-sync-probe-of-the-search-for-how-many-agents-the-new-drive-carries-2026-12-07.md`.
+
+`hold-the-write-and-sync-probe` takes five arguments,
+each written as `--name=value`:
+
+- `--level`:
+  the level's name,
+  which the readings and the hold unit's name carry.
+- `--hold-seconds`:
+  how long the hold lasts.
+- `--bound-milliseconds`:
+  the bound a level fails on,
+  which defaults to the criterion's own five seconds.
+- `--period-seconds`:
+  how often a reading is taken,
+  which defaults to a minute.
+- `--readings-file`:
+  the file one line a round is written to,
+  which the caller names and owns:
+
+  it is never a path this package keeps.
+
+- `--program`:
+  the built probe.
+- `--home-folder`:
+  the folder on the home dataset the probe writes its file in,
+  which defaults to the readings file's own folder.
+- `--print-the-start-line`:
+  print the command a session holds the probe with,
+  instead of taking readings.
+
+```sh
+mise run //package/pi-shared/subagent-driver:build-write-four-kibibytes-and-sync-it &&
+mise run //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
+  --level=20 --hold-seconds=28800 --period-seconds=60 \
+  --readings-file=<the session's folder>/probe-readings.jsonl \
+  --program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it \
+  --print-the-start-line
+```
+
+That second line prints the one command a session runs to hold the probe,
+a transient user unit in `agent-work.slice`:
+
+```sh
+systemd-run --user --unit=disk-ceiling-probe-<level>-<time> --collect --slice=agent-work.slice \
+  --expand-environment=no --property=MemoryMax=512M --property=CPUQuota=100% \
+  --property=TasksMax=64 --property=IOWeight=1 --property=RuntimeMaxSec=<hold plus 900> \
+  -- node <the checkout>/package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts \
+  --level=<level> --hold-seconds=<seconds> --bound-milliseconds=<milliseconds> \
+  --period-seconds=<seconds> --readings-file=<file> --program=<the built probe> \
+  --home-folder=<folder>
+```
+
+The command writes one line a minute holding the round,
+its start,
+both arms of both datasets with their milliseconds,
+`/proc/pressure/io`,
+the load average and the count of `pi-*` units going,
+and keeps each round's hyperfine JSON beside the readings file.
+It ends `3` when a dataset's sync takes over the bound twice in a row,
+and `0` when the hold it was given ran out.
+The arms are timed one call each per round and never interleaved,
+because hyperfine 2.0.0 has no interleave option,
+and the two datasets are found with `findmnt` at start rather than trusted from the page.
 
 ## Reviewing a change
 
@@ -4036,8 +4256,12 @@ no account and no key:
 a count,
 the two letters of a prefix and a round's own name are all its lines carry.
 A listing kept as a file is what a branch scan reads as a place to mend,
-so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>` remains the way to see one round's own machines,
+so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
+remains the way the session sees one round's own machines,
 and this command counts the rows of every round without naming one.
+A round asks for no listing of its own on that backend:
+the rule about a scanned branch says no command a round may call makes the provider's listing
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
 
 A listing that ended nonzero is no count at all,
 and the command says so rather than printing a count of nothing:

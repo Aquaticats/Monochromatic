@@ -22,11 +22,34 @@
 //! stop.message();
 //! ```
 
-use crate::lock::stale_ref_lock_message::shell_quote;
-use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_removal_proof_and_plan::removal_force_refusal_sentences::forced_refusal_sentence;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop_sentences_for_the_holders::the_holders_sentence;
+/// Import the two sentences a head destroy's own refusal prints,
+///  which sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_head_destroy_stop_sentences::{
+    the_destroy_still_met_a_holder_sentence,
+    the_head_destroy_was_refused_sentence,
+};
+/// Import the eight lineage refusals,
+///  which name the objects the proof compared and sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_lineage_refusal_sentences::lineage_refusal_sentence;
+/// Import the two long sentences a stop after the unmount prints,
+///  which sit beside this file so this one walks every stop and no more.
+use crate::worktree_clone_removal_proof_and_plan::the_sentences_of_a_plan_write_and_the_unmount::{
+    the_arm_and_the_plan_write,
+    the_plan_write_that_failed_sentence,
+    the_unmount_clause,
+};
+/// Import the two sentences that name the settling command of a slot whose clone is gone,
+///  which sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_settling_command_sentences::{
+    the_settling_command_of_a_clone_already_gone,
+    the_settling_command_where_the_absence_is_unproved,
+};
+/// Import the two sentences about who holds a slot's claim,
+///  which sit beside this file.
+use crate::worktree_clone_removal_proof_and_plan::the_slot_claim_sentences::the_slot_claim_sentence;
 
 impl RemovalStop {
     /// What:
@@ -56,6 +79,17 @@ impl RemovalStop {
         if let Some(sentence) = forced_refusal_sentence(self) {
             return sentence;
         }
+        // What: the lineage refusals, which stand before the removal's first delete, print from their own file too.
+        // Why:  each of them names an object the proof compared, and they are the longest set of arms this walk would
+        //  otherwise hold (the same eight the design's step 2 lists).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lineage = lineageRefusalSentence(self); if (lineage !== undefined) return lineage;
+        // ```
+        if let Some(sentence) = lineage_refusal_sentence(self) {
+            return sentence;
+        }
         return match self {
             RemovalStop::NoBinding {
                 slot,
@@ -74,89 +108,17 @@ impl RemovalStop {
                 pid,
                 path,
                 forced_act_since,
-            } => match forced_act_since {
-                // What: the sentence a second command reads while a forced removal's detached child still acts.
-                // Why:  the wait is a forced act's and not another command's own removal, and a person who
-                //  reads only the words about a command would go looking for a command that has already gone.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return forcedActInFlight(slot, pid, path, since);
-                // ```
-                Some(since) => format!(
-                    "a forced act is in flight on the slot `{slot}` (process {pid}, claim file {}, since {since}), so this command took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that act to finish, and read the receipt it files for how it came out; the next command that reads this slot says that receipt's line once the act has answered, and a claim whose process has gone is taken over by the next command under the claim's own rule.",
-                    path.display()
-                ),
-                None => format!(
-                    "another command holds the claim on the slot `{slot}` (process {pid}, claim file {}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that command to end, or run the removal again once it has; a held slot is refused rather than queued, and a removal that was killed leaves a claim the next command takes over under the claim's own rule.",
-                    path.display()
-                ),
-            },
+            } => the_slot_claim_sentence(
+                slot.as_str(),
+                *pid,
+                path.as_path(),
+                forced_act_since.as_deref(),
+            ),
             RemovalStop::TheClaimCannotBeTaken {
                 slot,
                 said,
             } => format!(
                 "the claim on the slot `{slot}` cannot be taken ({said}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: read what the message names, check whether a command of the wrapper is working on this slot, and run the removal again; a claim file is the object that decides who may work on the slot, so no automatic step removes one."
-            ),
-            RemovalStop::DoesNotAnswer {
-                object,
-                reason,
-            } => format!(
-                "the pool does not answer for `{object}` ({reason}), so the removal cannot prove its lineage and stops before its first delete. Nothing was destroyed, and the registration stands. Ways forward: run the removal again once the pool answers for that name."
-            ),
-            RemovalStop::IdentityDiffers {
-                object,
-                field,
-                recorded,
-                live,
-            } => format!(
-                "`{object}` answers with {field} `{live}` and the add recorded `{recorded}`, so this object is not the one the add made and the removal stops before its first delete. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the wrapper never changes a recorded identity to match the pool."
-            ),
-            RemovalStop::OriginIsNotTheRecordedOne {
-                clone,
-                recorded,
-                live,
-            } => format!(
-                "the clone `{clone}` answers with origin `{}`, and the add recorded `{recorded}`, so the clone inherited another history than the one this removal proved and stops before its first delete. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the wrapper never updates the recorded lineage to match an external change.",
-                live.as_deref().unwrap_or("none")
-            ),
-            RemovalStop::TransferredHistory {
-                clone,
-                snapshot,
-                createtxg,
-                clone_createtxg,
-            } => format!(
-                "the live snapshot `{snapshot}` of `{clone}` was created in transaction group {createtxg}, which is not above the clone's own {clone_createtxg}, so it is history this clone inherited rather than made. Destroying it would delete a snapshot the main checkout still depends on, which item 11 measured as a loss no promotion restores. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the removal refuses a promoted or otherwise mismatched clone before its first delete."
-            ),
-            RemovalStop::OriginSideHit {
-                kind,
-                name,
-                guid,
-            } => format!(
-                "the live {} `{name}` carries GUID `{}`, which the origin-side inventory the add recorded also holds, so it belongs to the history this clone inherited. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; a removal destroys only a clone's own snapshots.",
-                match kind {
-                    EntryKind::Snapshot => "snapshot",
-                    EntryKind::Bookmark => "bookmark",
-                },
-                guid.file_name()
-            ),
-            RemovalStop::OriginInventoryUnreadable {
-                slot,
-                reason,
-            } => format!(
-                "the origin-side inventory the add recorded for the slot `{slot}` could not be read ({reason}), so nothing proves which history this clone inherited. Nothing was destroyed, and the registration stands. Ways forward: read the inventory beside the binding record and run the removal again; the removal never rebuilds or updates one."
-            ),
-            RemovalStop::OriginInventoryOfAnotherDataset {
-                inventory_dataset,
-                recorded_dataset,
-            } => format!(
-                "the origin-side inventory names the dataset `{inventory_dataset}` and the binding records `{recorded_dataset}` as the origin dataset, so the two records disagree about what this clone was cloned from. Nothing was destroyed, and the registration stands. Ways forward: an administrator has to recover the lineage; the removal changes neither record."
-            ),
-            RemovalStop::InventoryUnreadable {
-                clone,
-                reason,
-            } => format!(
-                "the snapshots and bookmarks of `{clone}` could not be listed completely ({reason}), and a list this route could not read is a refusal rather than a short history. Nothing was destroyed, and the registration stands. Ways forward: run the removal again once the pool answers."
             ),
             RemovalStop::OriginCheckRefused {
                 refusal,
@@ -169,12 +131,45 @@ impl RemovalStop {
                 "this removal cannot submit its verified snapshots as one request: {said} No snapshot request was sent for that set, and {sent} request(s) this run already sent are recorded in the plan. The removal stops with the clone unmounted and the intent and the plan standing. Ways forward: read the plan's file in the wrapper's plan folder; the set is rebuilt from a fresh inventory before the next attempt, and a byte budget sized to the set is what removes this stop."
             ),
             RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                slot,
                 path,
                 said,
-            } => format!(
-                "the destruction plan at {} could not hold an answer the kernel gave ({said}), so the plan now says less about this clone's own snapshots than the pool does. No further request was sent, the clone stands, and the intent and the plan are kept. Ways forward: read the plan's file in the wrapper's plan folder and the clone's own snapshots; a name the plan calls `planned` may already be gone, and a later attempt settles such a name by a fresh read before anything is sent for it.",
-                path.display()
-            ),
+                what_became_of_the_clone,
+            } => {
+                // What: the whole sentence of a plan write that refused, built where the words of it sit together.
+                // Why:  the state the site decided and the slot it names are what a person acts on, and the words of
+                //  the three states would double this file's length (finding L1 of the second-pass read of
+                //  `0.6.1-alpha.67`, of 2026-12-07).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return thePlanWriteThatFailedSentence(slot, path, said, whatBecameOfTheClone);
+                // ```
+                the_plan_write_that_failed_sentence(
+                    slot.as_deref(),
+                    path.as_path(),
+                    said.as_str(),
+                    *what_became_of_the_clone,
+                )
+            }
+            RemovalStop::TheStopAndThePlanWriteThatFailed {
+                stop,
+                plan_write,
+            } => the_arm_and_the_plan_write(stop.message().as_str(), plan_write.message().as_str()),
+            RemovalStop::TheCloneIsUnmountedBeforeThisStop {
+                slot,
+                then,
+            } => {
+                // What: the stop's own sentence, then the clause that says the clone left its slot and the way back.
+                // Why:  the clause stands where the removal knows the clone is unmounted, and the stop's own words
+                //  are the first thing a person reads (finding L3 of the second-pass read of `0.6.1-alpha.67`).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return theUnmountClause(slot, then.message());
+                // ```
+                the_unmount_clause(slot.as_str(), then.message().as_str())
+            }
             RemovalStop::APlanStands {
                 slot,
                 path,
@@ -244,21 +239,11 @@ impl RemovalStop {
                 slot,
                 path,
                 head,
-            } => {
-                // What: the slot as one shell word, spelled by the crate's one quoter through the delegation this
-                //       folder already takes it through.
-                // Why:  the settling command below prints it twice, and a slot may hold a space, a quote or a `;`.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const quotedSlot = shellQuote(slot);
-                // ```
-                let quoted_slot: String = shell_quote(std::path::Path::new(slot.as_str()));
-                format!(
-                    "the clone of the slot `{slot}` is proved gone, and the plan at {} says `head={head}`, so this run cannot have destroyed it. Nothing was changed. Ways forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` is the command for a clone destroyed outside its removal; a removal never settles a head it did not request.",
-                    path.display()
-                )
-            }
+            } => the_settling_command_of_a_clone_already_gone(
+                slot.as_str(),
+                path.as_path(),
+                head.as_str(),
+            ),
             RemovalStop::NoLiveIntent {
                 clone,
             } => format!(
@@ -269,29 +254,12 @@ impl RemovalStop {
                 path,
                 head,
                 reason,
-            } => {
-                // What: the slot as one shell word, spelled by the crate's one quoter through the delegation beside it.
-                // Why:  the settling command the second way forward prints names it twice, and a slot may hold a `;`.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const quotedSlot = shellQuote(slot);
-                // ```
-                let quoted_slot: String = shell_quote(std::path::Path::new(slot.as_str()));
-                format!(
-                    "the destruction plan for the slot `{slot}` stands at {}, and the pool could not prove whether the clone it names is gone ({reason}), so this removal takes neither resume path and changes nothing. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: {} Read the plan's own file for the names it records as destroyed, and run the removal again once the pool answers; a removal never decides a path from a read that stopped.",
-                    path.display(),
-                    if head == "gone" {
-                        format!(
-                            "a plan whose head is `gone` is settled by the finish pass once the pool answers, and the settling command refuses it"
-                        )
-                    } else {
-                        format!(
-                            "run `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <guid>` for a clone destroyed outside its removal, or run the removal again and it resumes the plan"
-                        )
-                    }
-                )
-            }
+            } => the_settling_command_where_the_absence_is_unproved(
+                slot.as_str(),
+                path.as_path(),
+                head.as_str(),
+                reason.as_str(),
+            ),
             RemovalStop::ThePlanContradictsThePool {
                 head,
                 clone,
@@ -329,25 +297,17 @@ impl RemovalStop {
             RemovalStop::TheHeadDestroyWasRefused {
                 errno,
                 names,
-            } => format!(
-                "the head destroy of this clone did not take it (errno {}), and every name the pool still answers is:\n{}\nThe clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: release what holds the clone and run the removal again, which adopts the plan and destroys nothing twice.",
-                match errno {
-                    Some(held) => held.to_string(),
-                    None => String::from("none"),
-                },
-                if names.is_empty() {
-                    String::from("  no snapshot of this clone is left")
-                } else {
-                    names.join("\n")
-                }
-            ),
+            } => the_head_destroy_was_refused_sentence(*errno, names.as_slice()),
             RemovalStop::TheDestroyStillMetAHolder {
                 clone,
                 said,
                 asks,
                 waited_milliseconds,
-            } => format!(
-                "the destroy of the clone `{clone}` answered a holder each time this removal asked `holder-still-holds`: the pool said `{said}` to each of {asks} requests made within {waited_milliseconds} ms after the last holder left, and the clone still answers. The clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: run the wrapper's own holder scan to find what still holds the clone, release it, and run the removal again, which adopts the plan and destroys nothing twice; a mount's last reference can be released a moment after the task that held it goes, which is what the act's own bound is for."
+            } => the_destroy_still_met_a_holder_sentence(
+                clone.as_str(),
+                said.as_str(),
+                *asks,
+                *waited_milliseconds,
             ),
             RemovalStop::TheReAskBoundHasNoValue {
                 said,

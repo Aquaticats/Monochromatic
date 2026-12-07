@@ -36,6 +36,10 @@ use mpm_shadow::named_interpreter::{
     NamedInterpreter,
     named_interpreter,
 };
+/// Imports the one sentence that says what a refused start's status means,
+/// which the shadow mode and the launcher mode both print,
+/// because the controls below assert the launcher's part against it rather than repeating its words.
+use mpm_shadow::start_failure::exit_status_sentence;
 /// Imports the busy file's terms and budget,
 /// which a launcher's retry of a start refused for it is held to.
 use mpm_shadow::start_retry::{
@@ -204,6 +208,26 @@ fn run(
     return command.output().expect("run");
 }
 
+/// What:
+/// The part a launcher prints after the remedy,
+/// in the words the shadow mode prints for the same event,
+/// naming the program the launcher tried to start in place of the real `mpm`,
+/// with the tool's name in front of it as the launcher puts it in front of every part.
+/// Why:
+/// The words are one sentence both modes print,
+/// so a control that typed them out would pin a second copy of the text and let the two drift.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStatusPart(program: string): string {
+///   return `mpm-shadow: ${exitStatusSentence(program)}`;
+/// }
+/// ```
+fn the_status_part(program: &Path) -> String {
+    let sentence: String = exit_status_sentence(program);
+    return format!("mpm-shadow: {sentence}");
+}
+
 #[test]
 fn an_older_lock_prints_the_warning_on_standard_error_and_leaves_standard_output_byte_identical() {
     let tree = Tree::new("0.4.0", "0.4.4");
@@ -305,6 +329,7 @@ fn a_real_program_whose_file_is_being_written_is_explained_and_the_same_command_
         "the program itself, or the interpreter its first line names (`/bin/sh`)",
         "cannot tell which process holds that file",
         "run the same command again",
+        &the_status_part(&tree.real()),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -400,6 +425,7 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
         "cannot tell which process holds that file",
         "run the same command again",
         "what to do:",
+        &the_status_part(&tree.real()),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -415,6 +441,67 @@ fn a_launcher_tries_a_busy_start_again_until_its_budget_runs_out_and_says_what_i
     assert!(
         holder.still_holding(),
         "the start waited for the holder to release the file instead of giving up once its budget ran out"
+    );
+}
+
+/// What:
+/// A launcher whose program is found and cannot be started prints the exit status sentence,
+/// and that sentence names the program the launcher could not start,
+/// never `mpm`.
+/// Why:
+/// The launcher starts whatever program its record names,
+/// so the file the kernel refused is not `mpm`'s;
+/// a sentence naming `mpm` sends a reader to look for a fault in a program this run never touched,
+/// and only the shadow mode,
+/// whose program is the real `mpm`,
+/// has that program to name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused = runLauncher(); expect(refused.status).toBe(126); expect(refused.stderr).toContain(`not an exit status of ${program}'s own`)
+/// ```
+#[test]
+fn a_launcher_whose_program_is_found_and_cannot_be_started_names_that_program_in_the_exit_status_sentence()
+ {
+    let tree = Tree::new("0.4.4", "0.4.4");
+    // What:     The program this launcher starts, with its execute bit taken away: a file the launcher's own check
+    //           passes and the kernel refuses to start (`EACCES`).
+    // Why:      That refusal is the one no arm of the launcher's message knew, which is the arm that ends with the
+    //           exit status sentence, and this control is what holds the sentence it prints there.
+    let program: PathBuf = tree.real();
+    let mut permissions: fs::Permissions = fs::metadata(&program)
+        .expect("read the program's mode")
+        .permissions();
+    permissions.set_mode(0o644);
+    fs::set_permissions(&program, permissions).expect("take the execute bit away");
+
+    let refused: Output = run(&tree.launcher(), &["x"], &[]);
+    let stderr: String = String::from_utf8_lossy(&refused.stderr).to_string();
+    assert_eq!(
+        refused.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "{stderr}"
+    );
+    assert!(
+        refused.stdout.is_empty(),
+        "a failed start writes nothing on standard output: {stderr}"
+    );
+    // What:     The sentence's one part that changes with the program: the clause saying the number is not a status
+    //           of that program's own.
+    // Why:      The rest of the sentence is the same in both modes, so a control that typed the whole line out would
+    //           pin a second copy of words that belong to `exit_status_sentence`.
+    let shown: String = program.display().to_string();
+    let expected: Vec<String> = vec![
+        format!("could not start {shown}:"),
+        String::from("the shell convention for a program that was found but could not be started"),
+        format!("not an exit status of {shown}'s own"),
+    ];
+    for wanted in &expected {
+        assert!(stderr.contains(wanted.as_str()), "{wanted}: {stderr}");
+    }
+    assert!(
+        !stderr.contains("an exit status of mpm's own"),
+        "the sentence names the program this launcher could not start, not `mpm`: {stderr}"
     );
 }
 
@@ -527,6 +614,7 @@ fn a_refused_start_of_a_compiled_program_is_refused_once_inside_the_hold_with_th
         "run the same command again",
         "the start succeeds as soon as the file is free and whole",
         "writes a whole new copy into place",
+        &the_status_part(&tree.real()),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }
@@ -685,6 +773,7 @@ fn a_compiled_programs_linker_being_written_is_named_and_the_same_command_works_
         ),
         "cannot tell which process holds that file",
         "run the same command again",
+        &the_status_part(&stand_in.program),
     ] {
         assert!(stderr.contains(expected), "{expected}: {stderr}");
     }

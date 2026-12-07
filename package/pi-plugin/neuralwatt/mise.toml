@@ -25,6 +25,9 @@ extends = "lint"
 extends = "lint:types"
 depends = ["check:pi-default-limits", "//package/agent-harness-shared/neuralwatt-listing:check:listing-recording"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 

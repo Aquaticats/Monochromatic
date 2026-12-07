@@ -278,6 +278,17 @@ whose files use the handler.
 A `rust/folder-uses-links` finding outside this list is a new tangle.
 The linter's `rust/max-lines` findings are not listed here.
 
+Eight of the entries below are the round
+`pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`'s,
+which wired the forced arm's read-only preflight into the mount handler's unmount turn:
+they are the eight bullets that carry that round's name and the words "its unmount turn's read".
+`main` at `b9761aef43` did not print them,
+and the eight come from the one use the handler gains of the forced arm,
+which closes a loop through seven uses that stood before it;
+the round's report holds the measurement that removing that one use alone leaves `main`'s count.
+They merge unrecorded under the section above and add no line to
+`package/git-policy/cli/layout-allow-list/folder-rule.txt`.
+
 - `src/native/checkout_propagation/checkout_mount_checks.rs` line 35:
   `checkout_propagation` uses `subvolume`;
 - `src/native/checkout_propagation/propagation_calls.rs` line 34:
@@ -332,14 +343,57 @@ The linter's `rust/max-lines` findings are not listed here.
   `worktree_clone_cancel_and_settle_commands` uses `worktree`;
 - `src/native/worktree_clone_cancel_and_settle_commands/the_pool_a_command_reads.rs` line 30:
   `worktree_clone_cancel_and_settle_commands` uses `worktree_clone_mount_handler`;
+- `src/native/worktree_clone_forced_removal/blocker_end.rs` line 46:
+  `worktree_clone_forced_removal` uses `process`;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
+- `src/native/worktree_clone_forced_removal/caller_property.rs` line 46:
+  `worktree_clone_forced_removal` uses `worktree_clone_mount_protocol`;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
+- `src/native/worktree_clone_forced_removal/caller_property.rs` line 67:
+  `worktree_clone_forced_removal` uses `worktree_clone_unmount`;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
+- `src/native/worktree_clone_forced_removal/caller_property.rs` line 470:
+  `worktree_clone_forced_removal` uses `foundation`;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
+- `src/native/worktree_clone_forced_removal/holder_scan_file.rs` line 33:
+  `worktree_clone_forced_removal` uses `clone_holder_scan`;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
 - `src/native/worktree_clone_forced_removal/the_acts_the_child_makes.rs` line 34:
   `worktree_clone_forced_removal` uses `lock`;
+- `src/native/worktree_clone_forced_removal/the_acts_the_child_makes.rs` line 36:
+  `worktree_clone_forced_removal` uses `lock`,
+  the same pair the line 34 entry above reads at `b9761aef43`,
+  which the loop this round re-closes makes a finding again;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
+- `src/native/worktree_clone_forced_removal/the_childs_act.rs` line 67:
+  `worktree_clone_forced_removal` uses `subvolume`;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
 - `src/native/worktree_clone_mount_handler/handler_mode_dispatch.rs` line 51:
   `worktree_clone_mount_handler` uses `worktree_clone_shutdown_unmount_pass`,
   which uses it back at `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_unmount.rs` line 57
   (a loop between the two folders);
 - `src/native/worktree_clone_mount_handler/propagation_step_before_a_sweep.rs` line 28:
   `worktree_clone_mount_handler` uses `checkout_propagation`;
+- `src/native/worktree_clone_mount_handler/sweep_unmount_under_the_claim.rs` line 32:
+  `worktree_clone_mount_handler` uses `worktree_clone_forced_removal`,
+  which is the one use of the eight above that the round adds itself;
+  (round
+  `pi-git-policy-cli-the-root-handlers-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-and-files-the-scan`,
+  its unmount turn's read);
 - `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 42:
   `worktree_clone_shutdown_unmount_pass` uses `subvolume`;
 - `src/native/worktree_clone_shutdown_unmount_pass/one_mounts_checks.rs` line 43:

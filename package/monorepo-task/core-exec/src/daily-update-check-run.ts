@@ -16,6 +16,7 @@ import {
   NO_ERROR_IN_OUTPUT,
 } from './daily-update-first-error.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
+import { reproduceCombinedCommand, } from './daily-update-package-check-discovery.ts';
 import type {
   CheckEffects,
   CheckKind,
@@ -109,6 +110,19 @@ export async function runOneCheck({
         ? ''
         : ` (${causeOf(built.firstError,)})`;
       log(`the build ${built.outcome} in ${built.seconds} s: ${built.command}${buildError}`,);
+    }
+    // The one command a package's own combined task runs is named with it, because that command and not the check's
+    // task is what a person reproduces, and because one exit status cannot say which of its two steps failed.
+    /**
+     The build this check runs, absent when its package's check reads no built file.
+     */
+    const { build, } = check;
+    if (build?.combinedTask !== undefined) {
+      log(`the combined task ${
+        outcome.timedOut ? 'timed out' : outcome.exitCode === 0 ? 'passed' : 'failed'
+      } in ${outcome.seconds} s: ${reproduceCombinedCommand(check,)}${
+        found === NO_ERROR_IN_OUTPUT ? '' : ` (${causeOf(found,)})`
+      }`,);
     }
     return {
       check,

@@ -3067,8 +3067,26 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the same command works once that write has finished and left a whole program,
   and a write cut short leaves a broken program,
   which installing the tool again replaces.
-  The launcher does not retry it either,
-  for the reason the shadow mode does not.
+  It tries that start again first,
+  inside the busy file's own budget,
+  and says nothing when a later try worked,
+  because `exec` never returns when it works:
+  the only line its retry leaves is the one a start that stayed busy prints.
+  A refusal that ends `126` then says what that status means,
+  after the cause and,
+  where the arm knows one,
+  the remedy:
+  `mpm-shadow: exit status: mpm-shadow exits with 126, ...`,
+  built by `src/start_failure.rs` (`exit_status_sentence`),
+  which is the sentence the shadow mode prints as its own `exit status:` part with the real `mpm` named in it
+  (see "mpm shadow mode"),
+  and which names here the program this launcher could not start.
+  It says the number is the shell's convention for a program that was found and not started,
+  so the command reports `126` rather than an exit status of the program's own,
+  and a reader never takes it for the status of something that ran and failed.
+  The arm that explains a refusal no other arm knew prints that part after the system's own words,
+  and the arms that end `127` keep the words they had,
+  because a start that ends with another status needs a sentence of its own.
 - The launcher never reads `PATH` or the working directory,
   so which tree's launcher runs depends only on the path it was started by.
   Mise puts the tree's own `.cache/*-bin` directories first on `PATH` for `mise run`,
@@ -5237,6 +5255,12 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   the `mpm` commands the lookup read,
   the ways past a count,
   and the exit status.
+  The launcher mode's refusal is three of those parts,
+  each written through `notices::say` once:
+  the cause,
+  the remedy where its arm knows one,
+  and the exit status,
+  whose words both modes take from `src/start_failure.rs` (`exit_status_sentence`).
   A line break inside one of those lines is a character of a path or of the system's own words,
   and is still shown as `\n` rather than ending the line,
   which is the rule for a path in a sentence
@@ -5319,7 +5343,8 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
 - `126`:
   (shadow mode) the real `mpm` was found but could not be started,
   the shadow refused to start it because the program was or led to a shadow,
-  or the shadow refused to start it because too many shadows were nested.
+  or the shadow refused to start it because too many shadows were nested;
+  (launcher) the program its record names was found and the kernel did not start it.
 - `127`:
   (shadow mode) no real `mpm` on `PATH`,
   or `PATH` is not set at all.

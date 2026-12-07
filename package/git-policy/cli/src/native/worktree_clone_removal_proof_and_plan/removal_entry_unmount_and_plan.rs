@@ -62,6 +62,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::Remova
 /// and which step of the plan's write could not be done.
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
+    WhatBecameOfTheClone,
     WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
@@ -205,14 +206,26 @@ fn the_steps_of_the_unmount(
     // The design verifies the clone GUID, the underlay identity and the Git registration again after the unmount, so a
     // registration swapped during the request stops the plan rather than the destroy. The proof is the same identity
     // comparison the entry made before the request, so a registration whose inode and birth time changed refuses here.
-    prove_the_adds_registration(request.common_dir, &prepared.recorded)?;
+    // What: the stops these two checks make, with the clause that says the clone has already left its slot.
+    // Why:  the registration proof and the two clock facts stand after the unmount was answered, so a person reads
+    //  here that the slot is an empty folder and which command puts the clone back; a stop of the same two kinds
+    //  raised before the unmount keeps the words it had, which is why the clause is added at this call and not in
+    //  their own sentences (finding L3 of the second-pass read of 0.6.1-alpha.67, of 2026-12-07).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // proveTheAddsRegistration(commonDir, recorded).catch((stop) => stop.afterTheUnmount(slot));
+    // ```
+    prove_the_adds_registration(request.common_dir, &prepared.recorded)
+        .map_err(|stop| return stop.after_the_unmount(request.slot))?;
     let facts: PlanFacts = facts_of(
         &prepared.recorded,
         &prepared.proven,
         &proof,
         prepared.registration,
         request.clock,
-    )?;
+    )
+    .map_err(|stop| return stop.after_the_unmount(request.slot))?;
     let plan: DestructionPlan =
         DestructionPlan::first_write(facts, prepared.proven.own_snapshots.as_slice());
     let folder: PlanFolder = PlanFolder::open_or_create(request.common_dir).map_err(|refusal| {
@@ -321,15 +334,22 @@ fn the_steps_of_a_resumed_plan(
             nonce: intent.nonce.clone(),
         },
     )?;
-    prove_the_adds_registration(request.common_dir, &prepared.recorded)?;
+    prove_the_adds_registration(request.common_dir, &prepared.recorded)
+        .map_err(|stop| return stop.after_the_unmount(request.slot))?;
     plan.facts = facts_of(
         &prepared.recorded,
         &prepared.proven,
         &proof,
         prepared.registration,
         request.clock,
-    )?;
-    settle_the_recorded_names(&mut plan, prepared.proven.inventory.objects.as_slice())?;
+    )
+    .map_err(|stop| return stop.after_the_unmount(request.slot))?;
+    settle_the_recorded_names(
+        &mut plan,
+        prepared.proven.inventory.objects.as_slice(),
+        WhatBecameOfTheClone::Standing,
+    )
+    .map_err(|stop| return stop.after_the_unmount(request.slot))?;
     let folder: PlanFolder = PlanFolder::open_or_create(request.common_dir).map_err(|refusal| {
         return RemovalStop::PlanUnreadable {
             slot: String::from(request.slot),

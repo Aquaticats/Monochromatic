@@ -8020,20 +8020,30 @@ which is `1`,
 the status every removal that did not finish answers with.
 
 A removal whose requester sits inside what the act would end stops twice in this release.
-The command's own preflight read is not made by anything,
-and where it were made,
-it refuses a holder the never-end set's own half holds,
-with `caller-protected-holds`,
-and routes the half the set hands to the child
+The root handler's unmount turn makes a read-only preflight over every holder namespace before its first mount call,
+and that read carries no never-end set:
+it refuses a holder namespace it cannot read from inside,
+a namespace whose tasks it cannot weigh,
+and a locked namespace with no task this act may end,
+with the design's word and the sentence the refusal file prints
+(`src/native/worktree_clone_forced_removal/the_holders_before_the_first_mount_call.rs`,
+which the turn asks through `src/native/worktree_clone_unmount/unmount_turn_preflight.rs`;
+the order that read keeps,
+the namespaces it reads and the file it publishes are
+`package/git-policy/cli/doc/the-order-a-forced-removals-unmount-turn-reads-every-holder-namespace-before-its-first-mount-call-2026-12-07.md`).
+The decision those reads hand their findings to refuses a holder the never-end set's own half holds where a read hands it one,
+with `caller-protected-holds`
 (`src/native/worktree_clone_forced_removal/holder_preflight.rs`,
-`ForcedRefusal::ProtectedHolds`).
-The act's own weighing makes the same decision from the chain it walks,
-and a holder it finds there is what makes the act fork,
-so that child ends it and no refusal of that list is passed by the detach:
-that list belongs to the preflight,
-which no command reaches.
-A locked namespace is met by one refusal too,
-which the act's own weighing makes:
+`ForcedRefusal::ProtectedHolds`),
+and the handler's own read hands it none.
+The account's own read before the unmount refuses a holder of the request's own unit
+(`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
+and the act's own weighing makes the same decision from the chain it walks,
+so a holder it finds there is what makes the act fork and no refusal of the preflight's list is passed by the detach.
+A locked namespace is met by two refusals,
+and the first is the handler's own:
+that read refuses a locked namespace with no task this act may end,
+and the act's own weighing refuses one whose tasks are a service unit of this account's own user manager:
 the act asks the kernel which user namespace owns the holder's mounts,
 counts every task of a locked namespace as one its copy is freed by,
 and refuses the whole act where such a task is a service unit of this account's own user manager
@@ -9683,6 +9693,39 @@ no space,
 no control character,
 no leading dot,
 and neither `.` nor `..`.
+The clone route's add refuses one character more than that rule does,
+early enough that the name is refused before the slot is taken,
+and before any record is written:
+the clone's dataset is `<container>/<slot>`,
+so the pool would refuse a name OpenZFS cannot hold,
+at the step that asks for the clone,
+which runs after the add has written its claim.
+That set is the pool's own:
+`valid_char` (`module/zcommon/zfs_namecheck.c`:59 to `:65`,
+OpenZFS `zfs-2.4.4`) accepts letters,
+digits,
+`-`,
+`_`,
+`.`,
+`:`
+and a space,
+and every other character is refused,
+so a slot holding `;`,
+`&`,
+`|`,
+`$`,
+a quote,
+a backtick,
+`@`,
+`#`
+or a letter outside ASCII stops the add there.
+The sentence names the character and its code point,
+says that a ZFS dataset name cannot hold it,
+says that the add wrote nothing,
+and names the way forward.
+The refusal belongs to the add alone:
+every reader of a record that already exists answers the slot the record holds,
+so a name an older release wrote still reads.
 
 The device field is the device number the kernel assigned the filesystem the folder is on,
 not the dataset's own identity,
