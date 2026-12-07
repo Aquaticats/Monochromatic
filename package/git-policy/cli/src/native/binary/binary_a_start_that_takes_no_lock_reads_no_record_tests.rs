@@ -22,7 +22,7 @@
 //!  reads every `getdents64` and `openat` of the whole process tree,
 //!  attributes each listing to the directory whose descriptor it read,
 //!  and compares exact counts with zero.
-//!  The last arm is the other way round:
+//!  The arm that takes a lock is the other way round:
 //!  a command that does take a lock still runs the pass,
 //!  so a killed command's lock is cleared and its own line names it.
 //!  One arm holds what a lock-taking start pays as the folder grows:
@@ -737,6 +737,85 @@ fn reading_listings(
         runs.push(length);
     }
     return runs.last().copied().unwrap_or(0);
+}
+
+/// What:
+///  `#[test] fn a_start_that_takes_a_lock_lists_nothing_of_the_rerere_cache_and_lists_the_record_folder_only_as_the_reading_does`
+///  requires one lock-taking start of a fixture that holds a record folder and a rerere cache
+///  to list nothing under the rerere cache,
+///  and to list the record folder in exactly the calls one reading of it makes.
+/// Why:
+///  The pass walks the Git directory before the invocation is planned
+///  (`abandoned_locks.rs`, `walked`),
+///  and a walk that descends into Git's own rerere cache and into the wrapper's record folder
+///  pays for both on every start that takes a lock:
+///  issue 6923 measured 4,094 listings under `.git/rr-cache`
+///  and 3,432 of a folder holding 1,756,015 records.
+///  Neither folder can hold a lock of the worktree's state:
+///  Git takes its rerere lock as `MERGE_RR.lock` at the top of the Git directory
+///  (`rerere.c`, `repo_hold_lock_file_for_update` of the Git this machine runs),
+///  an `rr-cache` entry holds the conflict's `preimage`, `postimage` and `thisimage`,
+///  and the record folder holds the records `lock_holder_records.rs` writes and no lock.
+///  So the two names are in the walk's skip list, and this arm is the control of that:
+///  the figure under the rerere cache is a count of zero,
+///  and the record folder's listings are the reading's own and nothing else.
+///  The arm is the counterpart of `a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry`:
+///  that one holds a start that takes no lock to nothing at all,
+///  and this one holds a start that does take one to the pass's own work and no more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('walks no folder that holds no lock', () => { const c = counts(addTrace); expect(c.rerereListings).toBe(0); expect(c.recordFolderListings).toBe(readingListings(addTrace)); });
+/// ```
+#[test]
+fn a_start_that_takes_a_lock_lists_nothing_of_the_rerere_cache_and_lists_the_record_folder_only_as_the_reading_does()
+ {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str = "a_start_that_takes_a_lock_lists_nothing_of_the_rerere_cache_and_lists_the_record_folder_only_as_the_reading_does";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The fixture this arm reads: a record folder far past one reading of it, and the rerere cache the arms above hold
+    //  too. Its records name a boot that has ended and no machine, which the proof reads as unknown, so no pass of this
+    //  arm sweeps them and the second start would meet the first one's folder.
+    let (fixture, repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, RECORDS_OF_THE_SMALL_FOLDER);
+    // The record folder of the fixture's repository, which the reading lists and the walk must not list again.
+    let folder: PathBuf = folder_of(repo.join(".git").as_path());
+    // One `git add`, which takes the index lock and so runs the pass whole, traced the way every arm of this file is.
+    let trace_text: String =
+        lock_taking_starts_trace(&fixture, repo.as_path(), "add-walks-no-folder-trace.txt");
+    // Every figure the trace shows of what that start read of the repository.
+    let counts: Counts = counted(
+        trace_text.as_str(),
+        folder.as_path(),
+        repo.join(".git").as_path(),
+    );
+    // The listing calls one reading of the record folder made in this trace, which is the whole of what the folder's
+    //  listing may cost a lock-taking start now.
+    let reading: usize = reading_listings(trace_text.as_str(), folder.as_path());
+    eprintln!(
+        "a start that takes a lock: listings under the rerere cache {}, listings of the record folder {}, one reading of it {}; \
+         record opens {}",
+        counts.rerere_listings, counts.record_folder_listings, reading, counts.record_opens,
+    );
+    // The positive control: a trace that listed the folder no time would satisfy the equality below with nothing on
+    //  either side, so the reading must have listed it.
+    assert!(
+        reading > 0,
+        "one reading of the record folder must list it in this trace, or the equality below holds of a trace that shows nothing"
+    );
+    assert!(
+        counts.rerere_listings == 0 && counts.record_folder_listings == reading,
+        "a start that takes a lock must list nothing under Git's rerere cache and list the record folder exactly as one \
+         reading of it does: listings under the rerere cache {}, which must be 0, and listings of the record folder {} \
+         against the reading's {}",
+        counts.rerere_listings,
+        counts.record_folder_listings,
+        reading,
+    );
+    // The fixture goes, and its records with it.
+    remove_settled(&fixture);
 }
 
 /// What:
