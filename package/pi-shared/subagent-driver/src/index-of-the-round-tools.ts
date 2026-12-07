@@ -229,6 +229,37 @@ export {
   roundStandingNow,
 } from './a-resume-of-one-ended-round.ts';
 export {
+  ENDS_LEFT_FOR_A_PERSON,
+  ERROR_TEXT_CHARACTERS,
+  PROVIDER_ERROR_KINDS,
+  PROVIDER_ERROR_TEXTS,
+  PROVIDER_ERROR_WINDOW_SECONDS,
+  type ProviderErrorKind,
+  QUOTED_ERROR_CHARACTERS,
+  batchLineOf,
+  endedByAPoolCut,
+  leftForAPerson,
+  leftForAPersonLineOf,
+  mergedAlreadyLineOf,
+  noBatchEntryLineOf,
+  noWorktreeLineOf,
+  nothingToResumeLineOf,
+  providerErrorKindOf,
+  resumesLineOf,
+  stateUnreadableLineOf,
+  whyOf,
+} from './a-provider-error-that-ends-a-round.ts';
+export {
+  type LocalMoment,
+  type ProviderErrorResumesRequest,
+  localMomentOf,
+  newestRunsIn,
+  ownEntriesIn,
+  resumeAfterAProviderErrorPromptOf,
+  resumesOfProviderErrors,
+  runOf,
+} from './the-rounds-a-provider-error-ended.ts';
+export {
   batchListNameOf,
   batchListPatternOf,
   batchListsCarrying,
