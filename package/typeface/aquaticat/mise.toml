@@ -18,5 +18,8 @@ extends = "format:oxlint"
 [tasks."lint:types"]
 extends = "lint:types"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 extends = "test:unit"

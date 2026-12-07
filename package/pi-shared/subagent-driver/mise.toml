@@ -31,6 +31,9 @@ extends = "lint:types"
 # `package/doodle-widget/app` name it for their own type checks.
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 # The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks becomes an
@@ -59,6 +62,20 @@ depends = ["build"]
 [tasks.buildAndTest]
 description = "Build the library, then run unit tests; the unit tests import the built library and run the bin from source"
 run = ["mise run build", "mise run test:unit"]
+
+[tasks."build-write-four-kibibytes-and-sync-it"]
+description = "Build the probe program the search's disk readings are timed from: one Rust file with no dependencies, built with `rustc --edition 2024 -C opt-level=3` into this folder's `target/`, the path the readings command is given"
+shell = "node --input-type=module-typescript -e"
+run = """
+const { execFileSync } = await import('node:child_process')
+const { mkdirSync } = await import('node:fs')
+mkdirSync('target/write-four-kibibytes-and-sync-it', { recursive: true })
+execFileSync('rustc', ['--edition', '2024', '-C', 'opt-level=3', '-o', 'target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it', 'write-four-kibibytes-and-sync-it/main.rs'], { stdio: 'inherit' })
+"""
+
+[tasks."hold-the-write-and-sync-probe"]
+description = "Hold the search's disk probe: one timed 4 KiB write-and-sync on each of the two datasets a minute, with a no-sync arm beside it, writing one line a minute to the readings file it is given and ending with status 3 when a dataset's sync takes over the bound twice in a row; `--print-the-start-line` prints the unit command instead"
+run = "node src/hold-the-write-and-sync-probe.ts"
 
 [tasks."refresh-pi-plugins"]
 description = "Bring the built file Pi loads of every plugin of this repository up to the commit the main checkout stands at, say which changed or could not be rebuilt, and exit non-zero when it could not bring them there: the same work a start does before it asks Pi whether it loads them"
