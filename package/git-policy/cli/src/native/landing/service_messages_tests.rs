@@ -7,6 +7,41 @@ use super::*;
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+/// What:
+///  Every failure a release can build,
+///  which is `samples()` without the starts only a service manager's watch can word.
+/// Why:
+///  `samples()` renders the manager's clauses too,
+///  so it cannot hold a release's sentences to the words this release prints:
+///  no release code builds a `ManagerWatch`,
+///  so `DidNotStart` reaches no release carrying a unit's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failuresAReleaseCanBuild = () => samples().filter((f) => !(f.kind === 'did-not-start' && f.unit !== undefined));
+/// ```
+fn failures_a_release_can_build() -> Vec<ClientFailure> {
+    // What: `matches!` answers whether a sample is a start that names a unit, which only a watch can hand the wait.
+    // Why:  the two clauses a watch words are unreachable from the release, so they are the only samples left out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return samples().filter((failure) => !(failure.kind === 'did-not-start' && failure.unit !== undefined));
+    // ```
+    return samples()
+        .into_iter()
+        .filter(|failure| {
+            return !matches!(
+                failure,
+                ClientFailure::DidNotStart {
+                    unit: Some(_),
+                    ..
+                }
+            );
+        })
+        .collect();
+}
+
 /// One sample of every failure,
 /// and every platform,
 /// so a new variant cannot go unrendered.
@@ -567,7 +602,10 @@ fn messages_quote_their_constants_and_facts() {
         "the ending names the link: {}",
         render(&ClientFailure::OtherRelease)
     );
-    assert!(render(&ClientFailure::NoCommonVersion).contains(STOP_COMMAND));
+    // What: The one step that ends a service of a newer release is this wrapper's own stop.
+    // Why:  The wildcard stop names units this release does not write, and in an account that still holds an earlier
+    //       release's units it stops every worktree's service at once.
+    assert!(render(&ClientFailure::NoCommonVersion).contains(STOP_THE_SERVICE_COMMAND));
     let unsure: String = render(&ClientFailure::MayNotHaveLanded);
     for command in CHECK_COMMANDS {
         assert!(unsure.contains(command), "{unsure}");
@@ -940,8 +978,12 @@ fn the_rebuild_notice_names_the_branch_the_builds_the_time_and_the_ceiling() {
 fn an_older_git_is_told_how_to_get_a_service_it_can_work_with() {
     let text: String = render(&ClientFailure::NoCommonVersion);
     assert!(
-        text.contains(STOP_COMMAND),
+        text.contains(STOP_THE_SERVICE_COMMAND),
         "the stop a rollback needs is named: {text}"
+    );
+    assert!(
+        !text.contains("systemctl") && !text.contains("@*"),
+        "and it ends this worktree's service alone: {text}"
     );
     assert!(
         text.contains("Update this git"),
@@ -952,4 +994,112 @@ fn an_older_git_is_told_how_to_get_a_service_it_can_work_with() {
         "the rollback is named: {text}"
     );
     assert!(text.contains(NOTHING_CHANGED), "nothing landed: {text}");
+}
+
+/// What:
+///  The command a failure sends a person to for the service's own lines is the journal read by the identifier
+///  the service stamps on every line,
+///  and no unit of a service manager.
+/// Why:
+///  A service a commit starts is no unit:
+///  the wrapper starts it as its own child or in a transient scope of the command's own,
+///  so `journalctl --user --unit` finds nothing to read,
+///  and `journald_native_the_fields_of_one_entry.rs`'s `IDENTIFIER` is what every line of it carries.
+///  The two are held together here because the command is text and the identifier is a constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(LOG_COMMAND).toBe(`journalctl --identifier=${IDENTIFIER}`);
+/// ```
+#[test]
+fn the_log_command_reads_the_identifier_the_service_stamps_and_no_unit() {
+    assert_eq!(
+        LOG_COMMAND,
+        format!(
+            "journalctl --identifier={}",
+            crate::journald_native::IDENTIFIER
+        ),
+        "the command reads the lines the service stamps with its own identifier"
+    );
+    assert!(
+        !LOG_COMMAND.contains("--unit") && !LOG_COMMAND.contains(".service"),
+        "no unit of a service manager is named: {LOG_COMMAND}"
+    );
+    assert!(
+        !LOG_COMMAND.contains("--user --unit"),
+        "no unit read of the journal stands beside the identifier: {LOG_COMMAND}"
+    );
+}
+
+/// What:
+///  Every failure a release can build names no unit of a service manager,
+///  no unit read of the journal,
+///  and no stop of every service of the account.
+/// Why:
+///  The printed sentences a person reads after a commit failed are what a unit model left in place
+///  after `f071b3da5c` stopped printing one;
+///  a sentence that names a unit sends them to a unit this release never writes,
+///  and a wildcard stop ends every worktree's service at once,
+///  which the status's own words say a failure must never ask for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const failure of failuresAReleaseCanBuild()) expect(render(failure)).not.toMatch(/@\*|--unit|\.service|systemctl/);
+/// ```
+#[test]
+fn every_failure_a_release_can_build_names_no_unit_of_a_service_manager() {
+    for failure in failures_a_release_can_build() {
+        let words: String = render(&failure);
+        for left_of_a_unit_model in ["@*", "--unit", ".service", "systemctl"] {
+            assert!(
+                !words.contains(left_of_a_unit_model),
+                "{failure:?} names `{left_of_a_unit_model}`, which this release writes no more: {words}"
+            );
+        }
+    }
+}
+
+/// What:
+///  The steps of a service that stopped name the address the status prints and the log file beside it,
+///  and no unit and no journal read of every service.
+/// Why:
+///  The status prints the address and no unit (`service_route_what_the_status_answers.rs`),
+///  so a step that says it names the unit cannot be followed,
+///  and the service's own record of what it was doing is the file of its instance
+///  (`service_server_log_file_of_an_instance.rs`),
+///  whose name is the address's own with `.log` where the address ends `.sock`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const failure of stoppedServiceFailures()) expect(render(failure)).toContain('names the address it answers at');
+/// ```
+#[test]
+fn the_steps_of_a_stopped_service_name_the_address_and_the_log_file_beside_it() {
+    for failure in [
+        ClientFailure::ServiceSilent,
+        ClientFailure::ServiceNotReading {
+            took_nothing: true,
+        },
+        ClientFailure::ServiceNotReading {
+            took_nothing: false,
+        },
+        ClientFailure::NothingAnswered {
+            address: String::from("/run/user/1000/x.sock"),
+            waited: Duration::from_secs(10),
+        },
+    ] {
+        let words: String = render(&failure);
+        assert!(
+            words.contains("names the address it answers at"),
+            "{failure:?} says the status names the address: {words}"
+        );
+        assert!(
+            words.contains("ends `.log` where that address ends `.sock`"),
+            "{failure:?} names the log file beside the address: {words}"
+        );
+        assert!(
+            !words.contains("--unit") && !words.contains("names the unit"),
+            "{failure:?} names no unit: {words}"
+        );
+    }
 }
