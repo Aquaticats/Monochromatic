@@ -252,6 +252,21 @@ pub(crate) fn stage_the_named_files(
         return Ok(StagedNamedFiles::none());
     }
     let Selected::Items(items) = selection_items(selection) else {
+        // What: a selection this reader cannot take as elements is staged by the start that staged it before, whole.
+        // Why:  a pathspec file Git must read, and an empty one, are the caller's own words and only Git reads them,
+        //  so a refusing path in such a file must reach the finding that names it, and an empty one must commit nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (items.kind !== 'items') { await addSelectedPaths({...selection}); return StagedNamedFiles.none(); }
+        // ```
+        crate::commit_selection_staging::add_selected_paths(
+            context,
+            cwd,
+            worktree_root,
+            indexes,
+            selection,
+        )?;
         return Ok(StagedNamedFiles::none());
     };
     let elements: Vec<&OsString> = items.iter().collect();
